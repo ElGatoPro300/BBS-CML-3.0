@@ -22,6 +22,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.render.DiffuseLighting;
 
+import org.joml.Matrix3f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -209,7 +214,7 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        DiffuseLighting.enableGuiDepthLighting();
+        DiffuseLighting.method_34742();
 
         super.render(context);
 

@@ -32,14 +32,15 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
 import net.minecraft.client.render.model.ModelLoader;
+import net.minecraft.client.util.BufferAllocator;
 import net.minecraft.util.Util;
 
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SequencedMap;
 import java.util.SortedMap;
 import java.util.Stack;
 
@@ -53,31 +54,6 @@ public class FormUtilsClient
 
     static
     {
-        BlockBufferBuilderStorage storage = new BlockBufferBuilderStorage();
-        SortedMap sortedMap = Util.make(new Object2ObjectLinkedOpenHashMap(), map -> {
-            map.put(TexturedRenderLayers.getEntitySolid(), storage.get(RenderLayer.getSolid()));
-            map.put(TexturedRenderLayers.getEntityCutout(), storage.get(RenderLayer.getCutout()));
-            map.put(TexturedRenderLayers.getBannerPatterns(), storage.get(RenderLayer.getCutoutMipped()));
-            map.put(TexturedRenderLayers.getEntityTranslucentCull(), storage.get(RenderLayer.getTranslucent()));
-            assignBufferBuilder(map, TexturedRenderLayers.getShieldPatterns());
-            assignBufferBuilder(map, TexturedRenderLayers.getBeds());
-            assignBufferBuilder(map, TexturedRenderLayers.getShulkerBoxes());
-            assignBufferBuilder(map, TexturedRenderLayers.getSign());
-            assignBufferBuilder(map, TexturedRenderLayers.getHangingSign());
-            map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
-            assignBufferBuilder(map, RenderLayer.getArmorGlint());
-            assignBufferBuilder(map, RenderLayer.getArmorEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectGlint());
-            assignBufferBuilder(map, RenderLayer.getGlintTranslucent());
-            assignBufferBuilder(map, RenderLayer.getEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getWaterMask());
-            ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.forEach(renderLayer -> assignBufferBuilder(map, renderLayer));
-        });
-
-        customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferBuilder(1536), sortedMap);
-
         register(BillboardForm.class, BillboardFormRenderer::new);
         register(ExtrudedForm.class, ExtrudedFormRenderer::new);
         register(LabelForm.class, LabelFormRenderer::new);
@@ -92,14 +68,43 @@ public class FormUtilsClient
         register(FramebufferForm.class, FramebufferFormRenderer::new);
     }
 
-    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
-    {
-        builderStorage.put(layer, new BufferBuilder(layer.getExpectedBufferSize()));
-    }
-
     public static CustomVertexConsumerProvider getProvider()
     {
+        if (customVertexConsumerProvider == null)
+        {
+            SequencedMap<RenderLayer, BufferAllocator> layers = new Object2ObjectLinkedOpenHashMap<>();
+
+            assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
+            assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
+            assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
+            assignAllocator(layers, TexturedRenderLayers.getEntityTranslucentCull());
+            assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
+            assignAllocator(layers, TexturedRenderLayers.getBeds());
+            assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
+            assignAllocator(layers, TexturedRenderLayers.getSign());
+            assignAllocator(layers, TexturedRenderLayers.getHangingSign());
+            assignAllocator(layers, TexturedRenderLayers.getChest());
+            assignAllocator(layers, RenderLayer.getArmorEntityGlint());
+            assignAllocator(layers, RenderLayer.getGlint());
+            assignAllocator(layers, RenderLayer.getGlintTranslucent());
+            assignAllocator(layers, RenderLayer.getEntityGlint());
+            assignAllocator(layers, RenderLayer.getDirectEntityGlint());
+            assignAllocator(layers, RenderLayer.getWaterMask());
+
+            for (RenderLayer layer : ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS)
+            {
+                assignAllocator(layers, layer);
+            }
+
+            customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferAllocator(1536), layers);
+        }
+
         return customVertexConsumerProvider;
+    }
+
+    private static void assignAllocator(SequencedMap<RenderLayer, BufferAllocator> layers, RenderLayer layer)
+    {
+        layers.put(layer, new BufferAllocator(layer.getExpectedBufferSize()));
     }
 
     public static <T extends Form> void register(Class<T> clazz, IFormRendererFactory<T> function)
