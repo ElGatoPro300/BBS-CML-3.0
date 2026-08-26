@@ -39,16 +39,23 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
+import net.minecraft.util.Util;
+import net.minecraft.util.profiler.Profilers;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL30;
 
 import java.io.File;
 import java.util.Collections;
@@ -269,7 +276,7 @@ public class BBSRendering
             return;
         }
 
-        framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+        framebuffer.resize(w, h);
     }
 
     public static void toggleFramebuffer(boolean toggleFramebuffer)
@@ -293,12 +300,14 @@ public class BBSRendering
 
             if (framebuffer.textureWidth != w || framebuffer.textureHeight != h)
             {
-                framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+                framebuffer.resize(w, h);
             }
 
             clientFramebuffer = mc.getFramebuffer();
 
             reassignFramebuffer(framebuffer);
+
+            mc.worldRenderer.onResized(w, h);
 
             framebuffer.beginWrite(true);
         }
@@ -322,6 +331,10 @@ public class BBSRendering
                     framebuffer.draw(drawW, drawH);
                 }
             }
+
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(0);
+            
         }
     }
 
@@ -388,12 +401,16 @@ public class BBSRendering
 
     public static void onRenderBeforeScreen()
     {
+        int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int lastTexture = RenderSystem.getShaderTexture(0);
         Texture texture = getTexture();
 
-        texture.bind();
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture.id);
         texture.setSize(framebuffer.textureWidth, framebuffer.textureHeight);
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
-        texture.unbind();
+        GlStateManager._bindTexture(lastTexture);
+        GlStateManager._activeTexture(activeTexture);
 
         toggleFramebuffer(false);
 
@@ -417,14 +434,34 @@ public class BBSRendering
 
         worldRenderContext.prepare(
             mc.worldRenderer, mc.getRenderTickCounter(), false,
-            mc.gameRenderer.getCamera(), mc.gameRenderer, mc.gameRenderer.getLightmapTextureManager(),
-            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), mc.getProfiler(), false, mc.world
+            mc.gameRenderer.getCamera(), mc.gameRenderer,
+            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), false, mc.world
         );
 
         if (isIrisShadersEnabled())
         {
             renderCoolStuff(worldRenderContext);
         }
+    }
+
+    public static boolean isChromaSkyEnabled()
+    {
+        return BBSSettings.chromaSkyEnabled != null && BBSSettings.chromaSkyEnabled.get();
+    }
+
+    public static int getChromaSkyColor()
+    {
+        return BBSSettings.chromaSkyColor != null ? BBSSettings.chromaSkyColor.get() : 0;
+    }
+
+    public static boolean isChromaSkyClouds()
+    {
+        return false;
+    }
+
+    public static boolean shouldHideChromaTerrain()
+    {
+        return isChromaSkyEnabled() && BBSSettings.chromaSkyTerrain != null && !BBSSettings.chromaSkyTerrain.get();
     }
 
     public static void renderHud(DrawContext drawContext, float tickDelta)
