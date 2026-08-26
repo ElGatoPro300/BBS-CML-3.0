@@ -903,16 +903,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.updateScrollSize();
 
         Area area = this.keyframes.graphArea;
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
 
         context.batcher.clip(area, context);
-        this.renderElements(context, builder, matrix, area, this.elements, 0, this.getDopeSheetY());
+        this.renderElements(context, matrix, area, this.elements, 0, this.getDopeSheetY());
         context.batcher.unclip(context);
-
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
     private void renderLabels(UIContext context, List<UIKeyframeElement> elements, int offset, int y)
@@ -1019,7 +1014,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
     }
 
-    private int renderElements(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
+    private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
     {
         for (UIKeyframeElement element : elements)
         {
@@ -1027,26 +1022,26 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             {
                 if (this.isVisible(sheet))
                 {
-                    this.renderSheet(context, builder, matrix, area, sheet, offset, y);
+                    this.renderSheet(context, matrix, area, sheet, offset, y);
                 }
             }
             else if (element instanceof UIKeyframeGroup group)
             {
-                this.renderGroup(context, builder, matrix, area, group, offset, y);
+                this.renderGroup(context, matrix, area, group, offset, y);
             }
 
             y += this.getElementHeight(element);
 
             if (element instanceof UIKeyframeGroup group && !group.collapsed)
             {
-                y = this.renderElements(context, builder, matrix, area, group.children, offset + 10, y);
+                y = this.renderElements(context, matrix, area, group.children, offset + 10, y);
             }
         }
 
         return y;
     }
 
-    private void renderGroup(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, UIKeyframeGroup group, int offset, int y)
+    private void renderGroup(UIContext context, Matrix4f matrix, Area area, UIKeyframeGroup group, int offset, int y)
     {
         if (y + this.trackHeight < area.y || y > area.ey())
         {
@@ -1058,10 +1053,16 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int cc = Colors.setA(group.color, hover ? 1F : 0.45F);
 
         /* Render track bars (horizontal lines) */
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
         context.batcher.fillRect(builder, matrix, area.x, my - 1, area.w, 2, cc, cc, cc, cc);
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
-    private void renderSheet(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
+    private void renderSheet(UIContext context, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
     {
         if (!this.isVisible(sheet))
         {
@@ -1083,6 +1084,8 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
         /* Render track bars (horizontal lines) */
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
         context.batcher.fillRect(builder, matrix, area.x, my - trackWidth / 2, area.w, trackWidth, cc, cc, cc, cc);
 
         if (sheet.separator)
@@ -1172,6 +1175,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
             shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, 2, mc);
         }
+
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
     private boolean isPoseTabArrowHit(UIContext context, int y, int labelWidth)
