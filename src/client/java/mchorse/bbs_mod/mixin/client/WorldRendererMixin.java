@@ -78,18 +78,7 @@ public class WorldRendererMixin
     {
         if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
         {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
-
             info.cancel();
-        }
-    }
-
-    @Inject(method = "renderLayer", at = @At("TAIL"))
-    public void onRenderChunkLayer(RenderLayer layer, double x, double y, double z, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
-    {
-        if (layer == RenderLayer.getSolid())
-        {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
         }
     }
 

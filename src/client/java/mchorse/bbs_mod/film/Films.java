@@ -371,6 +371,11 @@ public class Films
         this.stopVideoRecordingWhenFilmFinishedId = filmId;
     }
 
+    public List<BaseFilmController> getControllers()
+    {
+        return this.controllers;
+    }
+
     public void clearStopVideoRecordingWhenFilmFinished()
     {
         this.stopVideoRecordingWhenFilmFinishedId = null;
