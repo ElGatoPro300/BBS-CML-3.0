@@ -15,7 +15,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.function.Consumer;
 
@@ -187,7 +186,7 @@ public class UIReplayPropertiesPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
-        int panelBg = Colors.mulRGB(BBSSettings.primaryColor(Colors.A100), 0.2F);
+        int panelBg = BBSSettings.surfaceLight();
 
         this.area.render(context.batcher, panelBg);
         super.render(context);

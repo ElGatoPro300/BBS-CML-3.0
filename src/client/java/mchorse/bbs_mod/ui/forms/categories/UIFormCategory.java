@@ -18,12 +18,13 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -38,15 +39,14 @@ import java.util.UUID;
 
 public class UIFormCategory extends UIElement
 {
-    public static final int HEADER_HEIGHT = 20;
-    public static final int CELL_WIDTH = 60;
-    public static final int CELL_HEIGHT = 80;
+    public static final int CARD_W = 168;
+    public static final int CARD_H = 132;
 
     public UIFormList list;
     public FormCategory category;
     public Form selected;
+    public UIFormSection section;
 
-    private int last;
     private String search = "";
     private List<Form> searched = new ArrayList<>();
 
@@ -54,6 +54,8 @@ public class UIFormCategory extends UIElement
     {
         this.category = category;
         this.list = list;
+
+        this.wh(CARD_W, CARD_H);
 
         this.context((menu) ->
         {
@@ -146,28 +148,41 @@ public class UIFormCategory extends UIElement
                 }
             }
         });
+    }
 
-        this.h(UIConstants.CONTROL_HEIGHT);
+    public void setSection(UIFormSection section)
+    {
+        this.section = section;
     }
 
     public void search(String search)
     {
         this.search = search.toLowerCase();
-
         this.searched.clear();
 
-        if (search.isEmpty())
+        if (this instanceof UIRecentFormCategory && this.category.getForms().isEmpty())
         {
+            this.setVisible(false);
             return;
         }
 
+        if (search.isEmpty())
+        {
+            this.setVisible(true);
+            return;
+        }
+
+        boolean matchesTitle = this.category.getProcessedTitle().toLowerCase().contains(this.search);
+
         for (Form form : this.category.getForms())
         {
-            if (form.getFormId().toLowerCase().contains(search) || form.getDisplayName().toLowerCase().contains(search))
+            if (form.getFormId().toLowerCase().contains(this.search) || form.getDisplayName().toLowerCase().contains(this.search))
             {
                 this.searched.add(form);
             }
         }
+
+        this.setVisible(matchesTitle || !this.searched.isEmpty());
     }
 
     public List<Form> getForms()
@@ -177,7 +192,7 @@ public class UIFormCategory extends UIElement
             return this.category.getForms();
         }
 
-        return this.searched;
+        return this.searched.isEmpty() ? this.category.getForms() : this.searched;
     }
 
     @Override
@@ -185,37 +200,32 @@ public class UIFormCategory extends UIElement
     {
         if (this.area.isInside(context))
         {
-            int x = context.mouseX - this.area.x;
-            int y = context.mouseY - this.area.y - HEADER_HEIGHT;
-            int perRow = this.area.w / CELL_WIDTH;
+            /* Eye visibility toggle icon in top-right corner */
+            int eyeX = this.area.ex() - 18;
+            int eyeY = this.area.y + 4;
 
-            if (y < 0)
+            if (context.mouseX >= eyeX && context.mouseX <= eyeX + 14 &&
+                context.mouseY >= eyeY && context.mouseY <= eyeY + 14)
             {
-                if (x < this.area.x + 30 + context.batcher.getFont().getWidth(this.category.title.get()))
+                if (context.mouseButton == 0)
                 {
                     this.category.visible.set(!this.category.visible.get());
-
                     return true;
                 }
-                else
+            }
+
+            if (context.mouseButton == 0)
+            {
+                if (this.section != null)
                 {
-                    return super.subMouseClicked(context);
+                    this.section.toggleCategory(this);
                 }
+
+                return true;
             }
-
-            x /= CELL_WIDTH;
-            y /= CELL_HEIGHT;
-
-            List<Form> forms = this.getForms();
-            int i = x + y * perRow;
-
-            if (i >= 0 && i < forms.size())
+            else if (context.mouseButton == 1)
             {
-                this.select(forms.get(i), true);
-            }
-            else
-            {
-                this.select(null, true);
+                return super.subMouseClicked(context);
             }
         }
 
@@ -235,70 +245,111 @@ public class UIFormCategory extends UIElement
     @Override
     public void render(UIContext context)
     {
-        super.render(context);
+        boolean isActive = this.section != null && this.section.isCategoryActive(this);
+        boolean isHovered = this.area.isInside(context);
+        int primary = BBSSettings.primaryColor.get();
+        int outline = BBSSettings.outlineFor(BBSSettings.surfaceRecessed());
 
-        context.batcher.textCard(this.category.getProcessedTitle(), this.area.x + 26, this.area.y + 6);
-
-        if (this.category.visible.get())
+        /* Card Surface Background: Aurora blur if enabled, solid opaque if disabled */
+        if (BBSSettings.isSurfaceBlur())
         {
-            context.batcher.icon(Icons.MOVE_DOWN, this.area.x + 16, this.area.y + 5, 0.5F, 0F);
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+
+            if (isActive)
+            {
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25 | primary);
+            }
+            else if (isHovered)
+            {
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0x33000000 | primary);
+            }
         }
         else
         {
-            context.batcher.icon(Icons.MOVE_UP, this.area.x + 16, this.area.y + 4, 0.5F, 0F);
+            int solidBg = isActive ? (Colors.A25 | primary) : (isHovered ? 0xff1e1f29 : 0xff14141a);
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), solidBg);
         }
 
-        List<Form> forms = this.getForms();
-        int h = HEADER_HEIGHT;
-        int x = 0;
-        int i = 0;
-        int perRow = this.area.w / CELL_WIDTH;
+        int border = isActive
+            ? (Colors.A100 | primary)
+            : (isHovered ? BBSSettings.primaryColor(Colors.A75) : outline);
 
-        if (!forms.isEmpty() && this.category.visible.get())
+        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), border, 1);
+
+        /* Card Header: Category Title + Eye Toggle */
+        FontRenderer font = context.batcher.getFont();
+        String title = this.category.getProcessedTitle();
+        int maxTitleW = this.area.w - 28;
+
+        if (font.getWidth(title) > maxTitleW)
         {
-            for (Form form : forms)
+            while (title.length() > 3 && font.getWidth(title + "...") > maxTitleW)
             {
-                if (i == perRow)
-                {
-                    h += CELL_HEIGHT;
-                    x = 0;
-                    i = 0;
-                }
-
-                int cx = this.area.x + x;
-                int cy = this.area.y + h;
-                boolean isSelected = this.selected == form;
-
-                context.batcher.clip(cx, cy, CELL_WIDTH, CELL_HEIGHT, context);
-
-                if (isSelected)
-                {
-                    context.batcher.box(cx, cy, cx + CELL_WIDTH, cy + CELL_HEIGHT, Colors.A50 | BBSSettings.primaryColor.get());
-                    context.batcher.outline(cx, cy, cx + CELL_WIDTH, cy + CELL_HEIGHT, Colors.A50 | BBSSettings.primaryColor.get(), 2);
-                }
-
-                FormUtilsClient.renderUI(form, context, cx, cy, cx + CELL_WIDTH, cy + CELL_HEIGHT);
-
-                context.batcher.unclip(context);
-
-                x += CELL_WIDTH;
-                i += 1;
+                title = title.substring(0, title.length() - 1);
             }
-
-            h += CELL_HEIGHT;
+            title = title + "...";
         }
 
-        if (this.last != h)
+        context.batcher.textCard(title, this.area.x + 6, this.area.y + 5, Colors.WHITE, 0);
+
+        /* Eye Icon */
+        int eyeX = this.area.ex() - 18;
+        int eyeY = this.area.y + 4;
+        boolean visible = this.category.visible.get();
+        int eyeColor = visible ? (isHovered ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.7F)) : Colors.setA(Colors.WHITE, 0.35F);
+
+        context.batcher.icon(visible ? Icons.VISIBLE : Icons.INVISIBLE, eyeColor, eyeX, eyeY);
+
+        /* 2x2 Preview Grid */
+        int gridX = this.area.x + 6;
+        int gridY = this.area.y + 22;
+        int gridW = this.area.w - 12;
+        int gridH = this.area.h - 28;
+
+        int cellW = (gridW - 4) / 2;
+        int cellH = (gridH - 4) / 2;
+
+        if (visible)
         {
-            this.last = h;
+            List<Form> forms = this.getForms();
+            int totalCount = forms.size();
+            int previewCount = Math.min(4, totalCount);
 
-            UIElement container = this.getParentContainer();
-
-            if (container != null)
+            for (int i = 0; i < 4; i++)
             {
-                this.h(h);
-                container.resize();
+                int col = i % 2;
+                int row = i / 2;
+
+                int cx = gridX + col * (cellW + 4);
+                int cy = gridY + row * (cellH + 4);
+
+                /* Cell background */
+                int cellBg = BBSSettings.isSurfaceBlur() ? 0x18000000 : 0xff101016;
+                context.batcher.box(cx, cy, cx + cellW, cy + cellH, cellBg);
+                context.batcher.outline(cx, cy, cx + cellW, cy + cellH, 0x15ffffff);
+
+                if (i < previewCount)
+                {
+                    Form form = forms.get(i);
+
+                    context.batcher.clip(cx + 1, cy + 1, cellW - 2, cellH - 2, context);
+                    FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
+
+                    /* Overlay +N count badge in 4th slot if overflow */
+                    if (i == 3 && totalCount > 4)
+                    {
+                        int overflow = totalCount - 3;
+                        String badgeStr = "+" + overflow;
+
+                        context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
+                        context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);
+                    }
+
+                    context.batcher.unclip(context);
+                }
             }
         }
+
+        super.render(context);
     }
 }

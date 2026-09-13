@@ -53,7 +53,8 @@ public class UIAudioEditorPanel extends UISidebarDashboardPanel
     public void requestNames()
     {}
 
-    private void openAudio(Link link)
+    /** Also the way the open window hands an audio file over to this editor. */
+    public void openAudio(Link link)
     {
         this.audioEditor.setup(link);
         this.saveColors.setEnabled(this.audioEditor.isEditing());

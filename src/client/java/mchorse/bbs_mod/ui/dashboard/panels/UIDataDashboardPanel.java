@@ -6,6 +6,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.utils.RecentProjects;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UIDataOverlayPanel;
@@ -71,9 +72,73 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         this.setupTabsLayout();
         this.add(this.tabBar);
 
-        this.tabs.add(new DataTab(null));
-        this.currentTab = 0;
+        /* Only the workspace owns a home screen; the other editors open through it.
+         * With no tab seeded the index has to say so: leaving it at 0 would make the
+         * first switchTab(0) look like a switch to the tab already open and do nothing. */
+        if (this.isWorkspace())
+        {
+            this.tabs.add(new DataTab(null));
+            this.currentTab = 0;
+        }
+        else
+        {
+            this.currentTab = -1;
+        }
+
         this.tabBar.sync();
+    }
+
+    /** The workspace panel hosts the unified home that every editor opens from. */
+    public boolean isWorkspace()
+    {
+        return false;
+    }
+
+    /** Index of a home tab that a project can take over, current one first, or -1. */
+    public int findHomeTab()
+    {
+        if (this.isNewTab(this.getCurrentDataTab()))
+        {
+            return this.currentTab;
+        }
+
+        for (int i = 0; i < this.tabs.size(); i++)
+        {
+            if (this.isNewTab(this.tabs.get(i)))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * Hand the user back to the unified home. Editors other than the workspace have no
+     * home of their own, so a new tab, or the last one closing, lands there instead.
+     */
+    private void openWorkspaceHome()
+    {
+        for (UIDashboardPanel other : this.dashboard.getPanels().panels)
+        {
+            if (other instanceof UIDataDashboardPanel<?> workspace && workspace.isWorkspace())
+            {
+                this.dashboard.setPanel(workspace);
+
+                int home = workspace.findHomeTab();
+
+                if (home >= 0)
+                {
+                    workspace.switchTab(home);
+                }
+                else
+                {
+                    workspace.addTab();
+                }
+
+                return;
+            }
+        }
     }
 
     private void setupTabsLayout()
@@ -94,6 +159,59 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return this.tabsEnabled;
     }
 
+    /**
+     * The tab strip shows every data panel's tabs, so switching panels has to rebuild
+     * it: another panel may have opened or closed tabs since this one was last shown.
+     */
+    @Override
+    public void appear()
+    {
+        super.appear();
+
+        /* Opening a project that lives in another panel consumes this one's Home tab,
+         * so the workspace may come back with nothing left to show */
+        if (this.isWorkspace() && this.tabs.isEmpty())
+        {
+            this.tabs.add(new DataTab(null));
+            this.currentTab = -1;
+            this.switchTab(0);
+        }
+
+        if (this.tabBar != null)
+        {
+            this.tabBar.sync();
+        }
+    }
+
+    /**
+     * Drop a tab without the close handling: the caller is replacing it rather than
+     * closing it, so an emptied workspace must not bounce straight back to Home.
+     */
+    public void dropTab(int index)
+    {
+        if (!this.tabsEnabled || index < 0 || index >= this.tabs.size())
+        {
+            return;
+        }
+
+        this.tabs.remove(index);
+
+        if (this.currentTab >= index)
+        {
+            this.currentTab--;
+        }
+
+        if (this.currentTab < 0 && !this.tabs.isEmpty())
+        {
+            this.currentTab = 0;
+        }
+
+        if (this.tabBar != null)
+        {
+            this.tabBar.sync();
+        }
+    }
+
     public IKey getNewTabLabel()
     {
         return UIKeys.PANELS_TABS_NEW_TAB;
@@ -101,7 +219,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public Icon getTabIcon(DataTab tab)
     {
-        return tab != null && tab.dataId == null ? Icons.SEARCH : Icons.FOLDER;
+        return Icons.FOLDER;
     }
 
     public DataTab getCurrentDataTab()
@@ -114,24 +232,6 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         return tab != null && tab.dataId == null;
     }
 
-    public int findNewTabIndex()
-    {
-        for (int i = 0; i < this.tabs.size(); i++)
-        {
-            if (this.isNewTab(this.tabs.get(i)))
-            {
-                return i;
-            }
-        }
-
-        return -1;
-    }
-
-    public boolean canAddNewTab()
-    {
-        return this.findNewTabIndex() < 0;
-    }
-
     public void addTab()
     {
         if (!this.tabsEnabled)
@@ -141,11 +241,9 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             return;
         }
 
-        int index = this.findNewTabIndex();
-
-        if (index >= 0)
+        if (!this.isWorkspace())
         {
-            this.switchTab(index);
+            this.openWorkspaceHome();
 
             return;
         }
@@ -181,6 +279,16 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
             if (this.data != null)
             {
                 this.save();
+            }
+
+            if (!this.isWorkspace())
+            {
+                this.tabs.clear();
+                this.currentTab = -1;
+                this.fill(null);
+                this.openWorkspaceHome();
+
+                return;
             }
 
             this.tabs.get(0).dataId = null;
@@ -516,6 +624,11 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     public void fill(T data)
     {
         this.data = data;
+
+        if (data != null)
+        {
+            RecentProjects.add(this.getType(), data.getId());
+        }
 
         if (this.tabsEnabled && this.currentTab >= 0 && this.currentTab < this.tabs.size())
         {

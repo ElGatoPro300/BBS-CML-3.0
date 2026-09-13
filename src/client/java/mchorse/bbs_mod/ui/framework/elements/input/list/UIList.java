@@ -408,6 +408,28 @@ public abstract class UIList <T> extends UIElement
         return this.list;
     }
 
+    /**
+     * The elements the list is actually showing right now, which is the filtered set
+     * while a filter is active. {@link #getList()} is the whole backing list either
+     * way, so anything mirroring what the user sees wants this instead.
+     */
+    public List<T> getVisibleList()
+    {
+        if (!this.isFiltering())
+        {
+            return this.list;
+        }
+
+        List<T> visible = new ArrayList<>(this.filtered.size());
+
+        for (Pair<T, Integer> element : this.filtered)
+        {
+            visible.add(element.a);
+        }
+
+        return visible;
+    }
+
     /* Content management */
 
     public void clear()

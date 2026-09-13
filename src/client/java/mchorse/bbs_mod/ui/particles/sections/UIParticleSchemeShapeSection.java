@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
@@ -208,7 +209,7 @@ public class UIParticleSchemeShapeSection extends UIParticleSchemeModeSection<Pa
             super();
 
             this.parent = parent;
-            this.mode = new UICirculate((b) ->
+            this.mode = new UIDropdown((b) ->
             {
                 int value = this.mode.getValue();
 

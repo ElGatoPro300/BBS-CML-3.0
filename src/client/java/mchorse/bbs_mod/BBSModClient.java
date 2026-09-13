@@ -424,6 +424,13 @@ public class BBSModClient implements ClientModInitializer
             UIKeys.ENGINE_TOOLTIP_STYLE_DARK
         );
 
+        BBSSettings.taskBarPosition.modes(
+            UIKeys.ENGINE_TASK_BAR_BOTTOM,
+            UIKeys.ENGINE_TASK_BAR_LEFT,
+            UIKeys.ENGINE_TASK_BAR_RIGHT,
+            UIKeys.ENGINE_TASK_BAR_TOP
+        );
+
         BBSSettings.keystrokeMode.modes(
             UIKeys.ENGINE_KEYSTROKES_POSITION_AUTO,
             UIKeys.ENGINE_KEYSTROKES_POSITION_BOTTOM_LEFT,

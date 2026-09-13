@@ -10,6 +10,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
@@ -47,7 +48,7 @@ public class UIParticleSchemeGeneralSection extends UIParticleSchemeSection
             });
         });
 
-        this.material = new UICirculate((b) ->
+        this.material = new UIDropdown((b) ->
         {
             this.scheme.material = ParticleMaterial.values()[this.material.getValue()];
             this.editor.dirty();

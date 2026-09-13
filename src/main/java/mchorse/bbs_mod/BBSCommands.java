@@ -220,7 +220,11 @@ public class BBSCommands
         {
             for (String key : BBSMod.getFilms().getKeys())
             {
-                builder.suggest(key);
+                /* Folders come back with a trailing slash and are not a film to play */
+                if (!key.endsWith("/"))
+                {
+                    builder.suggest(key);
+                }
             }
 
             return builder.buildFuture();
@@ -230,7 +234,11 @@ public class BBSCommands
         {
             for (String key : BBSMod.getFilms().getKeys())
             {
-                builder.suggest(key);
+                /* Folders come back with a trailing slash and are not a film to play */
+                if (!key.endsWith("/"))
+                {
+                    builder.suggest(key);
+                }
             }
 
             return builder.buildFuture();

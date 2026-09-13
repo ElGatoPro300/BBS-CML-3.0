@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.MathBuilder;
@@ -15,9 +16,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UIBaseTextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -35,6 +36,28 @@ import java.util.stream.Collectors;
 
 public class UITrackpad extends UIBaseTextbox
 {
+    private static final int CHEVRON_W = 4;
+    private static final int CHEVRON_H = 7;
+
+    private static final int SLIDER_INSET = 3;
+    private static final int SLIDER_SHADOW_OFFSET = 1;
+    private static final int SLIDER_VALUE_W = 36;
+    private static final int SLIDER_VALUE_PADDING = 3;
+    /** A step below SURFACE_DARKEST, so the value reads as recessed into the slider */
+    private static final int SLIDER_VALUE_BG = Colors.A100 | 0x0a0a0e;
+    private static final int SLIDER_GAP = 5;
+    private static final int SLIDER_TRACK_H = 3;
+    private static final long SLIDER_GLIDE_MS = 140L;
+    /** Same gray an off toggle uses for its track */
+    private static final int SLIDER_TRACK_EMPTY = 0x444444;
+
+    /**
+     * Bounded fields wider than this stay trackpads. Fields like layer, tick and
+     * duration are clamped to Integer.MAX_VALUE, which is technically finite, but
+     * mapping pixels onto a range that size makes every drag a catastrophic jump.
+     */
+    private static final double SLIDER_MAX_RANGE = 1000D;
+
     private static final Set<Character> allowedNumberCharacters = ".-+/*^%() ".chars()
         .mapToObj((o) -> (char) o)
         .collect(Collectors.toSet());
@@ -77,6 +100,10 @@ public class UITrackpad extends UIBaseTextbox
     private double lastValue;
 
     private Timer changed = new Timer(30);
+
+    /* Slider knob glide, used for jumps and for smoothing a drag. */
+    private double glideFrom;
+    private long glideAt;
 
     private long time;
     private Area plusOne = new Area();
@@ -158,6 +185,17 @@ public class UITrackpad extends UIBaseTextbox
         this.integer = integer;
 
         return this.limit(min, max);
+    }
+
+    /**
+     * A trackpad with a bounded range renders and drags as a slider. Trackpads with
+     * an open end keep the classic relative dragging.
+     */
+    public boolean isSlider()
+    {
+        double range = this.max - this.min;
+
+        return Double.isFinite(range) && range > 0 && range <= SLIDER_MAX_RANGE;
     }
 
     public UITrackpad integer()
@@ -293,7 +331,36 @@ public class UITrackpad extends UIBaseTextbox
             value = (int) value;
         }
 
+        /* Start the glide from where the knob currently *looks* like it is, not from the
+         * old value. Restarting from the drawn position every frame turns a drag into a
+         * smooth follow, while a one off jump still eases across in one go. */
+        if (value != this.value && this.isSlider())
+        {
+            this.glideFrom = this.getGlidedValue();
+            this.glideAt = System.currentTimeMillis();
+        }
+
         this.value = value;
+    }
+
+    /** Value the slider draws at, which trails the real one just after a jump. */
+    private double getGlidedValue()
+    {
+        if (this.glideAt == 0L)
+        {
+            return this.value;
+        }
+
+        float t = (System.currentTimeMillis() - this.glideAt) / (float) SLIDER_GLIDE_MS;
+
+        if (t >= 1F)
+        {
+            this.glideAt = 0L;
+
+            return this.value;
+        }
+
+        return Lerps.lerp(this.glideFrom, this.value, 1F - (1F - t) * (1F - t) * (1F - t));
     }
 
     /**
@@ -354,9 +421,15 @@ public class UITrackpad extends UIBaseTextbox
     {
         super.resize();
 
-        int w = this.area.w < 60 ? 12 : 20;
+        int w = this.area.w < 60 ? 10 : 14;
 
         this.textbox.area.copy(this.area);
+
+        if (this.isSlider())
+        {
+            this.textbox.area.w = SLIDER_VALUE_W;
+        }
+
         this.plusOne.copy(this.area);
         this.minusOne.copy(this.area);
         this.plusOne.w = this.minusOne.w = w;
@@ -412,6 +485,12 @@ public class UITrackpad extends UIBaseTextbox
                     return true;
                 }
 
+                /* Clicking the track jumps the slider there, like any OS slider does */
+                if (this.isSlider() && !this.isOverSliderValue(context))
+                {
+                    this.applySliderValue(context);
+                }
+
                 this.dragging = true;
                 this.initialX = context.mouseX;
                 this.initialY = context.mouseY;
@@ -448,15 +527,20 @@ public class UITrackpad extends UIBaseTextbox
         {
             if (this.wasInside)
             {
-                if (this.plusOne.isInside(context))
+                boolean increments = !this.isSlider() && BBSSettings.enableTrackpadIncrements.get();
+                /* A click on the track already moved the slider on press, so it must not
+                 * also open the text field. Typing stays the value box's job. */
+                boolean track = this.isSlider() && !this.isOverSliderValue(context);
+
+                if (increments && this.plusOne.isInside(context))
                 {
                     this.setValueAndNotify(this.value + this.increment);
                 }
-                else if (this.minusOne.isInside(context))
+                else if (increments && this.minusOne.isInside(context))
                 {
                     this.setValueAndNotify(this.value - this.increment);
                 }
-                else
+                else if (!track)
                 {
                     context.focus(this);
                 }
@@ -646,6 +730,125 @@ public class UITrackpad extends UIBaseTextbox
         return Character.isDigit(character) || allowedNumberCharacters.contains(character);
     }
 
+    /** True while the cursor is over the value box, the part that is a text field. */
+    private boolean isOverSliderValue(UIContext context)
+    {
+        return context.mouseX < this.area.x + SLIDER_VALUE_W;
+    }
+
+    /** Move the slider to wherever along the track the cursor is. */
+    private void applySliderValue(UIContext context)
+    {
+        int knob = this.getKnobSize();
+        int span = this.getTrackW() - knob;
+        double range = this.max - this.min;
+        double factor = span <= 0 ? 0D
+            : MathUtils.clamp((context.mouseX - this.getTrackX() - knob / 2) / (double) span, 0D, 1D);
+        double newValue = this.min + factor * range;
+
+        /* Match setValueInternal's truncation, otherwise an integer field would
+         * re-notify its callback every frame of the drag */
+        if (this.integer)
+        {
+            newValue = (int) newValue;
+        }
+
+        if (this.value != newValue)
+        {
+            if (this.delayedInput)
+            {
+                this.setValue(newValue);
+            }
+            else
+            {
+                this.setValueAndNotify(newValue);
+            }
+        }
+    }
+
+    /** Left edge of the slider's track, just past the value box. */
+    private int getTrackX()
+    {
+        return this.area.x + SLIDER_VALUE_W + SLIDER_GAP;
+    }
+
+    private int getTrackW()
+    {
+        return this.area.ex() - this.getTrackX();
+    }
+
+    /** The knob is a square, so its side is however tall the track area leaves it. */
+    private int getKnobSize()
+    {
+        return this.area.h - SLIDER_INSET * 2;
+    }
+
+    /**
+     * Draw the slider: the value in its own box on the left, then a thin track with a
+     * flat white knob riding it, over the same one pixel shadow the toggle knob uses.
+     */
+    private void renderSlider(UIContext context, int x, int y, int w, int h)
+    {
+        /* Typing replaces just the value box, the track stays visible beside it */
+        if (this.textbox.isFocused())
+        {
+            this.textbox.render(context);
+        }
+        else
+        {
+            FontRenderer font = context.batcher.getFont();
+            String label = font.limitToWidth(
+                this.forcedLabel == null ? format(this.value) : this.forcedLabel.get(),
+                SLIDER_VALUE_W - SLIDER_VALUE_PADDING * 2);
+
+            context.batcher.box(x, y, x + SLIDER_VALUE_W, y + h, SLIDER_VALUE_BG);
+            context.batcher.text(label, x + (SLIDER_VALUE_W - font.getWidth(label)) / 2,
+                this.area.my() - font.getHeight() / 2, this.textbox.getColor());
+        }
+
+        int trackX = this.getTrackX();
+        int trackW = this.getTrackW();
+        int trackY = this.area.my() - SLIDER_TRACK_H / 2;
+        int trackB = trackY + SLIDER_TRACK_H;
+        int knob = this.getKnobSize();
+
+        double range = this.max - this.min;
+        double factor = range <= 0 ? 0 : MathUtils.clamp((this.getGlidedValue() - this.min) / range, 0D, 1D);
+        int knobX = trackX + (int) (factor * (trackW - knob));
+
+        context.batcher.box(trackX + SLIDER_SHADOW_OFFSET, trackY + SLIDER_SHADOW_OFFSET,
+            trackX + trackW + SLIDER_SHADOW_OFFSET, trackB + SLIDER_SHADOW_OFFSET, Colors.A50);
+        context.batcher.box(trackX, trackY, trackX + trackW, trackB, Colors.A100 | SLIDER_TRACK_EMPTY);
+
+        /* The colored part only runs up to the knob */
+        if (knobX > trackX)
+        {
+            context.batcher.box(trackX, trackY, knobX, trackB, BBSSettings.primaryColor(Colors.A100));
+        }
+
+        int knobY = y + SLIDER_INSET;
+        int knobB = y + h - SLIDER_INSET;
+
+        context.batcher.box(knobX + SLIDER_SHADOW_OFFSET, knobY + SLIDER_SHADOW_OFFSET,
+            knobX + knob + SLIDER_SHADOW_OFFSET, knobB + SLIDER_SHADOW_OFFSET, Colors.A50);
+        context.batcher.box(knobX, knobY, knobX + knob, knobB, Colors.WHITE);
+    }
+
+    /**
+     * Draw one increment chevron by hand, so it can stay thinner than anything
+     * stamped from the icon atlas.
+     */
+    private void renderChevron(UIContext context, int x, int y, boolean right, int color)
+    {
+        for (int i = 0; i < CHEVRON_H; i++)
+        {
+            int dx = Math.abs(i - CHEVRON_H / 2);
+            int px = x + (right ? CHEVRON_W - 1 - dx : dx);
+
+            context.batcher.box(px, y + i, px + 1, y + i + 1, color);
+        }
+    }
+
     /**
      * Draw the trackpad
      *
@@ -662,16 +865,25 @@ public class UITrackpad extends UIBaseTextbox
         int padding = 0;
 
         boolean dragging = this.isDraggingTime();
-        boolean plus = !dragging && this.plusOne.isInside(context);
-        boolean minus = !dragging && this.minusOne.isInside(context);
+        boolean hover = this.area.isInside(context);
 
-        if (this.textbox.isFocused())
+        if ((hover || dragging) && !this.textbox.isFocused())
+        {
+            context.setCursor(Cursors.Cursor.RESIZE_EW);
+        }
+
+        if (this.isSlider())
+        {
+            this.renderSlider(context, x, y, w, h);
+        }
+        else if (this.textbox.isFocused())
         {
             this.textbox.render(context);
         }
         else
         {
-            this.area.render(context.batcher, Colors.A100);
+            this.area.render(context.batcher, BBSSettings.SURFACE_DARK);
+            context.batcher.outline(x, y, x + w, y + h, hover ? BBSSettings.primaryColor(Colors.A100) : 0x33ffffff);
 
             if (dragging)
             {
@@ -689,17 +901,32 @@ public class UITrackpad extends UIBaseTextbox
 
             context.batcher.text(label, lx, ly, this.textbox.getColor());
 
-            if (BBSSettings.enableTrackpadIncrements.get() || this.area.isInside(context))
+            /* The increment arrows only show while the trackpad is hovered */
+            if (BBSSettings.enableTrackpadIncrements.get() && hover)
             {
+                boolean plus = !dragging && this.plusOne.isInside(context);
+                boolean minus = !dragging && this.minusOne.isInside(context);
+
                 this.plusOne.render(context.batcher, plus ? 0x22ffffff : 0x0affffff, padding);
                 this.minusOne.render(context.batcher, minus ? 0x22ffffff : 0x0affffff, padding);
 
-                context.batcher.icon(Icons.MOVE_LEFT, minus ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.5F), x + (this.plusOne.w - Icons.MOVE_LEFT.w) / 2, y + (h - 16) / 2);
-                context.batcher.icon(Icons.MOVE_RIGHT, plus ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.5F), x + w - this.minusOne.w + (this.minusOne.w - Icons.MOVE_RIGHT.w) / 2, y + (h - 16) / 2);
+                int cy = y + (h - CHEVRON_H) / 2;
+
+                this.renderChevron(context, this.minusOne.x + (this.minusOne.w - CHEVRON_W) / 2, cy, false, minus ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.5F));
+                this.renderChevron(context, this.plusOne.x + (this.plusOne.w - CHEVRON_W) / 2, cy, true, plus ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.5F));
             }
         }
 
-        if (dragging)
+        if (dragging && this.isSlider())
+        {
+            if (this.isFocused())
+            {
+                context.unfocus();
+            }
+
+            this.applySliderValue(context);
+        }
+        else if (dragging)
         {
             MinecraftClient mc = MinecraftClient.getInstance();
             int ww = mc.getWindow().getWidth();
