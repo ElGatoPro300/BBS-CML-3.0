@@ -2,7 +2,9 @@
 
 This document defines the structural patterns, architectural boundaries, and class responsibilities for **BBS CML EDITION 3.0**. 
 
-BBS CML 3.0 is the direct continuation and ground-up rewrite of **BBS CML Edition** (evolving from version 2.2 to 3.0 for total optimization).
+BBS CML 3.0 is the direct continuation and ground-up rewrite of **BBS CML Edition** (advancing from version 2.2 to 3.0 for total optimization).
+
+The structural patterns documented here are directly informed by lessons learned from comparing BBS CML with the modular architecture of the [BBS FS](https://github.com/Wemppy4/bbs-fs) fork.
 
 Code style formatting (`this.`, braces, `/* */`, generic diamond syntax) is governed by `CONTRIBUTING.md`. This document governs **software architecture, modularity, and maintainability**.
 
@@ -14,7 +16,14 @@ Treat large editors, controllers, and renderers as **Orchestrators**.
 
 Orchestrators wire panels, controllers, and pass pipelines together; they **never** own layout geometry math, vertex batching, sheet construction, or multi-hundred-line rendering logic.
 
-In the BBS CML 2.2 lifecycle, classes gradually accumulated technical debt and became god objects (e.g., `UIFilmPanel` exceeding thousands of lines with inline layout math, or `BlockEffectOverlayUniforms` handling state, shaders, textures, and math simultaneously). BBS CML 3.0 eliminates god objects by strictly enforcing modular decomposition from day one.
+### Lessons from BBS FS
+
+Comparing BBS CML 2.2 with [BBS FS](https://github.com/Wemppy4/bbs-fs) reveals why FS stays cleaner and easier to maintain:
+1. **Finished Extractions**: FS stays smaller not only because it has fewer features, but because it **completes its extractions**. In CML 2.2, abstractions existed (`UIDockLayout`, `UIReplaysEditorUtils`, render utils) but were underused (e.g., film panel layout was still hardcoded inline; replay utils were barely called). In BBS CML 3.0, extractions are strictly finished and enforced.
+2. **Unified Docking**: In FS, panels do not calculate their own splitters or windows; they mount into a shared dock system.
+3. **Thin Coordinators**: Complex renderers and editors act purely as coordinators of decoupled sub-components.
+
+BBS CML 3.0 takes this architectural elegance from FS while retaining the complete, rich feature set and product identity of CML Edition.
 
 ---
 
@@ -25,6 +34,7 @@ In the BBS CML 2.2 lifecycle, classes gradually accumulated technical debt and b
 * **Single Responsibility**: An editor panel owns **visibility, mode, and orchestration** (what is active and how collaborators interact).
 * **Collaborators in Dedicated Classes**: Subsystems live in focused classes/packages: preview viewport, transport/recorder, selection manager, properties panel, timeline controller, and context menus.
 * **Layout Belongs in the Dock**: The constructor of an orchestrator wires its collaborators and mounts them into the unified docking system (`UIDockLayout`). It **never** implements manual splitters, drop-zone geometry, or floating panel coordinate math inline.
+* If a constructor only instantiates collaborators and mounts them into the dock, that is healthy. If it implements drop zones and mosaic math inline, extract immediately.
 
 ### 2.2 Shared Layout Once (Unified Dock)
 
@@ -46,7 +56,7 @@ In the BBS CML 2.2 lifecycle, classes gradually accumulated technical debt and b
 
 ### 2.5 Domain Packages by Role
 
-When a subsystem grows, organize by role rather than dumping all classes in a flat directory:
+When a subsystem grows, organize by role rather than dumping all classes in a flat directory (following the package shape seen in clean systems like FS under `cubic/ik/`):
 * `config/` — Configuration, values, and serializable options.
 * `model/` — Domain data structures and value objects (pure Java).
 * `runtime/` — Execution state machines and timeline controllers.
@@ -77,15 +87,27 @@ BBS CML 3.0 strictly enforces size limits to prevent the formation of god-files:
 
 ---
 
-## 4. Relationship with BBS CML 2.2
+## 4. Balancing CML Features with FS Architecture
 
-| From BBS CML 2.2 | Relationship in BBS CML 3.0 |
-|---|---|
-| **Project Identity** | **Direct Continuation**: BBS CML 3.0 is the official continuation of **BBS CML Edition** (advancing from v2.2 to v3.0). The rewrite from scratch is an engineering decision to achieve total optimization without sacrificing identity. |
-| **Product Behavior** | **Preserve as Specification**: Timeline controls, Actor Mode semantics, keyframe interpolation modes, toolbars, and export frame models define *what* the mod does for users. |
-| **Addon & Event System** | **Preserve & Refine**: Retain event-driven registration and clean public API contracts. |
-| **Old Monolith Code** | **DO NOT COPY**: Dumping 2.2 `UIFilmPanel`, monolithic renderers, or manual GL state managers into 3.0 is strictly prohibited. |
-| **Decomposed Domain Logic** | **Port Cleanly**: Pure Java math, Molang parsers, and value definitions that follow Domain/Adapter separation can be adapted into 3.0 domain packages. |
+BBS CML 3.0 unites the **feature completeness of CML Edition** with the **architectural discipline of BBS FS**:
+
+### What BBS CML 3.0 Keeps from CML 2.2
+* **Full Product Capabilities**: Timeline toolbar, home/dashboard document tabs, cross-world film browser, rich clip types, and audio waveform displays.
+* **Addon & Event Registration**: The extensible `EventBus` and `docs/ADDONS.md` contracts.
+* **Actor Mode Semantics**: The dual-representation concept (recording/stub vs physical world actor) documented in `actor-mode.md`.
+* **Timeline/FPS Model**: The sub-tick interpolation and export frame calculation model (`FILM_FRAME_TIMELINE.md`).
+* **Feature Gates**: `BBSFeatures` flags for safe in-progress development.
+
+### What BBS CML 3.0 Adopts from BBS FS
+* **Orchestrator Panel Pattern**: Splitting editor monoliths into small collaborators wired to a shared dock.
+* **Unified Dock Layout**: Single docking subsystem shared across all editors.
+* **Finished Extractions**: Dedicated zero-UI processor classes instead of cluttering UI panels.
+* **Clean Package Partitioning**: Partitioning complex subsystems by role (`model`, `runtime`, `solver`, `ui`).
+
+### What NOT to Copy Blindly from BBS FS
+* ❌ **Do not drop CML product features**: FS has fewer features; never delete CML tools, clips, or UI features just to make code look artificially smaller.
+* ❌ **Do not use sparse registration**: Do not adopt FS's hardcoded or thinner `BBSMod` registration if it degrades addon extensibility.
+* ❌ **Do not replace CML systems wholesale without design**: Keep CML's proven algorithms (Actor Mode, limb opacity, custom timeline math) while rewriting their structural organization cleanly.
 
 ---
 

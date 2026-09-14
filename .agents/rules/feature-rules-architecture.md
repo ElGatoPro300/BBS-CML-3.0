@@ -82,15 +82,17 @@ public class ColorMaskRenderer  /* Adapter layer handles OpenGL/Minecraft */
 
 **BBS CML 3.0 is the direct continuation of BBS CML Edition**, advancing from version 2.2 to 3.0. The decision to write 3.0 from scratch is an engineering optimization to eliminate legacy technical debt, eliminate spaghetti code, and achieve maximum runtime efficiency while preserving the mod's identity.
 
-To prevent re-importing technical debt into the 3.0 codebase:
+To guide this greenfield rewrite, two reference codebases are defined:
+1. **Functional Specification**: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) (what features, math, and workflows exist).
+2. **Structural Benchmark**: [BBS FS](https://github.com/Wemppy4/bbs-fs) (clean modular UI shell, finished extractions, and unified dock layout).
 
 ### §4.1 — Specification vs Clipboard
-- **BBS CML 2.2 is a functional specification, NOT a clipboard**: Refer to the BBS CML 2.2 repository (`https://github.com/ElGatoPro300/BBS-CML-EDITION`) to understand feature behavior, math formulas, and UX, but reimplement every subsystem in 3.0 using clean Domain/Adapter separation and orchestrator patterns.
+- **BBS CML 2.2 is a functional specification, NOT a clipboard**: Refer to the 2.2 repository to understand feature behavior, math formulas, and UX, but reimplement every subsystem in 3.0 using clean Domain/Adapter separation and orchestrator patterns.
 - **Never copy-paste monoliths**: Bringing monolithic files (`UIFilmPanel`, monolithic renderers, etc.), inline layouts, or unmaintainable structures from 2.2 defeats the purpose of the 3.0 optimization rewrite.
 
-### §4.2 — Structural Patterns to Enforce
+### §4.2 — Structural Patterns to Enforce (from `code-organization.md`)
 - **Panel = Orchestrator**: Panels wire collaborators (preview, recorder, list, properties) and manage mode/visibility. They do not own layout geometry.
-- **Unified Dock Layout**: All editors share a single docking/layout system. No private splitters or tab implementations.
+- **Unified Dock Layout**: All editors share a single docking/layout system (inspired by BBS FS). No private splitters or tab implementations.
 - **Renderers as Pipelines**: Renderers sequence lightweight pass classes rather than writing giant multi-hundred-line draw loops.
 - **Pure Logic in Processors**: Gizmo drag math, keyframe sheet construction, and batch operations live in zero-UI processor/utility classes.
 

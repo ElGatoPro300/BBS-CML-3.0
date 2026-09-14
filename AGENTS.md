@@ -7,12 +7,14 @@ This file provides guidance to all AI assistants (Cursor, Antigravity, Claude Co
 **BBS CML EDITION 3.0** (also referred to as BBS 3.0) is the official next-generation release and continuation of **BBS CML Edition**, marking the direct evolution from version 2.2 to 3.0. 
 
 Rather than continuing to patch legacy technical debt and architectural spaghetti accumulated across the 2.x lifecycle, **version 3.0 is a complete greenfield rewrite from scratch** undertaken specifically to:
-
 1. Achieve total system optimization and high runtime performance.
 2. Enforce strict Domain/Adapter separation and modular class boundaries.
 3. Preserve the full product identity, workflows, and rich feature set of BBS CML Edition while rebuilding the underlying engine cleanly.
 
-The functional reference and predecessor codebase for version 2.2 is hosted at: 👉 `https://github.com/ElGatoPro300/BBS-CML`
+### Reference Codebases
+
+- **Functional & Behavioral Specification**: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) — defines *what* features, toolbars, clips, forms, and workflows exist for the user.
+- **Structural & Modularity Benchmark**: [BBS FS](https://github.com/Wemppy4/bbs-fs) — architectural inspiration for clean UI shell design, unified dock layout, and finished component extractions.
 
 ## ⚠️ Mandatory Engineering Standards (Read First)
 
@@ -22,21 +24,18 @@ ALL AI agents (Cursor, Antigravity, Claude Code, Copilot) and developers **MUST*
   - Cursor: `.cursor/rules/FEATURE-RULES-PROTOCOL.mdc`
   - Antigravity / Generic: `.agents/rules/feature-rules-protocol.md`
   *(Enforces mandatory Phase 0–4 planning, NO code on first turn, search before create, and interrogation)*
+
 - **Part 2: Architecture & Greenfield Standards**
   - Cursor: `.cursor/rules/FEATURE-RULES-ARCHITECTURE.mdc`
   - Antigravity / Generic: `.agents/rules/feature-rules-architecture.md`
   *(Enforces Domain/Adapter separation, DRY centralization, zero mutable global state, and strict LOC limits)*
 
-
-
 ## Strategic Roadmap & Architecture Docs
 
 Before implementing or contributing any subsystem to BBS CML 3.0, you **must** consult:
 
-1. `[docs/architecture/bbs-3.0-bootstrap-plan.md](docs/architecture/bbs-3.0-bootstrap-plan.md)` — 4-phase bootstrap roadmap, dependency order, Definition of Done, and anti-patterns.
-2. `[docs/architecture/code-organization.md](docs/architecture/code-organization.md)` — Structural design patterns: Panels as Orchestrators, unified dock layout, zero-UI processors, and pass pipelines.
-
-
+1. [`docs/architecture/bbs-3.0-bootstrap-plan.md`](docs/architecture/bbs-3.0-bootstrap-plan.md) — 4-phase bootstrap roadmap, dependency order, Definition of Done, and anti-patterns.
+2. [`docs/architecture/code-organization.md`](docs/architecture/code-organization.md) — Structural design patterns: Panels as Orchestrators, unified dock layout, zero-UI processors, pass pipelines, and lessons from BBS FS.
 
 ## Build Commands
 
@@ -64,22 +63,13 @@ There is no automated test suite — testing is done by running the mod in-game 
 - Field/method order per class: constants → static fields → instance fields → static constructor → static methods → constructors → instance methods
 - No pure AI-generated code (must be understood, architected, and manually tested)
 
-
-
 ## Core Architectural Boundaries
 
-
-
 ### Module Split
-
 - `src/main/java/` — Server-side, domain logic, and shared infrastructure.
 - `src/client/java/` — Client-only rendering, shaders, and UI.
 
-
-
 ### Domain vs Adapter Rule
-
-- **Domain Layer**: Models, values, timeline math, keyframes, interpolation. Must be pure Java with **zero** `net.minecraft.`* imports.
+- **Domain Layer**: Models, values, timeline math, keyframes, interpolation. Must be pure Java with **zero** `net.minecraft.*` imports.
 - **Adapter Layer**: OpenGL state, Minecraft renderers, Fabric networking, Sodium/Iris hooks.
 - **BBS CML 2.2 is a functional spec only**: Never copy-paste monolithic 2.2 files into 3.0. Reimplement cleanly using 3.0 orchestrators and passes.
-
