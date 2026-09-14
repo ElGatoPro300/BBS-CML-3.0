@@ -11,8 +11,10 @@ This document establishes the strategic roadmap, dependency order, and definitio
 **Companion Documents:**
 
 - [`code-organization.md`](code-organization.md) — Structural design patterns, orchestrators, dock layout, pass pipelines, and lessons from BBS FS.
-- `.cursor/rules/FEATURE-RULES-PROTOCOL.mdc` (or `.agents/rules/feature-rules-protocol.md` for other agents different from cursor) — Mandatory pre-implementation planning protocol.
-- `.cursor/rules/FEATURE-RULES-ARCHITECTURE.mdc` (or `.agents/rules/feature-rules-architecture.md` for other agents different from cursor) — Greenfield architecture standards and Domain/Adapter separation.
+- [`README.md`](README.md) — Index of architecture docs and links to 2.2 functional specs.
+- `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map (populated over time when the developer asks).
+- `.cursor/rules/FEATURE-RULES-PROTOCOL.mdc` (or `.agents/rules/feature-rules-protocol.md`) — Mandatory pre-implementation planning protocol.
+- `.cursor/rules/FEATURE-RULES-ARCHITECTURE.mdc` (or `.agents/rules/feature-rules-architecture.md`) — Greenfield architecture standards and Domain/Adapter separation.
 
 ---
 
@@ -48,6 +50,7 @@ When designing or implementing subsystems in BBS CML 3.0:
 | **BBS CML 2.2** | **Functional Specification ONLY**: Reference for product behavior, user experience, math formulas, and feature completeness. Source repository at: `https://github.com/ElGatoPro300/BBS-CML-EDITION` |
 | **BBS FS Fork** | **Structural & Modularity Benchmark**: Architectural reference for clean UI shell design, unified dock layout, and finished extractions (`https://github.com/Wemppy4/bbs-fs`). |
 | [`code-organization.md`](code-organization.md) | Blueprint for class structure (Orchestrators, Dock, Passes, Processors, and comparison with FS). |
+| `PROJECT-STRUCTURE` | Short feature map (`.cursor/rules/PROJECT-STRUCTURE.mdc` / `.agents/rules/project-structure.md`); populated over time when documenting landed subsystems. |
 | `FEATURE-RULES-*` | Mandatory engineering constitution (Plan before code, Domain/Adapter separation, DRY, limits). |
 | `CONTRIBUTING.md` | Code formatting rules (`this.`, braces on new lines, `/* */` comments, capitalized literal suffixes). |
 
@@ -59,15 +62,17 @@ When designing or implementing subsystems in BBS CML 3.0:
 
 ## 3. Reimplementation Dependency Order
 
-Do not build by "largest feature first." Follow the dependency tree:
+Do not build by "largest feature first." Follow the dependency tree.
 
-1. **Shared UI Framework**: `UIElement`, context hierarchy, unified `UIDockLayout` / dock tree (FS-inspired), theme system, localization hooks (`IKey`).
-2. **Registration & Configuration**: Central event bus (`EventBus`), addon registration hooks, `BBSSettings`, and feature gate system (`BBSFeatures`).
-3. **Domain Layer Models**: Pure Java `Value` system (`ValueFloat`, `ValueGroup`, etc.), timeline ticks/frames math, interpolation channels, and keyframe factories.
-4. **Film Editor Shell**: `UIFilmPanel` as an orchestrator only; preview viewport, transport controls, timeline canvas, and properties panels as separate collaborating classes mounted into the dock.
+> **Naming note:** Identifiers such as `UIElement`, `UIDockLayout`, `UIFilmPanel`, `BBSFeatures`, `RegisterFormsEvent`, or `ModelFormRenderer` are **2.2 / FS-shaped reference names** for roles and equivalents. 3.0 may use different package or class names; reimplement the *responsibility*, do not treat these strings as a frozen public API.
+
+1. **Shared UI Framework**: Widget base, context hierarchy, unified dock / layout tree (FS-inspired), theme system, localization hooks (`IKey`).
+2. **Registration & Configuration**: Central event bus, addon registration hooks, settings, and feature-gate system.
+3. **Domain Layer Models**: Pure Java `Value` system, timeline ticks/frames math, interpolation channels, and keyframe factories.
+4. **Film Editor Shell**: Film panel as an **orchestrator only**; preview viewport, transport controls, timeline canvas, and properties panels as separate collaborators mounted into the dock.
 5. **Replays Subsystem**: Replay data structures, motion channels, stub entity management, zero-UI batch processors, and properties editor panels.
 6. **Clips Subsystem**: Clip base classes, timeline rendering, camera clips (Path, Dolly, Keyframe, Idle, Look, Orbit), and action clips registry.
-7. **Forms & Render Pipeline**: Form data models, editor panels, and pass-based render executors (`ModelFormRenderer`, `BlockFormRenderer`, etc.) decomposing geometry from effect overlays.
+7. **Forms & Render Pipeline**: Form data models, editor panels, and pass-based render executors (model / block / etc.) decomposing geometry from effect overlays.
 8. **Actor Mode & Entity Sync**: Client stub vs world entity dual-representation, puppeteer controls, onion skinning, and synchronization.
 9. **CML Product Layers**: Timeline toolbar, home/dashboard document tabs, cross-world film browser, audio waveform visualizer — implemented as isolated modules.
 10. **Shader & Hardware Hardening**: Iris/Sodium adapter bridges, shadow pass integration, and performance profiling.
@@ -82,14 +87,14 @@ A subsystem or feature is considered complete only when **all** items in this ch
 - [ ] UI panels act strictly as orchestrators; layout geometry is handled exclusively by the unified dock.
 - [ ] Pure logic, math, and batch operations live in zero-UI processor classes (see `code-organization.md`).
 - [ ] Domain logic has zero imports from `net.minecraft.*` (Domain/Adapter separation).
-- [ ] Classes stay under ~600–800 LOC; methods stay under ~150 LOC.
+- [ ] Classes stay under ~600-800 LOC; methods stay under ~150 LOC.
 - [ ] No `public static` mutable variables are used for passing state.
 
 ### Product & Data Contracts
 - [ ] All user-facing text uses `IKey` / `UIKeys` resolved from localization files (no hardcoded English).
 - [ ] All persistent properties use the `Value` system (no manual NBT/JSON serialization).
-- [ ] Features register via event hooks (`RegisterFormsEvent`, etc.), maintaining the addon API contract.
-- [ ] In-progress or experimental features are protected behind a `BBSFeatures` flag (default off).
+- [ ] Features register via event hooks (addon-ready registration), maintaining the addon API contract (see 2.2 [ADDONS.md](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/ADDONS.md) as functional spec).
+- [ ] In-progress or experimental features are protected behind a feature gate (default off).
 
 ### Correctness & Verification
 - [ ] Functional behavior matches or improves upon BBS CML 2.2 specifications.
@@ -100,10 +105,10 @@ A subsystem or feature is considered complete only when **all** items in this ch
 
 ## 5. What to Preserve from BBS CML 2.2
 
-Preserve the following capabilities and semantics from BBS CML 2.2:
-- **Event-Driven Registration & Addons**: The flexible addon API surface (`docs/ADDONS.md`).
-- **Actor Mode Semantics**: The dual-representation concept (stub in film vs real actor in world).
-- **Timeline & Frame Conversion**: The tickFloat and videoFPS timeline calculation model (`docs/FILM_FRAME_TIMELINE.md`).
+Preserve the following capabilities and semantics from BBS CML 2.2 (specs live in the **2.2 repo** until 3.0 documents its own deep-dives):
+- **Event-Driven Registration & Addons**: Addon API surface — see [docs/ADDONS.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/ADDONS.md).
+- **Actor Mode Semantics**: Stub in film vs real actor in world — see [actor-mode.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/actor-mode.md).
+- **Timeline & Frame Conversion**: tickFloat / videoFPS model — see [FILM_FRAME_TIMELINE.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/FILM_FRAME_TIMELINE.md).
 - **Product Ergonomics**: Timeline toolbars, cross-world navigation, rich clip types, and audio waveform displays.
 - **Localization Discipline**: Centralized translation keys for all user-facing UI.
 
@@ -128,8 +133,9 @@ When implementing any feature in BBS CML 3.0:
 
 1. Consult this bootstrap plan to confirm which phase and dependency step the feature belongs to.
 2. Review [`code-organization.md`](code-organization.md) for expected component decomposition and lessons from BBS FS.
-3. Follow the mandatory **Phase 0–4 planning protocol** from `FEATURE-RULES-PROTOCOL`:
+3. If the subsystem already has an entry in `PROJECT-STRUCTURE`, read its deep-dive before changing it. Do **not** add map entries unless the developer asks.
+4. Follow the mandatory **Phase 0-4 planning protocol** from `FEATURE-RULES-PROTOCOL`:
    - Complete Impact Analysis and submit Blueprint.
    - Clarify all unknowns and edge cases before writing code.
    - Wait for approval before coding.
-4. Implement incrementally in small, testable commits adhering to `CONTRIBUTING.md`.
+5. Implement incrementally in small, testable commits adhering to `CONTRIBUTING.md`.

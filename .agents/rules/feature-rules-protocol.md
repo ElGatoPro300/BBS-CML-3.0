@@ -33,11 +33,11 @@ These rules apply to **every** code change in **BBS CML EDITION 3.0** (the groun
 
 Before proposing any implementation, answer these 5 questions:
 
-1. **Which subsystem does this change touch?** Cross-reference with `docs/architecture/bbs-3.0-bootstrap-plan.md` and `docs/architecture/code-organization.md`.
+1. **Which subsystem does this change touch?** Cross-reference with `docs/architecture/bbs-3.0-bootstrap-plan.md`, `docs/architecture/code-organization.md`, and — when it has entries — the feature map in `PROJECT-STRUCTURE` (`.cursor/rules/PROJECT-STRUCTURE.mdc` or `.agents/rules/project-structure.md`).
 2. **Which classes/files will be created or modified?** If more than 5 files are affected, the change is architecturally significant and requires extra scrutiny.
 3. **Does similar functionality already exist?** Search existing utilities, helpers, registries, and pipelines. Extend existing code — never duplicate.
 4. **What is the blast radius?** Could this break other forms, clips, renderers, or shader compatibility?
-5. **Is this logic Domain or Adapter?** Does it belong in version-agnostic pure Java (Domain) or in Minecraft-coupled classes (Adapter)?
+5. **Is this logic Domain or Adapter?** Does it belong in engine-agnostic pure Java (Domain) or in Minecraft-coupled classes (Adapter)?
 
 ### Phase 1 — Blueprint (Design Document)
 

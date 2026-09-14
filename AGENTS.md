@@ -36,6 +36,7 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 
 1. [`docs/architecture/bbs-3.0-bootstrap-plan.md`](docs/architecture/bbs-3.0-bootstrap-plan.md) — 4-phase bootstrap roadmap, dependency order, Definition of Done, and anti-patterns.
 2. [`docs/architecture/code-organization.md`](docs/architecture/code-organization.md) — Structural design patterns: Panels as Orchestrators, unified dock layout, zero-UI processors, pass pipelines, and lessons from BBS FS.
+3. `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map; **populated over time** when the developer asks to document a landed subsystem. Also see [`docs/architecture/README.md`](docs/architecture/README.md).
 
 ## Build Commands
 
@@ -47,7 +48,7 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 ./gradlew clean          # Clean build directory
 ```
 
-There is no automated test suite — testing is done by running the mod in-game via `./gradlew runClient`.
+There is no automated test suite yet — testing is done by running the mod in-game via `./gradlew runClient`. Domain modules should still be designed so they *can* be unit-tested as pure Java later (see FEATURE-RULES Part 2).
 
 **Do not modify gradle configuration** — this is an explicit rule from CONTRIBUTING.md.
 

@@ -33,7 +33,7 @@ BBS CML 3.0 takes this architectural elegance from FS while retaining the comple
 
 * **Single Responsibility**: An editor panel owns **visibility, mode, and orchestration** (what is active and how collaborators interact).
 * **Collaborators in Dedicated Classes**: Subsystems live in focused classes/packages: preview viewport, transport/recorder, selection manager, properties panel, timeline controller, and context menus.
-* **Layout Belongs in the Dock**: The constructor of an orchestrator wires its collaborators and mounts them into the unified docking system (`UIDockLayout`). It **never** implements manual splitters, drop-zone geometry, or floating panel coordinate math inline.
+* **Layout Belongs in the Dock**: The constructor of an orchestrator wires its collaborators and mounts them into the unified docking system (FS-inspired dock / layout tree; class names may differ from 2.2’s `UIDockLayout`). It **never** implements manual splitters, drop-zone geometry, or floating panel coordinate math inline.
 * If a constructor only instantiates collaborators and mounts them into the dock, that is healthy. If it implements drop zones and mosaic math inline, extract immediately.
 
 ### 2.2 Shared Layout Once (Unified Dock)
@@ -67,8 +67,8 @@ When a subsystem grows, organize by role rather than dumping all classes in a fl
 ### 2.6 Event-Driven Registration & Modularity
 
 * **Event Bus**: All forms, clips, actions, and UI panels register through central event hooks (`RegisterFormsEvent`, client registration events, etc.).
-* **Addon-Ready**: The internal architecture uses the exact same extension points documented in `docs/ADDONS.md`, ensuring internal features and third-party addons share a uniform API.
-* **Feature Gates**: Incomplete or experimental subsystems must be guarded behind `BBSFeatures` flags until verified.
+* **Addon-Ready**: Internal features and third-party addons should share the same extension points. Until 3.0 publishes its own addon guide, use [docs/ADDONS.md in BBS CML 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/ADDONS.md) as the **functional** contract to reimplement (not code to paste).
+* **Feature Gates**: Incomplete or experimental subsystems must be guarded behind feature flags until verified.
 
 ---
 
@@ -93,10 +93,10 @@ BBS CML 3.0 unites the **feature completeness of CML Edition** with the **archit
 
 ### What BBS CML 3.0 Keeps from CML 2.2
 * **Full Product Capabilities**: Timeline toolbar, home/dashboard document tabs, cross-world film browser, rich clip types, and audio waveform displays.
-* **Addon & Event Registration**: The extensible `EventBus` and `docs/ADDONS.md` contracts.
-* **Actor Mode Semantics**: The dual-representation concept (recording/stub vs physical world actor) documented in `actor-mode.md`.
-* **Timeline/FPS Model**: The sub-tick interpolation and export frame calculation model (`FILM_FRAME_TIMELINE.md`).
-* **Feature Gates**: `BBSFeatures` flags for safe in-progress development.
+* **Addon & Event Registration**: Extensible event/addon contracts — functional spec: [ADDONS.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/ADDONS.md).
+* **Actor Mode Semantics**: Dual representation (recording/stub vs physical world actor) — [actor-mode.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/actor-mode.md).
+* **Timeline/FPS Model**: Sub-tick interpolation and export frame math — [FILM_FRAME_TIMELINE.md in 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/FILM_FRAME_TIMELINE.md).
+* **Feature Gates**: Flags for safe in-progress development.
 
 ### What BBS CML 3.0 Adopts from BBS FS
 * **Orchestrator Panel Pattern**: Splitting editor monoliths into small collaborators wired to a shared dock.

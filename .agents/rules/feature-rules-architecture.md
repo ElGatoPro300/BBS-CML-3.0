@@ -22,7 +22,7 @@ The BBS CML 3.0 architecture strictly enforces a two-layer architectural boundar
 ### Domain Layer (High-Level — Engine-Agnostic)
 - Contains data models, `Value` fields, timeline logic, keyframe interpolation, state machines, math algorithms, and command structures.
 - **Rules**: Pure Java only. **Zero direct imports** from `net.minecraft.*`, `com.mojang.*`, `me.jellysquid.*`, or `net.irisshaders.*`.
-- This layer must remain completely decoupled from game engine internals. It must compile and run in pure Java unit tests without Minecraft on the classpath.
+- This layer must remain completely decoupled from game engine internals. **Design goal:** domain modules should be compilable and testable as pure Java (unit tests without Minecraft on the classpath) once a test suite exists. **Current repo state:** there is no automated test suite yet — primary verification remains `./gradlew runClient` (see `AGENTS.md`).
 
 ### Adapter Layer (Low-Level — Engine-Specific)
 - Contains renderers, shaders, mixin hooks, `VertexConsumer` / `BufferBuilder` usage, `RenderSystem` calls, and Sodium/Iris integrations.
