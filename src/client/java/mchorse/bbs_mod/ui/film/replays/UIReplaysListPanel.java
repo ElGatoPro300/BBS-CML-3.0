@@ -8,10 +8,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -83,8 +80,8 @@ public class UIReplaysListPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
-        int panelBg = Colors.mulRGB(BBSSettings.primaryColor(Colors.A100), 0.1F);
-        int barBg = Colors.mulRGB(BBSSettings.primaryColor(Colors.A100), 0.2F);
+        int panelBg = BBSSettings.surfaceDark();
+        int barBg = BBSSettings.surfaceLight();
 
         this.area.render(context.batcher, panelBg);
         this.updateButtonsState();

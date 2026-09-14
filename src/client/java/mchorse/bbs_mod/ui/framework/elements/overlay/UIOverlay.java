@@ -9,8 +9,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
 
-import org.lwjgl.glfw.GLFW;
 
+import java.util.List;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -108,6 +108,15 @@ public class UIOverlay extends UIElement
             flex.y.offset = offset.y;
         }
 
+        panel.resetAnimation();
+
+        /* Resizable windows behave like OS windows: they can be dragged off screen,
+         * so drop the bounds resizer that would otherwise pin them inside it */
+        if (panel.isResizable())
+        {
+            flex.post = null;
+        }
+
         overlay.full(context.menu.overlay);
         context.menu.overlay.add(overlay);
         overlay.add(panel);
@@ -158,7 +167,20 @@ public class UIOverlay extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
-        this.closeItself();
+        /* Go through the panels so clicking the backdrop animates out like the X does */
+        List<UIOverlayPanel> panels = this.getChildren(UIOverlayPanel.class);
+
+        if (panels.isEmpty())
+        {
+            this.closeItself();
+        }
+        else
+        {
+            for (int i = 0; i < panels.size(); i++)
+            {
+                panels.get(i).close();
+            }
+        }
 
         return super.subMouseClicked(context);
     }

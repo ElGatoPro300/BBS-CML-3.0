@@ -9,6 +9,7 @@ import mchorse.bbs_mod.particles.components.expiration.ParticleComponentParticle
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -32,7 +33,7 @@ public class UIParticleSchemeExpirationSection extends UIParticleSchemeSection
     {
         super(parent);
 
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIDropdown((b) ->
         {
             this.lifetime.max = this.mode.getValue() == 1;
             this.updateTooltip();
