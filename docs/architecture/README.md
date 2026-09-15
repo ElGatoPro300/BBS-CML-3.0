@@ -11,9 +11,10 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
-| [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a/F7b done; F7c–d deferred) |
+| [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a/F7b done; F7c A0–A1 landed) |
 | [film-replays-alignment-plan.md](film-replays-alignment-plan.md) | F7a replays waves R0–R5 (landed) |
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
+| [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves (A0–A1 landed; A2–A5 pending) |
 
 ## Feature deep-dives
 
@@ -23,7 +24,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [home-selection.md](home-selection.md) | Home selection orchestrator + `panels.selection.*` |
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
-| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a/F7b peels |
+| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a/F7b + F7c A1 peels |
 
 ## Functional specs (live in BBS CML 2.2)
 

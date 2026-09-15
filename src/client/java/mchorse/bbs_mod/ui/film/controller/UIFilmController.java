@@ -17,12 +17,10 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -54,7 +52,6 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -66,14 +63,12 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
 import org.joml.Matrix3f;
-import org.joml.Vector2f;
 import org.joml.Vector2i;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -107,15 +102,9 @@ public class UIFilmController extends UIElement
     public FilmEditorController editorController;
     private Map<String, Integer> actors;
 
-    /* Character control */
-    private IEntity controlled;
-    private final Vector2i lastMouse = new Vector2i();
-    private int mouseMode;
-    private final Vector2f mouseStick = new Vector2f();
+    public final FilmActorControl actorControl;
 
     /* Recording state */
-    private IEntity previousEntity;
-    private Form playerForm;
     private int recordingTick;
     private boolean recording;
     private int recordingCountdown;
@@ -138,6 +127,7 @@ public class UIFilmController extends UIElement
     public UIFilmController(UIFilmPanel panel)
     {
         this.panel = panel;
+        this.actorControl = new FilmActorControl(new ActorControlHost());
 
         IKey category = UIKeys.FILM_CONTROLLER_KEYS_CATEGORY;
 
@@ -225,20 +215,6 @@ public class UIFilmController extends UIElement
         this.paused = paused;
     }
 
-    private void toggleMousePointer(boolean disable)
-    {
-        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
-
-        if (disable)
-        {
-            GLFW.glfwSetInputMode(window.getHandle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
-        }
-        else
-        {
-            GLFW.glfwSetInputMode(window.getHandle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
-        }
-    }
-
     public ValueOnionSkin getOnionSkin()
     {
         return BBSSettings.editorOnionSkin;
@@ -289,46 +265,11 @@ public class UIFilmController extends UIElement
         this.orbit.enabled = this.getPovMode() > 1;
     }
 
-    private int getMouseMode()
-    {
-        return this.mouseMode % 6;
-    }
-
-    private void setMouseMode(int mode)
-    {
-        if (!ClientNetwork.isIsBBSModOnServer() && mode == 0)
-        {
-            mode = 1;
-
-            this.getContext().notifyError(UIKeys.FILM_CONTROLLER_SERVER_WARNING);
-        }
-
-        this.mouseMode = mode;
-
-        if (this.controlled != null)
-        {
-            /* Restore value of the mouse stick */
-            int index = this.getMouseMode() - 1;
-
-            if (index >= 0)
-            {
-                float[] variables = this.controlled.getExtraVariables();
-
-                this.mouseStick.set(variables[index * 2 + 1], variables[index * 2]);
-            }
-        }
-    }
-
-    private boolean isMouseLookMode()
-    {
-        return this.getMouseMode() == 0;
-    }
-
     public void createEntities()
     {
         this.stopRecording();
 
-        if (this.controlled != null)
+        if (this.actorControl.isControlling())
         {
             this.toggleControl();
         }
@@ -357,75 +298,26 @@ public class UIFilmController extends UIElement
         this.actors = actors;
     }
 
-    /* Character control state */
+    /* Character control state (facades → FilmActorControl) */
 
     public IEntity getControlled()
     {
-        return this.controlled;
+        return this.actorControl.getControlled();
     }
 
     public boolean isControlling()
     {
-        return this.controlled != null;
+        return this.actorControl.isControlling();
     }
 
     public void toggleControl()
     {
-        this.getContext().unfocus();
-
-        if (this.panel.replayEditor.isVisible())
-        {
-            this.panel.replayEditor.pickPlayerCategory();
-        }
-
-        boolean replacePlayer = ClientNetwork.isIsBBSModOnServer();
-        IntObjectMap<IEntity> entities = this.getEntities();
-
-        if (this.controlled != null)
-        {
-            if (replacePlayer && this.previousEntity != null)
-            {
-                this.controlled.setForm(this.playerForm);
-
-                entities.put(CollectionUtils.getKey(entities, this.controlled), this.previousEntity);
-                this.previousEntity = null;
-            }
-
-            this.controlled = null;
-        }
-        else if (this.panel.replayEditor.replaysList.replays.isSelected())
-        {
-            this.controlled = this.getCurrentEntity();
-
-            if (replacePlayer && this.controlled != null)
-            {
-                MCEntity player = Morph.getMorph(MinecraftClient.getInstance().player).entity;
-
-                this.playerForm = player.getForm();
-                this.previousEntity = this.controlled;
-
-                player.copy(this.controlled);
-                PlayerUtils.teleport(this.controlled.getX(), this.controlled.getY(), this.controlled.getZ(), this.controlled.getHeadYaw(), this.controlled.getBodyYaw(), this.controlled.getPitch());
-                entities.put(CollectionUtils.getKey(entities, this.controlled), player);
-
-                this.controlled = player;
-            }
-        }
-
-        this.setMouseMode(this.mouseMode);
-        this.toggleMousePointer(this.controlled != null);
-
-        if (this.controlled == null && this.recording)
-        {
-            this.stopRecording();
-        }
+        this.actorControl.toggleControl();
     }
 
-    private boolean canControl()
+    public boolean canControl()
     {
-        UIContext context = this.getContext();
-
-        return this.controlled != null && context != null && !UIOverlay.has(context);
+        return this.actorControl.canControl();
     }
 
     /* Recording */
@@ -485,36 +377,36 @@ public class UIFilmController extends UIElement
         {
             if (groups.contains(ReplayKeyframes.GROUP_LEFT_STICK))
             {
-                this.setMouseMode(1);
+                this.actorControl.setMouseMode(1);
             }
             else if (groups.contains(ReplayKeyframes.GROUP_RIGHT_STICK))
             {
-                this.setMouseMode(2);
+                this.actorControl.setMouseMode(2);
             }
             else if (groups.contains(ReplayKeyframes.GROUP_TRIGGERS))
             {
-                this.setMouseMode(3);
+                this.actorControl.setMouseMode(3);
             }
             else if (groups.contains(ReplayKeyframes.GROUP_EXTRA1))
             {
-                this.setMouseMode(4);
+                this.actorControl.setMouseMode(4);
             }
             else if (groups.contains(ReplayKeyframes.GROUP_EXTRA2))
             {
-                this.setMouseMode(5);
+                this.actorControl.setMouseMode(5);
             }
             else
             {
-                this.setMouseMode(0);
+                this.actorControl.setMouseMode(0);
             }
         }
 
-        if (this.controlled == null)
+        if (!this.actorControl.isControlling())
         {
             this.toggleControl();
         }
 
-        this.toggleMousePointer(this.controlled != null);
+        this.actorControl.toggleMousePointer(this.actorControl.isControlling());
     }
 
     public void stopRecording()
@@ -527,7 +419,7 @@ public class UIFilmController extends UIElement
         this.recording = false;
         this.recordingGroups = null;
 
-        if (this.controlled != null)
+        if (this.actorControl.isControlling())
         {
             this.toggleControl();
         }
@@ -563,7 +455,7 @@ public class UIFilmController extends UIElement
             this.recordingOld = null;
         }
 
-        this.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
+        this.actorControl.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
     }
 
     /* Input handling */
@@ -653,38 +545,20 @@ public class UIFilmController extends UIElement
             else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= GLFW.GLFW_KEY_1 && context.getKeyCode() <= GLFW.GLFW_KEY_6)
             {
                 /* Switch mouse input mode */
-                this.setMouseMode(context.getKeyCode() - GLFW.GLFW_KEY_1);
+                this.actorControl.setMouseMode(context.getKeyCode() - GLFW.GLFW_KEY_1);
 
                 return true;
             }
 
             InputUtil.Key utilKey = InputUtil.fromKeyCode(context.getKeyCode(), context.getScanCode());
 
-            if (this.canControlWithKeyboard(utilKey))
+            if (this.actorControl.canControlWithKeyboard(utilKey))
             {
                 return true;
             }
         }
 
         return super.subKeyPressed(context);
-    }
-
-    private boolean canControlWithKeyboard(InputUtil.Key utilKey)
-    {
-        if (!ClientNetwork.isIsBBSModOnServer())
-        {
-            return false;
-        }
-
-        GameOptions options = MinecraftClient.getInstance().options;
-
-        return options.forwardKey.getDefaultKey() == utilKey
-            || options.backKey.getDefaultKey() == utilKey
-            || options.leftKey.getDefaultKey() == utilKey
-            || options.rightKey.getDefaultKey() == utilKey
-            || options.sneakKey.getDefaultKey() == utilKey
-            || options.sprintKey.getDefaultKey() == utilKey
-            || options.jumpKey.getDefaultKey() == utilKey;
     }
 
     public void pickRecording()
@@ -701,7 +575,7 @@ public class UIFilmController extends UIElement
             return;
         }
 
-        this.toggleMousePointer(false);
+        this.actorControl.toggleMousePointer(false);
 
         UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
             UIKeys.FILM_CONTROLLER_RECORD_TITLE,
@@ -735,7 +609,7 @@ public class UIFilmController extends UIElement
 
     public void toggleOrbitMode()
     {
-        if (this.controlled != null)
+        if (this.actorControl.isControlling())
         {
             this.setPov(this.pov + (Window.isShiftPressed() ? -1 : 1));
 
@@ -757,7 +631,7 @@ public class UIFilmController extends UIElement
 
     public void toggleReplayMenu()
     {
-        if (this.controlled != null)
+        if (this.actorControl.isControlling())
         {
             return;
         }
@@ -892,7 +766,7 @@ public class UIFilmController extends UIElement
         /* PLAYER */
         if (Window.isCtrlPressed())
         {
-            this.toggleMousePointer(false);
+            this.actorControl.toggleMousePointer(false);
 
             UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
                 UIKeys.FILM_CONTROLLER_INSERT_FRAME_TITLE,
@@ -906,19 +780,20 @@ public class UIFilmController extends UIElement
                 }
             );
 
-            panel.onClose((event) -> this.toggleMousePointer(this.controlled != null));
+            panel.onClose((event) -> this.actorControl.toggleMousePointer(this.actorControl.isControlling()));
 
             UIOverlay.addOverlay(this.getContext(), panel);
         }
         else
         {
             List<String> chosenGroups = Arrays.asList(ReplayKeyframes.GROUP_POSITION, ReplayKeyframes.GROUP_ROTATION);
+            int mouseMode = this.actorControl.getMouseMode();
 
-            if (this.mouseMode == 1) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_LEFT_STICK);
-            else if (this.mouseMode == 2) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_RIGHT_STICK);
-            else if (this.mouseMode == 3) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_TRIGGERS);
-            else if (this.mouseMode == 4) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA1);
-            else if (this.mouseMode == 5) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA2);
+            if (mouseMode == 1) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_LEFT_STICK);
+            else if (mouseMode == 2) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_RIGHT_STICK);
+            else if (mouseMode == 3) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_TRIGGERS);
+            else if (mouseMode == 4) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA1);
+            else if (mouseMode == 5) chosenGroups = Collections.singletonList(ReplayKeyframes.GROUP_EXTRA2);
 
             final List<String> groups = chosenGroups;
 
@@ -951,7 +826,7 @@ public class UIFilmController extends UIElement
 
         if (this.canControl())
         {
-            this.updateControls();
+            this.actorControl.updateControls();
         }
     }
 
@@ -993,72 +868,16 @@ public class UIFilmController extends UIElement
         }
     }
 
-    private void updateControls()
-    {
-        IEntity controller = this.controlled;
-
-        if (!this.isMouseLookMode())
-        {
-            int index = this.getMouseMode() - 1;
-            float[] extraVariables = controller.getExtraVariables();
-
-            extraVariables[index * 2] = this.mouseStick.y;
-            extraVariables[index * 2 + 1] = this.mouseStick.x;
-        }
-
-        if (this.instantKeyframes)
-        {
-            this.insertFrame();
-        }
-    }
-
     /* Render */
 
     public void renderHUD(UIContext context, Area area)
     {
         FontRenderer font = context.batcher.getFont();
-        int mode = this.getMouseMode();
 
-        if (this.controlled != null)
+        this.actorControl.renderStickGuides(context, area);
+
+        if (this.actorControl.isControlling())
         {
-            /* Render helpful guides for sticks and triggers controls */
-            if (mode > 0)
-            {
-                String label = UIKeys.FILM_GROUPS_LEFT_STICK.get();
-
-                if (mode == 2)
-                {
-                    label = UIKeys.FILM_GROUPS_RIGHT_STICK.get();
-                }
-                else if (mode == 3)
-                {
-                    label = UIKeys.FILM_GROUPS_TRIGGERS.get();
-                }
-                else if (mode == 4)
-                {
-                    label = UIKeys.FILM_GROUPS_EXTRA_1.get();
-                }
-                else if (mode == 5)
-                {
-                    label = UIKeys.FILM_GROUPS_EXTRA_2.get();
-                }
-
-                context.batcher.textCard(label, area.x + 5, area.ey() - 5 - font.getHeight(), Colors.WHITE, BBSSettings.primaryColor(Colors.A100));
-
-                int ww = (int) (Math.min(area.w, area.h) * 0.75F);
-                int hh = ww;
-                int x = area.x + (area.w - ww) / 2;
-                int y = area.y + (area.h - hh) / 2;
-                int color = Colors.setA(Colors.WHITE, 0.5F);
-
-                context.batcher.outline(x, y, x + ww, y + hh, color);
-
-                int bx = area.x + area.w / 2 + (int) ((this.mouseStick.y) * ww / 2);
-                int by = area.y + area.h / 2 + (int) ((this.mouseStick.x) * hh / 2);
-
-                context.batcher.box(bx - 4, by - 4, bx + 4, by + 4, color);
-            }
-
             /* Render recording overlay */
             if (this.recording)
             {
@@ -1234,30 +1053,7 @@ public class UIFilmController extends UIElement
         int x = (int) mouse.getX();
         int y = (int) mouse.getY();
 
-        if (this.canControl())
-        {
-            if (this.isMouseLookMode() && ClientNetwork.isIsBBSModOnServer())
-            {
-                float cursorDeltaX = (x - this.lastMouse.x) / 2F;
-                float cursorDeltaY = (y - this.lastMouse.y) / 2F;
-
-                MinecraftClient.getInstance().player.changeLookDirection(cursorDeltaX, cursorDeltaY);
-            }
-            else
-            {
-                /* Control sticks and triggers variables */
-                float sensitivity = 100F;
-
-                float xx = (y - this.lastMouse.y) / sensitivity;
-                float yy = (x - this.lastMouse.x) / sensitivity;
-
-                this.mouseStick.add(xx, yy);
-                this.mouseStick.x = MathUtils.clamp(this.mouseStick.x, -1F, 1F);
-                this.mouseStick.y = MathUtils.clamp(this.mouseStick.y, -1F, 1F);
-            }
-        }
-
-        this.lastMouse.set(x, y);
+        this.actorControl.handleControlMouse(x, y);
 
         RenderSystem.disableDepthTest();
     }
@@ -1273,7 +1069,7 @@ public class UIFilmController extends UIElement
     {
         Area viewport = this.panel.preview.getViewport();
 
-        if (!viewport.isInside(context) || this.controlled != null)
+        if (!viewport.isInside(context) || this.actorControl.isControlling())
         {
             this.stencil.clearPicking();
 
@@ -1344,6 +1140,57 @@ public class UIFilmController extends UIElement
         if (mainTexture.width != w || mainTexture.height != h)
         {
             this.stencil.resizeGUI(w, h);
+        }
+    }
+
+    private final class ActorControlHost implements FilmActorControl.Host
+    {
+        @Override
+        public UIContext uiContext()
+        {
+            return UIFilmController.this.getContext();
+        }
+
+        @Override
+        public UIFilmPanel panel()
+        {
+            return UIFilmController.this.panel;
+        }
+
+        @Override
+        public IEntity currentEntity()
+        {
+            return UIFilmController.this.getCurrentEntity();
+        }
+
+        @Override
+        public IntObjectMap<IEntity> entities()
+        {
+            return UIFilmController.this.getEntities();
+        }
+
+        @Override
+        public boolean isRecording()
+        {
+            return UIFilmController.this.isRecording();
+        }
+
+        @Override
+        public void stopRecording()
+        {
+            UIFilmController.this.stopRecording();
+        }
+
+        @Override
+        public void insertFrame()
+        {
+            UIFilmController.this.insertFrame();
+        }
+
+        @Override
+        public boolean isInstantKeyframes()
+        {
+            return UIFilmController.this.isInstantKeyframes();
         }
     }
 }

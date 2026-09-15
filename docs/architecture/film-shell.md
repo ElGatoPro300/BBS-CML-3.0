@@ -6,8 +6,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Actor / onion / Iris (**F7c–d**) |
-| Film-shell collaborators (F0–F6) + F7a/F7b peels | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris (**F7d**); F7c A2+ remaining |
+| Film-shell collaborators (F0–F6) + F7a/F7b + F7c A1 | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
 | Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
@@ -33,6 +33,16 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Drag / snap | `ClipTimelineDragController` + `ClipTimelineDragHost` |
 | Render | `ClipTimelineRenderer` + `ClipTimelineRenderHost` (`UIClips.renderCursor` facade kept) |
 
+## F7c actor control (A0–A1 landed)
+
+Puppeteer / mouse modes peeled from `UIFilmController`; onion stays on `FilmEditorController` + menu. Detail: [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md).
+
+| Metric | Approx. LOC |
+|--------|-------------|
+| `UIFilmController` | ~950 (was ~1072) |
+| Actor control | `FilmActorControl` (~244) + Host (facades on controller) |
+| Remaining | Recording (A2), stencil/HUD (A3), POV (A4) |
+
 ## Layout of responsibilities
 
 | Piece | Type | Role |
@@ -55,6 +65,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Clips timeline (F7b C1) | `ClipTimelineActions` + `ClipTimelineHost` | Add/paste/cut/convert/selection helpers |
 | Clips drag (F7b C2) | `ClipTimelineDragController` + Host | Grab/move/resize + snapping |
 | Clips render (F7b C3) | `ClipTimelineRenderer` + Host | Timeline chrome paint |
+| Actor control (F7c A1) | `FilmActorControl` + Host | Puppeteer, mouse modes/sticks, control HUD guides |
 
 ## Size gate (F6)
 
@@ -80,11 +91,14 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 
 **Clips (F7b):** add/cut/paste/convert → drag move/resize + snap → loop region + tick markers + selection box.
 
+**Actor (F7c A1):** toggle control → mouse modes 1–6 / ESC → stick guides; recording/onion unchanged.
+
 ## Related
 
 - Alignment plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
 - Replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
 - Clips (F7b): [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md)
+- Actor (F7c): [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Structure: [`code-organization.md`](code-organization.md)
 - Dashboard shell: [`dashboard-shell.md`](dashboard-shell.md)
