@@ -93,7 +93,7 @@ graph TD
 - Mark F7c closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
 - **PROJECT-STRUCTURE** entry only if developer asks.
 
-**DoD:** Status tables + shell deep-dive reflect A1–A4; no code change required.
+**DoD:** Status tables + shell deep-dive reflect A1–A4; no code change required. **Met** (A5 landed with this close-out).
 
 ---
 
@@ -128,7 +128,7 @@ graph TD
 | A2 Recording session | Done (`FilmRecordingSession` + Host; insertFrame stays on controller) |
 | A3 Stencil / gizmo / HUD | Done (`FilmPickingController` + Host; chrome HUD + pick/gizmo) |
 | A4 POV / camera glue | Done (`FilmPovController` + Host; orbit controller kept separate) |
-| A5 Docs optional | Pending |
+| A5 Docs optional | Done (plans + `film-shell.md` / README; no PROJECT-STRUCTURE map entry unless asked) |
 
 Update this table when waves merge.
 

@@ -6,8 +6,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris (**F7d**); F7c A5 docs |
-| Film-shell collaborators (F0–F6) + F7a/F7b + F7c A1–A4 | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris / FPS (**F7d** / Phase D) |
+| Film-shell collaborators (F0–F6) + F7a/F7b/F7c peels | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE actor entry unless asked |
 | Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
@@ -33,15 +33,15 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Drag / snap | `ClipTimelineDragController` + `ClipTimelineDragHost` |
 | Render | `ClipTimelineRenderer` + `ClipTimelineRenderHost` (`UIClips.renderCursor` facade kept) |
 
-## F7c actor control (A0–A4 landed)
+## F7c actor control (landed)
 
-Puppeteer / recording / picking / POV peeled from `UIFilmController`; onion stays on `FilmEditorController` + menu. Detail: [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md).
+`UIFilmController` orchestrates control / recording / picking / POV collaborators; onion stays on `FilmEditorController` + `UIOnionSkinContextMenu`. Detail: [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md).
 
 | Metric | Approx. LOC |
 |--------|-------------|
-| `UIFilmController` | ~612 (was ~1072) |
+| `UIFilmController` | ~608 (was ~1072); residual Host adapters + insertFrame / replay menu / keybind wiring |
 | Actor control | `FilmActorControl` (~244) + Host |
-| Recording | `FilmRecordingSession` (~234) + Host |
+| Recording | `FilmRecordingSession` (~234) + Host (`insertFrame` stays on controller) |
 | Picking / HUD | `FilmPickingController` (~269) + Host |
 | POV / camera | `FilmPovController` (~143) + Host; `OrbitFilmCameraController` kept |
 
@@ -96,7 +96,7 @@ Puppeteer / recording / picking / POV peeled from `UIFilmController`; onion stay
 
 **Clips (F7b):** add/cut/paste/convert → drag move/resize + snap → loop region + tick markers + selection box.
 
-**Actor (F7c A1–A4):** toggle control → record → alt-pick / gizmo → POV cycle / first–third; onion unchanged.
+**Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
 ## Related
 
