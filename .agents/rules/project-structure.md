@@ -46,17 +46,31 @@ Details:
 
 ## Feature map
 
-*No feature sections yet.* As 3.0 subsystems land and the developer requests documentation, add entries here in this form:
+### Dashboard shell
 
-```markdown
-### Example subsystem
+Post-`9d8dabc` CML dashboard: menu bar, home entry, overlays, shared listing chrome, project trail routing. Do not re-grow god-files or a private dock engine on the dashboard.
 
-Short orientation: what it is, what not to break, where it sits in the editor/runtime.
+Detail: `docs/architecture/dashboard-shell.md`
 
-Detail: `docs/architecture/example-subsystem.md`
-```
+### Home / selection
 
-Suggested future topics (do not pre-fill until asked): UI framework / dock, Values & registration, Film shell, Replays, Clips, Forms / ModelForm, Actor Mode, Keyframes, Keybinds, rendering / Iris.
+Film home orchestrator (`UISelectionScreen`) plus `panels.selection.*` (CRUD, listing, banner, card chrome). Trail persistence is domain `ProjectTrail`; `RecentProjects` is gone.
+
+Detail: `docs/architecture/home-selection.md`
+
+### Asset browser
+
+Open Asset overlay and `openasset.*` collaborators (sources, mosaic/list, drag, chrome). Shares `ListingChrome` with home/select-folder via surface styles.
+
+Detail: `docs/architecture/asset-browser.md`
+
+### Shared dock
+
+Canonical editor layout: `EditorLayoutNode` (domain) + `EditorLayoutApplier` / `FilmDockLayout` / `DockLayoutHost` (client). Film mounts it; dashboard must not fork splitters.
+
+Detail: `docs/architecture/shared-dock.md`
+
+Suggested future topics (do not pre-fill until asked): UI framework widgets, Values & registration, Film shell (timeline/replays), Clips, Forms / ModelForm, Actor Mode, Keyframes, Keybinds, rendering / Iris.
 
 ---
 
@@ -70,7 +84,8 @@ Suggested future topics (do not pre-fill until asked): UI framework / dock, Valu
 
 - `docs/architecture/bbs-3.0-bootstrap-plan.md` — phases, dependency order, DoD
 - `docs/architecture/code-organization.md` — orchestrators, dock, processors, passes
-- `docs/architecture/ui-shell-alignment-plan.md` — align dashboard/UI shell with 3.0 rules
+- `docs/architecture/ui-shell-alignment-plan.md` — align dashboard/UI shell with 3.0 rules (Waves 0–8)
+- `docs/architecture/dashboard-shell.md` / `home-selection.md` / `asset-browser.md` / `shared-dock.md` — shell deep-dives
 - `AGENTS.md` — build, style, Domain vs Adapter overview
 - `CONTRIBUTING.md` — contribution and style enforcement
 - Functional spec (2.2): https://github.com/ElGatoPro300/BBS-CML-EDITION

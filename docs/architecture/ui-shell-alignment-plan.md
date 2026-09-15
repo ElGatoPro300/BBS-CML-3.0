@@ -235,6 +235,16 @@ When the developer asks:
 - Add `PROJECT-STRUCTURE` paragraphs + deep-dives for: dashboard shell, shared dock, asset browser, home/selection.
 - Update this plan’s “Status” section (see §7).
 
+**Landed (Wave 8):**
+
+| Map entry | Deep-dive |
+|-----------|-----------|
+| Dashboard shell | [`dashboard-shell.md`](dashboard-shell.md) |
+| Home / selection | [`home-selection.md`](home-selection.md) |
+| Asset browser | [`asset-browser.md`](asset-browser.md) |
+| Shared dock | [`shared-dock.md`](shared-dock.md) |
+
+Also mirrored in `.cursor/rules/PROJECT-STRUCTURE.mdc` and `.agents/rules/project-structure.md`.
 ---
 
 ## 4. Per-wave Definition of Done (common)
@@ -288,7 +298,7 @@ Keep each PR reviewable; prefer behavior-preserving refactors over mixed feature
 | 5 Static mutable cleanup | Done (Cursors on UIBaseMenu; Banners.ensureLoaded; AuroraSurfacePainter) |
 | 6 Shared dock foundation | Done (`EditorLayoutApplier`; film panel bounds via applier) |
 | 7 Film mounts dock | Done (`FilmDockLayout`; UIFilmPanel still large — layout chrome extracted) |
-| 8 Docs (on request) | Not started |
+| 8 Docs (on request) | Done (feature map + deep-dives for shell / home / asset browser / dock) |
 
 Update this table when waves merge.
 
