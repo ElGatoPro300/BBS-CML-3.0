@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingSurfaceStyle;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -8,14 +11,15 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollFade;
-import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * Window / pane / search / crumb / list chrome for the open-asset overlay.
+ * Window / pane / crumb chrome for the open-asset overlay.
+ *
+ * <p>List background, search field frame and scroll fade are shared via
+ * {@link ListingChrome}.</p>
  */
 public class OpenAssetChrome
 {
@@ -67,28 +71,18 @@ public class OpenAssetChrome
         context.batcher.box(a.ex() - 1, a.y, a.ex(), a.ey(), BBSSettings.outlineFor(surface));
         context.batcher.box(a.x, a.y, a.ex(), a.y + 1, BBSSettings.outlineFor(OpenAssetLayout.TITLE_BG));
 
-        this.renderSearch(context, search);
+        ListingChrome.renderSearch(context, search, OpenAssetLayout.SEARCH_ICON_W, false, ListingSurfaceStyle.RECESSED);
         this.renderCrumb(context, main, names, search);
     }
 
     public void renderListBackground(UIContext context, Area listWrap)
     {
-        int surface = BBSSettings.isSurfaceBlur() ? 0x22000000 : BBSSettings.surfaceRecessed();
-
-        context.batcher.box(listWrap.x, listWrap.y, listWrap.ex(), listWrap.ey(), surface);
-        context.batcher.outline(listWrap.x, listWrap.y, listWrap.ex(), listWrap.ey(), BBSSettings.outlineFor(surface));
+        ListingChrome.renderListBackground(context, listWrap, ListingSurfaceStyle.RECESSED);
     }
 
     public void renderFade(UIContext context, boolean listMode, UIDataPathList names, UIScrollView mosaic, ScrollFade fade)
     {
-        if (listMode)
-        {
-            fade.render(context, names.area, names.scroll);
-        }
-        else
-        {
-            fade.render(context, mosaic.area, mosaic.scroll);
-        }
+        ListingChrome.renderFade(context, listMode, names, mosaic, fade);
     }
 
     private void renderCrumb(UIContext context, UIElement main, UIDataPathList names, UITextbox search)
@@ -122,20 +116,5 @@ public class OpenAssetChrome
         }
 
         return ellipsis + path;
-    }
-
-    private void renderSearch(UIContext context, UITextbox search)
-    {
-        int surface = BBSSettings.isSurfaceBlur() ? 0x2e000000 : BBSSettings.surfaceRecessed();
-        int x = search.area.x - OpenAssetLayout.SEARCH_ICON_W;
-        int y = search.area.y;
-        int ex = search.area.ex();
-        int ey = search.area.ey();
-
-        context.batcher.box(x, y, ex, ey, surface);
-
-        context.batcher.outline(x, y, ex, ey, search.isFocused()
-            ? BBSSettings.primaryColor(Colors.A100)
-            : BBSSettings.outlineFor(surface));
     }
 }

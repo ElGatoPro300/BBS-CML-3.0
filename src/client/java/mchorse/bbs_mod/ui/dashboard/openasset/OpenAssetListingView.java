@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard.openasset;
 
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -187,17 +188,7 @@ public class OpenAssetListingView
     public void setList(boolean list)
     {
         this.list = list;
-
-        this.names.setVisible(list);
-        this.mosaic.setVisible(!list);
-        this.viewMode.both(list ? Icons.GALLERY : Icons.LIST);
-
-        if (!list)
-        {
-            this.refreshMosaic();
-        }
-
-        this.host.resizeScreen();
+        ListingViewMode.setList(list, this.names, this.mosaic, this.viewMode, this::refreshMosaic, this.host::resizeScreen);
     }
 
     public void openEntry(DataPath path)
