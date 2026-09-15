@@ -127,7 +127,7 @@ graph TD
 | A1 Actor control / puppeteer | Done (`FilmActorControl` + Host; facades on `UIFilmController`) |
 | A2 Recording session | Done (`FilmRecordingSession` + Host; insertFrame stays on controller) |
 | A3 Stencil / gizmo / HUD | Done (`FilmPickingController` + Host; chrome HUD + pick/gizmo) |
-| A4 POV / camera glue | Pending |
+| A4 POV / camera glue | Done (`FilmPovController` + Host; orbit controller kept separate) |
 | A5 Docs optional | Pending |
 
 Update this table when waves merge.

@@ -6,8 +6,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris (**F7d**); F7c A4+ remaining |
-| Film-shell collaborators (F0–F6) + F7a/F7b + F7c A1–A3 | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris (**F7d**); F7c A5 docs |
+| Film-shell collaborators (F0–F6) + F7a/F7b + F7c A1–A4 | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
 | Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
@@ -33,17 +33,17 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Drag / snap | `ClipTimelineDragController` + `ClipTimelineDragHost` |
 | Render | `ClipTimelineRenderer` + `ClipTimelineRenderHost` (`UIClips.renderCursor` facade kept) |
 
-## F7c actor control (A0–A3 landed)
+## F7c actor control (A0–A4 landed)
 
-Puppeteer / recording / picking peeled from `UIFilmController`; onion stays on `FilmEditorController` + menu. Detail: [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md).
+Puppeteer / recording / picking / POV peeled from `UIFilmController`; onion stays on `FilmEditorController` + menu. Detail: [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md).
 
 | Metric | Approx. LOC |
 |--------|-------------|
-| `UIFilmController` | ~661 (was ~1072) |
+| `UIFilmController` | ~612 (was ~1072) |
 | Actor control | `FilmActorControl` (~244) + Host |
 | Recording | `FilmRecordingSession` (~234) + Host |
 | Picking / HUD | `FilmPickingController` (~269) + Host |
-| Remaining | POV / camera glue (A4) |
+| POV / camera | `FilmPovController` (~143) + Host; `OrbitFilmCameraController` kept |
 
 ## Layout of responsibilities
 
@@ -70,6 +70,7 @@ Puppeteer / recording / picking peeled from `UIFilmController`; onion stays on `
 | Actor control (F7c A1) | `FilmActorControl` + Host | Puppeteer, mouse modes/sticks, control HUD guides |
 | Recording (F7c A2) | `FilmRecordingSession` + Host | Start/stop/countdown/groups + record badge |
 | Picking (F7c A3) | `FilmPickingController` + Host | Stencil pick, gizmo, alt-pick, chrome HUD |
+| POV (F7c A4) | `FilmPovController` + Host | POV modes, orbit menu, first/third follow |
 
 ## Size gate (F6)
 
@@ -95,7 +96,7 @@ Puppeteer / recording / picking peeled from `UIFilmController`; onion stays on `
 
 **Clips (F7b):** add/cut/paste/convert → drag move/resize + snap → loop region + tick markers + selection box.
 
-**Actor (F7c A1–A3):** toggle control → record → alt-pick / gizmo / chrome HUD; onion unchanged.
+**Actor (F7c A1–A4):** toggle control → record → alt-pick / gizmo → POV cycle / first–third; onion unchanged.
 
 ## Related
 

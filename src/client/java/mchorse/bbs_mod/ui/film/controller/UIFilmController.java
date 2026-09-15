@@ -29,12 +29,10 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
-import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -43,9 +41,6 @@ import net.minecraft.client.Mouse;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
-
-import org.joml.Vector3d;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -77,11 +72,11 @@ public class UIFilmController extends UIElement
     public final FilmActorControl actorControl;
     public final FilmRecordingSession recordingSession;
     public final FilmPickingController picking;
+    public final FilmPovController povControl;
 
     private boolean instantKeyframes;
 
     public final OrbitFilmCameraController orbit = new OrbitFilmCameraController(this);
-    private int pov;
     private boolean paused;
 
     public UIFilmController(UIFilmPanel panel)
@@ -90,6 +85,7 @@ public class UIFilmController extends UIElement
         this.actorControl = new FilmActorControl(new ActorControlHost());
         this.recordingSession = new FilmRecordingSession(new RecordingSessionHost());
         this.picking = new FilmPickingController(new PickingHost());
+        this.povControl = new FilmPovController(new PovHost());
 
         IKey category = UIKeys.FILM_CONTROLLER_KEYS_CATEGORY;
 
@@ -218,13 +214,12 @@ public class UIFilmController extends UIElement
 
     public int getPovMode()
     {
-        return this.pov % 6;
+        return this.povControl.getPovMode();
     }
 
     public void setPov(int pov)
     {
-        this.pov = pov;
-        this.orbit.enabled = this.getPovMode() > 1;
+        this.povControl.setPov(pov);
     }
 
     public void createEntities()
@@ -397,40 +392,17 @@ public class UIFilmController extends UIElement
 
     public Icon getOrbitModeIcon()
     {
-        return this.getOrbitModeIcon(this.getPovMode());
+        return this.povControl.getOrbitModeIcon();
     }
 
     public Icon getOrbitModeIcon(int povMode)
     {
-        if (povMode == UIFilmController.CAMERA_MODE_FREE) return Icons.REFRESH;
-        else if (povMode == UIFilmController.CAMERA_MODE_ORBIT) return Icons.ORBIT;
-        else if (povMode == UIFilmController.CAMERA_MODE_FIRST_PERSON) return Icons.VISIBLE;
-        else if (povMode == UIFilmController.CAMERA_MODE_THIRD_PERSON_BACK) return Icons.ARROW_UP;
-        else if (povMode == UIFilmController.CAMERA_MODE_THIRD_PERSON_FRONT) return Icons.ARROW_DOWN;
-
-        return Icons.CAMERA;
+        return this.povControl.getOrbitModeIcon(povMode);
     }
 
     public void toggleOrbitMode()
     {
-        if (this.actorControl.isControlling())
-        {
-            this.setPov(this.pov + (Window.isShiftPressed() ? -1 : 1));
-
-            return;
-        }
-
-        this.getContext().replaceContextMenu((menu) ->
-        {
-            menu.autoKeys();
-
-            menu.action(this.getOrbitModeIcon(0), UIKeys.FILM_REPLAY_ORBIT_CAMERA, this.pov == CAMERA_MODE_CAMERA, () -> this.setPov(0));
-            menu.action(this.getOrbitModeIcon(1), UIKeys.FILM_REPLAY_ORBIT_FREE, this.pov == CAMERA_MODE_FREE, () -> this.setPov(1));
-            menu.action(this.getOrbitModeIcon(2), UIKeys.FILM_REPLAY_ORBIT_ORBIT, this.pov == CAMERA_MODE_ORBIT, () -> this.setPov(2));
-            menu.action(this.getOrbitModeIcon(3), UIKeys.FILM_REPLAY_ORBIT_FIRST_PERSON, this.pov == CAMERA_MODE_FIRST_PERSON, () -> this.setPov(3));
-            menu.action(this.getOrbitModeIcon(4), UIKeys.FILM_REPLAY_ORBIT_THIRD_PERSON_BACK, this.pov == CAMERA_MODE_THIRD_PERSON_BACK, () -> this.setPov(4));
-            menu.action(this.getOrbitModeIcon(5), UIKeys.FILM_REPLAY_ORBIT_THIRD_PERSON_FRONT, this.pov == CAMERA_MODE_THIRD_PERSON_FRONT, () -> this.setPov(5));
-        });
+        this.povControl.toggleOrbitMode();
     }
 
     public void toggleReplayMenu()
@@ -469,80 +441,7 @@ public class UIFilmController extends UIElement
 
     public void handleCamera(Camera camera, float transition)
     {
-        if (this.orbit.enabled)
-        {
-            int mode = this.getPovMode();
-
-            if (mode == CAMERA_MODE_ORBIT)
-            {
-                this.orbit.setup(camera, transition);
-
-                if (!this.panel.isFlying())
-                {
-                    camera.fov = BBSSettings.getFov();
-                }
-            }
-            else if (mode != CAMERA_MODE_FREE)
-            {
-                this.handleFirstThirdPerson(camera, transition, mode);
-            }
-        }
-    }
-
-    private void handleFirstThirdPerson(Camera camera, float transition, int mode)
-    {
-        IEntity controller = this.getCurrentEntity();
-
-        if (controller == null)
-        {
-            return;
-        }
-
-        Vector3d position = new Vector3d();
-        Vector3f rotation = new Vector3f();
-        float distance = 5F;
-
-        position.set(controller.getPrevX(), controller.getPrevY(), controller.getPrevZ());
-        position.lerp(new Vector3d(controller.getX(), controller.getY(), controller.getZ()), transition);
-        position.y += controller.getEyeHeight();
-
-        rotation.set(controller.getPrevPitch(), controller.getPrevHeadYaw(), 0);
-        rotation.lerp(new Vector3f(controller.getPitch(), controller.getHeadYaw(), 0), transition);
-
-        rotation.x = MathUtils.toRad(rotation.x);
-        rotation.y = MathUtils.toRad(rotation.y);
-
-        if (mode == CAMERA_MODE_FIRST_PERSON)
-        {
-            camera.position.set(position);
-            camera.rotation.set(rotation.x, rotation.y + MathUtils.PI, 0F);
-            camera.fov = BBSSettings.getFov();
-
-            return;
-        }
-
-        boolean back = mode == CAMERA_MODE_THIRD_PERSON_BACK;
-        Vector3f rotate = Matrices.rotation(rotation.x * (back ? 1 : -1), (back ? 0F : MathUtils.PI) - rotation.y);
-        World world = MinecraftClient.getInstance().world;
-
-        HitResult result = RayTracing.rayTraceEntity(
-            world,
-            RayTracing.fromVector3d(position),
-            RayTracing.fromVector3f(rotate),
-            distance
-        );
-
-        if (result.getType() == HitResult.Type.BLOCK)
-        {
-            distance = (float) position.distance(result.getPos().x, result.getPos().y, result.getPos().z) - 0.1F;
-        }
-
-        rotate.mul(distance);
-        position.add(rotate);
-
-        camera.position.set(position);
-        camera.rotation.set(rotation.x * (back ? -1 : 1), rotation.y + (back ? 0 : MathUtils.PI), 0);
-        camera.fov = BBSSettings.getFov();
+        this.povControl.handleCamera(camera, transition);
     }
 
     public void insertFrame()
@@ -820,6 +719,39 @@ public class UIFilmController extends UIElement
         public Pair<String, Boolean> getBone()
         {
             return UIFilmController.this.getBone();
+        }
+    }
+
+    private final class PovHost implements FilmPovController.Host
+    {
+        @Override
+        public UIContext uiContext()
+        {
+            return UIFilmController.this.getContext();
+        }
+
+        @Override
+        public UIFilmPanel panel()
+        {
+            return UIFilmController.this.panel;
+        }
+
+        @Override
+        public FilmActorControl actorControl()
+        {
+            return UIFilmController.this.actorControl;
+        }
+
+        @Override
+        public OrbitFilmCameraController orbit()
+        {
+            return UIFilmController.this.orbit;
+        }
+
+        @Override
+        public IEntity currentEntity()
+        {
+            return UIFilmController.this.getCurrentEntity();
         }
     }
 }
