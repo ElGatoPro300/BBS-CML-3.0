@@ -40,6 +40,7 @@ Details:
 - Bootstrap / order → `docs/architecture/bbs-3.0-bootstrap-plan.md`
 - Structure patterns → `docs/architecture/code-organization.md`
 - UI shell alignment (post-dashboard refactor) → `docs/architecture/ui-shell-alignment-plan.md`
+- Film shell alignment (`UIFilmPanel` orchestrator) → `docs/architecture/film-shell-alignment-plan.md`
 - Folder index → `docs/architecture/README.md`
 
 ---

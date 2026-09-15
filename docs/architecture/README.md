@@ -11,6 +11,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
+| [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (Waves F0–F6; deeper replays/clips deferred) |
 
 ## Feature deep-dives
 
@@ -20,6 +21,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [home-selection.md](home-selection.md) | Home selection orchestrator + `panels.selection.*` |
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
+
 ## Functional specs (live in BBS CML 2.2)
 
 Until 3.0 reimplements and documents these locally, use the 2.2 repository as specification only (not a code clipboard):

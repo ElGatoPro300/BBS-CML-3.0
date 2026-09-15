@@ -321,4 +321,5 @@ When the developer asks to “align the dashboard UI with 3.0 rules” or to exe
 - Bootstrap roadmap: [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md)
 - Structure patterns: [`code-organization.md`](code-organization.md)
 - Index: [`README.md`](README.md)
+- Next track (film orchestrator): [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
 - Commit under review: `9d8dabc6f0cc10047e888848a287fffadcddcf1b`
