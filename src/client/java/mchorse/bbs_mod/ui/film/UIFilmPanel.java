@@ -14,8 +14,6 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
-import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -31,8 +29,6 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
 import mchorse.bbs_mod.ui.dock.DockLayoutHost;
-import mchorse.bbs_mod.ui.dock.DockStackCollector;
-import mchorse.bbs_mod.ui.dock.DockStackInfo;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
@@ -53,7 +49,6 @@ import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -73,8 +68,8 @@ import java.util.Set;
 
 public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
 {
-    private RunnerCameraController runner;
-    private final Position position = new Position(0, 0, 0, 0, 0);
+    RunnerCameraController runner;
+    final Position position = new Position(0, 0, 0, 0, 0);
 
     public UIFilmSelectionPanel selectionPanel;
 
@@ -98,37 +93,38 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIIcon lockLayoutButton;
     public UIIcon layoutPresetsButton;
 
-    private FilmEditorModeController editorModes;
+    FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
     private FilmShellActions shellActions;
-    private FilmEditorTickLogic tickLogic;
+    FilmEditorTickLogic tickLogic;
+    FilmTabVisibilityCoordinator tabVisibility;
 
     private Camera camera = new Camera();
     public boolean playerToCamera;
 
     /* Entity control */
-    private UIFilmController controller = new UIFilmController(this);
-    private UIFilmUndoHandler undoHandler;
+    UIFilmController controller = new UIFilmController(this);
+    UIFilmUndoHandler undoHandler;
 
     public final Matrix4f lastView = new Matrix4f();
     public final Matrix4f lastProjection = new Matrix4f();
 
     private final FilmEditorUserActivity filmUserActivity = new FilmEditorUserActivity();
 
-    private UIElement secretPlay;
+    UIElement secretPlay;
 
     private boolean newFilm;
 
     /* Docking: layout panels and drag-to-swap/split */
-    private final Map<String, UIElement> panelById = new LinkedHashMap<>();
-    private static final String PANEL_MAIN_ID = "main";
-    private static final String PANEL_PREVIEW_ID = "preview";
-    private static final String PANEL_EDIT_AREA_ID = "editArea";
-    private static final String PANEL_REPLAYS_LIST_ID = "replaysList";
-    private static final String PANEL_REPLAY_PROPS_ID = "replayProps";
+    final Map<String, UIElement> panelById = new LinkedHashMap<>();
+    static final String PANEL_MAIN_ID = "main";
+    static final String PANEL_PREVIEW_ID = "preview";
+    static final String PANEL_EDIT_AREA_ID = "editArea";
+    static final String PANEL_REPLAYS_LIST_ID = "replaysList";
+    static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     /** Top offset (px) for parameters panels when layout is unlocked (space for drag icon). Used for lock button size too. */
     public static final int EDIT_PANEL_TOP_OFFSET_PX = 20;
-    private final FilmDockLayout dock;
+    final FilmDockLayout dock;
 
     /**
      * Initialize the camera editor with a camera profile.
@@ -139,98 +135,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.enableTabs();
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
 
-        this.lifecycle = new FilmLifecycleController(new FilmLifecycleController.Host()
-        {
-            @Override
-            public UIDashboard dashboard()
-            {
-                return UIFilmPanel.this.dashboard;
-            }
-
-            @Override
-            public RunnerCameraController runner()
-            {
-                return UIFilmPanel.this.runner;
-            }
-
-            @Override
-            public Film data()
-            {
-                return UIFilmPanel.this.data;
-            }
-
-            @Override
-            public UIFilmUndoHandler undoHandler()
-            {
-                return UIFilmPanel.this.undoHandler;
-            }
-
-            @Override
-            public UIClipsPanel cameraEditor()
-            {
-                return UIFilmPanel.this.cameraEditor;
-            }
-
-            @Override
-            public UIReplaysEditor replayEditor()
-            {
-                return UIFilmPanel.this.replayEditor;
-            }
-
-            @Override
-            public UIElement secretPlay()
-            {
-                return UIFilmPanel.this.secretPlay;
-            }
-
-            @Override
-            public UIContext uiContext()
-            {
-                return UIFilmPanel.this.getContext();
-            }
-
-            @Override
-            public CameraController cameraController()
-            {
-                return UIFilmPanel.this.getCameraController();
-            }
-
-            @Override
-            public Position flightPosition()
-            {
-                return UIFilmPanel.this.position;
-            }
-
-            @Override
-            public Position lastFlightPosition()
-            {
-                return UIFilmPanel.this.tickLogic.lastFlightPosition();
-            }
-
-            @Override
-            public boolean isRunning()
-            {
-                return UIFilmPanel.this.isRunning();
-            }
-
-            @Override
-            public int getCursor()
-            {
-                return UIFilmPanel.this.getCursor();
-            }
-
-            @Override
-            public void fillData()
-            {
-                UIFilmPanel.this.fillData();
-            }
-
-            @Override
-            public void applyRecordedKeyframes(Recorder recorder, Film film)
-            {
-                UIFilmPanel.this.applyRecordedKeyframes(recorder, film);
-            }
-        });
+        this.lifecycle = new FilmLifecycleController(FilmPanelHostWiring.lifecycle(this));
 
         this.runner = new RunnerCameraController(this, (playing) ->
         {
@@ -273,154 +178,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
         this.dock = new FilmDockLayout(this);
 
-        this.tickLogic = new FilmEditorTickLogic(new FilmEditorTickLogic.Host()
-        {
-            @Override
-            public UIDashboard dashboard()
-            {
-                return UIFilmPanel.this.dashboard;
-            }
-
-            @Override
-            public UIClipsPanel cameraEditor()
-            {
-                return UIFilmPanel.this.cameraEditor;
-            }
-
-            @Override
-            public UIFilmController controller()
-            {
-                return UIFilmPanel.this.controller;
-            }
-
-            @Override
-            public UIFilmRecorder recorder()
-            {
-                return UIFilmPanel.this.recorder;
-            }
-
-            @Override
-            public RunnerCameraController runner()
-            {
-                return UIFilmPanel.this.runner;
-            }
-
-            @Override
-            public Film data()
-            {
-                return UIFilmPanel.this.data;
-            }
-
-            @Override
-            public Position flightPosition()
-            {
-                return UIFilmPanel.this.position;
-            }
-
-            @Override
-            public Camera getCamera()
-            {
-                return UIFilmPanel.this.getCamera();
-            }
-
-            @Override
-            public boolean isRunning()
-            {
-                return UIFilmPanel.this.isRunning();
-            }
-
-            @Override
-            public int getCursor()
-            {
-                return UIFilmPanel.this.getCursor();
-            }
-
-            @Override
-            public void setCursor(int tick)
-            {
-                UIFilmPanel.this.setCursor(tick);
-            }
-
-            @Override
-            public void notifyServer(ActionState state)
-            {
-                UIFilmPanel.this.notifyServer(state);
-            }
-
-            @Override
-            public int getPovMode()
-            {
-                return UIFilmPanel.this.controller.getPovMode();
-            }
-        });
-
-        this.editorModes = new FilmEditorModeController(new FilmEditorModeController.Host()
-        {
-            @Override
-            public UIClipsPanel cameraEditor()
-            {
-                return UIFilmPanel.this.cameraEditor;
-            }
-
-            @Override
-            public UIReplaysEditor replayEditor()
-            {
-                return UIFilmPanel.this.replayEditor;
-            }
-
-            @Override
-            public UIClipsPanel actionEditor()
-            {
-                return UIFilmPanel.this.actionEditor;
-            }
-
-            @Override
-            public FilmDockLayout dock()
-            {
-                return UIFilmPanel.this.dock;
-            }
-
-            @Override
-            public boolean hasFilmInCurrentTab()
-            {
-                return UIFilmPanel.this.hasFilmInCurrentTab();
-            }
-
-            @Override
-            public boolean isMainPanelActive()
-            {
-                return UIFilmPanel.this.isMainPanelActive();
-            }
-
-            @Override
-            public boolean isEditAreaPanelActive()
-            {
-                return UIFilmPanel.this.isEditAreaPanelActive();
-            }
-
-            @Override
-            public void afterEditorModeChanged()
-            {
-                UIFilmPanel.this.applyPreviewSizeToBBS();
-
-                if (UIFilmPanel.this.isFlying())
-                {
-                    UIFilmPanel.this.toggleFlight();
-                }
-            }
-
-            @Override
-            public void openFilmOptionsMenu()
-            {
-                UIFilmPanel.this.getContext().replaceContextMenu(UIFilmPanel.this.ensureShellActions()::fillFilmContextMenu);
-            }
-
-            @Override
-            public void refreshEditPanelOffsets()
-            {
-                UIFilmPanel.this.refreshEditPanelOffsets();
-            }
-        });
+        this.tickLogic = new FilmEditorTickLogic(FilmPanelHostWiring.tickLogic(this));
+        this.tabVisibility = new FilmTabVisibilityCoordinator(FilmPanelHostWiring.tabVisibility(this));
+        this.editorModes = new FilmEditorModeController(FilmPanelHostWiring.editorModes(this));
         this.openFilmMenu = this.editorModes.openFilmMenu;
         this.openCameraEditor = this.editorModes.openCameraEditor;
         this.openReplayEditor = this.editorModes.openReplayEditor;
@@ -437,92 +197,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
         this.secretPlay = new UIElement();
-        FilmKeybindRegistrar.register(new FilmKeybindRegistrar.Host()
-        {
-            @Override
-            public UIFilmPanel panel()
-            {
-                return UIFilmPanel.this;
-            }
-
-            @Override
-            public UIFilmPreview preview()
-            {
-                return UIFilmPanel.this.preview;
-            }
-
-            @Override
-            public UIClipsPanel cameraEditor()
-            {
-                return UIFilmPanel.this.cameraEditor;
-            }
-
-            @Override
-            public FilmDockLayout dock()
-            {
-                return UIFilmPanel.this.dock;
-            }
-
-            @Override
-            public UIElement secretPlay()
-            {
-                return UIFilmPanel.this.secretPlay;
-            }
-
-            @Override
-            public boolean isFlying()
-            {
-                return UIFilmPanel.this.isFlying();
-            }
-
-            @Override
-            public boolean canBeSeen()
-            {
-                return UIFilmPanel.this.canBeSeen();
-            }
-
-            @Override
-            public boolean hasData()
-            {
-                return UIFilmPanel.this.data != null;
-            }
-
-            @Override
-            public void setCursor(int tick)
-            {
-                UIFilmPanel.this.setCursor(tick);
-            }
-
-            @Override
-            public int getCursor()
-            {
-                return UIFilmPanel.this.getCursor();
-            }
-
-            @Override
-            public void undo()
-            {
-                UIFilmPanel.this.undo();
-            }
-
-            @Override
-            public void redo()
-            {
-                UIFilmPanel.this.redo();
-            }
-
-            @Override
-            public void toggleFlight()
-            {
-                UIFilmPanel.this.toggleFlight();
-            }
-
-            @Override
-            public FilmEditorModeController editorModes()
-            {
-                return UIFilmPanel.this.editorModes;
-            }
-        });
+        FilmKeybindRegistrar.register(FilmPanelHostWiring.keybinds(this));
 
         this.selectionPanel = new UIFilmSelectionPanel(this);
 
@@ -572,114 +247,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(this.selectionPanel);
     }
 
-    private FilmShellActions ensureShellActions()
+    FilmShellActions ensureShellActions()
     {
         if (this.shellActions == null)
         {
-            this.shellActions = new FilmShellActions(new FilmShellActions.Host()
-            {
-                @Override
-                public UIFilmPanel panel()
-                {
-                    return UIFilmPanel.this;
-                }
-
-                @Override
-                public Film data()
-                {
-                    return UIFilmPanel.this.data;
-                }
-
-                @Override
-                public Film getData()
-                {
-                    return UIFilmPanel.this.getData();
-                }
-
-                @Override
-                public IKey getTitle()
-                {
-                    return UIFilmPanel.this.getTitle();
-                }
-
-                @Override
-                public UIContext uiContext()
-                {
-                    return UIFilmPanel.this.getContext();
-                }
-
-                @Override
-                public int getCursor()
-                {
-                    return UIFilmPanel.this.getCursor();
-                }
-
-                @Override
-                public Camera getCamera()
-                {
-                    return UIFilmPanel.this.getCamera();
-                }
-
-                @Override
-                public UIFilmOverlayPanel overlay()
-                {
-                    return (UIFilmOverlayPanel) UIFilmPanel.this.overlay;
-                }
-
-                @Override
-                public void setDuplicateFilmIcon(UIIcon icon)
-                {
-                    UIFilmPanel.this.duplicateFilm = icon;
-                }
-
-                @Override
-                public void pickData(String id)
-                {
-                    UIFilmPanel.this.pickData(id);
-                }
-
-                @Override
-                public void save()
-                {
-                    UIFilmPanel.this.save();
-                }
-
-                @Override
-                public void fill(Film data)
-                {
-                    UIFilmPanel.this.fill(data);
-                }
-
-                @Override
-                public void onDataRenamed(String from, String to)
-                {
-                    UIFilmPanel.this.onDataRenamed(from, to);
-                }
-
-                @Override
-                public void onDataFolderRenamed(String fromPath, String name)
-                {
-                    UIFilmPanel.this.onDataFolderRenamed(fromPath, name);
-                }
-
-                @Override
-                public void onDataRemoved(String id)
-                {
-                    UIFilmPanel.this.onDataRemoved(id);
-                }
-
-                @Override
-                public void onDataFolderRemoved(String folder)
-                {
-                    UIFilmPanel.this.onDataFolderRemoved(folder);
-                }
-
-                @Override
-                public void updateTabVisibility()
-                {
-                    UIFilmPanel.this.updateTabVisibility();
-                }
-            });
+            this.shellActions = new FilmShellActions(FilmPanelHostWiring.shellActions(this));
         }
 
         return this.shellActions;
@@ -737,59 +309,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void updateTabVisibility()
     {
-        boolean hasFilm = this.hasFilmInCurrentTab();
-
-        if (!hasFilm)
-        {
-            for (UIElement panel : this.panelById.values())
-            {
-                panel.setVisible(false);
-            }
-        }
-        else
-        {
-            for (Map.Entry<String, UIElement> entry : this.panelById.entrySet())
-            {
-                boolean active = PANEL_MAIN_ID.equals(entry.getKey()) || this.dock.isDockPanelActive(entry.getKey());
-
-                entry.getValue().setVisible(active);
-            }
-        }
-
-        this.updateMainEditorVisibility(hasFilm);
-        this.dock.updateDragHandleVisibility(hasFilm);
-
-        this.selectionPanel.setVisible(!hasFilm);
-        this.iconBar.setVisible(hasFilm);
+        this.tabVisibility.updateTabVisibility();
     }
 
-    private boolean hasFilmInCurrentTab()
-    {
-        DataTab tab = this.getCurrentDataTab();
-
-        return tab != null && tab.dataId != null;
-    }
-
-    private boolean isMainPanelActive()
-    {
-        DockStackInfo mainStack = this.dock.getDockStackByPanelId().get(PANEL_MAIN_ID);
-
-        return mainStack == null || PANEL_MAIN_ID.equals(mainStack.activePanelId);
-    }
-
-    private boolean isEditAreaPanelActive()
-    {
-        DockStackInfo editAreaStack = this.dock.getDockStackByPanelId().get(PANEL_EDIT_AREA_ID);
-
-        return editAreaStack == null || PANEL_EDIT_AREA_ID.equals(editAreaStack.activePanelId);
-    }
-
-    private void updateMainEditorVisibility(boolean hasFilm)
-    {
-        this.editorModes.updateMainEditorVisibility(hasFilm);
-    }
-
-    private void refreshEditPanelOffsets()
+    void refreshEditPanelOffsets()
     {
         this.cameraEditor.refreshEditPanelOffset();
         this.actionEditor.refreshEditPanelOffset();
@@ -855,7 +378,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
     {
-        return this.ensureFilmLayoutPanels(root);
+        return FilmDockRequiredPanels.ensure(root);
     }
 
     @Override
@@ -881,33 +404,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIContext getDockContext()
     {
         return this.getContext();
-    }
-
-    private EditorLayoutNode ensureFilmLayoutPanels(EditorLayoutNode root)
-    {
-        Set<String> ids = DockStackCollector.panelIds(root);
-
-        boolean hasList = ids.contains(PANEL_REPLAYS_LIST_ID);
-        boolean hasProps = ids.contains(PANEL_REPLAY_PROPS_ID);
-
-        if (hasList && hasProps)
-        {
-            return root;
-        }
-
-        EditorLayoutNode out = root;
-
-        if (!hasList)
-        {
-            out = EditorLayoutNode.copyWithInsertSplitAt(out, PANEL_EDIT_AREA_ID, PANEL_REPLAYS_LIST_ID, EditorLayoutNode.EDGE_BOTTOM);
-        }
-
-        if (!hasProps)
-        {
-            out = EditorLayoutNode.copyWithInsertSplitAt(out, PANEL_REPLAYS_LIST_ID, PANEL_REPLAY_PROPS_ID, EditorLayoutNode.EDGE_RIGHT);
-        }
-
-        return out;
     }
 
     @Override
@@ -960,7 +456,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      * Applies the preview or export size to BBSRendering. Callers on this panel decide
      * when; {@link FilmPreviewSizing} owns the math.
      */
-    private void applyPreviewSizeToBBS()
+    void applyPreviewSizeToBBS()
     {
         FilmPreviewSizing.applyPreviewSizeToBBS(
             this.recorder.isExporting(),
@@ -1045,37 +541,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void applyRecordedKeyframes(Recorder recorder, Film film)
     {
-        int replayId = recorder.exception;
-        Replay rp = CollectionUtils.getSafe(film.replays.getList(), replayId);
-
-        if (rp != null)
-        {
-            BaseValue.edit(film, (f) ->
-            {
-                rp.keyframes.copyOver(recorder.keyframes, 0);
-
-                Form form = rp.form.get();
-
-                if (form != null)
-                {
-                    for (Map.Entry<String, KeyframeChannel> entry : recorder.properties.properties.entrySet())
-                    {
-                        KeyframeChannel channel = rp.properties.getOrCreate(form, entry.getKey());
-
-                        if (channel != null && entry.getValue() != null)
-                        {
-                            channel.copyOver(entry.getValue(), 0);
-                        }
-                    }
-                }
-
-                f.inventory.fromData(recorder.inventory.toData());
-                f.hp.set(recorder.hp);
-                f.hunger.set(recorder.hunger);
-                f.xpLevel.set(recorder.xpLevel);
-                f.xpProgress.set(recorder.xpProgress);
-            });
-        }
+        FilmRecordingMerge.applyRecordedKeyframes(recorder, film);
     }
 
     @Override

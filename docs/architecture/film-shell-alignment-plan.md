@@ -77,11 +77,12 @@ graph TD
 | Lifecycle & flight | `open` / `close` / `appear` / `disappear`, `toggleFlight` / `setFlight`, `persistFlightFov`, `notifyServer`, `disableContext` | **F3 → `FilmLifecycleController`** (`updateLogic` flight / `entered` deferred to F5) |
 | Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | **F4 → `FilmShellActions` + `FilmKeybindRegistrar`** |
 | Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | **F5 → `FilmEditorTickLogic` + Activity/Preview/Mode chrome** |
-| Dock host glue (keep thin) | `DockLayoutHost` impl, `ensureFilmLayoutPanels`, presets/lock, `onDockLayoutApplied` / splitter end | Stay on panel + `FilmDockLayout` |
+| Host wiring / tab visibility | Anonymous Host adapters; tab/selection chrome visibility | **F6 → `FilmPanelHostWiring` + `FilmTabVisibilityCoordinator`** |
+| Dock host glue (keep thin) | `DockLayoutHost` impl, presets/lock, `onDockLayoutApplied` / splitter end | Stay on panel + `FilmDockLayout` (+ `FilmDockRequiredPanels`) |
 
 **Reuse (do not duplicate):** `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor`, `UIFilmUndoHandler`, `FilmDockLayout` / `DockLayoutHost`, `UIFilmUndoHistoryOverlay`, `UIAudioRecorder`, selection overlay.
 
-**Size snapshot at F0:** `UIFilmPanel` ~1.8k LOC; target ≤ ~800 after F1–F6.
+**Size snapshot at F0:** `UIFilmPanel` ~1.8k LOC. **Post-F6:** ~969 LOC (soft ≤800; residual documented in [`film-shell.md`](film-shell.md)).
 
 ### Wave F1 — Preview / export sizing
 
@@ -122,12 +123,16 @@ Extract `open` / `close` / `appear` / `disappear` / flight toggle / FOV persist 
 
 **DoD:** Playhead, overlays, world gizmo pass, activity tracking parity; methods under ~150 LOC.
 
-### Wave F6 — Orchestrator thin + docs (on request)
+### Wave F6 — Orchestrator thin + docs
 
 - Confirm `UIFilmPanel` ≤ ~800 LOC (or document residual with justification).
 - Optionally add `PROJECT-STRUCTURE` “Film shell” + `docs/architecture/film-shell.md` when the developer asks.
 
-**DoD:** Size check + smoke checklist; docs only if requested.
+**Scope chosen (option C):** peel Host adapters (`FilmPanelHostWiring`) + tab visibility (`FilmTabVisibilityCoordinator`) + small dock/recording helpers; land `film-shell.md` + `PROJECT-STRUCTURE` map entry.
+
+**Size gate:** ~969 LOC post-F6 (was ~1498 post-F5 / ~1.8k at F0). Soft ≤800 not met numerically; residual is dock host + fill/data + ctor bootstrap + facades — justified in [`film-shell.md`](film-shell.md).
+
+**DoD:** Size snapshot + residual table; smoke checklist; deep-dive + map entry landed.
 
 ### Wave F7 — Deferred deeper tracks (separate plans)
 
@@ -188,7 +193,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F3 Lifecycle / flight | Done (`FilmLifecycleController`; facades on panel; flight tick/`entered` → F5) |
 | F4 Menus / keybinds / helpers | Done (`FilmShellActions` + `FilmKeybindRegistrar`) |
 | F5 Tick / render | Done (`FilmEditorTickLogic`; Activity/`entered`; Preview blit; Mode chrome) |
-| F6 Orchestrator thin + docs | Not started |
+| F6 Orchestrator thin + docs | Done (~969 LOC; Host wiring + tab visibility; `film-shell.md` + PROJECT-STRUCTURE) |
 | F7 Deeper replays/clips | Deferred |
 
 Update this table when waves merge.
@@ -197,17 +202,18 @@ Update this table when waves merge.
 
 ## 8. Agent / contributor workflow
 
-1. Read this file + [`shared-dock.md`](shared-dock.md) + FEATURE-RULES Part 1–2.
+1. Read this file + [`film-shell.md`](film-shell.md) + [`shared-dock.md`](shared-dock.md) + FEATURE-RULES Part 1–2.
 2. Confirm which **F-wave** is in scope; do not start F5 while F1–F2 are untouched unless explicitly ordered.
 3. Run Phase 0–2 before coding.
 4. Prefer finished extractions into existing types (`UIFilmPreview`, controller, recorder) over new parallel helpers.
-5. Do **not** add `PROJECT-STRUCTURE` film entries unless asked.
+5. Film shell map entry exists — extend [`film-shell.md`](film-shell.md) when changing collaborator boundaries.
 
 ---
 
 ## Related
 
 - Shell alignment (done): [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
+- Film shell deep-dive: [`film-shell.md`](film-shell.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Bootstrap: [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md)
 - Structure: [`code-organization.md`](code-organization.md)

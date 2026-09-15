@@ -71,7 +71,13 @@ Canonical editor layout: `EditorLayoutNode` (domain) + `EditorLayoutApplier` / `
 
 Detail: `docs/architecture/shared-dock.md`
 
-Suggested future topics (do not pre-fill until asked): UI framework widgets, Values & registration, Film shell (timeline/replays), Clips, Forms / ModelForm, Actor Mode, Keyframes, Keybinds, rendering / Iris.
+### Film shell
+
+Film editor orchestrator (`UIFilmPanel`) after F0–F6: collaborators for sizing, modes, lifecycle, actions, tick/session, tab visibility, Host wiring. Dock host glue stays on the panel; deeper replays/clips deferred (F7).
+
+Detail: `docs/architecture/film-shell.md`
+
+Suggested future topics (do not pre-fill until asked): UI framework widgets, Values & registration, Clips, Forms / ModelForm, Actor Mode, Keyframes, Keybinds, rendering / Iris.
 
 ---
 
@@ -86,7 +92,7 @@ Suggested future topics (do not pre-fill until asked): UI framework widgets, Val
 - `docs/architecture/bbs-3.0-bootstrap-plan.md` — phases, dependency order, DoD
 - `docs/architecture/code-organization.md` — orchestrators, dock, processors, passes
 - `docs/architecture/ui-shell-alignment-plan.md` — align dashboard/UI shell with 3.0 rules (Waves 0–8)
-- `docs/architecture/dashboard-shell.md` / `home-selection.md` / `asset-browser.md` / `shared-dock.md` — shell deep-dives
+- `docs/architecture/dashboard-shell.md` / `home-selection.md` / `asset-browser.md` / `shared-dock.md` / `film-shell.md` — shell deep-dives
 - `AGENTS.md` — build, style, Domain vs Adapter overview
 - `CONTRIBUTING.md` — contribution and style enforcement
 - Functional spec (2.2): https://github.com/ElGatoPro300/BBS-CML-EDITION

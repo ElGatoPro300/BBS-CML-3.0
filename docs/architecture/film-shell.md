@@ -1,0 +1,55 @@
+# Film shell
+
+Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orchestrator**; sizing, modes, lifecycle, actions, tick/render, and Host wiring live in focused collaborators.
+
+## Scope
+
+| In | Out |
+|----|-----|
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep `UIReplaysEditor` / `UIReplayList` splits (F7) |
+| Collaborators under `ui.film` listed below | Clip factory / timeline canvas monoliths |
+| Shared dock via `FilmDockLayout` | Iris / FPS Phase D |
+
+## Layout of responsibilities
+
+| Piece | Type | Role |
+|-------|------|------|
+| Orchestrator | `UIFilmPanel` | Wire collaborators; dashboard lifecycle facades; dock host; fill/data |
+| Preview sizing | `FilmPreviewSizing` | Export / preview fake window math |
+| Editor modes + icon bar | `FilmEditorModeController` | Camera/replay/action switch, viewport X, lock/presets chrome |
+| Lifecycle + flight | `FilmLifecycleController` | open/close/appear/disappear, flight, `notifyServer` |
+| Actions + menu | `FilmShellActions` | Gear menu body, in-editor dupe, rename/delete helpers |
+| Keybinds | `FilmKeybindRegistrar` | Editor keybinds (+ cycle via mode controller) |
+| Tick | `FilmEditorTickLogic` | Loop, flight keyframes, rewind (deduped) |
+| Session | `FilmEditorUserActivity` | AFK active-time + far-camera warning |
+| Tab chrome | `FilmTabVisibilityCoordinator` | Dock panel / selection visibility |
+| Host adapters | `FilmPanelHostWiring` | Package-local Host impls (keeps panel thin) |
+| Dock helpers | `FilmDockRequiredPanels`, `FilmRecordingMerge` | Required panels; recorder merge |
+| Existing | `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor` | Viewport, export, gizmos, timelines |
+
+## Size gate (F6)
+
+| Metric | Value |
+|--------|-------|
+| `UIFilmPanel` LOC (post-F6) | ~969 |
+| Soft target | ≤ ~800 |
+| Residual | Dock host + fill/data + ctor bootstrap + thin facades (~170 over). Host boilerplate extracted; further peel is optional F6b, not shell-blocking. |
+
+## Rules of thumb
+
+- Do **not** grow business logic back into `UIFilmPanel` — extract or extend a collaborator.
+- Gear button stays on mode controller; menu **body** on `FilmShellActions`.
+- `disappear` does not send `STOP` (only `close`) — preserve that asymmetry.
+- UI strings: `IKey` / `UIKeys`. Dock geometry only via `ui.dock`.
+- 2.2 is a functional spec only — no monolith paste.
+
+## Smoke
+
+`./gradlew runClient`: open film → switch camera/replay/action → scrub/play/loop → flight on/off → gear menu (history/move/insert) → dock unlock/resize/lock → leave/re-enter panel → record/export size modes.
+
+## Related
+
+- Alignment plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
+- Shared dock: [`shared-dock.md`](shared-dock.md)
+- Structure: [`code-organization.md`](code-organization.md)
+- Dashboard shell: [`dashboard-shell.md`](dashboard-shell.md)

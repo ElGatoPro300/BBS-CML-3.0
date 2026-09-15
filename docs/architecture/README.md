@@ -21,6 +21,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [home-selection.md](home-selection.md) | Home selection orchestrator + `panels.selection.*` |
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
+| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 collaborators |
 
 ## Functional specs (live in BBS CML 2.2)
 
