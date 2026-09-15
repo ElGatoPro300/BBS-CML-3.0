@@ -75,7 +75,7 @@ graph TD
 | Preview / export sizing | `applyExportSizeToBBS`, `restorePreviewSize`, `applyPreviewSizeToBBS`; callers in panel resize/dock, `UIFilmPreview`, `UIFilmRecorder`, `UIDashboard` | **F1 → `FilmPreviewSizing`** |
 | Icon bar & editor mode | `showPanel`, `getPanelIndex`, `captureTimelineViewport`, `applyTimelineViewport`, panel list / icon registration in ctor | **F2 → `FilmEditorModeController`** (chrome + cycle; menu body deferred) |
 | Lifecycle & flight | `open` / `close` / `appear` / `disappear`, `toggleFlight` / `setFlight`, `persistFlightFov`, `notifyServer`, `disableContext` | **F3 → `FilmLifecycleController`** (`updateLogic` flight / `entered` deferred to F5) |
-| Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | F4 |
+| Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | **F4 → `FilmShellActions` + `FilmKeybindRegistrar`** |
 | Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | F5 |
 | Dock host glue (keep thin) | `DockLayoutHost` impl, `ensureFilmLayoutPanels`, presets/lock, `onDockLayoutApplied` / splitter end | Stay on panel + `FilmDockLayout` |
 
@@ -109,6 +109,8 @@ Extract `open` / `close` / `appear` / `disappear` / flight toggle / FOV persist 
 
 - Peel `fillFilmContextMenu` and film-local dupe/create helpers into an actions/menu collaborator.
 - Move bulky keybind registration blocks out of the constructor into a registrar (panel ctor stays wiring-only).
+
+**Scope chosen:** `FilmShellActions` (menu + dupe + rename/delete) + `FilmKeybindRegistrar` (includes cycle via F2 controller). Gear button wiring stays on F2.
 
 **DoD:** Context menu actions and keybinds unchanged; constructor/orchestrator thinner.
 
@@ -182,7 +184,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F1 Preview sizing | Done (`FilmPreviewSizing`; panel facades kept for call sites) |
 | F2 Icon bar / editor mode | Done (`FilmEditorModeController`; full bar + cycle; menu body stays on panel) |
 | F3 Lifecycle / flight | Done (`FilmLifecycleController`; facades on panel; flight tick/`entered` → F5) |
-| F4 Menus / keybinds / helpers | Not started |
+| F4 Menus / keybinds / helpers | Done (`FilmShellActions` + `FilmKeybindRegistrar`) |
 | F5 Tick / render | Not started |
 | F6 Orchestrator thin + docs | Not started |
 | F7 Deeper replays/clips | Deferred |

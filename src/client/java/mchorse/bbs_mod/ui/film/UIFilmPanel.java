@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.camera.clips.modifiers.TranslateClip;
 import mchorse.bbs_mod.camera.clips.overwrite.IdleClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
@@ -16,17 +15,14 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.ContentType;
-import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
@@ -43,18 +39,14 @@ import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
-import mchorse.bbs_mod.ui.film.utils.undo.UIUndoHistoryOverlay;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
-import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -65,9 +57,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -86,7 +76,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.function.Supplier;
 
 public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
 {
@@ -119,6 +108,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     private FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
+    private FilmShellActions shellActions;
 
     private Camera camera = new Camera();
     private boolean entered;
@@ -352,7 +342,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             @Override
             public void openFilmOptionsMenu()
             {
-                UIFilmPanel.this.getContext().replaceContextMenu(UIFilmPanel.this::fillFilmContextMenu);
+                UIFilmPanel.this.getContext().replaceContextMenu(UIFilmPanel.this.ensureShellActions()::fillFilmContextMenu);
             }
 
             @Override
@@ -376,44 +366,93 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(this.controller, new UIRenderable(this::renderDividers));
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
-        /* Register keybinds */
-        IKey modes = UIKeys.CAMERA_EDITOR_KEYS_MODES_TITLE;
-        IKey editor = UIKeys.CAMERA_EDITOR_KEYS_EDITOR_TITLE;
-        IKey looping = UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE;
-        Supplier<Boolean> active = () -> !this.isFlying();
+        this.secretPlay = new UIElement();
+        FilmKeybindRegistrar.register(new FilmKeybindRegistrar.Host()
+        {
+            @Override
+            public UIFilmPanel panel()
+            {
+                return UIFilmPanel.this;
+            }
 
-        this.keys().register(Keys.PLAUSE, () -> this.preview.plause.clickItself()).active(active).category(editor);
-        this.keys().register(Keys.NEXT_CLIP, () -> this.setCursor(this.data.camera.findNextTick(this.getCursor()))).active(active).category(editor);
-        this.keys().register(Keys.PREV_CLIP, () -> this.setCursor(this.data.camera.findPreviousTick(this.getCursor()))).active(active).category(editor);
-        this.keys().register(Keys.NEXT, () -> this.setCursor(this.getCursor() + 1)).active(active).category(editor);
-        this.keys().register(Keys.PREV, () -> this.setCursor(this.getCursor() - 1)).active(active).category(editor);
-        this.keys().register(Keys.UNDO, this::undo).category(editor);
-        this.keys().register(Keys.REDO, this::redo).category(editor);
-        this.keys().register(Keys.FLIGHT, this::toggleFlight).active(() -> this.data != null).category(modes);
-        this.keys().register(Keys.LOOPING, () ->
-        {
-            BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get());
-            this.getContext().notifyInfo(UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TOGGLE_NOTIFICATION);
-        }).active(active).category(looping);
-        this.keys().register(Keys.LOOPING_SET_MIN, () -> this.cameraEditor.clips.setLoopMin()).active(active).category(looping);
-        this.keys().register(Keys.LOOPING_SET_MAX, () -> this.cameraEditor.clips.setLoopMax()).active(active).category(looping);
-        this.keys().register(Keys.JUMP_FORWARD, () -> this.setCursor(this.getCursor() + BBSSettings.editorJump.get())).active(active).category(editor);
-        this.keys().register(Keys.JUMP_BACKWARD, () -> this.setCursor(this.getCursor() - BBSSettings.editorJump.get())).active(active).category(editor);
-        this.editorModes.registerCycleKeybind(this, editor);
-        this.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
-        {
-            if (this.dock.cycleDockStackTab(1))
+            @Override
+            public UIFilmPreview preview()
             {
-                UIUtils.playClick();
+                return UIFilmPanel.this.preview;
             }
-        }).active(active).category(editor);
-        this.keys().register(Keys.FILM_CONTROLLER_PREV_DOCK_TAB, () ->
-        {
-            if (this.dock.cycleDockStackTab(-1))
+
+            @Override
+            public UIClipsPanel cameraEditor()
             {
-                UIUtils.playClick();
+                return UIFilmPanel.this.cameraEditor;
             }
-        }).active(active).category(editor);
+
+            @Override
+            public FilmDockLayout dock()
+            {
+                return UIFilmPanel.this.dock;
+            }
+
+            @Override
+            public UIElement secretPlay()
+            {
+                return UIFilmPanel.this.secretPlay;
+            }
+
+            @Override
+            public boolean isFlying()
+            {
+                return UIFilmPanel.this.isFlying();
+            }
+
+            @Override
+            public boolean canBeSeen()
+            {
+                return UIFilmPanel.this.canBeSeen();
+            }
+
+            @Override
+            public boolean hasData()
+            {
+                return UIFilmPanel.this.data != null;
+            }
+
+            @Override
+            public void setCursor(int tick)
+            {
+                UIFilmPanel.this.setCursor(tick);
+            }
+
+            @Override
+            public int getCursor()
+            {
+                return UIFilmPanel.this.getCursor();
+            }
+
+            @Override
+            public void undo()
+            {
+                UIFilmPanel.this.undo();
+            }
+
+            @Override
+            public void redo()
+            {
+                UIFilmPanel.this.redo();
+            }
+
+            @Override
+            public void toggleFlight()
+            {
+                UIFilmPanel.this.toggleFlight();
+            }
+
+            @Override
+            public FilmEditorModeController editorModes()
+            {
+                return UIFilmPanel.this.editorModes;
+            }
+        });
 
         this.selectionPanel = new UIFilmSelectionPanel(this);
 
@@ -421,9 +460,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.dock.setup(false);
         this.flightEditTime.mark();
-
-        this.secretPlay = new UIElement();
-        this.secretPlay.keys().register(Keys.PLAUSE, () -> this.preview.plause.clickItself()).active(() -> !this.isFlying() && !this.canBeSeen() && this.data != null).category(editor);
 
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
@@ -467,6 +503,119 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(this.selectionPanel);
     }
 
+    private FilmShellActions ensureShellActions()
+    {
+        if (this.shellActions == null)
+        {
+            this.shellActions = new FilmShellActions(new FilmShellActions.Host()
+            {
+                @Override
+                public UIFilmPanel panel()
+                {
+                    return UIFilmPanel.this;
+                }
+
+                @Override
+                public Film data()
+                {
+                    return UIFilmPanel.this.data;
+                }
+
+                @Override
+                public Film getData()
+                {
+                    return UIFilmPanel.this.getData();
+                }
+
+                @Override
+                public IKey getTitle()
+                {
+                    return UIFilmPanel.this.getTitle();
+                }
+
+                @Override
+                public UIContext uiContext()
+                {
+                    return UIFilmPanel.this.getContext();
+                }
+
+                @Override
+                public int getCursor()
+                {
+                    return UIFilmPanel.this.getCursor();
+                }
+
+                @Override
+                public Camera getCamera()
+                {
+                    return UIFilmPanel.this.getCamera();
+                }
+
+                @Override
+                public UIFilmOverlayPanel overlay()
+                {
+                    return (UIFilmOverlayPanel) UIFilmPanel.this.overlay;
+                }
+
+                @Override
+                public void setDuplicateFilmIcon(UIIcon icon)
+                {
+                    UIFilmPanel.this.duplicateFilm = icon;
+                }
+
+                @Override
+                public void pickData(String id)
+                {
+                    UIFilmPanel.this.pickData(id);
+                }
+
+                @Override
+                public void save()
+                {
+                    UIFilmPanel.this.save();
+                }
+
+                @Override
+                public void fill(Film data)
+                {
+                    UIFilmPanel.this.fill(data);
+                }
+
+                @Override
+                public void onDataRenamed(String from, String to)
+                {
+                    UIFilmPanel.this.onDataRenamed(from, to);
+                }
+
+                @Override
+                public void onDataFolderRenamed(String fromPath, String name)
+                {
+                    UIFilmPanel.this.onDataFolderRenamed(fromPath, name);
+                }
+
+                @Override
+                public void onDataRemoved(String id)
+                {
+                    UIFilmPanel.this.onDataRemoved(id);
+                }
+
+                @Override
+                public void onDataFolderRemoved(String folder)
+                {
+                    UIFilmPanel.this.onDataFolderRemoved(folder);
+                }
+
+                @Override
+                public void updateTabVisibility()
+                {
+                    UIFilmPanel.this.updateTabVisibility();
+                }
+            });
+        }
+
+        return this.shellActions;
+    }
+
     @Override
     public boolean isLayoutLocked()
     {
@@ -499,75 +648,22 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void renameFilmId(String from, String to)
     {
-        if (from == null || to == null || from.equals(to))
-        {
-            return;
-        }
-
-        if (this.data != null && from.equals(this.data.getId()))
-        {
-            this.data.setId(to);
-        }
-
-        this.onDataRenamed(from, to);
+        this.ensureShellActions().renameFilmId(from, to);
     }
 
     public void renameFilmFolder(String fromPath, String name)
     {
-        if (fromPath == null || name == null || name.trim().isEmpty())
-        {
-            return;
-        }
-
-        String oldPrefix = fromPath + "/";
-        int slash = fromPath.lastIndexOf('/');
-        String parentPath = slash >= 0 ? fromPath.substring(0, slash + 1) : "";
-        String newPrefix = parentPath + name + "/";
-
-        if (this.data != null)
-        {
-            String id = this.data.getId();
-
-            if (id != null && id.startsWith(oldPrefix))
-            {
-                this.data.setId(newPrefix + id.substring(oldPrefix.length()));
-            }
-        }
-
-        this.onDataFolderRenamed(fromPath, name);
+        this.ensureShellActions().renameFilmFolder(fromPath, name);
     }
 
     public void deleteFilmIds(Set<String> ids)
     {
-        if (ids == null || ids.isEmpty())
-        {
-            return;
-        }
-
-        for (String id : ids)
-        {
-            this.onDataRemoved(id);
-        }
-
-        this.updateTabVisibility();
+        this.ensureShellActions().deleteFilmIds(ids);
     }
 
     public void deleteFilmFolders(Set<String> folderPaths)
     {
-        if (folderPaths == null || folderPaths.isEmpty())
-        {
-            return;
-        }
-
-        for (String folder : folderPaths)
-        {
-            if (folder != null && !folder.isEmpty())
-            {
-                this.onDataFolderRemoved(folder);
-            }
-        }
-
-        this.updateTabVisibility();
+        this.ensureShellActions().deleteFilmFolders(folderPaths);
     }
 
     public void updateTabVisibility()
@@ -745,90 +841,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return out;
     }
 
-    private void fillFilmContextMenu(ContextMenuManager menu)
-    {
-        if (this.data == null)
-        {
-            return;
-        }
-
-        menu.action(Icons.LIST, UIKeys.FILM_OPEN_HISTORY, () ->
-        {
-            UIOverlay.addOverlay(this.getContext(), new UIUndoHistoryOverlay(this), 200, 0.6F);
-        });
-
-        menu.action(Icons.ARROW_RIGHT, UIKeys.FILM_MOVE_TITLE, () ->
-        {
-            UIFilmMoveOverlayPanel panel = new UIFilmMoveOverlayPanel((vector) ->
-            {
-                int topLayer = this.data.camera.getTopLayer() + 1;
-                int duration = this.data.camera.calculateDuration();
-                double dx = vector.x;
-                double dy = vector.y;
-                double dz = vector.z;
-
-                BaseValue.edit(this.data, (__) ->
-                {
-                    TranslateClip clip = new TranslateClip();
-
-                    clip.layer.set(topLayer);
-                    clip.duration.set(duration);
-                    clip.translate.get().set(dx, dy, dz);
-                    __.camera.addClip(clip);
-
-                    for (Replay replay : __.replays.getList())
-                    {
-                        for (Keyframe<Double> keyframe : replay.keyframes.x.getKeyframes()) keyframe.setValue(keyframe.getValue() + dx);
-                        for (Keyframe<Double> keyframe : replay.keyframes.y.getKeyframes()) keyframe.setValue(keyframe.getValue() + dy);
-                        for (Keyframe<Double> keyframe : replay.keyframes.z.getKeyframes()) keyframe.setValue(keyframe.getValue() + dz);
-
-                        replay.actions.shift(dx, dy, dz);
-                    }
-                });
-            });
-
-            UIOverlay.addOverlay(this.getContext(), panel, 200, 0.9F);
-        });
-
-        menu.action(Icons.TIME, UIKeys.FILM_INSERT_SPACE_TITLE, () ->
-        {
-            UINumberOverlayPanel panel = new UINumberOverlayPanel(UIKeys.FILM_INSERT_SPACE_TITLE, UIKeys.FILM_INSERT_SPACE_DESCRIPTION, (d) ->
-            {
-                if (d.intValue() <= 0)
-                {
-                    return;
-                }
-
-                for (Replay replay : this.data.replays.getList())
-                {
-                    for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
-                    {
-                        channel.insertSpace(this.getCursor(), d.intValue());
-                    }
-
-                    for (KeyframeChannel channel : replay.properties.properties.values())
-                    {
-                        channel.insertSpace(this.getCursor(), d.intValue());
-                    }
-                }
-            });
-
-            panel.value.limit(1).integer().setValue(1D);
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-        });
-
-        menu.action(Icons.GEAR, UIKeys.FILM_PLAYER_SETTINGS, () ->
-        {
-            UIOverlay.addOverlay(this.getContext(), new UIFilmPlayerSettingsOverlayPanel(this.getData()), 280, 0.8F);
-        });
-
-        menu.action(Icons.HELP, L10n.lang("bbs.ui.film.details.button"), () ->
-        {
-            UIOverlay.addOverlay(this.getContext(), new UIFilmDetailsOverlayPanel(this.getData()), 300, 260);
-        });
-    }
-
     @Override
     protected boolean shouldAutoOpenListOnFirstResize()
     {
@@ -929,104 +941,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     protected UICRUDOverlayPanel createOverlayPanel()
     {
-        UIFilmOverlayPanel crudPanel = new UIFilmOverlayPanel(this.getTitle(), this, this::pickData);
-
-        this.duplicateFilm = new UIIcon(Icons.SCENE, (b) ->
-        {
-            UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-                UIKeys.GENERAL_DUPE,
-                UIKeys.PANELS_MODALS_DUPE,
-                (str) -> this.dupeData(crudPanel.namesList.getPath(str).toString())
-            );
-
-            panel.text.setText(crudPanel.namesList.getCurrentFirst().getLast());
-            panel.text.filename();
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-        });
-
-        crudPanel.icons.add(this.duplicateFilm);
-
-        return crudPanel;
-    }
-
-    private void dupeData(String name)
-    {
-        if (this.getData() != null && !this.overlay.namesList.hasInHierarchy(name))
-        {
-            this.save();
-            this.overlay.namesList.addFile(name);
-
-            Film data = this.createDuplicateFilm(name, this.data);
-
-            this.fill(data);
-            this.save();
-        }
+        return this.ensureShellActions().createOverlayPanel();
     }
 
     public void dupeCurrentFilmTo(String name)
     {
-        this.dupeData(name);
-    }
-
-    private Film createDuplicateFilm(String name, Film source)
-    {
-        Film data = new Film();
-        Position position = new Position();
-        IdleClip idle = new IdleClip();
-        int tick = this.getCursor();
-
-        position.set(this.getCamera());
-        idle.duration.set(BBSSettings.getDefaultDuration());
-        idle.position.set(position);
-        data.camera.addClip(idle);
-        data.setId(name);
-        data.stampCreationTimeNow();
-
-        for (Replay replay : source.replays.getList())
-        {
-            Replay copy = new Replay(replay.getId());
-
-            copy.form.set(FormUtils.copy(replay.form.get()));
-
-            for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
-            {
-                if (!channel.isEmpty())
-                {
-                    KeyframeChannel newChannel = (KeyframeChannel) copy.keyframes.get(channel.getId());
-
-                    newChannel.insert(0, channel.interpolate(tick));
-                }
-            }
-
-            for (Map.Entry<String, KeyframeChannel> entry : replay.properties.properties.entrySet())
-            {
-                KeyframeChannel channel = entry.getValue();
-
-                if (channel.isEmpty())
-                {
-                    continue;
-                }
-
-                KeyframeChannel newChannel = new KeyframeChannel(channel.getId(), channel.getFactory());
-                KeyframeSegment segment = channel.find(tick);
-
-                if (segment != null)
-                {
-                    newChannel.insert(0, segment.createInterpolated());
-                }
-
-                if (!newChannel.isEmpty())
-                {
-                    copy.properties.properties.put(newChannel.getId(), newChannel);
-                    copy.properties.add(newChannel);
-                }
-            }
-
-            data.replays.add(copy);
-        }
-
-        return data;
+        this.ensureShellActions().dupeCurrentFilmTo(name);
     }
 
     @Override
