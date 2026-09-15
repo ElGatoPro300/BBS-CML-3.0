@@ -4,21 +4,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
 import mchorse.bbs_mod.ui.Keys;
@@ -31,46 +23,33 @@ import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
-import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
-import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
-import org.joml.Matrix3f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.glfw.GLFW;
-import org.lwjgl.opengl.GL11;
 
 import java.util.Arrays;
 import java.util.Collections;
@@ -97,26 +76,20 @@ public class UIFilmController extends UIElement
 
     public final FilmActorControl actorControl;
     public final FilmRecordingSession recordingSession;
+    public final FilmPickingController picking;
 
     private boolean instantKeyframes;
-
-    /* Replay and group picking */
-    private IEntity hoveredEntity;
-    private StencilFormFramebuffer stencil = new StencilFormFramebuffer();
-    private StencilMap stencilMap = new StencilMap();
-    private boolean gizmoActive;
 
     public final OrbitFilmCameraController orbit = new OrbitFilmCameraController(this);
     private int pov;
     private boolean paused;
-
-    private WorldRenderContext worldRenderContext;
 
     public UIFilmController(UIFilmPanel panel)
     {
         this.panel = panel;
         this.actorControl = new FilmActorControl(new ActorControlHost());
         this.recordingSession = new FilmRecordingSession(new RecordingSessionHost());
+        this.picking = new FilmPickingController(new PickingHost());
 
         IKey category = UIKeys.FILM_CONTROLLER_KEYS_CATEGORY;
 
@@ -221,7 +194,7 @@ public class UIFilmController extends UIElement
 
     public StencilFormFramebuffer getStencil()
     {
-        return this.stencil;
+        return this.picking.getStencil();
     }
 
     public IEntity getCurrentEntity()
@@ -363,42 +336,12 @@ public class UIFilmController extends UIElement
             return true;
         }
 
-        if (this.stencil.hasPicked())
+        if (this.picking.mouseClicked(context))
         {
-            int index = this.stencil.getIndex();
-            UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.panel.replayEditor.keyframeEditor);
-
-            if (Gizmo.INSTANCE.start(index, context.mouseX, context.mouseY, transform))
-            {
-                this.gizmoActive = true;
-                return true;
-            }
-        }
-
-        if (context.mouseButton == 0)
-        {
-            /* Alt pick the replay */
-            if (this.hoveredEntity != null)
-            {
-                this.pickEntity(this.hoveredEntity);
-
-                return true;
-            }
+            return true;
         }
 
         return super.subMouseClicked(context);
-    }
-
-    private void pickEntity(IEntity entity)
-    {
-        int index = CollectionUtils.getKey(this.getEntities(), entity);
-
-        this.panel.replayEditor.setReplay(this.panel.getData().replays.getList().get(index));
-
-        if (!this.panel.replayEditor.isVisible())
-        {
-            this.panel.showPanel(this.panel.replayEditor);
-        }
     }
 
     @Override
@@ -409,11 +352,7 @@ public class UIFilmController extends UIElement
             return true;
         }
 
-        if (this.gizmoActive)
-        {
-            Gizmo.INSTANCE.stop();
-            this.gizmoActive = false;
-        }
+        this.picking.mouseReleased();
 
         this.orbit.stop();
 
@@ -699,135 +638,12 @@ public class UIFilmController extends UIElement
 
     public void renderHUD(UIContext context, Area area)
     {
-        FontRenderer font = context.batcher.getFont();
-
         this.actorControl.renderStickGuides(context, area);
         this.recordingSession.renderRecordingBadge(context, area);
-
-        int x = area.ex() - 4;
-        int y = area.y + 5;
-
-        if (this.panel.isFlying())
-        {
-            String label = UIKeys.FILM_CONTROLLER_SPEED.format(this.panel.dashboard.orbit.speed.getValue()).get();
-            int w = font.getWidth(label);
-
-            context.batcher.textCard(label, x - w, y, Colors.WHITE, Colors.A50);
-
-            y += font.getHeight() + 7;
-        }
-
-        Replay replay = this.panel.replayEditor.getReplay();
-
-        if (replay != null)
-        {
-            String label = replay.getName();
-            int w = font.getWidth(label);
-
-            context.batcher.textCard(label, x - w, y, Colors.WHITE, Colors.A50);
-
-            Form form = replay.form.get();
-
-            if (form != null)
-            {
-                x -= w + 35;
-                y -= 5;
-
-                context.batcher.clip(x, y - 10, 40, 40, context);
-
-                y -= 10;
-
-                FormUtilsClient.renderUI(form, context, x, y, x + 40, y + 40);
-
-                context.batcher.unclip(context);
-            }
-        }
-
-        this.renderPickingPreview(context, area);
+        this.picking.renderChromeHud(context, area);
+        this.picking.renderPickingPreview(context, area);
 
         this.orbit.handleOrbiting(context);
-    }
-
-    private void renderPickingPreview(UIContext context, Area area)
-    {
-        if (this.panel.isFlying() || this.worldRenderContext == null)
-        {
-            return;
-        }
-
-        boolean altPressed = Window.isAltPressed();
-
-        RenderSystem.depthFunc(GL11.GL_LESS);
-
-        /* Cache the global stuff */
-        MatrixStackUtils.cacheMatrices();
-
-        RenderSystem.setProjectionMatrix(this.panel.lastProjection, VertexSorter.BY_Z);
-        RenderSystem.setInverseViewRotationMatrix(new Matrix3f(this.panel.lastView).invert());
-
-        /* Render the stencil */
-        MatrixStack worldStack = this.worldRenderContext.matrixStack();
-
-        worldStack.push();
-        worldStack.loadIdentity();
-        MatrixStackUtils.multiply(worldStack, this.panel.lastView);
-        this.renderStencil(this.worldRenderContext, this.getContext(), altPressed);
-        worldStack.pop();
-
-        /* Return back to orthographic projection */
-        MatrixStackUtils.restoreMatrices();
-
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-
-        this.hoveredEntity = null;
-
-        if (!this.stencil.hasPicked())
-        {
-            return;
-        }
-
-        int index = this.stencil.getIndex();
-        Texture texture = this.stencil.getFramebuffer().getMainTexture();
-        Pair<Form, String> pair = this.stencil.getPicked();
-        int w = texture.width;
-        int h = texture.height;
-
-        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
-        Supplier<ShaderProgram> getPickerPreviewProgram = BBSShaders::getPickerPreviewProgram;
-        GlUniform target = previewProgram.getUniform("Target");
-
-        if (target != null)
-        {
-            target.set(index);
-        }
-
-        RenderSystem.enableBlend();
-        context.batcher.texturedBox(getPickerPreviewProgram, texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, h, w, 0, w, h);
-
-        if (altPressed)
-        {
-            int stencilIndex = this.stencil.getIndex() - 7;
-
-            this.hoveredEntity = this.getEntities().get(stencilIndex);
-
-            if (this.hoveredEntity != null)
-            {
-                String label = this.panel.getData().replays.getList().get(stencilIndex).getName();
-
-                context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);
-            }
-        }
-        else if (pair != null && pair.a != null)
-        {
-            String label = pair.a.getFormIdOrName();
-
-            if (!pair.b.isEmpty())
-            {
-                label += " - " + pair.b;
-            }
-
-            context.batcher.textCard(label, context.mouseX + 12, context.mouseY + 8);
-        }
     }
 
     public void startRenderFrame(float tickDelta)
@@ -840,7 +656,7 @@ public class UIFilmController extends UIElement
 
     public void renderFrame(WorldRenderContext context)
     {
-        this.worldRenderContext = context;
+        this.picking.setWorldRenderContext(context);
 
         RenderSystem.enableDepthTest();
 
@@ -870,84 +686,6 @@ public class UIFilmController extends UIElement
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
 
         return keyframeEditor != null ? keyframeEditor.getBone() : null;
-    }
-
-    private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
-    {
-        Area viewport = this.panel.preview.getViewport();
-
-        if (!viewport.isInside(context) || this.actorControl.isControlling())
-        {
-            this.stencil.clearPicking();
-
-            return;
-        }
-
-        IEntity entity = this.getCurrentEntity();
-
-        if ((entity == null || (this.pov == CAMERA_MODE_FIRST_PERSON && entity == this.getCurrentEntity())) && !altPressed)
-        {
-            return;
-        }
-
-        this.ensureStencilFramebuffer();
-
-        boolean isPlaying = this.isPlaying();
-        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
-
-        this.stencilMap.setup();
-        this.stencilMap.setIncrement(!altPressed);
-        this.stencil.apply();
-
-        if (altPressed)
-        {
-            for (Map.Entry<Integer, IEntity> entry : this.getEntities().entrySet())
-            {
-                this.stencilMap.objectIndex = entry.getKey() + 7;
-
-                Replay replay = CollectionUtils.getSafe(this.panel.getData().replays.getList(), entry.getKey());
-
-                BaseFilmController.renderEntity(FilmControllerContext.instance
-                    .setup(this.getEntities(), entry.getValue(), replay, renderContext)
-                    .transition(isPlaying ? renderContext.tickDelta() : 0)
-                    .stencil(this.stencilMap)
-                    .relative(replay.relative.get()));
-            }
-        }
-        else
-        {
-            Replay replay = this.panel.replayEditor.getReplay();
-            Pair<String, Boolean> bone = this.getBone();
-
-            BaseFilmController.renderEntity(FilmControllerContext.instance
-                .setup(this.getEntities(), entity, replay, renderContext)
-                .transition(isPlaying ? renderContext.tickDelta() : 0)
-                .stencil(this.stencilMap)
-                .relative(replay.relative.get())
-                .bone(bone == null ? null : bone.a, bone != null && bone.b));
-        }
-
-        int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
-        int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
-
-        this.stencil.pick(x, y);
-        this.stencil.unbind(this.stencilMap);
-
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
-    }
-
-    private void ensureStencilFramebuffer()
-    {
-        this.stencil.setup(Link.bbs("stencil_film"));
-
-        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
-        int w = BBSRendering.getVideoWidth();
-        int h = BBSRendering.getVideoHeight();
-
-        if (mainTexture.width != w || mainTexture.height != h)
-        {
-            this.stencil.resizeGUI(w, h);
-        }
     }
 
     private final class ActorControlHost implements FilmActorControl.Host
@@ -1031,6 +769,57 @@ public class UIFilmController extends UIElement
         public Replay getReplay()
         {
             return UIFilmController.this.getReplay();
+        }
+    }
+
+    private final class PickingHost implements FilmPickingController.Host
+    {
+        @Override
+        public UIContext uiContext()
+        {
+            return UIFilmController.this.getContext();
+        }
+
+        @Override
+        public UIFilmPanel panel()
+        {
+            return UIFilmController.this.panel;
+        }
+
+        @Override
+        public FilmActorControl actorControl()
+        {
+            return UIFilmController.this.actorControl;
+        }
+
+        @Override
+        public IntObjectMap<IEntity> entities()
+        {
+            return UIFilmController.this.getEntities();
+        }
+
+        @Override
+        public IEntity currentEntity()
+        {
+            return UIFilmController.this.getCurrentEntity();
+        }
+
+        @Override
+        public boolean isPlaying()
+        {
+            return UIFilmController.this.isPlaying();
+        }
+
+        @Override
+        public int getPovMode()
+        {
+            return UIFilmController.this.getPovMode();
+        }
+
+        @Override
+        public Pair<String, Boolean> getBone()
+        {
+            return UIFilmController.this.getBone();
         }
     }
 }
