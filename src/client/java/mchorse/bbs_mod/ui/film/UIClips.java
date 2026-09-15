@@ -2,19 +2,15 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
 import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
@@ -87,6 +83,7 @@ public class UIClips extends UIElement
     private UICopyPasteController copyPasteController;
     private final ClipTimelineActions actions;
     private final ClipTimelineDragController drag;
+    private final ClipTimelineRenderer timelineRenderer;
 
     private int layerHeight = 20;
 
@@ -96,20 +93,7 @@ public class UIClips extends UIElement
      */
     public static void renderCursor(UIContext context, String label, Area area, int x)
     {
-        /* Draw the marker */
-        FontRenderer font = context.batcher.getFont();
-        int width = font.getWidth(label) + 3;
-
-        context.batcher.box(x, area.y, x + 2, area.ey(), Colors.CURSOR);
-
-        /* Move the tick line left, so it won't overflow the timeline */
-        if (x + 2 + width > area.ex())
-        {
-            x -= width + 1;
-        }
-
-        /* Draw the tick label */
-        context.batcher.textCard(label, x + 4, area.ey() - 2 - font.getHeight(), Colors.WHITE, Colors.setA(Colors.CURSOR, 0.75F), 2);
+        ClipTimelineRenderer.renderCursor(context, label, area, x);
     }
 
     public UIClips(IUIClipsDelegate delegate, IFactory<Clip, ClipFactoryData> factory)
@@ -120,6 +104,7 @@ public class UIClips extends UIElement
         this.factory = factory;
         this.actions = new ClipTimelineActions(this.createTimelineHost());
         this.drag = new ClipTimelineDragController(this.createDragHost());
+        this.timelineRenderer = new ClipTimelineRenderer(this.createRenderHost());
 
         this.copyPasteController = new UICopyPasteController(PresetManager.CLIPS, "_CopyClips")
             .supplier(this.actions::copyClips)
@@ -388,6 +373,144 @@ public class UIClips extends UIElement
             public int getClipHandle(Clip clip, UIContext context, int h)
             {
                 return UIClips.this.getClipHandle(clip, context, h);
+            }
+        };
+    }
+
+    private ClipTimelineRenderHost createRenderHost()
+    {
+        return new ClipTimelineRenderHost()
+        {
+            @Override
+            public Area getTimelineArea()
+            {
+                return UIClips.this.area;
+            }
+
+            @Override
+            public Scroll getVerticalScroll()
+            {
+                return UIClips.this.vertical;
+            }
+
+            @Override
+            public Scale getScale()
+            {
+                return UIClips.this.scale;
+            }
+
+            @Override
+            public Clips getClips()
+            {
+                return UIClips.this.clips;
+            }
+
+            @Override
+            public UIClipRenderers getClipRenderers()
+            {
+                return UIClips.this.renderers;
+            }
+
+            @Override
+            public IUIClipsDelegate getDelegate()
+            {
+                return UIClips.this.delegate;
+            }
+
+            @Override
+            public UIClips getClipsElement()
+            {
+                return UIClips.this;
+            }
+
+            @Override
+            public int getLayerCount()
+            {
+                return UIClips.this.layers;
+            }
+
+            @Override
+            public int getLayerHeight()
+            {
+                return UIClips.this.getLayerHeight();
+            }
+
+            @Override
+            public int toGraphX(int value)
+            {
+                return UIClips.this.toGraphX(value);
+            }
+
+            @Override
+            public int toLayerY(int layer)
+            {
+                return UIClips.this.toLayerY(layer);
+            }
+
+            @Override
+            public boolean hasEmbeddedView()
+            {
+                return UIClips.this.hasEmbeddedView();
+            }
+
+            @Override
+            public boolean hasSelected(int clipIndex)
+            {
+                return UIClips.this.hasSelected(clipIndex);
+            }
+
+            @Override
+            public int getClipHandle(Clip clip, UIContext context, int h)
+            {
+                return UIClips.this.getClipHandle(clip, context, h);
+            }
+
+            @Override
+            public int getGrabMode()
+            {
+                return UIClips.this.drag.getGrabMode();
+            }
+
+            @Override
+            public Vector3i getAddPreview()
+            {
+                return UIClips.this.addPreview;
+            }
+
+            @Override
+            public boolean isBoxSelecting()
+            {
+                return UIClips.this.selecting;
+            }
+
+            @Override
+            public int getBoxSelectLastX()
+            {
+                return UIClips.this.lastX;
+            }
+
+            @Override
+            public int getBoxSelectLastY()
+            {
+                return UIClips.this.lastY;
+            }
+
+            @Override
+            public int getLoopMin()
+            {
+                return UIClips.this.loopMin;
+            }
+
+            @Override
+            public int getLoopMax()
+            {
+                return UIClips.this.loopMax;
+            }
+
+            @Override
+            public Area fillClipArea(Clip clip, Area area, int h)
+            {
+                return UIClips.this.getClipArea(clip, area, h);
             }
         };
     }
@@ -869,7 +992,7 @@ public class UIClips extends UIElement
             this.vertical.drag(context);
             this.handleInput(context.mouseX, context.mouseY);
             this.handleScrolling(context.mouseX, context.mouseY);
-            this.renderCameraWork(context);
+            this.timelineRenderer.paint(context);
         }
 
         super.render(context);
@@ -947,92 +1070,6 @@ public class UIClips extends UIElement
         }
     }
 
-    /**
-     * Render camera work (layers, clips, envelope previews, looping region, cursor, etc.)
-     */
-    private void renderCameraWork(UIContext context)
-    {
-        Batcher2D batcher = context.batcher;
-        Area area = this.area;
-        int h = this.getLayerHeight();
-        int leftEdge = this.toGraphX(0);
-
-        if (leftEdge > this.area.x)
-        {
-            batcher.box(this.area.x, this.area.y, Math.min(leftEdge, this.area.ex()), this.area.ey(), Colors.A75);
-        }
-
-        area.render(batcher, Colors.A50);
-        batcher.clip(this.vertical.area, context);
-
-        for (int i = 0; i < this.layers; i++)
-        {
-            int ly = this.toLayerY(i);
-
-            if (i % 2 != 0)
-            {
-                batcher.box(leftEdge, ly, this.area.ex(), ly + h, Colors.A50);
-            }
-        }
-
-        batcher.unclip(context);
-        batcher.clip(this.area, context);
-
-        this.renderTickMarkers(context, area.y, area.h);
-
-        batcher.unclip(context);
-        batcher.clip(this.vertical.area, context);
-
-        List<Clip> clips = this.clips.get();
-
-        for (int i = 0, c = clips.size(); i < c; i++)
-        {
-            Clip clip = clips.get(i);
-            IUIClipRenderer renderer = this.renderers.get(clip);
-
-            Area clipArea = this.getClipArea(clip, CLIP_AREA, h);
-            boolean selected = this.hasSelected(i);
-
-            if (!this.hasEmbeddedView())
-            {
-                clipArea.y += 1;
-                clipArea.h -= 2;
-            }
-
-            renderer.renderClip(context, this, clip, clipArea, selected, this.delegate.getClip() == clip);
-
-            int clipHandle = this.getClipHandle(clip, context, h);
-            int color = this.drag.getGrabMode() != 0 ? Colors.WHITE : Colors.A50;
-
-            if (clipHandle == 1 || (selected && this.drag.getGrabMode() == 1))
-            {
-                context.batcher.icon(Icons.CLIP_HANLDE_LEFT, color, clipArea.x, clipArea.y + 10, 0F, 0.5F);
-            }
-            else if (clipHandle == 2 || (selected && this.drag.getGrabMode() == 2))
-            {
-                context.batcher.icon(Icons.CLIP_HANLDE_RIGHT, color, clipArea.ex(), clipArea.y + 10, 1F, 0.5F);
-            }
-        }
-
-        this.renderAddPreview(context, h);
-        this.renderLoopingRegion(context, area.y);
-
-        batcher.unclip(context);
-        batcher.clip(this.area, context);
-
-        String label = TimeUtils.formatTime(this.delegate.getCursor()) + "/" + TimeUtils.formatTime(this.clips.calculateDuration());
-
-        renderCursor(context, label, area, this.toGraphX(this.delegate.getCursor()));
-        this.renderSelection(context);
-
-        batcher.unclip(context);
-        batcher.clip(this.vertical.area, context);
-
-        this.vertical.renderScrollbar(batcher);
-
-        batcher.unclip(context);
-    }
-
     private Area getClipArea(Clip clip, Area area, int h)
     {
         int tick = clip.tick.get();
@@ -1070,86 +1107,5 @@ public class UIClips extends UIElement
         }
 
         return -1;
-    }
-
-    private void renderAddPreview(UIContext context, int h)
-    {
-        if (this.addPreview == null)
-        {
-            return;
-        }
-
-        int x = this.toGraphX(this.addPreview.x);
-        int y = this.toLayerY(this.addPreview.y);
-        int d = this.toGraphX(this.addPreview.x + this.addPreview.z);
-
-        context.batcher.outline(x, y, d, y + h, Colors.WHITE);
-    }
-
-    /**
-     * Render tick markers that help orient within camera work.
-     */
-    private void renderTickMarkers(UIContext context, int y, int h)
-    {
-        int mult = this.scale.getMult() * 2;
-        int start = (int) this.scale.getMinValue();
-        int end = (int) this.scale.getMaxValue();
-        int max = Integer.MAX_VALUE;
-
-        start -= start % mult;
-        end -= end % mult;
-
-        start = MathUtils.clamp(start, 0, max);
-        end = MathUtils.clamp(end, mult, max);
-
-        for (int j = start; j <= end; j += mult)
-        {
-            int xx = this.toGraphX(j);
-            String value = TimeUtils.formatTime(j);
-
-            context.batcher.box(xx, y, xx + 1, y + h, Colors.setA(Colors.WHITE, 0.2F));
-            context.batcher.textShadow(value, xx + 3, this.area.y + 4, Colors.WHITE);
-        }
-    }
-
-    /**
-     * Render selection box.
-     */
-    private void renderSelection(UIContext context)
-    {
-        if (this.selecting)
-        {
-            context.batcher.normalizedBox(this.lastX, this.lastY, context.mouseX, context.mouseY, Colors.setA(Colors.ACTIVE, 0.25F));
-        }
-    }
-
-    /**
-     * Render looping region
-     */
-    private void renderLoopingRegion(UIContext context, int y)
-    {
-        if (this.loopMin == this.loopMax)
-        {
-            return;
-        }
-
-        int min = Math.min(this.loopMin, this.loopMax);
-        int max = Math.max(this.loopMin, this.loopMax);
-
-        int minX = this.toGraphX(min);
-        int maxX = this.toGraphX(max);
-
-        if (maxX >= this.area.x + 1 && minX < this.area.ex() - 1)
-        {
-            minX = MathUtils.clamp(minX, this.area.x + 1, this.area.ex() - 1);
-            maxX = MathUtils.clamp(maxX, this.area.x + 1, this.area.ex() - 1);
-
-            float alpha = BBSSettings.editorLoop.get() ? 1 : 0.4F;
-            int color = Colors.mulRGB(0xff88ffff, alpha);
-
-            context.batcher.gradientVBox(minX, y, maxX, this.area.ey(), Colors.mulRGB(0x0000ffff, alpha), Colors.mulRGB(0xaa0088ff, alpha));
-            context.batcher.box(minX, y, minX + 1, this.area.ey(), color);
-            context.batcher.box(maxX - 1, y, maxX, this.area.ey(), color);
-        }
     }
 }

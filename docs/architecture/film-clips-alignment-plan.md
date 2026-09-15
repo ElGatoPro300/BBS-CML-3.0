@@ -101,7 +101,7 @@ graph TD
 | C0 Inventory | Done (with C1) |
 | C1 Actions / CRUD / selection | Done (`ClipTimelineActions` + `ClipTimelineHost`) |
 | C2 Drag / snap | Done (`ClipTimelineDragController` + `ClipTimelineDragHost`) |
-| C3 Render / chrome | Not started |
+| C3 Render / chrome | Done (`ClipTimelineRenderer` + `ClipTimelineRenderHost`; `UIClips.renderCursor` facade kept) |
 | C4 Docs optional | Not started |
 
 Update this table when waves merge.

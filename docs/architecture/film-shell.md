@@ -43,6 +43,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Replays sheets (F7a R4) | `ReplayChannelSheetBuilder` | Channel / form / pose-tab sheet construction |
 | Clips timeline (F7b C1) | `ClipTimelineActions` + `ClipTimelineHost` | Add/paste/cut/convert/selection helpers |
 | Clips drag (F7b C2) | `ClipTimelineDragController` + Host | Grab/move/resize + snapping |
+| Clips render (F7b C3) | `ClipTimelineRenderer` + Host | Timeline chrome paint |
 
 ## Size gate (F6)
 
