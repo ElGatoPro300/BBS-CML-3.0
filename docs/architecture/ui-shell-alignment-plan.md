@@ -42,7 +42,7 @@ Keep the **visible UX** of the new shell (menu bar, home/selection, open-asset/f
 | `UISelectionScreen` (~1.6k LOC) | God-file: home + CRUD + mosaic + banner + render | Orchestrator + collaborators ≤800 each |
 | `UIOpenAssetOverlayPanel` (~1.5k LOC) | God-file: layout + IO + mosaic + drag + render | Same |
 | Shared list/overlay chrome | Duplicated across open / select-folder / selection | One shared listing chrome package |
-| Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | **W6:** canonical node + `EditorLayoutApplier`; **W7:** peel film chrome |
+| Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | **Done (W6–7):** `EditorLayoutApplier` + `FilmDockLayout`; film hosts via `DockLayoutHost` |
 | Static mutable state | `Cursors`, `Banners`, `UIHomeBackground` scratch | **Done (W5):** menu-owned cursor; explicit banner load; painter scratch |
 | `RecentProjects` / `ContentType` | UI-coupled trail | **Done (W4):** `ProjectTrail` in `src/main`; client resolves via `ContentType` |
 | Localization | Mostly `UIKeys` | Fix remaining `IKey.raw` product strings |
@@ -211,10 +211,22 @@ EditorLayoutApplier.applyCells(parent, panels, cells, topInsetPxByPanel)
 - Peel splitter handle / drop-zone / stack-tab application out of `UIFilmPanel` into dock adapter + small collaborators.
 - `UIFilmPanel` becomes orchestrator (preview, transport, selection wiring) — may still be large; set a **step budget** (e.g. remove layout geometry first, then replay chrome).
 
+**Landed shape (Wave 7):**
+
+| Piece | Location |
+|-------|----------|
+| Host contract | `ui.dock.DockLayoutHost` |
+| Stack model | `DockStackInfo`, `DockStackCollector` |
+| Stack tabs | `DockStackTabs` |
+| Layout controller | `FilmDockLayout` (splitters, drag/drop, bounds via `EditorLayoutApplier`) |
+| Film glue | `UIFilmPanel` implements host; keeps `ensureFilmLayoutPanels`, presets, editor visibility |
+
+**Note:** `UIFilmPanel` remains large (~1.5k LOC) — full film decomposition is out of scope. Layout geometry / splitter drag are no longer inline.
+
 **DoD (minimum for “aligned” film layout):**
 
-- [ ] Layout geometry / splitter drag not inline in `UIFilmPanel` (or reduced to thin delegates).
-- [ ] Class still may exceed 800 LOC until a later film wave — call that out in the PR; do not pretend full film DoD is done.
+- [x] Layout geometry / splitter drag not inline in `UIFilmPanel` (delegated to `FilmDockLayout`).
+- [x] Class still may exceed 800 LOC until a later film wave — called out above.
 
 ### Wave 8 — Documentation (on request only)
 
@@ -275,7 +287,7 @@ Keep each PR reviewable; prefer behavior-preserving refactors over mixed feature
 | 4 Domain trail | Done (`ProjectTrail`; `ui.utils.RecentProjects` removed — see Wave 4 porting note) |
 | 5 Static mutable cleanup | Done (Cursors on UIBaseMenu; Banners.ensureLoaded; AuroraSurfacePainter) |
 | 6 Shared dock foundation | Done (`EditorLayoutApplier`; film panel bounds via applier) |
-| 7 Film mounts dock | Not started |
+| 7 Film mounts dock | Done (`FilmDockLayout`; UIFilmPanel still large — layout chrome extracted) |
 | 8 Docs (on request) | Not started |
 
 Update this table when waves merge.

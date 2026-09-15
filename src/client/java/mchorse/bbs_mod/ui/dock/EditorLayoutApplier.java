@@ -13,8 +13,8 @@ import java.util.Map;
  * structure, ratios, serialization, and {@link EditorLayoutNode#computeBounds}.</p>
  *
  * <p><b>Adapter:</b> this class only applies normalized cells (0..1) to
- * {@link UIElement} flex under a parent. It does not create splitter handles, stack
- * tabs, or drop zones — those stay editor-owned until a later dock wave.</p>
+ * {@link UIElement} flex under a parent. Wave 7 chrome (splitter handles, stack tabs,
+ * drop zones) lives in {@link FilmDockLayout}; editors implement {@link DockLayoutHost}.</p>
  */
 public final class EditorLayoutApplier
 {

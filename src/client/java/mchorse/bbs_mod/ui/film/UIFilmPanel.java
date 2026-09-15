@@ -27,7 +27,6 @@ import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
-import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -39,21 +38,22 @@ import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
-import mchorse.bbs_mod.ui.dock.EditorLayoutApplier;
+import mchorse.bbs_mod.ui.dock.DockLayoutHost;
+import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.dock.DockStackInfo;
+import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.utils.undo.UIUndoHistoryOverlay;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UINumberOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -90,8 +90,6 @@ import com.mojang.logging.LogUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -100,7 +98,7 @@ import java.util.function.Supplier;
 
 import org.slf4j.Logger;
 
-public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor
+public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
 {
     private static final int PREVIEW_MODE_EXPORT = 0;
     private static final int PREVIEW_MODE_CUSTOM = 1;
@@ -117,8 +115,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public UIElement main;
     public UIElement editArea;
-    private final List<UIDraggable> splitterHandles = new ArrayList<>();
-    private final List<EditorLayoutNode.SplitterHandleInfo> splitterHandleInfos = new ArrayList<>();
     public UIFilmRecorder recorder;
     public UIFilmPreview preview;
 
@@ -167,14 +163,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     /* Docking: layout panels and drag-to-swap/split */
     private final Map<String, UIElement> panelById = new LinkedHashMap<>();
-    private final Map<String, UIDraggable> dragHandlesById = new LinkedHashMap<>();
-    private static final float DRAG_HANDLE_HEIGHT_NORM = 0.02F;
-    private static final float DRAG_HANDLE_TOP_OFFSET_NORM = 0.01F;
-    private static final int SPLITTER_HANDLE_PX = 6;
-    private static final int DROP_ZONE_CENTER = -1;
-    private static final float DROP_EDGE_MARGIN = 0.2F;
-    private static final int EDITOR_MIN_SIZE_FOR_PX_HANDLES = 10;
-    private static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
     private static final String PANEL_MAIN_ID = "main";
     private static final String PANEL_PREVIEW_ID = "preview";
     private static final String PANEL_EDIT_AREA_ID = "editArea";
@@ -182,169 +170,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     /** Top offset (px) for parameters panels when layout is unlocked (space for drag icon). Used for lock button size too. */
     public static final int EDIT_PANEL_TOP_OFFSET_PX = 20;
-    private final List<UIDockStackTabs> dockStackTabs = new ArrayList<>();
-    private final Map<String, DockStackInfo> dockStackByPanelId = new HashMap<>();
+    private final FilmDockLayout dock;
     private UIElement selectedMainEditorPanel;
-
-    private String draggingPanelId;
-    private String dropTargetPanelId;
-    private int dropTargetZone = DROP_ZONE_CENTER;
-
-    private static class DockStackInfo
-    {
-        public final List<String> panelIds;
-        public final String activePanelId;
-        public final float x;
-        public final float y;
-        public final float w;
-        public final float h;
-
-        public DockStackInfo(List<String> panelIds, String activePanelId, float x, float y, float w, float h)
-        {
-            this.panelIds = panelIds;
-            this.activePanelId = activePanelId;
-            this.x = x;
-            this.y = y;
-            this.w = w;
-            this.h = h;
-        }
-
-        public boolean isStacked()
-        {
-            return this.panelIds.size() > 1;
-        }
-
-        public String getAnchorPanelId()
-        {
-            return this.panelIds.isEmpty() ? "" : this.panelIds.get(0);
-        }
-    }
-
-    private static class UIDockStackTabs extends UIElement
-    {
-        private final UIFilmPanel panel;
-        private String anchorPanelId;
-        private final List<String> panelIds = new ArrayList<>();
-        private String activePanelId;
-
-        public UIDockStackTabs(UIFilmPanel panel)
-        {
-            this.panel = panel;
-        }
-
-        public void configure(DockStackInfo info)
-        {
-            this.anchorPanelId = info.getAnchorPanelId();
-            this.panelIds.clear();
-            this.panelIds.addAll(info.panelIds);
-            this.activePanelId = info.activePanelId;
-            this.setVisible(info.isStacked());
-        }
-
-        public boolean matches(DockStackInfo info)
-        {
-            return this.anchorPanelId.equals(info.getAnchorPanelId()) && this.panelIds.equals(info.panelIds);
-        }
-
-        @Override
-        public boolean subMouseClicked(UIContext context)
-        {
-            if (!this.isVisible() || context.mouseButton != 0 || !this.area.isInside(context) || this.panelIds.isEmpty())
-            {
-                return super.subMouseClicked(context);
-            }
-
-            int index = this.getTabIndex(context.mouseX);
-
-            if (index >= 0 && index < this.panelIds.size())
-            {
-                this.panel.activateDockStackTab(this.anchorPanelId, this.panelIds.get(index));
-
-                return true;
-            }
-
-            return super.subMouseClicked(context);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            if (!this.isVisible() || this.panelIds.isEmpty())
-            {
-                return;
-            }
-
-            int tabSize = this.getTabSize();
-            int hovered = this.area.isInside(context.mouseX, context.mouseY) ? this.getTabIndex(context.mouseX) : -1;
-            int y = this.area.y;
-            int ey = this.area.ey();
-
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A100);
-
-            for (int i = 0; i < this.panelIds.size(); i++)
-            {
-                int x = this.area.x + i * tabSize;
-
-                if (x >= this.area.ex())
-                {
-                    break;
-                }
-
-                int ex = Math.min(this.area.ex(), x + tabSize);
-                String panelId = this.panelIds.get(i);
-                boolean active = panelId.equals(this.activePanelId);
-                boolean hover = i == hovered;
-                Icon icon = this.panel.getDockPanelIcon(panelId);
-                int iconColor = active ? Colors.WHITE : (hover ? Colors.LIGHTEST_GRAY : Colors.mulRGB(Colors.WHITE, 0.75F));
-
-                if (active)
-                {
-                    int color = BBSSettings.primaryColor.get();
-
-                    context.batcher.box(x, ey - 2, ex, ey, Colors.A100 | color);
-                    context.batcher.gradientVBox(x, y, ex, ey - 2, color, Colors.A75 | color);
-                }
-
-                context.batcher.icon(icon, iconColor, (x + ex) / 2, (y + ey) / 2, 0.5F, 0.5F);
-            }
-
-            super.render(context);
-        }
-
-        private int getTabSize()
-        {
-            return Math.max(1, this.area.h);
-        }
-
-        private int getTabIndex(int mouseX)
-        {
-            int index = (mouseX - this.area.x) / this.getTabSize();
-
-            if (index < 0 || index >= this.panelIds.size())
-            {
-                return -1;
-            }
-
-            return index;
-        }
-
-        public String getPanelIdAt(int mouseX)
-        {
-            if (this.panelIds.isEmpty())
-            {
-                return this.anchorPanelId;
-            }
-
-            int index = this.getTabIndex(mouseX);
-
-            if (index < 0)
-            {
-                return null;
-            }
-
-            return this.panelIds.get(index);
-        }
-    }
 
     /**
      * Initialize the camera editor with a camera profile.
@@ -395,6 +222,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
         this.selectedMainEditorPanel = this.cameraEditor;
+        this.dock = new FilmDockLayout(this);
 
         /* Icon bar buttons */
         this.openFilmMenu = new UIIcon(Icons.GEAR, (b) ->
@@ -429,13 +257,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(this.lockLayoutButton);
         this.add(this.layoutPresetsButton);
 
-        this.editor.add(this.main, new UIRenderable(this::renderIcons), new UIRenderable(this::renderDropZoneHighlight));
-        for (String id : this.panelById.keySet())
-        {
-            UIDraggable handle = this.createPanelDragHandle(id);
-            this.dragHandlesById.put(id, handle);
-            this.editor.add(handle);
-        }
+        this.editor.add(this.main, new UIRenderable(this::renderIcons), new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.dock.installDragHandles();
         this.main.add(this.editArea, this.cameraEditor, this.replayEditor, this.actionEditor, this.preview, this.replayEditor.replaysList, this.replayEditor.replayProperties);
         this.add(this.controller, new UIRenderable(this::renderDividers));
         this.overlay.namesList.setFileIcon(Icons.FILM);
@@ -470,14 +293,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }).category(editor);
         this.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
         {
-            if (this.cycleDockStackTab(1))
+            if (this.dock.cycleDockStackTab(1))
             {
                 UIUtils.playClick();
             }
         }).active(active).category(editor);
         this.keys().register(Keys.FILM_CONTROLLER_PREV_DOCK_TAB, () ->
         {
-            if (this.cycleDockStackTab(-1))
+            if (this.dock.cycleDockStackTab(-1))
             {
                 UIUtils.playClick();
             }
@@ -487,7 +310,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.fill(null);
 
-        this.setupEditorFlex(false);
+        this.dock.setup(false);
         this.flightEditTime.mark();
 
         this.panels.add(this.cameraEditor);
@@ -539,6 +362,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.add(this.selectionPanel);
     }
 
+    @Override
     public boolean isLayoutLocked()
     {
         return this.layoutLocked;
@@ -656,26 +480,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             for (Map.Entry<String, UIElement> entry : this.panelById.entrySet())
             {
-                boolean active = PANEL_MAIN_ID.equals(entry.getKey()) || this.isDockPanelActive(entry.getKey());
+                boolean active = PANEL_MAIN_ID.equals(entry.getKey()) || this.dock.isDockPanelActive(entry.getKey());
 
                 entry.getValue().setVisible(active);
             }
         }
 
         this.updateMainEditorVisibility(hasFilm);
-
-        for (Map.Entry<String, UIDraggable> entry : this.dragHandlesById.entrySet())
-        {
-            DockStackInfo stack = this.dockStackByPanelId.get(entry.getKey());
-            boolean active = stack != null && entry.getKey().equals(stack.activePanelId);
-
-            entry.getValue().setVisible(hasFilm && !this.layoutLocked && active);
-        }
-
-        for (UIDockStackTabs tabs : this.dockStackTabs)
-        {
-            tabs.setVisible(hasFilm);
-        }
+        this.dock.updateDragHandleVisibility(hasFilm);
 
         this.selectionPanel.setVisible(!hasFilm);
         this.iconBar.setVisible(hasFilm);
@@ -688,23 +500,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return tab != null && tab.dataId != null;
     }
 
-    private boolean isDockPanelActive(String panelId)
-    {
-        DockStackInfo stack = this.dockStackByPanelId.get(panelId);
-
-        return stack != null && panelId.equals(stack.activePanelId);
-    }
-
     private boolean isMainPanelActive()
     {
-        DockStackInfo mainStack = this.dockStackByPanelId.get(PANEL_MAIN_ID);
+        DockStackInfo mainStack = this.dock.getDockStackByPanelId().get(PANEL_MAIN_ID);
 
         return mainStack == null || PANEL_MAIN_ID.equals(mainStack.activePanelId);
     }
 
     private boolean isEditAreaPanelActive()
     {
-        DockStackInfo editAreaStack = this.dockStackByPanelId.get(PANEL_EDIT_AREA_ID);
+        DockStackInfo editAreaStack = this.dock.getDockStackByPanelId().get(PANEL_EDIT_AREA_ID);
 
         return editAreaStack == null || PANEL_EDIT_AREA_ID.equals(editAreaStack.activePanelId);
     }
@@ -736,9 +541,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private void toggleLayoutLock()
     {
         this.layoutLocked = !this.layoutLocked;
-        this.clearPanelDragState();
+        this.dock.clearPanelDragState();
         this.updateLockButtonTooltip();
-        this.setupEditorFlex(true);
+        this.dock.setup(true);
         this.refreshEditPanelOffsets();
     }
 
@@ -747,7 +552,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.lockLayoutButton.tooltip(this.layoutLocked ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, Direction.LEFT);
     }
 
-    private Icon getDockPanelIcon(String panelId)
+    @Override
+    public Icon getDockPanelIcon(String panelId)
     {
         switch (panelId)
         {
@@ -767,102 +573,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor.refreshEditPanelOffset();
     }
 
-    private void activateDockStackTab(String stackPanelId, String panelId)
-    {
-        if (stackPanelId == null || panelId == null)
-        {
-            return;
-        }
-
-        ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
-        EditorLayoutNode root = layout.getFilmLayoutRoot();
-        EditorLayoutNode next = EditorLayoutNode.copyWithStackActivePanel(root, stackPanelId, panelId);
-
-        if (next != root)
-        {
-            layout.setFilmLayoutRoot(next);
-            this.setupEditorFlex(true);
-        }
-    }
-
-    private boolean cycleDockStackTab(int offset)
-    {
-        if (offset == 0)
-        {
-            return false;
-        }
-
-        DockStackInfo stack = this.resolveDockStackForKeyboardCycle();
-
-        if (stack == null || !stack.isStacked() || stack.panelIds.isEmpty())
-        {
-            return false;
-        }
-
-        int currentIndex = stack.panelIds.indexOf(stack.activePanelId);
-
-        if (currentIndex < 0)
-        {
-            currentIndex = 0;
-        }
-
-        int size = stack.panelIds.size();
-        int nextIndex = (currentIndex + offset) % size;
-
-        if (nextIndex < 0)
-        {
-            nextIndex += size;
-        }
-
-        this.activateDockStackTab(stack.getAnchorPanelId(), stack.panelIds.get(nextIndex));
-
-        return true;
-    }
-
-    private DockStackInfo resolveDockStackForKeyboardCycle()
-    {
-        UIContext context = this.getContext();
-
-        if (context == null)
-        {
-            return null;
-        }
-
-        for (UIDockStackTabs tabs : this.dockStackTabs)
-        {
-            if (!tabs.isVisible() || !tabs.area.isInside(context.mouseX, context.mouseY))
-            {
-                continue;
-            }
-
-            DockStackInfo hoveredStack = this.dockStackByPanelId.get(tabs.anchorPanelId);
-
-            if (hoveredStack != null && hoveredStack.isStacked())
-            {
-                return hoveredStack;
-            }
-        }
-
-        for (Map.Entry<String, UIElement> entry : this.panelById.entrySet())
-        {
-            UIElement panel = entry.getValue();
-
-            if (!panel.isVisible() || !panel.area.isInside(context.mouseX, context.mouseY))
-            {
-                continue;
-            }
-
-            DockStackInfo stack = this.dockStackByPanelId.get(entry.getKey());
-
-            if (stack != null && stack.isStacked())
-            {
-                return stack;
-            }
-        }
-
-        return null;
-    }
-
     private MapType getFilmLayoutPresetData()
     {
         MapType data = new MapType();
@@ -873,126 +583,104 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private void applyFilmLayoutFromPreset(MapType data, int mouseX, int mouseY)
     {
         BaseType layoutData = data.get("film_layout");
+
         if (layoutData == null)
         {
             return;
         }
+
         EditorLayoutNode root = EditorLayoutNode.fromData(layoutData);
+
         if (root != null)
         {
             BBSSettings.editorLayoutSettings.setFilmLayoutRoot(root);
-            this.setupEditorFlex(true);
+            this.dock.setup(true);
         }
     }
 
     private void resetFilmLayout()
     {
-        this.clearPanelDragState();
+        this.dock.clearPanelDragState();
         BBSSettings.editorLayoutSettings.setFilmLayoutRoot(EditorLayoutNode.defaultFilmLayout());
-        this.setupEditorFlex(true);
+        this.dock.setup(true);
     }
 
-    private void setupEditorFlex(boolean resize)
+    @Override
+    public UIElement getDockParent()
     {
-        ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
-        EditorLayoutNode originalRoot = layout.getFilmLayoutRoot();
-        EditorLayoutNode root = this.ensureFilmLayoutPanels(originalRoot);
+        return this.editor;
+    }
 
-        if (root != originalRoot)
-        {
-            layout.setFilmLayoutRoot(root);
-        }
+    @Override
+    public Map<String, UIElement> getDockPanels()
+    {
+        return this.panelById;
+    }
 
-        List<EditorLayoutNode.SplitterNode> splitters = layout.getFilmSplitters();
+    @Override
+    public UIElement getSplitterInsertAnchor()
+    {
+        return this.main;
+    }
 
-        if (!this.layoutLocked && resize && splitters.size() == this.splitterHandles.size())
-        {
-            this.updateEditorFlexBoundsOnly(root);
-            this.resize();
-            this.resize();
-            return;
-        }
+    @Override
+    public EditorLayoutNode getLayoutRoot()
+    {
+        return BBSSettings.editorLayoutSettings.getFilmLayoutRoot();
+    }
 
-        List<DockStackInfo> stackInfos = new ArrayList<>();
-        this.collectDockStacks(root, 0F, 0F, 1F, 1F, stackInfos);
+    @Override
+    public void setLayoutRoot(EditorLayoutNode root)
+    {
+        BBSSettings.editorLayoutSettings.setFilmLayoutRoot(root);
+    }
 
-        for (UIElement el : this.panelById.values())
-        {
-            el.resetFlex();
-        }
+    @Override
+    public List<EditorLayoutNode.SplitterNode> getSplitters()
+    {
+        return BBSSettings.editorLayoutSettings.getFilmSplitters();
+    }
 
-        for (UIDraggable h : this.splitterHandles)
-        {
-            h.removeFromParent();
-        }
+    @Override
+    public void setSplitterRatio(int index, float ratio)
+    {
+        BBSSettings.editorLayoutSettings.setFilmSplitterRatio(index, ratio);
+    }
 
-        this.splitterHandles.clear();
+    @Override
+    public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
+    {
+        return this.ensureFilmLayoutPanels(root);
+    }
 
-        for (UIDockStackTabs tabs : this.dockStackTabs)
-        {
-            tabs.removeFromParent();
-        }
-
-        this.dockStackTabs.clear();
-        this.dockStackByPanelId.clear();
-
-        for (UIDraggable h : this.dragHandlesById.values())
-        {
-            h.resetFlex();
-        }
-
-        this.applyPanelBoundsFromStacks(root, stackInfos);
-        this.rebuildDockStackTabs(stackInfos);
-
-        if (this.layoutLocked)
-        {
-            for (UIDraggable h : this.dragHandlesById.values())
-            {
-                h.setVisible(false);
-            }
-        }
-        else
-        {
-            this.splitterHandleInfos.clear();
-            EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
-
-            for (int i = 0; i < splitters.size(); i++)
-            {
-                final int index = i;
-                UIDraggable handle = new UIDraggable((context) ->
-                {
-                    float ratio = this.getSplitterRatioFromMouse(index, context.mouseX, context.mouseY);
-                    if (ratio >= 0F)
-                    {
-                        layout.setFilmSplitterRatio(index, ratio);
-                        this.setupEditorFlex(true);
-                    }
-                });
-                handle.hoverOnly().dragEnd(this::applyPreviewSizeToBBS);
-                handle.reference(() -> this.getSplitterHandleReferencePosition(index, splitters));
-                handle.rendering((context) -> this.renderSplitter(context, index));
-                this.applySplitterHandleBounds(handle, this.splitterHandleInfos.get(index));
-                this.splitterHandles.add(handle);
-                IUIElement insertAfter = index == 0 ? this.main : this.splitterHandles.get(index - 1);
-                this.editor.addAfter(insertAfter, handle);
-            }
-
-            this.applyDragHandleBoundsFromStacks(stackInfos);
-        }
-
+    @Override
+    public void onDockLayoutApplied()
+    {
         this.updateTabVisibility();
+    }
 
-        if (resize)
-        {
-            this.resize();
-            this.resize();
-        }
+    @Override
+    public void onSplitterDragEnd()
+    {
+        this.applyPreviewSizeToBBS();
+    }
+
+    @Override
+    public void requestDockResize()
+    {
+        this.resize();
+        this.resize();
+    }
+
+    @Override
+    public UIContext getDockContext()
+    {
+        return this.getContext();
     }
 
     private EditorLayoutNode ensureFilmLayoutPanels(EditorLayoutNode root)
     {
-        HashSet<String> ids = new HashSet<>();
-        this.collectPanelIds(root, ids);
+        Set<String> ids = DockStackCollector.panelIds(root);
 
         boolean hasList = ids.contains(PANEL_REPLAYS_LIST_ID);
         boolean hasProps = ids.contains(PANEL_REPLAY_PROPS_ID);
@@ -1015,471 +703,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         return out;
-    }
-
-    private void collectPanelIds(EditorLayoutNode node, HashSet<String> out)
-    {
-        if (node instanceof EditorLayoutNode.PanelNode)
-        {
-            out.add(((EditorLayoutNode.PanelNode) node).getPanelId());
-        }
-        else if (node instanceof EditorLayoutNode.StackNode)
-        {
-            out.addAll(((EditorLayoutNode.StackNode) node).getPanelIds());
-        }
-        else if (node instanceof EditorLayoutNode.SplitterNode)
-        {
-            EditorLayoutNode.SplitterNode s = (EditorLayoutNode.SplitterNode) node;
-            this.collectPanelIds(s.getFirst(), out);
-            this.collectPanelIds(s.getSecond(), out);
-        }
-    }
-
-    private void applySplitterHandleBounds(UIDraggable handle, EditorLayoutNode.SplitterHandleInfo info)
-    {
-        int ew = this.editor.area.w;
-        int eh = this.editor.area.h;
-        if (ew < EDITOR_MIN_SIZE_FOR_PX_HANDLES || eh < EDITOR_MIN_SIZE_FOR_PX_HANDLES)
-        {
-            /* Editor not laid out yet (e.g. first open); use normalized bounds so handles are visible. */
-            handle.relative(this.editor).x(info.hx).y(info.hy).w(info.hw).h(info.hh);
-            return;
-        }
-        if (info.horizontal)
-        {
-            float centerY = info.hy + info.hh * 0.5F;
-            float hyNew = centerY - (SPLITTER_HANDLE_PX / (2F * eh));
-            handle.relative(this.editor).x(info.hx).y(hyNew).w(info.hw).h(SPLITTER_HANDLE_PX);
-        }
-        else
-        {
-            float centerX = info.hx + info.hw * 0.5F;
-            float hxNew = centerX - (SPLITTER_HANDLE_PX / (2F * ew));
-            handle.relative(this.editor).x(hxNew).y(info.hy).w(SPLITTER_HANDLE_PX).h(info.hh);
-        }
-    }
-
-    private void syncSplitterHandleBounds()
-    {
-        for (int i = 0; i < this.splitterHandles.size() && i < this.splitterHandleInfos.size(); i++)
-        {
-            this.applySplitterHandleBounds(this.splitterHandles.get(i), this.splitterHandleInfos.get(i));
-        }
-    }
-
-    /** @return ratio in [0,1] or -1 if index invalid */
-    private float getSplitterRatioFromMouse(int index, int mouseX, int mouseY)
-    {
-        if (index < 0 || index >= this.splitterHandleInfos.size())
-        {
-            return -1F;
-        }
-        EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
-        int ex = this.editor.area.x;
-        int ey = this.editor.area.y;
-        int ew = Math.max(1, this.editor.area.w);
-        int eh = Math.max(1, this.editor.area.h);
-        float ratio = info.horizontal
-            ? (mouseY - (ey + info.py * eh)) / (info.ph * eh)
-            : (mouseX - (ex + info.px * ew)) / (info.pw * ew);
-        return MathUtils.clamp(ratio, 0.05F, 0.95F);
-    }
-
-    private Vector2i getSplitterHandleReferencePosition(int index, List<EditorLayoutNode.SplitterNode> splitters)
-    {
-        if (index < 0 || index >= this.splitterHandleInfos.size() || index >= splitters.size())
-        {
-            return new Vector2i(this.editor.area.x, this.editor.area.y);
-        }
-        EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
-        float r = splitters.get(index).getRatio();
-        int ex = this.editor.area.x;
-        int ey = this.editor.area.y;
-        int ew = Math.max(1, this.editor.area.w);
-        int eh = Math.max(1, this.editor.area.h);
-        int hx = ex + (int) ((info.px + (info.horizontal ? info.pw * 0.5F : r * info.pw)) * ew);
-        int hy = ey + (int) ((info.py + (info.horizontal ? r * info.ph : info.ph * 0.5F)) * eh);
-        return new Vector2i(hx, hy);
-    }
-
-    private void collectDockStacks(EditorLayoutNode node, float x, float y, float w, float h, List<DockStackInfo> out)
-    {
-        if (node instanceof EditorLayoutNode.PanelNode)
-        {
-            String panelId = ((EditorLayoutNode.PanelNode) node).getPanelId();
-            List<String> ids = new ArrayList<>();
-            ids.add(panelId);
-            out.add(new DockStackInfo(ids, panelId, x, y, w, h));
-
-            return;
-        }
-
-        if (node instanceof EditorLayoutNode.StackNode)
-        {
-            EditorLayoutNode.StackNode stack = (EditorLayoutNode.StackNode) node;
-            out.add(new DockStackInfo(new ArrayList<>(stack.getPanelIds()), stack.getActivePanelId(), x, y, w, h));
-
-            return;
-        }
-
-        if (!(node instanceof EditorLayoutNode.SplitterNode))
-        {
-            return;
-        }
-
-        EditorLayoutNode.SplitterNode splitter = (EditorLayoutNode.SplitterNode) node;
-
-        if (splitter.isHorizontal())
-        {
-            float h1 = h * splitter.getRatio();
-
-            this.collectDockStacks(splitter.getFirst(), x, y, w, h1, out);
-            this.collectDockStacks(splitter.getSecond(), x, y + h1, w, h - h1, out);
-        }
-        else
-        {
-            float w1 = w * splitter.getRatio();
-
-            this.collectDockStacks(splitter.getFirst(), x, y, w1, h, out);
-            this.collectDockStacks(splitter.getSecond(), x + w1, y, w - w1, h, out);
-        }
-    }
-
-    private void applyPanelBoundsFromStacks(EditorLayoutNode root, List<DockStackInfo> stackInfos)
-    {
-        this.dockStackByPanelId.clear();
-
-        Map<String, Integer> topInsets = new HashMap<>();
-
-        for (DockStackInfo info : stackInfos)
-        {
-            int topOffset = info.isStacked() ? DOCK_STACK_TABS_HEIGHT_PX : 0;
-
-            for (String panelId : info.panelIds)
-            {
-                this.dockStackByPanelId.put(panelId, info);
-
-                if (topOffset != 0)
-                {
-                    topInsets.put(panelId, topOffset);
-                }
-            }
-        }
-
-        EditorLayoutApplier.apply(root, this.editor, this.panelById, topInsets);
-    }
-
-    private void rebuildDockStackTabs(List<DockStackInfo> stackInfos)
-    {
-        for (UIDockStackTabs tabs : this.dockStackTabs)
-        {
-            tabs.removeFromParent();
-        }
-
-        this.dockStackTabs.clear();
-
-        for (DockStackInfo info : stackInfos)
-        {
-            if (!info.isStacked())
-            {
-                continue;
-            }
-
-            UIDockStackTabs tabs = new UIDockStackTabs(this);
-            tabs.configure(info);
-            tabs.relative(this.editor).x(info.x).y(info.y).w(info.w).h(DOCK_STACK_TABS_HEIGHT_PX);
-            this.dockStackTabs.add(tabs);
-            this.editor.add(tabs);
-        }
-    }
-
-    /**
-     * Fast path for layout bounds updates: avoid mutating editor children list
-     * while rendering by only reconfiguring existing stack tabs.
-     */
-    private boolean updateDockStackTabsBoundsOnly(List<DockStackInfo> stackInfos)
-    {
-        List<DockStackInfo> stackedInfos = new ArrayList<>();
-
-        for (DockStackInfo info : stackInfos)
-        {
-            if (info.isStacked())
-            {
-                stackedInfos.add(info);
-            }
-        }
-
-        if (stackedInfos.size() != this.dockStackTabs.size())
-        {
-            return false;
-        }
-
-        for (int i = 0; i < stackedInfos.size(); i++)
-        {
-            UIDockStackTabs tabs = this.dockStackTabs.get(i);
-            DockStackInfo info = stackedInfos.get(i);
-
-            if (!tabs.matches(info))
-            {
-                return false;
-            }
-        }
-
-        for (int i = 0; i < stackedInfos.size(); i++)
-        {
-            UIDockStackTabs tabs = this.dockStackTabs.get(i);
-            DockStackInfo info = stackedInfos.get(i);
-
-            tabs.configure(info);
-            tabs.relative(this.editor).x(info.x).y(info.y).w(info.w).h(DOCK_STACK_TABS_HEIGHT_PX);
-        }
-
-        return true;
-    }
-
-    private void applyDragHandleBoundsFromStacks(List<DockStackInfo> stackInfos)
-    {
-        for (UIDraggable handle : this.dragHandlesById.values())
-        {
-            handle.setVisible(false);
-        }
-
-        int editorHeight = Math.max(1, this.editor.area.h);
-
-        for (DockStackInfo info : stackInfos)
-        {
-            UIDraggable handle = this.dragHandlesById.get(info.activePanelId);
-
-            if (handle == null)
-            {
-                continue;
-            }
-
-            float tabsOffset = info.isStacked() ? (float) DOCK_STACK_TABS_HEIGHT_PX / editorHeight : 0F;
-
-            handle.relative(this.editor)
-                .x(info.x)
-                .y(info.y + tabsOffset + DRAG_HANDLE_TOP_OFFSET_NORM)
-                .w(info.w)
-                .h(DRAG_HANDLE_HEIGHT_NORM);
-            handle.setVisible(!this.layoutLocked);
-        }
-    }
-
-    private void updateEditorFlexBoundsOnly(EditorLayoutNode root)
-    {
-        List<DockStackInfo> stackInfos = new ArrayList<>();
-
-        this.collectDockStacks(root, 0F, 0F, 1F, 1F, stackInfos);
-        this.applyPanelBoundsFromStacks(root, stackInfos);
-
-        if (!this.updateDockStackTabsBoundsOnly(stackInfos))
-        {
-            this.rebuildDockStackTabs(stackInfos);
-        }
-
-        this.splitterHandleInfos.clear();
-        EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
-        this.syncSplitterHandleBounds();
-        this.applyDragHandleBoundsFromStacks(stackInfos);
-        this.updateTabVisibility();
-    }
-
-    private void clearPanelDragState()
-    {
-        this.draggingPanelId = null;
-        this.dropTargetPanelId = null;
-        this.dropTargetZone = DROP_ZONE_CENTER;
-    }
-
-    private void applyPanelDropResult(String dragId, String targetId, int zone)
-    {
-        ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
-        EditorLayoutNode root = layout.getFilmLayoutRoot();
-        EditorLayoutNode newRoot = zone == DROP_ZONE_CENTER
-            ? EditorLayoutNode.copyWithInsertStackAt(root, targetId, dragId)
-            : EditorLayoutNode.copyWithInsertSplitAt(root, targetId, dragId, zone);
-
-        if (newRoot != null && newRoot != root)
-        {
-            layout.setFilmLayoutRoot(newRoot);
-            this.setupEditorFlex(true);
-        }
-    }
-
-    private UIDraggable createPanelDragHandle(String panelId)
-    {
-        UIDraggable handle = new UIDraggable((context) ->
-        {
-            if (this.draggingPanelId == null)
-            {
-                this.draggingPanelId = panelId;
-            }
-            this.dropTargetPanelId = null;
-            this.dropTargetZone = DROP_ZONE_CENTER;
-
-            for (UIDockStackTabs tabs : this.dockStackTabs)
-            {
-                if (tabs.isVisible() && tabs.area.isInside(context.mouseX, context.mouseY))
-                {
-                    String targetPanelId = tabs.getPanelIdAt(context.mouseX);
-
-                    if (targetPanelId != null)
-                    {
-                        this.dropTargetPanelId = targetPanelId;
-                        this.dropTargetZone = DROP_ZONE_CENTER;
-
-                        return;
-                    }
-
-                    break;
-                }
-            }
-
-            for (Map.Entry<String, UIElement> e : this.panelById.entrySet())
-            {
-                if (!e.getValue().isVisible())
-                {
-                    continue;
-                }
-
-                if (e.getValue().area.isInside(context.mouseX, context.mouseY))
-                {
-                    this.dropTargetPanelId = e.getKey();
-                    this.dropTargetZone = this.computeDropZone(e.getValue().area, context.mouseX, context.mouseY);
-                    break;
-                }
-            }
-        });
-        handle.dragEnd(() ->
-        {
-            if (this.draggingPanelId == null || this.dropTargetPanelId == null || this.draggingPanelId.equals(this.dropTargetPanelId))
-            {
-                this.clearPanelDragState();
-                return;
-            }
-            this.applyPanelDropResult(this.draggingPanelId, this.dropTargetPanelId, this.dropTargetZone);
-            this.clearPanelDragState();
-        });
-        handle.hoverOnly().rendering((context) -> this.renderPanelDragHandle(context, handle));
-        return handle;
-    }
-
-    private void renderPanelDragHandle(UIContext context, UIDraggable handle)
-    {
-        boolean active = handle.area.isInside(context) || handle.isDragging();
-        int color = active ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.6F);
-        int cx = handle.area.mx();
-        int cy = handle.area.y + handle.area.h / 2 + 4;
-        context.batcher.icon(Icons.ALL_DIRECTIONS, color, cx, cy, 0.5F, 0.5F);
-    }
-
-    private int computeDropZone(Area area, int mouseX, int mouseY)
-    {
-        int ax = area.x;
-        int ay = area.y;
-        int aw = area.w;
-        int ah = area.h;
-        float nx = aw <= 0 ? 0.5F : (mouseX - ax) / (float) aw;
-        float ny = ah <= 0 ? 0.5F : (mouseY - ay) / (float) ah;
-        if (nx < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_LEFT;
-        }
-        if (nx > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_RIGHT;
-        }
-        if (ny < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_TOP;
-        }
-        if (ny > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_BOTTOM;
-        }
-        return DROP_ZONE_CENTER;
-    }
-
-    private void renderDropZoneHighlight(UIContext context)
-    {
-        if (this.layoutLocked || this.draggingPanelId == null || this.dropTargetPanelId == null)
-        {
-            return;
-        }
-        UIElement target = this.panelById.get(this.dropTargetPanelId);
-        if (target == null)
-        {
-            return;
-        }
-        Area a = target.area;
-        int border = BBSSettings.primaryColor(Colors.A50);
-        int fill = BBSSettings.primaryColor(Colors.A25);
-        if (this.dropTargetZone == DROP_ZONE_CENTER)
-        {
-            this.renderDropZoneRect(context, a, border, fill);
-            return;
-        }
-        float m = DROP_EDGE_MARGIN;
-        int strip = 2;
-        switch (this.dropTargetZone)
-        {
-            case EditorLayoutNode.EDGE_LEFT:
-                context.batcher.box(a.x, a.y, a.x + (int) (a.w * m), a.ey(), fill);
-                context.batcher.box(a.x + (int) (a.w * m) - strip, a.y, a.x + (int) (a.w * m) + strip, a.ey(), border);
-                break;
-            case EditorLayoutNode.EDGE_RIGHT:
-                context.batcher.box(a.ex() - (int) (a.w * m), a.y, a.ex(), a.ey(), fill);
-                context.batcher.box(a.ex() - (int) (a.w * m) - strip, a.y, a.ex() - (int) (a.w * m) + strip, a.ey(), border);
-                break;
-            case EditorLayoutNode.EDGE_TOP:
-                context.batcher.box(a.x, a.y, a.ex(), a.y + (int) (a.h * m), fill);
-                context.batcher.box(a.x, a.y + (int) (a.h * m) - strip, a.ex(), a.y + (int) (a.h * m) + strip, border);
-                break;
-            case EditorLayoutNode.EDGE_BOTTOM:
-                context.batcher.box(a.x, a.ey() - (int) (a.h * m), a.ex(), a.ey(), fill);
-                context.batcher.box(a.x, a.ey() - (int) (a.h * m) - strip, a.ex(), a.ey() - (int) (a.h * m) + strip, border);
-                break;
-            default:
-                this.renderDropZoneRect(context, a, border, fill);
-                break;
-        }
-    }
-
-    private void renderDropZoneRect(UIContext context, Area a, int border, int fill)
-    {
-        context.batcher.box(a.x, a.y, a.ex(), a.ey(), fill);
-        int t = 2;
-        context.batcher.box(a.x, a.y, a.ex(), a.y + t, border);
-        context.batcher.box(a.x, a.ey() - t, a.ex(), a.ey(), border);
-        context.batcher.box(a.x, a.y, a.x + t, a.ey(), border);
-        context.batcher.box(a.ex() - t, a.y, a.ex(), a.ey(), border);
-    }
-
-    private void renderSplitter(UIContext context, int index)
-    {
-        if (index < 0 || index >= this.splitterHandles.size() || index >= this.splitterHandleInfos.size())
-        {
-            return;
-        }
-        UIDraggable splitter = this.splitterHandles.get(index);
-        EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
-        boolean active = splitter.area.isInside(context) || splitter.isDragging();
-        int lineColor = active ? BBSSettings.primaryColor(Colors.A50) : 0x22ffffff;
-        if (active)
-        {
-            context.batcher.box(splitter.area.x, splitter.area.y, splitter.area.ex(), splitter.area.ey(), lineColor);
-        }
-        if (info.horizontal)
-        {
-            int cy = splitter.area.y + splitter.area.h / 2;
-            context.batcher.box(splitter.area.x, cy - 1, splitter.area.ex(), cy + 1, lineColor);
-        }
-        else
-        {
-            int cx = splitter.area.x + splitter.area.w / 2;
-            context.batcher.box(cx - 1, splitter.area.y, cx + 1, splitter.area.ey(), lineColor);
-        }
     }
 
     private void fillFilmContextMenu(ContextMenuManager menu)
@@ -1578,16 +801,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         super.resize();
         this.updateTabVisibility();
 
-        if (this.editor.area.w >= EDITOR_MIN_SIZE_FOR_PX_HANDLES && this.editor.area.h >= EDITOR_MIN_SIZE_FOR_PX_HANDLES)
+        this.dock.syncSplitterHandleBoundsIfReady();
+
+        if (this.editor.area.w >= FilmDockLayout.EDITOR_MIN_SIZE_FOR_PX_HANDLES && this.editor.area.h >= FilmDockLayout.EDITOR_MIN_SIZE_FOR_PX_HANDLES)
         {
-            if (!this.layoutLocked && this.splitterHandles.size() == this.splitterHandleInfos.size())
-            {
-                this.syncSplitterHandleBounds();
-            }
             this.editor.resize();
         }
 
-        boolean anySplitterDragging = this.splitterHandles.stream().anyMatch(UIDraggable::isDragging);
+        boolean anySplitterDragging = this.dock.isAnySplitterDragging();
+
         if (!this.recorder.isExporting() && !anySplitterDragging
             && this.preview.area.w >= 2 && this.preview.area.h >= 2)
         {
