@@ -31,8 +31,9 @@ Keep **shader-pack curves, PBR texture wrappers, shadow skips, and Sodium vertex
 | `IrisUtils` | ~271 LOC; pack options, language map, uniforms, tangents, texture track | Adapter OK; peel only if >~800 or mixed UI |
 | `ShaderCurves` | ~275 LOC; **`public static variableMap`** | **I1 → private + accessors** |
 | Mixins (`mixin.client.iris.*`) | Pack load reset, Jcpp source process, custom uniforms, UI sliders | Keep thin; document in inventory |
-| Shadow | `FormRenderer` skips when `!shaderShadow && isIrisShadowPass()` | I2 audit + smoke |
-| Sodium | `SodiumUtils`, buffer/color mixins, `RecolorVertexSodiumConsumer` | Leave unless I2 finds coupling |
+| Shadow | `FormRenderer` → `BBSRendering.shouldSkipFormInShadowPass` | **I2 Done** |
+| Model world shader | `ModelFormRenderer` → `useIrisWorldEntityShader` | **I2 Done** |
+| Sodium | `SodiumUtils`, buffer/color mixins, `RecolorVertexSodiumConsumer` | Leave unless I3 finds coupling |
 | Pass pipeline executor | Mentioned in `code-organization.md`; not a single class yet | I3 notes / optional |
 
 ### I0 call-site clusters
@@ -75,7 +76,25 @@ graph TD
 
 ### Wave I2 — Shadow & form gates
 
-- Audit shadow-pass skips and world-vs-UI shader selection; smoke checklist shaders ON/OFF.
+- Centralize form shadow skip and Iris world entity-shader choice on `BBSRendering`.
+- Wire `FormRenderer` + `ModelFormRenderer` (×3) through those helpers.
+- Leave Trail/Particle/Billboard early-outs unchanged (different semantics).
+- Land shaders ON/OFF smoke checklist (below).
+
+**DoD:** Helpers live on `BBSRendering`; form/model call sites use them; smoke checklist written; `./gradlew compileClientJava` clean.
+
+#### Smoke checklist (I2)
+
+`./gradlew runClient`:
+
+| Case | Expect |
+|------|--------|
+| Shaders OFF | Forms render in world/UI; film preview OK |
+| Iris ON, form `shaderShadow` ON | Form appears in shadow map |
+| Iris ON, form `shaderShadow` OFF | Form skipped in shadow; still draws in main pass |
+| Iris ON, world model with VAO | Entity translucent path when world+Iris |
+| Iris ON, film preview / curve clip pick | No regression vs I1 |
+| Trail / particles | Still skip or special-case shadow as before |
 
 ### Wave I3 — Optional FPS / pass notes
 
@@ -115,7 +134,7 @@ graph TD
 |------|--------|
 | I0 Inventory | Done (with I1) |
 | I1 Facade / curves state | Done (`ShaderCurves` private registry + accessors; `BBSRendering` gate javadoc) |
-| I2 Shadow & form gates | Pending |
+| I2 Shadow & form gates | Done (`shouldSkipFormInShadowPass` / `useIrisWorldEntityShader`; Form + ModelForm wired; smoke checklist) |
 | I3 Optional FPS / pass notes | Pending |
 | I4 Docs optional | Pending |
 

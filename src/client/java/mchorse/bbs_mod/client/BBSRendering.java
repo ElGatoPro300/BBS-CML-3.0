@@ -513,6 +513,24 @@ public class BBSRendering
         return IrisUtils.isShadowPass();
     }
 
+    /**
+     * Skip drawing a form during Iris shadow when the form disables {@code shaderShadow}.
+     */
+    public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
+    {
+        return !shaderShadowEnabled && isIrisShadowPass();
+    }
+
+    /**
+     * Prefer vanilla entity translucent shader for Iris world draws (or when VAO is unavailable).
+     *
+     * @param vaoRendered whether the model has a usable VAO path
+     */
+    public static boolean useIrisWorldEntityShader(boolean vaoRendered)
+    {
+        return (isIrisShadersEnabled() && isRenderingWorld()) || !vaoRendered;
+    }
+
     public static void trackTexture(Texture texture)
     {
         if (!iris)

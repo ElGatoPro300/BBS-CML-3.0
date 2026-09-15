@@ -201,7 +201,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F7a Replays | **Done** (R0–R5) — [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md) |
 | F7b Clips | **Done** (C0–C4) — [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md) |
 | F7c Actor / onion | **Done** (A0–A5) — [`film-actor-alignment-plan.md`](film-actor-alignment-plan.md) |
-| F7d Iris | **In progress** (I0–I1 done) — [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) |
+| F7d Iris | **In progress** (I0–I2 done) — [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) |
 
 Update this table when waves merge.
 
