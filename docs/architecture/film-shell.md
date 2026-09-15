@@ -6,9 +6,21 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep clips / actor / Iris (F7b–d); further replays R-waves |
-| Collaborators under `ui.film` listed below | Clip factory / timeline canvas monoliths |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep clips / actor / Iris (**F7b–d**) |
+| Film-shell collaborators (F0–F6) + F7a replays peels | Clip factory / timeline canvas monoliths |
 | Shared dock via `FilmDockLayout` | Iris / FPS Phase D |
+
+## F7a replays (landed)
+
+List and editor stay orchestrators; batch math and sheet construction live in collaborators. Detail: [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md).
+
+| Metric | Approx. LOC |
+|--------|-------------|
+| `UIReplayList` | ~971 (was ~2240) |
+| `UIReplaysEditor` | ~931 (was ~1074) |
+| Process package | `ui.film.replays.process.*` |
+| List CRUD | `ReplayListActions` + `ReplayCategoryController` |
+| Sheets | `ReplayChannelSheetBuilder` (+ existing `ReplayBatchProcessor` / `UIReplaysEditorUtils`) |
 
 ## Layout of responsibilities
 
@@ -49,6 +61,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 ## Smoke
 
 `./gradlew runClient`: open film → switch camera/replay/action → scrub/play/loop → flight on/off → gear menu (history/move/insert) → dock unlock/resize/lock → leave/re-enter panel → record/export size modes.
+
+**Replays (F7a):** context process (normal/advanced) → list add/dupe/category/from-camera → keyframe sheets + pose tabs + sheet filter.
 
 ## Related
 

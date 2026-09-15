@@ -79,7 +79,11 @@ graph TD
 
 ### Wave R5 — Docs optional
 
-- Extend [`film-shell.md`](film-shell.md) / README links; **PROJECT-STRUCTURE** entry only if developer asks.
+- Extend [`film-shell.md`](film-shell.md) / README links with F7a outcomes.
+- Mark F7a closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
+- **PROJECT-STRUCTURE** entry only if developer asks.
+
+**DoD:** Status tables + shell deep-dive reflect R1–R4; no code change required.
 
 ---
 
@@ -114,7 +118,7 @@ graph TD
 | R2 Process polish | Skipped (no LOC pressure after R1) |
 | R3 List CRUD helpers | Done (`ReplayListActions` + `ReplayCategoryController` + shared Host) |
 | R4 Replays editor sheets | Done (`ReplayChannelSheetBuilder`; viewport/gizmo stays on editor) |
-| R5 Docs optional | Not started |
+| R5 Docs optional | Done (plans + `film-shell.md` / README; no PROJECT-STRUCTURE map entry unless asked) |
 
 Update this table when waves merge.
 
