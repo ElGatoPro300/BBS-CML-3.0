@@ -111,8 +111,8 @@ graph TD
 |------|--------|
 | R0 Inventory | Done (with R1) |
 | R1 Peel process overlay | Done (`ui.film.replays.process.*`; list wired via `ProcessReplaysHost`) |
-| R2 Process polish | Not started |
-| R3 List CRUD helpers | Not started |
+| R2 Process polish | Skipped (no LOC pressure after R1) |
+| R3 List CRUD helpers | Done (`ReplayListActions` + `ReplayCategoryController` + shared Host) |
 | R4 Replays editor sheets | Not started |
 | R5 Docs optional | Not started |
 
