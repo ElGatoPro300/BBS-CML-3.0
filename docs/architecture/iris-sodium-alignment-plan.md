@@ -19,7 +19,7 @@ Keep **shader-pack curves, PBR texture wrappers, shadow skips, and Sodium vertex
 3. Shadow / form render gates stay explicit and smoke-tested ON+OFF.
 4. Later waves can add pass-pipeline notes / FPS without growing god-files.
 
-**Non-goals:** Domain imports of Iris; copying 2.2 monoliths; full Phase D FPS deliverable in I0–I1.
+**Non-goals:** Domain imports of Iris; copying 2.2 monoliths; full Phase D FPS deliverable in I0–I3 (executor deferred — see §I3).
 
 ---
 
@@ -33,8 +33,8 @@ Keep **shader-pack curves, PBR texture wrappers, shadow skips, and Sodium vertex
 | Mixins (`mixin.client.iris.*`) | Pack load reset, Jcpp source process, custom uniforms, UI sliders | Keep thin; document in inventory |
 | Shadow | `FormRenderer` → `BBSRendering.shouldSkipFormInShadowPass` | **I2 Done** |
 | Model world shader | `ModelFormRenderer` → `useIrisWorldEntityShader` | **I2 Done** |
-| Sodium | `SodiumUtils`, buffer/color mixins, `RecolorVertexSodiumConsumer` | Leave unless I3 finds coupling |
-| Pass pipeline executor | Mentioned in `code-organization.md`; not a single class yet | I3 notes / optional |
+| Pass pipeline executor | Target in `code-organization.md` §2.4; **deferred** (I3 notes) | Build only with FPS evidence |
+| Sodium | `SodiumUtils`, buffer/color mixins, `RecolorVertexSodiumConsumer` | Leave unless bug-driven |
 
 ### I0 call-site clusters
 
@@ -96,9 +96,52 @@ graph TD
 | Iris ON, film preview / curve clip pick | No regression vs I1 |
 | Trail / particles | Still skip or special-case shadow as before |
 
-### Wave I3 — Optional FPS / pass notes
+### Wave I3 — Optional FPS / pass notes (**landed as notes; no executor code**)
 
-- Profiling notes or thin pass-executor sketch only if needed; no big rewrite without evidence.
+**Defaults chosen:** document hot paths + Phase D deferrals; **do not** invent a `PassPipelineExecutor` until profiling shows a real need.
+
+#### Current gate surface (after I1–I2)
+
+| Gate | API | Used for |
+|------|-----|----------|
+| Pack active | `BBSRendering.isIrisShadersEnabled()` | VAO / billboard / extruded / models |
+| Shadow pass | `BBSRendering.isIrisShadowPass()` | Film/camera mixins, particles, trails |
+| Form shadow flag | `BBSRendering.shouldSkipFormInShadowPass(boolean)` | `FormRenderer` |
+| World entity shader | `BBSRendering.useIrisWorldEntityShader(boolean)` | `ModelFormRenderer` |
+| Curves registry | `ShaderCurves.getVariable` / `getVariables` | Clips + uniforms |
+
+Feature code should keep calling these instead of Iris APIs directly.
+
+#### Hot paths (manual FPS focus later)
+
+| Path | Why it matters | Notes |
+|------|----------------|-------|
+| `ModelFormRenderer` + VAO | Per-entity world draws with Iris | Entity shader vs `BBSShaders.getModel` already gated |
+| `BOBJModelVAO` / `ModelVAO` | Geometry upload / draw | Iris-aware bind paths |
+| `FormRenderer` body parts | Recursive draws + stencil | Shadow skip at root |
+| Film `renderInWorld` / preview | Extra passes while editing | Skip heavy UI work on shadow (`UIFilmPanel`) |
+| `ShaderCurves.processSource` | Pack load time | Not per-frame |
+
+#### Pass pipeline executor (target vs now)
+
+[`code-organization.md`](code-organization.md) §2.4 describes renderers as coordinators of named passes with Iris/Sodium handled in a **pass pipeline executor**.
+
+**Now:** no unified executor class; compliance is via `BBSRendering` gates + per-renderer early returns.
+
+**Defer:** introducing `PassPipelineExecutor` (or similar) until Phase D has measured FPS evidence and a concrete multi-pass form feature that needs shared deferral/post-deferred queueing. Building it empty would be architecture theater.
+
+#### Manual profiling checklist (when chasing FPS)
+
+1. `./gradlew runClient` with Iris ON and a heavy film (many model forms).
+2. Compare shaders OFF vs ON on the same scene (same camera).
+3. Toggle form `shaderShadow` and confirm shadow cost changes.
+4. Use Iris / Spark (or equivalent) only when investigating a user-reported stall — capture notes under a future Phase D PR, not here.
+
+#### Sodium
+
+Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug appears. No F7d coupling change in I3.
+
+**DoD:** Notes above landed; no new executor type; `compileClientJava` not required for docs-only (run if any code touched — none).
 
 ### Wave I4 — Docs optional
 
@@ -135,7 +178,7 @@ graph TD
 | I0 Inventory | Done (with I1) |
 | I1 Facade / curves state | Done (`ShaderCurves` private registry + accessors; `BBSRendering` gate javadoc) |
 | I2 Shadow & form gates | Done (`shouldSkipFormInShadowPass` / `useIrisWorldEntityShader`; Form + ModelForm wired; smoke checklist) |
-| I3 Optional FPS / pass notes | Pending |
+| I3 Optional FPS / pass notes | Done (hot-path + deferral notes; **no** PassPipelineExecutor code) |
 | I4 Docs optional | Pending |
 
 Update this table when waves merge.

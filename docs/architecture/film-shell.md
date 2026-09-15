@@ -6,8 +6,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris / FPS Phase D remainder (**F7d I3+**) |
-| Film-shell collaborators (F0–F6) + F7a/F7b/F7c + F7d I1–I2 | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE Iris entry unless asked |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris / FPS Phase D remainder (**F7d I4** close-out / later executor) |
+| Film-shell collaborators (F0–F6) + F7a/F7b/F7c + F7d I1–I3 | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE Iris entry unless asked |
 | Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
@@ -73,6 +73,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | POV (F7c A4) | `FilmPovController` + Host | POV modes, orbit menu, first/third follow |
 | Iris curves (F7d I1) | `ShaderCurves` accessors + `BBSRendering` Iris gate | Private variable registry; prefer `BBSRendering.isIris*` |
 | Iris shadow/world (F7d I2) | `shouldSkipFormInShadowPass` / `useIrisWorldEntityShader` | Form + ModelForm gates centralized |
+| Iris FPS notes (F7d I3) | Plan §I3 (+ `code-organization` §2.4 note) | Hot paths documented; pass executor deferred |
 
 ## Size gate (F6)
 
@@ -100,7 +101,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d I1–I2):** curve clip pick after pack load; form `shaderShadow` skip in Iris shadow; model world uses centralized entity-shader gate. FPS/pass notes → I3.
+**Iris (F7d I1–I3):** curves registry + shadow/world gates on `BBSRendering`; FPS/pass executor deferred until measured (see iris plan §I3). Close-out → I4.
 
 ## Related
 
