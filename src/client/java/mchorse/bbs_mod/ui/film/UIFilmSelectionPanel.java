@@ -19,13 +19,13 @@ public class UIFilmSelectionPanel extends UISelectionScreen<Film>
     }
 
     @Override
-    protected IKey getHeaderTitle()
+    public IKey getHeaderTitle()
     {
         return UIKeys.FILM_TITLE;
     }
 
     @Override
-    protected Icon getFileIcon()
+    public Icon getFileIcon()
     {
         return Icons.FILM;
     }
@@ -37,7 +37,7 @@ public class UIFilmSelectionPanel extends UISelectionScreen<Film>
     }
 
     @Override
-    protected void onDuplicateData(Film data)
+    public void onDuplicateData(Film data)
     {
         if (data != null)
         {

@@ -1,0 +1,36 @@
+package mchorse.bbs_mod.ui.dashboard.panels.selection;
+
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.ui.ContentType;
+import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.utils.DataPath;
+
+import java.util.List;
+
+/**
+ * Orchestrator surface used by {@link SelectionCrudController}.
+ */
+public interface SelectionCrudHost<T extends ValueGroup>
+{
+    UIContext getContext();
+
+    UIDataPathList namesList();
+
+    UIDataDashboardPanel<T> panel();
+
+    ContentType typeOf(String path);
+
+    String localOf(String path);
+
+    boolean exists(String id);
+
+    void refresh();
+
+    void onDuplicateData(T data);
+
+    List<DataPath> snapshotSelected();
+
+    List<DataPath> snapshotSelectedFiles();
+}

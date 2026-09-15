@@ -13,9 +13,12 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
-import mchorse.bbs_mod.ui.dashboard.UIAddAssetOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
-import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionActionsColumn;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudController;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionCrudHost;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionLayout;
+import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionSection;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -23,17 +26,11 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Banners;
-import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.utils.RecentProjects;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
@@ -53,9 +50,14 @@ import java.util.HashSet;
 import java.util.Set;
 import java.util.Map;
 import java.util.List;
-import java.util.function.Supplier;
 
-public class UISelectionScreen<T extends ValueGroup> extends UIElement
+/**
+ * Home selection orchestrator: wires listing, banner, actions column and CRUD.
+ *
+ * <p>Heavy create/rename/dupe/delete logic lives in {@link SelectionCrudController};
+ * the left column chrome is mounted by {@link SelectionActionsColumn}.</p>
+ */
+public class UISelectionScreen<T extends ValueGroup> extends UIElement implements SelectionCrudHost<T>, SelectionActionsColumn.Host
 {
     private static final int CARD_W = 484;
     /**
@@ -64,38 +66,19 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      * relayout whenever the rotation swapped to a different render.
      */
     private static final int BANNER_H = Math.round(CARD_W / 4.63F);
-    /**
-     * Left column holds the actions, the rest is the recent files browser. Sized so the
-     * mosaic fits three tiles across: the list is left ACTIONS_W narrower than the card,
-     * less its padding and the grid's, and three tiles plus two gaps have to fit in that.
-     */
-    private static final int ACTIONS_W = 146;
-    private static final int ROW_H = 20;
     private static final int TILE_GAP = 6;
-    private static final int SECTION_H = 22;
-    /**
-     * A step above the card's ground, so a heading reads as surface rather than a band.
-     * Neutral tones only: they go through surfaceTone, which swaps in a factor of the
-     * primary colour once the colored UI is on, the same as every other surface.
-     */
-    private static final int SECTION_BG = 0xff1e1e28;
     /** Strength of the primary colour wash laid over every surface in colored mode. */
     private static final int SURFACE_WASH = Colors.A6;
     /** Reach of the shadow the card casts onto the backdrop either side of it. */
     private static final int CARD_SHADOW = 16;
-    private static final int PADDING = 10;
-    private static final int HEADER_MARGIN = 6;
     private static final int ICON_GAP = 4;
-    private static final int ICON_SIZE = 20;
     private static final int CREDIT_MARGIN = 6;
-    /** One left edge for every heading and row in the card. */
-    private static final int CONTENT_X = PADDING;
     /** How far the banner's glow falls off into the card below it. */
     private static final int GLOW_FALLOFF = 14;
     private static final int SEARCH_ICON_W = 16;
     /** Heading flush under the banner, then the search row, then the list. */
-    private static final int SEARCH_Y = SECTION_H + HEADER_MARGIN;
-    private static final int LIST_Y = SEARCH_Y + ROW_H + HEADER_MARGIN;
+    private static final int SEARCH_Y = SelectionLayout.SECTION_H + SelectionLayout.HEADER_MARGIN;
+    private static final int LIST_Y = SEARCH_Y + SelectionLayout.ROW_H + SelectionLayout.HEADER_MARGIN;
 
     protected final UIDataDashboardPanel<T> panel;
     protected final UIElement card;
@@ -108,8 +91,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     protected final UITextbox search;
 
     private boolean canDupe;
-    /** Type of the last clipboard offer, so a paste cannot land in the wrong repository. */
-    private ContentType pasteType;
+    private final SelectionCrudController<T> crud;
     /** Type of every entry that exists, rebuilt with each listing. */
     private Map<String, ContentType> typeByPath = new HashMap<>();
     /**
@@ -120,8 +102,6 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      * is only a handful of what is there.</p>
      */
     private final Set<String> known = new HashSet<>();
-    /** Type the next create targets, set by the New row that was clicked. */
-    private ContentType createType;
     private boolean canRename;
     private boolean canRemove;
     /** Selection as of this frame, reused so the render pass allocates nothing. */
@@ -137,6 +117,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     public UISelectionScreen(UIDataDashboardPanel<T> panel)
     {
         this.panel = panel;
+        this.crud = new SelectionCrudController<>(this);
 
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).w(CARD_W).h(1F, -32).anchor(0.5F, 0.5F);
@@ -148,24 +129,24 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         /* Actions down the left, recent files filling the rest */
         this.actions = new UIElement();
-        this.actions.relative(this.card).xy(0, BANNER_H).w(ACTIONS_W).h(1F, -BANNER_H);
-        this.actions.column(0).vertical().stretch().height(ROW_H);
+        this.actions.relative(this.card).xy(0, BANNER_H).w(SelectionLayout.ACTIONS_W).h(1F, -BANNER_H);
+        this.actions.column(0).vertical().stretch().height(SelectionLayout.ROW_H);
 
         this.recent = new UIElement();
-        this.recent.relative(this.card).xy(ACTIONS_W, BANNER_H).w(1F, -ACTIONS_W).h(1F, -BANNER_H);
+        this.recent.relative(this.card).xy(SelectionLayout.ACTIONS_W, BANNER_H).w(1F, -SelectionLayout.ACTIONS_W).h(1F, -BANNER_H);
 
         this.listWrap.relative(this.recent)
-            .xy(PADDING, LIST_Y)
-            .w(1F, -PADDING * 2)
-            .h(1F, -(LIST_Y + PADDING));
+            .xy(SelectionLayout.PADDING, LIST_Y)
+            .w(1F, -SelectionLayout.PADDING * 2)
+            .h(1F, -(LIST_Y + SelectionLayout.PADDING));
 
         this.viewMode = new UIIcon(Icons.LIST, (b) -> this.setMosaic(!this.isMosaic()));
         /* Panels can still contribute their own buttons; they sit by the view toggle */
-        this.viewMode.wh(ICON_SIZE, ICON_SIZE);
+        this.viewMode.wh(SelectionLayout.ICON_SIZE, SelectionLayout.ICON_SIZE);
         this.viewMode.tooltip(UIKeys.SELECTION_VIEW_MODE, Direction.LEFT);
         this.viewMode.relative(this.recent)
-            .x(1F, -PADDING).y(SEARCH_Y)
-            .wh(ICON_SIZE, ROW_H)
+            .x(1F, -SelectionLayout.PADDING).y(SEARCH_Y)
+            .wh(SelectionLayout.ICON_SIZE, SelectionLayout.ROW_H)
             .anchor(1F, 0F);
 
         this.names = new UISearchList<>(new UIDataPathList((list) -> this.openData(list.get(0).toString())));
@@ -178,9 +159,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.search.placeholder(UIKeys.GENERAL_SEARCH);
         this.search.noBorder().background(false);
         this.search.relative(this.recent)
-            .x(PADDING + SEARCH_ICON_W).y(SEARCH_Y)
-            .w(1F, -(PADDING * 2 + ICON_SIZE + ICON_GAP + SEARCH_ICON_W))
-            .h(ROW_H);
+            .x(SelectionLayout.PADDING + SEARCH_ICON_W).y(SEARCH_Y)
+            .w(1F, -(SelectionLayout.PADDING * 2 + SelectionLayout.ICON_SIZE + ICON_GAP + SEARCH_ICON_W))
+            .h(SelectionLayout.ROW_H);
         this.namesList = (UIDataPathList) this.names.list;
         /* A trail of projects in the order they were opened, not a tree to walk: a
          * recent project two folders down belongs here as itself */
@@ -208,8 +189,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
                         {
                             menu.action(Icons.PASTE, UIKeys.PANELS_CONTEXT_PASTE, () ->
                             {
-                                this.pasteType = type;
-                                this.paste(data);
+                                this.crud.paste(type, data);
                             });
 
                             break;
@@ -222,16 +202,16 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
                 return;
             }
 
-            menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this::renameSelected);
-            menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this::dupeSelected);
-            menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this::removeSelected);
+            menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, this.crud::renameSelected);
+            menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, this.crud::dupeSelected);
+            menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this.crud::removeSelected);
             /* Taking a project off the trail is not deleting it, and the two sit next
              * to each other here, so they are worded well apart */
-            menu.action(Icons.CLOSE, UIKeys.SELECTION_FORGET, this::forgetSelected);
+            menu.action(Icons.CLOSE, UIKeys.SELECTION_FORGET, this.crud::forgetSelected);
         });
 
-        this.namesList.keys().register(Keys.DELETE, this::removeSelected).active(this::canUseListKeybinds);
-        this.namesList.keys().register(new KeyCombo(UIKeys.GENERAL_RENAME, GLFW.GLFW_KEY_F2), this::renameSelected).active(this::canUseListKeybinds);
+        this.namesList.keys().register(Keys.DELETE, this.crud::removeSelected).active(this::canUseListKeybinds);
+        this.namesList.keys().register(new KeyCombo(UIKeys.GENERAL_RENAME, GLFW.GLFW_KEY_F2), this.crud::renameSelected).active(this::canUseListKeybinds);
         this.namesList.keys().register(new KeyCombo(UIKeys.PANELS_CONTEXT_OPEN, GLFW.GLFW_KEY_ENTER), this.namesList::activateSelection).active(this::canUseListKeybinds);
         this.namesList.keys().register(new KeyCombo(UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_LEFT_CONTROL), this.namesList::selectAll).active(this::canUseListKeybinds);
 
@@ -249,7 +229,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.listWrap.add(new UIRenderable((ctx) -> this.renderListBackground(ctx, this.listWrap.area)),
             this.names, this.mosaic, new UIRenderable(this::renderListFade));
 
-        this.buildActions();
+        SelectionActionsColumn.mount(this.actions, this);
 
         this.banner.add(new UIRenderable((ctx) -> this.renderBanner(ctx, this.banner.area)));
         this.card.add(new UIRenderable((ctx) -> this.renderCard(ctx, this.card.area)),
@@ -258,9 +238,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
             new UIRenderable((ctx) -> this.renderBannerEdge(ctx, this.card.area)));
         /* Same bar as the actions column's headings, at the same y and height, so the
          * two read as one strip running across the card */
-        UISection recentHeading = new UISection(UIKeys.SELECTION_RECENT);
+        SelectionSection recentHeading = new SelectionSection(UIKeys.SELECTION_RECENT, this::surface, () -> this.actions.area.ex());
 
-        recentHeading.relative(this.recent).xy(0, 0).w(1F).h(SECTION_H);
+        recentHeading.relative(this.recent).xy(0, 0).w(1F).h(SelectionLayout.SECTION_H);
         this.recent.add(recentHeading, new UIRenderable(this::renderSearch),
             this.search, this.viewMode, this.listWrap);
         this.add(new UIRenderable(this::renderBackdrop), this.card);
@@ -276,12 +256,14 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     /* ------------------------------------------------------------------ */
 
     /** Content types this home browses. Single type screens stay exactly as they were. */
+    @Override
     public List<ContentType> getTypes()
     {
         return Collections.singletonList(this.panel.getType());
     }
 
-    protected final boolean isUnified()
+    @Override
+    public boolean isUnified()
     {
         return this.getTypes().size() > 1;
     }
@@ -293,7 +275,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      * cannot be read off the path. It is recorded per entry while the listing is built,
      * along with every ancestor folder so folder operations resolve too.</p>
      */
-    protected ContentType typeOf(String path)
+    @Override
+    public ContentType typeOf(String path)
     {
         if (!this.isUnified())
         {
@@ -306,20 +289,10 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     }
 
     /** Paths are listed exactly as their repository stores them, so nothing to strip. */
-    protected String localOf(String path)
+    @Override
+    public String localOf(String path)
     {
         return path;
-    }
-
-    /** The type a newly created project should belong to, chosen by its New row. */
-    protected ContentType getCreateType()
-    {
-        return this.createType == null ? this.panel.getType() : this.createType;
-    }
-
-    private UIDataDashboardPanel panelOf(ContentType type)
-    {
-        return type.get(this.panel.dashboard);
     }
 
     /**
@@ -329,7 +302,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      * repository owns it. What the home shows is the recent trail: browsing the
      * repositories themselves is the open window's job.</p>
      */
-    protected void refresh()
+    @Override
+    public void refresh()
     {
         List<ContentType> types = this.getTypes();
         Map<String, ContentType> owners = new HashMap<>();
@@ -388,26 +362,10 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         }
     }
 
-    /** Whether a project by this id already exists, whether or not it is on the trail. */
-    private boolean exists(String id)
-    {
-        return this.known.contains(id);
-    }
-
     /** Resolve which repository a listed path came from and hand it to the dashboard. */
     protected void openData(String path)
     {
         this.panel.dashboard.openProject(this.typeOf(path), this.localOf(path));
-    }
-
-    private void focusPanel(UIDataDashboardPanel<?> target)
-    {
-        UIDashboard dashboard = this.panel.dashboard;
-
-        if (dashboard.getPanels().panel != target)
-        {
-            dashboard.setPanel(target);
-        }
     }
 
     /** The icon an entry shows: folders stay folders, files follow their content type. */
@@ -431,6 +389,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         return this.getFileIcon();
     }
 
+    @Override
     public IKey getTypeLabel(ContentType type)
     {
         if (type == ContentType.FILMS) return UIKeys.FILM_TITLE;
@@ -439,100 +398,13 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         return IKey.raw(type.getId());
     }
 
+    @Override
     public Icon getTypeIcon(ContentType type)
     {
         if (type == ContentType.FILMS) return Icons.FILM;
         if (type == ContentType.PARTICLES) return Icons.PARTICLE;
 
         return this.getFileIcon();
-    }
-
-    /**
-     * Actions down the left: things you can do to the selection, then things you can
-     * make. Rows delegate to the same methods the old icon row used.
-     */
-    private void buildActions()
-    {
-        this.actions.add(new UISection(UIKeys.SELECTION_ACTIONS));
-        this.actions.add(new UIActionRow(Icons.FOLDER, UIKeys.SELECTION_OPEN,
-            this.panel.dashboard::openAsset, () -> true));
-        this.actions.add(new UIActionRow(Icons.DUPE, UIKeys.GENERAL_DUPE, this::dupeSelected, () -> this.canDupe));
-        this.actions.add(new UIActionRow(Icons.EDIT, UIKeys.GENERAL_RENAME, this::renameSelected, () -> this.canRename));
-        this.actions.add(new UIActionRow(Icons.REMOVE, UIKeys.GENERAL_REMOVE, this::removeSelected, () -> this.canRemove));
-
-        this.actions.add(new UISection(UIKeys.SELECTION_NEW).marginTop(HEADER_MARGIN));
-
-        if (this.isUnified())
-        {
-            for (ContentType type : this.getTypes())
-            {
-                this.actions.add(new UIActionRow(this.getTypeIcon(type), this.getTypeLabel(type),
-                    () -> this.addTyped(type), () -> true));
-
-                /* The model editor keeps no project list of its own, so it has no content
-                 * type to come from and is placed by hand where the home lists it */
-                if (type == ContentType.FILMS)
-                {
-                    this.actions.add(new UIActionRow(Icons.BLOCK, UIKeys.SELECTION_MODEL_EDITOR,
-                        () -> this.openPanel(UIModelBlockPanel.class), () -> true));
-                }
-            }
-
-        }
-        else
-        {
-            this.actions.add(new UIActionRow(this.getFileIcon(), this.getHeaderTitle(), this::addData, () -> true));
-        }
-
-    }
-
-    /** Prompt for a name and create a project of the given type, where this home is. */
-    public void addTyped(ContentType type)
-    {
-        this.addTyped(type, this.namesList.getPath());
-    }
-
-    /**
-     * The same, into a folder named by the caller.
-     *
-     * <p>The open window runs its own listing and can be somewhere else entirely, so
-     * where a new project goes has to travel with the request rather than being read
-     * off whichever folder this home was left sitting in.</p>
-     */
-    public void addTyped(ContentType type, DataPath folder)
-    {
-        DataPath into = folder.copy();
-
-        /* Shift is the shortcut BBS has always had: no window, next free number */
-        if (Window.isShiftPressed())
-        {
-            this.createNamed(type, this.getNextAutoId(into));
-
-            return;
-        }
-
-        UIOverlay.addOverlay(this.getContext(),
-            new UIAddAssetOverlayPanel(type, into, this::createNamed),
-            UIAddAssetOverlayPanel.W, UIAddAssetOverlayPanel.H);
-    }
-
-    /** Make one, of a type the caller names rather than the one the home defaults to. */
-    private void createNamed(ContentType type, String id)
-    {
-        this.createType = type;
-        this.addNewData(id, null);
-        this.createType = null;
-    }
-
-    /** Rows for editors that keep no project list: they just switch the dashboard over. */
-    private void openPanel(Class<? extends UIDashboardPanel> type)
-    {
-        UIDashboardPanel target = this.panel.dashboard.getPanel(type);
-
-        if (target != null)
-        {
-            this.panel.dashboard.setPanel(target);
-        }
     }
 
     public boolean isMosaic()
@@ -601,12 +473,14 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         }
     }
 
-    protected IKey getHeaderTitle()
+    @Override
+    public IKey getHeaderTitle()
     {
         return this.panel.getTitle();
     }
 
-    protected Icon getFileIcon()
+    @Override
+    public Icon getFileIcon()
     {
         return Icons.FOLDER;
     }
@@ -641,7 +515,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         return Banners.getFade();
     }
 
-    protected void onDuplicateData(T data)
+    @Override
+    public void onDuplicateData(T data)
     {}
 
     private boolean canUseListKeybinds()
@@ -664,7 +539,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
     /**
      * A snapshot of the selection for the action callbacks, which delete and rename as
-     * they iterate and so cannot walk the live buffer {@link UIList#getCurrent()} hands
+     * they iterate and so cannot walk the live buffer {@link mchorse.bbs_mod.ui.framework.elements.input.list.UIList#getCurrent()} hands
      * back. The render path uses the cached {@link #selection} instead.
      */
     private List<DataPath> getSelected()
@@ -727,320 +602,25 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.canRemove = !this.selection.isEmpty();
     }
 
-    /** Drop entries from the trail. The projects themselves stay where they are. */
-    private void forgetSelected()
+    /* ------------------------------------------------------------------ */
+    /* CRUD facade — public API preserved for Open Asset / menu bar.       */
+    /* ------------------------------------------------------------------ */
+
+    @Override
+    public void addTyped(ContentType type)
     {
-        for (DataPath path : this.getSelected())
-        {
-            String id = path.toString();
-            ContentType type = this.typeOf(id);
-
-            if (type != null)
-            {
-                RecentProjects.remove(type, id);
-            }
-        }
-
-        this.namesList.deselect();
-        this.refresh();
+        this.crud.addTyped(type);
     }
 
-    private void addData()
+    public void addTyped(ContentType type, DataPath folder)
     {
-        if (Window.isShiftPressed())
-        {
-            this.addNewData(this.getNextAutoId(DataPath.EMPTY), null);
-        }
-        else
-        {
-            this.addNewData(null);
-        }
-    }
-
-    /** The lowest number not taken in a folder: 1, then 2, then 3, as BBS always did. */
-    private String getNextAutoId(DataPath folder)
-    {
-        int i = 1;
-
-        while (true)
-        {
-            String candidate = folder.getChild(String.valueOf(i)).toString();
-
-            if (!this.exists(candidate))
-            {
-                return candidate;
-            }
-
-            i += 1;
-
-            if (i >= 10000)
-            {
-                return folder.getChild("afk").toString();
-            }
-        }
-    }
-
-    private void addNewData(MapType data)
-    {
-        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-            UIKeys.GENERAL_ADD,
-            UIKeys.PANELS_MODALS_ADD,
-            (str) -> this.addNewData(this.namesList.getPath(str).toString(), data)
-        );
-
-        panel.text.filename();
-
-        UIOverlay.addOverlay(this.getContext(), panel);
-    }
-
-    private void addNewData(String name, MapType mapType)
-    {
-        if (name.trim().isEmpty())
-        {
-            this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
-
-            return;
-        }
-
-        if (this.exists(name))
-        {
-            return;
-        }
-
-        /* Creation is told its type by the row that started it, and a paste always
-         * goes back to the repository it came from */
-        ContentType type = mapType != null && this.pasteType != null ? this.pasteType : this.getCreateType();
-
-        if (type == null)
-        {
-            return;
-        }
-
-        UIDataDashboardPanel target = this.panelOf(type);
-        String local = this.localOf(name);
-
-        /* Same ordering rule as openData: activate first, then load */
-        this.focusPanel(target);
-        target.save();
-
-        ValueGroup data;
-
-        if (mapType == null)
-        {
-            data = (ValueGroup) type.getRepository().create(local);
-            target.fillDefaultData(data);
-        }
-        else
-        {
-            data = (ValueGroup) type.getRepository().create(local, mapType);
-        }
-
-        /* The new project opens in a tab of its own, Home stays put */
-        int home = target.findHomeTab();
-
-        if (home >= 0)
-        {
-            target.currentTab = home;
-        }
-        else
-        {
-            target.tabs.add(new DataTab(null));
-            target.currentTab = target.tabs.size() - 1;
-        }
-
-        target.fill(data);
-        target.save();
-        this.refresh();
-    }
-
-    private void paste(MapType data)
-    {
-        this.addNewData(data);
-    }
-
-    private void dupeSelected()
-    {
-        List<DataPath> files = this.getSelectedFiles();
-
-        if (files.isEmpty())
-        {
-            return;
-        }
-
-        if (files.size() == 1)
-        {
-            DataPath first = files.get(0);
-
-            UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-                UIKeys.GENERAL_DUPE,
-                UIKeys.PANELS_MODALS_DUPE,
-                (str) -> this.dupeSelected(first.toString(), first.getParent().getChild(str).toString())
-            );
-
-            panel.text.setText(first.getLast());
-            panel.text.filename();
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-
-            return;
-        }
-
-        int[] remaining = {files.size()};
-
-        for (DataPath src : files)
-        {
-            String from = src.toString();
-            String to = this.getNextDupeId(src);
-            ContentType type = this.typeOf(from);
-
-            if (type == null)
-            {
-                remaining[0] -= 1;
-
-                continue;
-            }
-
-            type.getRepository().load(this.localOf(from), (data) ->
-            {
-                ValueGroup loaded = (ValueGroup) data;
-
-                if (loaded != null)
-                {
-                    /* The hook is typed to this screen's own content, so it only runs
-                     * for it; duplicating a foreign type must not hit the bridge cast */
-                    if (type == this.panel.getType())
-                    {
-                        this.onDuplicateData((T) loaded);
-                    }
-
-                    type.getRepository().save(this.localOf(to), loaded.toData().asMap());
-                }
-
-                remaining[0] -= 1;
-
-                if (remaining[0] <= 0)
-                {
-                    this.refresh();
-                }
-            });
-        }
-    }
-
-    private String getNextDupeId(DataPath source)
-    {
-        String base = source.getLast();
-        DataPath parent = source.getParent();
-        String prefix = parent.strings.isEmpty() ? "" : parent.toString() + "/";
-
-        String candidate = prefix + base + "_copy";
-        int i = 2;
-
-        while (this.exists(candidate))
-        {
-            candidate = prefix + base + "_copy" + i;
-            i += 1;
-        }
-
-        return candidate;
-    }
-
-    private void dupeSelected(String from, String to)
-    {
-        if (to.trim().isEmpty())
-        {
-            this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
-
-            return;
-        }
-
-        if (this.exists(to))
-        {
-            return;
-        }
-
-        this.dupeData(this.typeOf(from), from, to, this::refresh);
+        this.crud.addTyped(type, folder);
     }
 
     /** Copy a project. See {@link #renameFolder} for why this is reachable from outside. */
     public void dupeData(ContentType type, String from, String to, Runnable done)
     {
-        if (type == null)
-        {
-            return;
-        }
-
-        type.getRepository().load(this.localOf(from), (data) ->
-        {
-            ValueGroup loaded = (ValueGroup) data;
-
-            if (loaded != null)
-            {
-                /* The hook is typed to this screen's own content, so it only runs for
-                 * it; duplicating a foreign type must not hit the bridge cast */
-                if (type == this.panel.getType())
-                {
-                    this.onDuplicateData((T) loaded);
-                }
-
-                type.getRepository().save(this.localOf(to), loaded.toData().asMap());
-            }
-
-            if (done != null)
-            {
-                done.run();
-            }
-        });
-    }
-
-    private void renameSelected()
-    {
-        List<DataPath> selected = this.getSelected();
-
-        if (selected.size() != 1)
-        {
-            return;
-        }
-
-        DataPath first = selected.get(0);
-
-        if (first.folder)
-        {
-            UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-                UIKeys.PANELS_MODALS_RENAME_FOLDER_TITLE,
-                UIKeys.PANELS_MODALS_RENAME_FOLDER,
-                (str) -> this.renameFolder(first.toString(), str)
-            );
-
-            panel.text.setText(first.getLast());
-            panel.text.filename();
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-        }
-        else
-        {
-            UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-                UIKeys.GENERAL_RENAME,
-                UIKeys.PANELS_MODALS_RENAME,
-                (str) -> this.renameData(first.toString(), first.getParent().getChild(str).toString())
-            );
-
-            panel.text.setText(first.getLast());
-            panel.text.filename();
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-        }
-    }
-
-    private void renameFolder(String from, String name)
-    {
-        if (name.trim().isEmpty())
-        {
-            this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
-
-            return;
-        }
-
-        this.renameFolder(this.typeOf(from), from, name, this::refresh);
+        this.crud.dupeData(type, from, to, done);
     }
 
     /**
@@ -1053,153 +633,108 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
      */
     public void renameFolder(ContentType type, String from, String to, Runnable done)
     {
-        if (type == null)
-        {
-            return;
-        }
-
-        UIDataDashboardPanel target = this.panelOf(type);
-        String localFrom = this.localOf(from);
-
-        type.getRepository().renameFolder(localFrom, to, (renamed) ->
-        {
-            if (!renamed)
-            {
-                return;
-            }
-
-            ValueGroup data = (ValueGroup) target.getData();
-
-            if (data != null && data.getId() != null && data.getId().startsWith(localFrom))
-            {
-                data.setId(to + "/" + data.getId().substring(localFrom.length()));
-            }
-
-            RecentProjects.renameFolder(type, localFrom, to);
-            target.onDataFolderRenamed(localFrom, to);
-
-            if (done != null)
-            {
-                done.run();
-            }
-        });
-    }
-
-    private void renameData(String from, String to)
-    {
-        if (to.trim().isEmpty())
-        {
-            this.getContext().notifyError(UIKeys.PANELS_MODALS_EMPTY);
-
-            return;
-        }
-
-        if (this.exists(to))
-        {
-            return;
-        }
-
-        this.renameData(this.typeOf(from), from, to, this::refresh);
+        this.crud.renameFolder(type, from, to, done);
     }
 
     /** Rename a project, with everything that hangs off it. See {@link #renameFolder}. */
     public void renameData(ContentType type, String from, String to, Runnable done)
     {
-        if (type == null)
+        this.crud.renameData(type, from, to, done);
+    }
+
+    @Override
+    public UIDashboard getDashboard()
+    {
+        return this.panel.dashboard;
+    }
+
+    @Override
+    public boolean canDupe()
+    {
+        return this.canDupe;
+    }
+
+    @Override
+    public boolean canRename()
+    {
+        return this.canRename;
+    }
+
+    @Override
+    public boolean canRemove()
+    {
+        return this.canRemove;
+    }
+
+    @Override
+    public void dupeSelected()
+    {
+        this.crud.dupeSelected();
+    }
+
+    @Override
+    public void renameSelected()
+    {
+        this.crud.renameSelected();
+    }
+
+    @Override
+    public void removeSelected()
+    {
+        this.crud.removeSelected();
+    }
+
+    @Override
+    public void addData()
+    {
+        this.crud.addData();
+    }
+
+    @Override
+    public void openPanel(Class<? extends UIDashboardPanel> type)
+    {
+        UIDashboardPanel target = this.panel.dashboard.getPanel(type);
+
+        if (target != null)
         {
-            return;
-        }
-
-        UIDataDashboardPanel target = this.panelOf(type);
-        String localFrom = this.localOf(from);
-        String localTo = this.localOf(to);
-
-        type.getRepository().rename(localFrom, localTo);
-        RecentProjects.rename(type, localFrom, localTo);
-
-        ValueGroup data = (ValueGroup) target.getData();
-
-        if (data != null && localFrom.equals(data.getId()))
-        {
-            data.setId(localTo);
-        }
-
-        target.onDataRenamed(localFrom, localTo);
-
-        if (done != null)
-        {
-            done.run();
+            this.panel.dashboard.setPanel(target);
         }
     }
 
-    private void removeSelected()
+    @Override
+    public void paintSurface(UIContext context, int x1, int y1, int x2, int y2, int neutral)
     {
-        List<DataPath> selected = this.getSelected();
-
-        if (selected.isEmpty())
-        {
-            return;
-        }
-
-        boolean folderOnly = selected.size() == 1 && selected.get(0).folder && !selected.get(0).getLast().equals("..");
-        UIConfirmOverlayPanel panel = new UIConfirmOverlayPanel(
-            folderOnly ? UIKeys.PANELS_MODALS_REMOVE_FOLDER_TITLE : UIKeys.GENERAL_REMOVE,
-            folderOnly ? UIKeys.PANELS_MODALS_REMOVE_FOLDER : UIKeys.PANELS_MODALS_REMOVE,
-            (confirm) ->
-            {
-                if (!confirm)
-                {
-                    return;
-                }
-
-                this.removeSelectedNow(selected);
-            }
-        );
-
-        UIOverlay.addOverlay(this.getContext(), panel);
+        this.surface(context, x1, y1, x2, y2, neutral);
     }
 
-    private void removeSelectedNow(List<DataPath> selected)
+    @Override
+    public UIDataPathList namesList()
     {
-        for (DataPath dataPath : selected)
-        {
-            String full = dataPath.toString();
-            ContentType type = this.typeOf(full);
-            String local = this.localOf(full);
+        return this.namesList;
+    }
 
-            if (type == null)
-            {
-                continue;
-            }
+    @Override
+    public UIDataDashboardPanel<T> panel()
+    {
+        return this.panel;
+    }
 
-            UIDataDashboardPanel target = this.panelOf(type);
+    @Override
+    public boolean exists(String id)
+    {
+        return this.known.contains(id);
+    }
 
-            if (dataPath.folder)
-            {
-                if (!dataPath.getLast().equals(".."))
-                {
-                    /* Told only once it has actually gone: only an empty folder will,
-                     * and saying so of one still there closes tabs for its contents */
-                    type.getRepository().deleteFolder(local, (removed) ->
-                    {
-                        if (removed)
-                        {
-                            RecentProjects.removeFolder(type, local);
-                            target.onDataFolderRemoved(local);
-                        }
-                    });
-                }
-            }
-            else
-            {
-                type.getRepository().delete(local);
-                target.onDataRemoved(local);
-                RecentProjects.remove(type, local);
-            }
-        }
+    @Override
+    public List<DataPath> snapshotSelected()
+    {
+        return this.getSelected();
+    }
 
-        this.namesList.deselect();
-        this.refresh();
+    @Override
+    public List<DataPath> snapshotSelectedFiles()
+    {
+        return this.getSelectedFiles();
     }
 
     /**
@@ -1372,15 +907,6 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.SURFACE_DARK));
     }
 
-    /**
-     * One continuous ground under both columns. Painting only the actions column left
-     * the card's lighter body framing the right hand side, which read as a seam.
-     *
-     * <p>The card already draws the frame around all of this, so only the seam between
-     * the two columns is drawn here. Outlining each column instead doubles every shared
-     * edge: outline() draws inside its rect, so two touching columns put their common
-     * edge on neighbouring pixels.</p>
-     */
     /** Whichever view of the project list is up gets the fade over its edges. */
     private void renderListFade(UIContext context)
     {
@@ -1506,111 +1032,5 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
 
         context.batcher.texturedBox(texture, Colors.setA(Colors.WHITE, alpha),
             area.x, area.y, area.w, area.h, u1, v1, u2, v2, texture.width, texture.height);
-    }
-
-    /**
-     * A column heading. Drawn by hand because UILabel's background is a card hugging the
-     * text, not the full width bar this needs. Spans its column edge to edge, so the
-     * headings of both columns line up into one strip across the card.
-     */
-    private class UISection extends UIElement
-    {
-        private final IKey label;
-
-        public UISection(IKey label)
-        {
-            this.label = label;
-
-            /* Matches the margin the next heading puts above itself, so the rows in
-             * between sit the same distance from the heading above and the one below */
-            this.h(SECTION_H).marginBottom(HEADER_MARGIN);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            FontRenderer font = context.batcher.getFont();
-            int x = this.area.x;
-            int ex = this.area.ex();
-            int y = this.area.y;
-            int ey = this.area.ey();
-            int outline = BBSSettings.outlineFor(SECTION_BG);
-
-            UISelectionScreen.this.surface(context, x, y, ex, ey, SECTION_BG);
-            context.batcher.box(x, y, ex, y + 1, outline);
-            context.batcher.box(x, ey - 1, ex, ey, outline);
-
-            /* Every side except the one the column seam already owns: the seam is drawn
-             * on the pixel just past that edge, so capping it too doubles the line. The
-             * card's own frame sits under the outer edges, so those cost nothing. */
-            int seam = UISelectionScreen.this.actions.area.ex();
-
-            if (x != seam)
-            {
-                context.batcher.box(x, y, x + 1, ey, outline);
-            }
-
-            if (ex != seam)
-            {
-                context.batcher.box(ex - 1, y, ex, ey, outline);
-            }
-            context.batcher.text(this.label.get(), x + CONTENT_X,
-                this.area.my() - font.getHeight() / 2, Colors.WHITE);
-
-            super.render(context);
-        }
-    }
-
-    /** A row in the actions column: icon, label, greyed out when it cannot be used. */
-    private class UIActionRow extends UIElement
-    {
-        private final Icon icon;
-        private final IKey label;
-        private final Runnable callback;
-        private final Supplier<Boolean> enabled;
-
-        public UIActionRow(Icon icon, IKey label, Runnable callback, Supplier<Boolean> enabled)
-        {
-            this.icon = icon;
-            this.label = label;
-            this.callback = callback;
-            this.enabled = enabled;
-
-            this.h(ROW_H);
-        }
-
-        @Override
-        public boolean subMouseClicked(UIContext context)
-        {
-            if (this.area.isInside(context) && this.enabled.get())
-            {
-                this.callback.run();
-                UIUtils.playClick();
-
-                return true;
-            }
-
-            return super.subMouseClicked(context);
-        }
-
-        @Override
-        public void render(UIContext context)
-        {
-            boolean on = this.enabled.get();
-            boolean hover = on && this.area.isInside(context);
-
-            if (hover)
-            {
-                this.area.render(context.batcher, Colors.A25);
-            }
-
-            int color = on ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.35F);
-
-            context.batcher.icon(this.icon, color, this.area.x + CONTENT_X, this.area.my(), 0F, 0.5F);
-            context.batcher.text(this.label.get(), this.area.x + CONTENT_X + ICON_SIZE,
-                this.area.my() - context.batcher.getFont().getHeight() / 2, color);
-
-            super.render(context);
-        }
     }
 }
