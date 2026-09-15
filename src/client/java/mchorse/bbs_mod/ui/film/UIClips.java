@@ -1,20 +1,11 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
-import mchorse.bbs_mod.camera.clips.converters.IClipConverter;
-import mchorse.bbs_mod.camera.clips.overwrite.KeyframeClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
-import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.film.Film;
-import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
@@ -29,7 +20,6 @@ import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UIUtils;
-import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
@@ -38,7 +28,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.IFactory;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import org.joml.Vector3i;
@@ -110,6 +99,7 @@ public class UIClips extends UIElement
     private List<Vector3i> grabbedData = new ArrayList<>();
 
     private UICopyPasteController copyPasteController;
+    private final ClipTimelineActions actions;
 
     private int layerHeight = 20;
 
@@ -139,13 +129,14 @@ public class UIClips extends UIElement
     {
         super();
 
-        this.copyPasteController = new UICopyPasteController(PresetManager.CLIPS, "_CopyClips")
-            .supplier(this::copyClips)
-            .consumer(this::pasteClips)
-            .canCopy(() -> this.delegate.getClip() != null);
-
         this.delegate = delegate;
         this.factory = factory;
+        this.actions = new ClipTimelineActions(this.createTimelineHost());
+
+        this.copyPasteController = new UICopyPasteController(PresetManager.CLIPS, "_CopyClips")
+            .supplier(this.actions::copyClips)
+            .consumer(this.actions::pasteClips)
+            .canCopy(() -> this.delegate.getClip() != null);
 
         this.embeddedClose = new UIIcon(Icons.CLOSE, (b) -> this.embedView(null));
         this.embeddedClose.relative(this);
@@ -165,21 +156,21 @@ public class UIClips extends UIElement
                 return;
             }
 
-            menu.action(Icons.ADD, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD, () -> this.showAdds(mouseX, mouseY));
+            menu.action(Icons.ADD, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD, () -> this.actions.showAdds(mouseX, mouseY));
 
             if (hasSelected)
             {
-                this.addConverters(menu, context);
-                menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, this::cut);
-                menu.action(Icons.MOVE_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, this::shiftToCursor);
-                menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, this::shiftDurationToCursor);
+                this.actions.addConverters(menu, context);
+                menu.action(Icons.CUT, UIKeys.CAMERA_TIMELINE_CONTEXT_CUT, this.actions::cut);
+                menu.action(Icons.MOVE_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT, this.actions::shiftToCursor);
+                menu.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_SHIFT_DURATION, this.actions::shiftDurationToCursor);
             }
 
             menu.action(Icons.EXCHANGE, UIKeys.CAMERA_TIMELINE_CONTEXT_REORGANIZE, () -> this.clips.sortLayers());
 
             if (hasSelected)
             {
-                menu.action(Icons.REMOVE, UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS, Colors.NEGATIVE, this::removeSelected);
+                menu.action(Icons.REMOVE, UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS, Colors.NEGATIVE, this.actions::removeSelected);
             }
         });
 
@@ -188,9 +179,9 @@ public class UIClips extends UIElement
 
         this.keys().register(Keys.KEYFRAMES_MAXIMIZE, this::resetView).category(KEYS_CATEGORY);
         this.keys().register(Keys.DESELECT, () -> this.pickClip(null)).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
-        this.keys().register(Keys.ADD_ON_TOP, this::showAddsOnTop).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
-        this.keys().register(Keys.ADD_AT_CURSOR, this::showAddsAtCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.ADD_AT_TICK, this::showAddsAtTick).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.ADD_ON_TOP, this.actions::showAddsOnTop).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
+        this.keys().register(Keys.ADD_AT_CURSOR, this.actions::showAddsAtCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.ADD_AT_TICK, this.actions::showAddsAtTick).category(KEYS_CATEGORY).active(canUseKeybinds);
         this.keys().register(Keys.COPY, () ->
         {
             if (this.copyPasteController.copy()) UIUtils.playClick();
@@ -211,17 +202,17 @@ public class UIClips extends UIElement
                 UIUtils.playClick();
             }
         }).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_CUT, this::cut).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SHIFT, this::shiftToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_DURATION, this::shiftDurationToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.DELETE, this::removeSelected).label(UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_ENABLE, this::toggleEnabled).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_ALL, this::selectAll).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_TRACK, this::selectTrack).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_TRACK_BEFORE, this::selectTrackBefore).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_TRACK_AFTER, this::selectTrackAfter).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_AFTER, this::selectAfter).category(KEYS_CATEGORY).active(canUseKeybinds);
-        this.keys().register(Keys.CLIP_SELECT_BEFORE, this::selectBefore).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_CUT, this.actions::cut).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SHIFT, this.actions::shiftToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_DURATION, this.actions::shiftDurationToCursor).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.DELETE, this.actions::removeSelected).label(UIKeys.CAMERA_TIMELINE_CONTEXT_REMOVE_CLIPS).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_ENABLE, this.actions::toggleEnabled).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_ALL, this.actions::selectAll).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_TRACK, this.actions::selectTrack).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_TRACK_BEFORE, this.actions::selectTrackBefore).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_TRACK_AFTER, this.actions::selectTrackAfter).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_AFTER, this.actions::selectAfter).category(KEYS_CATEGORY).active(canUseKeybinds);
+        this.keys().register(Keys.CLIP_SELECT_BEFORE, this.actions::selectBefore).category(KEYS_CATEGORY).active(canUseKeybinds);
         this.keys().register(Keys.FADE_IN, () ->
         {
             Clip clip = this.delegate.getClip();
@@ -257,622 +248,94 @@ public class UIClips extends UIElement
         return this.renderers.get(clip).getDefaultLabel(this, clip);
     }
 
-    /* Tools */
-
-    private void showAdds(int mouseX, int mouseY)
+    private ClipTimelineHost createTimelineHost()
     {
-        UIContext context = this.getContext();
-
-        context.replaceContextMenu((add) ->
+        return new ClipTimelineHost()
         {
-            add.action(Icons.CURSOR, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR, () -> this.showAddsAtCursor(context, mouseX, mouseY));
-            add.action(Icons.SHIFT_TO, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_AT_TICK, () -> this.showAddsAtTick(context, mouseX, mouseY));
-
-            if (this.delegate.getClip() != null)
+            @Override
+            public UIContext getContext()
             {
-                add.action(Icons.UPLOAD, UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_ON_TOP, this::showAddsOnTop);
+                return UIClips.this.getContext();
             }
 
-            if (this.factory.getKeys().contains(Link.bbs("keyframe")))
+            @Override
+            public IUIClipsDelegate getDelegate()
             {
-                add.action(Icons.EDITOR, UIKeys.CAMERA_TIMELINE_CONTEXT_FROM_PLAYER_RECORDING, () -> this.fromReplay(mouseX, mouseY));
-            }
-        });
-    }
-
-    private void showAddsAtCursor()
-    {
-        UIContext context = this.getContext();
-
-        this.showAddsAtCursor(context, context.mouseX, context.mouseY);
-    }
-
-    private void showAddsAtCursor(UIContext context, int mouseX, int mouseY)
-    {
-        this.showAddClips(context, this.checkSize(this.fromGraphX(mouseX), this.fromLayerY(mouseY), BBSSettings.getDefaultDuration()));
-    }
-
-    private void showAddsAtTick()
-    {
-        UIContext context = this.getContext();
-
-        this.showAddsAtTick(context, context.mouseX, context.mouseY);
-    }
-
-    private void showAddsAtTick(UIContext context, int mouseX, int mouseY)
-    {
-        this.showAddClips(context, this.checkSize(this.delegate.getCursor(), this.fromLayerY(mouseY), BBSSettings.getDefaultDuration()));
-    }
-
-    private void showAddsOnTop()
-    {
-        Clip clip = this.delegate.getClip();
-        UIContext context = this.getContext();
-
-        this.showAddClips(context, this.checkSize(clip.tick.get(), clip.layer.get() + 1, clip.duration.get()));
-    }
-
-    private Vector3i checkSize(int tick, int layer, int duration)
-    {
-        for (Clip clip : this.clips.get())
-        {
-            if (clip.layer.get() == layer)
-            {
-                int l1 = clip.tick.get();
-                int r1 = l1 + clip.duration.get();
-                int l2 = tick;
-                int r2 = l2 + duration;
-
-                if (MathUtils.isInside(l1, r1, l2, r2))
-                {
-                    if (l1 < r2 && r2 <= r1)
-                    {
-                        int diff = r2 - l1;
-
-                        duration -= diff;
-                    }
-                    else if (l2 < r1 && r1 <= r2)
-                    {
-                        int diff = r1 - l2;
-
-                        tick = r1;
-                        duration -= diff;
-                    }
-                }
-            }
-        }
-
-        if (duration <= 0)
-        {
-            return null;
-        }
-
-        return new Vector3i(tick, layer, duration);
-    }
-
-    private void showAddClips(UIContext context, Vector3i preview)
-    {
-        if (preview == null)
-        {
-            this.addPreview = null;
-
-            this.getContext().notifyError(UIKeys.CAMERA_TIMELINE_CANT_FIT_NOTIFICATION);
-
-            return;
-        }
-
-        context.replaceContextMenu((add) ->
-        {
-            add.autoKeys(UIKeys.CAMERA_TIMELINE_KEYS_CLIPS);
-
-            for (Link type : this.factory.getKeys())
-            {
-                IKey typeKey = UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_CLIP_TYPE.format(UIKeys.C_CLIP.get(type));
-                ClipFactoryData data = this.factory.getData(type);
-
-                add.action(data.icon, typeKey, data.color, () -> this.addClip(type, preview.x, preview.y, preview.z));
+                return UIClips.this.delegate;
             }
 
-            add.onClose((m) -> this.addPreview = null);
-        });
-
-        this.addPreview = preview;
-    }
-
-    private void addClip(Link type, int tick, int layer, int duration)
-    {
-        Clip clip = this.factory.create(type);
-
-        if (clip instanceof CameraClip)
-        {
-            ((CameraClip) clip).fromCamera(this.delegate.getCamera());
-        }
-
-        this.addClip(clip, tick, layer, duration);
-    }
-
-    /**
-     * Add a new clip of given type at mouse coordinates.
-     */
-    private void addClip(Clip clip, int tick, int layer, int duration)
-    {
-        clip.layer.set(layer);
-        clip.tick.set(tick);
-        clip.duration.set(duration);
-
-        this.clips.addClip(clip);
-        this.pickClip(clip);
-    }
-
-    private MapType copyClips()
-    {
-        MapType data = new MapType();
-        ListType clips = new ListType();
-
-        data.put("clips", clips);
-
-        for (Clip clip : this.getClipsFromSelection())
-        {
-            clips.add(this.factory.toData(clip));
-        }
-
-        return data;
-    }
-
-    private void pasteClips(MapType data, int mouseX, int mouseY)
-    {
-        this.pasteClips(data, this.fromGraphX(mouseX));
-    }
-
-    /**
-     * Paste given clip data to timeline.
-     */
-    private void pasteClips(MapType data, int tick)
-    {
-        this.clearSelection();
-
-        ListType clipsList = data.getList("clips");
-        List<Clip> newClips = new ArrayList<>();
-        int min = Integer.MAX_VALUE;
-
-        try
-        {
-            for (BaseType type : clipsList)
+            @Override
+            public Clips getClips()
             {
-                MapType typeMap = type.asMap();
-                Clip clip = this.factory.fromData(typeMap);
-
-                min = Math.min(min, clip.tick.get());
-
-                newClips.add(clip);
+                return UIClips.this.clips;
             }
 
-            for (Clip clip : newClips)
+            @Override
+            public IFactory<Clip, ClipFactoryData> getFactory()
             {
-                clip.tick.set(tick + (clip.tick.get() - min));
-                clip.layer.set(this.clips.findFreeLayer(clip));
-                this.clips.addClip(clip);
-                this.addSelected(clip);
+                return UIClips.this.factory;
             }
 
-            this.pickLastSelectedClip();
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-
-            this.getContext().notifyError(UIKeys.CAMERA_TIMELINE_INCOMPATIBLE_PASTE);
-        }
-    }
-
-    /**
-     * Breakdown currently selected clip into two.
-     */
-    private void cut()
-    {
-        List<Clip> selectedClips = this.isSelecting() ? this.getClipsFromSelection() : new ArrayList<>(this.clips.get());
-        Clip original = this.delegate.getClip();
-        int offset = this.delegate.getCursor();
-
-        this.clips.preNotify();
-
-        for (Clip clip : selectedClips)
-        {
-            if (!clip.isInside(offset))
+            @Override
+            public int fromGraphX(int mouseX)
             {
-                continue;
+                return UIClips.this.fromGraphX(mouseX);
             }
 
-            Clip copy = clip.breakDown(offset - clip.tick.get());
-
-            if (copy != null)
+            @Override
+            public int fromLayerY(int mouseY)
             {
-                clip.duration.set(clip.duration.get() - copy.duration.get());
-                copy.tick.set(copy.tick.get() + clip.duration.get());
-                this.clips.addClip(copy);
-                this.addSelected(copy);
-            }
-        }
-
-        this.clips.postNotify();
-
-        this.addSelected(original);
-    }
-
-    /**
-     * Add available converters to context menu.
-     */
-    private void addConverters(ContextMenuManager menu, UIContext context)
-    {
-        ClipFactoryData data = this.factory.getData(this.delegate.getClip());
-        Collection<Link> converters = data.converters.keySet();
-
-        if (converters.isEmpty())
-        {
-            return;
-        }
-
-        menu.action(Icons.REFRESH, UIKeys.CAMERA_TIMELINE_CONTEXT_CONVERT, () ->
-        {
-            context.replaceContextMenu((add) ->
-            {
-                for (Link type : converters)
-                {
-                    IKey label = UIKeys.CAMERA_TIMELINE_CONTEXT_CONVERT_TO.format(UIKeys.C_CLIP.get(type));
-
-                    add.action(Icons.REFRESH, label, this.factory.getData(type).color, () -> this.convertTo(type));
-                }
-            });
-        });
-    }
-
-    /**
-     * Convert currently editing camera clip into given type.
-     */
-    private void convertTo(Link type)
-    {
-        List<Clip> clipsFromSelection = this.getClipsFromSelection();
-
-        if (clipsFromSelection.isEmpty())
-        {
-            return;
-        }
-
-        for (Clip clip : clipsFromSelection)
-        {
-            if (clip.getClass() != clipsFromSelection.get(0).getClass())
-            {
-                return;
-            }
-        }
-
-        ClipFactoryData data = this.factory.getData(clipsFromSelection.get(clipsFromSelection.size() - 1));
-        IClipConverter converter = data.converters.get(type);
-        List<Clip> newClips = new ArrayList<>();
-
-        for (Clip clip : clipsFromSelection)
-        {
-            Clip converted = converter.convert(clip);
-
-            if (converted == null)
-            {
-                continue;
+                return UIClips.this.fromLayerY(mouseY);
             }
 
-            this.clips.remove(clip);
-            this.clips.addClip(converted);
-            newClips.add(converted);
-        }
-
-        if (newClips.isEmpty())
-        {
-            return;
-        }
-
-        this.clearSelection();
-
-        for (Clip newClip : newClips)
-        {
-            this.addSelected(newClip);
-        }
-
-        this.pickLastSelectedClip();
-    }
-
-    private void fromReplay(int mouseX, int mouseY)
-    {
-        Film film = this.delegate.getFilm();
-
-        this.getContext().replaceContextMenu((menu) ->
-        {
-            for (Replay replay : film.replays.getList())
+            @Override
+            public List<Clip> getClipsFromSelection()
             {
-                Form form = replay.form.get();
-
-                menu.action(Icons.EDITOR, IKey.constant(form == null ? "-" : form.getFormIdOrName()), () ->
-                {
-                    KeyframeClip clip = new KeyframeClip();
-
-                    clip.fov.insert(0, 50D);
-
-                    clip.x.copyKeyframes(replay.keyframes.x);
-                    clip.y.copyKeyframes(replay.keyframes.y);
-                    clip.z.copyKeyframes(replay.keyframes.z);
-
-                    clip.yaw.copyKeyframes(replay.keyframes.yaw);
-                    clip.pitch.copyKeyframes(replay.keyframes.pitch);
-
-                    for (Keyframe<Double> keyframe : clip.yaw.getKeyframes())
-                    {
-                        keyframe.setValue(180D + keyframe.getValue());
-                        // keyframe.setLy(180F + keyframe.getLy());
-                        // keyframe.setRy(180F + keyframe.getRy());
-                    }
-
-                    double size = Math.max(
-                        clip.x.getLength(),
-                        Math.max(
-                            clip.y.getLength(),
-                            Math.max(
-                                clip.z.getLength(),
-                                Math.max(clip.yaw.getLength(), clip.pitch.getLength())
-                            )
-                        )
-                    );
-
-                    this.addClip(clip, this.fromGraphX(mouseX), this.fromLayerY(mouseY), (int) size);
-                });
-            }
-        });
-    }
-
-    /**
-     * Move clips to cursor.
-     */
-    private void shiftToCursor()
-    {
-        List<Clip> clips = this.getClipsFromSelection();
-
-        if (clips.isEmpty())
-        {
-            return;
-        }
-
-        int min = Integer.MAX_VALUE;
-
-        for (Clip clip : clips)
-        {
-            min = Math.min(min, clip.tick.get());
-        }
-
-        int diff = this.delegate.getCursor() - min;
-
-        for (Clip clip : clips)
-        {
-            clip.tick.set(clip.tick.get() + diff);
-        }
-
-        this.delegate.fillData();
-    }
-
-    /**
-     * Move duration of currently selected clip(s) to cursor.
-     */
-    private void shiftDurationToCursor()
-    {
-        List<Clip> clips = this.getClipsFromSelection();
-
-        if (clips.isEmpty())
-        {
-            return;
-        }
-
-        for (Clip clip : clips)
-        {
-            int offset = clip.tick.get();
-
-            if (this.delegate.getCursor() > offset)
-            {
-                clip.duration.set(this.delegate.getCursor() - offset);
-            }
-            else if (this.delegate.getCursor() < offset + clip.duration.get())
-            {
-                clip.tick.set(this.delegate.getCursor());
-                clip.duration.set(clip.duration.get() + offset - this.delegate.getCursor());
-            }
-        }
-
-        this.delegate.fillData();
-    }
-
-    /**
-     * Remove currently selected camera clip(s) from the camera work.
-     */
-    private void removeSelected()
-    {
-        List<Clip> selectedClips = this.getClipsFromSelection();
-
-        if (selectedClips.isEmpty())
-        {
-            return;
-        }
-
-        for (Clip clip : selectedClips)
-        {
-            this.clips.remove(clip);
-        }
-
-        this.pickClip(null);
-    }
-
-    /**
-     * Toggle enabled option of all selected clips
-     */
-    private void toggleEnabled()
-    {
-        List<Clip> clips = this.getClipsFromSelection();
-
-        if (clips.isEmpty())
-        {
-            return;
-        }
-
-        for (Clip clip : clips)
-        {
-            clip.enabled.set(!clip.enabled.get());
-        }
-
-        this.delegate.fillData();
-    }
-
-    private void selectBefore()
-    {
-        int i = 0;
-
-        this.clearSelection();
-
-        for (Clip clip : this.clips.get())
-        {
-            if (clip.tick.get() < this.delegate.getCursor())
-            {
-                this.selection.add(i);
+                return UIClips.this.getClipsFromSelection();
             }
 
-            i += 1;
-        }
-
-        this.delegate.pickClip(this.selection.isEmpty() ? null : this.clips.get(this.selection.get(0)));
-    }
-
-    private void selectAll()
-    {
-        this.clearSelection();
-
-        for (Clip clip : this.clips.get())
-        {
-            this.addSelected(clip);
-        }
-
-        this.pickLastSelectedClip();
-    }
-
-    private void selectTrack()
-    {
-        Clip clip = this.delegate.getClip();
-        int layer = this.fromLayerY(this.getContext().mouseY);
-
-        if (layer < 0 && clip != null)
-        {
-            layer = clip.layer.get();
-        }
-
-        if (layer < 0)
-        {
-            return;
-        }
-
-        this.clearSelection();
-
-        for (Clip c : this.clips.get())
-        {
-            if (c.layer.get() == layer)
+            @Override
+            public boolean isSelecting()
             {
-                this.addSelected(c);
-            }
-        }
-
-        this.pickLastSelectedClip();
-    }
-
-    /**
-     * Like {@link #selectBefore()} but only clips on the layer under the mouse (same rules as {@link #selectTrack()}).
-     */
-    private void selectTrackBefore()
-    {
-        Clip clip = this.delegate.getClip();
-        int layer = this.fromLayerY(this.getContext().mouseY);
-
-        if (layer < 0 && clip != null)
-        {
-            layer = clip.layer.get();
-        }
-
-        if (layer < 0)
-        {
-            return;
-        }
-
-        int cursor = this.delegate.getCursor();
-        int i = 0;
-
-        this.clearSelection();
-
-        for (Clip c : this.clips.get())
-        {
-            if (c.layer.get() == layer && c.tick.get() < cursor)
-            {
-                this.selection.add(i);
+                return UIClips.this.isSelecting();
             }
 
-            i += 1;
-        }
-
-        this.delegate.pickClip(this.selection.isEmpty() ? null : this.clips.get(this.selection.get(0)));
-    }
-
-    /**
-     * Like {@link #selectAfter()} but only clips on the layer under the mouse (same rules as {@link #selectTrack()}).
-     */
-    private void selectTrackAfter()
-    {
-        Clip clip = this.delegate.getClip();
-        int layer = this.fromLayerY(this.getContext().mouseY);
-
-        if (layer < 0 && clip != null)
-        {
-            layer = clip.layer.get();
-        }
-
-        if (layer < 0)
-        {
-            return;
-        }
-
-        int cursor = this.delegate.getCursor();
-        int i = 0;
-
-        this.clearSelection();
-
-        for (Clip c : this.clips.get())
-        {
-            if (c.layer.get() == layer && c.tick.get() + c.duration.get() > cursor)
+            @Override
+            public void clearSelection()
             {
-                this.selection.add(i);
+                UIClips.this.clearSelection();
             }
 
-            i += 1;
-        }
-
-        this.delegate.pickClip(this.selection.isEmpty() ? null : this.clips.get(this.selection.get(0)));
-    }
-
-    private void selectAfter()
-    {
-        int i = 0;
-
-        this.clearSelection();
-
-        for (Clip clip : this.clips.get())
-        {
-            if (clip.tick.get() + clip.duration.get() > this.delegate.getCursor())
+            @Override
+            public void addSelected(Clip clip)
             {
-                this.selection.add(i);
+                UIClips.this.addSelected(clip);
             }
 
-            i += 1;
-        }
+            @Override
+            public void addSelectionIndex(int index)
+            {
+                UIClips.this.selection.add(index);
+            }
 
-        this.delegate.pickClip(this.selection.isEmpty() ? null : this.clips.get(this.selection.get(0)));
+            @Override
+            public void pickClip(Clip clip)
+            {
+                UIClips.this.pickClip(clip);
+            }
+
+            @Override
+            public void pickLastSelectedClip()
+            {
+                UIClips.this.pickLastSelectedClip();
+            }
+
+            @Override
+            public void setAddPreview(Vector3i preview)
+            {
+                UIClips.this.addPreview = preview;
+            }
+        };
     }
 
     /* Selection */

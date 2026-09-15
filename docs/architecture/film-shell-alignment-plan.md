@@ -199,7 +199,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F5 Tick / render | Done (`FilmEditorTickLogic`; Activity/`entered`; Preview blit; Mode chrome) |
 | F6 Orchestrator thin + docs | Done (~969 LOC; Host wiring + tab visibility; `film-shell.md` + PROJECT-STRUCTURE) |
 | F7a Replays | **Done** (R0–R5) — [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md) |
-| F7b Clips | Deferred |
+| F7b Clips | C0–C1 done — [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md); C2+ deferred |
 | F7c Actor / onion | Deferred |
 | F7d Iris | Deferred |
 
@@ -222,6 +222,7 @@ Update this table when waves merge.
 - Shell alignment (done): [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
 - Film shell deep-dive: [`film-shell.md`](film-shell.md)
 - Film replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
+- Film clips (F7b): [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Bootstrap: [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md)
 - Structure: [`code-organization.md`](code-organization.md)

@@ -41,6 +41,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Replays process (F7a R1) | `ui.film.replays.process.*` + `ReplayBatchProcessor` | Process overlay peeled from `UIReplayList` |
 | Replays list CRUD (F7a R3) | `ReplayListActions` + `ReplayCategoryController` + Host | Add/dupe/remove, categories, create-from overlays |
 | Replays sheets (F7a R4) | `ReplayChannelSheetBuilder` | Channel / form / pose-tab sheet construction |
+| Clips timeline (F7b C1) | `ClipTimelineActions` + `ClipTimelineHost` | Add/paste/cut/convert/selection helpers |
 
 ## Size gate (F6)
 
@@ -68,6 +69,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 
 - Alignment plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
 - Replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
+- Clips (F7b): [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Structure: [`code-organization.md`](code-organization.md)
 - Dashboard shell: [`dashboard-shell.md`](dashboard-shell.md)
