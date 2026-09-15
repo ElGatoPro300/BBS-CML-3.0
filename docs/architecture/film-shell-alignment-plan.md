@@ -57,7 +57,11 @@ graph TD
     F3 --> F4["F4: Menus, film CRUD helpers, keybind wiring"]
     F4 --> F5["F5: Tick / render orchestration"]
     F5 --> F6["F6: Orchestrator thin + optional docs"]
-    F5 --> F7["F7 deferred: Replays/Clips deeper"]
+    F5 --> F7["F7 deferred track"]
+    F7 --> F7a["F7a: Replays"]
+    F7 --> F7b["F7b: Clips"]
+    F7 --> F7c["F7c: Actor/onion"]
+    F7 --> F7d["F7d: Iris"]
 ```
 
 ### Wave F0 — Guardrails & inventory (docs / checklist only)
@@ -194,7 +198,10 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F4 Menus / keybinds / helpers | Done (`FilmShellActions` + `FilmKeybindRegistrar`) |
 | F5 Tick / render | Done (`FilmEditorTickLogic`; Activity/`entered`; Preview blit; Mode chrome) |
 | F6 Orchestrator thin + docs | Done (~969 LOC; Host wiring + tab visibility; `film-shell.md` + PROJECT-STRUCTURE) |
-| F7 Deeper replays/clips | Deferred |
+| F7a Replays | R0–R1 done — [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md) (process peel); R2+ deferred |
+| F7b Clips | Deferred |
+| F7c Actor / onion | Deferred |
+| F7d Iris | Deferred |
 
 Update this table when waves merge.
 
@@ -214,6 +221,7 @@ Update this table when waves merge.
 
 - Shell alignment (done): [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
 - Film shell deep-dive: [`film-shell.md`](film-shell.md)
+- Film replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Bootstrap: [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md)
 - Structure: [`code-organization.md`](code-organization.md)

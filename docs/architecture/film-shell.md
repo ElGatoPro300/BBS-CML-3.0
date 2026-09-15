@@ -6,7 +6,7 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep `UIReplaysEditor` / `UIReplayList` splits (F7) |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep clips / actor / Iris (F7b–d); further replays R-waves |
 | Collaborators under `ui.film` listed below | Clip factory / timeline canvas monoliths |
 | Shared dock via `FilmDockLayout` | Iris / FPS Phase D |
 
@@ -26,6 +26,7 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 | Host adapters | `FilmPanelHostWiring` | Package-local Host impls (keeps panel thin) |
 | Dock helpers | `FilmDockRequiredPanels`, `FilmRecordingMerge` | Required panels; recorder merge |
 | Existing | `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor` | Viewport, export, gizmos, timelines |
+| Replays process (F7a R1) | `ui.film.replays.process.*` + `ReplayBatchProcessor` | Process overlay peeled from `UIReplayList` |
 
 ## Size gate (F6)
 
@@ -50,6 +51,7 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 ## Related
 
 - Alignment plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
+- Replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
 - Shared dock: [`shared-dock.md`](shared-dock.md)
 - Structure: [`code-organization.md`](code-organization.md)
 - Dashboard shell: [`dashboard-shell.md`](dashboard-shell.md)
