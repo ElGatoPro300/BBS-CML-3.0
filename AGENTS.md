@@ -36,7 +36,8 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 
 1. [`docs/architecture/bbs-3.0-bootstrap-plan.md`](docs/architecture/bbs-3.0-bootstrap-plan.md) — 4-phase bootstrap roadmap, dependency order, Definition of Done, and anti-patterns.
 2. [`docs/architecture/code-organization.md`](docs/architecture/code-organization.md) — Structural design patterns: Panels as Orchestrators, unified dock layout, zero-UI processors, pass pipelines, and lessons from BBS FS.
-3. `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map; **populated over time** when the developer asks to document a landed subsystem. Also see [`docs/architecture/README.md`](docs/architecture/README.md).
+3. [`docs/architecture/ui-shell-alignment-plan.md`](docs/architecture/ui-shell-alignment-plan.md) — Wave plan to align the recent dashboard / CML UI shell (`9d8dabc` and follow-ups) with 3.0 rules.
+4. `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map; **populated over time** when the developer asks to document a landed subsystem. Also see [`docs/architecture/README.md`](docs/architecture/README.md).
 
 ## Build Commands
 

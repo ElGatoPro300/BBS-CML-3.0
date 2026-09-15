@@ -37,6 +37,7 @@ Details:
 
 - Bootstrap / order → `docs/architecture/bbs-3.0-bootstrap-plan.md`
 - Structure patterns → `docs/architecture/code-organization.md`
+- UI shell alignment (post-dashboard refactor) → `docs/architecture/ui-shell-alignment-plan.md`
 - Folder index → `docs/architecture/README.md`
 
 ---
@@ -67,6 +68,7 @@ Suggested future topics (do not pre-fill until asked): UI framework / dock, Valu
 
 - `docs/architecture/bbs-3.0-bootstrap-plan.md` — phases, dependency order, DoD
 - `docs/architecture/code-organization.md` — orchestrators, dock, processors, passes
+- `docs/architecture/ui-shell-alignment-plan.md` — align dashboard/UI shell with 3.0 rules
 - `AGENTS.md` — build, style, Domain vs Adapter overview
 - `CONTRIBUTING.md` — contribution and style enforcement
 - Functional spec (2.2): https://github.com/ElGatoPro300/BBS-CML-EDITION

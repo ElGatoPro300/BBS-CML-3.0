@@ -10,6 +10,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 |-----|--------|
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
+| [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (waves + DoD) |
 
 ## Feature deep-dives
 
