@@ -16,7 +16,6 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -45,25 +44,20 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
-import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.Vec3d;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2i;
@@ -80,9 +74,7 @@ import java.util.Set;
 public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
 {
     private RunnerCameraController runner;
-    private boolean lastRunning;
     private final Position position = new Position(0, 0, 0, 0, 0);
-    private final Position lastPosition = new Position(0, 0, 0, 0, 0);
 
     public UIFilmSelectionPanel selectionPanel;
 
@@ -109,9 +101,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
     private FilmShellActions shellActions;
+    private FilmEditorTickLogic tickLogic;
 
     private Camera camera = new Camera();
-    private boolean entered;
     public boolean playerToCamera;
 
     /* Entity control */
@@ -121,9 +113,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public final Matrix4f lastView = new Matrix4f();
     public final Matrix4f lastProjection = new Matrix4f();
 
-    private Timer flightEditTime = new Timer(100);
-    private long lastTime;
-    private double timeSpentActiveAccumulator;
     private final FilmEditorUserActivity filmUserActivity = new FilmEditorUserActivity();
 
     private UIElement secretPlay;
@@ -215,7 +204,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             @Override
             public Position lastFlightPosition()
             {
-                return UIFilmPanel.this.lastPosition;
+                return UIFilmPanel.this.tickLogic.lastFlightPosition();
             }
 
             @Override
@@ -283,6 +272,87 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
         this.dock = new FilmDockLayout(this);
+
+        this.tickLogic = new FilmEditorTickLogic(new FilmEditorTickLogic.Host()
+        {
+            @Override
+            public UIDashboard dashboard()
+            {
+                return UIFilmPanel.this.dashboard;
+            }
+
+            @Override
+            public UIClipsPanel cameraEditor()
+            {
+                return UIFilmPanel.this.cameraEditor;
+            }
+
+            @Override
+            public UIFilmController controller()
+            {
+                return UIFilmPanel.this.controller;
+            }
+
+            @Override
+            public UIFilmRecorder recorder()
+            {
+                return UIFilmPanel.this.recorder;
+            }
+
+            @Override
+            public RunnerCameraController runner()
+            {
+                return UIFilmPanel.this.runner;
+            }
+
+            @Override
+            public Film data()
+            {
+                return UIFilmPanel.this.data;
+            }
+
+            @Override
+            public Position flightPosition()
+            {
+                return UIFilmPanel.this.position;
+            }
+
+            @Override
+            public Camera getCamera()
+            {
+                return UIFilmPanel.this.getCamera();
+            }
+
+            @Override
+            public boolean isRunning()
+            {
+                return UIFilmPanel.this.isRunning();
+            }
+
+            @Override
+            public int getCursor()
+            {
+                return UIFilmPanel.this.getCursor();
+            }
+
+            @Override
+            public void setCursor(int tick)
+            {
+                UIFilmPanel.this.setCursor(tick);
+            }
+
+            @Override
+            public void notifyServer(ActionState state)
+            {
+                UIFilmPanel.this.notifyServer(state);
+            }
+
+            @Override
+            public int getPovMode()
+            {
+                return UIFilmPanel.this.controller.getPovMode();
+            }
+        });
 
         this.editorModes = new FilmEditorModeController(new FilmEditorModeController.Host()
         {
@@ -360,10 +430,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.editorModes.attach(this.iconBar, this);
 
         /* Setup elements */
-        this.editor.add(this.main, new UIRenderable(this::renderIcons), new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.editor.add(this.main, new UIRenderable((ctx) -> this.editorModes.renderLoopIcon(ctx, this.iconBar.area)), new UIRenderable(this.dock::renderDropZoneHighlight));
         this.dock.installDragHandles();
         this.main.add(this.editArea, this.cameraEditor, this.replayEditor, this.actionEditor, this.preview, this.replayEditor.replaysList, this.replayEditor.replayProperties);
-        this.add(this.controller, new UIRenderable(this::renderDividers));
+        this.add(this.controller, new UIRenderable((ctx) -> this.editorModes.renderMenuDivider(ctx)));
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
         this.secretPlay = new UIElement();
@@ -459,7 +529,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.fill(null);
 
         this.dock.setup(false);
-        this.flightEditTime.mark();
 
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
@@ -1128,7 +1197,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.cameraEditor.pickClip(main);
         }
 
-        this.entered = data != null;
         this.newFilm = false;
 
         if (data != null)
@@ -1184,28 +1252,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public Vector2i getLoopingRange()
     {
-        Clip clip = this.cameraEditor.getClip();
-
-        int min = -1;
-        int max = -1;
-
-        if (clip != null)
-        {
-            min = clip.tick.get();
-            max = min + clip.duration.get();
-        }
-
-        UIClips clips = this.cameraEditor.clips;
-
-        if (clips.loopMin != clips.loopMax && clips.loopMin >= 0 && clips.loopMin < clips.loopMax)
-        {
-            min = clips.loopMin;
-            max = clips.loopMax;
-        }
-
-        max = Math.min(max, this.data.camera.calculateDuration());
-
-        return new Vector2i(min, max);
+        return this.tickLogic.getLoopingRange();
     }
 
     @Override
@@ -1233,25 +1280,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void renderPanelBackground(UIContext context)
     {
         super.renderPanelBackground(context);
-
-        Texture texture = BBSRendering.getTexture();
-
-        if (texture != null)
-        {
-            context.batcher.box(0, 0, context.menu.width, context.menu.height, Colors.A100);
-
-            int w = context.menu.width;
-            int h = context.menu.height;
-            Vector2i resize = Vectors.resize(texture.width / (float) texture.height, w, h);
-            Area area = new Area();
-
-            area.setSize(resize.x, resize.y);
-            area.setPos((w - area.w) / 2, (h - area.h) / 2);
-
-            context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
-        }
-
-        this.updateLogic(context);
+        this.preview.renderMenuBackdrop(context);
+        this.tickLogic.update(context);
     }
 
     @Override
@@ -1268,35 +1298,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void render(UIContext context)
     {
-        if (this.lastTime == 0)
-        {
-            this.lastTime = System.currentTimeMillis();
-        }
-
-        long now = System.currentTimeMillis();
-        long diff = now - this.lastTime;
-
-        this.lastTime = now;
-
-        if (this.getData() != null)
-        {
-            MinecraftClient mc = MinecraftClient.getInstance();
-
-            if (this.filmUserActivity.shouldAccumulateActiveTime(mc, context, now))
-            {
-                this.timeSpentActiveAccumulator += diff;
-            }
-
-            /* Batch updates to once per second to avoid undo history pollution
-             * and reduce set() overhead; display already refreshes every 1s */
-            if (this.timeSpentActiveAccumulator >= 1000)
-            {
-                long ticks = (long) (this.timeSpentActiveAccumulator / 50);
-
-                this.getData().timeSpentActive.set(this.getData().timeSpentActive.get() + ticks);
-                this.timeSpentActiveAccumulator -= ticks * 50;
-            }
-        }
+        this.filmUserActivity.updateActiveTime(MinecraftClient.getInstance(), context, this.getData());
 
         if (this.controller.isControlling())
         {
@@ -1310,7 +1312,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.undoHandler.submitUndo();
         }
 
-        this.updateLogic(context);
+        this.tickLogic.update(context);
 
         this.area.render(context.batcher, BBSSettings.surfaceLight());
 
@@ -1321,112 +1323,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         super.render(context);
 
-        if (this.entered)
-        {
-            ClientPlayerEntity player = MinecraftClient.getInstance().player;
-            Vec3d pos = player.getPos();
-            Vector3d cameraPos = this.camera.position;
-            double distance = cameraPos.distance(pos.x, pos.y, pos.z);
-            int value = MinecraftClient.getInstance().options.getViewDistance().getValue();
-
-            if (distance > value * 12)
-            {
-                this.getContext().notifyError(UIKeys.FILM_TELEPORT_DESCRIPTION);
-            }
-
-            this.entered = false;
-        }
-    }
-
-    /**
-     * Update logic for such components as repeat fixture, minema recording,
-     * sync mode, flight mode, etc.
-     */
-    private void updateLogic(UIContext context)
-    {
-        Clip clip = this.cameraEditor.getClip();
-
-        /* Loop fixture */
-        if (BBSSettings.editorLoop.get() && this.isRunning())
-        {
-            Vector2i loop = this.getLoopingRange();
-            int min = loop.x;
-            int max = loop.y;
-            int ticks = this.getCursor();
-
-            if (!this.recorder.isRecording() && !this.controller.isRecording() && min >= 0 && max >= 0 && min < max && (ticks >= max - 1 || ticks < min))
-            {
-                this.setCursor(min);
-            }
-        }
-
-        /* Animate flight mode */
-        if (this.dashboard.orbitUI.canControl())
-        {
-            this.dashboard.orbit.apply(this.position);
-
-            /* Nothing below runs between ticks of this timer, so the camera snapshot
-             * is taken here rather than every frame */
-            if (this.flightEditTime.check())
-            {
-                Position current = new Position(this.getCamera());
-                Clip edited = this.cameraEditor.getClip();
-
-                /* Record into the selected clip only while the playhead is inside it.
-                 * editClip anchors the write against the runner's snapshot of that clip,
-                 * which exists only on the passes the runner applied it, so outside it
-                 * the raw camera lands on the clip's anchor and the view jumps once the
-                 * playhead reaches a frame the clip covers. Global clips always apply. */
-                boolean records = edited != null && (edited.isInside(this.getCursor()) || edited.isGlobal());
-
-                if (records && this.cameraEditor.isVisible()
-                    && this.controller.getPovMode() != UIFilmController.CAMERA_MODE_FREE
-                    && !this.lastPosition.equals(current))
-                {
-                    this.cameraEditor.editClip(current);
-                }
-
-                this.lastPosition.set(current);
-            }
-        }
-        else
-        {
-            this.dashboard.orbit.setup(this.getCamera());
-        }
-
-        /* Rewind playback back to 0 */
-        if (this.lastRunning && !this.isRunning())
-        {
-            this.lastRunning = this.runner.isRunning();
-
-            if (BBSSettings.editorRewind.get())
-            {
-                this.setCursor(0);
-                this.notifyServer(ActionState.RESTART);
-            }
-        }
-    }
-
-    /**
-     * Draw icons for indicating different active states (like syncing
-     * or flight mode)
-     */
-    private void renderIcons(UIContext context)
-    {
-        int x = this.iconBar.area.ex() - 18;
-        int y = this.iconBar.area.ey() - EDIT_PANEL_TOP_OFFSET_PX * 2 - 20;
-
-        if (BBSSettings.editorLoop.get())
-        {
-            context.batcher.icon(Icons.REFRESH, x, y);
-        }
-    }
-
-    private void renderDividers(UIContext context)
-    {
-        Area a1 = this.openFilmMenu.area;
-
-        context.batcher.box(a1.x + 3, a1.ey() + 4, a1.ex() - 3, a1.ey() + 5, 0x22ffffff);
+        this.filmUserActivity.maybeWarnFarFromCamera(context, this.camera);
     }
 
     @Override
@@ -1482,8 +1379,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void setCursor(int value)
     {
-        this.flightEditTime.mark();
-        this.lastPosition.set(Position.ZERO);
+        this.tickLogic.markFlightEdit();
 
         this.runner.ticks = Math.max(0, value);
 
@@ -1500,7 +1396,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.setFlight(false);
 
         this.runner.toggle(this.getCursor());
-        this.lastRunning = this.runner.isRunning();
+        this.tickLogic.setLastRunning(this.runner.isRunning());
 
         if (this.runner.isRunning())
         {

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
@@ -180,6 +181,24 @@ public class FilmEditorModeController
         {
             UIDashboardPanels.renderHighlightHorizontal(batcher, this.openActionEditor.area);
         }
+    }
+
+    public void renderLoopIcon(UIContext context, Area iconBarArea)
+    {
+        int x = iconBarArea.ex() - 18;
+        int y = iconBarArea.ey() - UIFilmPanel.EDIT_PANEL_TOP_OFFSET_PX * 2 - 20;
+
+        if (BBSSettings.editorLoop.get())
+        {
+            context.batcher.icon(Icons.REFRESH, x, y);
+        }
+    }
+
+    public void renderMenuDivider(UIContext context)
+    {
+        Area a1 = this.openFilmMenu.area;
+
+        context.batcher.box(a1.x + 3, a1.ey() + 4, a1.ex() - 3, a1.ey() + 5, 0x22ffffff);
     }
 
     public void updateMainEditorVisibility(boolean hasFilm)

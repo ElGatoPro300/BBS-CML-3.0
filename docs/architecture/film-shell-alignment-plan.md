@@ -76,7 +76,7 @@ graph TD
 | Icon bar & editor mode | `showPanel`, `getPanelIndex`, `captureTimelineViewport`, `applyTimelineViewport`, panel list / icon registration in ctor | **F2 → `FilmEditorModeController`** (chrome + cycle; menu body deferred) |
 | Lifecycle & flight | `open` / `close` / `appear` / `disappear`, `toggleFlight` / `setFlight`, `persistFlightFov`, `notifyServer`, `disableContext` | **F3 → `FilmLifecycleController`** (`updateLogic` flight / `entered` deferred to F5) |
 | Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | **F4 → `FilmShellActions` + `FilmKeybindRegistrar`** |
-| Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | F5 |
+| Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | **F5 → `FilmEditorTickLogic` + Activity/Preview/Mode chrome** |
 | Dock host glue (keep thin) | `DockLayoutHost` impl, `ensureFilmLayoutPanels`, presets/lock, `onDockLayoutApplied` / splitter end | Stay on panel + `FilmDockLayout` |
 
 **Reuse (do not duplicate):** `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor`, `UIFilmUndoHandler`, `FilmDockLayout` / `DockLayoutHost`, `UIFilmUndoHistoryOverlay`, `UIAudioRecorder`, selection overlay.
@@ -117,6 +117,8 @@ Extract `open` / `close` / `appear` / `disappear` / flight toggle / FOV persist 
 ### Wave F5 — Tick / render orchestration
 
 `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld` become thin sequences that call preview / controller / recorder / overlays — no multi-hundred-line bodies left on the panel.
+
+**Scope chosen:** `FilmEditorTickLogic` (loop/flight/rewind + deduped update); session/`entered` in `FilmEditorUserActivity`; menu blit on `UIFilmPreview`; loop icon + divider on `FilmEditorModeController`. Matrices stay on panel `renderInWorld`.
 
 **DoD:** Playhead, overlays, world gizmo pass, activity tracking parity; methods under ~150 LOC.
 
@@ -185,7 +187,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F2 Icon bar / editor mode | Done (`FilmEditorModeController`; full bar + cycle; menu body stays on panel) |
 | F3 Lifecycle / flight | Done (`FilmLifecycleController`; facades on panel; flight tick/`entered` → F5) |
 | F4 Menus / keybinds / helpers | Done (`FilmShellActions` + `FilmKeybindRegistrar`) |
-| F5 Tick / render | Not started |
+| F5 Tick / render | Done (`FilmEditorTickLogic`; Activity/`entered`; Preview blit; Mode chrome) |
 | F6 Orchestrator thin + docs | Not started |
 | F7 Deeper replays/clips | Deferred |
 
