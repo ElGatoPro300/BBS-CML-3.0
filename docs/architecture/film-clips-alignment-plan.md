@@ -69,7 +69,11 @@ graph TD
 
 ### Wave C4 — Docs optional
 
-- Extend [`film-shell.md`](film-shell.md) / README; PROJECT-STRUCTURE only if asked.
+- Extend [`film-shell.md`](film-shell.md) / README with F7b outcomes.
+- Mark F7b closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
+- **PROJECT-STRUCTURE** entry only if developer asks.
+
+**DoD:** Status tables + shell deep-dive reflect C1–C3; no code change required.
 
 ---
 
@@ -102,7 +106,7 @@ graph TD
 | C1 Actions / CRUD / selection | Done (`ClipTimelineActions` + `ClipTimelineHost`) |
 | C2 Drag / snap | Done (`ClipTimelineDragController` + `ClipTimelineDragHost`) |
 | C3 Render / chrome | Done (`ClipTimelineRenderer` + `ClipTimelineRenderHost`; `UIClips.renderCursor` facade kept) |
-| C4 Docs optional | Not started |
+| C4 Docs optional | Done (plans + `film-shell.md` / README; no PROJECT-STRUCTURE map entry unless asked) |
 
 Update this table when waves merge.
 
@@ -123,3 +127,4 @@ Update this table when waves merge.
 - Film shell deep-dive: [`film-shell.md`](film-shell.md)
 - Replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)
 - Structure: [`code-organization.md`](code-organization.md)
+- Replays (F7a): [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md)

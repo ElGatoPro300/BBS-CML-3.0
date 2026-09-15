@@ -6,9 +6,9 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Deep clips / actor / Iris (**F7b–d**) |
-| Film-shell collaborators (F0–F6) + F7a replays peels | Clip factory / timeline canvas monoliths |
-| Shared dock via `FilmDockLayout` | Iris / FPS Phase D |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Actor / onion / Iris (**F7c–d**) |
+| Film-shell collaborators (F0–F6) + F7a/F7b peels | Per-type `UIClip*` rewrite; Iris / FPS Phase D |
+| Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
 
@@ -21,6 +21,17 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Process package | `ui.film.replays.process.*` |
 | List CRUD | `ReplayListActions` + `ReplayCategoryController` |
 | Sheets | `ReplayChannelSheetBuilder` (+ existing `ReplayBatchProcessor` / `UIReplaysEditorUtils`) |
+
+## F7b clips timeline (landed)
+
+`UIClipsPanel` stays thin; `UIClips` orchestrates actions / drag / paint collaborators. Detail: [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md).
+
+| Metric | Approx. LOC |
+|--------|-------------|
+| `UIClips` | ~1111 (was ~1919); residual Host adapters + mouse/selection |
+| Actions | `ClipTimelineActions` + `ClipTimelineHost` |
+| Drag / snap | `ClipTimelineDragController` + `ClipTimelineDragHost` |
+| Render | `ClipTimelineRenderer` + `ClipTimelineRenderHost` (`UIClips.renderCursor` facade kept) |
 
 ## Layout of responsibilities
 
@@ -66,6 +77,8 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 `./gradlew runClient`: open film → switch camera/replay/action → scrub/play/loop → flight on/off → gear menu (history/move/insert) → dock unlock/resize/lock → leave/re-enter panel → record/export size modes.
 
 **Replays (F7a):** context process (normal/advanced) → list add/dupe/category/from-camera → keyframe sheets + pose tabs + sheet filter.
+
+**Clips (F7b):** add/cut/paste/convert → drag move/resize + snap → loop region + tick markers + selection box.
 
 ## Related
 
