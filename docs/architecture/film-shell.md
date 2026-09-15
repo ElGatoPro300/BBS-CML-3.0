@@ -6,8 +6,8 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Iris / FPS Phase D remainder (**F7d I4** close-out / later executor) |
-| Film-shell collaborators (F0–F6) + F7a/F7b/F7c + F7d I1–I3 | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE Iris entry unless asked |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Full Phase D FPS / `PassPipelineExecutor` (beyond F7d kickoff) |
+| Film-shell collaborators (F0–F6) + F7a–F7d peels | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE Iris entry unless asked |
 | Shared dock via `FilmDockLayout` | |
 
 ## F7a replays (landed)
@@ -44,6 +44,17 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Recording | `FilmRecordingSession` (~234) + Host (`insertFrame` stays on controller) |
 | Picking / HUD | `FilmPickingController` (~269) + Host |
 | POV / camera | `FilmPovController` (~143) + Host; `OrbitFilmCameraController` kept |
+
+## F7d Iris / Sodium kickoff (landed)
+
+Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gates, FPS/pass notes. Full pass executor + FPS project remain bootstrap Phase D. Detail: [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md).
+
+| Piece | Outcome |
+|-------|---------|
+| I1 | `ShaderCurves` private registry + accessors; `BBSRendering` Iris gate docs |
+| I2 | `shouldSkipFormInShadowPass` / `useIrisWorldEntityShader` |
+| I3 | Hot-path notes; `PassPipelineExecutor` deferred |
+| I4 | Docs close-out (no PROJECT-STRUCTURE Iris entry unless asked) |
 
 ## Layout of responsibilities
 
@@ -101,7 +112,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d I1–I3):** curves registry + shadow/world gates on `BBSRendering`; FPS/pass executor deferred until measured (see iris plan §I3). Close-out → I4.
+**Iris (F7d):** curves + shadow/world gates on `BBSRendering`; smoke shaders OFF/ON per iris plan; pass executor deferred to later Phase D.
 
 ## Related
 

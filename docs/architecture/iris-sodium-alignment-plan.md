@@ -29,7 +29,7 @@ Keep **shader-pack curves, PBR texture wrappers, shadow skips, and Sodium vertex
 |------|--------|--------|
 | Mod presence gate | `BBSRendering` static `iris` + thin delegates to `IrisUtils` | Keep as **sole** gate for most call sites |
 | `IrisUtils` | ~271 LOC; pack options, language map, uniforms, tangents, texture track | Adapter OK; peel only if >~800 or mixed UI |
-| `ShaderCurves` | ~275 LOC; **`public static variableMap`** | **I1 → private + accessors** |
+| `ShaderCurves` | ~275 LOC; private registry + accessors | **I1 Done** |
 | Mixins (`mixin.client.iris.*`) | Pack load reset, Jcpp source process, custom uniforms, UI sliders | Keep thin; document in inventory |
 | Shadow | `FormRenderer` → `BBSRendering.shouldSkipFormInShadowPass` | **I2 Done** |
 | Model world shader | `ModelFormRenderer` → `useIrisWorldEntityShader` | **I2 Done** |
@@ -145,8 +145,11 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 
 ### Wave I4 — Docs optional
 
-- Extend [`film-shell.md`](film-shell.md) / README; mark F7d closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
-- **PROJECT-STRUCTURE** only if developer asks.
+- Extend [`film-shell.md`](film-shell.md) / README with F7d outcomes.
+- Mark F7d closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
+- **PROJECT-STRUCTURE** entry only if developer asks.
+
+**DoD:** Status tables + shell deep-dive reflect I1–I3; no code change required. **Met** (I4 landed with this close-out).
 
 ---
 
@@ -179,7 +182,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | I1 Facade / curves state | Done (`ShaderCurves` private registry + accessors; `BBSRendering` gate javadoc) |
 | I2 Shadow & form gates | Done (`shouldSkipFormInShadowPass` / `useIrisWorldEntityShader`; Form + ModelForm wired; smoke checklist) |
 | I3 Optional FPS / pass notes | Done (hot-path + deferral notes; **no** PassPipelineExecutor code) |
-| I4 Docs optional | Pending |
+| I4 Docs optional | Done (plans + `film-shell.md` / README; no PROJECT-STRUCTURE Iris map entry unless asked) |
 
 Update this table when waves merge.
 
