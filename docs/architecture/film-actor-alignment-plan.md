@@ -125,7 +125,7 @@ graph TD
 |------|--------|
 | A0 Inventory | Done (with A1) |
 | A1 Actor control / puppeteer | Done (`FilmActorControl` + Host; facades on `UIFilmController`) |
-| A2 Recording session | Pending |
+| A2 Recording session | Done (`FilmRecordingSession` + Host; insertFrame stays on controller) |
 | A3 Stencil / gizmo / HUD | Pending |
 | A4 POV / camera glue | Pending |
 | A5 Docs optional | Pending |

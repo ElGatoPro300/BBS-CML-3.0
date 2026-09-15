@@ -1,14 +1,11 @@
 package mchorse.bbs_mod.ui.film.controller;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.FilmControllerContext;
@@ -21,7 +18,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
@@ -34,7 +30,6 @@ import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
@@ -55,7 +50,6 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
@@ -69,7 +63,6 @@ import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
 import org.joml.Matrix3f;
-import org.joml.Vector2i;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
@@ -103,13 +96,8 @@ public class UIFilmController extends UIElement
     private Map<String, Integer> actors;
 
     public final FilmActorControl actorControl;
+    public final FilmRecordingSession recordingSession;
 
-    /* Recording state */
-    private int recordingTick;
-    private boolean recording;
-    private int recordingCountdown;
-    private List<String> recordingGroups;
-    private BaseType recordingOld;
     private boolean instantKeyframes;
 
     /* Replay and group picking */
@@ -128,6 +116,7 @@ public class UIFilmController extends UIElement
     {
         this.panel = panel;
         this.actorControl = new FilmActorControl(new ActorControlHost());
+        this.recordingSession = new FilmRecordingSession(new RecordingSessionHost());
 
         IKey category = UIKeys.FILM_CONTROLLER_KEYS_CATEGORY;
 
@@ -320,7 +309,7 @@ public class UIFilmController extends UIElement
         return this.actorControl.canControl();
     }
 
-    /* Recording */
+    /* Recording (facades → FilmRecordingSession) */
 
     public boolean isPlaying()
     {
@@ -336,126 +325,32 @@ public class UIFilmController extends UIElement
 
     public boolean isRecording()
     {
-        return this.recording;
+        return this.recordingSession.isRecording();
     }
 
     public int getRecordingCountdown()
     {
-        return this.recordingCountdown;
+        return this.recordingSession.getRecordingCountdown();
     }
 
     public List<String> getRecordingGroups()
     {
-        return this.recordingGroups;
+        return this.recordingSession.getRecordingGroups();
     }
 
     public void startRecording(List<String> groups)
     {
-        if (groups != null && groups.contains("outside"))
-        {
-            MinecraftClient.getInstance().setScreen(null);
-
-            Replay replay = this.panel.replayEditor.getReplay();
-            int index = this.panel.getData().replays.getList().indexOf(replay);
-
-            if (index >= 0)
-            {
-                BBSModClient.getFilms().startRecording(this.panel.getData(), index, this.panel.getCursor());
-            }
-
-            return;
-        }
-
-        this.recordingTick = this.getTick();
-        this.recording = true;
-        this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
-        this.recordingGroups = groups;
-
-        this.recordingOld = this.getReplay().keyframes.toData();
-
-        if (groups != null)
-        {
-            if (groups.contains(ReplayKeyframes.GROUP_LEFT_STICK))
-            {
-                this.actorControl.setMouseMode(1);
-            }
-            else if (groups.contains(ReplayKeyframes.GROUP_RIGHT_STICK))
-            {
-                this.actorControl.setMouseMode(2);
-            }
-            else if (groups.contains(ReplayKeyframes.GROUP_TRIGGERS))
-            {
-                this.actorControl.setMouseMode(3);
-            }
-            else if (groups.contains(ReplayKeyframes.GROUP_EXTRA1))
-            {
-                this.actorControl.setMouseMode(4);
-            }
-            else if (groups.contains(ReplayKeyframes.GROUP_EXTRA2))
-            {
-                this.actorControl.setMouseMode(5);
-            }
-            else
-            {
-                this.actorControl.setMouseMode(0);
-            }
-        }
-
-        if (!this.actorControl.isControlling())
-        {
-            this.toggleControl();
-        }
-
-        this.actorControl.toggleMousePointer(this.actorControl.isControlling());
+        this.recordingSession.startRecording(groups);
     }
 
     public void stopRecording()
     {
-        if (!this.recording)
-        {
-            return;
-        }
+        this.recordingSession.stopRecording();
+    }
 
-        this.recording = false;
-        this.recordingGroups = null;
-
-        if (this.actorControl.isControlling())
-        {
-            this.toggleControl();
-        }
-
-        this.panel.setCursor(this.recordingTick);
-
-        if (this.panel.getRunner().isRunning())
-        {
-            this.panel.togglePlayback();
-        }
-
-        if (this.recordingCountdown > 0)
-        {
-            return;
-        }
-
-        Replay replay = this.getReplay();
-
-        if (replay != null && this.recordingOld != null)
-        {
-            for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
-            {
-                channel.simplify();
-            }
-
-            BaseType newData = replay.keyframes.toData();
-
-            replay.keyframes.fromData(this.recordingOld);
-            replay.keyframes.preNotify();
-            replay.keyframes.fromData(newData);
-            replay.keyframes.postNotify();
-
-            this.recordingOld = null;
-        }
-
-        this.actorControl.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
+    public void pickRecording()
+    {
+        this.recordingSession.pickRecording();
     }
 
     /* Input handling */
@@ -559,36 +454,6 @@ public class UIFilmController extends UIElement
         }
 
         return super.subKeyPressed(context);
-    }
-
-    public void pickRecording()
-    {
-        if (this.panel.replayEditor.getReplay() == null)
-        {
-            return;
-        }
-
-        if (this.recording)
-        {
-            this.stopRecording();
-
-            return;
-        }
-
-        this.actorControl.toggleMousePointer(false);
-
-        UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
-            UIKeys.FILM_CONTROLLER_RECORD_TITLE,
-            UIKeys.FILM_CONTROLLER_RECORD_DESCRIPTION,
-            this::startRecording
-        );
-        UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
-
-        icon.tooltip(UIKeys.FILM_GROUPS_OUTSIDE);
-        panel.bar.add(icon);
-        panel.keys().register(Keys.RECORDING_GROUP_OUTSIDE, icon::clickItself);
-
-        UIOverlay.addOverlay(this.getContext(), panel);
     }
 
     public Icon getOrbitModeIcon()
@@ -817,7 +682,7 @@ public class UIFilmController extends UIElement
 
         RunnerCameraController runner = this.panel.getRunner();
 
-        this.handleRecording(runner);
+        this.recordingSession.update(runner);
 
         if (this.editorController != null)
         {
@@ -830,44 +695,6 @@ public class UIFilmController extends UIElement
         }
     }
 
-    private void handleRecording(RunnerCameraController runner)
-    {
-        if (this.recording)
-        {
-            if (this.recordingCountdown > 0)
-            {
-                this.recordingCountdown -= 1;
-
-                if (this.recordingCountdown <= 0)
-                {
-                    this.panel.togglePlayback();
-                }
-            }
-
-            if (this.recordingCountdown <= 0)
-            {
-                boolean stopped = !runner.isRunning();
-
-                if (BBSSettings.editorLoop.get())
-                {
-                    Vector2i loop = this.panel.getLoopingRange();
-                    int min = loop.x;
-                    int max = loop.y;
-                    int ticks = this.panel.getCursor();
-
-                    if (min >= 0 && max >= 0 && min < max && (ticks >= max - 1 || ticks < min) || stopped)
-                    {
-                        this.stopRecording();
-                    }
-                }
-                else if (stopped)
-                {
-                    this.stopRecording();
-                }
-            }
-        }
-    }
-
     /* Render */
 
     public void renderHUD(UIContext context, Area area)
@@ -875,27 +702,7 @@ public class UIFilmController extends UIElement
         FontRenderer font = context.batcher.getFont();
 
         this.actorControl.renderStickGuides(context, area);
-
-        if (this.actorControl.isControlling())
-        {
-            /* Render recording overlay */
-            if (this.recording)
-            {
-                int x = area.x + 5 + 16;
-                int y = area.y + 5;
-
-                context.batcher.icon(Icons.SPHERE, Colors.RED | Colors.A100, x, y, 1F, 0F);
-
-                if (this.recordingCountdown <= 0)
-                {
-                    context.batcher.textCard(UIKeys.FILM_CONTROLLER_TICKS.format(this.getTick()).get(), x + 3, y + 4, Colors.WHITE, Colors.A50);
-                }
-                else
-                {
-                    context.batcher.textCard(String.valueOf(this.recordingCountdown / 20F), x + 3, y + 4, Colors.WHITE, Colors.A50);
-                }
-            }
-        }
+        this.recordingSession.renderRecordingBadge(context, area);
 
         int x = area.ex() - 4;
         int y = area.y + 5;
@@ -1191,6 +998,39 @@ public class UIFilmController extends UIElement
         public boolean isInstantKeyframes()
         {
             return UIFilmController.this.isInstantKeyframes();
+        }
+    }
+
+    private final class RecordingSessionHost implements FilmRecordingSession.Host
+    {
+        @Override
+        public UIContext uiContext()
+        {
+            return UIFilmController.this.getContext();
+        }
+
+        @Override
+        public UIFilmPanel panel()
+        {
+            return UIFilmController.this.panel;
+        }
+
+        @Override
+        public FilmActorControl actorControl()
+        {
+            return UIFilmController.this.actorControl;
+        }
+
+        @Override
+        public int getTick()
+        {
+            return UIFilmController.this.getTick();
+        }
+
+        @Override
+        public Replay getReplay()
+        {
+            return UIFilmController.this.getReplay();
         }
     }
 }
