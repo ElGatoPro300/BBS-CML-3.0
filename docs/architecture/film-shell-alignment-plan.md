@@ -73,7 +73,7 @@ graph TD
 | Cluster | Approx. methods / glue | Extraction wave |
 |---------|------------------------|-----------------|
 | Preview / export sizing | `applyExportSizeToBBS`, `restorePreviewSize`, `applyPreviewSizeToBBS`; callers in panel resize/dock, `UIFilmPreview`, `UIFilmRecorder`, `UIDashboard` | **F1 → `FilmPreviewSizing`** |
-| Icon bar & editor mode | `showPanel`, `getPanelIndex`, `captureTimelineViewport`, `applyTimelineViewport`, panel list / icon registration in ctor | F2 |
+| Icon bar & editor mode | `showPanel`, `getPanelIndex`, `captureTimelineViewport`, `applyTimelineViewport`, panel list / icon registration in ctor | **F2 → `FilmEditorModeController`** (chrome + cycle; menu body deferred) |
 | Lifecycle & flight | `open` / `close` / `appear` / `disappear`, `toggleFlight` / `setFlight`, `persistFlightFov`, `notifyServer`, `disableContext` | F3 |
 | Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | F4 |
 | Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | F5 |
@@ -92,6 +92,8 @@ Extract `applyPreviewSizeToBBS`, `applyExportSizeToBBS`, `restorePreviewSize`, a
 ### Wave F2 — Icon bar & editor mode switching
 
 Extract showPanel / panel index / timeline viewport capture-apply / icon-bar registration into a shell collaborator (e.g. `FilmEditorModeController` or `FilmIconBar`).
+
+**Scope chosen (option A):** full sidebar chrome — mode icons + gear + lock/presets + cycle keybind — but **not** the body of `fillFilmContextMenu` (stays on the panel until F4).
 
 **DoD:** Camera / replay / action switching and timeline viewport restore parity; panel only calls into the collaborator.
 
@@ -176,7 +178,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 |------|--------|
 | F0 Inventory | Done (inventory table under Wave F0) |
 | F1 Preview sizing | Done (`FilmPreviewSizing`; panel facades kept for call sites) |
-| F2 Icon bar / editor mode | Not started |
+| F2 Icon bar / editor mode | Done (`FilmEditorModeController`; full bar + cycle; menu body stays on panel) |
 | F3 Lifecycle / flight | Not started |
 | F4 Menus / keybinds / helpers | Not started |
 | F5 Tick / render | Not started |
