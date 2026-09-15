@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.projects.ProjectTrail;
+import mchorse.bbs_mod.ui.utils.Banners;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -65,6 +66,8 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.panel = panel;
         this.crud = new SelectionCrudController<>(this);
         this.listing = new SelectionListingView(this, this.chrome);
+
+        Banners.ensureLoaded();
 
         this.card = new UIElement();
         this.card.relative(this).xy(0.5F, 0.5F).w(SelectionLayout.CARD_W).h(1F, -32).anchor(0.5F, 0.5F);

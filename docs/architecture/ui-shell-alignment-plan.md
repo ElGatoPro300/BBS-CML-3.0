@@ -43,7 +43,7 @@ Keep the **visible UX** of the new shell (menu bar, home/selection, open-asset/f
 | `UIOpenAssetOverlayPanel` (~1.5k LOC) | God-file: layout + IO + mosaic + drag + render | Same |
 | Shared list/overlay chrome | Duplicated across open / select-folder / selection | One shared listing chrome package |
 | Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | Shared dock/layout subsystem; film mounts it; dashboard does not invent a parallel splitter engine |
-| Static mutable state | `Cursors`, `Banners`, `UIHomeBackground` scratch | Instance/context scoped (or immutable caches with clear ownership) |
+| Static mutable state | `Cursors`, `Banners`, `UIHomeBackground` scratch | **Done (W5):** menu-owned cursor; explicit banner load; painter scratch |
 | `RecentProjects` / `ContentType` | UI-coupled trail | **Done (W4):** `ProjectTrail` in `src/main`; client resolves via `ContentType` |
 | Localization | Mostly `UIKeys` | Fix remaining `IKey.raw` product strings |
 | `UIFilmPanel` | Pre-existing monolith; lightly wired | Separate later wave (see §5) |
@@ -168,6 +168,14 @@ Do not reintroduce a client `RecentProjects` facade when porting; call `ProjectT
 | `Banners.ready` / `started` | Explicit loader owned by dashboard/home lifecycle; immutable snapshot published to UI |
 | `UIHomeBackground.GRID_ALPHA` static scratch | Instance buffer or thread-local/pass-local array |
 
+**Landed shape (Wave 5):**
+
+| Piece | Change |
+|-------|--------|
+| `Cursors` | `HANDLES` stay process-wide; `apply(cursor, applied)` — applied state on `UIBaseMenu.appliedCursor` |
+| `Banners` | `ensureLoaded()` from `UISelectionScreen` ctor; `ready` remains volatile snapshot; no lazy start in `get()` |
+| Aurora grid | `AuroraSurfacePainter` instance field `gridAlpha` (via package painter singleton for static call sites) |
+
 **DoD:** No new/remaining `public static` **mutable** fields in these types for render/UI cache; behavior unchanged.
 
 ### Wave 6 — Shared dock / layout foundation
@@ -249,7 +257,7 @@ Keep each PR reviewable; prefer behavior-preserving refactors over mixed feature
 | 2 OpenAsset split | Done |
 | 3 Shared chrome | Done |
 | 4 Domain trail | Done (`ProjectTrail`; `ui.utils.RecentProjects` removed — see Wave 4 porting note) |
-| 5 Static mutable cleanup | Not started |
+| 5 Static mutable cleanup | Done (Cursors on UIBaseMenu; Banners.ensureLoaded; AuroraSurfacePainter) |
 | 6 Shared dock foundation | Not started |
 | 7 Film mounts dock | Not started |
 | 8 Docs (on request) | Not started |
