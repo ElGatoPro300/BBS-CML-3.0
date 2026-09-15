@@ -1,42 +1,33 @@
 package mchorse.bbs_mod.ui.dashboard.panels.selection;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingSurfaceStyle;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * Card / backdrop / list chrome painting for the home selection screen.
+ * Card / backdrop chrome for the home selection screen.
+ *
+ * <p>List background and search field chrome are shared via {@link ListingChrome}
+ * with {@link ListingSurfaceStyle#HOME_WASH}.</p>
  */
 public class SelectionCardChrome
 {
-    /** Strength of the primary colour wash laid over every surface in colored mode. */
-    private static final int SURFACE_WASH = Colors.A6;
-
     private final UIHomeBackground background = new UIHomeBackground();
 
     /**
-     * Paint one of the card's surfaces.
+     * Paint one of the card's surfaces (section headings, column ground, etc.).
      *
-     * <p>The home keeps its neutral blue gray tones in colored mode and takes the primary
-     * colour as a faint wash over them, rather than swapping the tone out for a tinted
-     * one the way {@link BBSSettings#surfaceTone} does.</p>
+     * <p>Delegates to {@link ListingChrome#paintHomeWash} so wash math stays in one place.</p>
      */
     public void paintSurface(UIContext context, int x1, int y1, int x2, int y2, int neutral)
     {
-        int color = Colors.A100 | (neutral & Colors.RGB);
-        int wash = BBSSettings.surfaceWash(SURFACE_WASH);
-
-        context.batcher.box(x1, y1, x2, y2, color);
-
-        if (wash != 0)
-        {
-            context.batcher.box(x1, y1, x2, y2, wash);
-        }
+        ListingChrome.paintHomeWash(context, x1, y1, x2, y2, neutral);
     }
 
     public void renderBackdrop(UIContext context, Area screen, Runnable beforePaint)
@@ -69,35 +60,12 @@ public class SelectionCardChrome
     /** The search field's chrome, drawn around both the icon and the text area. */
     public void renderSearch(UIContext context, UITextbox search)
     {
-        Area a = search.area;
-        int x = a.x - SelectionLayout.SEARCH_ICON_W;
-
-        if (BBSSettings.isSurfaceBlur())
-        {
-            context.batcher.box(x, a.y, a.ex(), a.ey(), 0x2e000000);
-        }
-        else
-        {
-            this.paintSurface(context, x, a.y, a.ex(), a.ey(), BBSSettings.SURFACE_DARKEST);
-        }
-
-        context.batcher.outline(x, a.y, a.ex(), a.ey(),
-            search.isFocused() ? BBSSettings.primaryColor(Colors.A100) : BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
-        context.batcher.icon(Icons.SEARCH, Colors.setA(Colors.WHITE, 0.5F), x + 4, a.my(), 0F, 0.5F);
+        ListingChrome.renderSearch(context, search, SelectionLayout.SEARCH_ICON_W, true, ListingSurfaceStyle.HOME_WASH);
     }
 
     public void renderListBackground(UIContext context, Area area)
     {
-        if (BBSSettings.isSurfaceBlur())
-        {
-            context.batcher.box(area.x, area.y, area.ex(), area.ey(), 0x20000000);
-        }
-        else
-        {
-            this.paintSurface(context, area.x, area.y, area.ex(), area.ey(), BBSSettings.SURFACE_DARK);
-        }
-
-        context.batcher.outline(area.x, area.y, area.ex(), area.ey(), BBSSettings.outlineFor(BBSSettings.SURFACE_DARK));
+        ListingChrome.renderListBackground(context, area, ListingSurfaceStyle.HOME_WASH);
     }
 
     public void renderColumns(UIContext context, Area area, UIElement actions)

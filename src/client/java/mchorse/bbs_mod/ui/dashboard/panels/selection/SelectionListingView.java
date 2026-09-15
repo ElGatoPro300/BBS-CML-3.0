@@ -7,6 +7,8 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -117,7 +119,8 @@ public class SelectionListingView
 
         /* The fade goes on last: it belongs over the tiles and rows, not under them */
         this.listWrap.add(new UIRenderable((ctx) -> this.chrome.renderListBackground(ctx, this.listWrap.area)),
-            this.names, this.mosaic, new UIRenderable(this::renderListFade));
+            this.names, this.mosaic,
+            new UIRenderable((ctx) -> ListingChrome.renderFade(ctx, !this.isMosaic(), this.namesList, this.mosaic, this.listFade)));
 
         SelectionSection recentHeading = new SelectionSection(UIKeys.SELECTION_RECENT, surface, seamX);
 
@@ -156,16 +159,9 @@ public class SelectionListingView
 
     public void setMosaic(boolean mosaic)
     {
-        this.mosaic.setVisible(mosaic);
-        this.names.setVisible(!mosaic);
-        this.viewMode.both(mosaic ? Icons.LIST : Icons.GALLERY);
-
-        if (mosaic)
-        {
-            this.refreshMosaic();
-        }
-
-        this.host.resizeScreen();
+        /* Home defaults to mosaic; ListingViewMode speaks in "show list" terms */
+        ListingViewMode.setList(!mosaic, this.names, this.mosaic, this.viewMode,
+            this::refreshMosaic, this.host::resizeScreen);
     }
 
     /** Rebuild the tiles from whatever the list currently holds, filter included. */
@@ -283,18 +279,6 @@ public class SelectionListingView
         List<DataPath> visible = this.namesList.getVisibleList();
 
         return row >= 0 && row < visible.size() ? visible.get(row) : null;
-    }
-
-    private void renderListFade(UIContext context)
-    {
-        if (this.isMosaic())
-        {
-            this.listFade.render(context, this.mosaic.area, this.mosaic.scroll);
-        }
-        else
-        {
-            this.listFade.render(context, this.namesList.area, this.namesList.scroll);
-        }
     }
 
     private void fillContextMenu(ContextMenuManager menu)
