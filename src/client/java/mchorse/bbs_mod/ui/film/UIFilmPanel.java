@@ -11,7 +11,6 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.renderer.MorphRenderer;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -23,7 +22,6 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
@@ -120,6 +118,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIIcon layoutPresetsButton;
 
     private FilmEditorModeController editorModes;
+    private FilmLifecycleController lifecycle;
 
     private Camera camera = new Camera();
     private boolean entered;
@@ -161,9 +160,102 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.enableTabs();
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
 
+        this.lifecycle = new FilmLifecycleController(new FilmLifecycleController.Host()
+        {
+            @Override
+            public UIDashboard dashboard()
+            {
+                return UIFilmPanel.this.dashboard;
+            }
+
+            @Override
+            public RunnerCameraController runner()
+            {
+                return UIFilmPanel.this.runner;
+            }
+
+            @Override
+            public Film data()
+            {
+                return UIFilmPanel.this.data;
+            }
+
+            @Override
+            public UIFilmUndoHandler undoHandler()
+            {
+                return UIFilmPanel.this.undoHandler;
+            }
+
+            @Override
+            public UIClipsPanel cameraEditor()
+            {
+                return UIFilmPanel.this.cameraEditor;
+            }
+
+            @Override
+            public UIReplaysEditor replayEditor()
+            {
+                return UIFilmPanel.this.replayEditor;
+            }
+
+            @Override
+            public UIElement secretPlay()
+            {
+                return UIFilmPanel.this.secretPlay;
+            }
+
+            @Override
+            public UIContext uiContext()
+            {
+                return UIFilmPanel.this.getContext();
+            }
+
+            @Override
+            public CameraController cameraController()
+            {
+                return UIFilmPanel.this.getCameraController();
+            }
+
+            @Override
+            public Position flightPosition()
+            {
+                return UIFilmPanel.this.position;
+            }
+
+            @Override
+            public Position lastFlightPosition()
+            {
+                return UIFilmPanel.this.lastPosition;
+            }
+
+            @Override
+            public boolean isRunning()
+            {
+                return UIFilmPanel.this.isRunning();
+            }
+
+            @Override
+            public int getCursor()
+            {
+                return UIFilmPanel.this.getCursor();
+            }
+
+            @Override
+            public void fillData()
+            {
+                UIFilmPanel.this.fillData();
+            }
+
+            @Override
+            public void applyRecordedKeyframes(Recorder recorder, Film film)
+            {
+                UIFilmPanel.this.applyRecordedKeyframes(recorder, film);
+            }
+        });
+
         this.runner = new RunnerCameraController(this, (playing) ->
         {
-            this.notifyServer(playing ? ActionState.PLAY : ActionState.PAUSE);
+            this.lifecycle.notifyServer(playing ? ActionState.PLAY : ActionState.PAUSE);
         });
         this.runner.getContext().captureSnapshots();
 
@@ -941,17 +1033,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void open()
     {
         super.open();
-
-        Recorder recorder = BBSModClient.getFilms().stopRecording();
-
-        if (recorder == null || recorder.hasNotStarted())
-        {
-            this.notifyServer(ActionState.RESTART);
-
-            return;
-        }
-
-        this.applyRecordedKeyframes(recorder, this.data);
+        this.lifecycle.open();
     }
 
     public void receiveActions(String filmId, int replayId, int tick, BaseType clips)
@@ -1011,60 +1093,21 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void appear()
     {
         super.appear();
-
-        BBSRendering.setCustomSize(true);
-        MorphRenderer.hidePlayer = true;
-
-        CameraController cameraController = this.getCameraController();
-
-        this.fillData();
-        this.setFlight(false);
-        cameraController.add(this.runner);
-
-        if (this.getContext() != null)
-        {
-            this.getContext().menu.getRoot().add(this.secretPlay);
-        }
+        this.lifecycle.appear();
     }
 
     @Override
     public void close()
     {
         super.close();
-
-        BBSRendering.setCustomSize(false);
-        MorphRenderer.hidePlayer = false;
-
-        CameraController cameraController = this.getCameraController();
-
-        this.cameraEditor.embedView(null);
-        this.setFlight(false);
-        cameraController.remove(this.runner);
-
-        this.disableContext();
-        this.replayEditor.close();
-
-        this.notifyServer(ActionState.STOP);
+        this.lifecycle.close();
     }
 
     @Override
     public void disappear()
     {
         super.disappear();
-
-        BBSRendering.setCustomSize(false);
-        MorphRenderer.hidePlayer = false;
-
-        this.setFlight(false);
-        this.getCameraController().remove(this.runner);
-
-        this.disableContext();
-        this.secretPlay.removeFromParent();
-    }
-
-    private void disableContext()
-    {
-        this.runner.getContext().shutdown();
+        this.lifecycle.disappear();
     }
 
     @Override
@@ -1131,7 +1174,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         if (this.data != null)
         {
-            this.disableContext();
+            this.lifecycle.disableContext();
         }
 
         if (data != null)
@@ -1203,12 +1246,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public boolean isFlying()
     {
-        return this.dashboard.orbitUI.canControl();
+        return this.lifecycle.isFlying();
     }
 
     public void toggleFlight()
     {
-        this.setFlight(!this.isFlying());
+        this.lifecycle.toggleFlight();
     }
 
     /**
@@ -1216,36 +1259,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      */
     public void setFlight(boolean flight)
     {
-        if (!this.isRunning() || !flight)
-        {
-            if (!flight)
-            {
-                this.persistFlightFov();
-                if (this.undoHandler != null)
-                {
-                    this.undoHandler.getUndoManager().markLastUndoNoMerging();
-                }
-                else
-                {
-                    this.lastPosition.set(Position.ZERO);
-                }
-            }
-            else
-            {
-                this.lastPosition.set(Position.ZERO);
-            }
-
-            this.runner.setManual(flight ? this.position : null);
-            this.dashboard.orbitUI.setControl(flight);
-        }
-    }
-
-    private void persistFlightFov()
-    {
-        if (BBSSettings.fov != null)
-        {
-            BBSSettings.fov.set(this.position.angle.fov);
-        }
+        this.lifecycle.setFlight(flight);
     }
 
     public Vector2i getLoopingRange()
@@ -1521,15 +1535,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public void notifyServer(ActionState state)
     {
-        if (this.data == null || !ClientNetwork.isIsBBSModOnServer())
-        {
-            return;
-        }
-
-        String id = this.data.getId();
-        int tick = this.getCursor();
-
-        ClientNetwork.sendActionState(id, state, tick);
+        this.lifecycle.notifyServer(state);
     }
 
     public Camera getCamera()
