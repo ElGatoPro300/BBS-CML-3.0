@@ -86,7 +86,6 @@ import org.joml.Vector2i;
 import org.joml.Vector3d;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.logging.LogUtils;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -96,16 +95,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
-import org.slf4j.Logger;
-
 public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSupported, IUIOrbitKeysHandler, ICursor, DockLayoutHost
 {
-    private static final int PREVIEW_MODE_EXPORT = 0;
-    private static final int PREVIEW_MODE_CUSTOM = 1;
-    private static final int PREVIEW_MODE_AUTO = 2;
-
-    private static final Logger LOGGER = LogUtils.getLogger();
-
     private RunnerCameraController runner;
     private boolean lastRunning;
     private final Position position = new Position(0, 0, 0, 0, 0);
@@ -823,11 +814,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      */
     public static void applyExportSizeToBBS()
     {
-        int w = Math.max(2, BBSSettings.videoSettings.width.get());
-        int h = Math.max(2, BBSSettings.videoSettings.height.get());
-        if (w % 2 != 0) w++;
-        if (h % 2 != 0) h++;
-        BBSRendering.setCustomSize(true, w, h);
+        FilmPreviewSizing.applyExportSizeToBBS();
     }
 
     /**
@@ -840,68 +827,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     /**
-     * Applies the preview or export size to BBSRendering. When the camera editor is
-     * visible, uses export resolution so the preview matches export proportions.
-     * Otherwise uses the UI preview area size. Called when the user finishes resizing
-     * the preview, when the panel is laid out, and when switching to/from camera editor.
+     * Applies the preview or export size to BBSRendering. Callers on this panel decide
+     * when; {@link FilmPreviewSizing} owns the math.
      */
     private void applyPreviewSizeToBBS()
     {
-        if (this.recorder.isExporting())
-        {
-            return;
-        }
-
-        int w;
-        int h;
-
-        int previewMode = BBSSettings.editorPreviewSizeMode.get();
-
-        if (previewMode == PREVIEW_MODE_EXPORT)
-        {
-            w = Math.max(2, BBSSettings.videoSettings.width.get());
-            h = Math.max(2, BBSSettings.videoSettings.height.get());
-        }
-        else if (previewMode == PREVIEW_MODE_CUSTOM)
-        {
-            w = Math.max(2, BBSSettings.editorPreviewCustomWidth.get());
-            h = Math.max(2, BBSSettings.editorPreviewCustomHeight.get());
-        }
-        else
-        {
-            float scale = BBSSettings.editorPreviewResolutionScale.get();
-
-            if (this.cameraEditor.isVisible())
-            {
-                int previewW = Math.max(2, this.preview.area.w);
-                int previewH = Math.max(2, this.preview.area.h);
-                int exportW = Math.max(2, BBSSettings.videoSettings.width.get());
-                int exportH = Math.max(2, BBSSettings.videoSettings.height.get());
-                Vector2i resized = Vectors.resize(exportW / (float) exportH, previewW, previewH);
-
-                w = Math.max(2, (int) (resized.x * scale));
-                h = Math.max(2, (int) (resized.y * scale));
-            }
-            else
-            {
-                int previewW = this.preview.area.w;
-                int previewH = this.preview.area.h;
-                w = Math.max(2, (int) (previewW * scale));
-                h = Math.max(2, (int) (previewH * scale));
-            }
-        }
-
-        if (w % 2 != 0) w++;
-        if (h % 2 != 0) h++;
-
-        boolean applied = w != BBSRendering.getVideoWidth() || h != BBSRendering.getVideoHeight();
-        LOGGER.info("[BBS film] applyPreviewSizeToBBS mode={} cameraEditor={} -> w={} h={} applied={}",
-            previewMode, this.cameraEditor.isVisible(), w, h, applied);
-
-        if (applied)
-        {
-            BBSRendering.setCustomSize(true, w, h);
-        }
+        FilmPreviewSizing.applyPreviewSizeToBBS(
+            this.recorder.isExporting(),
+            this.cameraEditor.isVisible(),
+            this.preview.area.w,
+            this.preview.area.h);
     }
 
     public void pickClip(Clip clip, UIClipsPanel panel)

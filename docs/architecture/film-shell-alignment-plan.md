@@ -68,6 +68,21 @@ graph TD
 
 **DoD:** Written inventory (PR description or short note); no behavior change required.
 
+#### F0 inventory (landed with F1)
+
+| Cluster | Approx. methods / glue | Extraction wave |
+|---------|------------------------|-----------------|
+| Preview / export sizing | `applyExportSizeToBBS`, `restorePreviewSize`, `applyPreviewSizeToBBS`; callers in panel resize/dock, `UIFilmPreview`, `UIFilmRecorder`, `UIDashboard` | **F1 → `FilmPreviewSizing`** |
+| Icon bar & editor mode | `showPanel`, `getPanelIndex`, `captureTimelineViewport`, `applyTimelineViewport`, panel list / icon registration in ctor | F2 |
+| Lifecycle & flight | `open` / `close` / `appear` / `disappear`, `toggleFlight` / `setFlight`, `persistFlightFov`, `notifyServer`, `disableContext` | F3 |
+| Menus / film CRUD helpers | `fillFilmContextMenu`, `dupeData` / `dupeCurrentFilmTo` / `createDuplicateFilm`, rename/delete film helpers, bulky keybinds in ctor | F4 |
+| Tick / render | `update`, `updateLogic`, `render`, `renderPanelBackground`, `startRenderFrame`, `renderInWorld`, icon/divider render | F5 |
+| Dock host glue (keep thin) | `DockLayoutHost` impl, `ensureFilmLayoutPanels`, presets/lock, `onDockLayoutApplied` / splitter end | Stay on panel + `FilmDockLayout` |
+
+**Reuse (do not duplicate):** `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor`, `UIFilmUndoHandler`, `FilmDockLayout` / `DockLayoutHost`, `UIFilmUndoHistoryOverlay`, `UIAudioRecorder`, selection overlay.
+
+**Size snapshot at F0:** `UIFilmPanel` ~1.8k LOC; target ≤ ~800 after F1–F6.
+
 ### Wave F1 — Preview / export sizing
 
 Extract `applyPreviewSizeToBBS`, `applyExportSizeToBBS`, `restorePreviewSize`, and resize-time coupling into a focused type (e.g. `FilmPreviewSizing` owned by preview or panel).
@@ -159,8 +174,8 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 
 | Wave | Status |
 |------|--------|
-| F0 Inventory | Not started |
-| F1 Preview sizing | Not started |
+| F0 Inventory | Done (inventory table under Wave F0) |
+| F1 Preview sizing | Done (`FilmPreviewSizing`; panel facades kept for call sites) |
 | F2 Icon bar / editor mode | Not started |
 | F3 Lifecycle / flight | Not started |
 | F4 Menus / keybinds / helpers | Not started |
