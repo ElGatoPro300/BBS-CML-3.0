@@ -42,7 +42,7 @@ Keep the **visible UX** of the new shell (menu bar, home/selection, open-asset/f
 | `UISelectionScreen` (~1.6k LOC) | God-file: home + CRUD + mosaic + banner + render | Orchestrator + collaborators ≤800 each |
 | `UIOpenAssetOverlayPanel` (~1.5k LOC) | God-file: layout + IO + mosaic + drag + render | Same |
 | Shared list/overlay chrome | Duplicated across open / select-folder / selection | One shared listing chrome package |
-| Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | Shared dock/layout subsystem; film mounts it; dashboard does not invent a parallel splitter engine |
+| Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | **W6:** canonical node + `EditorLayoutApplier`; **W7:** peel film chrome |
 | Static mutable state | `Cursors`, `Banners`, `UIHomeBackground` scratch | **Done (W5):** menu-owned cursor; explicit banner load; painter scratch |
 | `RecentProjects` / `ContentType` | UI-coupled trail | **Done (W4):** `ProjectTrail` in `src/main`; client resolves via `ContentType` |
 | Localization | Mostly `UIKeys` | Fix remaining `IKey.raw` product strings |
@@ -184,11 +184,27 @@ Do not reintroduce a client `RecentProjects` facade when porting; call `ProjectT
 - Add a thin **client adapter** that applies node trees to flex/widgets (film first consumer).
 - Dashboard remains free to use simpler full-bleed layouts, but **must not** grow a second splitter/tab engine for film-like docking.
 
+**Landed shape (Wave 6):**
+
+| Layer | Type | Role |
+|-------|------|------|
+| Domain | `EditorLayoutNode` (`settings.values.ui`) | Canonical tree: splitter / panel / stack, ratios, `computeBounds`, persistence via `ValueEditorLayout` |
+| Client adapter | `mchorse.bbs_mod.ui.dock.EditorLayoutApplier` | Applies normalized cells → `UIElement` flex under a parent; optional top insets for stack tabs |
+| Film (incremental) | `UIFilmPanel` | Mounts panel bounds through the applier; splitter handles / drop zones / stack-tab widgets remain in film until Wave 7 |
+
+**Public adapter API:**
+
+```text
+EditorLayoutApplier.apply(root, parent, panels)
+EditorLayoutApplier.apply(root, parent, panels, topInsetPxByPanel)
+EditorLayoutApplier.applyCells(parent, panels, cells, topInsetPxByPanel)
+```
+
 **DoD:**
 
-- [ ] Documented API: domain node tree + one client applier.
-- [ ] At least one editor (film) can mount via that applier **or** a clear incremental step is merged that introduces the applier without regressing film.
-- [ ] No new private splitter implementation in dashboard overlays.
+- [x] Documented API: domain node tree + one client applier.
+- [x] Incremental film mount via applier (panel bounds) without regressing layout chrome.
+- [x] No new private splitter implementation in dashboard overlays.
 
 ### Wave 7 — Film mounts shared dock (follow-up)
 
@@ -258,7 +274,7 @@ Keep each PR reviewable; prefer behavior-preserving refactors over mixed feature
 | 3 Shared chrome | Done |
 | 4 Domain trail | Done (`ProjectTrail`; `ui.utils.RecentProjects` removed — see Wave 4 porting note) |
 | 5 Static mutable cleanup | Done (Cursors on UIBaseMenu; Banners.ensureLoaded; AuroraSurfacePainter) |
-| 6 Shared dock foundation | Not started |
+| 6 Shared dock foundation | Done (`EditorLayoutApplier`; film panel bounds via applier) |
 | 7 Film mounts dock | Not started |
 | 8 Docs (on request) | Not started |
 

@@ -39,6 +39,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.dashboard.utils.IUIOrbitKeysHandler;
+import mchorse.bbs_mod.ui.dock.EditorLayoutApplier;
 import mchorse.bbs_mod.ui.film.audio.UIAudioRecorder;
 import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -940,7 +941,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             h.resetFlex();
         }
 
-        this.applyPanelBoundsFromStacks(stackInfos);
+        this.applyPanelBoundsFromStacks(root, stackInfos);
         this.rebuildDockStackTabs(stackInfos);
 
         if (this.layoutLocked)
@@ -1144,9 +1145,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
     }
 
-    private void applyPanelBoundsFromStacks(List<DockStackInfo> stackInfos)
+    private void applyPanelBoundsFromStacks(EditorLayoutNode root, List<DockStackInfo> stackInfos)
     {
         this.dockStackByPanelId.clear();
+
+        Map<String, Integer> topInsets = new HashMap<>();
 
         for (DockStackInfo info : stackInfos)
         {
@@ -1154,17 +1157,16 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
             for (String panelId : info.panelIds)
             {
-                UIElement panel = this.panelById.get(panelId);
-
-                if (panel == null)
-                {
-                    continue;
-                }
-
-                panel.relative(this.editor).x(info.x).y(info.y, topOffset).w(info.w).h(info.h, -topOffset);
                 this.dockStackByPanelId.put(panelId, info);
+
+                if (topOffset != 0)
+                {
+                    topInsets.put(panelId, topOffset);
+                }
             }
         }
+
+        EditorLayoutApplier.apply(root, this.editor, this.panelById, topInsets);
     }
 
     private void rebuildDockStackTabs(List<DockStackInfo> stackInfos)
@@ -1269,7 +1271,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         List<DockStackInfo> stackInfos = new ArrayList<>();
 
         this.collectDockStacks(root, 0F, 0F, 1F, 1F, stackInfos);
-        this.applyPanelBoundsFromStacks(stackInfos);
+        this.applyPanelBoundsFromStacks(root, stackInfos);
 
         if (!this.updateDockStackTabsBoundsOnly(stackInfos))
         {
