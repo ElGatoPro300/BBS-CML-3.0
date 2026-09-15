@@ -100,7 +100,7 @@ graph TD
 |------|--------|
 | C0 Inventory | Done (with C1) |
 | C1 Actions / CRUD / selection | Done (`ClipTimelineActions` + `ClipTimelineHost`) |
-| C2 Drag / snap | Not started |
+| C2 Drag / snap | Done (`ClipTimelineDragController` + `ClipTimelineDragHost`) |
 | C3 Render / chrome | Not started |
 | C4 Docs optional | Not started |
 

@@ -35,15 +35,9 @@ import org.joml.Vector3i;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.Collections;
-import java.util.Comparator;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Supplier;
-import java.util.stream.IntStream;
-import java.util.stream.Stream;
 
 public class UIClips extends UIElement
 {
@@ -65,15 +59,12 @@ public class UIClips extends UIElement
     public Scale scale = new Scale(this.area, ScrollDirection.HORIZONTAL);
     public Scroll vertical = new Scroll(new Area());
 
-    private boolean canGrab;
-    private boolean grabbing;
     private boolean scrubbing;
     private boolean scrolling;
     private int lastX;
     private int lastY;
     private int initialX;
     private int initialY;
-    private int grabMode;
 
     /* Looping */
     public int loopMin = 0;
@@ -93,13 +84,9 @@ public class UIClips extends UIElement
 
     private UIClipRenderers renderers = new UIClipRenderers();
 
-    private List<Clip> grabbedClips = Collections.emptyList();
-    private List<Clip> otherClips = Collections.emptyList();
-    private Set<Integer> snappingPoints = new HashSet<>();
-    private List<Vector3i> grabbedData = new ArrayList<>();
-
     private UICopyPasteController copyPasteController;
     private final ClipTimelineActions actions;
+    private final ClipTimelineDragController drag;
 
     private int layerHeight = 20;
 
@@ -132,6 +119,7 @@ public class UIClips extends UIElement
         this.delegate = delegate;
         this.factory = factory;
         this.actions = new ClipTimelineActions(this.createTimelineHost());
+        this.drag = new ClipTimelineDragController(this.createDragHost());
 
         this.copyPasteController = new UICopyPasteController(PresetManager.CLIPS, "_CopyClips")
             .supplier(this.actions::copyClips)
@@ -334,6 +322,72 @@ public class UIClips extends UIElement
             public void setAddPreview(Vector3i preview)
             {
                 UIClips.this.addPreview = preview;
+            }
+        };
+    }
+
+    private ClipTimelineDragHost createDragHost()
+    {
+        return new ClipTimelineDragHost()
+        {
+            @Override
+            public IUIClipsDelegate getDelegate()
+            {
+                return UIClips.this.delegate;
+            }
+
+            @Override
+            public Clips getClips()
+            {
+                return UIClips.this.clips;
+            }
+
+            @Override
+            public Scale getScale()
+            {
+                return UIClips.this.scale;
+            }
+
+            @Override
+            public int fromGraphX(int mouseX)
+            {
+                return UIClips.this.fromGraphX(mouseX);
+            }
+
+            @Override
+            public int toGraphX(int value)
+            {
+                return UIClips.this.toGraphX(value);
+            }
+
+            @Override
+            public int fromLayerY(int mouseY)
+            {
+                return UIClips.this.fromLayerY(mouseY);
+            }
+
+            @Override
+            public int getLayerHeight()
+            {
+                return UIClips.this.getLayerHeight();
+            }
+
+            @Override
+            public List<Clip> getClipsFromSelection()
+            {
+                return UIClips.this.getClipsFromSelection();
+            }
+
+            @Override
+            public void notifyFillData()
+            {
+                UIClips.this.delegate.fillData();
+            }
+
+            @Override
+            public int getClipHandle(Clip clip, UIContext context, int h)
+            {
+                return UIClips.this.getClipHandle(clip, context, h);
             }
         };
     }
@@ -653,51 +707,8 @@ public class UIClips extends UIElement
                     }
                 }
 
-                this.grabMode = this.getClipHandle(clip, context, this.getLayerHeight());
-                this.canGrab = false;
-                this.grabbing = true;
-                this.grabbedClips = this.getClipsFromSelection();
-                this.otherClips = new ArrayList<>(this.clips.get());
-                this.otherClips.removeIf(this.grabbedClips::contains);
-                this.snappingPoints.clear();
-                this.snappingPoints.add(this.delegate.getCursor());
-
-                if (BBSSettings.editorSnapToMarkers.get())
-                {
-                    /* TODO: generalize this code. Check also other places getMult() */
-                    int mult = this.scale.getMult() * 2;
-                    int start = (int) this.scale.getMinValue();
-                    int end = (int) this.scale.getMaxValue();
-                    int max = Integer.MAX_VALUE;
-
-                    start -= start % mult;
-                    end -= end % mult;
-
-                    start = MathUtils.clamp(start, 0, max);
-                    end = MathUtils.clamp(end, mult, max);
-
-                    for (int j = start; j <= end; j += mult)
-                    {
-                        this.snappingPoints.add(j);
-                    }
-                }
-                else
-                {
-                    this.snappingPoints.add(0);
-                }
-
-                for (Clip otherClip : this.otherClips)
-                {
-                    this.snappingPoints.add(otherClip.tick.get());
-                    this.snappingPoints.add(otherClip.tick.get() + otherClip.duration.get());
-                }
-
+                this.drag.beginGrab(clip, context, mouseX, mouseY);
                 this.setMouse(mouseX, mouseY);
-
-                for (Clip selectedClip : this.getClipsFromSelection())
-                {
-                    this.grabbedData.add(new Vector3i(selectedClip.tick.get(), selectedClip.layer.get(), selectedClip.duration.get()));
-                }
 
                 return true;
             }
@@ -807,38 +818,7 @@ public class UIClips extends UIElement
 
     private void moveSelectedBy(int dx)
     {
-        List<Clip> selected = this.getClipsFromSelection();
-
-        if (selected.isEmpty())
-        {
-            return;
-        }
-
-        List<Vector3i> data = new ArrayList<>(selected.size());
-
-        for (Clip clip : selected)
-        {
-            data.add(new Vector3i(clip.tick.get(), clip.layer.get(), clip.duration.get()));
-        }
-
-        List<Clip> others = new ArrayList<>(this.clips.get());
-        others.removeIf(selected::contains);
-
-        int[] adjusted = this.resolveCollisions(others, data, dx, 0);
-
-        if (adjusted[0] == 0)
-        {
-            return;
-        }
-
-        for (int i = 0; i < selected.size(); i++)
-        {
-            Vector3i clipData = data.get(i);
-
-            this.setClipData(selected.get(i), clipData.x() + adjusted[0], clipData.y(), clipData.z());
-        }
-
-        this.delegate.fillData();
+        this.drag.moveSelectedBy(dx);
     }
 
     @Override
@@ -856,17 +836,11 @@ public class UIClips extends UIElement
             this.pickLastSelectedClip();
         }
 
-        this.grabMode = 0;
-        this.grabbing = false;
+        this.drag.endGrab();
         this.selecting = false;
         this.scrubbing = false;
         this.scrolling = false;
         this.selectingLoop = -1;
-
-        this.grabbedClips = Collections.emptyList();
-        this.otherClips = Collections.emptyList();
-        this.snappingPoints.clear();
-        this.grabbedData.clear();
 
         return super.subMouseReleased(context);
     }
@@ -922,212 +896,19 @@ public class UIClips extends UIElement
             selection.setPoints(this.lastX, this.lastY, mouseX, mouseY);
             this.captureSelection(selection);
         }
-        else if (this.grabbing)
+        else if (this.drag.isGrabbing())
         {
-            if (this.canGrab)
+            if (this.drag.canGrab())
             {
-                this.dragClips(mouseX, mouseY);
-
+                this.drag.updateDrag(mouseX, mouseY, this.initialX, this.initialY);
                 this.lastX = mouseX;
                 this.lastY = mouseY;
             }
-            else if (Math.abs(mouseX - this.initialX) > 1 || Math.abs(mouseY - this.initialY) > 1 || Window.isAltPressed())
+            else
             {
-                this.canGrab = true;
+                this.drag.tryArmGrab(mouseX, mouseY, this.initialX, this.initialY);
             }
         }
-    }
-
-    private void dragClips(int mouseX, int mouseY)
-    {
-        List<Clip> others = Window.isAltPressed() ? Collections.emptyList() : this.otherClips;
-        int dx = this.fromGraphX(mouseX) - this.fromGraphX(this.initialX);
-        int dy = this.fromLayerY(mouseY) - this.fromLayerY(this.initialY);
-
-        if (this.grabMode == 0) this.moveClips(others, dx, dy);
-        else if (this.grabMode == 1) this.dragLeftEdge(others, dx, dy);
-        else if (this.grabMode == 2) this.dragRightEdge(others, dx, dy);
-
-        this.delegate.fillData();
-    }
-
-    private void moveClips(List<Clip> others, int dx, int dy)
-    {
-        Anchor anchor = this.findClosestAnchor(this.grabbedData);
-
-        if (anchor != null)
-        {
-            Vector3i ref = this.grabbedData.get(anchor.clipIndex());
-            int edgeTick = ref.x() + (anchor.isLeft() ? 0 : ref.z());
-            int snapped = this.snap(edgeTick + dx);
-
-            dx += snapped - (edgeTick + dx);
-        }
-
-        int[] adjusted = this.resolveCollisions(others, this.grabbedData, dx, dy);
-
-        for (int i = 0; i < this.grabbedClips.size(); i++)
-        {
-            Vector3i v = this.grabbedData.get(i);
-
-            this.setClipData(this.grabbedClips.get(i), v.x() + adjusted[0], v.y() + adjusted[1], v.z());
-        }
-    }
-
-    private void dragLeftEdge(List<Clip> others, int dx, int dy)
-    {
-        Vector3i data = grabbedData.get(grabbedData.size() - 1);
-        Clip clip = grabbedClips.get(grabbedClips.size() - 1);
-        int tick = data.x();
-        int duration = data.z();
-        int newTick = tick + dx;
-        int newDuration = duration - dx;
-        int snapped = this.snap(newTick);
-        int minLeft = others.stream()
-            .filter((o) -> this.sameLayer(o, clip) && o.tick.get() + o.duration.get() <= tick)
-            .mapToInt((o) -> o.tick.get() + o.duration.get())
-            .max()
-            .orElse(0);
-
-        newDuration += newTick - snapped;
-        newTick = Math.max(minLeft, snapped);
-
-        if (newDuration < 1)
-        {
-            newDuration = 1;
-            newTick = tick + duration - 1;
-        }
-
-        this.setClipData(clip, newTick, data.y(), newDuration);
-    }
-
-    private void dragRightEdge(List<Clip> others, int dx, int dy)
-    {
-        Vector3i data = grabbedData.get(grabbedData.size() - 1);
-        Clip clip = grabbedClips.get(grabbedClips.size() - 1);
-        int tick = data.x();
-        int duration = data.z();
-        int newDuration = duration + dx;
-        int snapped = this.snap(tick + newDuration);
-        int maxRight = others.stream()
-            .filter((o) -> this.sameLayer(o, clip) && o.tick.get() >= tick + duration)
-            .mapToInt((o) -> o.tick.get())
-            .min()
-            .orElse(Integer.MAX_VALUE);
-
-        newDuration = snapped - tick;
-
-        if (tick + newDuration >= maxRight)
-        {
-            newDuration = maxRight - tick;
-        }
-
-        if (newDuration < 1)
-        {
-            newDuration = 1;
-        }
-
-        this.setClipData(clip, tick, data.y(), newDuration);
-    }
-
-    private Anchor findClosestAnchor(List<Vector3i> data)
-    {
-        return IntStream.range(0, data.size())
-            .boxed()
-            .flatMap((i) ->
-            {
-                Vector3i v = data.get(i);
-                int left = this.toGraphX(v.x());
-                int right = this.toGraphX(v.x() + v.z());
-
-                return Stream.of(new Anchor(i, true, left), new Anchor(i, false, right));
-            })
-            .min(Comparator.comparingInt((a) -> Math.abs(a.graphX() - this.initialX)))
-            .orElse(null);
-    }
-
-    private int[] resolveCollisions(List<Clip> others, List<Vector3i> data, int dx, int dy)
-    {
-        int dir = 0;
-
-        while (this.collisionExists(others, data, dx, dy))
-        {
-            if (dir % 2 == 0 && dx != 0) dx -= Integer.signum(dx);
-            if (dir % 2 == 1 && dy != 0) dy -= Integer.signum(dy);
-
-            dir += 1;
-        }
-
-        return new int[]{dx, dy};
-    }
-
-    private boolean collisionExists(List<Clip> others, List<Vector3i> data, int dx, int dy)
-    {
-        for (int i = 0; i < data.size(); i++)
-        {
-            Vector3i v = data.get(i);
-
-            int newTick = v.x() + dx;
-            int newLayer = v.y() + dy;
-            int newDuration = newTick + v.z();
-
-            if (newTick < 0 || newLayer < 0)
-            {
-                return true;
-            }
-
-            for (Clip other : others)
-            {
-                if (other.layer.get() == newLayer && MathUtils.isInside(newTick, newDuration, other.tick.get(), other.tick.get() + other.duration.get()))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
-    }
-
-    private boolean sameLayer(Clip a, Clip b)
-    {
-        return a.layer.get().equals(b.layer.get());
-    }
-
-    private void setClipData(Clip clip, int newTick, int newLayer, int newDuration)
-    {
-        if (clip.tick.get() != newTick && clip.duration.get() != newDuration)
-        {
-            clip.shiftLeft(newTick);
-        }
-
-        clip.tick.set(newTick);
-        clip.duration.set(newDuration);
-        clip.layer.set(newLayer);
-    }
-
-    private int snap(int tick)
-    {
-        if (Window.isAltPressed())
-        {
-            return tick;
-        }
-
-        int diff = 11;
-        int closest = tick;
-
-        for (int point : this.snappingPoints)
-        {
-            int pointX = this.toGraphX(point);
-            int abs = Math.abs(this.toGraphX(tick) - pointX);
-
-            if (abs <= 10 && abs < diff)
-            {
-                closest = point;
-                diff = abs;
-            }
-        }
-
-        return closest;
     }
 
     private void captureSelection(Area area)
@@ -1221,13 +1002,13 @@ public class UIClips extends UIElement
             renderer.renderClip(context, this, clip, clipArea, selected, this.delegate.getClip() == clip);
 
             int clipHandle = this.getClipHandle(clip, context, h);
-            int color = this.grabMode != 0 ? Colors.WHITE : Colors.A50;
+            int color = this.drag.getGrabMode() != 0 ? Colors.WHITE : Colors.A50;
 
-            if (clipHandle == 1 || (selected && this.grabMode == 1))
+            if (clipHandle == 1 || (selected && this.drag.getGrabMode() == 1))
             {
                 context.batcher.icon(Icons.CLIP_HANLDE_LEFT, color, clipArea.x, clipArea.y + 10, 0F, 0.5F);
             }
-            else if (clipHandle == 2 || (selected && this.grabMode == 2))
+            else if (clipHandle == 2 || (selected && this.drag.getGrabMode() == 2))
             {
                 context.batcher.icon(Icons.CLIP_HANLDE_RIGHT, color, clipArea.ex(), clipArea.y + 10, 1F, 0.5F);
             }
@@ -1370,13 +1151,5 @@ public class UIClips extends UIElement
             context.batcher.box(minX, y, minX + 1, this.area.ey(), color);
             context.batcher.box(maxX - 1, y, maxX, this.area.ey(), color);
         }
-    }
-
-    private record Anchor(int clipIndex, boolean isLeft, int graphX)
-    {}
-
-    private interface ClipTransformStrategy
-    {
-        public void apply(List<Clip> others, List<Clip> grabbedClips, List<Vector3i> grabbedData, int dx, int dy);
     }
 }

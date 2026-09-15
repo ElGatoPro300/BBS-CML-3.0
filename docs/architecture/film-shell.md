@@ -42,6 +42,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Replays list CRUD (F7a R3) | `ReplayListActions` + `ReplayCategoryController` + Host | Add/dupe/remove, categories, create-from overlays |
 | Replays sheets (F7a R4) | `ReplayChannelSheetBuilder` | Channel / form / pose-tab sheet construction |
 | Clips timeline (F7b C1) | `ClipTimelineActions` + `ClipTimelineHost` | Add/paste/cut/convert/selection helpers |
+| Clips drag (F7b C2) | `ClipTimelineDragController` + Host | Grab/move/resize + snapping |
 
 ## Size gate (F6)
 

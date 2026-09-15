@@ -199,7 +199,7 @@ Target end state: `UIFilmPanel` orchestrator ~400–800 LOC; dock host glue rema
 | F5 Tick / render | Done (`FilmEditorTickLogic`; Activity/`entered`; Preview blit; Mode chrome) |
 | F6 Orchestrator thin + docs | Done (~969 LOC; Host wiring + tab visibility; `film-shell.md` + PROJECT-STRUCTURE) |
 | F7a Replays | **Done** (R0–R5) — [`film-replays-alignment-plan.md`](film-replays-alignment-plan.md) |
-| F7b Clips | C0–C1 done — [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md); C2+ deferred |
+| F7b Clips | C0–C2 done — [`film-clips-alignment-plan.md`](film-clips-alignment-plan.md); C3 render deferred |
 | F7c Actor / onion | Deferred |
 | F7d Iris | Deferred |
 
