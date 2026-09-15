@@ -21,6 +21,13 @@ import java.io.File;
 import java.util.function.Function;
 import java.util.function.Supplier;
 
+/**
+ * Client adapter: content-type id → repository + dashboard panel opener.
+ *
+ * <p>Domain trail storage uses string ids only ({@link mchorse.bbs_mod.projects.ProjectTrail}).
+ * Resolve with {@link #getType(String)} at the UI boundary; do not put this class in
+ * {@code src/main}.</p>
+ */
 public class ContentType
 {
     private static final IRepository<ParticleScheme> PARTICLE_REPOSITORY = new FolderManagerRepository<>(BBSModClient.getParticles());

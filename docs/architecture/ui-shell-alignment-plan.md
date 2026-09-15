@@ -44,7 +44,7 @@ Keep the **visible UX** of the new shell (menu bar, home/selection, open-asset/f
 | Shared list/overlay chrome | Duplicated across open / select-folder / selection | One shared listing chrome package |
 | Unified dock | Film-only `EditorLayoutNode` + inline film splitter UI; dashboard uses ad-hoc flex | Shared dock/layout subsystem; film mounts it; dashboard does not invent a parallel splitter engine |
 | Static mutable state | `Cursors`, `Banners`, `UIHomeBackground` scratch | Instance/context scoped (or immutable caches with clear ownership) |
-| `RecentProjects` / `ContentType` | UI-coupled trail | Domain IDs in `src/main`; client resolves panels |
+| `RecentProjects` / `ContentType` | UI-coupled trail | **Done (W4):** `ProjectTrail` in `src/main`; client resolves via `ContentType` |
 | Localization | Mostly `UIKeys` | Fix remaining `IKey.raw` product strings |
 | `UIFilmPanel` | Pre-existing monolith; lightly wired | Separate later wave (see §5) |
 
@@ -132,6 +132,27 @@ Extract **one** package used by open-asset, select-folder, and selection home wh
 - Move recent-project persistence API to `src/main` (string content-type id + asset id; `Value` / settings backed).
 - Keep `ContentType` UI factory on client as **adapter** mapping id → panel opener; domain must not import `UIDashboard`.
 - `RecentProjects` ceases to be a UI-only utility that pulls Minecraft/dashboard types into the trail core.
+
+**Landed shape (Wave 4):**
+
+| Piece | Location |
+|-------|----------|
+| Trail API | `mchorse.bbs_mod.projects.ProjectTrail` (`src/main`) — `Entry(typeId, id)` |
+| Persistence | unchanged `BBSSettings.recentProjects` (`typeId:assetId` CSV) |
+| UI routing | client `ContentType.getType(typeId)` + `get(UIDashboard)` |
+
+#### Porting note (BBS CML 2.2 → 3.0)
+
+`mchorse.bbs_mod.ui.utils.RecentProjects` was **removed**. Code or patches from 2.2 that still import it will not compile.
+
+| 2.2 / pre-Wave-4 | 3.0 |
+|------------------|-----|
+| `RecentProjects` | `mchorse.bbs_mod.projects.ProjectTrail` |
+| `Entry(ContentType, id)` | `Entry(String typeId, String id)` |
+| `add(type, id)` etc. | `add(type.getId(), id)` etc. at the UI boundary |
+| `get()` yields `ContentType` | resolve with `ContentType.getType(entry.typeId())` (skip nulls) |
+
+Do not reintroduce a client `RecentProjects` facade when porting; call `ProjectTrail` and resolve types at the edge.
 
 **DoD:**
 
@@ -223,11 +244,11 @@ Keep each PR reviewable; prefer behavior-preserving refactors over mixed feature
 
 | Wave | Status |
 |------|--------|
-| 0 Inventory | Not started |
-| 1 SelectionScreen split | Not started |
-| 2 OpenAsset split | Not started |
-| 3 Shared chrome | Not started |
-| 4 Domain trail | Not started |
+| 0 Inventory | Done (with Waves 1–3) |
+| 1 SelectionScreen split | Done |
+| 2 OpenAsset split | Done |
+| 3 Shared chrome | Done |
+| 4 Domain trail | Done (`ProjectTrail`; `ui.utils.RecentProjects` removed — see Wave 4 porting note) |
 | 5 Static mutable cleanup | Not started |
 | 6 Shared dock foundation | Not started |
 | 7 Film mounts dock | Not started |

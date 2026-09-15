@@ -6,7 +6,7 @@ import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UIDataOverlayPanel;
@@ -627,7 +627,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
         if (data != null)
         {
-            RecentProjects.add(this.getType(), data.getId());
+            ProjectTrail.add(this.getType().getId(), data.getId());
         }
 
         if (this.tabsEnabled && this.currentTab >= 0 && this.currentTab < this.tabs.size())

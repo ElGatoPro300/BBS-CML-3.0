@@ -12,7 +12,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.utils.DataPath;
 
 import java.util.List;
@@ -46,7 +46,7 @@ public class SelectionCrudController<T extends ValueGroup>
 
             if (type != null)
             {
-                RecentProjects.remove(type, id);
+                ProjectTrail.remove(type.getId(), id);
             }
         }
 
@@ -428,7 +428,7 @@ public class SelectionCrudController<T extends ValueGroup>
                 data.setId(to + "/" + data.getId().substring(localFrom.length()));
             }
 
-            RecentProjects.renameFolder(type, localFrom, to);
+            ProjectTrail.renameFolder(type.getId(), localFrom, to);
             target.onDataFolderRenamed(localFrom, to);
 
             if (done != null)
@@ -468,7 +468,7 @@ public class SelectionCrudController<T extends ValueGroup>
         String localTo = this.host.localOf(to);
 
         type.getRepository().rename(localFrom, localTo);
-        RecentProjects.rename(type, localFrom, localTo);
+        ProjectTrail.rename(type.getId(), localFrom, localTo);
 
         ValueGroup data = (ValueGroup) target.getData();
 
@@ -537,7 +537,7 @@ public class SelectionCrudController<T extends ValueGroup>
                     {
                         if (removed)
                         {
-                            RecentProjects.removeFolder(type, local);
+                            ProjectTrail.removeFolder(type.getId(), local);
                             target.onDataFolderRemoved(local);
                         }
                     });
@@ -547,7 +547,7 @@ public class SelectionCrudController<T extends ValueGroup>
             {
                 type.getRepository().delete(local);
                 target.onDataRemoved(local);
-                RecentProjects.remove(type, local);
+                ProjectTrail.remove(type.getId(), local);
             }
         }
 

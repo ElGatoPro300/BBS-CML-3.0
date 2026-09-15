@@ -17,7 +17,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionListingView;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -181,14 +181,16 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         List<ContentType> types = this.getTypes();
         List<String> recent = new ArrayList<>();
 
-        for (RecentProjects.Entry entry : RecentProjects.get())
+        for (ProjectTrail.Entry entry : ProjectTrail.get())
         {
-            if (types.contains(entry.type()) && this.known.contains(entry.id()))
+            ContentType type = ContentType.getType(entry.typeId());
+
+            if (type != null && types.contains(type) && this.known.contains(entry.id()))
             {
                 recent.add(entry.id());
                 /* The trail knows which repository it came from; trust it over the
                  * listing, where two types can hold the same id */
-                this.typeByPath.put(entry.id(), entry.type());
+                this.typeByPath.put(entry.id(), type);
             }
         }
 

@@ -17,7 +17,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -276,14 +276,21 @@ public class UIMenuBar extends UIElement
     /** The projects opened most recently, newest first, across every editor. */
     private void recentMenu(ContextMenuManager menu)
     {
-        for (RecentProjects.Entry entry : RecentProjects.get())
+        for (ProjectTrail.Entry entry : ProjectTrail.get())
         {
-            UIDataDashboardPanel panel = entry.type().get(this.dashboard);
+            ContentType type = ContentType.getType(entry.typeId());
+
+            if (type == null)
+            {
+                continue;
+            }
+
+            UIDataDashboardPanel panel = type.get(this.dashboard);
 
             if (panel != null)
             {
-                this.row(menu, this.dashboard.getRecentIcon(entry.type()), IKey.raw(entry.id()),
-                    () -> this.dashboard.openProject(entry.type(), entry.id()));
+                this.row(menu, this.dashboard.getRecentIcon(type), IKey.raw(entry.id()),
+                    () -> this.dashboard.openProject(type, entry.id()));
             }
         }
     }

@@ -4,7 +4,7 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UISelectionScreen;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.DataPath;
@@ -160,7 +160,7 @@ public class OpenAssetRepositorySource implements OpenAssetSource
                     return;
                 }
 
-                RecentProjects.removeFolder(this.type, id);
+                ProjectTrail.removeFolder(this.type.getId(), id);
 
                 if (panel != null)
                 {
@@ -172,7 +172,7 @@ public class OpenAssetRepositorySource implements OpenAssetSource
         {
             repository.delete(id);
             /* Nothing to go back to, so it has no business on the home screen */
-            RecentProjects.remove(this.type, id);
+            ProjectTrail.remove(this.type.getId(), id);
 
             if (panel != null)
             {
