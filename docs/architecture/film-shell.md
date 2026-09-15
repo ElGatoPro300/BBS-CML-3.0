@@ -28,6 +28,7 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 | Existing | `UIFilmPreview`, `UIFilmRecorder`, `UIFilmController`, `UIClipsPanel`, `UIReplaysEditor` | Viewport, export, gizmos, timelines |
 | Replays process (F7a R1) | `ui.film.replays.process.*` + `ReplayBatchProcessor` | Process overlay peeled from `UIReplayList` |
 | Replays list CRUD (F7a R3) | `ReplayListActions` + `ReplayCategoryController` + Host | Add/dupe/remove, categories, create-from overlays |
+| Replays sheets (F7a R4) | `ReplayChannelSheetBuilder` | Channel / form / pose-tab sheet construction |
 
 ## Size gate (F6)
 

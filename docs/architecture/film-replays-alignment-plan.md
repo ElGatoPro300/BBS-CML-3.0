@@ -113,7 +113,7 @@ graph TD
 | R1 Peel process overlay | Done (`ui.film.replays.process.*`; list wired via `ProcessReplaysHost`) |
 | R2 Process polish | Skipped (no LOC pressure after R1) |
 | R3 List CRUD helpers | Done (`ReplayListActions` + `ReplayCategoryController` + shared Host) |
-| R4 Replays editor sheets | Not started |
+| R4 Replays editor sheets | Done (`ReplayChannelSheetBuilder`; viewport/gizmo stays on editor) |
 | R5 Docs optional | Not started |
 
 Update this table when waves merge.
