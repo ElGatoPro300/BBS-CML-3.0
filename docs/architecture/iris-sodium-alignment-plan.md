@@ -1,0 +1,140 @@
+# Iris / Sodium — alignment plan (F7d / Phase D kickoff)
+
+> **Purpose:** Roadmap to bring **Iris/Sodium adapter bridges, shadow-pass compliance, and shader-curve state** into clearer BBS CML 3.0 Adapter boundaries, as **F7d** of the film-shell track and the start of bootstrap **Phase D**.
+>
+> **Not in scope (first landings):** Full FPS profiling project; rewrite of `ModelFormRenderer` / VAO paths; new visual features. No `PROJECT-STRUCTURE` Iris entry until the developer asks.
+
+**Normative references:** FEATURE-RULES Part 1–2 (esp. zero exposed mutable globals, Domain/Adapter), [`code-organization.md`](code-organization.md) (Iris/Sodium compliance note), [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md) Phase D, [`film-shell.md`](film-shell.md).
+
+**Prerequisite:** Film shell F0–F6 + F7a/F7b/F7c landed. Existing packages: `utils.iris.*`, `mixin.client.iris.*`, `utils.sodium.*`, `BBSRendering` Iris gates.
+
+---
+
+## 1. Goal
+
+Keep **shader-pack curves, PBR texture wrappers, shadow skips, and Sodium vertex helpers** while restructuring so that:
+
+1. Client code prefers **`BBSRendering`** as the Iris capability gate (`isIrisShadersEnabled`, `isIrisShadowPass`, uniforms/tangents/texture track).
+2. Shader-curve runtime state is not a bare `public static` map.
+3. Shadow / form render gates stay explicit and smoke-tested ON+OFF.
+4. Later waves can add pass-pipeline notes / FPS without growing god-files.
+
+**Non-goals:** Domain imports of Iris; copying 2.2 monoliths; full Phase D FPS deliverable in I0–I1.
+
+---
+
+## 2. Current gap summary (I0 inventory)
+
+| Area | Status | Target |
+|------|--------|--------|
+| Mod presence gate | `BBSRendering` static `iris` + thin delegates to `IrisUtils` | Keep as **sole** gate for most call sites |
+| `IrisUtils` | ~271 LOC; pack options, language map, uniforms, tangents, texture track | Adapter OK; peel only if >~800 or mixed UI |
+| `ShaderCurves` | ~275 LOC; **`public static variableMap`** | **I1 → private + accessors** |
+| Mixins (`mixin.client.iris.*`) | Pack load reset, Jcpp source process, custom uniforms, UI sliders | Keep thin; document in inventory |
+| Shadow | `FormRenderer` skips when `!shaderShadow && isIrisShadowPass()` | I2 audit + smoke |
+| Sodium | `SodiumUtils`, buffer/color mixins, `RecolorVertexSodiumConsumer` | Leave unless I2 finds coupling |
+| Pass pipeline executor | Mentioned in `code-organization.md`; not a single class yet | I3 notes / optional |
+
+### I0 call-site clusters
+
+| Cluster | Examples | Wave |
+|---------|----------|------|
+| Capability gate | `BBSRendering.isIris*`, form/VAO shader choice | Keep / document I1 |
+| Curves parse + uniforms | `JcppProcessorMixin` → `processSource`; `CustomUniformsBuilderMixin` → `addUniforms` | I1 state API |
+| Curves consumers | `UICurveClip`, `CurveClientClip`, `QueueMap` | I1 accessors |
+| Shadow | `FormRenderer` | I2 |
+| Texture / PBR | `IrisTextureWrapper*`, `trackTexture` | Later if needed |
+
+---
+
+## 3. Alignment waves
+
+```mermaid
+graph TD
+    I0["I0: Guardrails & inventory"] --> I1["I1: Facade / curves state hygiene"]
+    I1 --> I2["I2: Shadow & form gates"]
+    I2 --> I3["I3: Optional FPS / pass notes"]
+    I3 --> I4["I4: Docs optional"]
+```
+
+### Wave I0 — Guardrails & inventory
+
+- Freeze new Iris feature logic into scattered call sites without going through `BBSRendering` / `utils.iris` (bugfixes OK).
+- Written inventory (this file).
+
+**DoD:** Inventory + status table; no behavior change required alone.
+
+### Wave I1 — Facade / curves state hygiene (**first landing**)
+
+- Make `ShaderCurves` variable registry **private**; expose `getVariable`, `getVariables` (unmodifiable view), keep `reset` / `addUniforms` / `processSource`.
+- Update consumers (`UICurveClip`, `CurveClientClip`, `QueueMap`).
+- Document on `BBSRendering` that Iris capability checks belong there.
+- Do **not** rewrite form/VAO renderers.
+
+**DoD:** No `public static` mutable map on `ShaderCurves`; `./gradlew compileClientJava` clean.
+
+### Wave I2 — Shadow & form gates
+
+- Audit shadow-pass skips and world-vs-UI shader selection; smoke checklist shaders ON/OFF.
+
+### Wave I3 — Optional FPS / pass notes
+
+- Profiling notes or thin pass-executor sketch only if needed; no big rewrite without evidence.
+
+### Wave I4 — Docs optional
+
+- Extend [`film-shell.md`](film-shell.md) / README; mark F7d closed on [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md).
+- **PROJECT-STRUCTURE** only if developer asks.
+
+---
+
+## 4. Per-wave DoD (common)
+
+- [ ] Phase 0–2 for non-trivial PRs (unless developer skips planning).
+- [ ] Smoke with shaders OFF and Iris ON when render paths change.
+- [ ] No gradle config edits; no god-file paste from 2.2.
+- [ ] Prefer extending `BBSRendering` / `utils.iris` over parallel Iris helpers.
+- [ ] Domain layer: zero Iris/Sodium imports.
+
+---
+
+## 5. Suggested PR slicing
+
+| PR | Wave | Notes |
+|----|------|-------|
+| PR-I0/I1 | I0 + I1 | Plan + curves encapsulation |
+| PR-I2 | I2 | Shadow audit |
+| PR-I3 | I3 | Optional |
+| PR-I4 | I4 | Docs |
+
+---
+
+## 6. Status
+
+| Wave | Status |
+|------|--------|
+| I0 Inventory | Done (with I1) |
+| I1 Facade / curves state | Done (`ShaderCurves` private registry + accessors; `BBSRendering` gate javadoc) |
+| I2 Shadow & form gates | Pending |
+| I3 Optional FPS / pass notes | Pending |
+| I4 Docs optional | Pending |
+
+Update this table when waves merge.
+
+---
+
+## 7. Agent / contributor workflow
+
+1. Read this file + [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md) §F7d + FEATURE-RULES Part 1–2.
+2. Confirm which **I-wave** is in scope.
+3. Run Phase 0–2 before coding.
+4. Do not add PROJECT-STRUCTURE Iris entry unless asked.
+
+---
+
+## Related
+
+- Film shell plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)
+- Film shell deep-dive: [`film-shell.md`](film-shell.md)
+- Bootstrap Phase D: [`bbs-3.0-bootstrap-plan.md`](bbs-3.0-bootstrap-plan.md)
+- Structure: [`code-organization.md`](code-organization.md)
