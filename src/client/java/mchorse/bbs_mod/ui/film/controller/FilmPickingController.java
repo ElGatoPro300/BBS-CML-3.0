@@ -8,7 +8,6 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
@@ -205,7 +204,7 @@ public class FilmPickingController
         MatrixStackUtils.cacheMatrices();
 
         RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorter.BY_Z);
-        InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
+        RenderSystem.setInverseViewRotationMatrix(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */
         MatrixStack worldStack = this.worldRenderContext.matrixStack();
@@ -310,7 +309,7 @@ public class FilmPickingController
 
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(entities, entry.getValue(), replay, renderContext)
-                    .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
+                    .transition(isPlaying ? renderContext.tickDelta() : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.relative.get()));
             }
@@ -322,7 +321,7 @@ public class FilmPickingController
 
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(entities, entity, replay, renderContext)
-                .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
+                .transition(isPlaying ? renderContext.tickDelta() : 0)
                 .stencil(this.stencilMap)
                 .relative(replay.relative.get())
                 .bone(bone == null ? null : bone.a, bone != null && bone.b));

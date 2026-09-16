@@ -11,6 +11,6 @@ public class ClientPacketCrusher extends PacketCrusher
     @Override
     protected void sendBuffer(PlayerEntity entity, Identifier identifier, PacketByteBuf buf)
     {
-        ClientPlayNetworking.send(ServerNetwork.BufPayload.from(buf, ServerNetwork.idFor(identifier)));
+        ClientPlayNetworking.send(identifier, buf);
     }
 }

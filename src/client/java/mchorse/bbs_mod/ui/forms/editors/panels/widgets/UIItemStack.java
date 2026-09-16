@@ -14,9 +14,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.Identifier;
 
@@ -131,11 +130,11 @@ public class UIItemStack extends UIElement
 
         Identifier id = Registries.ITEM.getId(stack.getItem());
         StringBuilder command = new StringBuilder("give @s ").append(id);
-        NbtComponent customData = stack.get(DataComponentTypes.CUSTOM_DATA);
+        NbtCompound tag = stack.getNbt();
 
-        if (customData != null && !customData.isEmpty())
+        if (tag != null && !tag.isEmpty())
         {
-            command.append(customData.copyNbt());
+            command.append(tag);
         }
 
         command.append(' ').append(stack.getCount());

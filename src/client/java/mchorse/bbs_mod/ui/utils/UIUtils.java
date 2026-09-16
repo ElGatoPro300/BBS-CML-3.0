@@ -8,10 +8,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.opengl.GL30;
-
 import java.io.File;
 import java.io.IOException;
 
@@ -92,25 +88,6 @@ public class UIUtils
 
             return false;
         }
-    }
-
-    public static int[] currentViewport()
-    {
-        int[] viewport = new int[4];
-
-        GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
-
-        return viewport;
-    }
-
-    public static void restoreViewport(int[] viewport)
-    {
-        if (viewport == null)
-        {
-            return;
-        }
-
-        RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     }
 
     public static void playClick()

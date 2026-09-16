@@ -25,7 +25,6 @@ import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
@@ -112,7 +111,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         {
             try
             {
-                Item item = Registries.ITEM.get(Identifier.of(id));
+                Item item = Registries.ITEM.get(new Identifier(id));
 
                 return new ItemStack(item).getName().getString();
             }
@@ -131,7 +130,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         {
             try
             {
-                return Registries.BLOCK.get(Identifier.of(id)).getName().getString();
+                return Registries.BLOCK.get(new Identifier(id)).getName().getString();
             }
             catch (Exception e)
             {
@@ -146,7 +145,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         {
             try
             {
-                Identifier rid = Identifier.of(id);
+                Identifier rid = new Identifier(id);
 
                 if (mode == PickerMode.ITEM)
                 {
@@ -246,7 +245,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 return;
             }
 
-            this.itemStack.set(DataComponentTypes.CUSTOM_NAME, value.isEmpty() ? null : Text.literal(value));
+            this.itemStack.setCustomName(value.isEmpty() ? null : Text.literal(value));
             this.acceptItem(this.itemStack.copy());
             this.updateItemNbt();
         });
@@ -272,7 +271,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
             try
             {
                 NbtCompound nbt = new StringNbtReader(new StringReader(v.toString())).parseCompound();
-                ItemStack parsed = ItemStack.CODEC.parse(NbtOps.INSTANCE, nbt).result().orElse(ItemStack.EMPTY);
+                ItemStack parsed = ItemStack.fromNbt(nbt);
 
                 this.acceptItem(parsed);
                 this.selectId(Registries.ITEM.getId(parsed.getItem()).toString());
@@ -359,13 +358,13 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
         if (this.mode == PickerMode.ITEM)
         {
-            Item item = Registries.ITEM.get(Identifier.of(id));
+            Item item = Registries.ITEM.get(new Identifier(id));
             ItemStack selected = new ItemStack(item);
 
             selected.setCount(Math.max(1, this.itemStack.getCount()));
-            if (this.itemStack.contains(DataComponentTypes.CUSTOM_NAME))
+            if (this.itemStack.hasCustomName())
             {
-                selected.set(DataComponentTypes.CUSTOM_NAME, this.itemStack.get(DataComponentTypes.CUSTOM_NAME));
+                selected.setCustomName(this.itemStack.getName());
             }
 
             this.acceptItem(selected);
@@ -375,7 +374,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
         }
         else
         {
-            Block block = Registries.BLOCK.get(Identifier.of(id));
+            Block block = Registries.BLOCK.get(new Identifier(id));
             BlockState selectedState = block.getDefaultState();
 
             if (this.blockState != null && this.blockState.getBlock() == block)

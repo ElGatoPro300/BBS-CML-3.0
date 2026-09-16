@@ -338,7 +338,7 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        DiffuseLighting.method_34742();
+        DiffuseLighting.enableGuiDepthLighting();
 
         super.render(context);
 

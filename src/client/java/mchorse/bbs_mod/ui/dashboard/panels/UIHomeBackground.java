@@ -160,7 +160,8 @@ public class UIHomeBackground
     private void renderBaseAndNebula(UIContext context, Area area, int primaryColor)
     {
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         /* Base obsidian fill */
         pushQuad(builder, mat, area.x, area.y, area.w, area.h, BACKDROP, BACKDROP, BACKDROP, BACKDROP);
@@ -182,7 +183,8 @@ public class UIHomeBackground
     private void renderAuroraRibbons(UIContext context, Area area, int primaryColor, float timeSec)
     {
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         /* Ribbon 1: Celestial Back Veil (slower, softer, ethereal, higher elevation) */
         this.pushRibbonVertices(builder, mat, area, primaryColor,
@@ -317,7 +319,8 @@ public class UIHomeBackground
     private void renderStardust(UIContext context, Area area, int primaryColor, float timeSec)
     {
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         float wrapPad = 24F;
         float minX = area.x - wrapPad;
@@ -384,7 +387,8 @@ public class UIHomeBackground
 
         int haloColor = (0x1c << 24) | primaryColor;
         Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         pushSmoothRadialGlow(builder, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
@@ -450,18 +454,18 @@ public class UIHomeBackground
 
     private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.vertex(mat, x, y, 0).color(cTopLeft);
-        builder.vertex(mat, x, y + h, 0).color(cBotLeft);
-        builder.vertex(mat, x + w, y + h, 0).color(cBotRight);
-        builder.vertex(mat, x + w, y, 0).color(cTopRight);
+        builder.vertex(mat, x, y, 0).color(cTopLeft).next();
+        builder.vertex(mat, x, y + h, 0).color(cBotLeft).next();
+        builder.vertex(mat, x + w, y + h, 0).color(cBotRight).next();
+        builder.vertex(mat, x + w, y, 0).color(cTopRight).next();
     }
 
     private static void pushQuadPoints(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        builder.vertex(mat, x1, y1, 0).color(cTopLeft);
-        builder.vertex(mat, x1, y2, 0).color(cBotLeft);
-        builder.vertex(mat, x2, y2, 0).color(cBotRight);
-        builder.vertex(mat, x2, y1, 0).color(cTopRight);
+        builder.vertex(mat, x1, y1, 0).color(cTopLeft).next();
+        builder.vertex(mat, x1, y2, 0).color(cBotLeft).next();
+        builder.vertex(mat, x2, y2, 0).color(cBotRight).next();
+        builder.vertex(mat, x2, y1, 0).color(cTopRight).next();
     }
 
     /**
@@ -537,7 +541,8 @@ public class UIHomeBackground
             }
 
             Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tessellator.getInstance().getBuffer();
+            builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;
