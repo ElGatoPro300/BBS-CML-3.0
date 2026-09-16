@@ -77,7 +77,7 @@ public class CurveClientClip extends CurveClip
 
             if (id.startsWith(SHADER_CURVES_PREFIX))
             {
-                ShaderCurves.ShaderVariable variable = ShaderCurves.variableMap.get(id.substring(SHADER_CURVES_PREFIX.length()));
+                ShaderCurves.ShaderVariable variable = ShaderCurves.getVariable(id.substring(SHADER_CURVES_PREFIX.length()));
 
                 if (variable != null)
                 {

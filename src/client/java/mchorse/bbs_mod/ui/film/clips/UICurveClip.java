@@ -46,7 +46,7 @@ public class UICurveClip extends UIClip<CurveClip>
         String language = BBSModClient.getLanguageKey();
         Map<String, String> languageMap = BBSRendering.getShadersLanguageMap(language);
 
-        for (ShaderCurves.ShaderVariable value : ShaderCurves.variableMap.values())
+        for (ShaderCurves.ShaderVariable value : ShaderCurves.getVariables())
         {
             if (existing.contains(value.name))
             {

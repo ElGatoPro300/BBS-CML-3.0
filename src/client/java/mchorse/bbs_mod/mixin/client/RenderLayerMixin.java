@@ -12,6 +12,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.blaze3d.systems.VertexSorter;
 
+/**
+ * Invokes BBS per-draw RenderLayer hooks (ThreadLocal; see {@link CustomVertexConsumerProvider}).
+ */
 @Mixin(RenderLayer.class)
 public class RenderLayerMixin
 {

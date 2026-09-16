@@ -87,7 +87,7 @@ public abstract class FormRenderer <T extends Form>
 
     public final void render(FormRenderingContext context)
     {
-        if (!this.form.shaderShadow.get() && BBSRendering.isIrisShadowPass())
+        if (BBSRendering.shouldSkipFormInShadowPass(this.form.shaderShadow.get()))
         {
             return;
         }

@@ -1,0 +1,43 @@
+# Shared dock / layout
+
+Canonical layout for **dockable editors** (film first). Domain tree + one client applier/controller; no second splitter engine in dashboard overlays.
+
+## Domain vs adapter
+
+| Layer | Type | Role |
+|-------|------|------|
+| Domain | `settings.values.ui.EditorLayoutNode` | Splitter / panel / stack tree, ratios, `computeBounds`, persistence via `ValueEditorLayout` |
+| Client | `ui.dock.EditorLayoutApplier` | Normalized cells → `UIElement` flex |
+| Client | `ui.dock.FilmDockLayout` | Splitter handles, stack tabs, panel drag/drop, setup/update |
+| Client | `ui.dock.DockLayoutHost` | Editor callbacks (panels map, lock, layout root, icons, resize) |
+| Client | `DockStackInfo`, `DockStackCollector`, `DockStackTabs` | Stack leaf model + tab strip |
+
+Film: `UIFilmPanel` implements `DockLayoutHost` and keeps film-specific glue (`ensureFilmLayoutPanels`, presets, main/edit visibility). Timeline/replays/gizmos are **not** part of this dock subsystem.
+
+## API (client)
+
+```text
+EditorLayoutApplier.apply(root, parent, panels)
+EditorLayoutApplier.apply(root, parent, panels, topInsetPxByPanel)
+
+FilmDockLayout.setup(resize)
+FilmDockLayout.installDragHandles()
+FilmDockLayout.cycleDockStackTab(offset)
+```
+
+## Rules of thumb
+
+- Mutate layout with `EditorLayoutNode.copyWith*` + `ValueEditorLayout`; do not hand-edit widget XY for dock cells.
+- New dockable editors should implement `DockLayoutHost` and reuse `FilmDockLayout` (or a thin sibling), not copy splitter math into the panel.
+- Dashboard home/open-asset must **not** grow film-like docking privately.
+- `UIFilmPanel` may still exceed ~800 LOC until a later film wave — do not treat remaining size as unfinished dock work.
+
+## Smoke
+
+Film editor: unlock layout → drag splitters → drag panel to edge/center (split/stack) → cycle stack tabs → lock layout → preset reset.
+
+## Related
+
+- Alignment plan Waves 6–7: [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
+- Code organization (unified dock): [`code-organization.md`](code-organization.md)
+- Dashboard shell (non-dock layouts): [`dashboard-shell.md`](dashboard-shell.md)

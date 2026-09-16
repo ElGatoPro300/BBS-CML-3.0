@@ -27,11 +27,25 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class MorphRenderer
 {
-    public static boolean hidePlayer = false;
+    private static boolean hidePlayerForFilm;
+
+    /**
+     * Film editor session flag: when true, skip vanilla player body if the
+     * active morph is a non-player {@link MobForm}.
+     */
+    public static void setHidePlayerForFilm(boolean hide)
+    {
+        hidePlayerForFilm = hide;
+    }
+
+    public static boolean isHidePlayerForFilm()
+    {
+        return hidePlayerForFilm;
+    }
 
     public static boolean renderPlayer(AbstractClientPlayerEntity player, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i)
     {
-        if (hidePlayer)
+        if (hidePlayerForFilm)
         {
             if (FormUtilsClient.getCurrentForm() instanceof MobForm form && !form.isPlayer())
             {

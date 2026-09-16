@@ -10,10 +10,22 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 |-----|--------|
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
+| [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
+| [film-shell-alignment-plan.md](film-shell-alignment-plan.md) | Align `UIFilmPanel` orchestrator (F0–F6 + F7a–F7d done) |
+| [film-replays-alignment-plan.md](film-replays-alignment-plan.md) | F7a replays waves R0–R5 (landed) |
+| [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
+| [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
+| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium + Phase D hygiene (D0–D5 Done; D6 skipped; D7 checklist closed) |
 
 ## Feature deep-dives
 
-*None yet.* When a subsystem is documented, add `docs/architecture/<name>.md` here and a short paragraph under the feature map in `PROJECT-STRUCTURE`.
+| Doc | Topic |
+|-----|--------|
+| [dashboard-shell.md](dashboard-shell.md) | Dashboard menu, overlays, listing chrome, trail routing |
+| [home-selection.md](home-selection.md) | Home selection orchestrator + `panels.selection.*` |
+| [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
+| [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
+| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d / Phase D hygiene D0–D7 |
 
 ## Functional specs (live in BBS CML 2.2)
 

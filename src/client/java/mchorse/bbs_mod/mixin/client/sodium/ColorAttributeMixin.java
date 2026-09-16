@@ -15,10 +15,10 @@ public class ColorAttributeMixin
     @ModifyVariable(method = "set", at = @At("HEAD"), ordinal = 0, remap = false)
     private static int onSet(int color)
     {
-        if (RecolorVertexConsumer.newColor != null)
+        if (RecolorVertexConsumer.getActiveColor() != null)
         {
             Colors.COLOR.set(color);
-            Colors.COLOR.mul(RecolorVertexConsumer.newColor);
+            Colors.COLOR.mul(RecolorVertexConsumer.getActiveColor());
 
             return Colors.COLOR.getARGBColor();
         }
