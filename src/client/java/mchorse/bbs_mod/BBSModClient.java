@@ -89,6 +89,8 @@ import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.Hand;
 
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
 import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -98,8 +100,6 @@ import org.lwjgl.glfw.GLFW;
 import java.io.File;
 import java.util.Collections;
 import java.util.List;
-
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 public class BBSModClient implements ClientModInitializer
 {
