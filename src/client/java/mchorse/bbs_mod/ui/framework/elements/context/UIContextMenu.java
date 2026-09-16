@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.context;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
@@ -29,12 +30,21 @@ public abstract class UIContextMenu extends UIElement
     @Override
     public boolean subMouseClicked(UIContext context)
     {
-        if (!this.area.isInside(context))
+        if (this.shouldDismiss(context))
         {
             this.removeFromParent();
         }
 
         return super.subMouseClicked(context);
+    }
+
+    /**
+     * Whether a click here should close this menu. A menu that owns others has to count
+     * clicks in those as its own, or picking a submenu entry would shut the parent.
+     */
+    protected boolean shouldDismiss(UIContext context)
+    {
+        return !this.area.isInside(context);
     }
 
     @Override
@@ -60,9 +70,17 @@ public abstract class UIContextMenu extends UIElement
 
     protected void renderBackground(UIContext context)
     {
-        int color = BBSSettings.primaryColor.get();
+        int color = BBSSettings.surfaceColor();
 
         context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, Colors.A25 | color, color);
-        this.area.render(context.batcher, Colors.A100);
+
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceDark());
+        }
     }
 }

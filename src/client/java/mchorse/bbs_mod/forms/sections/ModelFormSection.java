@@ -41,7 +41,7 @@ public class ModelFormSection extends SubFormSection
     }
 
     @Override
-    protected IKey getTitle()
+    public IKey getTitle()
     {
         return UIKeys.FORMS_CATEGORIES_MODELS;
     }

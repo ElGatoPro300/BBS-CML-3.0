@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -37,7 +38,7 @@ public class UIParticleSchemeAppearanceSection extends UIParticleSchemeComponent
     {
         super(parent);
 
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIDropdown((b) ->
         {
             this.component.flipbook = this.mode.getValue() == 1;
             this.updateElements();

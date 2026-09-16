@@ -71,6 +71,9 @@ public class Scroll
     private float scrollbarRatio;
     private double targetScroll;
 
+    /** Blueish gray thumb, matching the window outlines. */
+    public static final int THUMB = 0xff3f3f4d;
+
     public static void bar(Batcher2D batcher, int x1, int y1, int x2, int y2, int color)
     {
         if (x2 - x1 == 0 || y2 - y1 == 0)
@@ -78,36 +81,8 @@ public class Scroll
             return;
         }
 
-        batcher.dropShadow(x1, y1, x2, y2, 5, color, Colors.setA(color, 0F));
-
-        batcher.box(x1, y1, x2, y2, 0xffeeeeee);
-        batcher.box(x1 + 1, y1 + 1, x2, y2, 0xff666666);
-        batcher.box(x1 + 1, y1 + 1, x2 - 1, y2 - 1, 0xffaaaaaa);
-
-        int dx = x2 - x1;
-        int dy = y2 - y1;
-
-        if (dx + dy < 30)
-        {
-            return;
-        }
-
-        int x = (x2 + x1) / 2;
-        int y = (y2 + y1) / 2;
-
-        /* Little handle */
-        if (dx > dy)
-        {
-            batcher.box(x - 3, y - 1, x - 2, y + 1, Colors.GRAY);
-            batcher.box(x, y - 1, x + 1, y + 1, Colors.GRAY);
-            batcher.box(x + 3, y - 1, x + 4, y + 1, Colors.GRAY);
-        }
-        else
-        {
-            batcher.box(x - 1, y - 3, x + 1, y - 2, Colors.GRAY);
-            batcher.box(x - 1, y, x + 1, y + 1, Colors.GRAY);
-            batcher.box(x - 1, y + 3, x + 1, y + 4, Colors.GRAY);
-        }
+        /* Flat and dark: no bevel, no glow, no grip dots */
+        batcher.box(x1, y1, x2, y2, THUMB);
     }
 
     public Scroll(Area area)
@@ -274,6 +249,11 @@ public class Scroll
     public boolean hasScrollbar()
     {
         return this.scrollSize > this.direction.getSide(this.area);
+    }
+
+    public int getMax()
+    {
+        return Math.max(0, this.scrollSize - this.direction.getSide(this.area));
     }
 
     /**

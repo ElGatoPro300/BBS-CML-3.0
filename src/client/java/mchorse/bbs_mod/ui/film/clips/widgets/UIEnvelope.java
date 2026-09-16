@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -49,7 +50,7 @@ public class UIEnvelope extends UIElement
         {
             this.panel.editor.editMultiple(this.get().enabled, (value) -> value.set(b.getValue()));
         });
-        this.mode = new UICirculate((b) ->
+        this.mode = new UIDropdown((b) ->
         {
             this.panel.editor.editMultiple(this.get().mode, (value) -> value.set(b.getValue()));
         });

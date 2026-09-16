@@ -99,21 +99,65 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
     }
 
     /**
-     * Delete given folder. It only works if the folder is empty.
+     * Delete a folder, along with whatever is left in it that this manager does not own.
+     *
+     * <p>Refused outright if anything below it is data: that is the browser's own rule,
+     * and it asks before getting here. What is left over is another matter. A folder can
+     * look empty in the browser and still hold files nothing here lists - something the
+     * game wrote beside the data, or a leftover of a format that has moved on - and
+     * leaving it at a bare delete meant such a folder could never be removed at all, no
+     * matter how empty it looked.</p>
      */
     public boolean deleteFolder(String path)
     {
         File folder = this.getFolder(this.normalizePath(path));
 
-        if (folder.isDirectory())
+        if (!folder.isDirectory() || this.hasData(folder))
         {
-            if (folder.delete())
+            return false;
+        }
+
+        return deleteTree(folder);
+    }
+
+    /** Whether any of this manager's own data is filed anywhere below here. */
+    private boolean hasData(File folder)
+    {
+        File[] files = folder.listFiles();
+
+        /* Cannot see inside it, so it is not ours to empty */
+        if (files == null)
+        {
+            return true;
+        }
+
+        for (File file : files)
+        {
+            if (file.isDirectory() ? this.hasData(file) : this.isData(file))
             {
                 return true;
             }
         }
 
         return false;
+    }
+
+    private static boolean deleteTree(File file)
+    {
+        File[] files = file.listFiles();
+
+        if (files != null)
+        {
+            for (File child : files)
+            {
+                if (!deleteTree(child))
+                {
+                    return false;
+                }
+            }
+        }
+
+        return file.delete();
     }
 
     private String normalizePath(String path)
@@ -136,9 +180,26 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
         return set;
     }
 
+    /**
+     * Data ids, plus a trailing slash entry for any folder that contributed none.
+     *
+     * <p>A folder is normally implied by the ids inside it, so it only needs naming
+     * when nothing in it was listed. That is not just an empty folder: one holding
+     * files this manager does not own, or subfolders in the same state, has contents
+     * and still nothing to list. Going by emptiness alone dropped those from the set
+     * entirely, so a folder vanished out of the browser the moment the last thing this
+     * manager recognised was deleted from it, taking the way back in with it.</p>
+     */
     private void recursiveFind(Set<String> set, File folder, String prefix)
     {
-        for (File file : folder.listFiles())
+        File[] listed = folder.listFiles();
+
+        if (listed == null)
+        {
+            return;
+        }
+
+        for (File file : listed)
         {
             String name = file.getName();
 
@@ -146,17 +207,16 @@ public abstract class FolderManager <T extends ValueGroup> implements IManager<T
             {
                 set.add(prefix + name.substring(0, name.lastIndexOf(".")));
             }
-            else if (file.isDirectory() && !file.getName().startsWith("_"))
+            else if (file.isDirectory() && !name.startsWith("_"))
             {
-                File[] files = file.listFiles();
+                String path = prefix + name + "/";
+                int before = set.size();
 
-                if (files == null || files.length == 0)
+                this.recursiveFind(set, file, path);
+
+                if (set.size() == before)
                 {
-                    set.add(prefix + name + "/");
-                }
-                else
-                {
-                    this.recursiveFind(set, file, prefix + name + "/");
+                    set.add(path);
                 }
             }
         }

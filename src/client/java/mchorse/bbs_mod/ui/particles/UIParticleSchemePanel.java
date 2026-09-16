@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
-import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -44,7 +43,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collection;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -58,7 +56,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     public UITextEditor textEditor;
     public UIParticleSchemeRenderer renderer;
     public UIScrollView sectionsView;
-    public UIParticleSelectionPanel selectionPanel;
 
     public List<UIParticleSchemeSection> sections = new ArrayList<>();
 
@@ -81,10 +78,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.prepend(new UIRenderable(this::drawOverlay));
         this.prepend(this.renderer);
         this.editor.add(this.textEditor, this.sectionsView);
-
-        this.selectionPanel = new UIParticleSelectionPanel(this);
-        this.selectionPanel.relative(this).y(UIDataTabs.TABS_HEIGHT_PX).wTo(this.iconBar.area).h(1F, -UIDataTabs.TABS_HEIGHT_PX);
-        this.add(this.selectionPanel);
 
         UIIcon close = new UIIcon(Icons.CLOSE, (b) -> this.editMoLang(null, null, null));
 
@@ -150,7 +143,7 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     @Override
     public Icon getTabIcon(DataTab tab)
     {
-        return tab != null && tab.dataId == null ? Icons.SEARCH : Icons.PARTICLE;
+        return Icons.PARTICLE;
     }
 
     public void dirty()
@@ -170,7 +163,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.editMoLang(null, null, null);
 
         this.renderer.setVisible(data != null);
-        this.selectionPanel.setVisible(data == null);
 
         if (this.data != null)
         {
@@ -186,17 +178,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         else
         {
             this.renderer.setScheme(null);
-        }
-    }
-
-    @Override
-    public void fillNames(Collection<String> names)
-    {
-        super.fillNames(names);
-
-        if (this.selectionPanel != null)
-        {
-            this.selectionPanel.fillNames(names);
         }
     }
 
@@ -261,9 +242,7 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         if (this.iconBar.isVisible())
         {
-            int bg = this.selectionPanel != null && this.selectionPanel.isVisible() ? Colors.A100 : Colors.A50;
-
-            this.iconBar.area.render(context.batcher, bg);
+            this.iconBar.area.render(context.batcher, Colors.A50);
             context.batcher.gradientHBox(this.iconBar.area.x - 6, this.iconBar.area.y, this.iconBar.area.x, this.iconBar.area.ey(), 0, 0x29000000);
         }
     }

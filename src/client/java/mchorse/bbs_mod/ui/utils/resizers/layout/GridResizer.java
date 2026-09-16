@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.utils.resizers.layout;
 
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.Scroll;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.resizers.AutomaticResizer;
 import mchorse.bbs_mod.ui.utils.resizers.ChildResizer;
 import mchorse.bbs_mod.ui.utils.resizers.IResizer;
@@ -29,6 +31,13 @@ public class GridResizer extends AutomaticResizer
      */
     private boolean resizes = true;
 
+    /**
+     * Whether the laid out height is reported to the parent's scrollbar. Opt in, the
+     * same as {@link ColumnResizer}: a grid that is not inside a scroll view has
+     * nothing to report to.
+     */
+    private boolean scroll;
+
     public static GridResizer apply(UIElement element, int margin)
     {
         GridResizer resizer = new GridResizer(element, margin);
@@ -41,6 +50,14 @@ public class GridResizer extends AutomaticResizer
     protected GridResizer(UIElement parent, int margin)
     {
         super(parent, margin);
+    }
+
+    /** Report the height of the laid out grid to the parent's scrollbar. */
+    public GridResizer scroll()
+    {
+        this.scroll = true;
+
+        return this;
     }
 
     public GridResizer resizes(boolean resizes)
@@ -141,6 +158,29 @@ public class GridResizer extends AutomaticResizer
             this.i ++;
 
             area.set(x, y, w, h);
+        }
+    }
+
+    /**
+     * Hand the grid's height to the parent's scrollbar once every cell is placed.
+     * Without this a grid in a scroll view has a scroll size of zero, so it never
+     * gets a scrollbar and simply overflows its pane.
+     */
+    @Override
+    public void postApply(Area area)
+    {
+        if (!this.scroll || this.parent.area.scroll == null)
+        {
+            return;
+        }
+
+        Scroll scroll = this.parent.area.scroll;
+
+        if (scroll.direction == ScrollDirection.VERTICAL)
+        {
+            /* y is the top of the last row, h the tallest cell in it */
+            scroll.scrollSize = this.y + this.h + this.padding * 2;
+            scroll.clamp();
         }
     }
 

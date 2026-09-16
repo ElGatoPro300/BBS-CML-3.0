@@ -52,6 +52,17 @@ public class ContentType
         this.dashboardPanel = dashboardPanel;
     }
 
+    /** The type with this id, or null if nothing registers it any more. */
+    public static ContentType getType(String id)
+    {
+        if (FILMS.id.equals(id))
+        {
+            return FILMS;
+        }
+
+        return PARTICLES.id.equals(id) ? PARTICLES : null;
+    }
+
     public String getId()
     {
         return this.id;

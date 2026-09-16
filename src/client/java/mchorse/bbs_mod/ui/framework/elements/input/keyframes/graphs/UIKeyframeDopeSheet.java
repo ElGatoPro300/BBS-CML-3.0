@@ -1081,8 +1081,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
         int my = y + (int) this.trackHeight / 2;
-        int trackColor = BBSSettings.darkMode.get() ? Colors.DARKER_GRAY : sheet.color;
-        int cc = Colors.setA(trackColor, hover ? 1F : 0.45F);
+        int cc = Colors.setA(sheet.color, hover ? 1F : 0.45F);
 
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
@@ -1093,7 +1092,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (sheet.separator)
         {
-            int c = Colors.setA(trackColor, 0F);
+            int c = Colors.setA(sheet.color, 0F);
 
             /* Render separator */
             context.batcher.fillRect(builder, matrix, area.x, y, area.w, (int) this.trackHeight, c | Colors.A25, c | Colors.A25, c, c);

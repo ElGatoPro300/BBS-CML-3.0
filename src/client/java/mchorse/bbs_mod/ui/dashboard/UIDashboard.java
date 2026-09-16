@@ -12,31 +12,31 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.ui.UISettingsOverlayPanel;
+import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
+import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
-import mchorse.bbs_mod.ui.dashboard.utils.UIGraphPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
-import mchorse.bbs_mod.ui.selectors.UISelectorsOverlayPanel;
 import mchorse.bbs_mod.ui.utility.UIUtilityOverlayPanel;
 import mchorse.bbs_mod.ui.utility.audio.UIAudioEditorPanel;
 import mchorse.bbs_mod.ui.utils.UIChalkboard;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -56,8 +56,7 @@ public class UIDashboard extends UIBaseMenu
 {
     private UIDashboardPanels panels;
 
-    public UIIcon settings;
-    public UIIcon selectors;
+    private UIMenuBar menuBar;
 
     /* Camera data */
     public final UIOrbitCamera orbitUI = new UIOrbitCamera();
@@ -89,29 +88,24 @@ public class UIDashboard extends UIBaseMenu
 
             this.copyCurrentEntityCamera();
         });
-        this.panels.full(this.viewport);
+        this.menuBar = new UIMenuBar(this);
+        /* The whole viewport: a panel bar down one side runs the full height of the
+         * screen, so the two are fitted around each other rather than stacked */
+        this.panels.relative(this.viewport).xy(0, 0).w(1F).h(1F);
+        this.panels.positionCallback = this::placeMenuBar;
+        this.panels.setTopInset(UIMenuBar.HEIGHT);
         this.registerPanels();
 
         BBSMod.events.post(new RegisterDashboardPanelsEvent(this));
 
-        this.main.add(this.panels);
+        this.main.add(this.panels, this.menuBar);
 
         this.settingsPanel = new UISettingsOverlayPanel();
 
-        this.settings = new UIIcon(Icons.SETTINGS, (b) ->
-        {
-            UIOverlay.addOverlayRight(this.context, this.settingsPanel, 240);
-        });
-        this.settings.tooltip(UIKeys.CONFIG_TITLE, Direction.TOP);
-        this.selectors = new UIIcon(Icons.PROPERTIES, (b) ->
-        {
-            UIOverlay.addOverlayRight(this.context, new UISelectorsOverlayPanel(), 240);
-        });
-        this.selectors.tooltip(UIKeys.SELECTORS_TITLE, Direction.TOP);
         this.chalkboard = new UIChalkboard();
         this.chalkboard.full(this.getRoot());
 
-        this.panels.pinned.add(this.settings, this.selectors);
+        /* The entity selector button is hidden; UISelectorsOverlayPanel is still around */
         this.getRoot().prepend(this.orbitUI);
         this.getRoot().add(this.orbitKeysUI);
         this.getRoot().add(this.chalkboard);
@@ -120,28 +114,8 @@ public class UIDashboard extends UIBaseMenu
         IKey category = UIKeys.DASHBOARD_CATEGORY;
 
         this.main.keys().register(Keys.CYCLE_PANELS, this::cyclePanels).category(category);
-        this.overlay.keys().register(Keys.TOGGLE_VISIBILITY, () ->
-        {
-            if (this.panels.panel.canToggleVisibility())
-            {
-                this.main.toggleVisible();
-                this.resize(this.width, this.height);
-
-                if (!this.main.isVisible() && this.panels.panel instanceof UIFilmPanel)
-                {
-                    UIFilmPanel.applyExportSizeToBBS();
-                }
-            }
-        }).category(category);
-        this.overlay.keys().register(Keys.OPEN_UTILITY_PANEL, () ->
-        {
-            if (UIOverlay.has(this.context))
-            {
-                return;
-            }
-
-            UIOverlay.addOverlay(this.context, new UIUtilityOverlayPanel(UIKeys.UTILITY_TITLE, null), 240, 160);
-        });
+        this.overlay.keys().register(Keys.TOGGLE_VISIBILITY, this::toggleInterface).category(category);
+        this.overlay.keys().register(Keys.OPEN_UTILITY_PANEL, this::openUtilityPanel);
 
         this.showAnnoyingPopups();
     }
@@ -154,6 +128,186 @@ public class UIDashboard extends UIBaseMenu
                 UIKeys.DASHBOARD_OPTIFINE_EW_TITLE,
                 UIKeys.DASHBOARD_OPTIFINE_EW_DESCRIPTION
             ));
+        }
+    }
+
+    /**
+     * Put the menu bar beside the panel bar rather than above it.
+     *
+     * <p>A bar down the left or the right goes the whole height of the screen, so the
+     * menu bar starts after it or stops before it. A bar along the top takes the top,
+     * and the menu bar sits under it. Along the bottom nothing is in its way.</p>
+     */
+    private void placeMenuBar(int position)
+    {
+        int bar = UIDashboardPanels.TASK_BAR_HEIGHT;
+
+        this.menuBar.resetFlex().relative(this.viewport).h(UIMenuBar.HEIGHT);
+
+        if (position == UIDashboardPanels.LEFT)
+        {
+            this.menuBar.xy(bar, 0).w(1F, -bar);
+        }
+        else if (position == UIDashboardPanels.RIGHT)
+        {
+            this.menuBar.xy(0, 0).w(1F, -bar);
+        }
+        else
+        {
+            this.menuBar.xy(0, position == UIDashboardPanels.TOP ? bar : 0).w(1F);
+        }
+
+        this.main.resize();
+    }
+
+    public void openSettings()
+    {
+        UIOverlay.addOverlay(this.context, this.settingsPanel,
+            BBSSettings.settingsWindowWidth.get(), BBSSettings.settingsWindowHeight.get());
+    }
+
+    /** The file manager, for finding a project by browsing rather than by name. */
+    public void openAsset()
+    {
+        UIOverlay.addOverlay(this.context, new UIOpenAssetOverlayPanel(this), 520, 330);
+    }
+
+    public void openUtilityPanel()
+    {
+        if (UIOverlay.has(this.context))
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(this.context, new UIUtilityOverlayPanel(UIKeys.UTILITY_TITLE, null), 240, 160);
+    }
+
+    /** Hide the whole interface, leaving the scene, and bring it back. */
+    public void toggleInterface()
+    {
+        if (!this.panels.panel.canToggleVisibility())
+        {
+            return;
+        }
+
+        this.main.toggleVisible();
+        this.resize(this.width, this.height);
+
+        if (!this.main.isVisible() && this.panels.panel instanceof UIFilmPanel)
+        {
+            UIFilmPanel.applyExportSizeToBBS();
+        }
+    }
+
+    /**
+     * Open a project, focusing an already open tab when there is one and switching
+     * editors when the project lives in another one.
+     *
+     * <p>Either way Home gives up its slot in the strip to what it opened: a project in
+     * the workspace takes the Home tab over, and one in another editor cannot, so the
+     * Home tab is dropped instead. Every way in goes through here, so the home screen
+     * and the menu bar cannot end up routing differently.</p>
+     */
+    public void openProject(ContentType type, String id)
+    {
+        UIDataDashboardPanel panel = type == null ? null : type.get(this);
+
+        if (panel == null || id == null)
+        {
+            return;
+        }
+
+        /* The panel has to be active before any data lands in it: filling wires up
+         * cameras, entities and render sizing, all of which assume the panel that is
+         * appearing is the one being filled */
+        this.setPanel(panel);
+
+        for (int i = 0; i < panel.tabs.size(); i++)
+        {
+            if (id.equals(((DataTab) panel.tabs.get(i)).dataId))
+            {
+                panel.switchTab(i);
+
+                return;
+            }
+        }
+
+        int home = panel.findHomeTab();
+
+        if (home >= 0)
+        {
+            /* Take over the home tab that was just browsed instead of stacking another
+             * one next to it. pickData loads into whichever tab is current. */
+            panel.currentTab = home;
+            panel.pickData(id);
+
+            return;
+        }
+
+        panel.tabs.add(new DataTab(id));
+        panel.switchTab(panel.tabs.size() - 1);
+
+        this.consumeWorkspaceHome(panel);
+    }
+
+    /**
+     * A project opened in an editor other than the workspace cannot take the Home tab
+     * over, since Home lives in the workspace, so drop it and let the project have the
+     * slot as it would have done.
+     */
+    private void consumeWorkspaceHome(UIDataDashboardPanel opened)
+    {
+        for (UIDashboardPanel other : this.panels.panels)
+        {
+            if (!(other instanceof UIDataDashboardPanel<?> workspace && workspace.isWorkspace()))
+            {
+                continue;
+            }
+
+            int home = workspace.findHomeTab();
+
+            if (home >= 0)
+            {
+                workspace.dropTab(home);
+
+                /* dropTab syncs the strip of the panel that owned the tab, but the one
+                 * on screen belongs to the panel just switched to, so nudge that too */
+                if (opened.tabBar != null)
+                {
+                    opened.tabBar.sync();
+                }
+            }
+
+            return;
+        }
+    }
+
+    public Icon getRecentIcon(ContentType type)
+    {
+        return type == ContentType.PARTICLES ? Icons.PARTICLE : Icons.FILM;
+    }
+
+    /** Bring up the workspace's home screen, wherever the user currently is. */
+    public void openHome()
+    {
+        UIFilmPanel film = this.getPanel(UIFilmPanel.class);
+
+        if (film == null)
+        {
+            return;
+        }
+
+        this.setPanel(film);
+
+        int home = film.findHomeTab();
+
+        if (home >= 0)
+        {
+            film.switchTab(home);
+        }
+        else
+        {
+            film.addTab();
         }
     }
 
@@ -173,7 +327,7 @@ public class UIDashboard extends UIBaseMenu
 
     private void cyclePanels()
     {
-        List<UIDashboardPanel> panels = this.panels.panels;
+        List<UIDashboardPanel> panels = this.panels.getVisiblePanels();
 
         int direction = Window.isShiftPressed() ? -1 : 1;
         int index = panels.indexOf(this.panels.panel);
@@ -247,13 +401,17 @@ public class UIDashboard extends UIBaseMenu
 
     protected void registerPanels()
     {
+        /* The workspace: films, particles and audio all open from its unified home, so
+         * its button is pinned beside settings rather than sitting in the panel strip */
+        this.panels.registerPinnedPanel(new UIFilmPanel(this), UIKeys.PANELS_TABS_NEW_TAB, Icons.SERVER);
+
         this.panels.registerPanel(new UIMorphingPanel(this), UIKeys.MORPHING_TITLE, Icons.MORPH);
-        this.panels.registerPanel(new UIFilmPanel(this), UIKeys.FILM_TITLE, Icons.FILM);
         this.panels.registerPanel(new UIModelBlockPanel(this), UIKeys.MODEL_BLOCKS_TITLE, Icons.BLOCK);
-        this.panels.registerPanel(new UIParticleSchemePanel(this), UIKeys.PANELS_PARTICLES, Icons.PARTICLE).marginLeft(10);
         this.panels.registerPanel(new UITextureManagerPanel(this), UIKeys.TEXTURES_TOOLTIP, Icons.MATERIAL);
-        this.panels.registerPanel(new UIAudioEditorPanel(this), UIKeys.AUDIO_TITLE, Icons.SOUND);
-        this.panels.registerPanel(new UIGraphPanel(this), UIKeys.GRAPH_TOOLTIP, Icons.GRAPH);
+
+        /* Hidden from the task bar, reached through the workspace home instead */
+        this.panels.registerHiddenPanel(new UIParticleSchemePanel(this));
+        this.panels.registerHiddenPanel(new UIAudioEditorPanel(this));
 
         if (FabricLoader.getInstance().isDevelopmentEnvironment())
         {

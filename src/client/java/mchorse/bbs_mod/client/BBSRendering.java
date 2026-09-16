@@ -57,6 +57,8 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
+import org.slf4j.Logger;
+
 import java.io.File;
 import java.util.Collections;
 import java.util.HashSet;
@@ -64,8 +66,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
-
-import org.slf4j.Logger;
 
 public class BBSRendering
 {

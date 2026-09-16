@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.sections;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.categories.RecentFormCategory;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 
 import java.util.Collections;
 import java.util.List;
@@ -14,6 +16,12 @@ public class RecentFormSection extends FormSection
     public RecentFormSection(FormCategories parent)
     {
         super(parent);
+    }
+
+    @Override
+    public IKey getTitle()
+    {
+        return UIKeys.FORMS_CATEGORIES_RECENT;
     }
 
     @Override

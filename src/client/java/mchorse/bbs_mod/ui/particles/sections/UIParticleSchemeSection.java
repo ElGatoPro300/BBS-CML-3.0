@@ -27,7 +27,7 @@ public abstract class UIParticleSchemeSection extends UIElement
         super();
 
         this.editor = editor;
-        this.title = UI.label(this.getTitle()).background(() -> Colors.A50 | BBSSettings.primaryColor.get());
+        this.title = UI.label(this.getTitle()).background(() -> BBSSettings.primaryColor(Colors.A50));
         this.fields = new UIElement();
         this.fields.column().stretch().vertical().height(20);
 

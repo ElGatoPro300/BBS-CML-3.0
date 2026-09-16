@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
@@ -26,7 +27,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
@@ -45,10 +45,12 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.function.Consumer;
 
 public class UIValueMap
 {
+    private static final int CONTROL_WIDTH = 90;
+    private static final int SLIDER_WIDTH = 130;
+
     private static Map<Class<? extends BaseValue>, IUIValueFactory<? extends BaseValue>> factories = new HashMap<>();
 
     static
@@ -64,7 +66,8 @@ public class UIValueMap
         {
             UITrackpad trackpad = UIValueFactory.doubleUI(value, null);
 
-            trackpad.w(90);
+            /* Sliders carry a value box beside their track, so they need the extra room */
+            trackpad.w(trackpad.isSlider() ? SLIDER_WIDTH : CONTROL_WIDTH);
 
             return Arrays.asList(UIValueFactory.column(trackpad, value));
         });
@@ -73,7 +76,8 @@ public class UIValueMap
         {
             UITrackpad trackpad = UIValueFactory.floatUI(value, null);
 
-            trackpad.w(90);
+            /* Sliders carry a value box beside their track, so they need the extra room */
+            trackpad.w(trackpad.isSlider() ? SLIDER_WIDTH : CONTROL_WIDTH);
 
             return Arrays.asList(UIValueFactory.column(trackpad, value));
         });
@@ -82,7 +86,7 @@ public class UIValueMap
         {
             if (value == BBSSettings.editorPreviewSizeMode)
             {
-                UICirculate button = new UICirculate(null);
+                UICirculate button = new UIDropdown(null);
                 button.addLabel(UIKeys.CONFIG_EDITOR_PREVIEW_MODE_EXPORT);
                 button.addLabel(UIKeys.CONFIG_EDITOR_PREVIEW_MODE_CUSTOM);
                 button.addLabel(UIKeys.CONFIG_EDITOR_PREVIEW_MODE_AUTO);
@@ -138,7 +142,7 @@ public class UIValueMap
             }
             else if (value.getSubtype() == ValueInt.Subtype.MODES)
             {
-                UICirculate button = new UICirculate(null);
+                UICirculate button = new UIDropdown(null);
 
                 for (IKey key : value.getLabels())
                 {
@@ -154,27 +158,39 @@ public class UIValueMap
 
             UITrackpad trackpad = UIValueFactory.intUI(value, null);
 
-            trackpad.w(90);
+            /* Sliders carry a value box beside their track, so they need the extra room */
+            trackpad.w(trackpad.isSlider() ? SLIDER_WIDTH : CONTROL_WIDTH);
 
             return Arrays.asList(UIValueFactory.column(trackpad, value));
         });
 
         register(ValueLanguage.class, (value, ui) ->
         {
-            UIButton button = new UIButton(UIKeys.LANGUAGE_PICK, (b) ->
+            List<Label<String>> labels = BBSModClient.getL10n().getSupportedLanguageLabels();
+            UIDropdown dropdown = new UIDropdown(null);
+
+            for (Label<String> label : labels)
             {
-                List<Label<String>> labels = BBSModClient.getL10n().getSupportedLanguageLabels();
-                UILabelOverlayPanel<String> panel = new UILabelOverlayPanel<>(UIKeys.LANGUAGE_PICK_TITLE, labels, (str) -> value.set(str.value));
+                dropdown.addLabel(label.title);
+            }
 
-                panel.set(value.get());
-                UIOverlay.addOverlay(ui.getContext(), panel);
-            });
+            dropdown.callback = (b) -> value.set(labels.get(b.getValue()).value);
 
-            button.w(90);
+            for (int i = 0; i < labels.size(); i++)
+            {
+                if (labels.get(i).value.equals(value.get()))
+                {
+                    dropdown.setValue(i);
+
+                    break;
+                }
+            }
+
+            dropdown.w(CONTROL_WIDTH);
 
             UIText credits = new UIText().text(UIKeys.LANGUAGE_CREDITS).updates();
 
-            return Arrays.asList(UIValueFactory.column(button, value), credits.marginBottom(8));
+            return Arrays.asList(UIValueFactory.column(dropdown, value), credits.marginBottom(8));
         });
 
         register(ValueLink.class, (value, ui) ->

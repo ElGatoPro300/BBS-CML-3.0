@@ -90,7 +90,7 @@ public class UILanguageEditorOverlayPanel extends UIOverlayPanel
         this.paste = new UIIcon(Icons.PASTE, (b) -> this.paste());
         this.paste.tooltip(UIKeys.LANGUAGE_EDITOR_PASTE);
         this.completion = UI.label(IKey.EMPTY);
-        this.completion.background(Colors.A50 | BBSSettings.primaryColor.get()).labelAnchor(1F, 0.55F);
+        this.completion.background(BBSSettings.primaryColor(Colors.A50)).labelAnchor(1F, 0.55F);
         this.completion.relative(this.icons).x(-8).wh(160, 20).anchorX(1F);
 
         this.missing = new UIIcon(Icons.SEARCH, (b) -> this.viewOnlyMissing());

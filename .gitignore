@@ -52,9 +52,6 @@ open-source/
 
 translation_workspace/
 
-#cursor rules
-.cursor/rules/PROJECT-STRUCTURE.mdc
-.cursor/plans/shortcut-interaction-mode.plan.md
 
 # local shader/debug scratch (never commit)
 .tmp_bsl/

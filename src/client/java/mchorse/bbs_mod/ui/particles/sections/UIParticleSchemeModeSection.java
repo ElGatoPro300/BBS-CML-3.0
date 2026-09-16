@@ -4,6 +4,7 @@ import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.ParticleComponentBase;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.particles.UIParticleSchemePanel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -17,7 +18,7 @@ public abstract class UIParticleSchemeModeSection <T extends ParticleComponentBa
     {
         super(parent);
 
-        this.mode = new UICirculate((b) -> this.updateMode(this.mode.getValue()));
+        this.mode = new UIDropdown((b) -> this.updateMode(this.mode.getValue()));
         this.fillModes(this.mode);
         this.modeLabel = UI.label(UIKeys.SNOWSTORM_MODE, 20).labelAnchor(0, 0.5F);
 

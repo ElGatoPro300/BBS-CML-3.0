@@ -104,6 +104,7 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 
 import org.joml.Matrix4f;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.joml.Matrix4fStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -116,8 +117,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
-
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 public class BBSModClient implements ClientModInitializer
 {
@@ -454,6 +453,13 @@ public class BBSModClient implements ClientModInitializer
         BBSSettings.tooltipStyle.modes(
             UIKeys.ENGINE_TOOLTIP_STYLE_LIGHT,
             UIKeys.ENGINE_TOOLTIP_STYLE_DARK
+        );
+
+        BBSSettings.taskBarPosition.modes(
+            UIKeys.ENGINE_TASK_BAR_BOTTOM,
+            UIKeys.ENGINE_TASK_BAR_LEFT,
+            UIKeys.ENGINE_TASK_BAR_RIGHT,
+            UIKeys.ENGINE_TASK_BAR_TOP
         );
 
         BBSSettings.keystrokeMode.modes(

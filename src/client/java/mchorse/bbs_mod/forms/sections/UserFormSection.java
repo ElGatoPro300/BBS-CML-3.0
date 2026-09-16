@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.categories.FormCategory;
 import mchorse.bbs_mod.forms.categories.RecentFormCategory;
 import mchorse.bbs_mod.forms.categories.UserFormCategory;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 
 import java.io.File;
@@ -28,6 +29,12 @@ public class UserFormSection extends FormSection
     public UserFormSection(FormCategories parent)
     {
         super(parent);
+    }
+
+    @Override
+    public IKey getTitle()
+    {
+        return UIKeys.FORMS_CATEGORIES_USER;
     }
 
     @Override

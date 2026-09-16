@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.text;
 
+import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -218,6 +219,11 @@ public class UITextbox extends UIBaseTextbox implements ITextColoring
     @Override
     public void render(UIContext context)
     {
+        if (this.area.isInside(context))
+        {
+            context.setCursor(Cursors.Cursor.TEXT);
+        }
+
         this.textbox.render(context);
 
         this.renderLockedArea(context);

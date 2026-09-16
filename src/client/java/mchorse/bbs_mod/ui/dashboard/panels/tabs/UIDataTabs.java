@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.panels.tabs;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -14,14 +16,19 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.List;
 
 public class UIDataTabs extends UIElement
 {
-    public static final int TABS_HEIGHT_PX = 18;
+    public static final int TABS_HEIGHT_PX = 20;
 
-    private static final int TAB_MIN_WIDTH = 110;
-    private static final int TAB_MAX_WIDTH = 230;
-    private static final int TABS_GAP = 0;
+    private static final int TAB_MIN_WIDTH = 85;
+    private static final int TAB_MAX_WIDTH = 155;
+    /** Inset before the first tab. The column resizer applies its own margin vertically, so
+     * the spacing between tabs comes from each element's left margin instead. */
+    private static final int LEFT_PAD = 8;
+    private static final int TAB_GAP = 2;
+    private static final int ADD_GAP = 4;
 
     public final UIDataDashboardPanel<?> panel;
     public final UIScrollView scroll;
@@ -33,12 +40,27 @@ public class UIDataTabs extends UIElement
         this.panel = panel;
         this.scroll = new UIScrollView(ScrollDirection.HORIZONTAL);
         this.scroll.scroll.scrollSpeed = 20;
-        this.scroll.relative(this).x(TABS_GAP).w(1F, -TABS_GAP * 2).h(TABS_HEIGHT_PX);
-        this.scroll.column(TABS_GAP).scroll();
+        this.scroll.relative(this).x(LEFT_PAD).w(1F, -LEFT_PAD).h(TABS_HEIGHT_PX);
+        this.scroll.column(0).scroll();
         this.scroll.scroll.noScrollbar();
 
-        this.add = new UIIcon(Icons.ADD, (b) -> panel.addTab());
+        this.add = new UIIcon(Icons.ADD, (b) -> panel.addTab())
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                if (this.hover)
+                {
+                    UIDataTabElement.renderIdleGradient(context, this.area, false);
+                }
+
+                super.renderSkin(context);
+            }
+        };
+        this.add.iconColor = UIDataTabElement.ICON_IDLE;
+        this.add.hoverColor = Colors.WHITE;
         this.add.wh(TABS_HEIGHT_PX, TABS_HEIGHT_PX);
+        this.add.marginLeft(ADD_GAP);
 
         this.add(new UIRenderable(this::renderBackground), this.scroll);
     }
@@ -54,7 +76,44 @@ public class UIDataTabs extends UIElement
         this.setVisible(true);
 
         double scrollPos = this.scroll.scroll.getScroll();
-        int count = this.panel.tabs.size();
+
+        /* One strip for the whole workspace, the same on every panel that shows it:
+         * the workspace's home tabs first, then every data panel's project tabs in the
+         * dashboard's registration order. Only the workspace owns a home. */
+        List<UIDataDashboardPanel<?>> panels = this.getDataPanels();
+        List<UIDataDashboardPanel<?>> owners = new ArrayList<>();
+        List<DataTab> shown = new ArrayList<>();
+
+        for (UIDataDashboardPanel<?> owner : panels)
+        {
+            if (!owner.isWorkspace())
+            {
+                continue;
+            }
+
+            for (DataTab tab : owner.tabs)
+            {
+                if (owner.isNewTab(tab))
+                {
+                    owners.add(owner);
+                    shown.add(tab);
+                }
+            }
+        }
+
+        for (UIDataDashboardPanel<?> owner : panels)
+        {
+            for (DataTab tab : owner.tabs)
+            {
+                if (!owner.isNewTab(tab))
+                {
+                    owners.add(owner);
+                    shown.add(tab);
+                }
+            }
+        }
+
+        int count = shown.size();
 
         while (this.tabs.size() < count)
         {
@@ -70,39 +129,53 @@ public class UIDataTabs extends UIElement
         this.scroll.removeAll();
 
         FontRenderer font = Batcher2D.getDefaultTextRenderer();
-        int baseMin = UIDataTabElement.measureWidth(font, this.panel.getNewTabLabel());
+        /* Off the Home label, so every panel's strip sizes its tabs identically */
+        int baseMin = UIDataTabElement.measureWidth(font,
+            owners.isEmpty() ? this.panel.getNewTabLabel() : owners.get(0).getNewTabLabel());
 
         baseMin = Math.max(TAB_MIN_WIDTH, Math.min(TAB_MAX_WIDTH, baseMin));
 
-        boolean hasNewTab = false;
-
         for (int i = 0; i < count; i++)
         {
-            DataTab tab = this.panel.tabs.get(i);
-            IKey label = tab.dataId == null ? this.panel.getNewTabLabel() : IKey.raw(tab.dataId);
+            UIDataDashboardPanel<?> owner = owners.get(i);
+            DataTab tab = shown.get(i);
+            IKey label = tab.dataId == null ? owner.getNewTabLabel() : IKey.raw(tab.dataId);
             int w = UIDataTabElement.measureWidth(font, label);
 
             w = Math.max(baseMin, Math.min(TAB_MAX_WIDTH, w));
-            hasNewTab |= this.panel.isNewTab(tab);
 
             UIDataTabElement tabElement = this.tabs.get(i);
 
-            tabElement.setTab(tab, label, this.panel.getTabIcon(tab));
+            tabElement.setTab(owner, tab, label, owner.getTabIcon(tab));
             tabElement.wh(w, TABS_HEIGHT_PX);
+            tabElement.marginLeft(i == 0 ? 0 : TAB_GAP);
             this.scroll.add(tabElement);
         }
 
-        if (!hasNewTab)
-        {
-            this.scroll.add(this.add);
-        }
+        this.scroll.add(this.add);
 
         this.scroll.resize();
         this.scroll.scroll.setScroll(scrollPos);
     }
 
+    /** Every tab enabled data panel, in the dashboard's fixed registration order. */
+    private List<UIDataDashboardPanel<?>> getDataPanels()
+    {
+        List<UIDataDashboardPanel<?>> panels = new ArrayList<>();
+
+        for (UIDashboardPanel panel : this.panel.dashboard.getPanels().panels)
+        {
+            if (panel instanceof UIDataDashboardPanel<?> data && data.areTabsEnabled())
+            {
+                panels.add(data);
+            }
+        }
+
+        return panels;
+    }
+
     private void renderBackground(UIContext context)
     {
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A100);
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.surfaceRecessed());
     }
 }

@@ -45,6 +45,16 @@ public class ContextAction
         return this;
     }
 
+    /**
+     * Whether picking this closes the menu it lives in. True for anything that carries
+     * out an action; a row that opens a menu of its own has to keep its parent up, or
+     * the cascade takes the child down with it the moment it is created.
+     */
+    public boolean closesMenu()
+    {
+        return true;
+    }
+
     public int getWidth(FontRenderer font)
     {
         return 28 + font.getWidth(this.label.get());

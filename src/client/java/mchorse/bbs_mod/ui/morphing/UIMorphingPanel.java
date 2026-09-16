@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.morphing.camera.ImmersiveMorphingCameraController;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -42,7 +43,9 @@ public class UIMorphingPanel extends UIDashboardPanel
             this.palette.setSelected(null);
             this.setForm(null);
         });
-        this.demorph.tooltip(UIKeys.MORPHING_DEMORPH, Direction.TOP);
+        this.demorph.tooltip(UIKeys.MORPHING_DEMORPH, Direction.BOTTOM);
+        this.demorph.wh(18, 18);
+
         this.fromMob = new UIIcon(Icons.MORPH, (b) ->
         {
             Form form = Morph.getMobForm(MinecraftClient.getInstance().player);
@@ -53,9 +56,10 @@ public class UIMorphingPanel extends UIDashboardPanel
                 this.setForm(form);
             }
         });
-        this.fromMob.tooltip(UIKeys.MORPHING_FROM_MOB, Direction.TOP);
+        this.fromMob.tooltip(UIKeys.MORPHING_FROM_MOB, Direction.BOTTOM);
+        this.fromMob.wh(18, 18);
 
-        this.palette.list.bar.add(this.fromMob, this.demorph);
+        this.palette.list.actions.add(this.fromMob, this.demorph);
 
         this.add(this.palette);
 
@@ -68,9 +72,19 @@ public class UIMorphingPanel extends UIDashboardPanel
     }
 
     @Override
-    public boolean needsBackground()
+    public boolean subMouseClicked(UIContext context)
     {
-        return !this.palette.editor.isEditing();
+        if (context.mouseButton == 0 && this.area.isInside(context))
+        {
+            if (!this.palette.editor.isEditing())
+            {
+                this.palette.setSelected(null);
+                this.setForm(null);
+                return true;
+            }
+        }
+
+        return super.subMouseClicked(context);
     }
 
     @Override

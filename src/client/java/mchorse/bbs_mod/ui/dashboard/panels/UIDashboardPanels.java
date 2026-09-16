@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UIEvent;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -16,16 +17,46 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
 
 public class UIDashboardPanels extends UIElement
 {
+    public static final int TASK_BAR_HEIGHT = 20;
+
+    /* Which edge the bar runs along, in the order the setting offers them */
+    public static final int BOTTOM = 0;
+    public static final int LEFT = 1;
+    public static final int RIGHT = 2;
+    public static final int TOP = 3;
+
+    /** Gap between the pinned buttons and the rest of them. */
+    private static final int PINNED_GAP = 5;
+
     public List<UIDashboardPanel> panels = new ArrayList<>();
+    /** Task bar button per panel, wherever it was pinned. Hidden panels have none. */
+    private final Map<UIDashboardPanel, UIIcon> buttons = new HashMap<>();
     public UIDashboardPanel panel;
 
     public UIElement taskBar;
     public UIElement pinned;
     public UIScrollView panelButtons;
+
+    /** Edge the bar is currently laid out along, as of the last time it was read. */
+    private int position = BOTTOM;
+    /**
+     * Room kept clear along the top for the menu bar above this.
+     *
+     * <p>A bar running down one side goes the whole height of the screen, menu bar
+     * included, and the menu bar steps aside for it; a bar along the top or the bottom
+     * leaves it alone. Either way the panel itself starts under it, so how much room it
+     * wants is told to this rather than worked out here.</p>
+     */
+    private int topInset;
+    /** Told the edge the bar moved to, so whatever shares the screen can move with it. */
+    public Consumer<Integer> positionCallback;
 
     public static void renderHighlight(Batcher2D batcher, Area area)
     {
@@ -43,29 +74,157 @@ public class UIDashboardPanels extends UIElement
         batcher.gradientHBox(area.x, area.y, area.ex() - 2, area.ey(), color, Colors.A75 | color);
     }
 
+    /**
+     * The same mark, on whichever edge of the button faces out of the bar.
+     *
+     * <p>The gradient runs away from that edge, so the mark reads as an underline
+     * belonging to the bar rather than as a box sitting on the button, whichever side
+     * of the screen the bar has been put on.</p>
+     */
+    private static void renderHighlight(Batcher2D batcher, Area area, int position)
+    {
+        int color = BBSSettings.primaryColor.get();
+        int solid = Colors.A100 | color;
+        int fade = Colors.A75 | color;
+
+        if (position == TOP)
+        {
+            batcher.box(area.x, area.y, area.ex(), area.y + 2, solid);
+            batcher.gradientVBox(area.x, area.y + 2, area.ex(), area.ey(), fade, color);
+        }
+        else if (position == LEFT)
+        {
+            batcher.box(area.x, area.y, area.x + 2, area.ey(), solid);
+            batcher.gradientHBox(area.x + 2, area.y, area.ex(), area.ey(), fade, color);
+        }
+        else if (position == RIGHT)
+        {
+            renderHighlightHorizontal(batcher, area);
+        }
+        else
+        {
+            renderHighlight(batcher, area);
+        }
+    }
+
     public UIDashboardPanels()
     {
         this.taskBar = new UIElement();
-        this.taskBar.relative(this).y(1F, -20).w(1F).h(20);
         this.pinned = new UIElement();
-        this.pinned.relative(this.taskBar).h(20).row(0).resize();
         this.panelButtons = new UIScrollView(ScrollDirection.HORIZONTAL);
-        this.panelButtons.relative(this.pinned).x(1F, 5).h(20).wTo(this.taskBar.area, 1F).column(0).scroll();
         this.panelButtons.scroll.cancelScrolling().noScrollbar();
         this.panelButtons.scroll.scrollSpeed = 5;
-        this.panelButtons.preRender((context) ->
-        {
-            for (int i = 0, c = this.panels.size(); i < c; i++)
-            {
-                if (this.panel == this.panels.get(i))
-                {
-                    renderHighlight(context.batcher, ((UIIcon) this.panelButtons.getChildren().get(i)).area);
-                }
-            }
-        });
-
         this.taskBar.add(new UIRenderable(this::renderBackground), this.pinned, this.panelButtons);
         this.add(this.taskBar);
+
+        this.applyPosition(BBSSettings.taskBarPosition.get());
+    }
+
+    /** Which edge the bar is on, as the layout below understands it. */
+    public int getPosition()
+    {
+        return this.position;
+    }
+
+    private boolean isVertical()
+    {
+        return this.position == LEFT || this.position == RIGHT;
+    }
+
+    /**
+     * Lay the bar out along one edge of the dashboard, and give the panel what is left.
+     *
+     * <p>Both strips of buttons keep the resizer they already had: a column resizer that
+     * is not told to run vertically starts a new column whenever it runs out of height,
+     * so the same one lays buttons out in a line across a bar that is one button tall,
+     * and down a bar that is one button wide. Only which way it is allowed to grow, and
+     * which way the strip scrolls, actually change.</p>
+     */
+    public void setPosition(int position)
+    {
+        if (position != this.position)
+        {
+            this.applyPosition(position);
+        }
+    }
+
+    /** How much room the menu bar above wants. Relaying out, since it moves the panel. */
+    public void setTopInset(int inset)
+    {
+        this.topInset = inset;
+
+        this.applyPosition(this.position);
+    }
+
+    private void applyPosition(int position)
+    {
+        this.position = position;
+
+        boolean vertical = this.isVertical();
+
+        this.taskBar.resetFlex().relative(this);
+        this.pinned.resetFlex().relative(this.taskBar);
+        this.panelButtons.resetFlex().relative(this.pinned);
+
+        if (vertical)
+        {
+            /* The whole height of the screen, past the menu bar, which steps aside */
+            this.taskBar.x(position == RIGHT ? 1F : 0F, position == RIGHT ? -TASK_BAR_HEIGHT : 0)
+                .y(0).w(TASK_BAR_HEIGHT).h(1F);
+            this.pinned.w(TASK_BAR_HEIGHT).column(0).vertical();
+            this.panelButtons.y(1F, PINNED_GAP).w(TASK_BAR_HEIGHT).hTo(this.taskBar.area, 1F);
+            this.panelButtons.column(0).vertical().scroll();
+            this.panelButtons.scroll.direction = ScrollDirection.VERTICAL;
+        }
+        else
+        {
+            /* Along the top means above the menu bar, which moves down under it */
+            this.taskBar.xy(0, 0).w(1F).h(TASK_BAR_HEIGHT);
+
+            if (position == BOTTOM)
+            {
+                this.taskBar.y(1F, -TASK_BAR_HEIGHT);
+            }
+
+            this.pinned.h(TASK_BAR_HEIGHT).row(0).resize();
+            this.panelButtons.x(1F, PINNED_GAP).h(TASK_BAR_HEIGHT).wTo(this.taskBar.area, 1F);
+            this.panelButtons.column(0).vertical(false).scroll();
+            this.panelButtons.scroll.direction = ScrollDirection.HORIZONTAL;
+        }
+
+        for (UIIcon button : this.buttons.values())
+        {
+            this.pointTooltip(button);
+        }
+
+        if (this.panel != null)
+        {
+            this.setPanelPlacement(this.panel);
+        }
+
+        if (this.positionCallback != null)
+        {
+            this.positionCallback.accept(this.position);
+        }
+
+        this.resize();
+    }
+
+    /** A tooltip belongs on the side of the bar the dashboard is on, not off screen. */
+    private void pointTooltip(UIIcon button)
+    {
+        if (button.tooltip instanceof LabelTooltip label)
+        {
+            label.direction = this.tooltipDirection();
+        }
+    }
+
+    private Direction tooltipDirection()
+    {
+        if (this.position == LEFT) return Direction.RIGHT;
+        if (this.position == RIGHT) return Direction.LEFT;
+
+        return this.position == TOP ? Direction.BOTTOM : Direction.TOP;
     }
 
     public <T> T getPanel(Class<T> clazz)
@@ -79,6 +238,46 @@ public class UIDashboardPanels extends UIElement
         }
 
         return null;
+    }
+
+    /**
+     * Button to light up for the panel on screen. Hidden editors have none of their own:
+     * they are reached through the workspace, so its button stands in for them.
+     */
+    private UIIcon getHighlightedButton()
+    {
+        UIIcon button = this.buttons.get(this.panel);
+
+        if (button != null || this.panel == null)
+        {
+            return button;
+        }
+
+        for (UIDashboardPanel panel : this.panels)
+        {
+            if (panel instanceof UIDataDashboardPanel<?> data && data.isWorkspace())
+            {
+                return this.buttons.get(panel);
+            }
+        }
+
+        return null;
+    }
+
+    /** Panels reachable from the task bar. Hidden editors open through the workspace. */
+    public List<UIDashboardPanel> getVisiblePanels()
+    {
+        List<UIDashboardPanel> visible = new ArrayList<>();
+
+        for (UIDashboardPanel panel : this.panels)
+        {
+            if (this.buttons.containsKey(panel))
+            {
+                visible.add(panel);
+            }
+        }
+
+        return visible;
     }
 
     public boolean isFlightSupported()
@@ -128,19 +327,74 @@ public class UIDashboardPanels extends UIElement
 
     private void setPanelPlacement(UIDashboardPanel panel)
     {
-        panel.resetFlex().relative(this).w(1F).h(1F, -20);
+        int top = this.topInset;
+
+        panel.resetFlex().relative(this);
+
+        if (this.isVertical())
+        {
+            panel.x(this.position == LEFT ? TASK_BAR_HEIGHT : 0).y(top)
+                .w(1F, -TASK_BAR_HEIGHT).h(1F, -top);
+        }
+        else
+        {
+            /* Both bars are above it when the panel bar is up there too */
+            int above = top + (this.position == TOP ? TASK_BAR_HEIGHT : 0);
+
+            panel.x(0).y(above).w(1F).h(1F, -(top + TASK_BAR_HEIGHT));
+        }
+    }
+
+    /**
+     * Register a panel without a task bar button. The panel stays fully functional and
+     * reachable through code (the unified home routes to these), it just has no icon.
+     * Hidden panels must be registered after all visible ones: the highlight loop pairs
+     * the panels list with the button list by index.
+     */
+    public void registerHiddenPanel(UIDashboardPanel panel)
+    {
+        this.panels.add(panel);
+    }
+
+    /** Register a panel whose button is pinned to the left, beside the settings icon. */
+    public UIIcon registerPinnedPanel(UIDashboardPanel panel, IKey tooltip, Icon icon)
+    {
+        UIIcon button = this.createButton(panel, tooltip, icon);
+
+        this.pinned.add(button);
+
+        return button;
+    }
+
+    private UIIcon createButton(UIDashboardPanel panel, IKey tooltip, Icon icon)
+    {
+        UIIcon button = new UIIcon(icon, (b) -> this.setPanel(panel));
+
+        button.wh(TASK_BAR_HEIGHT, TASK_BAR_HEIGHT);
+        button.tooltip(tooltip, this.tooltipDirection());
+
+        this.panels.add(panel);
+        this.buttons.put(panel, button);
+
+        return button;
     }
 
     public UIIcon registerPanel(UIDashboardPanel panel, IKey tooltip, Icon icon)
     {
-        UIIcon button = new UIIcon(icon, (b) -> this.setPanel(panel));
+        UIIcon button = this.createButton(panel, tooltip, icon);
 
-        button.tooltip(tooltip, Direction.TOP);
-
-        this.panels.add(panel);
         this.panelButtons.add(button);
 
         return button;
+    }
+
+    /** The bar follows the setting, which can be changed while it is on screen. */
+    @Override
+    public void render(UIContext context)
+    {
+        this.setPosition(BBSSettings.taskBarPosition.get());
+
+        super.render(context);
     }
 
     protected void renderBackground(UIContext context)
@@ -148,8 +402,34 @@ public class UIDashboardPanels extends UIElement
         Area area = this.taskBar.area;
         Area a = this.pinned.area;
 
-        context.batcher.box(area.x, area.y, area.ex(), area.ey(), Colors.CONTROL_BAR);
-        context.batcher.box(a.ex() + 2, a.y + 3, a.ex() + 3, a.ey() - 3, 0x44ffffff);
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, area);
+        }
+        else
+        {
+            context.batcher.box(area.x, area.y, area.ex(), area.ey(), BBSSettings.surfaceDark());
+        }
+
+        /* The tick between the pinned buttons and the rest of them, across whichever
+         * way the bar runs */
+        if (this.isVertical())
+        {
+            context.batcher.box(a.x + 3, a.ey() + 2, a.ex() - 3, a.ey() + 3, 0x44ffffff);
+        }
+        else
+        {
+            context.batcher.box(a.ex() + 2, a.y + 3, a.ex() + 3, a.ey() - 3, 0x44ffffff);
+        }
+
+        /* Drawn here rather than inside the scrolling button strip, so a pinned panel's
+         * highlight is not clipped away by the scroll view */
+        UIIcon button = this.getHighlightedButton();
+
+        if (button != null)
+        {
+            renderHighlight(context.batcher, button.area, this.position);
+        }
     }
 
     public static class PanelEvent extends UIEvent<UIDashboardPanels>

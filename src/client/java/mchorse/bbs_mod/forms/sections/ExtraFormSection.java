@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 
@@ -39,6 +40,12 @@ public class ExtraFormSection extends FormSection
     public ExtraFormSection(FormCategories parent)
     {
         super(parent);
+    }
+
+    @Override
+    public IKey getTitle()
+    {
+        return UIKeys.FORMS_CATEGORIES_EXTRA;
     }
 
     @Override
