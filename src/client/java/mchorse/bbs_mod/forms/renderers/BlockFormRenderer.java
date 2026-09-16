@@ -21,8 +21,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
-    public static final Color color = new Color();
-
     public BlockFormRenderer(BlockForm form)
     {
         super(form);
@@ -83,11 +81,11 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         }
 
         Color set = this.form.color.get();
+        Color tint = new Color().set(context.color);
 
-        color.set(context.color);
-        color.mul(set);
+        tint.mul(set);
 
-        consumers.setSubstitute(BBSRendering.getColorConsumer(set));
+        consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
         consumers.draw();
         consumers.setSubstitute(null);

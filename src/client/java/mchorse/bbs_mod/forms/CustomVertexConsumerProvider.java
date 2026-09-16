@@ -51,7 +51,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
         if (this.substitute == null)
         {
-            RecolorVertexConsumer.newColor = null;
+            RecolorVertexConsumer.clearActiveColor();
         }
     }
 

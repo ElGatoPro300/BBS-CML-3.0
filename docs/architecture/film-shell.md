@@ -47,7 +47,7 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 
 ## F7d Iris / Sodium kickoff (landed)
 
-Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gates, FPS/pass notes. Full pass executor + FPS project remain bootstrap Phase D. Detail: [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md).
+Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gates, FPS/pass notes. Full pass executor + FPS project remain bootstrap Phase D. Detail: [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) (§7 Phase D waves).
 
 | Piece | Outcome |
 |-------|---------|
@@ -55,6 +55,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 | I2 | `shouldSkipFormInShadowPass` / `useIrisWorldEntityShader` |
 | I3 | Hot-path notes; `PassPipelineExecutor` deferred |
 | I4 | Docs close-out (no PROJECT-STRUCTURE Iris entry unless asked) |
+| D0–D1 | Phase D wave plan; recolor tint via `RecolorVertexConsumer` ThreadLocal (no `BlockFormRenderer.color`) |
 
 ## Layout of responsibilities
 
@@ -112,7 +113,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d):** curves + shadow/world gates on `BBSRendering`; smoke shaders OFF/ON per iris plan; pass executor deferred to later Phase D.
+**Iris (F7d + D0/D1):** curves + shadow/world gates on `BBSRendering`; recolor tint ThreadLocal (D1); smoke shaders OFF/ON per iris plan; pass executor deferred to later Phase D.
 
 ## Related
 

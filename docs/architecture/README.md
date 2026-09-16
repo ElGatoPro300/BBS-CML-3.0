@@ -15,7 +15,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-replays-alignment-plan.md](film-replays-alignment-plan.md) | F7a replays waves R0–R5 (landed) |
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
 | [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
-| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium / Phase D kickoff (I0–I4 landed) |
+| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium kickoff (I0–I4) + Phase D waves D0+ (D1 recolor) |
 
 ## Feature deep-dives
 
@@ -25,7 +25,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [home-selection.md](home-selection.md) | Home selection orchestrator + `panels.selection.*` |
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
-| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d peels / Iris kickoff |
+| [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d / Phase D D0–D1 |
 
 ## Functional specs (live in BBS CML 2.2)
 

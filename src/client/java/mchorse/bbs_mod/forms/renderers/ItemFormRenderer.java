@@ -79,11 +79,11 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         }
 
         Color set = this.form.color.get();
+        Color tint = new Color().set(context.color);
 
-        BlockFormRenderer.color.set(context.color);
-        BlockFormRenderer.color.mul(set);
+        tint.mul(set);
 
-        consumers.setSubstitute(BBSRendering.getColorConsumer(BlockFormRenderer.color));
+        consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), light, context.overlay, context.stack, consumers, context.entity.getWorld(), 0);
         consumers.draw();
         consumers.setSubstitute(null);

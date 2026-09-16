@@ -171,10 +171,11 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-I2 | I2 | Shadow audit |
 | PR-I3 | I3 | Optional |
 | PR-I4 | I4 | Docs |
+| PR-D0/D1 | D0 + D1 | Phase D plan + recolor ThreadLocal |
 
 ---
 
-## 6. Status
+## 6. Status (F7d kickoff)
 
 | Wave | Status |
 |------|--------|
@@ -188,10 +189,51 @@ Update this table when waves merge.
 
 ---
 
-## 7. Agent / contributor workflow
+## 7. Phase D waves (post-F7d)
+
+Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipelineExecutor` until measured FPS need (§I3). No PROJECT-STRUCTURE Iris map entry unless the developer asks.
+
+### Gate audit rule
+
+- New Iris **capability** checks → `BBSRendering.isIris*` / helpers only.
+- New Iris **API** imports → `utils.iris` or `mixin.client.iris` only (plus existing thin Sodium mixins / `utils.sodium`).
+- Feature renderers must not import `net.irisshaders.*` directly.
+
+### Wave table
+
+| Wave | Goal | Status |
+|------|------|--------|
+| **D0** | Document Phase D waves + gate audit (this section) | Done |
+| **D1** | Drop `RecolorVertexConsumer` / `BlockFormRenderer.color` public static mutable tint channels; Iris/Sodium mixins read `ThreadLocal` active color | Done |
+| **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Pending |
+| **D3+** | Mob pose static caches, particle globals, measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
+
+### D1 detail
+
+**Problem:** `RecolorVertexConsumer.newColor` and `BlockFormRenderer.color` are cross-draw mutable globals (FEATURE-RULES Part 2 §3.1). Iris `EntityVertexMixin` and Sodium `ColorAttributeMixin` tint via that static.
+
+**Approach:** `RecolorVertexConsumer` owns a `ThreadLocal<Color>` (`setActiveColor` / `getActiveColor` / `clearActiveColor`). Ctors set active color; `CustomVertexConsumerProvider.setSubstitute(null)` clears. Mixins read `getActiveColor()`. Item/Block forms use method-local `Color` for context×form tint.
+
+**D1 smoke DoD:**
+
+1. `./gradlew compileClientJava`
+2. Shaders OFF — Item / Block / Model forms with non-white color tint OK
+3. Iris ON — same tints; `shaderShadow` ON/OFF still behaves
+4. Sodium ON (if present) — item/block recolor path OK
+5. Film preview open — no tint bleed across forms
+
+### Deferred (unchanged from §I3)
+
+- `PassPipelineExecutor` / unified pass coordinator
+- Full FPS profiling project
+- PROJECT-STRUCTURE Iris feature map entry
+
+---
+
+## 8. Agent / contributor workflow
 
 1. Read this file + [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md) §F7d + FEATURE-RULES Part 1–2.
-2. Confirm which **I-wave** is in scope.
+2. Confirm which **I-wave** or **D-wave** is in scope.
 3. Run Phase 0–2 before coding.
 4. Do not add PROJECT-STRUCTURE Iris entry unless asked.
 
