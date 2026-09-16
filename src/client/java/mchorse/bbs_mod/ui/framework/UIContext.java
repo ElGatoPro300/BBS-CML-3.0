@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
@@ -21,6 +22,7 @@ import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -40,6 +42,11 @@ public class UIContext implements IViewportStack
     /* Mouse states */
     public int mouseX;
     public int mouseY;
+
+    /** Cursor asked for during this frame's render; reset and applied by the menu. */
+    private Cursors.Cursor cursor = Cursors.Cursor.ARROW;
+
+    private final List<Runnable> deferred = new ArrayList<>();
     public int mouseButton;
     public double mouseWheel;
     public double mouseWheelHorizontal;
@@ -91,6 +98,25 @@ public class UIContext implements IViewportStack
     {
         this.render = context;
         this.batcher = context.batcher;
+    }
+
+    /**
+     * Ask for a mouse cursor. Called while rendering; the last element to ask on a given
+     * frame wins, which lands on the topmost hovered element since it renders last.
+     */
+    public void setCursor(Cursors.Cursor cursor)
+    {
+        this.cursor = cursor;
+    }
+
+    public Cursors.Cursor getCursor()
+    {
+        return this.cursor;
+    }
+
+    public void resetCursor()
+    {
+        this.cursor = Cursors.Cursor.ARROW;
     }
 
     public void setMouse(int mouseX, int mouseY)
@@ -546,5 +572,31 @@ public class UIContext implements IViewportStack
         this.tick += 1;
 
         this.notifications.update();
+    }
+
+    /**
+     * Queue work that removes elements from the tree.
+     *
+     * <p>Doing that while rendering blows up, because parents iterate their children
+     * with a for each loop. The menu drains this before the frame starts instead.</p>
+     */
+    public void defer(Runnable runnable)
+    {
+        this.deferred.add(runnable);
+    }
+
+    public void runDeferred()
+    {
+        if (this.deferred.isEmpty())
+        {
+            return;
+        }
+
+        for (int i = 0; i < this.deferred.size(); i++)
+        {
+            this.deferred.get(i).run();
+        }
+
+        this.deferred.clear();
     }
 }

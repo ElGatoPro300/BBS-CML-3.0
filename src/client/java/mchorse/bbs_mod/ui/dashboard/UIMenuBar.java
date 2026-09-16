@@ -1,0 +1,505 @@
+package mchorse.bbs_mod.ui.dashboard;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.ContentType;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.RecentProjects;
+import mchorse.bbs_mod.ui.utils.context.ContextAction;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.function.Consumer;
+
+/**
+ * The bar of menus along the top of the dashboard.
+ *
+ * <p>Every item opens the same context menu the rest of BBS uses, so the entries look
+ * and behave like every other menu and cost nothing while closed: a menu is built when
+ * it is opened and thrown away when it closes.</p>
+ *
+ * <p>The entries themselves delegate to the dashboard rather than reimplementing
+ * anything, so a menu item and the keybind that does the same thing cannot drift.</p>
+ */
+public class UIMenuBar extends UIElement
+{
+    public static final int HEIGHT = 18;
+
+    /** Space either side of a label, and the inset of the first one. */
+    private static final int ITEM_PAD = 9;
+    private static final int LEFT = 4;
+    /** The arrow a row draws to say it opens a menu of its own. */
+    private static final int CHEVRON_W = 4;
+    private static final int CHEVRON_H = CHEVRON_W * 2 - 1;
+    /**
+     * A menu takes itself down when clicked outside, and its own button counts as
+     * outside. Without this window the same click would reopen it, so it could never
+     * be closed by clicking the button again.
+     */
+    private static final long REOPEN_GRACE_MS = 100L;
+    /**
+     * Rows draw their icon at the 16 it is in the atlas. Whole multiples of that are
+     * the only sizes that stay crisp, since every source pixel then lands on a whole
+     * number of screen pixels; anything in between resamples and comes out muddy.
+     */
+    private static final int ICON = 16;
+    private static final int ICON_X = 5;
+    private static final int LABEL_X = ICON_X + ICON + 5;
+
+    private final UIDashboard dashboard;
+    private final UIElement items;
+
+    /** Width every menu in the bar takes, measured off the File menu once. */
+    private int menuWidth;
+    /** Rows in a submenu do not drive hovering, or pointing at one would close it. */
+    private boolean buildingSubmenu;
+    /** The row whose submenu is up, so hovering it again is not a reopen. */
+    private ContextAction submenuOwner;
+
+    public UIMenuBar(UIDashboard dashboard)
+    {
+        this.dashboard = dashboard;
+
+        this.items = new UIElement();
+        this.items.relative(this).x(LEFT).y(0).h(1F).row(0).resize();
+
+        this.items.add(
+            new UIMenuBrand(UIKeys.MENU_BBS),
+            this.item(UIKeys.MENU_FILE, this::fileMenu),
+            this.item(UIKeys.MENU_EDIT, this::editMenu),
+            this.item(UIKeys.MENU_TOOLS, this::toolsMenu),
+            this.item(UIKeys.MENU_WINDOW, this::windowMenu),
+            this.item(UIKeys.MENU_HELP, this::helpMenu)
+        );
+
+        this.add(new UIRenderable(this::renderBackground), this.items);
+    }
+
+    private UIMenuItem item(IKey label, Consumer<ContextMenuManager> builder)
+    {
+        return new UIMenuItem(label, builder);
+    }
+
+    /**
+     * Hang a submenu off the row that opened it, leaving that row's own menu up. The
+     * parent is whatever menu is currently open, which is the one the row lives in.
+     */
+    private void openSubmenu(ContextAction owner, Area row, Consumer<ContextMenuManager> builder)
+    {
+        UIContext context = this.getContext();
+
+        if (!(context != null && context.contextMenu instanceof UIDropdown.UIDropdownList parent))
+        {
+            return;
+        }
+
+        UIDropdown.UIDropdownList list = new UIDropdown.UIDropdownList(row, true)
+            .minWidth(this.getMenuWidth(context));
+        ContextMenuManager manager = new ContextMenuManager().custom(list);
+
+        this.buildingSubmenu = true;
+        builder.accept(manager);
+        this.buildingSubmenu = false;
+
+        manager.create();
+
+        this.submenuOwner = owner;
+        parent.openSubmenu(context, list);
+    }
+
+    private void openMenu(UIMenuItem item)
+    {
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        ContextMenuManager manager = new ContextMenuManager()
+            .custom(new UIDropdown.UIDropdownList(item.area).minWidth(this.getMenuWidth(context)))
+            .onClose((e) ->
+            {
+                item.closedAt = System.currentTimeMillis();
+                this.submenuOwner = null;
+            });
+
+        item.builder.accept(manager);
+        context.replaceContextMenu(manager.create());
+    }
+
+    /**
+     * The File menu's width, which every menu in the bar then takes as its minimum so
+     * they all line up. Measured once off the real rows rather than being a number
+     * picked by hand, so it keeps up with the font and with what File holds.
+     */
+    private int getMenuWidth(UIContext context)
+    {
+        if (this.menuWidth == 0)
+        {
+            ContextMenuManager manager = new ContextMenuManager();
+
+            this.fileMenu(manager);
+
+            for (ContextAction action : manager.actions)
+            {
+                this.menuWidth = Math.max(this.menuWidth, action.getWidth(context.batcher.getFont()));
+            }
+        }
+
+        return this.menuWidth;
+    }
+
+    /**
+     * Follow the pointer across a menu: a row that owns a submenu opens it, and any
+     * other row closes whatever is open. Only rows in the menu the bar itself opened
+     * take part, or pointing at something inside a submenu would close that submenu.
+     */
+    private void hoverRow(ContextAction action)
+    {
+        if (action == this.submenuOwner)
+        {
+            return;
+        }
+
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        /* Claimed now, before the work below is put off to the start of the next frame:
+         * this runs from render, so otherwise every frame in between would queue the
+         * same open again. */
+        this.submenuOwner = action instanceof UISubmenu ? action : null;
+
+        /*
+         * Opening or closing a menu adds to or removes from the overlay, and this runs
+         * while the overlay is walking its children to draw them, which blows up. The
+         * menu drains these before the next frame starts instead.
+         */
+        if (action instanceof UISubmenu submenu)
+        {
+            context.defer(submenu::open);
+        }
+        else if (context.contextMenu instanceof UIDropdown.UIDropdownList parent)
+        {
+            context.defer(parent::closeSubmenu);
+        }
+    }
+
+    private void renderBackground(UIContext context)
+    {
+        int ey = this.area.ey();
+
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), ey, BBSSettings.SURFACE_DARKEST);
+        }
+
+        context.batcher.box(this.area.x, ey - 1, this.area.ex(), ey,
+            BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
+    }
+
+    /* Menus */
+
+    private void fileMenu(ContextMenuManager menu)
+    {
+        menu.action(new UISubmenu(Icons.ADD, UIKeys.MENU_NEW, this::newMenu));
+        this.row(menu, Icons.FOLDER, UIKeys.MENU_OPEN, this.dashboard::openAsset);
+        menu.action(new UISubmenu(Icons.TIME, UIKeys.MENU_RECENT, this::recentMenu));
+        this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
+    }
+
+    /**
+     * A row that carries something out. Picking one takes the whole bar down, submenu
+     * and menu together: the stock menu only removes the list the row lived in, which
+     * for a submenu entry would leave the menu it hangs off still open behind it.
+     */
+    private void row(ContextMenuManager menu, Icon icon, IKey label, Runnable runnable)
+    {
+        menu.action(new UIMenuAction(icon, label, () ->
+        {
+            runnable.run();
+            this.closeMenus();
+        }));
+    }
+
+    private void closeMenus()
+    {
+        UIContext context = this.getContext();
+
+        if (context != null)
+        {
+            /* Closes the head of the chain, which takes its submenu with it */
+            context.closeContextMenu();
+        }
+    }
+
+    /** Creating goes through the home screen's own flow, so the prompt is the same one. */
+    private void newMenu(ContextMenuManager menu)
+    {
+        UIFilmPanel film = this.dashboard.getPanel(UIFilmPanel.class);
+
+        if (film == null || film.selectionPanel == null)
+        {
+            return;
+        }
+
+        for (ContentType type : film.selectionPanel.getTypes())
+        {
+            this.row(menu, film.selectionPanel.getTypeIcon(type), film.selectionPanel.getTypeLabel(type),
+                () -> film.selectionPanel.addTyped(type));
+        }
+    }
+
+    /** The projects opened most recently, newest first, across every editor. */
+    private void recentMenu(ContextMenuManager menu)
+    {
+        for (RecentProjects.Entry entry : RecentProjects.get())
+        {
+            UIDataDashboardPanel panel = entry.type().get(this.dashboard);
+
+            if (panel != null)
+            {
+                this.row(menu, this.dashboard.getRecentIcon(entry.type()), IKey.raw(entry.id()),
+                    () -> this.dashboard.openProject(entry.type(), entry.id()));
+            }
+        }
+    }
+
+    private void editMenu(ContextMenuManager menu)
+    {
+        this.row(menu, Icons.UNDO, UIKeys.MENU_UNDO, () -> this.film(UIFilmPanel::undo));
+        this.row(menu, Icons.REDO, UIKeys.MENU_REDO, () -> this.film(UIFilmPanel::redo));
+    }
+
+    private void toolsMenu(ContextMenuManager menu)
+    {}
+
+    private void windowMenu(ContextMenuManager menu)
+    {
+        this.row(menu, Icons.VISIBLE, UIKeys.DASHBOARD_CONTEXT_TOGGLE_VISIBILITY, this.dashboard::toggleInterface);
+        this.row(menu, Icons.WRENCH, UIKeys.UTILITY_TITLE, this.dashboard::openUtilityPanel);
+    }
+
+    private void helpMenu(ContextMenuManager menu)
+    {
+        this.row(menu, Icons.KEY, UIKeys.MENU_KEYBINDS, this.dashboard::openSettings);
+    }
+
+    /* Entries */
+
+    /** Undo and redo only mean anything in the film editor, so elsewhere they do nothing. */
+    private void film(Consumer<UIFilmPanel> action)
+    {
+        if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
+        {
+            action.accept(film);
+        }
+    }
+
+    /**
+     * A menu row. Same as the stock one but for the icon, which the base draws at the
+     * atlas's own 16 with a 22 wide gutter; here it is scaled down and the label pulled
+     * in to match, so the bar's menus read tighter than a right click menu.
+     */
+    private class UIMenuAction extends ContextAction
+    {
+        /** Whether pointing at this row drives the submenu, see {@link #hoverRow}. */
+        private final boolean hovers;
+
+        public UIMenuAction(Icon icon, IKey label, Runnable runnable)
+        {
+            super(icon, label, runnable);
+
+            this.hovers = !UIMenuBar.this.buildingSubmenu;
+        }
+
+        @Override
+        public int getWidth(FontRenderer font)
+        {
+            return LABEL_X + font.getWidth(this.label.get()) + ICON_X;
+        }
+
+        @Override
+        public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
+        {
+            if (hover && this.hovers)
+            {
+                UIMenuBar.this.hoverRow(this);
+            }
+
+            this.renderBackground(context, x, y, w, h, hover, selected);
+
+            Texture texture = this.icon == null ? null : BBSModClient.getTextures().getTexture(this.icon.texture);
+
+            if (texture != null)
+            {
+                context.batcher.texturedBox(texture, Colors.WHITE, x + ICON_X, y + (h - ICON) / 2, ICON, ICON,
+                    this.icon.x, this.icon.y, this.icon.x + this.icon.w, this.icon.y + this.icon.h,
+                    this.icon.textureW, this.icon.textureH);
+            }
+
+            context.batcher.text(this.label.get(), x + LABEL_X, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
+        }
+    }
+
+    /** A row that opens a menu of its own beside itself instead of doing something. */
+    private class UISubmenu extends UIMenuAction
+    {
+        /** Filled in as the row draws, so the submenu knows where to hang off it. */
+        private final Area row = new Area();
+
+        private final Consumer<ContextMenuManager> builder;
+
+        public UISubmenu(Icon icon, IKey label, Consumer<ContextMenuManager> builder)
+        {
+            super(icon, label, null);
+
+            this.builder = builder;
+            this.runnable = this::open;
+        }
+
+        private void open()
+        {
+            UIMenuBar.this.openSubmenu(this, this.row, this.builder);
+        }
+
+        @Override
+        public boolean closesMenu()
+        {
+            return false;
+        }
+
+        @Override
+        public int getWidth(FontRenderer font)
+        {
+            return super.getWidth(font) + CHEVRON_W + 8;
+        }
+
+        @Override
+        public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
+        {
+            super.render(context, font, x, y, w, h, hover, selected);
+
+            this.row.set(x, y, w, h);
+
+            int cx = x + w - CHEVRON_W - 5;
+            int cy = y + (h - CHEVRON_H) / 2;
+
+            for (int i = 0; i < CHEVRON_W; i++)
+            {
+                context.batcher.box(cx + i, cy + i, cx + i + 1, cy + CHEVRON_H - i, Colors.WHITE);
+            }
+        }
+    }
+
+    private void saveCurrent()
+    {
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> data)
+        {
+            data.save();
+        }
+    }
+
+    /** The name at the head of the bar. Sits there and is read, nothing more. */
+    private static class UIMenuBrand extends UIElement
+    {
+        private final IKey label;
+
+        public UIMenuBrand(IKey label)
+        {
+            this.label = label;
+
+            this.wh(Batcher2D.getDefaultTextRenderer().getWidth(label.get()) + ITEM_PAD * 2, HEIGHT);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            FontRenderer font = context.batcher.getFont();
+            String text = this.label.get();
+
+            context.batcher.text(text, this.area.mx(font.getWidth(text)), this.area.my(font.getHeight()), Colors.WHITE);
+
+            super.render(context);
+        }
+    }
+
+    /** One button in the bar, opening its menu right under itself. */
+    private class UIMenuItem extends UIElement
+    {
+        private final IKey label;
+        private final Consumer<ContextMenuManager> builder;
+
+        /** When this item's menu last closed. See {@link #REOPEN_GRACE_MS}. */
+        private long closedAt;
+
+        public UIMenuItem(IKey label, Consumer<ContextMenuManager> builder)
+        {
+            this.label = label;
+            this.builder = builder;
+
+            this.wh(Batcher2D.getDefaultTextRenderer().getWidth(label.get()) + ITEM_PAD * 2, HEIGHT);
+        }
+
+        @Override
+        public boolean subMouseClicked(UIContext context)
+        {
+            if (this.area.isInside(context))
+            {
+                /* The menu has already taken itself down by the time this runs, so a
+                 * click on the open button leaves it closed rather than reopening it */
+                if (System.currentTimeMillis() - this.closedAt > REOPEN_GRACE_MS)
+                {
+                    UIMenuBar.this.openMenu(this);
+                }
+
+                UIUtils.playClick();
+
+                return true;
+            }
+
+            return super.subMouseClicked(context);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            boolean hover = this.area.isInside(context);
+            FontRenderer font = context.batcher.getFont();
+            String text = this.label.get();
+
+            if (hover)
+            {
+                this.area.render(context.batcher, Colors.A25);
+            }
+
+            context.batcher.text(text, this.area.mx(font.getWidth(text)), this.area.my(font.getHeight()),
+                hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F));
+
+            super.render(context);
+        }
+    }
+}

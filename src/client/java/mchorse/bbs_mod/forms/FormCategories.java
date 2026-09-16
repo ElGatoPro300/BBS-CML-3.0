@@ -64,6 +64,11 @@ public class FormCategories implements IWatchDogListener
         return this.userForms;
     }
 
+    public List<FormSection> getSections()
+    {
+        return this.sections;
+    }
+
     public List<FormCategory> getAllCategories()
     {
         List<FormCategory> formCategories = new ArrayList<>();

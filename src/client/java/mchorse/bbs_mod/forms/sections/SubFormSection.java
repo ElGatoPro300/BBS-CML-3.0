@@ -21,7 +21,7 @@ public abstract class SubFormSection extends FormSection
         super(parent);
     }
 
-    protected abstract IKey getTitle();
+    public abstract IKey getTitle();
 
     protected abstract Form create(String key);
 

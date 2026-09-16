@@ -9,18 +9,20 @@ import mchorse.bbs_mod.utils.NaturalOrderComparator;
 
 import java.util.ArrayList;
 import java.util.Collection;
-import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class UIDataPathList extends UIList<DataPath>
 {
+    private Function<DataPath, Icon> fileIconProvider;
     /**
      * A list of paths.
      */
-    private Set<DataPath> hierarchy = new HashSet<>();
+    private Set<DataPath> hierarchy = new LinkedHashSet<>();
 
     /**
      * Path in which current list is located. It's expected to be
@@ -35,6 +37,7 @@ public class UIDataPathList extends UIList<DataPath>
 
     private DataPath previousPath;
     private boolean openOnSingleClick = true;
+    private boolean flat;
     private Consumer<List<DataPath>> openCallback;
     private ArrayList<DataPath> openArgs = new ArrayList<>(1);
 
@@ -53,6 +56,21 @@ public class UIDataPathList extends UIList<DataPath>
         return this;
     }
 
+    /**
+     * List entries exactly as they were filled in, rather than folding their paths into
+     * folders to walk through.
+     *
+     * <p>For listings that are a set of projects rather than a tree of them: a trail of
+     * recently opened ones is in whatever order it was visited, and an entry two folders
+     * down belongs in it as itself, not as the folder it happens to live under.</p>
+     */
+    public UIDataPathList flat()
+    {
+        this.flat = true;
+
+        return this;
+    }
+
     private void open(DataPath dataPath)
     {
         if (this.openCallback == null)
@@ -64,6 +82,12 @@ public class UIDataPathList extends UIList<DataPath>
         this.openArgs.add(dataPath);
 
         this.openCallback.accept(this.openArgs);
+    }
+
+    /** When set, resolves the icon per entry, which mixed content lists need. */
+    public void setFileIconProvider(Function<DataPath, Icon> provider)
+    {
+        this.fileIconProvider = provider;
     }
 
     public void setFileIcon(Icon icon)
@@ -109,7 +133,9 @@ public class UIDataPathList extends UIList<DataPath>
         this.goTo(DataPath.EMPTY);
     }
 
-    private void goTo(DataPath path)
+    /** Show the contents of a folder. Filling always lands at the root, so anything
+     *  that has to stay where it was comes back through here. */
+    public void goTo(DataPath path)
     {
         this.path.copy(path);
         this.previousPath = null;
@@ -153,7 +179,18 @@ public class UIDataPathList extends UIList<DataPath>
 
     private void updateStrings()
     {
-        Set<DataPath> paths = new HashSet<>();
+        if (this.flat)
+        {
+            /* Nothing to walk into, so the listing is what it was filled with, in the
+             * order it came: whoever filled it meant that order */
+            this.list.clear();
+            this.list.addAll(this.hierarchy);
+            this.update();
+
+            return;
+        }
+
+        Set<DataPath> paths = new LinkedHashSet<>();
 
         if (!this.path.strings.isEmpty())
         {
@@ -192,6 +229,25 @@ public class UIDataPathList extends UIList<DataPath>
     public boolean hasInHierarchy(DataPath path)
     {
         return this.hierarchy.contains(path);
+    }
+
+    /**
+     * Whether anything is filed under this folder, at any depth below it.
+     *
+     * <p>The listing only ever shows one level at a time, so what is inside a folder
+     * cannot be counted off the rows: the whole hierarchy has to be asked.</p>
+     */
+    public boolean hasChildren(DataPath folder)
+    {
+        for (DataPath path : this.hierarchy)
+        {
+            if (path.startsWith(folder) && !path.equals(folder))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**
@@ -336,6 +392,11 @@ public class UIDataPathList extends UIList<DataPath>
     @Override
     protected boolean sortElements()
     {
+        if (this.flat)
+        {
+            return false;
+        }
+
         this.list.sort((a, b) ->
         {
             if (a.folder && !b.folder) return -1;
@@ -353,7 +414,10 @@ public class UIDataPathList extends UIList<DataPath>
     @Override
     protected void renderElementPart(UIContext context, DataPath element, int i, int x, int y, boolean hover, boolean selected)
     {
-        context.batcher.icon(element.folder ? Icons.FOLDER : this.fileIcon, x, y);
+        Icon icon = element.folder ? Icons.FOLDER
+            : (this.fileIconProvider != null ? this.fileIconProvider.apply(element) : this.fileIcon);
+
+        context.batcher.icon(icon, x, y);
 
         super.renderElementPart(context, element, i, x + 12, y, hover, selected);
     }
@@ -361,6 +425,12 @@ public class UIDataPathList extends UIList<DataPath>
     @Override
     protected String elementToString(UIContext context, int i, DataPath element)
     {
+        /* A flat listing has no folder to stand in, so an entry carries its own */
+        if (this.flat)
+        {
+            return element.toString();
+        }
+
         return element.getLast() + (element.folder ? "/" : "");
     }
 }

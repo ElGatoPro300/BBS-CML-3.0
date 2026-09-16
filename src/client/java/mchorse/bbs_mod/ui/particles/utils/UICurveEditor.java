@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
@@ -42,7 +43,7 @@ public class UICurveEditor extends UIElement
         this.rename.tooltip(UIKeys.SNOWSTORM_CURVES_RENAME);
         this.delete = new UIIcon(Icons.REMOVE, this::remove);
         this.delete.tooltip(UIKeys.SNOWSTORM_CURVES_REMOVE);
-        this.type = new UICirculate((b) -> this.changeType(b.getValue()));
+        this.type = new UIDropdown((b) -> this.changeType(b.getValue()));
 
         for (ParticleCurveType type : ParticleCurveType.values())
         {

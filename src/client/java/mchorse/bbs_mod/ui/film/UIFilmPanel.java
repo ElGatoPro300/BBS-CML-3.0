@@ -369,7 +369,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             @Override
             public void render(UIContext context)
             {
-                this.area.render(context.batcher, Colors.mulRGB(BBSSettings.primaryColor(Colors.A100), 0.2F));
+                this.area.render(context.batcher, BBSSettings.surfaceLight());
                 super.render(context);
             }
         };
@@ -535,7 +535,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         BBSSettings.editorPreviewCustomHeight.postCallback(refreshPreviewOnVideoResolution);
         BBSSettings.editorPreviewResolutionScale.postCallback(refreshPreviewOnVideoResolution);
 
-        this.selectionPanel.relative(this).y(UIDataTabs.TABS_HEIGHT_PX).wTo(this.iconBar.area).h(1F, -UIDataTabs.TABS_HEIGHT_PX);
+        this.selectionPanel.relative(this).y(UIDataTabs.TABS_HEIGHT_PX).w(1F).h(1F, -UIDataTabs.TABS_HEIGHT_PX);
         this.add(this.selectionPanel);
     }
 
@@ -557,9 +557,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     }
 
     @Override
+    public boolean isWorkspace()
+    {
+        return true;
+    }
+
+    @Override
     public Icon getTabIcon(DataTab tab)
     {
-        return tab != null && tab.dataId == null ? Icons.SEARCH : Icons.FILM;
+        return this.isNewTab(tab) ? Icons.FOLDER : Icons.FILM;
     }
 
     public void renameFilmId(String from, String to)
@@ -672,6 +678,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         }
 
         this.selectionPanel.setVisible(!hasFilm);
+        this.iconBar.setVisible(hasFilm);
     }
 
     private boolean hasFilmInCurrentTab()
@@ -1819,46 +1826,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.dupeData(name);
     }
 
-    public void dupeFilmTo(String sourceId, String name)
-    {
-        if (name == null || name.trim().isEmpty())
-        {
-            return;
-        }
-
-        Film current = this.getData();
-
-        if (current != null && (sourceId == null || sourceId.equals(current.getId())))
-        {
-            this.dupeData(name);
-
-            return;
-        }
-
-        if (sourceId == null || sourceId.trim().isEmpty() || this.overlay.namesList.hasInHierarchy(name))
-        {
-            return;
-        }
-
-        this.save();
-
-        this.getType().getRepository().load(sourceId, (loaded) ->
-        {
-            Film source = (Film) loaded;
-
-            if (source == null)
-            {
-                return;
-            }
-
-            Film duplicated = this.createDuplicateFilm(name, source);
-
-            this.fill(duplicated);
-            this.save();
-            this.requestNames();
-        });
-    }
-
     private Film createDuplicateFilm(String name, Film source)
     {
         Film data = new Film();
@@ -2365,9 +2332,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.updateLogic(context);
 
-        int color = BBSSettings.primaryColor.get();
-
-        this.area.render(context.batcher, Colors.mulRGB(color | Colors.A100, 0.2F));
+        this.area.render(context.batcher, BBSSettings.surfaceLight());
 
         if (this.editor.isVisible())
         {
@@ -2420,19 +2385,27 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         {
             this.dashboard.orbit.apply(this.position);
 
-            Position current = new Position(this.getCamera());
-            boolean check = this.flightEditTime.check();
-
-            if (this.cameraEditor.getClip() != null && this.cameraEditor.isVisible() && this.controller.getPovMode() != UIFilmController.CAMERA_MODE_FREE)
+            /* Nothing below runs between ticks of this timer, so the camera snapshot
+             * is taken here rather than every frame */
+            if (this.flightEditTime.check())
             {
-                if (!this.lastPosition.equals(current) && check)
+                Position current = new Position(this.getCamera());
+                Clip edited = this.cameraEditor.getClip();
+
+                /* Record into the selected clip only while the playhead is inside it.
+                 * editClip anchors the write against the runner's snapshot of that clip,
+                 * which exists only on the passes the runner applied it, so outside it
+                 * the raw camera lands on the clip's anchor and the view jumps once the
+                 * playhead reaches a frame the clip covers. Global clips always apply. */
+                boolean records = edited != null && (edited.isInside(this.getCursor()) || edited.isGlobal());
+
+                if (records && this.cameraEditor.isVisible()
+                    && this.controller.getPovMode() != UIFilmController.CAMERA_MODE_FREE
+                    && !this.lastPosition.equals(current))
                 {
                     this.cameraEditor.editClip(current);
                 }
-            }
 
-            if (check)
-            {
                 this.lastPosition.set(current);
             }
         }

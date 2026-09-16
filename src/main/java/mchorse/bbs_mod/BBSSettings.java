@@ -26,10 +26,16 @@ public class BBSSettings {
 	public static ValueStringKeys disabledSheets;
 	public static ValueLanguage language;
 	public static ValueInt primaryColor;
+	public static ValueBoolean coloredUI;
+	public static ValueBoolean surfaceBlur;
+	public static ValueString recentProjects;
+	public static ValueInt settingsWindowWidth;
+	public static ValueInt settingsWindowHeight;
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
 	public static ValueInt tooltipStyle;
+	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
@@ -111,8 +117,6 @@ public class BBSSettings {
 
 	public static ValueBoolean damageControl;
 
-	public static ValueBoolean darkMode;
-
 	public static ValueBoolean shaderCurvesEnabled;
 
 	public static ValueBoolean audioWaveformVisibleInPreview;
@@ -127,12 +131,113 @@ public class BBSSettings {
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
 
+	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
+	private static final int NEUTRAL_SURFACE = 0x646473;
+
+	/* The three neutral surface tones, recessed to raised. Chrome that has to stay gray
+	 * regardless of the colored UI toggle uses these directly; everything else goes
+	 * through the accessors below, which swap in a factor of the primary color. */
+	public static final int SURFACE_DARKEST = Colors.A100 | 0x111115;
+	public static final int SURFACE_DARK = Colors.A100 | 0x141418;
+	public static final int SURFACE_LIGHT = Colors.A100 | 0x1a1a22;
+
+	/** Blue gray line drawn between one UI surface and the next. */
+	public static final int SURFACE_OUTLINE = Colors.A100 | 0x2a2a35;
+
+	/** How far an outline steps from its surface, and the brightness it turns around at. */
+	private static final int OUTLINE_STEP = 22;
+	private static final int OUTLINE_PIVOT = 128;
+
 	public static int primaryColor() {
 		return primaryColor(Colors.A50);
 	}
 
 	public static int primaryColor(int alpha) {
 		return primaryColor.get() | alpha;
+	}
+
+	public static boolean isColoredUI() {
+		return coloredUI != null && coloredUI.get();
+	}
+
+	public static boolean isSurfaceBlur() {
+		return surfaceBlur != null && surfaceBlur.get();
+	}
+
+	public static int surfaceAlpha() {
+		return Colors.A100;
+	}
+
+	/**
+	 * Tint for the drop shadows cast by floating panels, rather than for the surfaces
+	 * themselves. Neutral gray unless the colored UI is enabled.
+	 */
+	public static int surfaceColor() {
+		return isColoredUI() ? primaryColor.get() : NEUTRAL_SURFACE;
+	}
+
+	/**
+	 * The faint tint layered on top of a surface. Fully transparent while the colored UI
+	 * is off, so the tone underneath shows through at exactly its declared value.
+	 */
+	public static int surfaceWash(int alpha) {
+		return isColoredUI() ? primaryColor.get() | alpha : 0;
+	}
+
+	/**
+	 * The factor only applies once the colored UI is on. Keep these low: a surface is meant
+	 * to read as dark chrome with a hint of the primary color in it, not as a colored panel.
+	 */
+	public static int surfaceTone(int neutral, float factor) {
+		return isColoredUI() ? (Colors.mulRGB(primaryColor.get() | Colors.A100, factor)) : (neutral | Colors.A100);
+	}
+
+	/** Middle surface tone, for panel bodies, sidebars and floating panels. #141418 when neutral. */
+	public static int surfaceDark() {
+		return surfaceTone(SURFACE_DARK, 0.10F);
+	}
+
+	/** Most raised surface tone, for the working areas nested inside those panels. #1a1a22 when neutral. */
+	public static int surfaceLight() {
+		return surfaceTone(SURFACE_LIGHT, 0.20F);
+	}
+
+	/** Recessed ground for lists and panes nested inside a window. Keep fully opaque to avoid double-stacking */
+	public static int surfaceRecessed() {
+		int rgb = isColoredUI() ? (Colors.mulRGB(primaryColor.get(), 0.07F) & Colors.RGB) : (SURFACE_DARKEST & Colors.RGB);
+
+		return Colors.A100 | rgb;
+	}
+
+	/** Outline separating surfaces, so they read as distinct panes rather than one slab. */
+	public static int surfaceOutline() {
+		return surfaceTone(SURFACE_OUTLINE, 0.35F);
+	}
+
+	/**
+	 * The outline for a given surface, a fixed step away from it rather than one colour
+	 * for everything. A single outline tone glares against the darkest surfaces and
+	 * disappears into the lightest; stepping from the surface itself keeps the same
+	 * contrast wherever it is drawn.
+	 *
+	 * <p>The step goes up from a dark surface and down from a light one, so an outline
+	 * stays visible on both instead of running out of headroom at either end.</p>
+	 */
+	public static int outlineFor(int surface) {
+		if ((surface & Colors.A100) == 0 || ((surface >>> 24) & 0xff) < 0x80) {
+			surface = surfaceRecessed();
+		}
+
+		int r = (surface >> 16) & 0xff;
+		int g = (surface >> 8) & 0xff;
+		int b = surface & 0xff;
+		int step = (r * 30 + g * 59 + b * 11) / 100 > OUTLINE_PIVOT ? -OUTLINE_STEP : OUTLINE_STEP;
+
+		return Colors.A100 | (clampByte(r + step) << 16) | (clampByte(g + step) << 8) | clampByte(b + step);
+	}
+
+	private static int clampByte(int value) {
+		return value < 0 ? 0 : (value > 0xff ? 0xff : value);
 	}
 
 	public static int getDefaultDuration() {
@@ -186,12 +291,24 @@ public class BBSSettings {
 
 		builder.category("appearance");
 		builder.register(language = new ValueLanguage("language"));
-		darkMode = builder.getBoolean("dark_mode", false);
-		primaryColor = builder.getInt("primary_color", Colors.DARK_GRAY).color();
+		primaryColor = builder.getInt("primary_color", 0xe08820).color();
+		coloredUI = builder.getBoolean("colored_ui", false);
+		surfaceBlur = builder.getBoolean("surface_blur", true);
+
+		/* Remembered window size. Hidden: it is a UI state, not something to tweak here */
+		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);
+		settingsWindowHeight = builder.getInt("settings_window_height", 370, 200, 4096);
+		settingsWindowWidth.invisible();
+		settingsWindowHeight.invisible();
+
+		/* Trail of projects most recently opened, newest first, as "type:id" entries */
+		recentProjects = builder.getString("recent_projects", "");
+		recentProjects.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
+		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
 		fov = builder.getFloat("fov", 40, 0, 180);
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
@@ -199,7 +316,7 @@ public class BBSSettings {
 		axesScale = builder.getFloat("axes_scale", 1F, 0F, 2F);
 		axesThickness = builder.getFloat("axes_thickness", 1F, 0.25F, 3F);
 		uniformScale = builder.getBoolean("uniform_scale", false);
-		clickSound = builder.getBoolean("click_sound", false);
+		clickSound = builder.getBoolean("click_sound", true);
 		gizmos = builder.getBoolean("gizmos", true);
 		transformLocalDefault = builder.getBoolean("transform_local_default", false);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);

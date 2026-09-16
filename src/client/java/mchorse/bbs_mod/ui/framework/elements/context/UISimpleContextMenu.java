@@ -50,8 +50,18 @@ public class UISimpleContextMenu extends UIContextMenu
     {
         if (this.action != null)
         {
-            this.action.runnable.run();
-            this.removeFromParent();
+            ContextAction action = this.action;
+
+            /* Cleared first: a row that leaves the menu open would otherwise fire again
+             * on the next release */
+            this.action = null;
+
+            action.runnable.run();
+
+            if (action.closesMenu())
+            {
+                this.removeFromParent();
+            }
 
             return true;
         }
@@ -68,7 +78,11 @@ public class UISimpleContextMenu extends UIContextMenu
         if (action != null && action.runnable != null)
         {
             action.runnable.run();
-            this.removeFromParent();
+
+            if (action.closesMenu())
+            {
+                this.removeFromParent();
+            }
         }
     }
 }

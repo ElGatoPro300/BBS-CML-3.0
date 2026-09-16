@@ -25,12 +25,16 @@ public class ParticleFormSection extends SubFormSection
     {
         for (String key : BBSModClient.getParticles().getKeys())
         {
-            this.add(key);
+            /* Folders come back with a trailing slash and are not a particle to pick */
+            if (!key.endsWith("/"))
+            {
+                this.add(key);
+            }
         }
     }
 
     @Override
-    protected IKey getTitle()
+    public IKey getTitle()
     {
         return UIKeys.FORMS_CATEGORIES_PARTICLES;
     }

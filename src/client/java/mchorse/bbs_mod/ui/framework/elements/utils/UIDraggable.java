@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
+import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Scroll;
@@ -100,6 +101,15 @@ public class UIDraggable extends UIElement
     public void render(UIContext context)
     {
         super.render(context);
+
+        if (this.area.isInside(context) || this.dragging)
+        {
+            /* Splitters are wider than they are tall, or the other way round; whichever
+             * way it is says which axis this handle actually moves along */
+            context.setCursor(this.area.w > this.area.h
+                ? Cursors.Cursor.RESIZE_NS
+                : Cursors.Cursor.RESIZE_EW);
+        }
 
         if (!this.hover || this.area.isInside(context) || this.dragging)
         {
