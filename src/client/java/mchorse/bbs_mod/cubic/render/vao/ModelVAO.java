@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -30,16 +31,17 @@ public class ModelVAO implements IModelVAO
 
     public void upload(ModelVAOData data)
     {
+        int vertexBuffer = GL30.glGenBuffers();
+        int normalBuffer = GL30.glGenBuffers();
+        int texCoordBuffer = GL30.glGenBuffers();
+        int tangentsBuffer = GL30.glGenBuffers();
+        int midTexCoordBuffer = GL30.glGenBuffers();
+
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 
+        /* VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL */
         GL30.glBindVertexArray(this.vao);
-
-        int vertexBuffer = GL30.glGenBuffers();
-        int normalBuffer = GL30.glGenBuffers();
-        int tangentsBuffer = GL30.glGenBuffers();
-        int texCoordBuffer = GL30.glGenBuffers();
-        int midTexCoordBuffer = GL30.glGenBuffers();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.vertices(), GL30.GL_STATIC_DRAW);
@@ -55,11 +57,11 @@ public class ModelVAO implements IModelVAO
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, tangentsBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.tangents(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
+        GL30.glVertexAttribPointer(IrisVertexAttributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, midTexCoordBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.midTexCoords(), GL30.GL_STATIC_DRAW);
-        GL30.glVertexAttribPointer(Attributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
+        GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glEnableVertexAttribArray(Attributes.POSITION);
         GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
@@ -68,8 +70,8 @@ public class ModelVAO implements IModelVAO
         GL30.glDisableVertexAttribArray(Attributes.COLOR);
         GL30.glDisableVertexAttribArray(Attributes.OVERLAY_UV);
         GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
-        GL30.glDisableVertexAttribArray(Attributes.TANGENTS);
-        GL30.glDisableVertexAttribArray(Attributes.MID_TEXTURE_UV);
+        GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
         /* VertexFormats.POSITION_TEXTURE_LIGHT_COLOR */
         GL30.glBindVertexArray(this.vao2);
@@ -108,11 +110,11 @@ public class ModelVAO implements IModelVAO
             GL30.glVertexAttrib4f(3, r, g, b, a);
         }
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(Attributes.MID_TEXTURE_UV);
-        else GL30.glDisableVertexAttribArray(Attributes.MID_TEXTURE_UV);
+        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+        else GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        if (hasShaders) GL30.glEnableVertexAttribArray(Attributes.TANGENTS);
-        else GL30.glDisableVertexAttribArray(Attributes.TANGENTS);
+        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        else GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
 
         GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
         GL30.glBindVertexArray(0);

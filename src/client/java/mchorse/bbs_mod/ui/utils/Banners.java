@@ -19,6 +19,7 @@ import java.nio.file.Files;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Community banners shown on the film home screen.
@@ -31,6 +32,9 @@ import java.util.List;
  * <p>Images are downloaded into the assets folder rather than going through
  * {@code URLSourcePack}, which converts through FFMpeg and would both block the
  * render thread and fail outright when FFMpeg is not set up.</p>
+ *
+ * <p>Call {@link #ensureLoaded()} from the home/dashboard lifecycle before reading
+ * banners — {@link #get()} no longer starts the loader as a side effect.</p>
  */
 public class Banners
 {
@@ -44,21 +48,28 @@ public class Banners
 
     /** Replaced wholesale as downloads land, so readers never see a half built list. */
     private static volatile List<Banner> ready = Collections.emptyList();
-    private static boolean started;
+    private static final AtomicBoolean STARTED = new AtomicBoolean(false);
+
+    /**
+     * Start the background download once. Owned by home/dashboard open — not by
+     * incidental {@link #get()} calls during render.
+     */
+    public static void ensureLoaded()
+    {
+        if (!STARTED.compareAndSet(false, true))
+        {
+            return;
+        }
+
+        Thread thread = new Thread(Banners::load, "BBS banner panel");
+
+        thread.setDaemon(true);
+        thread.start();
+    }
 
     /** The banner to show right now, or null while the first one is still downloading. */
     public static Banner get()
     {
-        if (!started)
-        {
-            started = true;
-
-            Thread thread = new Thread(Banners::load, "BBS banner panel");
-
-            thread.setDaemon(true);
-            thread.start();
-        }
-
         return at(0);
     }
 

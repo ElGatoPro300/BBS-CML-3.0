@@ -9,8 +9,6 @@ import net.minecraft.world.WorldView;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Invoker;
 
-import org.joml.Quaternionf;
-
 @Mixin(EntityRenderDispatcher.class)
 public interface EntityRendererDispatcherInvoker
 {

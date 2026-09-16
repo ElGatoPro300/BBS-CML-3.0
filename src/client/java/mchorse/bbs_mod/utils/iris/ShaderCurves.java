@@ -6,6 +6,8 @@ import mchorse.bbs_mod.utils.Pair;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
+import java.util.Collection;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -17,10 +19,10 @@ import java.util.regex.Pattern;
 
 public class ShaderCurves
 {
-    public static Map<String, ShaderVariable> variableMap = new HashMap<>();
+    private static final Map<String, ShaderVariable> VARIABLE_MAP = new HashMap<>();
 
-    private static Set<String> prohibitedVariables = new HashSet<>();
-    private static Set<String> prohibitedConstIdentifiers = new HashSet<>();
+    private static final Set<String> prohibitedVariables = new HashSet<>();
+    private static final Set<String> prohibitedConstIdentifiers = new HashSet<>();
 
     public static final String BRIGHTNESS = "brightness";
     public static final String SUN_ROTATION = "sun_rotation";
@@ -38,7 +40,31 @@ public class ShaderCurves
 
     public static void reset()
     {
-        variableMap.clear();
+        VARIABLE_MAP.clear();
+    }
+
+    /**
+     * Look up a registered shader-curve variable by pack option name.
+     */
+    public static ShaderVariable getVariable(String name)
+    {
+        return name == null ? null : VARIABLE_MAP.get(name);
+    }
+
+    /**
+     * Look up by map key when the key type is not statically {@link String}.
+     */
+    public static ShaderVariable getVariable(Object name)
+    {
+        return name instanceof String string ? VARIABLE_MAP.get(string) : null;
+    }
+
+    /**
+     * Unmodifiable view of registered shader-curve variables.
+     */
+    public static Collection<ShaderVariable> getVariables()
+    {
+        return Collections.unmodifiableCollection(VARIABLE_MAP.values());
     }
 
     public static void finishLoading()
@@ -63,7 +89,7 @@ public class ShaderCurves
 
             for (ShaderVariable value : variables.values())
             {
-                variableMap.putIfAbsent(value.name, value);
+                VARIABLE_MAP.putIfAbsent(value.name, value);
             }
         }
 
@@ -311,7 +337,7 @@ public class ShaderCurves
 
     public static void addUniforms(List<CachedUniform> list)
     {
-        BBSRendering.addUniforms(list, variableMap);
+        BBSRendering.addUniforms(list, VARIABLE_MAP);
     }
 
     public static class ShaderVariable

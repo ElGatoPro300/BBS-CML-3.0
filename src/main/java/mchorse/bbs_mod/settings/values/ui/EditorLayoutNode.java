@@ -10,6 +10,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Canonical domain layout tree for dockable editors (splitter / panel / stack).
+ *
+ * <p>Client UI mounts bounds via {@code mchorse.bbs_mod.ui.dock.EditorLayoutApplier}.
+ * Feature panels must not grow a second private splitter/tab engine.</p>
+ */
 public abstract class EditorLayoutNode
 {
     public static final String TYPE_SPLITTER = "splitter";

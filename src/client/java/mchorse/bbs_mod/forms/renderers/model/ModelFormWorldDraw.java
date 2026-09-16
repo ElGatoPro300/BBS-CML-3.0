@@ -1,0 +1,164 @@
+package mchorse.bbs_mod.forms.renderers.model;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Pose;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.RotationAxis;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.function.Supplier;
+
+/**
+ * Model form draw path for world / first-person arm rendering.
+ */
+public final class ModelFormWorldDraw
+{
+    public interface Host
+    {
+        void ensureAnimator(float transition);
+
+        ModelInstance getModel();
+
+        IAnimator getAnimator();
+
+        ModelForm getForm();
+
+        IEntity getPreviewEntity();
+
+        Pose getPose();
+
+        ModelFormDrawPipeline getDrawPipeline();
+
+        Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
+    }
+
+    private final Host host;
+
+    public ModelFormWorldDraw(Host host)
+    {
+        this.host = host;
+    }
+
+    public void render3D(FormRenderingContext context)
+    {
+        this.host.ensureAnimator(context.getTransition());
+
+        ModelInstance model = this.host.getModel();
+        IAnimator animator = this.host.getAnimator();
+
+        if (animator != null && model != null)
+        {
+            ModelForm form = this.host.getForm();
+            Link link = form.texture.get();
+            Link texture = link == null ? model.texture : link;
+            Color color = form.color.get().copy();
+
+            color.mul(context.color);
+            model.model.resetPose();
+
+            animator.applyActions(context.entity, model, context.getTransition());
+            model.model.applyPose(this.host.getPose());
+
+            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+
+            BBSModClient.getTextures().bindTexture(texture);
+
+            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
+                : BBSShaders::getModel;
+            Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+
+            this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
+        }
+    }
+
+    public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
+    {
+        ModelInstance model = this.host.getModel();
+        IAnimator animator = this.host.getAnimator();
+
+        if (animator != null && model != null)
+        {
+            ArmorSlot slot = hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
+
+            if (slot == null)
+            {
+                return false;
+            }
+
+            ModelForm form = this.host.getForm();
+            Link link = form.texture.get();
+            Link texture = link == null ? model.texture : link;
+            Color color = form.color.get().copy();
+
+            for (ModelGroup group : model.getModel().getAllGroups())
+            {
+                ModelGroup g = group;
+                boolean visible = false;
+
+                while (g != null)
+                {
+                    if (g.id.equals(slot.group))
+                    {
+                        visible = true;
+
+                        break;
+                    }
+
+                    g = g.parent;
+                }
+
+                group.visible = visible;
+            }
+
+            model.model.resetPose();
+
+            matrices.push();
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            MatrixStackUtils.applyTransform(matrices, slot.transform);
+
+            BBSModClient.getTextures().bindTexture(texture);
+
+            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
+                : BBSShaders::getModel;
+
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableBlend();
+
+            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
+
+            for (ModelGroup group : model.getModel().getAllGroups())
+            {
+                group.visible = true;
+            }
+
+            matrices.pop();
+
+            return true;
+        }
+
+        return false;
+    }
+}

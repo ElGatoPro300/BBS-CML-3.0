@@ -15,14 +15,11 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
-import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
@@ -31,11 +28,25 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class MorphRenderer
 {
-    public static boolean hidePlayer = false;
+    private static boolean hidePlayerForFilm;
+
+    /**
+     * Film editor session flag: when true, skip vanilla player body if the
+     * active morph is a non-player {@link MobForm}.
+     */
+    public static void setHidePlayerForFilm(boolean hide)
+    {
+        hidePlayerForFilm = hide;
+    }
+
+    public static boolean isHidePlayerForFilm()
+    {
+        return hidePlayerForFilm;
+    }
 
     public static boolean renderPlayer(AbstractClientPlayerEntity player, float bodyYaw, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i)
     {
-        if (hidePlayer)
+        if (hidePlayerForFilm)
         {
             if (FormUtilsClient.getCurrentForm() instanceof MobForm form && !form.isPlayer())
             {

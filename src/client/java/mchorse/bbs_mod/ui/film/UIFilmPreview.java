@@ -28,7 +28,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -44,7 +43,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4fStack;
@@ -404,6 +402,31 @@ public class UIFilmPreview extends UIElement
         context.batcher.clip(this.area, context);
         super.render(context);
         context.batcher.unclip(context);
+    }
+
+    /**
+     * Full-menu letterboxed blit of the film framebuffer (used when dashboard main is hidden).
+     */
+    public void renderMenuBackdrop(UIContext context)
+    {
+        Texture texture = BBSRendering.getTexture();
+
+        if (texture == null)
+        {
+            return;
+        }
+
+        context.batcher.box(0, 0, context.menu.width, context.menu.height, Colors.A100);
+
+        int w = context.menu.width;
+        int h = context.menu.height;
+        Vector2i resize = Vectors.resize(texture.width / (float) texture.height, w, h);
+        Area area = new Area();
+
+        area.setSize(resize.x, resize.y);
+        area.setPos((w - area.w) / 2, (h - area.h) / 2);
+
+        context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
     private void renderCursor(UIContext context)

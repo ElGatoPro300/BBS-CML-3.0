@@ -1,16 +1,25 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.math.Vec3d;
+
+import org.joml.Vector3d;
 
 import org.lwjgl.glfw.GLFW;
 
 /**
  * Tracks whether the user is actively editing (not AFK) for the film's {@code time_spent_active} counter.
  * AFK = no keyboard/mouse input for {@link #AFK_IDLE_MS} while the game window is focused.
+ *
+ * <p>Also owns the one-shot post-open teleport distance warning ({@code entered}).</p>
  */
 public final class FilmEditorUserActivity
 {
@@ -22,12 +31,17 @@ public final class FilmEditorUserActivity
     private int lastMouseX = Integer.MIN_VALUE;
     private int lastMouseY = Integer.MIN_VALUE;
     private long lastActivityMs;
+    private long lastTime;
+    private double timeSpentActiveAccumulator;
+    private boolean entered;
 
     public void reset()
     {
         this.lastMouseX = Integer.MIN_VALUE;
         this.lastMouseY = Integer.MIN_VALUE;
         this.lastActivityMs = 0L;
+        this.timeSpentActiveAccumulator = 0D;
+        this.entered = false;
     }
 
     public void onFilmOpened()
@@ -35,6 +49,79 @@ public final class FilmEditorUserActivity
         this.lastMouseX = Integer.MIN_VALUE;
         this.lastMouseY = Integer.MIN_VALUE;
         this.lastActivityMs = System.currentTimeMillis();
+        this.entered = true;
+    }
+
+    public void onFilmClosed()
+    {
+        this.reset();
+    }
+
+    /**
+     * Accumulate active time into {@code film.timeSpentActive} when the user is not AFK.
+     */
+    public void updateActiveTime(MinecraftClient mc, UIContext context, Film film)
+    {
+        if (film == null)
+        {
+            return;
+        }
+
+        if (this.lastTime == 0)
+        {
+            this.lastTime = System.currentTimeMillis();
+        }
+
+        long now = System.currentTimeMillis();
+        long diff = now - this.lastTime;
+
+        this.lastTime = now;
+
+        if (this.shouldAccumulateActiveTime(mc, context, now))
+        {
+            this.timeSpentActiveAccumulator += diff;
+        }
+
+        /* Batch updates to once per second to avoid undo history pollution
+         * and reduce set() overhead; display already refreshes every 1s */
+        if (this.timeSpentActiveAccumulator >= 1000)
+        {
+            long ticks = (long) (this.timeSpentActiveAccumulator / 50);
+
+            film.timeSpentActive.set(film.timeSpentActive.get() + ticks);
+            this.timeSpentActiveAccumulator -= ticks * 50;
+        }
+    }
+
+    /**
+     * One-shot warning when the player is far from the film camera after opening a film.
+     */
+    public void maybeWarnFarFromCamera(UIContext context, Camera camera)
+    {
+        if (!this.entered)
+        {
+            return;
+        }
+
+        this.entered = false;
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        ClientPlayerEntity player = mc.player;
+
+        if (player == null || camera == null)
+        {
+            return;
+        }
+
+        Vec3d pos = player.getPos();
+        Vector3d cameraPos = camera.position;
+        double distance = cameraPos.distance(pos.x, pos.y, pos.z);
+        int value = mc.options.getViewDistance().getValue();
+
+        if (distance > value * 12)
+        {
+            context.notifyError(UIKeys.FILM_TELEPORT_DESCRIPTION);
+        }
     }
 
     /**

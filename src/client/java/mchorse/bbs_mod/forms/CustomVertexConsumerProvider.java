@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -12,34 +11,41 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
-import java.util.Map;
 import java.util.SequencedMap;
 import java.util.function.Consumer;
 import java.util.function.Function;
 
+/**
+ * Immediate vertex consumer with optional per-draw layer hijack and color substitute.
+ *
+ * <p>Layer hijack callbacks are thread-local so an aborted form draw cannot leave a
+ * stale {@link RenderLayer} hook for later draws (Phase D4).</p>
+ */
 public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immediate
 {
-    private static Consumer<RenderLayer> runnables;
+    private static final ThreadLocal<Consumer<RenderLayer>> RUNNABLES = new ThreadLocal<>();
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private boolean ui;
 
     public static void drawLayer(RenderLayer layer)
     {
-        if (runnables != null)
+        Consumer<RenderLayer> runnable = RUNNABLES.get();
+
+        if (runnable != null)
         {
-            runnables.accept(layer);
+            runnable.accept(layer);
         }
     }
 
     public static void hijackVertexFormat(Consumer<RenderLayer> runnable)
     {
-        runnables = runnable;
+        RUNNABLES.set(runnable);
     }
 
     public static void clearRunnables()
     {
-        runnables = null;
+        RUNNABLES.remove();
     }
 
     public CustomVertexConsumerProvider(BufferAllocator allocator, SequencedMap<RenderLayer, BufferAllocator> layers)
@@ -53,7 +59,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
         if (this.substitute == null)
         {
-            RecolorVertexConsumer.newColor = null;
+            RecolorVertexConsumer.clearActiveColor();
         }
     }
 

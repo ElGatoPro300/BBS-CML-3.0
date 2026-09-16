@@ -1,0 +1,124 @@
+package mchorse.bbs_mod.forms.renderers.model;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.FormRenderType;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.Pose;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.function.Supplier;
+
+/**
+ * Model form draw path for dashboard / form-list UI previews.
+ */
+public final class ModelFormUiPreview
+{
+    public interface Host
+    {
+        void ensureAnimator(float transition);
+
+        ModelInstance getModel();
+
+        IAnimator getAnimator();
+
+        ModelForm getForm();
+
+        IEntity getPreviewEntity();
+
+        Pose getPose();
+
+        void applyUiTransforms(Matrix4f matrix, float transition);
+
+        ModelFormDrawPipeline getDrawPipeline();
+
+        void renderBodyParts(FormRenderingContext context);
+    }
+
+    private final Host host;
+
+    public ModelFormUiPreview(Host host)
+    {
+        this.host = host;
+    }
+
+    public void render(UIContext context, int x1, int y1, int x2, int y2)
+    {
+        context.batcher.flush();
+
+        this.host.ensureAnimator(context.getTransition());
+
+        ModelInstance model = this.host.getModel();
+        IAnimator animator = this.host.getAnimator();
+
+        if (animator != null && model != null)
+        {
+            MatrixStack stack = context.batcher.getContext().getMatrices();
+
+            stack.push();
+
+            Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
+
+            this.host.applyUiTransforms(uiMatrix, context.getTransition());
+
+            ModelForm form = this.host.getForm();
+            Link link = form.texture.get();
+            Link texture = link == null ? model.texture : link;
+            Color color = form.color.get();
+            float scale = form.uiScale.get() * model.uiScale;
+
+            model.model.resetPose();
+
+            animator.applyActions(null, model, context.getTransition());
+            model.model.applyPose(this.host.getPose());
+
+            MatrixStackUtils.multiply(stack, uiMatrix);
+            stack.scale(scale, scale, scale);
+
+            BBSModClient.getTextures().bindTexture(texture);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
+                : BBSShaders::getModel;
+
+            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
+
+            stack.push();
+            stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
+            stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+
+            this.host.renderBodyParts(new FormRenderingContext()
+                .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+                .inUI());
+
+            stack.pop();
+            stack.pop();
+
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        }
+    }
+}

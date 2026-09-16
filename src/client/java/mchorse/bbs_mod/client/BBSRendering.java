@@ -39,9 +39,6 @@ import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.Util;
-import net.minecraft.util.profiler.Profilers;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
@@ -49,13 +46,11 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL30;
 
 import org.slf4j.Logger;
 
@@ -519,6 +514,12 @@ public class BBSRendering
         return renderingWorld;
     }
 
+    /**
+     * Whether an Iris shader pack is currently active.
+     *
+     * <p>Prefer this (and {@link #isIrisShadowPass()}) over calling Iris APIs
+     * directly from feature code — {@code BBSRendering} is the client Iris gate.</p>
+     */
     public static boolean isIrisShadersEnabled()
     {
         if (!iris)
@@ -529,6 +530,11 @@ public class BBSRendering
         return IrisUtils.isShaderPackEnabled();
     }
 
+    /**
+     * Whether Iris is rendering a shadow pass.
+     *
+     * <p>Part of the {@link #isIrisShadersEnabled()} Iris gate surface on this class.</p>
+     */
     public static boolean isIrisShadowPass()
     {
         if (!iris)
@@ -537,6 +543,24 @@ public class BBSRendering
         }
 
         return IrisUtils.isShadowPass();
+    }
+
+    /**
+     * Skip drawing a form during Iris shadow when the form disables {@code shaderShadow}.
+     */
+    public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
+    {
+        return !shaderShadowEnabled && isIrisShadowPass();
+    }
+
+    /**
+     * Prefer vanilla entity translucent shader for Iris world draws (or when VAO is unavailable).
+     *
+     * @param vaoRendered whether the model has a usable VAO path
+     */
+    public static boolean useIrisWorldEntityShader(boolean vaoRendered)
+    {
+        return (isIrisShadersEnabled() && isRenderingWorld()) || !vaoRendered;
     }
 
     public static void trackTexture(Texture texture)

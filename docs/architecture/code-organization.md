@@ -53,6 +53,7 @@ BBS CML 3.0 takes this architectural elegance from FS while retaining the comple
 * **Coordinator Pattern**: Renderers (`ModelFormRenderer`, `BlockFormRenderer`, etc.) are thin coordinators that sequence named pass descriptors (e.g., base geometry pass, overlay mask pass, glow emission pass, soft opacity pass).
 * **Isolated Passes**: Each pass encapsulates its specific blend mode, depth state, shader setup, and cleanup.
 * **Iris / Sodium Compliance**: Deferrals, post-deferred queueing, and shadow passes are handled within the pass pipeline executor, keeping individual feature renderers clean and readable.
+  * **Current (F7d landed):** no unified executor yet — capability/shadow/world gates live on `BBSRendering`; see [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) §I3. Introduce a shared executor only when Phase D has measured need.
 
 ### 2.5 Domain Packages by Role
 

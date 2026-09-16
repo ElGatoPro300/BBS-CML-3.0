@@ -11,6 +11,8 @@ This document establishes the strategic roadmap, dependency order, and definitio
 **Companion Documents:**
 
 - [`code-organization.md`](code-organization.md) — Structural design patterns, orchestrators, dock layout, pass pipelines, and lessons from BBS FS.
+- [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md) — Wave plan to align the post-`9d8dabc` dashboard / CML UI shell with 3.0 rules.
+- [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md) — Wave plan to thin `UIFilmPanel` into an orchestrator (post shell alignment).
 - [`README.md`](README.md) — Index of architecture docs and links to 2.2 functional specs.
 - `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map (populated over time when the developer asks).
 - `.cursor/rules/FEATURE-RULES-PROTOCOL.mdc` (or `.agents/rules/feature-rules-protocol.md`) — Mandatory pre-implementation planning protocol.

@@ -4,6 +4,9 @@ import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.list.UIDataPathList;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingChrome;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingSurfaceStyle;
+import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -14,7 +17,6 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIWindowOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.ScrollFade;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
@@ -183,17 +185,7 @@ public class UISelectFolderOverlayPanel extends UIWindowOverlayPanel
     private void setList(boolean list)
     {
         this.list = list;
-
-        this.names.setVisible(list);
-        this.mosaic.setVisible(!list);
-        this.viewMode.both(list ? Icons.GALLERY : Icons.LIST);
-
-        if (!list)
-        {
-            this.refreshMosaic();
-        }
-
-        this.resize();
+        ListingViewMode.setList(list, this.names, this.mosaic, this.viewMode, this::refreshMosaic, this::resize);
     }
 
     /* Actions */
@@ -303,20 +295,11 @@ public class UISelectFolderOverlayPanel extends UIWindowOverlayPanel
 
     private void renderListBackground(UIContext context)
     {
-        Area a = this.listWrap.area;
-
-        this.renderPane(context, a.x, a.y, a.ex(), a.ey());
+        ListingChrome.renderListBackground(context, this.listWrap.area, ListingSurfaceStyle.RECESSED);
     }
 
     private void renderFade(UIContext context)
     {
-        if (this.list)
-        {
-            this.fade.render(context, this.names.area, this.names.scroll);
-        }
-        else
-        {
-            this.fade.render(context, this.mosaic.area, this.mosaic.scroll);
-        }
+        ListingChrome.renderFade(context, this.list, this.names, this.mosaic, this.fade);
     }
 }
