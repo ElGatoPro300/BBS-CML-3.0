@@ -56,6 +56,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 | I3 | Hot-path notes; `PassPipelineExecutor` deferred |
 | I4 | Docs close-out (no PROJECT-STRUCTURE Iris entry unless asked) |
 | D0–D1 | Phase D wave plan; recolor tint via `RecolorVertexConsumer` ThreadLocal (no `BlockFormRenderer.color`) |
+| D2 | `ModelFormUiPreview` / `ModelFormWorldDraw` / `ModelFormDrawPipeline`; `IrisVertexAttributes` |
 
 ## Layout of responsibilities
 
@@ -113,7 +114,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d + D0/D1):** curves + shadow/world gates on `BBSRendering`; recolor tint ThreadLocal (D1); smoke shaders OFF/ON per iris plan; pass executor deferred to later Phase D.
+**Iris (F7d + D0–D2):** curves + shadow/world gates on `BBSRendering`; recolor ThreadLocal (D1); ModelForm world/UI peel + `IrisVertexAttributes` (D2); pass executor deferred to later Phase D.
 
 ## Related
 

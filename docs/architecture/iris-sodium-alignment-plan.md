@@ -172,6 +172,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-I3 | I3 | Optional |
 | PR-I4 | I4 | Docs |
 | PR-D0/D1 | D0 + D1 | Phase D plan + recolor ThreadLocal |
+| PR-D2 | D2 | ModelForm peel + IrisVertexAttributes |
 
 ---
 
@@ -205,7 +206,7 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 |------|------|--------|
 | **D0** | Document Phase D waves + gate audit (this section) | Done |
 | **D1** | Drop `RecolorVertexConsumer` / `BlockFormRenderer.color` public static mutable tint channels; Iris/Sodium mixins read `ThreadLocal` active color | Done |
-| **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Pending |
+| **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Done |
 | **D3+** | Mob pose static caches, particle globals, measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
 
 ### D1 detail
@@ -221,6 +222,18 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 3. Iris ON — same tints; `shaderShadow` ON/OFF still behaves
 4. Sodium ON (if present) — item/block recolor path OK
 5. Film preview open — no tint bleed across forms
+
+### D2 detail
+
+**Approach:** `forms/renderers/model/` collaborators — `ModelFormDrawPipeline`, `ModelFormUiPreview`, `ModelFormWorldDraw`. `ModelFormRenderer` keeps animator/pose/bones/`collectMatrices`. Iris GL slots 8–9 live in `utils.iris.IrisVertexAttributes`; `Attributes` is vanilla-only.
+
+**D2 smoke DoD:**
+
+1. `./gradlew compileClientJava`
+2. Shaders OFF — model in UI panel + world + film preview
+3. Iris ON — VAO models / entity shader path
+4. First-person arm (`renderArm`)
+5. Body parts + items/armor in UI and world
 
 ### Deferred (unchanged from §I3)
 
