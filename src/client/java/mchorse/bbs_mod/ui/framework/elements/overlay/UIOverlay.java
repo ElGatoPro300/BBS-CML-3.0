@@ -9,9 +9,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
 
-
-import java.util.List;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class UIOverlay extends UIElement
