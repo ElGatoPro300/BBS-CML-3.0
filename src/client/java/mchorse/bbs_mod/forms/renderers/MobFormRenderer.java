@@ -212,6 +212,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
+        context.batcher.flush();
+
         this.ensureEntity();
 
         if (this.entity != null)
@@ -252,6 +254,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
             consumers.setUI(true);
             MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
             consumers.draw();
@@ -261,6 +264,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             stack.pop();
 
+            /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
     }
