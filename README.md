@@ -1,9 +1,35 @@
-# BBS CML
+# BBS CML EDITION 3.0
 
-BBS CML is a fork of BBS mod for Fabric 1.20.1, 1.20.4, 1.21.1 (and coming soon 1.21.4). It works on Forge and NeoForge as well. Its main task is to facilitate making animated content within Minecraft. For more information, see BBS mod's [Modrinth](https://modrinth.com/mod/bbs-cml-edition) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/bbs-cml-edition) pages.
+**BBS CML EDITION 3.0** is the official next-generation release of BBS CML Edition: a **greenfield rewrite** from version 2.2, aimed at eliminating legacy technical debt while preserving product workflows and features.
 
-This repository is the source code of BBS CML.
+
+BBS CML is a fork of BBS mod for Fabric 1.20.1, 1.20.4, 1.21.1 (and coming soon 1.21.4/1.21.11/26.1). It works on Forge and NeoForge as well using Sinytra Connector mod. Its main task is to facilitate making animated content within Minecraft. For more information, see BBS mod's [Modrinth](https://modrinth.com/mod/bbs-cml-edition) or [CurseForge](https://www.curseforge.com/minecraft/mc-mods/bbs-cml-edition) pages.
+
+This repository is the source code of BBS CML 3.0.
 
 If you'd like to contribute to BBS CML code-wise, all contributions are welcome as long as they are well-reviewed and don't break the code.
 
 See `LICENSE.md` for information about the license.
+
+## What this repository is
+
+- A ground-up rebuild with strict Domain/Adapter separation, modular UI (unified dock / orchestrator panels), and maintainable class boundaries.
+- **Not** a drop-in continuation of the 2.x codebase (do not expect to paste 2.2 god-files here).
+
+## Reference codebases
+
+| Role | Repository |
+|------|------------|
+| Functional / behavioral specification | [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) |
+| Structural / modularity benchmark | [BBS FS](https://github.com/Wemppy4/bbs-fs) |
+
+## Agent & contributor entry points
+
+- `AGENTS.md` — build commands, code style, Domain vs Adapter overview
+- `.cursor/rules/` / `.agents/rules/` — FEATURE-RULES (Part 1 + Part 2) and `PROJECT-STRUCTURE` (feature map, populated over time)
+- `docs/architecture/bbs-3.0-bootstrap-plan.md` — implementation phases and dependency order
+- `docs/architecture/code-organization.md` — orchestrators, dock, processors, pass pipelines
+- `CONTRIBUTING.md` — formatting and contribution rules
+- `LICENSE.md` — license
+
+For Modrinth / CurseForge pages of the published CML line, see the 2.2 project listings until 3.0 ships.

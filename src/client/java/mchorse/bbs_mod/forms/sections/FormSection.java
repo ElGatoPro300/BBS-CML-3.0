@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.sections;
 
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.categories.FormCategory;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.utils.watchdog.IWatchDogListener;
 import mchorse.bbs_mod.utils.watchdog.WatchDogEvent;
 
@@ -16,6 +17,8 @@ public abstract class FormSection implements IWatchDogListener
     {
         this.parent = parent;
     }
+
+    public abstract IKey getTitle();
 
     public abstract void initiate();
 

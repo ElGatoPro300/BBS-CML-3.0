@@ -20,7 +20,7 @@ public class UIDashboardPanel extends UIElement
 
     public boolean needsBackground()
     {
-        return true;
+        return false;
     }
 
     public boolean canToggleVisibility()

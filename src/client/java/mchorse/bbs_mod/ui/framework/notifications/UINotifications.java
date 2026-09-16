@@ -51,7 +51,7 @@ public class UINotifications
         int lineMargin = 5;
         int outlineMargin = 2;
         int lineHeight = font.getHeight() + lineMargin;
-        int color = BBSSettings.primaryColor.get();
+        int color = BBSSettings.surfaceColor();
 
         for (int i = this.notifications.size() - 1; i >= 0; i--)
         {
@@ -62,8 +62,8 @@ public class UINotifications
             int x = (int) Lerps.lerp(context.menu.width, context.menu.width / 2 - w / 2, notification.getFactor(context.getTransition()));
 
             context.batcher.dropShadow(x + 3, y + 3, x + w - 3, y + h - 3, 10, Colors.A25 | color, color);
-            context.batcher.box(x + 1, y, x + w - 1, y + h, Colors.mulRGB(color | Colors.A100, 0.1F));
-            context.batcher.box(x, y + 1, x + w, y + h - 1, Colors.mulRGB(color | Colors.A100, 0.1F));
+            context.batcher.box(x + 1, y, x + w - 1, y + h, BBSSettings.surfaceDark());
+            context.batcher.box(x, y + 1, x + w, y + h - 1, BBSSettings.surfaceDark());
             context.batcher.outline(x + outlineMargin, y + outlineMargin, x + w - outlineMargin, y + h - outlineMargin, notification.background);
 
             for (String line : splits)

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -51,7 +52,7 @@ public class UIParticleSchemeLightingSection extends UIParticleSchemeSection
     {
         super(parent);
 
-        this.mode = new UICirculate((b) -> this.changeMode(b.getValue()));
+        this.mode = new UIDropdown((b) -> this.changeMode(b.getValue()));
         this.mode.addLabel(UIKeys.SNOWSTORM_LIGHTING_SOLID);
         this.mode.addLabel(UIKeys.SNOWSTORM_LIGHTING_EXPRESSION);
         this.mode.addLabel(UIKeys.SNOWSTORM_LIGHTING_GRADIENT);

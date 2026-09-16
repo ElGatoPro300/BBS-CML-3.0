@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -46,7 +47,7 @@ public class UIBlockHitResult
         this.hitX = new UITrackpad((v) -> this.editor.editMultiple(this.result.hitX, (hitX) -> hitX.set(v)));
         this.hitY = new UITrackpad((v) -> this.editor.editMultiple(this.result.hitY, (hitY) -> hitY.set(v)));
         this.hitZ = new UITrackpad((v) -> this.editor.editMultiple(this.result.hitZ, (hitZ) -> hitZ.set(v)));
-        this.direction = new UICirculate((b) -> this.result.direction.set(b.getValue()));
+        this.direction = new UIDropdown((b) -> this.result.direction.set(b.getValue()));
         this.direction.addLabel(UIKeys.ACTIONS_BLOCK_DIRECTION_DOWN);
         this.direction.addLabel(UIKeys.ACTIONS_BLOCK_DIRECTION_UP);
         this.direction.addLabel(UIKeys.ACTIONS_BLOCK_DIRECTION_NORTH);

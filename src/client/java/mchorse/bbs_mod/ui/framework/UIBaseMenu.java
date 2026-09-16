@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.IViewport;
@@ -83,7 +84,13 @@ public abstract class UIBaseMenu
     {}
 
     public void onClose(UIBaseMenu nextMenu)
-    {}
+    {
+        /* Finish any window close that was still animating, so its callback still runs */
+        this.context.runDeferred();
+
+        /* Otherwise the last cursor a BBS element asked for follows you into the game */
+        Cursors.reset();
+    }
 
     public void update()
     {
@@ -226,8 +233,10 @@ public abstract class UIBaseMenu
     {
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
 
+        this.context.runDeferred();
         this.context.resetMatrix();
         this.context.setMouse(mouseX, mouseY);
+        this.context.resetCursor();
 
         this.preRenderMenu(context);
 
@@ -246,6 +255,8 @@ public abstract class UIBaseMenu
         {
             inputRenderer.render(this, mouseX, mouseY);
         }
+
+        Cursors.set(this.context.getCursor());
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
