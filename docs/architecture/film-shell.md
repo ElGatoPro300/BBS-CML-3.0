@@ -45,9 +45,9 @@ List and editor stay orchestrators; batch math and sheet construction live in co
 | Picking / HUD | `FilmPickingController` (~269) + Host |
 | POV / camera | `FilmPovController` (~143) + Host; `OrbitFilmCameraController` kept |
 
-## F7d Iris / Sodium kickoff (landed)
+## F7d Iris / Sodium + Phase D hygiene (landed)
 
-Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gates, FPS/pass notes. Full pass executor + FPS project remain bootstrap Phase D. Detail: [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) (§7 Phase D waves).
+F7d kickoff (I0–I4) plus Phase D **hygiene** D0–D7 (D6 skipped). Heavy FPS / `PassPipelineExecutor` remain evidence-only. Detail: [`iris-sodium-alignment-plan.md`](iris-sodium-alignment-plan.md) (§7).
 
 | Piece | Outcome |
 |-------|---------|
