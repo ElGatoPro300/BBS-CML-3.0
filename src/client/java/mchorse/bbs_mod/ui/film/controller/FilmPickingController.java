@@ -40,10 +40,10 @@ import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
+import io.netty.util.collection.IntObjectMap;
+
 import java.util.Map;
 import java.util.function.Supplier;
-
-import io.netty.util.collection.IntObjectMap;
 
 /**
  * Stencil picking, gizmo arming, alt-pick replay, picker preview, and residual HUD chrome.

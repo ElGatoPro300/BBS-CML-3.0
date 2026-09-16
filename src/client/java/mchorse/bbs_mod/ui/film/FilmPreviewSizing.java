@@ -4,9 +4,10 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import org.joml.Vector2i;
+
 import com.mojang.logging.LogUtils;
 
-import org.joml.Vector2i;
 import org.slf4j.Logger;
 
 /**

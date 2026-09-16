@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
+import java.util.function.Function;
 
 /**
  * Tab strip for a stacked dock leaf.
@@ -16,12 +17,12 @@ import java.util.function.BiConsumer;
 public class DockStackTabs extends UIElement
 {
     private final BiConsumer<String, String> onActivateTab;
-    private final java.util.function.Function<String, Icon> iconForPanel;
+    private final Function<String, Icon> iconForPanel;
     private String anchorPanelId;
     private final List<String> panelIds = new ArrayList<>();
     private String activePanelId;
 
-    public DockStackTabs(BiConsumer<String, String> onActivateTab, java.util.function.Function<String, Icon> iconForPanel)
+    public DockStackTabs(BiConsumer<String, String> onActivateTab, Function<String, Icon> iconForPanel)
     {
         this.onActivateTab = onActivateTab;
         this.iconForPanel = iconForPanel;

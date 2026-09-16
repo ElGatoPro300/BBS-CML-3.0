@@ -19,9 +19,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.client.util.Window;
 
 import org.joml.Vector2f;
 import org.joml.Vector2i;
+
 import org.lwjgl.glfw.GLFW;
 
 import io.netty.util.collection.IntObjectMap;
@@ -115,7 +117,7 @@ public class FilmActorControl
 
     public void toggleMousePointer(boolean disable)
     {
-        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+        Window window = MinecraftClient.getInstance().getWindow();
 
         if (disable)
         {
