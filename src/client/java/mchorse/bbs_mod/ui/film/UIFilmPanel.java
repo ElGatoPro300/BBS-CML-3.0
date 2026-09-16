@@ -260,12 +260,18 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public boolean isLayoutLocked()
     {
-        return this.editorModes.isLayoutLocked();
+        /* Default locked until FilmEditorModeController is constructed (replay editor ctor). */
+        return this.editorModes == null || this.editorModes.isLayoutLocked();
     }
 
     /** Top offset (px) for parameters panels; 0 when layout locked. */
     public int getEditPanelTopOffsetPx()
     {
+        if (this.editorModes == null)
+        {
+            return 0;
+        }
+
         return this.editorModes.getEditPanelTopOffsetPx();
     }
 
