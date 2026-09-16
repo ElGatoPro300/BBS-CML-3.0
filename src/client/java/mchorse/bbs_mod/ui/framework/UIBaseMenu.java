@@ -38,6 +38,9 @@ public abstract class UIBaseMenu
     public int width;
     public int height;
 
+    /** Last cursor this menu pushed to GLFW; owned here so it is not process-global. */
+    private Cursors.Cursor appliedCursor = Cursors.Cursor.ARROW;
+
     public UIBaseMenu()
     {
         this.context = new UIContext(this);
@@ -89,7 +92,7 @@ public abstract class UIBaseMenu
         this.context.runDeferred();
 
         /* Otherwise the last cursor a BBS element asked for follows you into the game */
-        Cursors.reset();
+        this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
     }
 
     public void update()
@@ -256,7 +259,7 @@ public abstract class UIBaseMenu
             inputRenderer.render(this, mouseX, mouseY);
         }
 
-        Cursors.set(this.context.getCursor());
+        this.appliedCursor = Cursors.apply(this.context.getCursor(), this.appliedCursor);
 
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }

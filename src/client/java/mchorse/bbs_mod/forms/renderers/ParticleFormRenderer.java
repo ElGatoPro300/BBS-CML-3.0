@@ -31,12 +31,10 @@ import java.util.function.Supplier;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
-    public static long lastUpdate = 0L;
-
     private ParticleEmitter emitter;
     private boolean checked;
     private boolean restart;
-    private long lastParticleUpdate = lastUpdate;
+    private long lastParticleRevision;
 
     public ParticleFormRenderer(ParticleForm form)
     {
@@ -50,9 +48,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
     public void ensureEmitter(World world, float transition)
     {
-        if (this.lastParticleUpdate < lastUpdate)
+        long revision = BBSModClient.getParticles().getRevision();
+
+        if (this.lastParticleRevision < revision)
         {
-            this.lastParticleUpdate = lastUpdate;
+            this.lastParticleRevision = revision;
             this.checked = false;
         }
 

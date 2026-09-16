@@ -14,8 +14,6 @@ public class RecolorVertexSodiumConsumer extends RecolorVertexConsumer implement
     public RecolorVertexSodiumConsumer(VertexConsumer consumer, Color color)
     {
         super(consumer, color);
-
-        newColor = color;
     }
 
     @Override

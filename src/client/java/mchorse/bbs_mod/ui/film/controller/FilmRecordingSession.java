@@ -1,0 +1,290 @@
+package mchorse.bbs_mod.ui.film.controller;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.controller.RunnerCameraController;
+import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.ReplayKeyframes;
+import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.replays.UIRecordOverlayPanel;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import net.minecraft.client.MinecraftClient;
+
+import org.joml.Vector2i;
+
+import java.util.Arrays;
+import java.util.List;
+
+/**
+ * In-editor actor recording session: start/stop, countdown, groups, and record HUD badge.
+ *
+ * <p>Single-frame insert stays on {@link UIFilmController#insertFrame()}.</p>
+ */
+public class FilmRecordingSession
+{
+    public interface Host
+    {
+        UIContext uiContext();
+
+        UIFilmPanel panel();
+
+        FilmActorControl actorControl();
+
+        int getTick();
+
+        Replay getReplay();
+    }
+
+    private final Host host;
+
+    private int recordingTick;
+    private boolean recording;
+    private int recordingCountdown;
+    private List<String> recordingGroups;
+    private BaseType recordingOld;
+
+    public FilmRecordingSession(Host host)
+    {
+        this.host = host;
+    }
+
+    public boolean isRecording()
+    {
+        return this.recording;
+    }
+
+    public int getRecordingCountdown()
+    {
+        return this.recordingCountdown;
+    }
+
+    public List<String> getRecordingGroups()
+    {
+        return this.recordingGroups;
+    }
+
+    public void pickRecording()
+    {
+        if (this.host.panel().replayEditor.getReplay() == null)
+        {
+            return;
+        }
+
+        if (this.recording)
+        {
+            this.stopRecording();
+
+            return;
+        }
+
+        this.host.actorControl().toggleMousePointer(false);
+
+        UIRecordOverlayPanel panel = new UIRecordOverlayPanel(
+            UIKeys.FILM_CONTROLLER_RECORD_TITLE,
+            UIKeys.FILM_CONTROLLER_RECORD_DESCRIPTION,
+            this::startRecording
+        );
+        UIIcon icon = new UIIcon(Icons.UPLOAD, (b) -> panel.submit(Arrays.asList("outside")));
+
+        icon.tooltip(UIKeys.FILM_GROUPS_OUTSIDE);
+        panel.bar.add(icon);
+        panel.keys().register(Keys.RECORDING_GROUP_OUTSIDE, icon::clickItself);
+
+        UIOverlay.addOverlay(this.host.uiContext(), panel);
+    }
+
+    public void startRecording(List<String> groups)
+    {
+        if (groups != null && groups.contains("outside"))
+        {
+            MinecraftClient.getInstance().setScreen(null);
+
+            Replay replay = this.host.panel().replayEditor.getReplay();
+            Film film = this.host.panel().getData();
+            int index = film.replays.getList().indexOf(replay);
+
+            if (index >= 0)
+            {
+                BBSModClient.getFilms().startRecording(film, index, this.host.panel().getCursor());
+            }
+
+            return;
+        }
+
+        this.recordingTick = this.host.getTick();
+        this.recording = true;
+        this.recordingCountdown = Math.max(0, TimeUtils.toTick(BBSSettings.recordingCountdown.get()));
+        this.recordingGroups = groups;
+
+        this.recordingOld = this.host.getReplay().keyframes.toData();
+
+        FilmActorControl actorControl = this.host.actorControl();
+
+        if (groups != null)
+        {
+            if (groups.contains(ReplayKeyframes.GROUP_LEFT_STICK))
+            {
+                actorControl.setMouseMode(1);
+            }
+            else if (groups.contains(ReplayKeyframes.GROUP_RIGHT_STICK))
+            {
+                actorControl.setMouseMode(2);
+            }
+            else if (groups.contains(ReplayKeyframes.GROUP_TRIGGERS))
+            {
+                actorControl.setMouseMode(3);
+            }
+            else if (groups.contains(ReplayKeyframes.GROUP_EXTRA1))
+            {
+                actorControl.setMouseMode(4);
+            }
+            else if (groups.contains(ReplayKeyframes.GROUP_EXTRA2))
+            {
+                actorControl.setMouseMode(5);
+            }
+            else
+            {
+                actorControl.setMouseMode(0);
+            }
+        }
+
+        if (!actorControl.isControlling())
+        {
+            actorControl.toggleControl();
+        }
+
+        actorControl.toggleMousePointer(actorControl.isControlling());
+    }
+
+    public void stopRecording()
+    {
+        if (!this.recording)
+        {
+            return;
+        }
+
+        this.recording = false;
+        this.recordingGroups = null;
+
+        FilmActorControl actorControl = this.host.actorControl();
+        UIFilmPanel panel = this.host.panel();
+
+        if (actorControl.isControlling())
+        {
+            actorControl.toggleControl();
+        }
+
+        panel.setCursor(this.recordingTick);
+
+        if (panel.getRunner().isRunning())
+        {
+            panel.togglePlayback();
+        }
+
+        if (this.recordingCountdown > 0)
+        {
+            return;
+        }
+
+        Replay replay = this.host.getReplay();
+
+        if (replay != null && this.recordingOld != null)
+        {
+            for (KeyframeChannel<?> channel : replay.keyframes.getChannels())
+            {
+                channel.simplify();
+            }
+
+            BaseType newData = replay.keyframes.toData();
+
+            replay.keyframes.fromData(this.recordingOld);
+            replay.keyframes.preNotify();
+            replay.keyframes.fromData(newData);
+            replay.keyframes.postNotify();
+
+            this.recordingOld = null;
+        }
+
+        actorControl.setMouseMode(ClientNetwork.isIsBBSModOnServer() ? 0 : 1);
+    }
+
+    public void update(RunnerCameraController runner)
+    {
+        if (!this.recording)
+        {
+            return;
+        }
+
+        UIFilmPanel panel = this.host.panel();
+
+        if (this.recordingCountdown > 0)
+        {
+            this.recordingCountdown -= 1;
+
+            if (this.recordingCountdown <= 0)
+            {
+                panel.togglePlayback();
+            }
+        }
+
+        if (this.recordingCountdown <= 0)
+        {
+            boolean stopped = !runner.isRunning();
+
+            if (BBSSettings.editorLoop.get())
+            {
+                Vector2i loop = panel.getLoopingRange();
+                int min = loop.x;
+                int max = loop.y;
+                int ticks = panel.getCursor();
+
+                if (min >= 0 && max >= 0 && min < max && (ticks >= max - 1 || ticks < min) || stopped)
+                {
+                    this.stopRecording();
+                }
+            }
+            else if (stopped)
+            {
+                this.stopRecording();
+            }
+        }
+    }
+
+    /**
+     * Recording badge while controlling (stick guides stay on {@link FilmActorControl}).
+     */
+    public void renderRecordingBadge(UIContext context, Area area)
+    {
+        if (!this.host.actorControl().isControlling() || !this.recording)
+        {
+            return;
+        }
+
+        int x = area.x + 5 + 16;
+        int y = area.y + 5;
+
+        context.batcher.icon(Icons.SPHERE, Colors.RED | Colors.A100, x, y, 1F, 0F);
+
+        if (this.recordingCountdown <= 0)
+        {
+            context.batcher.textCard(UIKeys.FILM_CONTROLLER_TICKS.format(this.host.getTick()).get(), x + 3, y + 4, Colors.WHITE, Colors.A50);
+        }
+        else
+        {
+            context.batcher.textCard(String.valueOf(this.recordingCountdown / 20F), x + 3, y + 4, Colors.WHITE, Colors.A50);
+        }
+    }
+}

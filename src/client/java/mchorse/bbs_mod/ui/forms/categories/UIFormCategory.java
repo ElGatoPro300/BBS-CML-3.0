@@ -32,6 +32,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
@@ -335,12 +339,16 @@ public class UIFormCategory extends UIElement
                     context.batcher.clip(cx + 1, cy + 1, cellW - 2, cellH - 2, context);
                     FormUtilsClient.renderUI(form, context, cx, cy, cx + cellW, cy + cellH);
 
-                    /* Overlay +N count badge in 4th slot if overflow */
+                    /* Overlay +N in 4th slot if overflow. Form UI (especially mobs) fills
+                     * the depth buffer; clear it so badge box/text are not depth-rejected.
+                     * Do not toggle depth test on/off — DrawContext text re-enables it. */
                     if (i == 3 && totalCount > 4)
                     {
                         int overflow = totalCount - 3;
                         String badgeStr = "+" + overflow;
 
+                        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+                        RenderSystem.depthFunc(GL11.GL_ALWAYS);
                         context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
                         context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);
                     }

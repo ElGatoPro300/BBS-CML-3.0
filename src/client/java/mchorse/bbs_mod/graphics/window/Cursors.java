@@ -9,11 +9,12 @@ import java.util.Map;
  * OS mouse cursors.
  *
  * <p>Elements ask for a cursor while rendering, through
- * {@link mchorse.bbs_mod.ui.framework.UIContext#setCursor}, and the menu applies
- * whatever was asked for at the end of the frame. Anything that does not ask gets
- * the plain arrow back.</p>
+ * {@link mchorse.bbs_mod.ui.framework.UIContext#setCursor}, and the active
+ * {@link mchorse.bbs_mod.ui.framework.UIBaseMenu} applies whatever was asked for
+ * at the end of the frame. Applied-cursor state lives on that menu — not here —
+ * so closing a screen can reset without a process-wide static “current”.</p>
  */
-public class Cursors
+public final class Cursors
 {
     /**
      * The diagonal and "resize" shapes only arrived in GLFW 3.4, so every entry names a
@@ -39,21 +40,32 @@ public class Cursors
         }
     }
 
+    /** Process-wide GLFW standard-cursor handles; immutable after first create per shape. */
     private static final Map<Cursor, Long> HANDLES = new EnumMap<>(Cursor.class);
 
-    private static Cursor current = Cursor.ARROW;
+    private Cursors()
+    {}
 
-    /** Apply a cursor, skipping the GLFW call when it is already the one in use. */
-    public static void set(Cursor cursor)
+    /**
+     * Apply {@code cursor} to the GLFW window when it differs from {@code applied}.
+     *
+     * @return the cursor that is now applied (unchanged when the shape is unavailable)
+     */
+    public static Cursor apply(Cursor cursor, Cursor applied)
     {
         if (cursor == null)
         {
             cursor = Cursor.ARROW;
         }
 
-        if (cursor == current)
+        if (applied == null)
         {
-            return;
+            applied = Cursor.ARROW;
+        }
+
+        if (cursor == applied)
+        {
+            return applied;
         }
 
         long handle = handle(cursor);
@@ -61,18 +73,12 @@ public class Cursors
         if (handle == 0L && cursor != Cursor.ARROW)
         {
             /* Nothing usable for this shape, leave whatever is up rather than flickering */
-            return;
+            return applied;
         }
 
         GLFW.glfwSetCursor(Window.getWindow(), handle);
 
-        current = cursor;
-    }
-
-    /** Hand the window back to the plain arrow, e.g. when a BBS screen closes. */
-    public static void reset()
-    {
-        set(Cursor.ARROW);
+        return cursor;
     }
 
     private static long handle(Cursor cursor)

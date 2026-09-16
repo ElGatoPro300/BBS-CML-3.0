@@ -4,19 +4,39 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.render.VertexConsumer;
 
-import org.joml.Matrix4f;
-
+/**
+ * Multiplies incoming vertex colors by a form tint.
+ *
+ * <p>Iris/Sodium mixins that write packed ARGB outside {@link #color(int, int, int, int)}
+ * read the active tint via {@link #getActiveColor()} (thread-local), not a public static.</p>
+ */
 public class RecolorVertexConsumer implements VertexConsumer
 {
-    public static Color newColor;
+    private static final ThreadLocal<Color> ACTIVE_COLOR = new ThreadLocal<>();
 
     protected VertexConsumer consumer;
     protected Color color;
+
+    public static void setActiveColor(Color color)
+    {
+        ACTIVE_COLOR.set(color);
+    }
+
+    public static Color getActiveColor()
+    {
+        return ACTIVE_COLOR.get();
+    }
+
+    public static void clearActiveColor()
+    {
+        ACTIVE_COLOR.remove();
+    }
 
     public RecolorVertexConsumer(VertexConsumer consumer, Color color)
     {
         this.consumer = consumer;
         this.color = color;
+        setActiveColor(color);
     }
 
     @Override

@@ -498,6 +498,12 @@ public class BBSRendering
         return renderingWorld;
     }
 
+    /**
+     * Whether an Iris shader pack is currently active.
+     *
+     * <p>Prefer this (and {@link #isIrisShadowPass()}) over calling Iris APIs
+     * directly from feature code — {@code BBSRendering} is the client Iris gate.</p>
+     */
     public static boolean isIrisShadersEnabled()
     {
         if (!iris)
@@ -508,6 +514,11 @@ public class BBSRendering
         return IrisUtils.isShaderPackEnabled();
     }
 
+    /**
+     * Whether Iris is rendering a shadow pass.
+     *
+     * <p>Part of the {@link #isIrisShadersEnabled()} Iris gate surface on this class.</p>
+     */
     public static boolean isIrisShadowPass()
     {
         if (!iris)
@@ -516,6 +527,24 @@ public class BBSRendering
         }
 
         return IrisUtils.isShadowPass();
+    }
+
+    /**
+     * Skip drawing a form during Iris shadow when the form disables {@code shaderShadow}.
+     */
+    public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
+    {
+        return !shaderShadowEnabled && isIrisShadowPass();
+    }
+
+    /**
+     * Prefer vanilla entity translucent shader for Iris world draws (or when VAO is unavailable).
+     *
+     * @param vaoRendered whether the model has a usable VAO path
+     */
+    public static boolean useIrisWorldEntityShader(boolean vaoRendered)
+    {
+        return (isIrisShadersEnabled() && isRenderingWorld()) || !vaoRendered;
     }
 
     public static void trackTexture(Texture texture)

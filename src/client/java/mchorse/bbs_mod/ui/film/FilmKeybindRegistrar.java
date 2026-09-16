@@ -1,0 +1,99 @@
+package mchorse.bbs_mod.ui.film;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dock.FilmDockLayout;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+
+import java.util.function.Supplier;
+
+/**
+ * Registers film-editor keybinds on {@link UIFilmPanel} (and secret-play PAUSE).
+ *
+ * <p>Cycle-editors keybind stays on {@link FilmEditorModeController}.</p>
+ */
+public final class FilmKeybindRegistrar
+{
+    public interface Host
+    {
+        UIFilmPanel panel();
+
+        UIFilmPreview preview();
+
+        UIClipsPanel cameraEditor();
+
+        FilmDockLayout dock();
+
+        UIElement secretPlay();
+
+        boolean isFlying();
+
+        boolean canBeSeen();
+
+        boolean hasData();
+
+        void setCursor(int tick);
+
+        int getCursor();
+
+        void undo();
+
+        void redo();
+
+        void toggleFlight();
+
+        FilmEditorModeController editorModes();
+    }
+
+    private FilmKeybindRegistrar()
+    {}
+
+    public static void register(Host host)
+    {
+        UIFilmPanel panel = host.panel();
+        IKey modes = UIKeys.CAMERA_EDITOR_KEYS_MODES_TITLE;
+        IKey editor = UIKeys.CAMERA_EDITOR_KEYS_EDITOR_TITLE;
+        IKey looping = UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE;
+        Supplier<Boolean> active = () -> !host.isFlying();
+
+        panel.keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself()).active(active).category(editor);
+        panel.keys().register(Keys.NEXT_CLIP, () -> host.setCursor(host.panel().getData().camera.findNextTick(host.getCursor()))).active(active).category(editor);
+        panel.keys().register(Keys.PREV_CLIP, () -> host.setCursor(host.panel().getData().camera.findPreviousTick(host.getCursor()))).active(active).category(editor);
+        panel.keys().register(Keys.NEXT, () -> host.setCursor(host.getCursor() + 1)).active(active).category(editor);
+        panel.keys().register(Keys.PREV, () -> host.setCursor(host.getCursor() - 1)).active(active).category(editor);
+        panel.keys().register(Keys.UNDO, host::undo).category(editor);
+        panel.keys().register(Keys.REDO, host::redo).category(editor);
+        panel.keys().register(Keys.FLIGHT, host::toggleFlight).active(host::hasData).category(modes);
+        panel.keys().register(Keys.LOOPING, () ->
+        {
+            BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get());
+            panel.getContext().notifyInfo(UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TOGGLE_NOTIFICATION);
+        }).active(active).category(looping);
+        panel.keys().register(Keys.LOOPING_SET_MIN, () -> host.cameraEditor().clips.setLoopMin()).active(active).category(looping);
+        panel.keys().register(Keys.LOOPING_SET_MAX, () -> host.cameraEditor().clips.setLoopMax()).active(active).category(looping);
+        panel.keys().register(Keys.JUMP_FORWARD, () -> host.setCursor(host.getCursor() + BBSSettings.editorJump.get())).active(active).category(editor);
+        panel.keys().register(Keys.JUMP_BACKWARD, () -> host.setCursor(host.getCursor() - BBSSettings.editorJump.get())).active(active).category(editor);
+        host.editorModes().registerCycleKeybind(panel, editor);
+        panel.keys().register(Keys.FILM_CONTROLLER_NEXT_DOCK_TAB, () ->
+        {
+            if (host.dock().cycleDockStackTab(1))
+            {
+                UIUtils.playClick();
+            }
+        }).active(active).category(editor);
+        panel.keys().register(Keys.FILM_CONTROLLER_PREV_DOCK_TAB, () ->
+        {
+            if (host.dock().cycleDockStackTab(-1))
+            {
+                UIUtils.playClick();
+            }
+        }).active(active).category(editor);
+
+        host.secretPlay().keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself())
+            .active(() -> !host.isFlying() && !host.canBeSeen() && host.hasData())
+            .category(editor);
+    }
+}

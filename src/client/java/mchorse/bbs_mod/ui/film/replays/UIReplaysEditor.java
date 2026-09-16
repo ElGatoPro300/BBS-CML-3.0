@@ -13,7 +13,6 @@ import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -23,8 +22,6 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
@@ -58,7 +55,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.client.MinecraftClient;
@@ -69,13 +65,11 @@ import net.minecraft.world.World;
 
 import org.joml.Vector3d;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 public class UIReplaysEditor extends UIElement {
@@ -458,96 +452,17 @@ public class UIReplaysEditor extends UIElement {
             return;
         }
 
-        List<UIKeyframeSheet> sheets = new ArrayList<>();
-        Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
-        Map<UIKeyframeSheet, Integer> poseTabDepths = new HashMap<>();
         boolean tabsEnabled = BBSSettings.editorReplayTabs.get();
-
-        if (!tabsEnabled || this.category == ReplayCategory.PLAYER) {
-            for (String key : ReplayKeyframes.CURATED_CHANNELS) {
-                BaseValue value = this.replay.keyframes.get(key);
-                KeyframeChannel channel = (KeyframeChannel) value;
-
-                sheets.add(
-                        new UIKeyframeSheet(getColor(key), false, channel, null).icon(ICONS.get(key))
-                );
-            }
-        }
-
-        /* Form properties */
-        Form lastForm = null;
-        List<UIKeyframeSheet> formSheets = new ArrayList<>();
-
-        for (String key : FormUtils.collectPropertyPaths(this.replay.form.get())) {
-            KeyframeChannel property = this.replay.properties.getOrCreate(this.replay.form.get(), key);
-            String name = StringUtils.fileName(key);
-            boolean isPose
-                    = name.startsWith("transform")
-                    || name.startsWith("pose")
-                    || name.startsWith("pose_overlay")
-                    || name.startsWith("shape_keys");
-
-            if (property != null
-                    && (!tabsEnabled
-                    || (this.category == ReplayCategory.MODEL && !isPose)
-                    || (this.category == ReplayCategory.POSE && isPose))) {
-                BaseValueBasic formProperty = FormUtils.getProperty(this.replay.form.get(), key);
-                Form form
-                        = formProperty.getParent() instanceof Form ? (Form) formProperty.getParent() : null;
-
-                if (form != lastForm) {
-                    if (lastForm != null) {
-                        this.flushForm(sheets, formSheets, lastForm, tabsEnabled, poseTabs, poseTabDepths);
-                    }
-
-                    lastForm = form;
-                }
-
-                UIKeyframeSheet sheet = new UIKeyframeSheet(
-                        getColor(key),
-                        false,
-                        property,
-                        formProperty
-                );
-
-                formSheets.add(sheet.icon(getIcon(key)));
-            }
-        }
-
-        if (lastForm != null) {
-            this.flushForm(sheets, formSheets, lastForm, tabsEnabled, poseTabs, poseTabDepths);
-        }
+        ReplayChannelSheetBuilder.Result built = ReplayChannelSheetBuilder.build(this.replay, this.category, tabsEnabled);
+        List<UIKeyframeSheet> sheets = built.sheets;
+        Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = built.poseTabs;
+        Map<UIKeyframeSheet, Integer> poseTabDepths = built.poseTabDepths;
 
         this.keys.clear();
+        this.keys.addAll(ReplayChannelSheetBuilder.collectFilterKeys(sheets));
 
-        for (UIKeyframeSheet sheet : sheets) {
-            this.keys.add(sheet.isBoneTrack ? sheet.title.get() : StringUtils.fileName(sheet.id));
-        }
-
-        Set<String> disabled = BBSSettings.disabledSheets.get();
-
-        sheets.removeIf(v -> {
-            String filterKey = v.isBoneTrack ? v.title.get() : StringUtils.fileName(v.id);
-            for (String s : disabled) {
-                if (filterKey.equals(s) || v.id.equals(s) || v.id.endsWith("/" + s)) {
-                    return true;
-                }
-            }
-
-            return false;
-        });
-
-        lastForm = null;
-
-        for (UIKeyframeSheet sheet : sheets) {
-            Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
-
-            if (!Objects.equals(lastForm, form)) {
-                sheet.separator = true;
-            }
-
-            lastForm = form;
-        }
+        ReplayChannelSheetBuilder.applyDisabledFilter(sheets, BBSSettings.disabledSheets.get());
+        ReplayChannelSheetBuilder.markFormSeparators(sheets);
 
         if (!sheets.isEmpty()) {
             this.keyframeEditor = new UIKeyframeEditor(consumer
@@ -703,66 +618,6 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null && lastEditor == null) {
             this.keyframeEditor.view.resetView();
         }
-    }
-
-    private void flushForm(
-            List<UIKeyframeSheet> sheets,
-            List<UIKeyframeSheet> formSheets,
-            Form form,
-            boolean tabsEnabled,
-            Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs,
-            Map<UIKeyframeSheet, Integer> poseTabDepths
-    ) {
-        String path = FormUtils.getPath(form);
-        String poseId = path.isEmpty() ? "pose" : path + FormUtils.PATH_SEPARATOR + "pose";
-        UIKeyframeSheet poseSheet = null;
-
-        for (UIKeyframeSheet sheet : formSheets)
-        {
-            if (poseId.equals(sheet.id) && sheet.channel.getFactory() == KeyframeFactories.POSE)
-            {
-                poseSheet = sheet;
-                break;
-            }
-        }
-
-        List<UIKeyframeSheet> orderedFormSheets = new ArrayList<>(formSheets);
-        formSheets.clear();
-
-        if ((!tabsEnabled || this.category == ReplayCategory.POSE)
-                && form instanceof ModelForm modelForm) {
-            List<UIKeyframeSheet> boneSheets = new ArrayList<>();
-            Map<String, Integer> depthBySheetId = new HashMap<>();
-            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, this.replay.properties, boneSheets, depthBySheetId);
-
-            for (UIKeyframeSheet boneSheet : boneSheets)
-            {
-                Integer depth = depthBySheetId.get(boneSheet.id);
-                poseTabDepths.put(boneSheet, depth == null ? 0 : depth);
-            }
-
-            if (poseSheet != null && !boneSheets.isEmpty())
-            {
-                poseTabs.put(poseSheet, boneSheets);
-
-                int poseIndex = orderedFormSheets.indexOf(poseSheet);
-
-                if (poseIndex >= 0)
-                {
-                    orderedFormSheets.addAll(poseIndex + 1, boneSheets);
-                }
-                else
-                {
-                    orderedFormSheets.addAll(boneSheets);
-                }
-            }
-            else
-            {
-                orderedFormSheets.addAll(boneSheets);
-            }
-        }
-
-        sheets.addAll(orderedFormSheets);
     }
 
     private void savePoseTabState(Replay replay)

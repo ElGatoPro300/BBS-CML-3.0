@@ -49,7 +49,7 @@ public class QueueMap<K, V> implements Map<K, V>
     @Override
     public @Nullable V put(K key, V value)
     {
-        ShaderCurves.ShaderVariable variable = ShaderCurves.variableMap.get(key);
+        ShaderCurves.ShaderVariable variable = ShaderCurves.getVariable(key);
 
         if (variable != null && value instanceof String string)
         {
@@ -75,7 +75,7 @@ public class QueueMap<K, V> implements Map<K, V>
     {
         for (K k : m.keySet())
         {
-            ShaderCurves.ShaderVariable variable = ShaderCurves.variableMap.get(k);
+            ShaderCurves.ShaderVariable variable = ShaderCurves.getVariable(k);
 
             if (variable != null && m.get(k) instanceof String string)
             {
