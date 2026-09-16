@@ -6,11 +6,12 @@ organize_imports.py - Formats, cleans, and organizes Java imports for BBS CML ED
 Capabilities:
 1. Reorganizes and sorts imports into logical groups with blank line separators.
 2. Converts Fully Qualified Names (FQNs) in the Java code body into clean imports and short class names.
-3. Respects WHITELISTed classes to prevent ambiguous name collisions (e.g. BBS vs Minecraft Camera/Window/Framebuffer/Color, Iris conflicts).
-4. Preserves string literals, character literals, and comments (line comments, block comments, javadoc).
-5. Avoids redundant imports for java.lang.* and same-package classes.
-6. Prevents name collision if two different packages share the same simple class name.
-7. Preserves file headers/license comments and native line endings.
+3. Automatically detects and removes dead/unused imports (imports not referenced in the code body).
+4. Respects WHITELISTed classes to prevent ambiguous name collisions (e.g. java.lang.Math vs org.joml.Math).
+5. Preserves string literals, character literals, and comments (line comments, block comments, javadoc).
+6. Avoids redundant imports for java.lang.* and same-package classes.
+7. Prevents name collision if two different packages share the same simple class name.
+8. Preserves file headers/license comments and native line endings.
 
 Usage:
   python tools/organize_imports.py                      # Process all Java files in src/
@@ -82,14 +83,22 @@ WHITELIST = {
 }
 
 # Regex for matching:
-# Group 1: String literals, character literals, block comments, and line comments (to be preserved untouched)
+# Group 1: Character literals, string literals, block comments, and line comments (to be preserved untouched)
 # Group 2: Fully qualified class names
 FQN_REGEX = re.compile(
-    r'("(?:\\.|[^"\\])*"'
-    r"|'[^'\\]*'"
+    r"('(?:\\.|[^'\\])*'"
+    r'|"(?:\\.|[^"\\])*"'
     r"|/\*[\s\S]*?\*/"
     r"|//[^\r\n]*)"
     r"|\b((?:mchorse|net|com|org|java|javax|sun|dev|io|me|joptsimple|it)\.(?:[a-z0-9_]+\.)+[A-Z][a-zA-Z0-9_]*)\b"
+)
+
+# Stripper for literals and comments to check actual code usage
+STRIP_LITERALS_COMMENTS = re.compile(
+    r"('(?:\\.|[^'\\])*'"
+    r'|"(?:\\.|[^"\\])*"'
+    r"|/\*[\s\S]*?\*/"
+    r"|//[^\r\n]*)"
 )
 
 # Standard Java lang single-depth classes that don't need imports
@@ -281,26 +290,54 @@ def process_file(filepath, dry_run=False, verbose=False):
 
         new_body = FQN_REGEX.sub(replace_fqn, body)
 
-        # Filter redundant imports (e.g. same package or java.lang.*)
+        # Strip string literals, char literals, and comments to check actual code usage
+        code_only_body = STRIP_LITERALS_COMMENTS.sub(" ", new_body)
+
+        # Filter redundant and unused/dead imports
         filtered_imports = []
         for imp in imports:
-            if imp.startswith("import static "):
-                filtered_imports.append(imp)
+            s_imp = imp.strip().rstrip(';').strip()
+            if not s_imp:
                 continue
-            fqn = imp[len("import "):].strip()
+
+            if s_imp.startswith("import static "):
+                static_target = s_imp[len("import static "):].strip()
+                static_member = static_target.split('.')[-1]
+                # Wildcard static imports are kept
+                if static_member == "*":
+                    filtered_imports.append(s_imp)
+                    continue
+                # Check if static member is used in code
+                if re.search(r'\b' + re.escape(static_member) + r'\b', code_only_body):
+                    filtered_imports.append(s_imp)
+                continue
+
+            fqn = s_imp[len("import "):].strip()
             parts = fqn.split('.')
             class_name = parts[-1]
             pkg_name = ".".join(parts[:-1])
 
+            # Whitelisted imports are always kept
             if fqn in WHITELIST:
-                filtered_imports.append(imp)
+                filtered_imports.append(s_imp)
                 continue
 
+            # Wildcard imports are kept
+            if class_name == "*":
+                filtered_imports.append(s_imp)
+                continue
+
+            # Redundant: same package
             if pkg_name == current_package:
                 continue
+
+            # Redundant: java.lang single-depth classes
             if pkg_name == "java.lang" and class_name in JAVA_LANG_CLASSES:
                 continue
-            filtered_imports.append(imp)
+
+            # Check if class is actually used in code
+            if re.search(r'\b' + re.escape(class_name) + r'\b', code_only_body):
+                filtered_imports.append(s_imp)
 
         # Sort imports
         sorted_imps = sort_imports(filtered_imports)
