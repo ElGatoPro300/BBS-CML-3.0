@@ -173,6 +173,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-I4 | I4 | Docs |
 | PR-D0/D1 | D0 + D1 | Phase D plan + recolor ThreadLocal |
 | PR-D2 | D2 | ModelForm peel + IrisVertexAttributes |
+| PR-D3 | D3 | MobPoseRenderContext + ParticleManager revision |
 
 ---
 
@@ -207,7 +208,8 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 | **D0** | Document Phase D waves + gate audit (this section) | Done |
 | **D1** | Drop `RecolorVertexConsumer` / `BlockFormRenderer.color` public static mutable tint channels; Iris/Sodium mixins read `ThreadLocal` active color | Done |
 | **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Done |
-| **D3+** | Mob pose static caches, particle globals, measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
+| **D3** | Mob pose pass state (`MobPoseRenderContext`) + particle scheme revision on `ParticleManager` | Done |
+| **D4+** | Remaining globals (`CustomVertexConsumerProvider.runnables`, `MorphRenderer.hidePlayer`, …); measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
 
 ### D1 detail
 
@@ -234,6 +236,21 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 3. Iris ON — VAO models / entity shader path
 4. First-person arm (`renderArm`)
 5. Body parts + items/armor in UI and world
+
+### D3 detail
+
+**Mob:** `MobPoseRenderContext` ThreadLocal for pose / overlay / part-transform cache; `MobFormRenderer.render3D` uses `enter`/`exit` (try/finally). `LivingEntityRendererMixin` reads the context. `parts` memo stays on `MobFormRenderer` (shared reflection cache, not per-draw).
+
+**Particles:** `ParticleManager.markDirty()` / `getRevision()`; `UIParticleSchemePanel.forceSave` calls `markDirty()`; `ParticleFormRenderer` drops `public static lastUpdate`.
+
+**D3 smoke DoD:**
+
+1. `./gradlew compileClientJava`
+2. Mob world pose + overlay; two mob forms same frame — no pose bleed
+3. Mob UI / film preview — no regression (UI still does not push pose into mixin)
+4. Player slim/wide mob forms
+5. Particle scheme save → live particle form reloads emitter
+6. Iris ON + OFF — mob + particle OK
 
 ### Deferred (unchanged from §I3)
 

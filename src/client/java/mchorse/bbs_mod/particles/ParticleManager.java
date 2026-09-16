@@ -9,11 +9,23 @@ import java.util.function.Supplier;
 
 public class ParticleManager extends BaseManager<ParticleScheme>
 {
+    private long revision;
+
     public ParticleManager(Supplier<File> folder)
     {
         super(folder);
 
         this.storage = new JSONLikeStorage().json();
+    }
+
+    public long getRevision()
+    {
+        return this.revision;
+    }
+
+    public void markDirty()
+    {
+        this.revision = System.currentTimeMillis();
     }
 
     @Override

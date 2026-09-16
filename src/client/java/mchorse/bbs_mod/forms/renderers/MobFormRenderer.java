@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -14,8 +15,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
-import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
@@ -54,10 +53,8 @@ import java.util.UUID;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
+    /* Reflection memo: Class → bone name → ModelPart (not per-draw state). */
     private static final Map<Class, Map<String, ModelPart>> parts = new HashMap<>();
-    private static final Map<ModelPart, Transform> cache = new HashMap<>();
-    private static Pose currentPose;
-    private static Pose currentPoseOverlay;
 
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
@@ -72,24 +69,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private float prevYawHead;
     private float prevPitch;
 
-    public static Pose getCurrentPose()
-    {
-        return currentPose;
-    }
-
-    public static Pose getCurrentPoseOverlay()
-    {
-        return currentPoseOverlay;
-    }
-
     public static Map<Class, Map<String, ModelPart>> getParts()
     {
         return parts;
-    }
-
-    public static Map<ModelPart, Transform> getCache()
-    {
-        return cache;
     }
 
     public MobFormRenderer(MobForm form)
@@ -325,12 +307,16 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 entity.hurtTime = v != 10 ? 100 : 0;
             }
 
-            currentPose = this.form.pose.get();
-            currentPoseOverlay = this.form.poseOverlay.get();
+            MobPoseRenderContext.enter(this.form.pose.get(), this.form.poseOverlay.get());
 
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
-
-            currentPose = currentPoseOverlay = null;
+            try
+            {
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+            }
+            finally
+            {
+                MobPoseRenderContext.exit();
+            }
 
             consumers.draw();
             CustomVertexConsumerProvider.clearRunnables();
