@@ -4,10 +4,11 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIParticleSettings;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIVanillaParticleFormPanel extends UIFormPanel<VanillaParticleForm>
 {
@@ -22,6 +23,11 @@ public class UIVanillaParticleFormPanel extends UIFormPanel<VanillaParticleForm>
     public UITrackpad offsetX;
     public UITrackpad offsetY;
     public UITrackpad offsetZ;
+
+    public UISection settingsSection;
+    public UISection emissionSection;
+    public UISection scatterSection;
+    public UISection offsetSection;
 
     public UIVanillaParticleFormPanel(UIForm editor)
     {
@@ -46,10 +52,24 @@ public class UIVanillaParticleFormPanel extends UIFormPanel<VanillaParticleForm>
         this.offsetZ = new UITrackpad((v) -> this.form.offsetZ.set(v.floatValue()));
         this.offsetZ.tooltip(UIKeys.GENERAL_Z);
 
-        this.options.add(this.settings, this.paused.marginTop(UIConstants.SECTION_GAP), this.local, UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_VELOCITY).marginTop(UIConstants.SECTION_GAP), this.velocity);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EMISSION).marginTop(UIConstants.SECTION_GAP), this.count, this.frequency);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SCATTER).marginTop(UIConstants.SECTION_GAP), this.scatteringYaw, this.scatteringPitch);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_OFFSET).marginTop(UIConstants.SECTION_GAP), this.offsetX, this.offsetY, this.offsetZ);
+        UIElement settingsContent = UI.column(5, 0, this.settings, this.paused, this.local, UI.label(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_VELOCITY), this.velocity);
+        this.settingsSection = new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_TITLE, settingsContent);
+
+        UIElement emissionContent = UI.column(5, 0, this.count, this.frequency);
+        this.emissionSection = new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EMISSION, emissionContent);
+
+        UIElement scatterContent = UI.column(5, 0, this.scatteringYaw, this.scatteringPitch);
+        this.scatterSection = new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_SCATTER, scatterContent);
+
+        UIElement offsetContent = UI.column(5, 0, this.offsetX, this.offsetY, this.offsetZ);
+        this.offsetSection = new UISection(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_OFFSET, offsetContent);
+
+        this.options.add(
+            this.settingsSection,
+            this.emissionSection.marginTop(4),
+            this.scatterSection.marginTop(4),
+            this.offsetSection.marginTop(4)
+        );
     }
 
     @Override

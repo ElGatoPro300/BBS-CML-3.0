@@ -18,7 +18,6 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Matrix4f;
@@ -116,7 +115,10 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     @Override
     protected void renderBackground(UIContext context, int x, int y, int w, int h)
     {
-        context.batcher.box(x, y, x + w, y + h, Colors.A100);
+        context.batcher.box(x, y, x + w, y + h, 0xFF161719);
+        context.batcher.box(x, y, x + w, y + 1, 0xFF2A2B2F);
+        context.batcher.box(x, y, x + 1, y + h, 0xFF2A2B2F);
+        context.batcher.box(x + w - 1, y, x + w, y + h, 0xFF2A2B2F);
     }
 
     @Override

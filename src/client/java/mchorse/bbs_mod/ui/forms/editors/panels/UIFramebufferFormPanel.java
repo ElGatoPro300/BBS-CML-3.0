@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 
@@ -11,6 +13,8 @@ public class UIFramebufferFormPanel extends UIFormPanel<FramebufferForm>
     public UITrackpad width;
     public UITrackpad height;
     public UITrackpad scale;
+
+    public UISection resolutionSection;
 
     public UIFramebufferFormPanel(UIForm editor)
     {
@@ -23,7 +27,10 @@ public class UIFramebufferFormPanel extends UIFormPanel<FramebufferForm>
         this.scale = new UITrackpad((v) -> this.form.scale.set(v.floatValue()));
         this.scale.tooltip(UIKeys.TRANSFORMS_SCALE);
 
-        this.options.add(UI.label(UIKeys.VIDEO_SETTINGS_RESOLUTION), this.width, this.height, this.scale);
+        UIElement resolutionContent = UI.column(5, 0, this.width, this.height, this.scale);
+        this.resolutionSection = new UISection(UIKeys.VIDEO_SETTINGS_RESOLUTION, resolutionContent);
+
+        this.options.add(this.resolutionSection);
     }
 
     @Override
