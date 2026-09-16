@@ -1,12 +1,27 @@
 {
+    "block.bbs.chroma_black": "Kroma hitam",
+    "block.bbs.chroma_blue": "Kroma biru",
+    "block.bbs.chroma_cyan": "Kroma sian",
+    "block.bbs.chroma_green": "Kroma hijau",
+    "block.bbs.chroma_magenta": "Kroma magenta",
+    "block.bbs.chroma_red": "Kroma merah",
+    "block.bbs.chroma_white": "Kroma putih",
+    "block.bbs.chroma_yellow": "Kroma kuning",
     "block.bbs.model": "Model Blok",
     "category.bbs.main": "Mod BBS",
+    "gamerule.bbsEditing": "Izin edit BBS mod",
+    "item.bbs.gun": "Pistol BBS",
     "itemGroup.bbs.main": "Mod BBS",
     "key.bbs.dashboard": "Dasbor",
     "key.bbs.demorph": "Demorph",
+    "key.bbs.item_editor": "Editor item",
     "key.bbs.open_morphing": "Buka menu morphing",
     "key.bbs.open_replays": "Buka rekaman saat ini",
+    "key.bbs.pause_film": "Jeda film",
     "key.bbs.play_film": "Putar film",
+    "key.bbs.play_film_and_record": "Putar film dan rekam",
     "key.bbs.record_replay": "Rekam ulang rekaman saat ini",
-    "key.bbs.record_video": "Rekam video"
+    "key.bbs.record_video": "Rekam video",
+    "key.bbs.teleport": "Teleportasi ke replay saat ini",
+    "key.bbs.zoom": "Zoom (Pistol BBS)"
 }
