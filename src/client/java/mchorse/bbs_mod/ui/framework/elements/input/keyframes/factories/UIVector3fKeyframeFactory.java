@@ -135,4 +135,3 @@ public class UIVector3fKeyframeFactory extends UIKeyframeFactory<Vector3f>
         };
     }
 }
-
