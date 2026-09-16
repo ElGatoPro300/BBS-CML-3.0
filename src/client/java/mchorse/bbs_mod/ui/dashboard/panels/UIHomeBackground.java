@@ -537,8 +537,7 @@ public class UIHomeBackground
             }
 
             Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-            BufferBuilder builder = Tessellator.getInstance().getBuffer();
-            builder.begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;

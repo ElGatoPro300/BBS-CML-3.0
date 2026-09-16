@@ -4,6 +4,8 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.render.VertexConsumer;
 
+import org.joml.Matrix4f;
+
 /**
  * Multiplies incoming vertex colors by a form tint.
  *
