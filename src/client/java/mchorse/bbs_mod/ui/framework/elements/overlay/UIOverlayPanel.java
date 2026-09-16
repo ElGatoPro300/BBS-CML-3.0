@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.ui.framework.elements.overlay;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -18,6 +16,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.function.Consumer;
 

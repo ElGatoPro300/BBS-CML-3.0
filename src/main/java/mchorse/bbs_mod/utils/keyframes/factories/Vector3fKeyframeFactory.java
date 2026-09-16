@@ -86,4 +86,3 @@ public class Vector3fKeyframeFactory implements IKeyframeFactory<Vector3f>
         return this.i;
     }
 }
-
