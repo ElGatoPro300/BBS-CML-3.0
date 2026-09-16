@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.ICursor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.forms.IUIFormList;
@@ -229,9 +230,19 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             @Override
             public void render(UIContext context)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF1E1F23);
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, 0xFF2A2B2F);
-                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), 0xFF2A2B2F);
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
+                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), outline);
                 super.render(context);
             }
         };
@@ -317,9 +328,19 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             @Override
             public void render(UIContext context)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF18191C);
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, 0xFF2A2B2F);
-                context.batcher.box(this.area.x + 20, this.area.y, this.area.x + 21, this.area.ey(), 0xFF2A2B2F);
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
+                context.batcher.box(this.area.x + 20, this.area.y, this.area.x + 21, this.area.ey(), outline);
 
                 super.render(context);
             }
@@ -378,8 +399,18 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             @Override
             public void render(UIContext context)
             {
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xCC18191C);
-                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF2A2B2F);
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
                 super.render(context);
             }
         };
@@ -391,11 +422,21 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         {
             if (this.rightSidebar.isVisible())
             {
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.ex(), this.rightSidebar.area.ey(), 0xFF18191C);
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.ex(), this.rightSidebar.area.y + 1, 0xFF2A2B2F);
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.x + 1, this.rightSidebar.area.ey(), 0xFF2A2B2F);
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.rightSidebar.area);
+                }
+                else
+                {
+                    this.rightSidebar.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.ex(), this.rightSidebar.area.y + 1, outline);
+                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.x + 1, this.rightSidebar.area.ey(), outline);
                 int sy = this.outliner.area.ey();
-                context.batcher.box(this.rightSidebar.area.x, sy, this.rightSidebar.area.ex(), sy + 1, 0xFF2A2B2F);
+                context.batcher.box(this.rightSidebar.area.x, sy, this.rightSidebar.area.ex(), sy + 1, outline);
             }
         });
 
