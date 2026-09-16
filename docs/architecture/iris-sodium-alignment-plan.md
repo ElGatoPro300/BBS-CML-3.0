@@ -176,6 +176,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-D3 | D3 | MobPoseRenderContext + ParticleManager revision |
 | PR-D4 | D4 | ThreadLocal RenderLayer hijack + try/finally |
 | PR-D5 | D5 | MorphRenderer film hidePlayer accessors |
+| PR-D7 | D7 | Docs: hygiene checklist close-out (D6 skipped) |
 
 ---
 
@@ -195,7 +196,7 @@ Update this table when waves merge.
 
 ## 7. Phase D waves (post-F7d)
 
-Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipelineExecutor` until measured FPS need (§I3). No PROJECT-STRUCTURE Iris map entry unless the developer asks.
+Bootstrap **Phase D** continues after F7d. **Hygiene track (D0–D7):** closed — see wave table. Do **not** invent an empty `PassPipelineExecutor` until measured FPS need (§I3). No PROJECT-STRUCTURE Iris map entry unless the developer asks.
 
 ### Gate audit rule
 
@@ -213,7 +214,10 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 | **D3** | Mob pose pass state (`MobPoseRenderContext`) + particle scheme revision on `ParticleManager` | Done |
 | **D4** | `CustomVertexConsumerProvider` layer hijack → ThreadLocal + try/finally at writers | Done |
 | **D5** | Encapsulate `MorphRenderer` film `hidePlayer` session flag | Done |
-| **D6+** | Remaining `BBSRendering` frame flags (bug-driven); measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
+| **D6** | Peel `BBSRendering` frame flags (`canRender` / `renderingWorld` / …) | **Skipped** (bug-driven only; no issues after D0–D5 smoke) |
+| **D7** | Short visual-parity + light memory checklist (docs close-out; no new abstractions) | Done (developer smoke OK) |
+
+**Phase D hygiene (forms/film render globals):** **Done** — D0–D5 landed; D6 skipped; D7 checklist closed. Bootstrap Phase D items that remain evidence-driven (`PassPipelineExecutor`, heavy FPS profiling, full memory project) stay deferred below.
 
 ### D1 detail
 
@@ -284,7 +288,33 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 4. Close / disappear film — hide flag cleared
 5. Iris ON + OFF — same morph hide behavior
 
-### Deferred (unchanged from §I3)
+### D6 — skipped
+
+**Intent (if ever needed):** encapsulate or narrow `BBSRendering` public frame gates (`canRender`, `renderingWorld`, `lastAction`, captured model blocks, etc.).
+
+**Decision:** Skip. Those flags are intentional frame/export lifecycle state. No bug or crash observed after D0–D5 in-game smoke. Reopen only if a concrete bleed/race appears.
+
+### D7 detail — hygiene close-out checklist
+
+**Purpose:** Close Phase D **hygiene** with a short manual parity/memory pass. No `PassPipelineExecutor`, no new helpers, no speculative caches.
+
+**Visual parity (shaders OFF and Iris ON where noted):**
+
+1. Film — open / play / scrub; preview vs player view
+2. Forms — Model / Mob / Item / Block / Label / Particle in UI list + world
+3. Film morph — non-player mob morph hides vanilla body (D5); player/no morph OK; close clears flag
+4. Form `shaderShadow` ON/OFF under Iris
+5. Category card `+N` overflow (including mob-only cards)
+6. Particle scheme save in dashboard → live particle form reloads emitter
+
+**Light memory / session hygiene:**
+
+1. Open/close film panel several times — no obvious stutter climb or sticky GL/hijack state
+2. Scene with many forms — leave film/home — no obvious leak symptom (subjective; Spark only if something feels wrong)
+
+**Outcome (this close-out):** Developer ran the mod after D0–D5; no errors, crashes, or inconsistencies reported. Checklist treated as **met**; Phase D hygiene closed.
+
+### Deferred (beyond hygiene — unchanged from §I3)
 
 - `PassPipelineExecutor` / unified pass coordinator
 - Full FPS profiling project

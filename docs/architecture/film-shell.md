@@ -6,7 +6,7 @@ Orientation for the film editor after Waves F0–F6: `UIFilmPanel` is an **orche
 
 | In | Out |
 |----|-----|
-| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Full Phase D FPS / `PassPipelineExecutor` (beyond F7d kickoff) |
+| `UIFilmPanel` orchestration + `DockLayoutHost` glue | Heavy FPS / `PassPipelineExecutor` (evidence-only; Phase D hygiene D0–D7 closed) |
 | Film-shell collaborators (F0–F6) + F7a–F7d peels | Per-type `UIClip*` rewrite; PROJECT-STRUCTURE Iris entry unless asked |
 | Shared dock via `FilmDockLayout` | |
 
@@ -60,6 +60,8 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 | D3 | `MobPoseRenderContext`; particle invalidation via `ParticleManager` revision |
 | D4 | ThreadLocal `CustomVertexConsumerProvider` layer hijack + try/finally writers |
 | D5 | `MorphRenderer.setHidePlayerForFilm` session accessors |
+| D6 | Skipped (bug-driven `BBSRendering` flags) |
+| D7 | Hygiene close-out checklist (parity + light memory); Phase D hygiene Done |
 
 ## Layout of responsibilities
 
@@ -117,7 +119,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d + D0–D5):** curves + shadow/world gates; recolor / ModelForm / mob pose / particles / RenderLayer hijack; film `hidePlayer` accessors (D5); pass executor deferred.
+**Iris (F7d + Phase D hygiene D0–D7):** curves + shadow/world gates; recolor / ModelForm / mob pose / particles / RenderLayer hijack; film `hidePlayer` accessors; D6 skipped; D7 checklist closed. `PassPipelineExecutor` / heavy FPS still deferred (evidence-only).
 
 ## Related
 
