@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-update_langs.py - Formats, sorts, and organizes JSON translation files for BBS CML EDITION 3.0.
+organize_lang.py - Formats, sorts, and organizes JSON translation files for BBS CML EDITION 3.0.
 
 Capabilities:
 1. Alphabetically sorts all translation keys in each language/strings JSON file.
@@ -11,10 +11,10 @@ Capabilities:
 5. Supports dry-run and CI check modes.
 
 Usage:
-  python tools/update_langs.py                      # Sort and format all translation files
-  python tools/update_langs.py --dry-run            # Preview changes without modifying files
-  python tools/update_langs.py --check              # Check if files need formatting (exit code 1 if dirty)
-  python tools/update_langs.py <file_or_dir_path>  # Process specific file(s) or folder
+  python tools/organize_lang.py                      # Sort and format all translation files
+  python tools/organize_lang.py --dry-run            # Preview changes without modifying files
+  python tools/organize_lang.py --check              # Check if files need formatting (exit code 1 if dirty)
+  python tools/organize_lang.py <file_or_dir_path>  # Process specific file(s) or folder
 """
 
 import os
