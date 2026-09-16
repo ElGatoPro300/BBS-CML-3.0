@@ -58,6 +58,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 | D0–D1 | Phase D wave plan; recolor tint via `RecolorVertexConsumer` ThreadLocal (no `BlockFormRenderer.color`) |
 | D2 | `ModelFormUiPreview` / `ModelFormWorldDraw` / `ModelFormDrawPipeline`; `IrisVertexAttributes` |
 | D3 | `MobPoseRenderContext`; particle invalidation via `ParticleManager` revision |
+| D4 | ThreadLocal `CustomVertexConsumerProvider` layer hijack + try/finally writers |
 
 ## Layout of responsibilities
 
@@ -115,7 +116,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d + D0–D3):** curves + shadow/world gates; recolor ThreadLocal (D1); ModelForm peel + `IrisVertexAttributes` (D2); mob pose context + particle revision (D3); pass executor deferred.
+**Iris (F7d + D0–D4):** curves + shadow/world gates; recolor ThreadLocal (D1); ModelForm peel (D2); mob pose + particle revision (D3); RenderLayer hijack ThreadLocal (D4); pass executor deferred.
 
 ## Related
 

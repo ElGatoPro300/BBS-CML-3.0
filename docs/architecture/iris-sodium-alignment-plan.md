@@ -174,6 +174,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-D0/D1 | D0 + D1 | Phase D plan + recolor ThreadLocal |
 | PR-D2 | D2 | ModelForm peel + IrisVertexAttributes |
 | PR-D3 | D3 | MobPoseRenderContext + ParticleManager revision |
+| PR-D4 | D4 | ThreadLocal RenderLayer hijack + try/finally |
 
 ---
 
@@ -209,7 +210,8 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 | **D1** | Drop `RecolorVertexConsumer` / `BlockFormRenderer.color` public static mutable tint channels; Iris/Sodium mixins read `ThreadLocal` active color | Done |
 | **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Done |
 | **D3** | Mob pose pass state (`MobPoseRenderContext`) + particle scheme revision on `ParticleManager` | Done |
-| **D4+** | Remaining globals (`CustomVertexConsumerProvider.runnables`, `MorphRenderer.hidePlayer`, …); measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
+| **D4** | `CustomVertexConsumerProvider` layer hijack → ThreadLocal + try/finally at writers | Done |
+| **D5+** | `MorphRenderer.hidePlayer` film-session scope; remaining `BBSRendering` frame flags; measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
 
 ### D1 detail
 
@@ -251,6 +253,20 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 4. Player slim/wide mob forms
 5. Particle scheme save → live particle form reloads emitter
 6. Iris ON + OFF — mob + particle OK
+
+### D4 detail
+
+**Problem:** `CustomVertexConsumerProvider.runnables` was a process-wide `Consumer<RenderLayer>` read by `RenderLayerMixin`; a missed `clearRunnables()` (or exception) could leave blend/picker/texture hooks for later draws.
+
+**Approach:** ThreadLocal `RUNNABLES` (`hijackVertexFormat` / `drawLayer` / `clearRunnables`). Writers wrap hijack→draw in try/finally: Block, Item, Label, Mob (UI + 3D), `ModelFormDrawPipeline` armor/items.
+
+**D4 smoke DoD:**
+
+1. `./gradlew compileClientJava`
+2. Shaders OFF — Block / Item / Label / Mob / Model in UI + world + film
+3. Iris ON — same; picking on block/item/mob
+4. Two mob forms same frame — no texture/shader bleed
+5. Open film, edit forms, close — no stale blend/shader on next world draw
 
 ### Deferred (unchanged from §I3)
 

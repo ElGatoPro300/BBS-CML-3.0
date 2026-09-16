@@ -236,13 +236,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-            consumers.setUI(true);
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
-            consumers.draw();
-            consumers.setUI(false);
-
-            CustomVertexConsumerProvider.clearRunnables();
+            try
+            {
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                consumers.setUI(true);
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                consumers.draw();
+                consumers.setUI(false);
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+            }
 
             stack.pop();
 
@@ -292,36 +297,42 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 });
             }
 
-            context.stack.push();
-
-            if (this.form.mobID.get().equals("minecraft:ender_dragon"))
-            {
-                context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            }
-
-            if (this.entity instanceof LivingEntity entity)
-            {
-                int u = context.overlay & '\uffff';
-                int v = context.overlay >> 16 & '\uffff';
-
-                entity.hurtTime = v != 10 ? 100 : 0;
-            }
-
-            MobPoseRenderContext.enter(this.form.pose.get(), this.form.poseOverlay.get());
-
             try
             {
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+                context.stack.push();
+
+                if (this.form.mobID.get().equals("minecraft:ender_dragon"))
+                {
+                    context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                }
+
+                if (this.entity instanceof LivingEntity entity)
+                {
+                    int u = context.overlay & '\uffff';
+                    int v = context.overlay >> 16 & '\uffff';
+
+                    entity.hurtTime = v != 10 ? 100 : 0;
+                }
+
+                MobPoseRenderContext.enter(this.form.pose.get(), this.form.poseOverlay.get());
+
+                try
+                {
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+                }
+                finally
+                {
+                    MobPoseRenderContext.exit();
+                }
+
+                consumers.draw();
+
+                context.stack.pop();
             }
             finally
             {
-                MobPoseRenderContext.exit();
+                CustomVertexConsumerProvider.clearRunnables();
             }
-
-            consumers.draw();
-            CustomVertexConsumerProvider.clearRunnables();
-
-            context.stack.pop();
 
             RenderSystem.enableDepthTest();
         }

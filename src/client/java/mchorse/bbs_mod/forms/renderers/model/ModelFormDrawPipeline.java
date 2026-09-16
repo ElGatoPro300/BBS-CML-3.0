@@ -118,10 +118,15 @@ public final class ModelFormDrawPipeline
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-            ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
-            consumers.draw();
-
-            CustomVertexConsumerProvider.clearRunnables();
+            try
+            {
+                ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
+                consumers.draw();
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+            }
 
             stack.pop();
 
@@ -156,23 +161,28 @@ public final class ModelFormDrawPipeline
 
                 CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-                consumers.setSubstitute(BBSRendering.getColorConsumer(color));
-
-                /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
-                if (model.model instanceof BOBJModel)
+                try
                 {
-                    stack.push();
-                    stack.scale(0F, 0F, 0F);
-                    MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
+                    consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+
+                    /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
+                    if (model.model instanceof BOBJModel)
+                    {
+                        stack.push();
+                        stack.scale(0F, 0F, 0F);
+                        MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
+                        consumers.draw();
+                        stack.pop();
+                    }
+
+                    MinecraftClient.getInstance().getItemRenderer().renderItem(null, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
                     consumers.draw();
-                    stack.pop();
+                    consumers.setSubstitute(null);
                 }
-
-                MinecraftClient.getInstance().getItemRenderer().renderItem(null, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
-                consumers.draw();
-                consumers.setSubstitute(null);
-
-                CustomVertexConsumerProvider.clearRunnables();
+                finally
+                {
+                    CustomVertexConsumerProvider.clearRunnables();
+                }
 
                 stack.pop();
 
