@@ -15,7 +15,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-replays-alignment-plan.md](film-replays-alignment-plan.md) | F7a replays waves R0–R5 (landed) |
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
 | [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
-| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium kickoff (I0–I4) + Phase D waves D0–D4 |
+| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium kickoff (I0–I4) + Phase D waves D0–D5 |
 
 ## Feature deep-dives
 

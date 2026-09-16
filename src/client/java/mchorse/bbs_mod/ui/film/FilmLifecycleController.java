@@ -88,7 +88,7 @@ public class FilmLifecycleController
     public void appear()
     {
         BBSRendering.setCustomSize(true);
-        MorphRenderer.hidePlayer = true;
+        MorphRenderer.setHidePlayerForFilm(true);
 
         this.host.fillData();
         this.setFlight(false);
@@ -109,7 +109,7 @@ public class FilmLifecycleController
     public void close()
     {
         BBSRendering.setCustomSize(false);
-        MorphRenderer.hidePlayer = false;
+        MorphRenderer.setHidePlayerForFilm(false);
 
         this.host.cameraEditor().embedView(null);
         this.setFlight(false);
@@ -127,7 +127,7 @@ public class FilmLifecycleController
     public void disappear()
     {
         BBSRendering.setCustomSize(false);
-        MorphRenderer.hidePlayer = false;
+        MorphRenderer.setHidePlayerForFilm(false);
 
         this.setFlight(false);
         this.host.cameraController().remove(this.host.runner());

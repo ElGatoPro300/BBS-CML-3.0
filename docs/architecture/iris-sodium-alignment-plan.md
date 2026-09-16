@@ -175,6 +175,7 @@ Leave `utils.sodium` + vertex mixins as-is unless a concrete color/buffer bug ap
 | PR-D2 | D2 | ModelForm peel + IrisVertexAttributes |
 | PR-D3 | D3 | MobPoseRenderContext + ParticleManager revision |
 | PR-D4 | D4 | ThreadLocal RenderLayer hijack + try/finally |
+| PR-D5 | D5 | MorphRenderer film hidePlayer accessors |
 
 ---
 
@@ -211,7 +212,8 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 | **D2** | Peel `ModelFormRenderer` world vs UI; move `Attributes` Iris attribute indices behind `utils.iris` | Done |
 | **D3** | Mob pose pass state (`MobPoseRenderContext`) + particle scheme revision on `ParticleManager` | Done |
 | **D4** | `CustomVertexConsumerProvider` layer hijack → ThreadLocal + try/finally at writers | Done |
-| **D5+** | `MorphRenderer.hidePlayer` film-session scope; remaining `BBSRendering` frame flags; measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
+| **D5** | Encapsulate `MorphRenderer` film `hidePlayer` session flag | Done |
+| **D6+** | Remaining `BBSRendering` frame flags (bug-driven); measured FPS / executor only with evidence; memory + visual parity sweep | Pending |
 
 ### D1 detail
 
@@ -267,6 +269,20 @@ Bootstrap **Phase D** continues after F7d. Do **not** invent an empty `PassPipel
 3. Iris ON — same; picking on block/item/mob
 4. Two mob forms same frame — no texture/shader bleed
 5. Open film, edit forms, close — no stale blend/shader on next world draw
+
+### D5 detail
+
+**Problem:** `MorphRenderer.hidePlayer` was a public static mutable session flag (FEATURE-RULES §3.1).
+
+**Approach:** private `hidePlayerForFilm` + `setHidePlayerForFilm` / `isHidePlayerForFilm`. `FilmLifecycleController` appear/close/disappear call the setter. `renderPlayer` skip semantics unchanged.
+
+**D5 smoke DoD:**
+
+1. `./gradlew compileClientJava`
+2. Open film with non-player mob morph — vanilla player body skipped
+3. Player morph / no morph — vanilla body still renders as before
+4. Close / disappear film — hide flag cleared
+5. Iris ON + OFF — same morph hide behavior
 
 ### Deferred (unchanged from §I3)
 

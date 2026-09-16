@@ -59,6 +59,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 | D2 | `ModelFormUiPreview` / `ModelFormWorldDraw` / `ModelFormDrawPipeline`; `IrisVertexAttributes` |
 | D3 | `MobPoseRenderContext`; particle invalidation via `ParticleManager` revision |
 | D4 | ThreadLocal `CustomVertexConsumerProvider` layer hijack + try/finally writers |
+| D5 | `MorphRenderer.setHidePlayerForFilm` session accessors |
 
 ## Layout of responsibilities
 
@@ -116,7 +117,7 @@ Phase D **kickoff** only: curves registry hygiene, centralized shadow/world gate
 
 **Actor (F7c):** toggle control → mouse modes / ESC → record start/stop/countdown/outside → alt-pick / gizmo → POV cycle / first–third; onion menu + editor render unchanged.
 
-**Iris (F7d + D0–D4):** curves + shadow/world gates; recolor ThreadLocal (D1); ModelForm peel (D2); mob pose + particle revision (D3); RenderLayer hijack ThreadLocal (D4); pass executor deferred.
+**Iris (F7d + D0–D5):** curves + shadow/world gates; recolor / ModelForm / mob pose / particles / RenderLayer hijack; film `hidePlayer` accessors (D5); pass executor deferred.
 
 ## Related
 
