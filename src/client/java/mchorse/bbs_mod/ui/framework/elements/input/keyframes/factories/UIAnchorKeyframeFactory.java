@@ -21,12 +21,12 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import org.joml.Matrix4f;
 
+import io.netty.util.collection.IntObjectMap;
+
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
-
-import io.netty.util.collection.IntObjectMap;
 
 public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
 {
