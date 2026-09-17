@@ -7,6 +7,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -22,15 +24,11 @@ public class UISection extends UIElement
 {
     private static final int BAR_H = 16;
     private static final int PADDING = 2;
-    private static final float DURATION = 200F;
 
     public UILabel title;
     public UIElement fields;
+    public final UIAnimation animation = new UIAnimation(200F, Easing.HERMITE, 1F);
     private Consumer<Boolean> toggleCallback;
-
-    private boolean open = true;
-    private float progress = 1F;
-    private long lastTime;
 
     public UISection()
     {
@@ -115,7 +113,7 @@ public class UISection extends UIElement
     {
         int header = BAR_H + PADDING * 2;
 
-        if (!this.open)
+        if (!this.isExpanded())
         {
             return header;
         }
@@ -135,7 +133,7 @@ public class UISection extends UIElement
             return true;
         }
 
-        if (!this.open || this.progress <= 0.2F)
+        if (!this.isExpanded() || this.animation.getProgress() <= 0.2F)
         {
             return false;
         }
@@ -146,29 +144,20 @@ public class UISection extends UIElement
     @Override
     public void render(UIContext context)
     {
-        long now = System.currentTimeMillis();
-        float dt = this.lastTime == 0L ? 0.016F : Math.min(0.1F, (now - this.lastTime) / DURATION);
-        this.lastTime = now;
-
-        if (this.open)
-        {
-            this.progress = Math.min(1F, this.progress + dt);
-        }
-        else
-        {
-            this.progress = Math.max(0F, this.progress - dt);
-
-            if (this.progress <= 0F)
-            {
-                this.fields.setVisible(false);
-            }
-        }
-
-        float eased = this.progress * this.progress * (3F - 2F * this.progress);
+        float eased = this.animation.update();
         int headerH = BAR_H + PADDING * 2;
         int fieldsH = this.getFieldsHeight();
         int fullExtra = fieldsH > 0 ? UIConstants.MARGIN + fieldsH : 0;
         int currentH = headerH + (int) (fullExtra * eased);
+
+        if (this.animation.isClosed())
+        {
+            this.fields.setVisible(false);
+        }
+        else
+        {
+            this.fields.setVisible(true);
+        }
 
         if (this.area.h != currentH)
         {
@@ -182,7 +171,7 @@ public class UISection extends UIElement
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
         context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
 
-        if (this.progress < 1F)
+        if (this.animation.isAnimating())
         {
             context.batcher.clip(this.area, context);
             super.render(context);
@@ -203,25 +192,24 @@ public class UISection extends UIElement
 
     public boolean isExpanded()
     {
-        return this.open;
+        return this.animation.isForward();
     }
 
     public void toggle()
     {
-        this.setExpanded(!this.open);
+        this.setExpanded(!this.isExpanded());
     }
 
     public void setExpanded(boolean expanded)
     {
-        if (this.open == expanded)
+        if (this.animation.isForward() == expanded)
         {
             return;
         }
 
-        this.open = expanded;
-        this.lastTime = System.currentTimeMillis();
+        this.animation.setForward(expanded);
 
-        if (this.open)
+        if (expanded)
         {
             this.fields.setVisible(true);
         }
@@ -286,7 +274,7 @@ public class UISection extends UIElement
 
         context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), headerBg);
 
-        Icon chevron = this.progress > 0.5F ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT;
+        Icon chevron = this.animation.getProgress() > 0.5F ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT;
         int ix = bar.x + 4;
         int iy = bar.my() - chevron.h / 2;
 
@@ -298,11 +286,11 @@ public class UISection extends UIElement
 
         context.batcher.textShadow(text, textX, bar.my() - font.getHeight() / 2, Colors.WHITE);
 
-        if (this.progress > 0.05F)
+        if (this.animation.getProgress() > 0.05F)
         {
             int bg = blur ? 0x25000000 : BBSSettings.surfaceRecessed();
             int outline = BBSSettings.outlineFor(bg);
-            int lineAlpha = (int) (Math.min(1F, this.progress * 2F) * 255);
+            int lineAlpha = (int) (Math.min(1F, this.animation.getProgress() * 2F) * 255);
             int headerOutline = (lineAlpha << 24) | (outline & 0x00FFFFFF);
 
             context.batcher.box(bar.x, bar.ey(), bar.ex(), bar.ey() + 1, headerOutline);

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.ITextColoring;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
@@ -19,17 +21,11 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
     private static final int KNOB_W = 8;
     private static final int KNOB_INSET = 2;
     private static final int SHADOW_OFFSET = 1;
-    private static final long SLIDE_MS = 120L;
 
     public IKey label;
     public int color = Colors.WHITE;
     public boolean textShadow = true;
-    private boolean value;
-
-    /* Knob slide. One long and one boolean; once the slide is over the clock is not
-     * read again until the next flip. */
-    private boolean slideFrom;
-    private long slideAt;
+    public final UIAnimation animation = new UIAnimation(120F, Easing.EASE_OUT_CUBIC);
 
     public UIToggle(IKey label, Consumer<UIToggle> callback)
     {
@@ -41,7 +37,7 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         super(callback);
 
         this.label = label;
-        this.value = value;
+        this.animation.set(value ? 1F : 0F);
         this.h(14);
     }
 
@@ -60,42 +56,14 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
 
     public UIToggle setValue(boolean value)
     {
-        this.slide(value);
-
-        this.value = value;
+        this.animation.setForward(value);
 
         return this;
     }
 
-    /** Remember where the knob was, so it can travel from there to its new side. */
-    private void slide(boolean to)
+    public boolean getValue()
     {
-        if (to != this.value)
-        {
-            this.slideFrom = this.value;
-            this.slideAt = System.currentTimeMillis();
-        }
-    }
-
-    /** 0 while the knob is still at its old side, 1 once it has arrived. */
-    private float getSlide()
-    {
-        if (this.slideAt == 0L)
-        {
-            return 1F;
-        }
-
-        float t = (System.currentTimeMillis() - this.slideAt) / (float) SLIDE_MS;
-
-        if (t >= 1F)
-        {
-            this.slideAt = 0L;
-
-            return 1F;
-        }
-
-        /* Ease out cubic, so it settles rather than stopping dead */
-        return 1F - (1F - t) * (1F - t) * (1F - t);
+        return this.animation.isForward();
     }
 
     public UIToggle color(int color)
@@ -111,17 +79,10 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         return this;
     }
 
-    public boolean getValue()
-    {
-        return this.value;
-    }
-
     @Override
     protected void click(int mouseWheel)
     {
-        this.slide(!this.value);
-
-        this.value = !this.value;
+        this.animation.toggle();
 
         super.click(mouseWheel);
     }
@@ -163,19 +124,15 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         int x = this.area.ex() - TRACK_W - TRACK_GAP;
         int y = this.area.my();
         int top = y - TRACK_H / 2;
-        int track = this.value ? BBSSettings.primaryColor.get() : 0x444444;
+
+        float slide = this.animation.update();
+        int targetTrack = BBSSettings.primaryColor.get();
+        int offTrack = 0x444444;
+        int track = blend(offTrack, targetTrack, slide);
 
         if (this.hover)
         {
-            track = this.value ? Colors.mulRGB(track, 0.85F) : 0x3a3a3a;
-        }
-
-        float slide = this.getSlide();
-
-        if (slide < 1F)
-        {
-            /* Fade the track between the two colours while the knob travels */
-            track = blend(this.slideFrom ? BBSSettings.primaryColor.get() : 0x444444, track, slide);
+            track = this.getValue() ? Colors.mulRGB(track, 0.85F) : 0x3a3a3a;
         }
 
         this.renderShadowed(context, x, top, x + TRACK_W, top + TRACK_H, Colors.A100 | track);
@@ -183,7 +140,7 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         /* Draw the knob, inset so the track stays visible all the way around it */
         int off = x + KNOB_INSET;
         int on = x + TRACK_W - KNOB_W - KNOB_INSET;
-        int knobX = Math.round(Lerps.lerp(this.slideFrom ? on : off, this.value ? on : off, slide));
+        int knobX = Math.round(Lerps.lerp(off, on, slide));
 
         this.renderShadowed(context, knobX, top + KNOB_INSET,
             knobX + KNOB_W, top + TRACK_H - KNOB_INSET, Colors.WHITE);

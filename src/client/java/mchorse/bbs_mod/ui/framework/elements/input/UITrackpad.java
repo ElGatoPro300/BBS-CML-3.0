@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UIBaseTextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
@@ -360,7 +361,7 @@ public class UITrackpad extends UIBaseTextbox
             return this.value;
         }
 
-        return Lerps.lerp(this.glideFrom, this.value, 1F - (1F - t) * (1F - t) * (1F - t));
+        return Lerps.lerp(this.glideFrom, this.value, Easing.EASE_OUT_CUBIC.ease(t));
     }
 
     /**
