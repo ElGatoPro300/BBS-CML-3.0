@@ -13,7 +13,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -79,34 +78,12 @@ public class UISection extends UIElement
 
     public int getFieldsHeight()
     {
-        List<UIElement> children = this.fields.getChildren(UIElement.class);
-
-        if (children.isEmpty())
+        if (this.fields.getChildren().isEmpty())
         {
             return 0;
         }
 
-        int h = 0;
-
-        for (int i = 0; i < children.size(); i++)
-        {
-            UIElement child = children.get(i);
-            int ch = child.resizer() == null ? 20 : child.resizer().getH();
-
-            if (ch == 0)
-            {
-                ch = 20;
-            }
-
-            h += ch + child.margin.vertical();
-
-            if (i > 0)
-            {
-                h += UIConstants.MARGIN;
-            }
-        }
-
-        return h;
+        return Math.max(0, this.fields.resizer().getH());
     }
 
     public int getTargetHeight()
