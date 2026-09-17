@@ -127,6 +127,33 @@ public class UIFormSection extends UIElement
         int cardH = UIFormCategory.CARD_H;
         int perRow = Math.max(1, (availableW + CARD_GAP) / (cardW + CARD_GAP));
 
+        int activeRow = -1;
+        UIFormCategory activeCategory = this.drawer.getCategory();
+
+        if (this.drawer.isVisible() && activeCategory != null)
+        {
+            int visibleCount = 0;
+
+            for (UIFormCategory card : this.cards)
+            {
+                if (!card.isVisible())
+                {
+                    continue;
+                }
+
+                if (card == activeCategory)
+                {
+                    activeRow = visibleCount / perRow;
+                    break;
+                }
+
+                visibleCount++;
+            }
+        }
+
+        int drawerH = this.drawer.isVisible() ? this.drawer.area.h : 0;
+        int drawerSpacing = (activeRow != -1 && drawerH > 0) ? (drawerH + CARD_GAP) : 0;
+
         int visibleIndex = 0;
 
         for (UIFormCategory card : this.cards)
@@ -140,21 +167,36 @@ public class UIFormSection extends UIElement
             int row = visibleIndex / perRow;
 
             int cx = MARGIN_X + col * (cardW + CARD_GAP);
-            int cy = HEADER_H + row * (cardH + CARD_GAP);
+            int cy = HEADER_H + row * (cardH + CARD_GAP) + (activeRow != -1 && row > activeRow ? drawerSpacing : 0);
 
             card.relative(this).xy(cx, cy).wh(cardW, cardH);
+            card.resize();
             visibleIndex++;
         }
 
         int totalRows = (visibleIndex + perRow - 1) / perRow;
         int cardsH = totalRows > 0 ? (totalRows * cardH + (totalRows - 1) * CARD_GAP) : 0;
-        int drawerY = HEADER_H + cardsH + (cardsH > 0 ? CARD_GAP : 0);
 
-        this.cardsContainer.relative(this).xy(0, 0).w(1F).h(drawerY);
+        int drawerY;
+
+        if (activeRow != -1)
+        {
+            int activeRowBottom = HEADER_H + (activeRow + 1) * cardH + activeRow * CARD_GAP;
+
+            drawerY = activeRowBottom + CARD_GAP;
+        }
+        else
+        {
+            drawerY = HEADER_H + cardsH + (cardsH > 0 ? CARD_GAP : 0);
+        }
+
         this.drawer.relative(this).xy(MARGIN_X, drawerY).w(1F, -MARGIN_X * 2);
+        this.drawer.resize();
 
-        int drawerH = this.drawer.isVisible() ? this.drawer.area.h : 0;
-        int totalH = drawerY + drawerH + MARGIN_BOTTOM;
+        int totalH = HEADER_H + cardsH + drawerSpacing + MARGIN_BOTTOM;
+
+        this.cardsContainer.relative(this).xy(0, 0).w(1F).h(totalH);
+        this.cardsContainer.resize();
 
         if (this.lastCalculatedH != totalH)
         {
