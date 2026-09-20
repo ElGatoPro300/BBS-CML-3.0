@@ -23,9 +23,11 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
+import mchorse.bbs_mod.ui.dashboard.welcome.UIWelcomeOverlayPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -119,8 +121,29 @@ public class UIDashboard extends UIBaseMenu
         this.showAnnoyingPopups();
     }
 
+    public void openWelcomeWizard()
+    {
+        for (IUIElement element : this.overlay.getChildren())
+        {
+            if (element instanceof UIWelcomeOverlayPanel)
+            {
+                return;
+            }
+        }
+
+        UIWelcomeOverlayPanel welcome = new UIWelcomeOverlayPanel();
+        welcome.full(this.overlay);
+        this.overlay.add(welcome);
+        this.overlay.resize();
+    }
+
     private void showAnnoyingPopups()
     {
+        if (BBSSettings.welcomeShown != null && !BBSSettings.welcomeShown.get())
+        {
+            this.openWelcomeWizard();
+        }
+
         if (BBSRendering.isOptifinePresent())
         {
             UIOverlay.addOverlay(this.context, new UIMessageOverlayPanel(
@@ -366,6 +389,7 @@ public class UIDashboard extends UIBaseMenu
         {
             this.panels.open();
             this.setPanel(this.panels.panel);
+            this.showAnnoyingPopups();
         }
 
         BBSModClient.getCameraController().add(this.camera);
