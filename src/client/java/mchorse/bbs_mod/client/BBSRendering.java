@@ -20,6 +20,7 @@ import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -312,12 +313,13 @@ public class BBSRendering
 
             if (width != 0)
             {
-                /* When the film panel is open, the UI draws the preview texture in its block; do not
+                /* When a world preview panel is open, the UI draws the preview texture in its block; do not
                  * blit our framebuffer to the full window or the preview would stretch to full screen. */
                 UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
-                boolean filmPanelShowing = currentMenu instanceof UIDashboard dashboard
-                    && dashboard.getPanels().panel instanceof UIFilmPanel;
-                if (!filmPanelShowing)
+                boolean previewPanelShowing = currentMenu instanceof UIDashboard dashboard
+                    && (dashboard.getPanels().panel instanceof UIFilmPanel
+                        || dashboard.getPanels().panel instanceof UIMorphingPanel);
+                if (!previewPanelShowing)
                 {
                     framebuffer.draw(drawW, drawH);
                 }
