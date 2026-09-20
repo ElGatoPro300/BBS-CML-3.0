@@ -1073,6 +1073,24 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");
     public static final IKey VIDEO_SETTINGS_TITLE = L10n.lang("bbs.ui.video_settings.title");
     public static final IKey VIDEO_SETTINGS_WIDTH = L10n.lang("bbs.ui.video_settings.width");
+    public static final IKey WELCOME_DISCORD = L10n.lang("bbs.ui.welcome.discord");
+    public static final IKey WELCOME_FFMPEG_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_found");
+    public static final IKey WELCOME_FFMPEG_NOT_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_not_found");
+    public static final IKey WELCOME_FFMPEG_PICK = L10n.lang("bbs.ui.welcome.ffmpeg_pick");
+    public static final IKey WELCOME_KEYBINDS_HINT = L10n.lang("bbs.ui.welcome.keybinds_hint");
+    public static final IKey WELCOME_PRESET_COOL = L10n.lang("bbs.ui.welcome.preset_cool");
+    public static final IKey WELCOME_PRESET_DARK = L10n.lang("bbs.ui.welcome.preset_dark");
+    public static final IKey WELCOME_PRESET_LIGHT = L10n.lang("bbs.ui.welcome.preset_light");
+    public static final IKey WELCOME_PRESET_WARM = L10n.lang("bbs.ui.welcome.preset_warm");
+    public static final IKey WELCOME_PRIMARY_COLOR = L10n.lang("bbs.ui.welcome.primary_color");
+    public static final IKey WELCOME_SECONDARY_COLOR = L10n.lang("bbs.ui.welcome.secondary_color");
+    public static final IKey WELCOME_START = L10n.lang("bbs.ui.welcome.start");
+    public static final IKey WELCOME_SUBTITLE_COMMUNITY = L10n.lang("bbs.ui.welcome.subtitle_community");
+    public static final IKey WELCOME_SUBTITLE_FFMPEG = L10n.lang("bbs.ui.welcome.subtitle_ffmpeg");
+    public static final IKey WELCOME_SUBTITLE_LOOK = L10n.lang("bbs.ui.welcome.subtitle_look");
+    public static final IKey WELCOME_TITLE = L10n.lang("bbs.ui.welcome.title");
+    public static final IKey WELCOME_TUTORIALS = L10n.lang("bbs.ui.welcome.tutorials");
+    public static final IKey WELCOME_WIKI = L10n.lang("bbs.ui.welcome.wiki");
     public static final IKey WORLD_KEYS_CYCLE_PANELS = L10n.lang("bbs.ui.world.keys.cycle_panels");
 
     /* Key collections */

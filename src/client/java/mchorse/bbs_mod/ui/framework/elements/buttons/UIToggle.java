@@ -126,16 +126,20 @@ public class UIToggle extends UIClickable<UIToggle> implements ITextColoring
         int top = y - TRACK_H / 2;
 
         float slide = this.animation.update();
-        int targetTrack = BBSSettings.primaryColor.get();
+        int targetTrack1 = BBSSettings.primaryColor.get();
+        int targetTrack2 = BBSSettings.secondaryColor.get();
         int offTrack = 0x444444;
-        int track = blend(offTrack, targetTrack, slide);
+        int track1 = blend(offTrack, targetTrack1, slide);
+        int track2 = blend(offTrack, targetTrack2, slide);
 
         if (this.hover)
         {
-            track = this.getValue() ? Colors.mulRGB(track, 0.85F) : 0x3a3a3a;
+            track1 = this.getValue() ? Colors.mulRGB(track1, 0.85F) : 0x3a3a3a;
+            track2 = this.getValue() ? Colors.mulRGB(track2, 0.85F) : 0x3a3a3a;
         }
 
-        this.renderShadowed(context, x, top, x + TRACK_W, top + TRACK_H, Colors.A100 | track);
+        context.batcher.box(x + SHADOW_OFFSET, top + SHADOW_OFFSET, x + TRACK_W + SHADOW_OFFSET, top + TRACK_H + SHADOW_OFFSET, Colors.A50);
+        context.batcher.gradientHBox(x, top, x + TRACK_W, top + TRACK_H, Colors.A100 | track1, Colors.A100 | track2);
 
         /* Draw the knob, inset so the track stays visible all the way around it */
         int off = x + KNOB_INSET;

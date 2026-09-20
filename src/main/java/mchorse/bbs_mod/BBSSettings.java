@@ -21,11 +21,13 @@ import java.util.HashSet;
 
 public class BBSSettings {
 
+	public static ValueBoolean welcomeShown;
 	public static ValueColors favoriteColors;
 	public static ValueColors recentColors;
 	public static ValueStringKeys disabledSheets;
 	public static ValueLanguage language;
 	public static ValueInt primaryColor;
+	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
@@ -154,6 +156,14 @@ public class BBSSettings {
 
 	public static int primaryColor(int alpha) {
 		return primaryColor.get() | alpha;
+	}
+
+	public static int secondaryColor() {
+		return secondaryColor(Colors.A50);
+	}
+
+	public static int secondaryColor(int alpha) {
+		return secondaryColor.get() | alpha;
 	}
 
 	public static boolean isColoredUI() {
@@ -291,7 +301,10 @@ public class BBSSettings {
 
 		builder.category("appearance");
 		builder.register(language = new ValueLanguage("language"));
+		welcomeShown = builder.getBoolean("welcome_shown", false);
+		welcomeShown.invisible();
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
+		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 
