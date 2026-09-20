@@ -30,6 +30,6 @@ public final class MorphPreviewLayout
         previewCell.add(preview);
         content.add(formsCell, previewCell);
         list.add(content);
-        list.bar.relative(list).x(10).w(1F, -20);
+        list.bar.relative(list).xy(0, 0).w(1F).h(UIFormList.TOP_BAR_H);
     }
 }

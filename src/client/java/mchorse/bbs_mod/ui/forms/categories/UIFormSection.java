@@ -123,9 +123,9 @@ public class UIFormSection extends UIElement
         this.setVisible(true);
 
         int availableW = Math.max(100, this.area.w - MARGIN_X * 2);
-        int cardW = UIFormCategory.CARD_W;
+        int baseCardW = UIFormCategory.CARD_W;
         int cardH = UIFormCategory.CARD_H;
-        int perRow = Math.max(1, (availableW + CARD_GAP) / (cardW + CARD_GAP));
+        int perRow = Math.max(1, (availableW + CARD_GAP) / (baseCardW + CARD_GAP));
 
         int activeRow = -1;
         UIFormCategory activeCategory = this.drawer.getCategory();
@@ -166,7 +166,9 @@ public class UIFormSection extends UIElement
             int col = visibleIndex % perRow;
             int row = visibleIndex / perRow;
 
-            int cx = MARGIN_X + col * (cardW + CARD_GAP);
+            int cx = MARGIN_X + col * (availableW + CARD_GAP) / perRow;
+            int nextCx = MARGIN_X + (col + 1) * (availableW + CARD_GAP) / perRow - CARD_GAP;
+            int cardW = nextCx - cx;
             int cy = HEADER_H + row * (cardH + CARD_GAP) + (activeRow != -1 && row > activeRow ? drawerSpacing : 0);
 
             card.relative(this).xy(cx, cy).wh(cardW, cardH);
