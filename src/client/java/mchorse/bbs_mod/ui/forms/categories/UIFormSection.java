@@ -110,11 +110,18 @@ public class UIFormSection extends UIElement
                 this.h(0);
                 this.setVisible(false);
 
-                UIElement parent = this.getParentContainer();
-
-                if (parent != null)
+                if (this.list != null && this.list.forms != null)
                 {
-                    parent.resize();
+                    this.list.forms.resize();
+                }
+                else
+                {
+                    UIElement parent = this.getParent();
+
+                    if (parent != null)
+                    {
+                        parent.resize();
+                    }
                 }
             }
             return;
@@ -205,11 +212,18 @@ public class UIFormSection extends UIElement
             this.lastCalculatedH = totalH;
             this.h(totalH);
 
-            UIElement parent = this.getParentContainer();
-
-            if (parent != null)
+            if (this.list != null && this.list.forms != null)
             {
-                parent.resize();
+                this.list.forms.resize();
+            }
+            else
+            {
+                UIElement parent = this.getParent();
+
+                if (parent != null)
+                {
+                    parent.resize();
+                }
             }
         }
     }

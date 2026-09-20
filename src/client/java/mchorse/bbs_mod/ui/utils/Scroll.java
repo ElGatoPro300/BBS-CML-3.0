@@ -202,15 +202,17 @@ public class Scroll
     public void clamp()
     {
         int size = this.direction.getSide(this.area);
+        int max = Math.max(0, this.scrollSize - size);
 
-        if (this.scrollSize <= size)
+        this.targetScroll = MathUtils.clamp(this.targetScroll, 0, max);
+
+        if (!BBSSettings.scrollingSmoothness.get())
         {
-            this.scroll = this.targetScroll = 0;
+            this.scroll = this.targetScroll;
         }
         else
         {
-            this.scroll = MathUtils.clamp(this.scroll, 0, this.scrollSize - size);
-            this.targetScroll = MathUtils.clamp(this.targetScroll, 0, this.scrollSize - size);
+            this.scroll = MathUtils.clamp(this.scroll, 0, max + 50);
         }
     }
 
