@@ -466,7 +466,8 @@ public class Scroll
         }
 
         int side = this.direction.getSide(this.area);
-        int shadow = Colors.mulRGB(Colors.A50 | BBSSettings.primaryColor.get(), 0.75F);
+        int shadow1 = Colors.mulRGB(Colors.A50 | BBSSettings.primaryColor.get(), 0.75F);
+        int shadow2 = Colors.mulRGB(Colors.A50 | BBSSettings.secondaryColor.get(), 0.75F);
 
         if (this.scrollbar)
         {
@@ -479,24 +480,24 @@ public class Scroll
         {
             if (this.scroll > 0)
             {
-                batcher.gradientVBox(this.area.x, this.area.y, this.area.ex(), this.area.y + 20, shadow, 0);
+                batcher.gradientVBox(this.area.x, this.area.y, this.area.ex(), this.area.y + 20, shadow1, 0);
             }
 
             if (this.scroll < this.scrollSize - side)
             {
-                batcher.gradientVBox(this.area.x, this.area.ey() - 20, this.area.ex(), this.area.ey(), 0, shadow);
+                batcher.gradientVBox(this.area.x, this.area.ey() - 20, this.area.ex(), this.area.ey(), 0, shadow2);
             }
         }
         else if (this.direction == ScrollDirection.HORIZONTAL)
         {
             if (this.scroll > 0)
             {
-                batcher.gradientHBox(this.area.x, this.area.y, this.area.x + 20, this.area.ey(), shadow, 0);
+                batcher.gradientHBox(this.area.x, this.area.y, this.area.x + 20, this.area.ey(), shadow1, 0);
             }
 
             if (this.scroll < this.scrollSize - side)
             {
-                batcher.gradientHBox(this.area.ex() - 20, this.area.y, this.area.ex(), this.area.ey(), 0, shadow);
+                batcher.gradientHBox(this.area.ex() - 20, this.area.y, this.area.ex(), this.area.ey(), 0, shadow2);
             }
         }
     }

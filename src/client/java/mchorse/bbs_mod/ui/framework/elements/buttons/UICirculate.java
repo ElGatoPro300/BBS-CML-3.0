@@ -126,14 +126,16 @@ public class UICirculate extends UIClickable<UICirculate>
     @Override
     protected void renderSkin(UIContext context)
     {
-        int color = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
+        int color1 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
+        int color2 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.secondaryColor.get());
 
         if (this.hover)
         {
-            color = Colors.mulRGB(color, 0.85F);
+            color1 = Colors.mulRGB(color1, 0.85F);
+            color2 = Colors.mulRGB(color2, 0.85F);
         }
 
-        this.area.render(context.batcher, color);
+        context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), color1, color2);
 
         FontRenderer font = context.batcher.getFont();
         String label = font.limitToWidth(this.label.get(), this.area.w - 4);
