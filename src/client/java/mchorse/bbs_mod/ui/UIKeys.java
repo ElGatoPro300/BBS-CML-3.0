@@ -998,6 +998,9 @@ public class UIKeys
     public static final IKey TEXTURE_FIND_TITLE = L10n.lang("bbs.ui.texture.find-title");
     public static final IKey TEXTURE_KEYS_FIND_ALL = L10n.lang("bbs.ui.texture.keys.find_all");
     public static final IKey TEXTURE_MULTISKIN = L10n.lang("bbs.ui.texture.multiskin");
+    public static final IKey TEXTURE_MULTISKIN_ADD = L10n.lang("bbs.ui.texture.multiskin_add");
+    public static final IKey TEXTURE_MULTISKIN_EDIT = L10n.lang("bbs.ui.texture.multiskin_edit");
+    public static final IKey TEXTURE_MULTISKIN_REMOVE = L10n.lang("bbs.ui.texture.multiskin_remove");
     public static final IKey TEXTURE_NO_DATA = L10n.lang( "bbs.ui.texture.no_data");
     public static final IKey TEXTURE_OPEN_FOLDER = L10n.lang("bbs.ui.texture.open_folder");
     public static final IKey TEXTURE_PICK_TEXTURE = L10n.lang("bbs.ui.texture.pick_texture");
