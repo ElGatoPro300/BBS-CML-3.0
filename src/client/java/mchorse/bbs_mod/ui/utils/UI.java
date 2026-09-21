@@ -102,4 +102,30 @@ public class UI
 
         return scrollView;
     }
+    public static UIElement labelRow(IKey label, UIElement element)
+    {
+        return labelRow(label, UIConstants.VALUE_WIDTH, element);
+    }
+
+    public static UIElement labelRow(IKey label, int controlWidth, UIElement element)
+    {
+        return labelRow(label(label, UIConstants.CONTROL_HEIGHT).labelAnchor(0, 0.5F), controlWidth, element);
+    }
+
+    public static UIElement labelRow(UIElement label, UIElement element)
+    {
+        return labelRow(label, UIConstants.VALUE_WIDTH, element);
+    }
+
+    public static UIElement labelRow(UIElement label, int controlWidth, UIElement element)
+    {
+        UIElement row = new UIElement();
+
+        row.row(UIConstants.MARGIN).preferred(0).height(UIConstants.CONTROL_HEIGHT);
+        row.add(label, element.w(controlWidth));
+
+        return row;
+    }
+
+
 }

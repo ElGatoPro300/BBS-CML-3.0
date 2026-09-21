@@ -60,18 +60,20 @@ public class UIDashboardPanels extends UIElement
 
     public static void renderHighlight(Batcher2D batcher, Area area)
     {
-        int color = BBSSettings.primaryColor.get();
+        int c1 = BBSSettings.primaryColor.get();
+        int c2 = BBSSettings.secondaryColor.get();
 
-        batcher.box(area.x, area.ey() - 2, area.ex(), area.ey(), Colors.A100 | color);
-        batcher.gradientVBox(area.x, area.y, area.ex(), area.ey() - 2, color, Colors.A75 | color);
+        batcher.gradientHBox(area.x, area.ey() - 2, area.ex(), area.ey(), Colors.A100 | c1, Colors.A100 | c2);
+        batcher.gradientVBox(area.x, area.y, area.ex(), area.ey() - 2, c1, Colors.A75 | c1);
     }
 
     public static void renderHighlightHorizontal(Batcher2D batcher, Area area)
     {
-        int color = BBSSettings.primaryColor.get();
+        int c1 = BBSSettings.primaryColor.get();
+        int c2 = BBSSettings.secondaryColor.get();
 
-        batcher.box(area.ex() - 2, area.y, area.ex(), area.ey(), Colors.A100 | color);
-        batcher.gradientHBox(area.x, area.y, area.ex() - 2, area.ey(), color, Colors.A75 | color);
+        batcher.gradientVBox(area.ex() - 2, area.y, area.ex(), area.ey(), Colors.A100 | c1, Colors.A100 | c2);
+        batcher.gradientHBox(area.x, area.y, area.ex() - 2, area.ey(), c1, Colors.A75 | c1);
     }
 
     /**
@@ -83,19 +85,18 @@ public class UIDashboardPanels extends UIElement
      */
     private static void renderHighlight(Batcher2D batcher, Area area, int position)
     {
-        int color = BBSSettings.primaryColor.get();
-        int solid = Colors.A100 | color;
-        int fade = Colors.A75 | color;
+        int c1 = BBSSettings.primaryColor.get();
+        int c2 = BBSSettings.secondaryColor.get();
 
         if (position == TOP)
         {
-            batcher.box(area.x, area.y, area.ex(), area.y + 2, solid);
-            batcher.gradientVBox(area.x, area.y + 2, area.ex(), area.ey(), fade, color);
+            batcher.gradientHBox(area.x, area.y, area.ex(), area.y + 2, Colors.A100 | c1, Colors.A100 | c2);
+            batcher.gradientVBox(area.x, area.y + 2, area.ex(), area.ey(), Colors.A75 | c1, c1);
         }
         else if (position == LEFT)
         {
-            batcher.box(area.x, area.y, area.x + 2, area.ey(), solid);
-            batcher.gradientHBox(area.x + 2, area.y, area.ex(), area.ey(), fade, color);
+            batcher.gradientVBox(area.x, area.y, area.x + 2, area.ey(), Colors.A100 | c1, Colors.A100 | c2);
+            batcher.gradientHBox(area.x + 2, area.y, area.ex(), area.ey(), Colors.A75 | c1, c1);
         }
         else if (position == RIGHT)
         {

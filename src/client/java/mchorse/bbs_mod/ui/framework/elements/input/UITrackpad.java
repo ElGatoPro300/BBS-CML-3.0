@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UIBaseTextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
@@ -360,7 +361,7 @@ public class UITrackpad extends UIBaseTextbox
             return this.value;
         }
 
-        return Lerps.lerp(this.glideFrom, this.value, 1F - (1F - t) * (1F - t) * (1F - t));
+        return Lerps.lerp(this.glideFrom, this.value, Easing.EASE_OUT_CUBIC.ease(t));
     }
 
     /**
@@ -823,7 +824,10 @@ public class UITrackpad extends UIBaseTextbox
         /* The colored part only runs up to the knob */
         if (knobX > trackX)
         {
-            context.batcher.box(trackX, trackY, knobX, trackB, BBSSettings.primaryColor(Colors.A100));
+            int c1 = BBSSettings.primaryColor(Colors.A100);
+            int c2 = BBSSettings.secondaryColor(Colors.A100);
+
+            context.batcher.gradientHBox(trackX, trackY, knobX, trackB, c1, c2);
         }
 
         int knobY = y + SLIDER_INSET;
@@ -887,11 +891,14 @@ public class UITrackpad extends UIBaseTextbox
 
             if (dragging)
             {
-                /* Draw filling background */
-                int color = BBSSettings.primaryColor.get();
+                /* Draw filling background with primary to secondary gradient */
+                int c1 = BBSSettings.primaryColor(Colors.A100);
+                int c2 = BBSSettings.secondaryColor(Colors.A100);
                 int fx = MathUtils.clamp(context.mouseX, this.area.x + padding, this.area.ex() - padding);
+                int minX = Math.min(fx, this.initialX);
+                int maxX = Math.max(fx, this.initialX);
 
-                context.batcher.box(Math.min(fx, this.initialX), this.area.y + padding, Math.max(fx, this.initialX), this.area.ey() - padding, Colors.A100 | color);
+                context.batcher.gradientHBox(minX, this.area.y + padding, maxX, this.area.ey() - padding, c1, c2);
             }
 
             FontRenderer font = context.batcher.getFont();

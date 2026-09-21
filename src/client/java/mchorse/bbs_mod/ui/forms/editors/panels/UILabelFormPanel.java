@@ -3,12 +3,13 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class UILabelFormPanel extends UIFormPanel<LabelForm>
@@ -27,6 +28,11 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
 
     public UIColor background;
     public UITrackpad offset;
+
+    public UISection labelSection;
+    public UISection anchorSection;
+    public UISection shadowSection;
+    public UISection backgroundSection;
 
     public UILabelFormPanel(UIForm editor)
     {
@@ -52,12 +58,24 @@ public class UILabelFormPanel extends UIFormPanel<LabelForm>
         this.background = new UIColor((value) -> this.form.background.set(Color.rgba(value))).withAlpha();
         this.offset = new UITrackpad((value) -> this.form.offset.set(value.floatValue()));
 
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_LABEL_LABEL), this.text, this.billboard, this.color, this.max);
+        UIElement labelContent = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_LABEL_LABEL), this.text, this.billboard, this.color, this.max);
+        this.labelSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_TITLE, labelContent);
 
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_LABEL_ANCHOR).marginTop(UIConstants.SECTION_GAP), UI.row(this.anchorX, this.anchorY), this.anchorLines);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_LABEL_SHADOW_OFFSET).marginTop(UIConstants.SECTION_GAP), this.shadowX, this.shadowY);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_LABEL_SHADOW_COLOR).marginTop(UIConstants.SECTION_GAP), this.shadowColor);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_LABEL_BACKGROUND).marginTop(UIConstants.SECTION_GAP), this.background, this.offset);
+        UIElement anchorContent = UI.column(5, 0, UI.row(this.anchorX, this.anchorY), this.anchorLines);
+        this.anchorSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_ANCHOR, anchorContent);
+
+        UIElement shadowContent = UI.column(5, 0, UI.row(this.shadowX, this.shadowY), this.shadowColor);
+        this.shadowSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_SHADOW_OFFSET, shadowContent);
+
+        UIElement backgroundContent = UI.column(5, 0, this.background, this.offset);
+        this.backgroundSection = new UISection(UIKeys.FORMS_EDITORS_LABEL_BACKGROUND, backgroundContent);
+
+        this.options.add(
+            this.labelSection,
+            this.anchorSection.marginTop(4),
+            this.shadowSection.marginTop(4),
+            this.backgroundSection.marginTop(4)
+        );
     }
 
     @Override

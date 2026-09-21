@@ -10,12 +10,12 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 import java.util.Collection;
 
@@ -27,6 +27,9 @@ public class UIActionsConfigEditor extends UIElement
     public UITrackpad speed;
     public UITrackpad fade;
     public UITrackpad tick;
+
+    public UISection actionsSection;
+    public UISection configSection;
 
     private ActionsConfig configs;
     private ActionConfig config;
@@ -78,12 +81,25 @@ public class UIActionsConfigEditor extends UIElement
         });
         this.tick.limit(0).integer();
 
+        this.actionsSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_ACTIONS, this.actions);
+
+        UIElement configContent = UI.column(5, 0,
+            this.animations,
+            this.loop,
+            UI.label(UIKeys.FORMS_EDITORS_ACTIONS_SPEED),
+            this.speed,
+            UI.label(UIKeys.FORMS_EDITORS_ACTIONS_FADE),
+            this.fade,
+            UI.label(UIKeys.FORMS_EDITORS_ACTIONS_TICK),
+            this.tick
+        );
+        this.configSection = new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, configContent);
+
         this.column().vertical().stretch();
-        this.add(UI.label(UIKeys.FORMS_EDITORS_MODEL_ACTIONS), this.actions);
-        this.add(UI.label(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS).marginTop(UIConstants.SECTION_GAP), this.animations, this.loop);
-        this.add(UI.label(UIKeys.FORMS_EDITORS_ACTIONS_SPEED).marginTop(UIConstants.SECTION_GAP), this.speed);
-        this.add(UI.label(UIKeys.FORMS_EDITORS_ACTIONS_FADE).marginTop(UIConstants.SECTION_GAP), this.fade);
-        this.add(UI.label(UIKeys.FORMS_EDITORS_ACTIONS_TICK).marginTop(UIConstants.SECTION_GAP), this.tick);
+        this.add(
+            this.actionsSection,
+            this.configSection.marginTop(4)
+        );
     }
 
     private void callback(Runnable runnable)

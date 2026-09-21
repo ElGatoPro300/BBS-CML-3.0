@@ -1,12 +1,14 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -50,6 +52,9 @@ public class UITexturePainter extends UIElement
         }
     }
 
+    public Runnable closeCallback;
+    public final UIIcon close;
+
     public UITrackpad brightness;
     public UITrackpad brushSize;
     public UIElement savebar;
@@ -70,6 +75,27 @@ public class UITexturePainter extends UIElement
     public UITexturePainter(Consumer<Link> saveCallback)
     {
         this.saveCallback = saveCallback;
+
+        this.close = new UIIcon(Icons.CLOSE, (b) -> this.close())
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                if (this.hover)
+                {
+                    UITextureTabElement.renderIdleGradient(context, this.area, false);
+                }
+
+                super.renderSkin(context);
+            }
+        };
+        this.close.iconColor = UITextureTabElement.ICON_IDLE;
+        this.close.hoverColor = Colors.WHITE;
+        this.close.tooltip(UIKeys.GENERAL_CLOSE, Direction.BOTTOM);
+        this.close.wh(UITextureTabs.TABS_HEIGHT_PX - 2, UITextureTabs.TABS_HEIGHT_PX - 2)
+            .relative(this)
+            .x(1F, -(UITextureTabs.TABS_HEIGHT_PX + 2))
+            .y(1);
 
         this.brightness = new UITrackpad();
         this.brightness.limit(0, 1).setValue(0.7);
@@ -135,7 +161,7 @@ public class UITexturePainter extends UIElement
 
         this.savebar.add(this.primary, this.secondary, this.undoIcon, this.redoIcon, this.saveIcon, this.resizeIcon, this.extractIcon);
         this.content.add(this.savebar);
-        this.add(this.tabs, this.content);
+        this.add(this.tabs, this.content, this.close);
         this.add(this.brightness, this.brushSize);
 
         this.syncTabs();
@@ -143,12 +169,21 @@ public class UITexturePainter extends UIElement
 
         IKey category = UIKeys.TEXTURES_KEYS_CATEGORY;
 
+        this.keys().register(Keys.CLOSE, this::close).category(category);
         this.keys().register(Keys.PIXEL_SWAP, this::swapColors).inside().category(category);
         this.keys().register(Keys.PIXEL_PICK, this::pickColor).inside().category(category);
         this.keys().register(Keys.PIXEL_FILL, this::fillColor).inside().category(category);
         this.keys().register(Keys.PIXEL_BRUSH_DEC, () -> this.adjustBrushSize(-1)).inside().category(category);
         this.keys().register(Keys.PIXEL_BRUSH_INC, () -> this.adjustBrushSize(1)).inside().category(category);
         this.keys().register(Keys.CYCLE_PANELS, this::cycleTabs).inside().category(category);
+    }
+
+    public void close()
+    {
+        if (this.closeCallback != null)
+        {
+            this.closeCallback.run();
+        }
     }
 
     private void adjustBrushSize(int delta)
@@ -546,6 +581,15 @@ public class UITexturePainter extends UIElement
     @Override
     public void render(UIContext context)
     {
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceDark());
+        }
+
         super.render(context);
 
         UITextureEditor editor = this.getCurrentEditor();

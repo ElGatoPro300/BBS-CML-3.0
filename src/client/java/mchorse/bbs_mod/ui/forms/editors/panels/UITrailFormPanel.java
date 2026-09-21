@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -16,6 +18,8 @@ public class UITrailFormPanel extends UIFormPanel<TrailForm>
     public UIToggle loop;
     public UIToggle paused;
 
+    public UISection trailSection;
+
     public UITrailFormPanel(UIForm editor)
     {
         super(editor);
@@ -28,7 +32,10 @@ public class UITrailFormPanel extends UIFormPanel<TrailForm>
         this.loop = new UIToggle(UIKeys.FORMS_EDITORS_TRAIL_LOOP, (b) -> this.form.loop.set(b.getValue()));
         this.paused = new UIToggle(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_PAUSED, (b) -> this.form.paused.set(b.getValue()));
 
-        this.options.add(this.pick, UI.label(UIKeys.FORMS_EDITORS_TRAIL_LENGTH), this.length, this.loop, this.paused);
+        UIElement trailContent = UI.column(5, 0, this.pick, UI.label(UIKeys.FORMS_EDITORS_TRAIL_LENGTH), this.length, this.loop, this.paused);
+        this.trailSection = new UISection(UIKeys.FORMS_EDITORS_TRAIL_TITLE, trailContent);
+
+        this.options.add(this.trailSection);
     }
 
     @Override

@@ -312,6 +312,7 @@ public class UIMenuBar extends UIElement
 
     private void helpMenu(ContextMenuManager menu)
     {
+        this.row(menu, Icons.SPHERE, UIKeys.WELCOME_TITLE, this.dashboard::openWelcomeWizard);
         this.row(menu, Icons.KEY, UIKeys.MENU_KEYBINDS, this.dashboard::openSettings);
     }
 

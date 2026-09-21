@@ -101,14 +101,16 @@ public class UIDropdown extends UICirculate
     @Override
     protected void renderSkin(UIContext context)
     {
-        int color = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
+        int color1 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.primaryColor.get());
+        int color2 = Colors.A100 | (this.custom ? this.customColor : BBSSettings.secondaryColor.get());
 
         if (this.hover || this.opened)
         {
-            color = Colors.mulRGB(color, 0.85F);
+            color1 = Colors.mulRGB(color1, 0.85F);
+            color2 = Colors.mulRGB(color2, 0.85F);
         }
 
-        this.area.render(context.batcher, color);
+        context.batcher.gradientHBox(this.area.x, this.area.y, this.area.ex(), this.area.ey(), color1, color2);
 
         FontRenderer font = context.batcher.getFont();
         int textColor = Colors.mulRGB(Colors.WHITE, this.hover ? 0.9F : 1F);
@@ -164,10 +166,11 @@ public class UIDropdown extends UICirculate
 
             if (this.current)
             {
-                int color = BBSSettings.primaryColor.get();
+                int color1 = BBSSettings.primaryColor.get();
+                int color2 = BBSSettings.secondaryColor.get();
 
-                context.batcher.box(x, y, x + 2, y + h, Colors.A100 | color);
-                context.batcher.gradientHBox(x + 2, y, x + w, y + h, Colors.A25 | color, color);
+                context.batcher.box(x, y, x + 2, y + h, Colors.A100 | color1);
+                context.batcher.gradientHBox(x + 2, y, x + w, y + h, Colors.A25 | color1, Colors.A12 | color2);
             }
         }
     }

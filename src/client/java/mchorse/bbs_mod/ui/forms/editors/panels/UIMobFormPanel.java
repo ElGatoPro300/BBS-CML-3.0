@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -11,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
 import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
+import mchorse.bbs_mod.ui.utils.UI;
 
 import net.minecraft.entity.EntityType;
 import net.minecraft.registry.Registries;
@@ -28,6 +31,9 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     public UIToggle slim;
     public UISearchList<String> mobID;
     public UITextarea<TextLine> mobNBT;
+
+    public UISection mobSection;
+    public UISection nbtSection;
 
     static
     {
@@ -65,7 +71,14 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.mobNBT.background().h(160);
         this.mobNBT.wrap();
 
-        this.options.add(this.pick, this.slim, this.mobID, this.mobNBT);
+        UIElement mobContent = UI.column(5, 0, this.pick, this.slim, this.mobID);
+        this.mobSection = new UISection(UIKeys.FORMS_EDITORS_MOB_TITLE, mobContent);
+        this.nbtSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_PICKER_ITEM_NBT, this.mobNBT);
+
+        this.options.add(
+            this.mobSection,
+            this.nbtSection.marginTop(4)
+        );
     }
 
     @Override

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.l10n.keys.KeyCollection;
 import mchorse.bbs_mod.particles.ParticleCurveType;
+import mchorse.bbs_mod.particles.components.appearance.BillboardDirection;
+import mchorse.bbs_mod.particles.components.appearance.CameraFacing;
 import mchorse.bbs_mod.utils.EnumUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
@@ -217,6 +219,12 @@ public class UIKeys
     public static final IKey DASHBOARD_CONTEXT_TOGGLE_VISIBILITY = L10n.lang("bbs.ui.dashboard.context.toggle_visibility");
     public static final IKey DASHBOARD_OPTIFINE_EW_DESCRIPTION = L10n.lang("bbs.ui.dashboard.optifine_ew-description");
     public static final IKey DASHBOARD_OPTIFINE_EW_TITLE = L10n.lang("bbs.ui.dashboard.optifine_ew-title");
+    public static final IKey DOCK_HIDE = L10n.lang("bbs.ui.dock.hide");
+    public static final IKey DOCK_KEYS_MAXIMIZE = L10n.lang("bbs.ui.dock.keys.maximize");
+    public static final IKey DOCK_MAXIMIZE = L10n.lang("bbs.ui.dock.maximize");
+    public static final IKey DOCK_RESTORE = L10n.lang("bbs.ui.dock.restore");
+    public static final IKey DOCK_SHOW = L10n.lang("bbs.ui.dock.show");
+    public static final IKey DOCK_UNDO_LAYOUT = L10n.lang("bbs.ui.dock.undo_layout");
     public static final IKey ENGINE_KEYSTROKES_POSITION_AUTO = L10n.lang("bbs.keystrokes_position.auto");
     public static final IKey ENGINE_KEYSTROKES_POSITION_BOTTOM_LEFT = L10n.lang("bbs.keystrokes_position.bottom_left");
     public static final IKey ENGINE_KEYSTROKES_POSITION_BOTTOM_RIGHT = L10n.lang("bbs.keystrokes_position.bottom_right");
@@ -442,7 +450,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
+    public static final IKey FORMS_EDITORS_MODEL_COLORS = L10n.lang("bbs.ui.forms.editors.model.colors");
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
+    public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
     public static final IKey FORMS_EDITORS_TRAIL_LENGTH = L10n.lang("bbs.ui.forms.editors.trail.length");
     public static final IKey FORMS_EDITORS_TRAIL_LOOP = L10n.lang("bbs.ui.forms.editors.trail.loop");
     public static final IKey FORMS_EDITORS_TRAIL_TITLE = L10n.lang("bbs.ui.forms.editors.trail.title");
@@ -459,6 +469,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_TITLE = L10n.lang("bbs.ui.forms.editors.vanilla_particle.title");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_VELOCITY = L10n.lang("bbs.ui.forms.editors.vanilla_particle.velocity");
     public static final IKey FORMS_EDITORS_VANILLA_PARTICLE_VERTICAL = L10n.lang("bbs.ui.forms.editors.vanilla_particle.vertical");
+    public static final IKey FORMS_EDITOR_BODY_PART = L10n.lang("bbs.ui.forms.editor.body_part");
     public static final IKey FORMS_EDITOR_BONE = L10n.lang("bbs.ui.forms.editor.bone");
     public static final IKey FORMS_EDITOR_CONTEXT_ADD = L10n.lang("bbs.ui.forms.editor.context.add");
     public static final IKey FORMS_EDITOR_CONTEXT_COPY = L10n.lang("bbs.ui.forms.editor.context.copy");
@@ -467,6 +478,8 @@ public class UIKeys
     public static final IKey FORMS_EDITOR_CONTEXT_PASTE = L10n.lang("bbs.ui.forms.editor.context.paste");
     public static final IKey FORMS_EDITOR_CONTEXT_REMOVE = L10n.lang("bbs.ui.forms.editor.context.remove");
     public static final IKey FORMS_EDITOR_FINISH = L10n.lang("bbs.ui.forms.editor.finish");
+    public static final IKey FORMS_EDITOR_FORM = L10n.lang("bbs.ui.forms.editor.form");
+    public static final IKey FORMS_EDITOR_KEYFRAME = L10n.lang("bbs.ui.forms.editor.keyframe");
     public static final IKey FORMS_EDITOR_MODEL_MODELS = L10n.lang("bbs.ui.forms.editor.model.models");
     public static final IKey FORMS_EDITOR_MODEL_PICK_MODEL = L10n.lang("bbs.ui.forms.editor.model.pick_model");
     public static final IKey FORMS_EDITOR_MODEL_PICK_TEXTURE = L10n.lang("bbs.ui.forms.editor.model.pick_texture");
@@ -863,6 +876,9 @@ public class UIKeys
     public static final IKey SNOWSTORM_EXPIRATION_MAX_TOOLTIP = L10n.lang("bbs.ui.snowstorm.expiration.max_tooltip");
     public static final IKey SNOWSTORM_EXPIRATION_TITLE = L10n.lang("bbs.ui.snowstorm.expiration.title");
     public static final IKey SNOWSTORM_EXPRESSION = L10n.lang("bbs.ui.snowstorm.expression");
+    public static final IKey SNOWSTORM_GENERAL_DIRECTION = L10n.lang("bbs.ui.snowstorm.general.direction");
+    public static final IKey SNOWSTORM_GENERAL_DIRECTION_THRESHOLD = L10n.lang("bbs.ui.snowstorm.general.direction_threshold");
+    public static final IKey SNOWSTORM_GENERAL_FACING = L10n.lang("bbs.ui.snowstorm.general.facing");
     public static final IKey SNOWSTORM_GENERAL_IDENTIFIER = L10n.lang("bbs.ui.snowstorm.general.identifier");
     public static final IKey SNOWSTORM_GENERAL_PARTICLES_ALPHA = L10n.lang("bbs.ui.snowstorm.general.particles_alpha");
     public static final IKey SNOWSTORM_GENERAL_PARTICLES_BLEND = L10n.lang("bbs.ui.snowstorm.general.particles_blend");
@@ -940,6 +956,14 @@ public class UIKeys
     public static final IKey SNOWSTORM_SPACE_TITLE = L10n.lang("bbs.ui.snowstorm.space.title");
     public static final IKey SNOWSTORM_SPACE_VELOCITY = L10n.lang("bbs.ui.snowstorm.space.velocity");
     public static final IKey SNOWSTORM_TITLE = L10n.lang("bbs.ui.snowstorm.title");
+    public static final IKey SNOWSTORM_LANDING_NEW = L10n.lang("bbs.ui.snowstorm.landing.new");
+    public static final IKey SNOWSTORM_LANDING_LIST = L10n.lang("bbs.ui.snowstorm.landing.list");
+    public static final IKey SNOWSTORM_PANELS_GENERAL = L10n.lang("bbs.ui.snowstorm.panels.general");
+    public static final IKey SNOWSTORM_PANELS_EMITTER = L10n.lang("bbs.ui.snowstorm.panels.emitter");
+    public static final IKey SNOWSTORM_PANELS_PARTICLE = L10n.lang("bbs.ui.snowstorm.panels.particle");
+    public static final IKey SNOWSTORM_PANELS_APPEARANCE = L10n.lang("bbs.ui.snowstorm.panels.appearance");
+    public static final IKey SNOWSTORM_PANELS_MOLANG = L10n.lang("bbs.ui.snowstorm.panels.molang");
+    public static final IKey SNOWSTORM_PANELS_PREVIEW = L10n.lang("bbs.ui.snowstorm.panels.preview");
     public static final IKey TEXTURES_COPY = L10n.lang("bbs.ui.textures.copy");
     public static final IKey TEXTURES_CREATE_MCMETA = L10n.lang("bbs.ui.textures.create_mcmeta");
     public static final IKey TEXTURES_DOWNLOAD = L10n.lang("bbs.ui.textures.download");
@@ -993,6 +1017,9 @@ public class UIKeys
     public static final IKey TEXTURE_FIND_TITLE = L10n.lang("bbs.ui.texture.find-title");
     public static final IKey TEXTURE_KEYS_FIND_ALL = L10n.lang("bbs.ui.texture.keys.find_all");
     public static final IKey TEXTURE_MULTISKIN = L10n.lang("bbs.ui.texture.multiskin");
+    public static final IKey TEXTURE_MULTISKIN_ADD = L10n.lang("bbs.ui.texture.multiskin_add");
+    public static final IKey TEXTURE_MULTISKIN_EDIT = L10n.lang("bbs.ui.texture.multiskin_edit");
+    public static final IKey TEXTURE_MULTISKIN_REMOVE = L10n.lang("bbs.ui.texture.multiskin_remove");
     public static final IKey TEXTURE_NO_DATA = L10n.lang( "bbs.ui.texture.no_data");
     public static final IKey TEXTURE_OPEN_FOLDER = L10n.lang("bbs.ui.texture.open_folder");
     public static final IKey TEXTURE_PICK_TEXTURE = L10n.lang("bbs.ui.texture.pick_texture");
@@ -1065,6 +1092,24 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_RESOLUTION = L10n.lang("bbs.ui.video_settings.resolution");
     public static final IKey VIDEO_SETTINGS_TITLE = L10n.lang("bbs.ui.video_settings.title");
     public static final IKey VIDEO_SETTINGS_WIDTH = L10n.lang("bbs.ui.video_settings.width");
+    public static final IKey WELCOME_DISCORD = L10n.lang("bbs.ui.welcome.discord");
+    public static final IKey WELCOME_FFMPEG_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_found");
+    public static final IKey WELCOME_FFMPEG_NOT_FOUND = L10n.lang("bbs.ui.welcome.ffmpeg_not_found");
+    public static final IKey WELCOME_FFMPEG_PICK = L10n.lang("bbs.ui.welcome.ffmpeg_pick");
+    public static final IKey WELCOME_KEYBINDS_HINT = L10n.lang("bbs.ui.welcome.keybinds_hint");
+    public static final IKey WELCOME_PRESET_COOL = L10n.lang("bbs.ui.welcome.preset_cool");
+    public static final IKey WELCOME_PRESET_DARK = L10n.lang("bbs.ui.welcome.preset_dark");
+    public static final IKey WELCOME_PRESET_LIGHT = L10n.lang("bbs.ui.welcome.preset_light");
+    public static final IKey WELCOME_PRESET_WARM = L10n.lang("bbs.ui.welcome.preset_warm");
+    public static final IKey WELCOME_PRIMARY_COLOR = L10n.lang("bbs.ui.welcome.primary_color");
+    public static final IKey WELCOME_SECONDARY_COLOR = L10n.lang("bbs.ui.welcome.secondary_color");
+    public static final IKey WELCOME_START = L10n.lang("bbs.ui.welcome.start");
+    public static final IKey WELCOME_SUBTITLE_COMMUNITY = L10n.lang("bbs.ui.welcome.subtitle_community");
+    public static final IKey WELCOME_SUBTITLE_FFMPEG = L10n.lang("bbs.ui.welcome.subtitle_ffmpeg");
+    public static final IKey WELCOME_SUBTITLE_LOOK = L10n.lang("bbs.ui.welcome.subtitle_look");
+    public static final IKey WELCOME_TITLE = L10n.lang("bbs.ui.welcome.title");
+    public static final IKey WELCOME_TUTORIALS = L10n.lang("bbs.ui.welcome.tutorials");
+    public static final IKey WELCOME_WIKI = L10n.lang("bbs.ui.welcome.wiki");
     public static final IKey WORLD_KEYS_CYCLE_PANELS = L10n.lang("bbs.ui.world.keys.cycle_panels");
 
     /* Key collections */
@@ -1079,4 +1124,9 @@ public class UIKeys
 
     public static final KeyCollection C_KEYBIND_CATGORIES = new KeyCollection("keybinds.config.^.title");
     public static final KeyCollection C_KEYBIND_CATGORIES_TOOLTIP = new KeyCollection("keybinds.config.^.tooltip");
+
+    public static final KeyCollection C_BILLBOARD_DIRECTION = new KeyCollection("bbs.ui.snowstorm.general.direction.^")
+        .load(EnumUtils.getKeys(BillboardDirection.class, (c) -> c.id));
+    public static final KeyCollection C_CAMERA_FACING = new KeyCollection("bbs.ui.snowstorm.general.facing.^")
+        .load(EnumUtils.getKeys(CameraFacing.class, (c) -> c.id));
 }

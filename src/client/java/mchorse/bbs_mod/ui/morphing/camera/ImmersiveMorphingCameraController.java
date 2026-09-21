@@ -27,8 +27,13 @@ public class ImmersiveMorphingCameraController implements ICameraController
     @Override
     public void setup(Camera camera, float transition)
     {
-        UIModelRenderer renderer = this.modelRenderer.get();
+        UIModelRenderer renderer = this.modelRenderer != null ? this.modelRenderer.get() : null;
         ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        if (player == null)
+        {
+            return;
+        }
 
         float bodyYaw = MathUtils.toRad(Lerps.lerp(player.prevBodyYaw, player.bodyYaw, transition));
 
@@ -49,7 +54,6 @@ public class ImmersiveMorphingCameraController implements ICameraController
             renderer.setupPosition();
 
             Camera rendererCamera = renderer.camera;
-
             Vector3f rotate = Matrices.rotate(new Vector3f().set(rendererCamera.position), 0F, -bodyYaw);
 
             camera.position.add(rotate);

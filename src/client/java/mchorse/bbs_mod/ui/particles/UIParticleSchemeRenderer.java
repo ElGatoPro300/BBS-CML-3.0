@@ -5,6 +5,7 @@ import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
 import mchorse.bbs_mod.particles.components.expiration.ParticleComponentKillPlane;
 import mchorse.bbs_mod.particles.emitter.ParticleEmitter;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
@@ -26,6 +27,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
 {
+    private final UIHomeBackground homeBackground = new UIHomeBackground();
+
     public ParticleEmitter emitter;
 
     private Vector3f vector = new Vector3f(0, 0, 0);
@@ -35,6 +38,14 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         super();
 
         this.emitter = new ParticleEmitter();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.homeBackground.render(context, this.area);
+
+        super.render(context);
     }
 
     public void setScheme(ParticleScheme scheme)
