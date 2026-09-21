@@ -209,7 +209,7 @@ public class UISection extends UIElement
     /**
      * Reflow the owning scroll container.
      */
-    private void resizeClipPanels()
+    public void resizeClipPanels()
     {
         UIElement element = this;
 

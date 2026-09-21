@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
@@ -545,4 +547,38 @@ public class Batcher2D
     {
         this.context.draw();
     }
+    public void highlight(Area area, Direction edge)
+    {
+        this.highlight(area, edge, BBSSettings.primaryColor.get());
+    }
+
+    public void highlight(Area area, Direction edge, int color)
+    {
+        int bar = Colors.setA(color, 1F);
+        int near = Colors.setA(color, 0.35F);
+        int far = Colors.setA(color, 0F);
+        int t = 2;
+
+        switch (edge)
+        {
+            case TOP:
+                this.box(area.x, area.y, area.ex(), area.y + t, bar);
+                this.gradientVBox(area.x, area.y + t, area.ex(), area.ey(), near, far);
+                break;
+            case BOTTOM:
+                this.box(area.x, area.ey() - t, area.ex(), area.ey(), bar);
+                this.gradientVBox(area.x, area.y, area.ex(), area.ey() - t, far, near);
+                break;
+            case LEFT:
+                this.box(area.x, area.y, area.x + t, area.ey(), bar);
+                this.gradientHBox(area.x + t, area.y, area.ex(), area.ey(), near, far);
+                break;
+            case RIGHT:
+                this.box(area.ex() - t, area.y, area.ex(), area.ey(), bar);
+                this.gradientHBox(area.x, area.y, area.ex() - t, area.ey(), far, near);
+                break;
+        }
+    }
+
+
 }

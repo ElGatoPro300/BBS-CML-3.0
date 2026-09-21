@@ -15,6 +15,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
@@ -48,6 +49,8 @@ public class BBSSettings {
 	public static ValueBoolean clickSound;
 	public static ValueBoolean gizmos;
 	public static ValueBoolean transformLocalDefault;
+	public static ValueBoolean editorResizablePanels;
+	public static ValueBoolean interfaceShadows;
 
 	public static ValueBoolean enableCursorRendering;
 	public static ValueBoolean enableMouseButtonRendering;
@@ -393,6 +396,8 @@ public class BBSSettings {
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
+		editorResizablePanels = builder.getBoolean("resizable_panels", true);
+		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
@@ -439,4 +444,95 @@ public class BBSSettings {
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
 	}
+
+	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;
+	private static final float SURFACE_STEP = 0.022F;
+	private static final float DIVIDER_STEP = 0.054F;
+
+	private static final int SURFACE_SUNKEN = 0;
+	private static final int SURFACE_DEEP = 1;
+	private static final int SURFACE_CHROME = 2;
+	private static final int SURFACE_BASE = 3;
+	private static final int SURFACE_RAISED = 4;
+	private static final int SURFACE_DIVIDER = 5;
+
+	private static final float[] SURFACE_OFFSETS = {-SURFACE_STEP * 3F, -SURFACE_STEP * 2F, -SURFACE_STEP, 0F, SURFACE_STEP, DIVIDER_STEP};
+	private static final float LIGHT_SURFACE_LIGHTNESS = 0.5F;
+
+	private static final Oklab SURFACE_OKLAB = new Oklab();
+	private static final int[] SURFACES = new int[SURFACE_OFFSETS.length];
+
+	private static int surfaceSource = -1;
+	private static boolean lightSurfaces;
+	public static boolean lightInputs = false;
+
+	private static void buildSurfaces()
+	{
+		int color = secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB;
+
+		if (color == surfaceSource)
+		{
+			return;
+		}
+
+		SURFACE_OKLAB.set(color);
+
+		for (int i = 0; i < SURFACES.length; i++)
+		{
+			SURFACES[i] = SURFACE_OKLAB.toRGB(SURFACE_OKLAB.l + SURFACE_OFFSETS[i]);
+		}
+
+		lightSurfaces = SURFACE_OKLAB.l > LIGHT_SURFACE_LIGHTNESS;
+		surfaceSource = color;
+	}
+
+	private static int surface(int level)
+	{
+		buildSurfaces();
+
+		return SURFACES[level];
+	}
+
+	public static boolean lightSurfaces()
+	{
+		buildSurfaces();
+
+		return lightSurfaces;
+	}
+
+	public static int chromeSurface()
+	{
+		return surface(SURFACE_CHROME);
+	}
+
+	public static int baseSurface()
+	{
+		return surface(SURFACE_BASE);
+	}
+
+	public static int raisedSurface()
+	{
+		return surface(SURFACE_RAISED);
+	}
+
+	public static int deepSurface()
+	{
+		return surface(SURFACE_DEEP);
+	}
+
+	public static int sunkenSurface()
+	{
+		return surface(SURFACE_SUNKEN);
+	}
+
+	public static int dividerColor()
+	{
+		return surface(SURFACE_DIVIDER);
+	}
+
+	public static int inputSurface()
+	{
+		return lightInputs ? raisedSurface() : deepSurface();
+	}
+
 }
