@@ -31,16 +31,17 @@ public class ModelVAO implements IModelVAO
 
     public void upload(ModelVAOData data)
     {
+        int vertexBuffer = GL30.glGenBuffers();
+        int normalBuffer = GL30.glGenBuffers();
+        int texCoordBuffer = GL30.glGenBuffers();
+        int tangentsBuffer = GL30.glGenBuffers();
+        int midTexCoordBuffer = GL30.glGenBuffers();
+
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 
+        /* VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL */
         GL30.glBindVertexArray(this.vao);
-
-        int vertexBuffer = GL30.glGenBuffers();
-        int normalBuffer = GL30.glGenBuffers();
-        int tangentsBuffer = GL30.glGenBuffers();
-        int texCoordBuffer = GL30.glGenBuffers();
-        int midTexCoordBuffer = GL30.glGenBuffers();
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, vertexBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.vertices(), GL30.GL_STATIC_DRAW);
@@ -59,7 +60,7 @@ public class ModelVAO implements IModelVAO
         GL30.glVertexAttribPointer(IrisVertexAttributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, midTexCoordBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.texCoords(), GL30.GL_STATIC_DRAW);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, data.midTexCoords(), GL30.GL_STATIC_DRAW);
         GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glEnableVertexAttribArray(Attributes.POSITION);

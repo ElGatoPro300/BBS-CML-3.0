@@ -166,7 +166,7 @@ public class BBSMod implements ModInitializer
     public static final EntityType<GunProjectileEntity> GUN_PROJECTILE_ENTITY = Registry.register(
         Registries.ENTITY_TYPE,
         Identifier.of(MOD_ID, "gun_projectile"),
-        EntityType.Builder.create(GunProjectileEntity::new, SpawnGroup.CREATURE)
+        EntityType.Builder.create(GunProjectileEntity::new, SpawnGroup.MISC)
             .dimensions(0.25F, 0.25F)
             .maxTrackingRange(24)
             .trackingTickInterval(1)
@@ -178,6 +178,7 @@ public class BBSMod implements ModInitializer
         .dropsNothing()
         .noCollision()
         .nonOpaque()
+        .notSolid()
         .strength(0F));
     public static final Block CHROMA_RED_BLOCK = createChromaBlock("chroma_red");
     public static final Block CHROMA_GREEN_BLOCK = createChromaBlock("chroma_green");

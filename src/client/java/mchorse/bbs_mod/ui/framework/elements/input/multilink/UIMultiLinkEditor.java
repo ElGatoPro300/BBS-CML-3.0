@@ -30,7 +30,6 @@ import mchorse.bbs_mod.utils.resources.FilteredLink;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -297,23 +296,24 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderProgramKey shader = ShaderProgramKeys.POSITION_TEX_COLOR;
+                ShaderProgram shader = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_TEX_COLOR);
 
                 if (needsMultLinkShader)
                 {
-                    shader = BBSShaders.MULTILINK_KEY;
+                    shader = BBSShaders.getMultilinkProgram();
 
-                    ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
-                    GlUniform size = program.getUniform("Size");
-                    GlUniform filters = program.getUniform("Filters");
+                    GlUniform size = shader.getUniform("Size");
+                    GlUniform filters = shader.getUniform("Filters");
 
-                    if (size != null) size.set((float) ow, (float) oh);
-                    if (filters != null) filters.set((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                    size.set((float) ow, (float) oh);
+                    filters.set((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                 }
 
                 RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
 
-                context.batcher.texturedBox(shader, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
+                final ShaderProgram finalProgram = shader;
+
+                context.batcher.texturedBox(finalProgram, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
 
                 if (child == this.picker.currentFiltered)
                 {

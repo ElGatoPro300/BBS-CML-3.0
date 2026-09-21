@@ -27,6 +27,7 @@ import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
 
@@ -81,6 +82,11 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
     public BlockRenderType getRenderType(BlockState state)
     {
         return BlockRenderType.INVISIBLE;
+    }
+
+    protected boolean isTransparent(BlockState state, BlockView world, BlockPos pos)
+    {
+        return true;
     }
 
     @Nullable

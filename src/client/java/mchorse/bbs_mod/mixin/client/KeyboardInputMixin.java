@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.input.KeyboardInput;
 import net.minecraft.util.PlayerInput;
 
@@ -40,13 +41,24 @@ public class KeyboardInputMixin
             boolean back = Window.isKeyPressed(GLFW.GLFW_KEY_S);
             boolean left = Window.isKeyPressed(GLFW.GLFW_KEY_A);
             boolean right = Window.isKeyPressed(GLFW.GLFW_KEY_D);
-            boolean jump = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
-            boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
-            boolean sprint = false;
 
             input.movementForward = getMovementMultiplier(forward, back);
             input.movementSideways = getMovementMultiplier(left, right);
+
+            boolean jump = Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
+            boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
+            boolean sprint = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_CONTROL);
+
             input.playerInput = new PlayerInput(forward, back, left, right, jump, sneak, sprint);
+
+            MinecraftClient.getInstance().options.jumpKey.setPressed(jump);
+            MinecraftClient.getInstance().options.sneakKey.setPressed(sneak);
+
+            if (MinecraftClient.getInstance().player != null && MinecraftClient.getInstance().player.shouldSlowDown())
+            {
+                input.movementSideways *= 0.3F;
+                input.movementForward *= 0.3F;
+            }
         }
     }
 }

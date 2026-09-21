@@ -85,32 +85,27 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         RenderSystem.disableCull();
 
-        try
+        if (context.isPicking())
         {
-            if (context.isPicking())
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
-                });
+                this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                RenderSystem.setShader(BBSShaders.getPickerModelsProgram());
+            });
 
-                light = 0;
-            }
-
-            if (this.form.max.get() <= 10)
-            {
-                this.renderString(context, consumers, renderer, light);
-            }
-            else
-            {
-                this.renderLimitedString(context, consumers, renderer, light);
-            }
+            light = 0;
         }
-        finally
+
+        if (this.form.max.get() <= 10)
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            this.renderString(context, consumers, renderer, light);
         }
+        else
+        {
+            this.renderLimitedString(context, consumers, renderer, light);
+        }
+
+        CustomVertexConsumerProvider.clearRunnables();
 
         RenderSystem.enableDepthTest();
         RenderSystem.enableCull();

@@ -67,9 +67,12 @@ public class GunItem extends Item
                 world.spawnEntity(projectile);
             }
 
-            if (!properties.cmdFiring.isEmpty() && world instanceof ServerWorld serverWorld)
+            if (!properties.cmdFiring.isEmpty())
             {
-                owner.getServer().getCommandManager().executeWithPrefix(owner.getCommandSource(serverWorld), properties.cmdFiring);
+                if (owner.getServer() != null && world instanceof ServerWorld serverWorld)
+                {
+                    owner.getServer().getCommandManager().executeWithPrefix(owner.getCommandSource(serverWorld), properties.cmdFiring);
+                }
             }
         }
 

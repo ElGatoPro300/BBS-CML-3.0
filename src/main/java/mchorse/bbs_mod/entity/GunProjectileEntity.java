@@ -87,9 +87,21 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
 
     private void executeCommand(String command)
     {
-        if (!command.isEmpty() && this.getWorld() instanceof ServerWorld serverWorld)
+        if (command.isEmpty())
         {
-            this.getServer().getCommandManager().executeWithPrefix(this.getCommandSource(serverWorld), command);
+            return;
+        }
+
+        Entity owner = this.getOwner();
+
+        if (owner == null || owner.getServer() == null)
+        {
+            return;
+        }
+
+        if (this.getWorld() instanceof ServerWorld serverWorld)
+        {
+            owner.getServer().getCommandManager().executeWithPrefix(owner.getCommandSource(serverWorld), command);
         }
     }
 
@@ -136,7 +148,7 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
         return this.properties.useTarget ? this.target : this.stub;
     }
 
-    public int getPermissionLevel()
+    protected int getPermissionLevel()
     {
         return 2;
     }
@@ -323,7 +335,7 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
         int damage = MathHelper.ceil(MathHelper.clamp(length * this.properties.damage, 0, Integer.MAX_VALUE));
 
         Entity owner = this.getOwner();
-        DamageSource source = this.getDamageSources().magic();
+        DamageSource source = this.getDamageSources().indirectMagic(this, owner);
 
         int fireTicks = entity.getFireTicks();
         boolean deflectsArrows = entity.getType().isIn(EntityTypeTags.DEFLECTS_PROJECTILES);
@@ -333,7 +345,7 @@ public class GunProjectileEntity extends ProjectileEntity implements IEntityForm
             entity.setOnFireFor(5);
         }
 
-        if (this.getWorld() instanceof ServerWorld serverWorld && entity.damage(serverWorld, source, (float) damage))
+        if (entity.damage((ServerWorld) this.getWorld(), source, (float) damage))
         {
             if (entity instanceof LivingEntity livingEntity)
             {

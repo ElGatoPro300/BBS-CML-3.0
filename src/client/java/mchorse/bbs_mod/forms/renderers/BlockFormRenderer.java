@@ -21,6 +21,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
+    public static final Color color = new Color();
+
     public BlockFormRenderer(BlockForm form)
     {
         super(form);
@@ -65,37 +67,32 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         context.stack.push();
         context.stack.translate(-0.5F, 0F, -0.5F);
 
-        try
+        if (context.isPicking())
         {
-            if (context.isPicking())
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
-                });
+                this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
+            });
 
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            }
-
-            Color set = this.form.color.get();
-            Color tint = new Color().set(context.color);
-
-            tint.mul(set);
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
-            consumers.draw();
-            consumers.setSubstitute(null);
+            light = 0;
         }
-        finally
+        else
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
         }
+
+        Color set = this.form.color.get();
+
+        color.set(context.color);
+        color.mul(set);
+
+        consumers.setSubstitute(BBSRendering.getColorConsumer(set));
+        MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
+        consumers.draw();
+        consumers.setSubstitute(null);
+
+        CustomVertexConsumerProvider.clearRunnables();
 
         context.stack.pop();
 

@@ -63,37 +63,32 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         context.stack.push();
 
-        try
+        if (context.isPicking())
         {
-            if (context.isPicking())
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
-                });
+                this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
+            });
 
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            }
-
-            Color set = this.form.color.get();
-            Color tint = new Color().set(context.color);
-
-            tint.mul(set);
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), light, context.overlay, context.stack, consumers, context.entity.getWorld(), 0);
-            consumers.draw();
-            consumers.setSubstitute(null);
+            light = 0;
         }
-        finally
+        else
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
         }
+
+        Color set = this.form.color.get();
+
+        BlockFormRenderer.color.set(context.color);
+        BlockFormRenderer.color.mul(set);
+
+        consumers.setSubstitute(BBSRendering.getColorConsumer(BlockFormRenderer.color));
+        MinecraftClient.getInstance().getItemRenderer().renderItem(this.form.stack.get(), this.form.modelTransform.get(), light, context.overlay, context.stack, consumers, context.entity.getWorld(), 0);
+        consumers.draw();
+        consumers.setSubstitute(null);
+
+        CustomVertexConsumerProvider.clearRunnables();
 
         context.stack.pop();
 

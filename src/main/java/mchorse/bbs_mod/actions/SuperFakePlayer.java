@@ -49,6 +49,16 @@ public class SuperFakePlayer extends ServerPlayerEntity
         return 2;
     }
 
+    public boolean shouldBroadcastConsoleToOps()
+    {
+        return false;
+    }
+
+    public boolean shouldReceiveFeedback()
+    {
+        return false;
+    }
+
     @Override
     public void tick()
     {}
@@ -65,8 +75,7 @@ public class SuperFakePlayer extends ServerPlayerEntity
     public void resetStat(Stat<?> stat)
     {}
 
-    @Override
-    public boolean isInvulnerableTo(ServerWorld world, DamageSource damageSource)
+    public boolean isInvulnerableTo(DamageSource damageSource)
     {
         return true;
     }

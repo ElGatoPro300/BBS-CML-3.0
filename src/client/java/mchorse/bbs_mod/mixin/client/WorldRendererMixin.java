@@ -4,10 +4,13 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.option.CloudRenderMode;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.DefaultFramebufferSet;
 import net.minecraft.client.render.Fog;
-import net.minecraft.client.render.FogShape;
+import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderPass;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.util.math.Vec3d;
 
@@ -27,21 +30,41 @@ import org.lwjgl.opengl.GL11;
 public class WorldRendererMixin
 {
     @Shadow
-    public Framebuffer entityOutlineFramebuffer;
+    private DefaultFramebufferSet framebufferSet;
 
-    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(CallbackInfo info)
+    @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true, require = 0)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
     {
         if (BBSSettings.chromaSkyEnabled.get())
         {
-            Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
-            int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
-            Color color = Color.rgba(argb);
+            RenderPass pass = frameGraphBuilder.createPass("sky");
 
-            GL11.glClearColor(color.r, color.g, color.b, 1F);
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-            RenderSystem.setShaderFog(new Fog(0F, 0F, FogShape.SPHERE, color.r, color.g, color.b, 1F));
+            this.framebufferSet.mainFramebuffer = pass.transfer(this.framebufferSet.mainFramebuffer);
+            pass.setRenderer(() -> {
+                Color color = Color.rgb(BBSRendering.getChromaSkyColor());
 
+                RenderSystem.clearColor(color.r, color.g, color.b, 1F);
+                RenderSystem.clear(GL11.GL_COLOR_BUFFER_BIT);
+            });
+
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true, require = 0)
+    public void onRenderClouds(FrameGraphBuilder frameGraphBuilder, Matrix4f modelViewMatrix, Matrix4f projectionMatrix, CloudRenderMode cloudRenderMode, Vec3d cameraPos, float tickDelta, int color, float cloudHeight, CallbackInfo info)
+    {
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        {
+            info.cancel();
+        }
+    }
+
+    @Inject(method = "renderWeather", at = @At("HEAD"), cancellable = true, require = 0)
+    public void onRenderWeather(FrameGraphBuilder frameGraphBuilder, Vec3d cameraPos, float tickDelta, Fog fog, CallbackInfo info)
+    {
+        if (BBSRendering.shouldHideChromaTerrain())
+        {
             info.cancel();
         }
     }
@@ -51,18 +74,7 @@ public class WorldRendererMixin
     {
         if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
         {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
-
             info.cancel();
-        }
-    }
-
-    @Inject(method = "renderLayer", at = @At("TAIL"))
-    public void onRenderChunkLayer(RenderLayer layer, double x, double y, double z, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
-    {
-        if (layer == RenderLayer.getSolid())
-        {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
         }
     }
 
@@ -81,10 +93,12 @@ public class WorldRendererMixin
     @Inject(at = @At("RETURN"), method = "onResized")
     private void onResized(CallbackInfo info)
     {
-        if (this.entityOutlineFramebuffer == null)
+        /*
+        if (this.entityOutlinesFramebuffer == null)
         {
             return;
         }
+        */
 
         BBSRendering.resizeExtraFramebuffers();
     }

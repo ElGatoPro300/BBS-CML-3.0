@@ -33,6 +33,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 public abstract class FormRenderer <T extends Form>
 {
@@ -181,12 +182,28 @@ public abstract class FormRenderer <T extends Form>
         transform.rotate2.add(overlay.rotate2);
     }
 
+    protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)
+    {
+        if (context.isPicking())
+        {
+            this.setupTarget(context, picking.get());
+
+            return picking;
+        }
+
+        return normal;
+    }
+
     protected ShaderProgramKey getShader(FormRenderingContext context, ShaderProgramKey normal, ShaderProgramKey picking)
     {
         if (context.isPicking())
         {
             ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(picking);
-            this.setupTarget(context, program);
+
+            if (program != null)
+            {
+                this.setupTarget(context, program);
+            }
 
             return picking;
         }
