@@ -157,27 +157,27 @@ public class BBSMod implements ModInitializer
     public static final EntityType<ActorEntity> ACTOR_ENTITY = Registry.register(
         Registries.ENTITY_TYPE,
         Identifier.of(MOD_ID, "actor"),
-        FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, ActorEntity::new)
-            .dimensions(EntityDimensions.fixed(0.6F, 1.8F))
-            .trackRangeBlocks(256)
-            .trackedUpdateRate(1)
-            .build());
+        EntityType.Builder.create(ActorEntity::new, SpawnGroup.CREATURE)
+            .dimensions(0.6F, 1.8F)
+            .maxTrackingRange(16)
+            .trackingTickInterval(1)
+            .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(MOD_ID, "actor"))));
 
     public static final EntityType<GunProjectileEntity> GUN_PROJECTILE_ENTITY = Registry.register(
         Registries.ENTITY_TYPE,
         Identifier.of(MOD_ID, "gun_projectile"),
-        FabricEntityTypeBuilder.create(SpawnGroup.CREATURE, GunProjectileEntity::new)
-            .dimensions(EntityDimensions.fixed(0.25F, 0.25F))
-            .trackRangeChunks(24)
-            .trackedUpdateRate(1)
-            .build());
+        EntityType.Builder.create(GunProjectileEntity::new, SpawnGroup.CREATURE)
+            .dimensions(0.25F, 0.25F)
+            .maxTrackingRange(24)
+            .trackingTickInterval(1)
+            .build(RegistryKey.of(RegistryKeys.ENTITY_TYPE, Identifier.of(MOD_ID, "gun_projectile"))));
 
-    public static final Block MODEL_BLOCK = new ModelBlock(FabricBlockSettings.create()
+    public static final Block MODEL_BLOCK = new ModelBlock(AbstractBlock.Settings.create()
+        .registryKey(RegistryKey.of(RegistryKeys.BLOCK, Identifier.of(MOD_ID, "model")))
         .noBlockBreakParticles()
         .dropsNothing()
         .noCollision()
         .nonOpaque()
-        .notSolid()
         .strength(0F));
     public static final Block CHROMA_RED_BLOCK = createChromaBlock("chroma_red");
     public static final Block CHROMA_GREEN_BLOCK = createChromaBlock("chroma_green");

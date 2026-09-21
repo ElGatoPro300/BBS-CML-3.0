@@ -8,7 +8,6 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(BlockEntityRenderDispatcher.class)
 public class BlockEntityRenderDispatcherMixin
@@ -28,15 +27,6 @@ public class BlockEntityRenderDispatcherMixin
         if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
         {
             info.cancel();
-        }
-    }
-
-    @Inject(method = "renderEntity", at = @At("HEAD"), cancellable = true)
-    public void onRenderEntity(CallbackInfoReturnable<Boolean> info)
-    {
-        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
-        {
-            info.setReturnValue(false);
         }
     }
 }
