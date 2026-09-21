@@ -90,10 +90,8 @@ public class AnimationPart implements IMapSerializable
         {
             return parser.parseExpression(((StringType) element).value);
         }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
+        catch (Exception ignored)
+        {}
 
         return defaultValue;
     }

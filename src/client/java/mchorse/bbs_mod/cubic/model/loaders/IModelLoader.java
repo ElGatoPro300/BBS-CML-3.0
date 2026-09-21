@@ -19,18 +19,20 @@ public interface IModelLoader
 
     public static Link getLink(Link link, Collection<Link> links, Predicate<Link> predicate)
     {
-        if (!links.contains(link))
+        if (links.contains(link))
         {
-            for (Link l : links)
+            return link;
+        }
+
+        for (Link l : links)
+        {
+            if (predicate.test(l))
             {
-                if (predicate.test(l))
-                {
-                    return l;
-                }
+                return l;
             }
         }
 
-        return link;
+        return null;
     }
 
     public static List<Link> getLinks(Collection<Link> links, String suffix)

@@ -234,7 +234,7 @@ public class TextureManager implements IWatchDogListener
             {
                 if (!silent)
                 {
-                    e.printStackTrace();
+                    System.err.println("Failed to load texture \"" + link + "\": " + e.getMessage());
                 }
 
                 texture = this.getError();
