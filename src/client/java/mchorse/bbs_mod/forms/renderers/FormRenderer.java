@@ -17,10 +17,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
@@ -187,23 +185,6 @@ public abstract class FormRenderer <T extends Form>
         if (context.isPicking())
         {
             this.setupTarget(context, picking.get());
-
-            return picking;
-        }
-
-        return normal;
-    }
-
-    protected ShaderProgramKey getShader(FormRenderingContext context, ShaderProgramKey normal, ShaderProgramKey picking)
-    {
-        if (context.isPicking())
-        {
-            ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(picking);
-
-            if (program != null)
-            {
-                this.setupTarget(context, program);
-            }
 
             return picking;
         }

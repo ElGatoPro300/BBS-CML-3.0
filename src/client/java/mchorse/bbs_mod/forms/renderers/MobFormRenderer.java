@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -14,8 +15,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
-import mchorse.bbs_mod.utils.pose.Pose;
-import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
@@ -28,7 +27,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
@@ -55,10 +53,8 @@ import java.util.UUID;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
+    /* Reflection memo: Class → bone name → ModelPart (not per-draw state). */
     private static final Map<Class, Map<String, ModelPart>> parts = new HashMap<>();
-    private static final Map<ModelPart, Transform> cache = new HashMap<>();
-    private static Pose currentPose;
-    private static Pose currentPoseOverlay;
 
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
@@ -73,24 +69,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private float prevYawHead;
     private float prevPitch;
 
-    public static Pose getCurrentPose()
-    {
-        return currentPose;
-    }
-
-    public static Pose getCurrentPoseOverlay()
-    {
-        return currentPoseOverlay;
-    }
-
     public static Map<Class, Map<String, ModelPart>> getParts()
     {
         return parts;
-    }
-
-    public static Map<ModelPart, Transform> getCache()
-    {
-        return cache;
     }
 
     public MobFormRenderer(MobForm form)
@@ -194,7 +175,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         catch (Exception e)
         {}
 
-        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world, SpawnReason.MOB_SUMMONED);
+        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
 
         if (this.entity == null && this.form.isPlayer())
         {
@@ -213,6 +194,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
+        context.batcher.flush();
+
         this.ensureEntity();
 
         if (this.entity != null)
@@ -253,15 +236,23 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
-            consumers.setUI(true);
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
-            consumers.draw();
-            consumers.setUI(false);
-
-            CustomVertexConsumerProvider.clearRunnables();
+            try
+            {
+                RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                consumers.setUI(true);
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                consumers.draw();
+                consumers.setUI(false);
+            }
+            finally
+            {
+                CustomVertexConsumerProvider.clearRunnables();
+            }
 
             stack.pop();
 
+            /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
     }
@@ -285,7 +276,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     {
                         this.bindTexture();
                         this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                        RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
+                        RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
 
                         first.bool = true;
                     }
@@ -306,32 +297,42 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 });
             }
 
-            context.stack.push();
-
-            if (this.form.mobID.get().equals("minecraft:ender_dragon"))
+            try
             {
-                context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            }
+                context.stack.push();
 
-            if (this.entity instanceof LivingEntity entity)
+                if (this.form.mobID.get().equals("minecraft:ender_dragon"))
+                {
+                    context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+                }
+
+                if (this.entity instanceof LivingEntity entity)
+                {
+                    int u = context.overlay & '\uffff';
+                    int v = context.overlay >> 16 & '\uffff';
+
+                    entity.hurtTime = v != 10 ? 100 : 0;
+                }
+
+                MobPoseRenderContext.enter(this.form.pose.get(), this.form.poseOverlay.get());
+
+                try
+                {
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+                }
+                finally
+                {
+                    MobPoseRenderContext.exit();
+                }
+
+                consumers.draw();
+
+                context.stack.pop();
+            }
+            finally
             {
-                int u = context.overlay & '\uffff';
-                int v = context.overlay >> 16 & '\uffff';
-
-                entity.hurtTime = v != 10 ? 100 : 0;
+                CustomVertexConsumerProvider.clearRunnables();
             }
-
-            currentPose = this.form.pose.get();
-            currentPoseOverlay = this.form.poseOverlay.get();
-
-            MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), context.stack, consumers, light);
-
-            currentPose = currentPoseOverlay = null;
-
-            consumers.draw();
-            CustomVertexConsumerProvider.clearRunnables();
-
-            context.stack.pop();
 
             RenderSystem.enableDepthTest();
         }

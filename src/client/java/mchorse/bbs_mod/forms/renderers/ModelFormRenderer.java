@@ -2,19 +2,12 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.animation.ProceduralAnimator;
-import mchorse.bbs_mod.cubic.data.model.ModelGroup;
-import mchorse.bbs_mod.cubic.model.ArmorSlot;
-import mchorse.bbs_mod.cubic.model.ArmorType;
-import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
-import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -22,40 +15,26 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormDrawPipeline;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
+import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
-import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -64,17 +43,32 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.function.Supplier;
 
+/**
+ * Model form orchestrator: animation / pose / bone matrices; UI and world draws live in collaborators.
+ */
 public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITickable
 {
     private static Matrix4f uiMatrix = new Matrix4f();
 
-    private MatrixCache bones = new MatrixCache();
+    private final MatrixCache bones = new MatrixCache();
+    private final ModelFormDrawPipeline drawPipeline;
+    private final ModelFormUiPreview uiPreview;
+    private final ModelFormWorldDraw worldDraw;
 
     private ActionsConfig lastConfigs;
     private IAnimator animator;
     private ModelInstance lastModel;
 
     private IEntity entity = new StubEntity();
+
+    public ModelFormRenderer(ModelForm form)
+    {
+        super(form);
+
+        this.drawPipeline = new ModelFormDrawPipeline(form, this.bones);
+        this.uiPreview = new ModelFormUiPreview(new UiPreviewHost());
+        this.worldDraw = new ModelFormWorldDraw(new WorldDrawHost());
+    }
 
     @Override
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)
@@ -126,11 +120,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     public static ModelInstance getModel(ModelForm form)
     {
         return BBSModClient.getModels().getModel(form.model.get());
-    }
-
-    public ModelFormRenderer(ModelForm form)
-    {
-        super(form);
     }
 
     public IAnimator getAnimator()
@@ -195,7 +184,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         if (model == null || this.lastModel == model)
         {
-            /* Update the config */
             if (this.animator != null && !Objects.equals(actionsConfig, this.lastConfigs))
             {
                 this.animator.setup(model, actionsConfig, true);
@@ -234,253 +222,14 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        context.batcher.flush();
-
-        this.ensureAnimator(context.getTransition());
-
-        ModelInstance model = this.getModel();
-
-        if (this.animator != null && model != null)
-        {
-            MatrixStack stack = context.batcher.getContext().getMatrices();
-
-            stack.push();
-
-            Matrix4f uiMatrix = getUIMatrix(context, x1, y1, x2, y2);
-
-            this.applyTransforms(uiMatrix, context.getTransition());
-
-            Link link = this.form.texture.get();
-            Link texture = link == null ? model.texture : link;
-            Color color = this.form.color.get();
-            float scale = this.form.uiScale.get() * model.uiScale;
-
-            model.model.resetPose();
-
-            this.animator.applyActions(null, model, context.getTransition());
-            model.model.applyPose(this.getPose());
-
-            MatrixStackUtils.multiply(stack, uiMatrix);
-            stack.scale(scale, scale, scale);
-
-            BBSModClient.getTextures().bindTexture(texture);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
-
-            Supplier<ShaderProgram> mainShader = (BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) || !model.isVAORendered()
-                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
-                : BBSShaders::getModel;
-
-            this.renderModel(this.entity, mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
-
-            /* Render body parts */
-            stack.push();
-            stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-
-            this.renderBodyParts(new FormRenderingContext()
-                .set(FormRenderType.ENTITY, this.entity, stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
-                .inUI());
-
-            stack.pop();
-            stack.pop();
-
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        }
-    }
-
-    private void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
-    {
-        if (!model.culling)
-        {
-            RenderSystem.disableCull();
-        }
-
-        RenderSystem.enableBlend();
-        RenderSystem.defaultBlendFunc();
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-
-        gameRenderer.getLightmapTextureManager().enable();
-        gameRenderer.getOverlayTexture().setupOverlayColor();
-
-        MatrixStack newStack = new MatrixStack();
-
-        MatrixStackUtils.multiply(newStack, stack.peek().getPositionMatrix());
-        newStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
-
-        if (ui)
-        {
-            newStack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
-        }
-
-        model.render(newStack, program, color, light, overlay, stencilMap, this.form.shapeKeys.get());
-
-        gameRenderer.getLightmapTextureManager().disable();
-        gameRenderer.getOverlayTexture().teardownOverlayColor();
-        RenderSystem.disableBlend();
-
-        if (!model.culling)
-        {
-            RenderSystem.enableCull();
-        }
-
-        /* Render items */
-        this.captureMatrices(model);
-
-        if (stencilMap == null)
-        {
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, model.itemsMain, color, overlay, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, ModelTransformationMode.THIRD_PERSON_LEFT_HAND, model.itemsOff, color, overlay, light);
-
-            for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
-            {
-                this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light);
-            }
-        }
-    }
-
-    private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light)
-    {
-        Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
-
-        if (matrix != null)
-        {
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
-            stack.push();
-            MatrixStackUtils.multiply(stack, matrix);
-            MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
-
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-
-            ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
-            consumers.draw();
-
-            CustomVertexConsumerProvider.clearRunnables();
-
-            stack.pop();
-
-            RenderSystem.enableBlend();
-            RenderSystem.enableDepthTest();
-        }
-    }
-
-    private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, int overlay, int light)
-    {
-        ItemStack itemStack = target.getEquipmentStack(slot);
-
-        if (itemStack != null && itemStack.isEmpty())
-        {
-            return;
-        }
-
-        for (ArmorSlot armorSlot : items)
-        {
-            Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
-
-            if (matrix != null)
-            {
-                CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-
-                stack.push();
-                MatrixStackUtils.multiply(stack, matrix);
-                stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
-                stack.translate(0F, 0.125F, 0F);
-                MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-
-                consumers.setSubstitute(BBSRendering.getColorConsumer(color));
-
-                /* For some reason, due to Sodium and my color consumer, in some cases items like Trident,
-                 * shield, etc. not get rendered, but if in another arm there is another item, it does render...
-                 * So, I render a 0 size oak button to circumvent that bug! */
-                if (model.model instanceof BOBJModel)
-                {
-                    stack.push();
-                    stack.scale(0F, 0F, 0F);
-                    MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
-                    consumers.draw();
-                    stack.pop();
-                }
-
-                MinecraftClient.getInstance().getItemRenderer().renderItem(null, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
-                consumers.draw();
-                consumers.setSubstitute(null);
-
-                CustomVertexConsumerProvider.clearRunnables();
-
-                stack.pop();
-
-                RenderSystem.enableDepthTest();
-            }
-        }
+        this.uiPreview.render(context, x1, y1, x2, y2);
     }
 
     @Override
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
     {
-        ModelInstance model = this.getModel();
-
-        if (this.animator != null && model != null)
+        if (this.worldDraw.renderArm(matrices, light, player, hand))
         {
-            ArmorSlot slot = hand == Hand.MAIN_HAND ? model.fpMain : model.fpOffhand;
-
-            if (slot == null)
-            {
-                return false;
-            }
-
-            Link link = this.form.texture.get();
-            Link texture = link == null ? model.texture : link;
-            Color color = this.form.color.get().copy();
-
-            for (ModelGroup group : model.getModel().getAllGroups())
-            {
-                ModelGroup g = group;
-                boolean visible = false;
-
-                while (g != null)
-                {
-                    if (g.id.equals(slot.group))
-                    {
-                        visible = true;
-
-                        break;
-                    }
-
-                    g = g.parent;
-                }
-
-                group.visible = visible;
-            }
-
-            model.model.resetPose();
-
-            matrices.push();
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            MatrixStackUtils.applyTransform(matrices, slot.transform);
-
-            BBSModClient.getTextures().bindTexture(texture);
-
-            Supplier<ShaderProgram> mainShader = (BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) || !model.isVAORendered()
-                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
-                : BBSShaders::getModel;
-
-            RenderSystem.enableDepthTest();
-            RenderSystem.enableBlend();
-
-            this.renderModel(this.entity, mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
-
-            for (ModelGroup group : model.getModel().getAllGroups())
-            {
-                group.visible = true;
-            }
-
-            matrices.pop();
-
             return true;
         }
 
@@ -490,33 +239,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     public void render3D(FormRenderingContext context)
     {
-        this.ensureAnimator(context.getTransition());
-
-        ModelInstance model = this.getModel();
-
-        if (this.animator != null && model != null)
-        {
-            Link link = this.form.texture.get();
-            Link texture = link == null ? model.texture : link;
-            Color color = this.form.color.get().copy();
-
-            color.mul(context.color);
-            model.model.resetPose();
-
-            this.animator.applyActions(context.entity, model, context.getTransition());
-            model.model.applyPose(this.getPose());
-
-            context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-
-            BBSModClient.getTextures().bindTexture(texture);
-
-            Supplier<ShaderProgram> mainShader = (BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()) || !model.isVAORendered()
-                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
-                : BBSShaders::getModel;
-            Supplier<ShaderProgram> shader = this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
-
-            this.renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
-        }
+        this.worldDraw.render3D(context);
     }
 
     @Override
@@ -530,12 +253,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         model.fillStencilMap(context.stencilMap, this.form);
-    }
-
-    private void captureMatrices(ModelInstance model)
-    {
-        /* this.bones.clear()? */
-        model.captureMatrices(this.bones);
     }
 
     @Override
@@ -585,7 +302,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         matrices.put(prefix, mm, oo);
 
-        /* Collect bones and add them to matrix list */
         if (this.animator != null && model != null)
         {
             model.model.resetPose();
@@ -594,7 +310,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             model.model.applyPose(this.getPose());
 
             stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-            this.captureMatrices(model);
+            this.drawPipeline.captureMatrices(model);
         }
 
         for (Map.Entry<String, MatrixCacheEntry> entry : this.bones.entrySet())
@@ -617,7 +333,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
         int i = 0;
 
-        /* Recursively do the same thing with body parts */
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             Form form = part.getForm();
@@ -660,6 +375,114 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         if (this.animator != null)
         {
             this.animator.update(entity);
+        }
+    }
+
+    private final class UiPreviewHost implements ModelFormUiPreview.Host
+    {
+        @Override
+        public void ensureAnimator(float transition)
+        {
+            ModelFormRenderer.this.ensureAnimator(transition);
+        }
+
+        @Override
+        public ModelInstance getModel()
+        {
+            return ModelFormRenderer.this.getModel();
+        }
+
+        @Override
+        public IAnimator getAnimator()
+        {
+            return ModelFormRenderer.this.animator;
+        }
+
+        @Override
+        public ModelForm getForm()
+        {
+            return ModelFormRenderer.this.form;
+        }
+
+        @Override
+        public IEntity getPreviewEntity()
+        {
+            return ModelFormRenderer.this.entity;
+        }
+
+        @Override
+        public Pose getPose()
+        {
+            return ModelFormRenderer.this.getPose();
+        }
+
+        @Override
+        public void applyUiTransforms(Matrix4f matrix, float transition)
+        {
+            ModelFormRenderer.this.applyTransforms(matrix, transition);
+        }
+
+        @Override
+        public ModelFormDrawPipeline getDrawPipeline()
+        {
+            return ModelFormRenderer.this.drawPipeline;
+        }
+
+        @Override
+        public void renderBodyParts(FormRenderingContext context)
+        {
+            ModelFormRenderer.this.renderBodyParts(context);
+        }
+    }
+
+    private final class WorldDrawHost implements ModelFormWorldDraw.Host
+    {
+        @Override
+        public void ensureAnimator(float transition)
+        {
+            ModelFormRenderer.this.ensureAnimator(transition);
+        }
+
+        @Override
+        public ModelInstance getModel()
+        {
+            return ModelFormRenderer.this.getModel();
+        }
+
+        @Override
+        public IAnimator getAnimator()
+        {
+            return ModelFormRenderer.this.animator;
+        }
+
+        @Override
+        public ModelForm getForm()
+        {
+            return ModelFormRenderer.this.form;
+        }
+
+        @Override
+        public IEntity getPreviewEntity()
+        {
+            return ModelFormRenderer.this.entity;
+        }
+
+        @Override
+        public Pose getPose()
+        {
+            return ModelFormRenderer.this.getPose();
+        }
+
+        @Override
+        public ModelFormDrawPipeline getDrawPipeline()
+        {
+            return ModelFormRenderer.this.drawPipeline;
+        }
+
+        @Override
+        public Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader)
+        {
+            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
         }
     }
 }

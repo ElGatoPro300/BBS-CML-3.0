@@ -27,12 +27,10 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
@@ -76,12 +74,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         matrices.push();
         matrices.translate(tx, ty, tz);
 
-        EntityRenderState state = new EntityRenderState();
-        state.x = x;
-        state.y = y;
-        state.z = z;
-
-        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, state, opacity, tickDelta, entity.getWorld(), radius);
+        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, entity, opacity, tickDelta, entity.getWorld(), radius);
 
         matrices.pop();
     }
@@ -188,7 +181,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         }
     }
 
-    private static Transform applyLookingAnimation(MinecraftClient mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
+    private Transform applyLookingAnimation(MinecraftClient mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
     {
         Transform transform = properties.getTransform();
         Camera camera = mc.gameRenderer.getCamera();
@@ -277,47 +270,6 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         return finalTransform;
     }
 
-    public static void renderIntoShadowMap(ModelBlockEntity entity, MatrixStack shadowStack, VertexConsumerProvider consumers, float tickDelta, double camX, double camY, double camZ)
-    {
-        if (entity == null || !canRender(entity))
-        {
-            return;
-        }
-
-        ModelProperties properties = entity.getProperties();
-        Form form = properties.getForm();
-
-        if (form == null)
-        {
-            return;
-        }
-
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Transform transform = properties.getTransform();
-        BlockPos pos = entity.getPos();
-        Transform applied = transform;
-
-        shadowStack.push();
-        shadowStack.translate(pos.getX() - camX, pos.getY() - camY, pos.getZ() - camZ);
-        shadowStack.translate(0.5F, 0F, 0.5F);
-
-        if (properties.isLookAt())
-        {
-            applied = applyLookingAnimation(mc, entity, properties, tickDelta);
-        }
-
-        MatrixStackUtils.applyTransform(shadowStack, applied);
-
-        int lightAbove = WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
-        FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), shadowStack, lightAbove, OverlayTexture.DEFAULT_UV, tickDelta)
-            .camera(mc.gameRenderer.getCamera());
-
-        RenderSystem.enableDepthTest();
-        FormUtilsClient.render(form, formContext);
-        shadowStack.pop();
-    }
-
     @Override
     public int getRenderDistance()
     {
@@ -334,7 +286,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         return false;
     }
 
-    public static boolean canRender(ModelBlockEntity entity)
+    private boolean canRender(ModelBlockEntity entity)
     {
         if (!entity.getProperties().isEnabled())
         {

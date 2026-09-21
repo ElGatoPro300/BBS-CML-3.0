@@ -27,10 +27,9 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.GameRenderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -296,7 +295,7 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderProgram shader = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_TEX_COLOR);
+                ShaderProgram shader = GameRenderer.getPositionTexColorProgram();
 
                 if (needsMultLinkShader)
                 {
@@ -313,7 +312,7 @@ public class UIMultiLinkEditor extends UICanvasEditor
 
                 final ShaderProgram finalProgram = shader;
 
-                context.batcher.texturedBox(finalProgram, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
+                context.batcher.texturedBox(() -> finalProgram, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
 
                 if (child == this.picker.currentFiltered)
                 {

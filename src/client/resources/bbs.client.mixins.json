@@ -7,14 +7,11 @@
         "GameRendererMixin",
         "MouseMixin",
         "EntityRendererDispatcherInvoker",
-        "EntityRenderStateMixin",
         "PlayerEntityRendererMixin",
-        "PlayerEntityRendererRenderMixin",
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
         "WindowMixin",
         "WorldRendererMixin",
-        "BackgroundRendererMixin",
         "LanguageManagerMixin",
         "LivingEntityMixin",
         "LivingEntityUpdateMixin",
@@ -42,8 +39,7 @@
         "BlockEntityRenderDispatcherMixin",
         "WorldMixin",
         "LivingEntityRendererInvoker",
-        "EntityRenderDispatcherMixin",
-        "iris.ShadowRendererMixin"
+        "EntityRenderDispatcherMixin"
     ],
     "injectors": {
         "defaultRequire": 1

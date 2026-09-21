@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.bridge.IEntityRenderState;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -9,9 +9,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,20 +22,13 @@ import java.util.Map;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin
 {
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/client/render/entity/state/EntityRenderState;)V", ordinal = 0, shift = At.Shift.AFTER))
-    public void onSetAngles(LivingEntityRenderState state, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V", ordinal = 0, shift = At.Shift.AFTER))
+    public void onSetAngles(LivingEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
-        Entity entity = ((IEntityRenderState) state).bbs$getEntity();
+        Pose pose = MobPoseRenderContext.getPose();
+        Pose poseOverlay = MobPoseRenderContext.getPoseOverlay();
 
-        if (!(entity instanceof LivingEntity livingEntity))
-        {
-            return;
-        }
-
-        Pose pose = MobFormRenderer.getCurrentPose();
-        Pose poseOverlay = MobFormRenderer.getCurrentPoseOverlay();
-
-        if (pose != null)
+        if (pose != null && poseOverlay != null)
         {
             pose = pose.copy();
 
@@ -96,7 +87,7 @@ public abstract class LivingEntityRendererMixin
                         value.yScale += poseTransform.scale.y - 1F;
                         value.zScale += poseTransform.scale.z - 1F;
 
-                        MobFormRenderer.getCache().put(value, transform);
+                        MobPoseRenderContext.getCache().put(value, transform);
                     }
                 }
             }
@@ -104,9 +95,9 @@ public abstract class LivingEntityRendererMixin
     }
 
     @Inject(method = "render", at = @At("TAIL"))
-    public void onRenderEnd(LivingEntityRenderState state, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    public void onRenderEnd(LivingEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
-        for (Map.Entry<ModelPart, Transform> entry : MobFormRenderer.getCache().entrySet())
+        for (Map.Entry<ModelPart, Transform> entry : MobPoseRenderContext.getCache().entrySet())
         {
             Transform transform = entry.getValue();
             ModelPart value = entry.getKey();
@@ -122,6 +113,6 @@ public abstract class LivingEntityRendererMixin
             value.zScale = transform.scale.z;
         }
 
-        MobFormRenderer.getCache().clear();
+        MobPoseRenderContext.getCache().clear();
     }
 }
