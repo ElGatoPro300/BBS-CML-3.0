@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.bridge.IEntityRenderState;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
+import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -9,12 +9,13 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,22 +23,18 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import java.util.Map;
 
 @Mixin(LivingEntityRenderer.class)
-public abstract class LivingEntityRendererMixin
+public abstract class LivingEntityRendererMixin<T extends LivingEntity, S extends LivingEntityRenderState, M extends EntityModel<? super S>>
 {
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/client/render/entity/state/EntityRenderState;)V", ordinal = 0, shift = At.Shift.AFTER))
-    public void onSetAngles(LivingEntityRenderState state, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    @Shadow
+    protected M model;
+
+    @Inject(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/client/render/entity/state/EntityRenderState;)V", shift = At.Shift.AFTER))
+    public void onSetAngles(LivingEntityRenderState livingEntityRenderState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
-        Entity entity = ((IEntityRenderState) state).bbs$getEntity();
+        Pose pose = MobPoseRenderContext.getPose();
+        Pose poseOverlay = MobPoseRenderContext.getPoseOverlay();
 
-        if (!(entity instanceof LivingEntity livingEntity))
-        {
-            return;
-        }
-
-        Pose pose = MobFormRenderer.getCurrentPose();
-        Pose poseOverlay = MobFormRenderer.getCurrentPoseOverlay();
-
-        if (pose != null)
+        if (pose != null && poseOverlay != null)
         {
             pose = pose.copy();
 
@@ -62,7 +59,7 @@ public abstract class LivingEntityRendererMixin
                 }
             }
 
-            Map<String, ModelPart> parts = MobFormRenderer.getParts().get(livingEntity.getClass());
+            Map<String, ModelPart> parts = MobFormRenderer.getParts().get(this.model.getClass());
 
             if (parts != null)
             {
@@ -96,17 +93,17 @@ public abstract class LivingEntityRendererMixin
                         value.yScale += poseTransform.scale.y - 1F;
                         value.zScale += poseTransform.scale.z - 1F;
 
-                        MobFormRenderer.getCache().put(value, transform);
+                        MobPoseRenderContext.getCache().put(value, transform);
                     }
                 }
             }
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    public void onRenderEnd(LivingEntityRenderState state, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    @Inject(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("TAIL"))
+    public void onRenderEnd(LivingEntityRenderState livingEntityRenderState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
-        for (Map.Entry<ModelPart, Transform> entry : MobFormRenderer.getCache().entrySet())
+        for (Map.Entry<ModelPart, Transform> entry : MobPoseRenderContext.getCache().entrySet())
         {
             Transform transform = entry.getValue();
             ModelPart value = entry.getKey();
@@ -122,6 +119,6 @@ public abstract class LivingEntityRendererMixin
             value.zScale = transform.scale.z;
         }
 
-        MobFormRenderer.getCache().clear();
+        MobPoseRenderContext.getCache().clear();
     }
 }

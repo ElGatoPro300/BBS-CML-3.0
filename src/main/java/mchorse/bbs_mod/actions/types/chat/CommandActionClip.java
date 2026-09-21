@@ -26,10 +26,9 @@ public class CommandActionClip extends ActionClip
         this.applyPositionRotation(player, replay, tick);
 
         String command = this.command.get();
-        ServerWorld world = player.getServerWorld();
         ServerCommandSource source = actor == null
             ? player.getCommandSource()
-            : actor.getCommandSource(world);
+            : (player.getWorld() instanceof ServerWorld serverWorld ? actor.getCommandSource(serverWorld) : player.getCommandSource());
 
         player.getServer().getCommandManager().executeWithPrefix(source, command);
     }

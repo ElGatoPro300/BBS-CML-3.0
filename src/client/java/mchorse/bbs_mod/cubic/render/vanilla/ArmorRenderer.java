@@ -61,6 +61,8 @@ public class ArmorRenderer
             part.pitch = part.yaw = part.roll = 0F;
             part.xScale = part.yScale = part.zScale = 1F;
 
+            String materialName = equippable.assetId().map(k -> k.getValue().getPath()).orElse("unknown");
+
             DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
             if (dyed != null)
             {
@@ -69,12 +71,12 @@ public class ArmorRenderer
                 float g = (float)(color >> 8 & 255) / 255.0F;
                 float b = (float)(color & 255) / 255.0F;
 
-                this.renderArmorParts(part, matrices, vertexConsumers, light, itemStack, innerModel, r, g, b, null);
-                this.renderArmorParts(part, matrices, vertexConsumers, light, itemStack, innerModel, 1F, 1F, 1F, "overlay");
+                this.renderArmorParts(part, matrices, vertexConsumers, light, materialName, innerModel, r, g, b, null);
+                this.renderArmorParts(part, matrices, vertexConsumers, light, materialName, innerModel, 1F, 1F, 1F, "overlay");
             }
             else
             {
-                this.renderArmorParts(part, matrices, vertexConsumers, light, itemStack, innerModel, 1F, 1F, 1F, null);
+                this.renderArmorParts(part, matrices, vertexConsumers, light, materialName, innerModel, 1F, 1F, 1F, null);
             }
 
             ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
@@ -117,9 +119,9 @@ public class ArmorRenderer
         return bipedModel.head;
     }
 
-    private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ItemStack itemStack, boolean secondTextureLayer, float red, float green, float blue, String overlay)
+    private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, String materialName, boolean secondTextureLayer, float red, float green, float blue, String overlay)
     {
-        VertexConsumer base = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(this.getArmorTexture(itemStack, secondTextureLayer, overlay)));
+        VertexConsumer base = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(this.getArmorTexture(materialName, secondTextureLayer, overlay)));
         VertexConsumer vertexConsumer = new RecolorVertexConsumer(base, new Color(red, green, blue, 1F));
 
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
@@ -127,8 +129,9 @@ public class ArmorRenderer
 
     private void renderTrim(ModelPart part, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
     {
-        Identifier trimId = trim.pattern().value().assetId().withPath(path -> "trims/models/armor/" + path + (leggings ? "_leggings_" : "_") + trim.material().value().assetName());
-        Sprite sprite = this.armorTrimsAtlas.getSprite(trimId);
+        String materialName = trim.material().value().overrideArmorAssets().getOrDefault(assetKey, trim.material().value().assetName());
+        Identifier spriteId = trim.pattern().value().assetId().withPath(path -> "trims/models/armor/" + path + (leggings ? "_leggings" : "") + "_" + materialName);
+        Sprite sprite = this.armorTrimsAtlas.getSprite(spriteId);
         VertexConsumer vertexConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.pattern().value().decal())));
 
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
@@ -149,12 +152,8 @@ public class ArmorRenderer
         return slot == EquipmentSlot.LEGS;
     }
 
-    private Identifier getArmorTexture(ItemStack itemStack, boolean secondLayer, String overlay)
+    private Identifier getArmorTexture(String materialName, boolean secondLayer, String overlay)
     {
-        EquippableComponent equippable = itemStack.get(DataComponentTypes.EQUIPPABLE);
-        String materialName = (equippable != null && equippable.assetId().isPresent())
-            ? equippable.assetId().get().getValue().getPath()
-            : "iron";
         String id = "textures/models/armor/" + materialName + "_layer_" + (secondLayer ? 2 : 1) + (overlay == null ? "" : "_" + overlay) + ".png";
 
         Identifier found = ARMOR_TEXTURE_CACHE.get(id);

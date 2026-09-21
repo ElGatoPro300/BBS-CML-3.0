@@ -16,8 +16,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
@@ -26,8 +25,6 @@ import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import java.util.function.Supplier;
 
 /**
  * Model form draw path for world / first-person arm rendering.
@@ -50,7 +47,7 @@ public final class ModelFormWorldDraw
 
         ModelFormDrawPipeline getDrawPipeline();
 
-        Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
+        ShaderProgramKey resolveWorldShader(FormRenderingContext context, ShaderProgramKey mainShader);
     }
 
     private final Host host;
@@ -84,10 +81,10 @@ public final class ModelFormWorldDraw
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
-                : BBSShaders::getModel;
-            Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
+                : BBSShaders.MODEL_KEY;
+            ShaderProgramKey shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
         }
@@ -140,9 +137,9 @@ public final class ModelFormWorldDraw
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? () -> MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT)
-                : BBSShaders::getModel;
+            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
+                : BBSShaders.MODEL_KEY;
 
             RenderSystem.enableDepthTest();
             RenderSystem.enableBlend();

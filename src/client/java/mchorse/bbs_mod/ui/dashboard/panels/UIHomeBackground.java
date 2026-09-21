@@ -33,14 +33,15 @@ public class UIHomeBackground
     private static final int AURORA_BANDS = 128;
     private static final int MOTE_COUNT = 48;
 
-    /* Static cache for 2D surface noise alpha sampling - zero heap allocations */
-    private static final int GRID_MAX_R = 32;
-    private static final int GRID_MAX_C = 64;
-    private static final int[][] GRID_ALPHA = new int[GRID_MAX_R][GRID_MAX_C];
-
-    /* Static precomputed weights for radial cursor glow - zero runtime sqrt calls */
+    /* Precomputed weights for radial cursor glow - zero runtime sqrt calls (immutable after clinit) */
     private static final int GLOW_GRID = 16;
     private static final float[][] GLOW_WEIGHTS = new float[GLOW_GRID + 1][GLOW_GRID + 1];
+
+    /**
+     * Client-thread scratch for {@link #renderAuroraSurface}: owns the mutable alpha grid
+     * so it is not a class-level static mutable field on {@code UIHomeBackground}.
+     */
+    private static final AuroraSurfacePainter AURORA_SURFACE = new AuroraSurfacePainter();
 
     static
     {
@@ -399,98 +400,7 @@ public class UIHomeBackground
      */
     public static void renderAuroraSurface(UIContext context, Area area)
     {
-        if (area.w <= 0 || area.h <= 0)
-        {
-            return;
-        }
-
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
-
-        /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
-        int baseColor = Colors.A100 | 0x111218;
-        pushQuad(builder, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
-
-        long now = System.currentTimeMillis();
-        float timeSec = (now % 10000000L) / 1000F;
-        int primaryColor = BBSSettings.primaryColor.get() & Colors.RGB;
-
-        int screenW = Math.max(1, context.menu != null ? context.menu.width : area.w);
-        int screenH = Math.max(1, context.menu != null ? context.menu.height : area.h);
-
-        boolean isBar = area.h <= 28;
-
-        /* 2. Soft subtle multi-directional ambient washes */
-        int cTLWash = (0x06 << 24) | primaryColor;
-        int cTRWash = (0x02 << 24) | primaryColor;
-        int cBLWash = (0x02 << 24) | primaryColor;
-        int cBRWash = (0x05 << 24) | primaryColor;
-        pushQuad(builder, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
-
-        /* 3. Smooth high-definition 2D organic noise field with interactive cursor lighting */
-        int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
-        int vBands = isBar ? 2 : Math.min(24, Math.max(8, area.h / 16));
-
-        float bandW = area.w / (float) hBands;
-        float bandH = area.h / (float) vBands;
-
-        float invW = 1.0F / screenW;
-        float invH = 1.0F / screenH;
-
-        int peakAlpha = 0x1e;
-
-        /* Precompute 2D grid alpha in 1 pass - only (vBands+1)*(hBands+1) points, zero redundant samples! */
-        for (int r = 0; r <= vBands; r++)
-        {
-            float y = (r == vBands) ? area.ey() : (area.y + bandH * r);
-
-            for (int c = 0; c <= hBands; c++)
-            {
-                float x = (c == hBands) ? area.ex() : (area.x + bandW * c);
-                GRID_ALPHA[r][c] = sample2DAuroraFast(x, y, context.mouseX, context.mouseY, invW, invH, timeSec, peakAlpha);
-            }
-        }
-
-        /* Emit quads directly from precalculated grid */
-        for (int r = 0; r < vBands; r++)
-        {
-            float y1 = area.y + bandH * r;
-            float y2 = (r == vBands - 1) ? area.ey() : (y1 + bandH);
-            float actualH = y2 - y1;
-
-            for (int c = 0; c < hBands; c++)
-            {
-                int leftTopAlpha = GRID_ALPHA[r][c];
-                int rightTopAlpha = GRID_ALPHA[r][c + 1];
-                int leftBotAlpha = GRID_ALPHA[r + 1][c];
-                int rightBotAlpha = GRID_ALPHA[r + 1][c + 1];
-
-                if (leftTopAlpha > 0 || rightTopAlpha > 0 || leftBotAlpha > 0 || rightBotAlpha > 0)
-                {
-                    float x1 = area.x + bandW * c;
-                    float x2 = (c == hBands - 1) ? area.ex() : (area.x + bandW * (c + 1));
-                    float actualW = x2 - x1;
-
-                    int cTopLeft = (leftTopAlpha << 24) | primaryColor;
-                    int cTopRight = (rightTopAlpha << 24) | primaryColor;
-                    int cBotLeft = (leftBotAlpha << 24) | primaryColor;
-                    int cBotRight = (rightBotAlpha << 24) | primaryColor;
-
-                    pushQuad(builder, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
-                }
-            }
-        }
-
-        /* 4. Top specular hairline on window panels only */
-        if (!isBar)
-        {
-            pushQuad(builder, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
-        }
-
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        context.batcher.getContext().draw();
+        AURORA_SURFACE.render(context, area);
     }
 
     private static int sample2DAuroraFast(float x, float y, float mouseX, float mouseY, float invW, float invH, float timeSec, int maxAlpha)
@@ -606,5 +516,113 @@ public class UIHomeBackground
         float baseAlpha;
         float driftX;
         float driftY;
+    }
+
+    /**
+     * Owns the mutable aurora alpha grid for surface washes. One painter is enough
+     * because Minecraft renders UI on a single client thread.
+     */
+    private static final class AuroraSurfacePainter
+    {
+        private static final int GRID_MAX_R = 32;
+        private static final int GRID_MAX_C = 64;
+
+        private final int[][] gridAlpha = new int[GRID_MAX_R][GRID_MAX_C];
+
+        private void render(UIContext context, Area area)
+        {
+            if (area.w <= 0 || area.h <= 0)
+            {
+                return;
+            }
+
+            Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+
+            /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
+            int baseColor = Colors.A100 | 0x111218;
+            pushQuad(builder, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
+
+            long now = System.currentTimeMillis();
+            float timeSec = (now % 10000000L) / 1000F;
+            int primaryColor = BBSSettings.primaryColor.get() & Colors.RGB;
+
+            int screenW = Math.max(1, context.menu != null ? context.menu.width : area.w);
+            int screenH = Math.max(1, context.menu != null ? context.menu.height : area.h);
+
+            boolean isBar = area.h <= 28;
+
+            /* 2. Soft subtle multi-directional ambient washes */
+            int cTLWash = (0x06 << 24) | primaryColor;
+            int cTRWash = (0x02 << 24) | primaryColor;
+            int cBLWash = (0x02 << 24) | primaryColor;
+            int cBRWash = (0x05 << 24) | primaryColor;
+            pushQuad(builder, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
+
+            /* 3. Smooth high-definition 2D organic noise field with interactive cursor lighting */
+            int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
+            int vBands = isBar ? 2 : Math.min(24, Math.max(8, area.h / 16));
+
+            float bandW = area.w / (float) hBands;
+            float bandH = area.h / (float) vBands;
+
+            float invW = 1.0F / screenW;
+            float invH = 1.0F / screenH;
+
+            int peakAlpha = 0x1e;
+
+            /* Precompute 2D grid alpha in 1 pass - only (vBands+1)*(hBands+1) points */
+            for (int r = 0; r <= vBands; r++)
+            {
+                float y = (r == vBands) ? area.ey() : (area.y + bandH * r);
+
+                for (int c = 0; c <= hBands; c++)
+                {
+                    float x = (c == hBands) ? area.ex() : (area.x + bandW * c);
+                    this.gridAlpha[r][c] = sample2DAuroraFast(x, y, context.mouseX, context.mouseY, invW, invH, timeSec, peakAlpha);
+                }
+            }
+
+            /* Emit quads directly from precalculated grid */
+            for (int r = 0; r < vBands; r++)
+            {
+                float y1 = area.y + bandH * r;
+                float y2 = (r == vBands - 1) ? area.ey() : (y1 + bandH);
+                float actualH = y2 - y1;
+
+                for (int c = 0; c < hBands; c++)
+                {
+                    int leftTopAlpha = this.gridAlpha[r][c];
+                    int rightTopAlpha = this.gridAlpha[r][c + 1];
+                    int leftBotAlpha = this.gridAlpha[r + 1][c];
+                    int rightBotAlpha = this.gridAlpha[r + 1][c + 1];
+
+                    if (leftTopAlpha > 0 || rightTopAlpha > 0 || leftBotAlpha > 0 || rightBotAlpha > 0)
+                    {
+                        float x1 = area.x + bandW * c;
+                        float x2 = (c == hBands - 1) ? area.ex() : (area.x + bandW * (c + 1));
+                        float actualW = x2 - x1;
+
+                        int cTopLeft = (leftTopAlpha << 24) | primaryColor;
+                        int cTopRight = (rightTopAlpha << 24) | primaryColor;
+                        int cBotLeft = (leftBotAlpha << 24) | primaryColor;
+                        int cBotRight = (rightBotAlpha << 24) | primaryColor;
+
+                        pushQuad(builder, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
+                    }
+                }
+            }
+
+            /* 4. Top specular hairline on window panels only */
+            if (!isBar)
+            {
+                pushQuad(builder, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
+            }
+
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            BufferRenderer.drawWithGlobalProgram(builder.end());
+            context.batcher.getContext().draw();
+        }
     }
 }

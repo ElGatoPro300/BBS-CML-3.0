@@ -34,7 +34,7 @@ public class DamageActionClip extends ActionClip
 
         if (actor != null && player.getWorld() instanceof ServerWorld serverWorld)
         {
-            actor.damage(serverWorld, player.getWorld().getDamageSources().mobAttack(player), damage);
+            actor.damage(serverWorld, serverWorld.getDamageSources().mobAttack(player), damage);
         }
     }
 

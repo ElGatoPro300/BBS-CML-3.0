@@ -33,6 +33,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
+import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -42,6 +43,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
@@ -528,7 +530,11 @@ public abstract class BaseFilmController
                                 accessor.bbs$setIsSneakingPose(sneaking);
                             }
 
-                            player.setSneaking(sneaking);
+                            if (player instanceof ClientPlayerEntity playerEntity)
+                            {
+                                PlayerInput old = playerEntity.input.playerInput;
+                                playerEntity.input.playerInput = new PlayerInput(old.forward(), old.backward(), old.left(), old.right(), old.jump(), sneaking, old.sprint());
+                            }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(ticks).floatValue();
                         }

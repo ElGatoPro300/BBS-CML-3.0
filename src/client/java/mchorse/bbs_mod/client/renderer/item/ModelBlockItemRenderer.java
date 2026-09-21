@@ -56,13 +56,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ItemStack>
     }
 
     @Override
-    public ItemStack getData(ItemStack stack)
-    {
-        return stack;
-    }
-
-    @Override
-    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean hasGlint)
+    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
     {
         Item item = this.get(stack);
 
@@ -126,7 +120,13 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ItemStack>
         return item;
     }
 
-    public static class Unbaked implements SpecialModelRenderer.Unbaked
+    @Override
+    public ItemStack getData(ItemStack stack)
+    {
+        return stack;
+    }
+
+    public record Unbaked() implements SpecialModelRenderer.Unbaked
     {
         public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
 
@@ -137,7 +137,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ItemStack>
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels config)
+        public SpecialModelRenderer<?> bake(LoadedEntityModels entityModels)
         {
             return BBSModClient.getModelBlockItemRenderer();
         }

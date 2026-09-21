@@ -53,15 +53,9 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
     }
 
     @Override
-    public ItemStack getData(ItemStack stack)
+    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
     {
-        return stack;
-    }
-
-    @Override
-    public void render(ItemStack data, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean hasGlint)
-    {
-        Item item = this.get(data);
+        Item item = this.get(stack);
 
         if (item != null)
         {
@@ -121,7 +115,13 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
         return item;
     }
 
-    public static class Unbaked implements SpecialModelRenderer.Unbaked
+    @Override
+    public ItemStack getData(ItemStack stack)
+    {
+        return stack;
+    }
+
+    public record Unbaked() implements SpecialModelRenderer.Unbaked
     {
         public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
 
@@ -132,7 +132,7 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
         }
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels config)
+        public SpecialModelRenderer<?> bake(LoadedEntityModels entityModels)
         {
             return BBSModClient.getGunItemRenderer();
         }

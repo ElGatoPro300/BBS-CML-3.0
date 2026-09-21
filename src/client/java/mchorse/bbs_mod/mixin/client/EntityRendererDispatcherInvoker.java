@@ -14,7 +14,5 @@ public interface EntityRendererDispatcherInvoker
 {
     @Invoker("renderShadow")
     public static void bbs$renderShadow(MatrixStack matrices, VertexConsumerProvider vertexConsumers, EntityRenderState state, float opacity, float tickDelta, WorldView world, float radius)
-    {
-        throw new AssertionError();
-    }
+    {}
 }

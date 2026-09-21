@@ -424,25 +424,21 @@ public class BBSRendering
         pendingExportResolutionAction = action;
     }
 
-
-    public static boolean isChromaSkyEnabled()
+    public static void onRenderChunkLayer(Matrix4f positionMatrix)
     {
-        return BBSSettings.chromaSkyEnabled != null && BBSSettings.chromaSkyEnabled.get();
-    }
+        WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
+        MinecraftClient mc = MinecraftClient.getInstance();
 
-    public static int getChromaSkyColor()
-    {
-        return BBSSettings.chromaSkyColor != null ? BBSSettings.chromaSkyColor.get() : 0;
-    }
+        worldRenderContext.prepare(
+            mc.worldRenderer, mc.getRenderTickCounter(), false,
+            mc.gameRenderer.getCamera(), mc.gameRenderer,
+            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), false, mc.world
+        );
 
-    public static boolean isChromaSkyClouds()
-    {
-        return false;
-    }
-
-    public static boolean shouldHideChromaTerrain()
-    {
-        return isChromaSkyEnabled() && BBSSettings.chromaSkyTerrain != null && !BBSSettings.chromaSkyTerrain.get();
+        if (isIrisShadersEnabled())
+        {
+            renderCoolStuff(worldRenderContext);
+        }
     }
 
     public static void renderHud(DrawContext drawContext, float tickDelta)

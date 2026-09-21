@@ -46,7 +46,7 @@ public class GameRendererMixin
 
         if (gunZoom != null)
         {
-            info.setReturnValue(gunZoom.getFOV(info.getReturnValue()));
+            info.setReturnValue(gunZoom.getFOV(info.getReturnValueF()));
 
             return;
         }

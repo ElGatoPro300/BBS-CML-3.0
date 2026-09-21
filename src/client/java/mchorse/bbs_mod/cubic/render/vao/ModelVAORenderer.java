@@ -10,7 +10,6 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL30;
@@ -24,13 +23,8 @@ public class ModelVAORenderer
 
         setupUniforms(stack, shader);
 
-        RenderSystem.setShader(shader);
         shader.bind();
         modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
-
-        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
-        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
-
         shader.unbind();
 
         GL30.glBindVertexArray(currentVAO);
@@ -39,11 +33,6 @@ public class ModelVAORenderer
 
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
-        for (int i = 0; i < 12; i++)
-        {
-            shader.addSamplerTexture("Sampler" + i, RenderSystem.getShaderTexture(i));
-        }
-
         if (shader.projectionMat != null)
         {
             shader.projectionMat.set(RenderSystem.getProjectionMatrix());

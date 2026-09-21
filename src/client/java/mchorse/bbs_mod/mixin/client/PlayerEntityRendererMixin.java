@@ -6,17 +6,14 @@ import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,15 +24,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerEntityRenderer.class)
 public class PlayerEntityRendererMixin
 {
-    @Inject(method = "getPositionOffset", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "getPositionOffset(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)Lnet/minecraft/util/math/Vec3d;", at = @At("HEAD"), cancellable = true)
     public void onPositionOffset(PlayerEntityRenderState state, CallbackInfoReturnable<Vec3d> info)
     {
-        World world = MinecraftClient.getInstance().world;
-        Entity entity = world != null ? world.getEntityById(state.id) : null;
+        AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
 
-        if (entity instanceof AbstractClientPlayerEntity abstractClientPlayerEntity)
+        if (player != null)
         {
-            Morph morph = Morph.getMorph(abstractClientPlayerEntity);
+            Morph morph = Morph.getMorph(player);
 
             if (morph != null && morph.getForm() != null)
             {
@@ -44,24 +40,38 @@ public class PlayerEntityRendererMixin
         }
     }
 
-    @Inject(method = "renderArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderArmBegin(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier skin, ModelPart arm, boolean sleeve, CallbackInfo info)
+    @Inject(method = "renderRightArm", at = @At("HEAD"), cancellable = true)
+    public void onRenderRightArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier skinTexture, boolean sleeve, CallbackInfo info)
+    {
+        this.renderArm(matrices, vertexConsumers, light, Hand.MAIN_HAND, info);
+    }
+
+    @Inject(method = "renderLeftArm", at = @At("HEAD"), cancellable = true)
+    public void onRenderLeftArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier skinTexture, boolean sleeve, CallbackInfo info)
+    {
+        this.renderArm(matrices, vertexConsumers, light, Hand.OFF_HAND, info);
+    }
+
+    private void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Hand hand, CallbackInfo info)
     {
         AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
-        Morph morph = Morph.getMorph(player);
 
-        if (morph != null)
+        if (player != null)
         {
-            Form form = morph.getForm();
+            Morph morph = Morph.getMorph(player);
 
-            if (form != null)
+            if (morph != null)
             {
-                FormRenderer renderer = FormUtilsClient.getRenderer(form);
-                Hand hand = ((PlayerEntityRenderer) (Object) this).getModel().rightArm == arm ? Hand.MAIN_HAND : Hand.OFF_HAND;
+                Form form = morph.getForm();
 
-                if (renderer != null && renderer.renderArm(matrices, light, player, hand))
+                if (form != null)
                 {
-                    info.cancel();
+                    FormRenderer renderer = FormUtilsClient.getRenderer(form);
+
+                    if (renderer != null && renderer.renderArm(matrices, light, player, hand))
+                    {
+                        info.cancel();
+                    }
                 }
             }
         }

@@ -11,8 +11,6 @@ import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
 
-import org.joml.Matrix4f;
-
 import io.netty.util.collection.IntObjectMap;
 
 public class FilmControllerContext
@@ -39,8 +37,6 @@ public class FilmControllerContext
 
     public String nameTag = "";
     public boolean relative;
-    public boolean isShadowPass;
-    public Matrix4f viewMatrix;
 
     private FilmControllerContext()
     {}
@@ -54,27 +50,6 @@ public class FilmControllerContext
         this.local = false;
         this.nameTag = "";
         this.relative = false;
-        this.isShadowPass = false;
-        this.viewMatrix = null;
-    }
-
-    public FilmControllerContext film(Film film)
-    {
-        return this;
-    }
-
-    public FilmControllerContext isShadowPass(boolean isShadowPass)
-    {
-        this.isShadowPass = isShadowPass;
-
-        return this;
-    }
-
-    public FilmControllerContext viewMatrix(Matrix4f viewMatrix)
-    {
-        this.viewMatrix = viewMatrix;
-
-        return this;
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
