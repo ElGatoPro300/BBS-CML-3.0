@@ -10,9 +10,10 @@ public class DarkTooltipStyle extends TooltipStyle
     @Override
     public void renderBackground(UIContext context, Area area)
     {
-        int color = BBSSettings.primaryColor.get();
+        int color1 = BBSSettings.primaryColor.get();
+        int color2 = BBSSettings.secondaryColor.get();
 
-        context.batcher.dropShadow(area.x, area.y, area.ex(), area.ey(), 6, Colors.A25 + color, color);
+        context.batcher.dropShadow(area.x, area.y, area.ex(), area.ey(), 6, Colors.A25 + color1, color2);
         area.render(context.batcher, Colors.A100);
     }
 

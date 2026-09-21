@@ -762,7 +762,10 @@ public abstract class UIList <T> extends UIElement
     {
         if (selected)
         {
-            context.batcher.box(x, y, x + this.area.w, y + this.scroll.scrollItemSize, Colors.A50 | BBSSettings.primaryColor.get());
+            int c1 = Colors.A50 | BBSSettings.primaryColor.get();
+            int c2 = Colors.A50 | BBSSettings.secondaryColor.get();
+
+            context.batcher.gradientHBox(x, y, x + this.area.w, y + this.scroll.scrollItemSize, c1, c2);
         }
 
         this.renderElementPart(context, element, i, x, y, hover, selected);

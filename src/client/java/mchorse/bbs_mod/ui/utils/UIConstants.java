@@ -24,6 +24,10 @@ public final class UIConstants
     /** Height of list items in dropdowns (e.g. bone list) for a compact list. */
     public static final int LIST_ITEM_HEIGHT = 14;
 
-    private UIConstants()
+        public static final int ICON_SIZE = 20;
+
+    public static final int VALUE_WIDTH = 90;
+
+private UIConstants()
     {}
 }

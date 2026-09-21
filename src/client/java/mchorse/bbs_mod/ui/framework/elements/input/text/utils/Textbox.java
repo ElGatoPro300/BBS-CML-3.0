@@ -734,7 +734,10 @@ public class Textbox
             int sx = x + offset;
             int sw = this.font.getWidth(text.substring(min, max));
 
-            context.batcher.box(sx, y - 2, sx + sw, y + this.font.getHeight() + 2, 0x88000000 + BBSSettings.primaryColor.get());
+            int c1 = Colors.A50 | BBSSettings.primaryColor.get();
+            int c2 = Colors.A50 | BBSSettings.secondaryColor.get();
+
+            context.batcher.gradientHBox(sx, y - 2, sx + sw, y + this.font.getHeight() + 2, c1, c2);
         }
 
         context.batcher.textShadow(text, x, y, color);

@@ -11,20 +11,20 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.morphing.camera.ImmersiveMorphingCameraController;
+import mchorse.bbs_mod.ui.morphing.camera.MorphPreviewSession;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.option.Perspective;
 
 public class UIMorphingPanel extends UIDashboardPanel
 {
     public UIFormPalette palette;
     public UIIcon demorph;
     public UIIcon fromMob;
+    public UIMorphPreviewCard previewCard;
 
-    private ImmersiveMorphingCameraController controller;
+    private final MorphPreviewSession previewSession;
 
     public UIMorphingPanel(UIDashboard dashboard)
     {
@@ -32,11 +32,12 @@ public class UIMorphingPanel extends UIDashboardPanel
 
         this.palette = new UIFormPalette(this::setForm);
         this.palette.updatable().cantExit();
-        this.palette.immersive();
         this.palette.full(this);
-        this.palette.editor.renderer.full(dashboard.getRoot());
-        this.palette.noBackground();
         this.palette.canModify();
+
+        this.previewCard = new UIMorphPreviewCard();
+        this.previewSession = new MorphPreviewSession(this.previewCard);
+        MorphPreviewLayout.mount(this.palette.list, this.previewCard);
 
         this.demorph = new UIIcon(Icons.POSE, (b) ->
         {
@@ -62,29 +63,11 @@ public class UIMorphingPanel extends UIDashboardPanel
         this.palette.list.actions.add(this.fromMob, this.demorph);
 
         this.add(this.palette);
-
-        this.controller = new ImmersiveMorphingCameraController(() -> this.palette.editor.isEditing() ? this.palette.editor.renderer : null);
     }
 
     private void setForm(Form form)
     {
         ClientNetwork.sendPlayerForm(form);
-    }
-
-    @Override
-    public boolean subMouseClicked(UIContext context)
-    {
-        if (context.mouseButton == 0 && this.area.isInside(context))
-        {
-            if (!this.palette.editor.isEditing())
-            {
-                this.palette.setSelected(null);
-                this.setForm(null);
-                return true;
-            }
-        }
-
-        return super.subMouseClicked(context);
     }
 
     @Override
@@ -94,29 +77,44 @@ public class UIMorphingPanel extends UIDashboardPanel
 
         this.palette.list.forms.scroll.scrollSpeed = 40;
 
-        Morph morph = ((IMorphProvider) MinecraftClient.getInstance().player).getMorph();
+        Morph morph = MinecraftClient.getInstance().player == null ? null
+            : ((IMorphProvider) MinecraftClient.getInstance().player).getMorph();
 
         this.palette.list.setupForms(BBSModClient.getFormCategories());
-        this.palette.setSelected(morph.getForm());
+        this.palette.setSelected(morph != null ? morph.getForm() : null);
 
-        BBSModClient.getCameraController().add(this.controller);
-        MinecraftClient.getInstance().options.setPerspective(Perspective.THIRD_PERSON_BACK);
+        this.previewCard.reset();
+    }
+
+    @Override
+    public void startRenderFrame(float tickDelta)
+    {
+        super.startRenderFrame(tickDelta);
+
+        this.previewSession.update(!this.palette.editor.isEditing() && this.dashboard.main.isVisible(), this.getContext());
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.previewCard.setVisible(!this.palette.editor.isEditing());
+
+        super.render(context);
     }
 
     @Override
     public void disappear()
     {
-        super.disappear();
+        this.previewSession.close();
 
-        BBSModClient.getCameraController().remove(this.controller);
-        MinecraftClient.getInstance().options.setPerspective(Perspective.FIRST_PERSON);
+        super.disappear();
     }
 
     @Override
     public void close()
     {
-        super.close();
+        this.previewSession.close();
 
-        BBSModClient.getCameraController().remove(this.controller);
+        super.close();
     }
 }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -7,7 +8,6 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -16,11 +16,14 @@ import java.util.ArrayList;
 
 public class UITextureTabs extends UIElement
 {
-    public static final int TABS_HEIGHT_PX = 18;
+    public static final int TABS_HEIGHT_PX = 20;
 
-    private static final int TAB_MIN_WIDTH = 110;
-    private static final int TAB_MAX_WIDTH = 230;
-    private static final int TABS_GAP = 0;
+    private static final int TAB_MIN_WIDTH = 80;
+    private static final int TAB_MAX_WIDTH = 180;
+    private static final int TAB_GAP = 2;
+    private static final int LEFT_PAD = 8;
+    private static final int ADD_GAP = 4;
+    private static final int RIGHT_PAD = 26;
 
     public final UITexturePainter painter;
     public final UIScrollView scroll;
@@ -33,14 +36,29 @@ public class UITextureTabs extends UIElement
 
         this.scroll = new UIScrollView(ScrollDirection.HORIZONTAL);
         this.scroll.scroll.scrollSpeed = 20;
-        this.scroll.relative(this).x(TABS_GAP).w(1F, -TABS_GAP * 2).h(TABS_HEIGHT_PX);
-        this.scroll.column(TABS_GAP).scroll();
+        this.scroll.relative(this).x(LEFT_PAD).y(0).w(1F, -(LEFT_PAD + RIGHT_PAD)).h(TABS_HEIGHT_PX);
+        this.scroll.column(0).scroll();
         this.scroll.scroll.noScrollbar();
 
-        this.add = new UIIcon(Icons.ADD, (b) -> this.painter.openNewTab());
-        this.add.wh(TABS_HEIGHT_PX, TABS_HEIGHT_PX);
+        this.add = new UIIcon(Icons.ADD, (b) -> this.painter.openNewTab())
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                if (this.hover)
+                {
+                    UITextureTabElement.renderIdleGradient(context, this.area, false);
+                }
 
-        this.add(new UIRenderable(this::renderBackground), this.scroll);
+                super.renderSkin(context);
+            }
+        };
+        this.add.iconColor = UITextureTabElement.ICON_IDLE;
+        this.add.hoverColor = Colors.WHITE;
+        this.add.wh(TABS_HEIGHT_PX, TABS_HEIGHT_PX);
+        this.add.marginLeft(ADD_GAP);
+
+        this.add(this.scroll);
     }
 
     public void sync()
@@ -75,6 +93,7 @@ public class UITextureTabs extends UIElement
 
             tabElement.setTab(i, label, this.painter.getTabTooltip(i), this.painter.getTabIcon(i));
             tabElement.wh(w, TABS_HEIGHT_PX);
+            tabElement.marginLeft(i == 0 ? 0 : TAB_GAP);
             this.scroll.add(tabElement);
         }
 
@@ -83,8 +102,12 @@ public class UITextureTabs extends UIElement
         this.scroll.scroll.setScroll(scrollPos);
     }
 
-    private void renderBackground(UIContext context)
+    @Override
+    public void render(UIContext context)
     {
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A100);
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.surfaceRecessed());
+        context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), BBSSettings.outlineFor(BBSSettings.surfaceDark()));
+
+        super.render(context);
     }
 }

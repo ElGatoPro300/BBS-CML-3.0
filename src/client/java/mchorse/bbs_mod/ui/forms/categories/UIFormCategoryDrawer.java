@@ -8,6 +8,8 @@ import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
@@ -22,9 +24,7 @@ public class UIFormCategoryDrawer extends UIElement
     public UIFormList list;
     public UIFormCategory category;
 
-    private boolean open;
-    private float progress;
-    private long lastTime;
+    public final UIAnimation animation = new UIAnimation(220F, Easing.HERMITE);
     private int hoveredIndex = -1;
 
     public UIFormCategoryDrawer(UIFormList list)
@@ -37,7 +37,7 @@ public class UIFormCategoryDrawer extends UIElement
 
     public boolean isOpen()
     {
-        return this.open;
+        return this.animation.isForward();
     }
 
     public UIFormCategory getCategory()
@@ -69,20 +69,18 @@ public class UIFormCategoryDrawer extends UIElement
     public void open(UIFormCategory category)
     {
         this.category = category;
-        this.open = true;
+        this.animation.forward();
         this.setVisible(true);
-        this.lastTime = System.currentTimeMillis();
     }
 
     public void close()
     {
-        this.open = false;
-        this.lastTime = System.currentTimeMillis();
+        this.animation.backward();
     }
 
     public void toggle(UIFormCategory category)
     {
-        if (this.open && this.category == category)
+        if (this.isOpen() && this.category == category)
         {
             this.close();
         }
@@ -95,7 +93,7 @@ public class UIFormCategoryDrawer extends UIElement
     @Override
     public boolean subMouseClicked(UIContext context)
     {
-        if (!this.open || this.progress <= 0.05F || this.category == null)
+        if (!this.isOpen() || this.animation.getProgress() <= 0.05F || this.category == null)
         {
             return super.subMouseClicked(context);
         }
@@ -154,27 +152,14 @@ public class UIFormCategoryDrawer extends UIElement
     @Override
     public void render(UIContext context)
     {
-        long now = System.currentTimeMillis();
-        float dt = this.lastTime == 0 ? 0.016F : Math.min(0.1F, (now - this.lastTime) / 220F);
-        this.lastTime = now;
+        float eased = this.animation.update();
 
-        if (this.open)
+        if (this.animation.isClosed())
         {
-            this.progress = Math.min(1.0F, this.progress + dt);
-        }
-        else
-        {
-            this.progress = Math.max(0.0F, this.progress - dt);
-
-            if (this.progress <= 0.0F)
-            {
-                this.setVisible(false);
-                this.category = null;
-            }
+            this.setVisible(false);
+            this.category = null;
         }
 
-        /* Smooth Hermite S-curve */
-        float eased = this.progress * this.progress * (3.0F - 2.0F * this.progress);
         int targetH = this.getTargetHeight();
         int currentH = (int) (targetH * eased);
 

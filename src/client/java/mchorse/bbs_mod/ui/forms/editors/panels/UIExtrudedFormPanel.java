@@ -3,10 +3,13 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
+import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
 public class UIExtrudedFormPanel extends UIFormPanel<ExtrudedForm>
@@ -15,6 +18,8 @@ public class UIExtrudedFormPanel extends UIFormPanel<ExtrudedForm>
     public UIColor color;
     public UIToggle billboard;
     public UIToggle shading;
+
+    public UISection extrudedSection;
 
     public UIExtrudedFormPanel(UIForm editor)
     {
@@ -29,7 +34,10 @@ public class UIExtrudedFormPanel extends UIFormPanel<ExtrudedForm>
         this.billboard = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, false, (b) -> this.form.billboard.set(b.getValue()));
         this.shading = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_SHADING, false, (b) -> this.form.shading.set(b.getValue()));
 
-        this.options.add(this.pick, this.color, this.billboard, this.shading);
+        UIElement extrudedContent = UI.column(5, 0, this.pick, this.color, this.billboard, this.shading);
+        this.extrudedSection = new UISection(UIKeys.FORMS_EDITORS_EXTRUDED_TITLE, extrudedContent);
+
+        this.options.add(this.extrudedSection);
     }
 
     @Override

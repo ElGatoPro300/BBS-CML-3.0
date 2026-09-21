@@ -22,7 +22,8 @@ public class SelectionBannerHost
 
     public void render(UIContext context, Area area)
     {
-        int color = BBSSettings.primaryColor.get();
+        int color1 = BBSSettings.primaryColor.get();
+        int color2 = BBSSettings.secondaryColor.get();
         float fade = Banners.getFade();
 
         /* Under a second per transition, so the second draw is only ever momentary */
@@ -33,7 +34,9 @@ public class SelectionBannerHost
 
         this.renderImage(context, area, this.currentTexture(), fade);
 
-        context.batcher.gradientVBox(area.x, area.y, area.ex(), area.ey(), Colors.A6, Colors.A50 | color);
+        context.batcher.box(area.x, area.y, area.w, area.h,
+            Colors.A6 | color1, Colors.A6 | color2,
+            Colors.A50 | color1, Colors.A50 | color2);
 
         String author = this.author();
 
@@ -62,12 +65,14 @@ public class SelectionBannerHost
      */
     public void renderEdge(UIContext context, Area cardArea)
     {
-        int highlight = BBSSettings.primaryColor.get();
+        int highlight1 = BBSSettings.primaryColor.get();
+        int highlight2 = BBSSettings.secondaryColor.get();
         int y = cardArea.y + SelectionLayout.BANNER_H;
 
-        context.batcher.box(cardArea.x, y, cardArea.ex(), y + 1, Colors.A100 | highlight);
-        context.batcher.gradientVBox(cardArea.x, y + 1, cardArea.ex(), y + SelectionLayout.GLOW_FALLOFF,
-            Colors.A25 | highlight, 0);
+        context.batcher.gradientHBox(cardArea.x, y, cardArea.ex(), y + 1, Colors.A100 | highlight1, Colors.A100 | highlight2);
+        context.batcher.box(cardArea.x, y + 1, cardArea.w, SelectionLayout.GLOW_FALLOFF,
+            Colors.A25 | highlight1, Colors.A25 | highlight2,
+            0, 0);
     }
 
     private Link currentTexture()

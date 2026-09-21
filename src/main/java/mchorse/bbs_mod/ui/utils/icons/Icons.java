@@ -22,14 +22,14 @@ public class Icons
     public static final Icon POSE = register(new Icon(ATLAS, "pose", 112, 0));
     public static final Icon FILTER = register(new Icon(ATLAS, "filter", 128, 0));
     public static final Icon MOVE_UP = register(new Icon(ATLAS, "move_up", 144, 0, 16, 8));
-    public static final Icon MOVE_DOWN = register(new Icon(ATLAS, "move_down", 144, 8, 16, 8));
     public static final Icon LOCKED = register(new Icon(ATLAS, "locked", 160, 0));
     public static final Icon UNLOCKED = register(new Icon(ATLAS, "unlocked", 176, 0));
-    public static final Icon LAYOUT = register(new Icon(ATLAS, "layout", 240, 144));
     public static final Icon COPY = register(new Icon(ATLAS, "copy", 192, 0));
     public static final Icon PASTE = register(new Icon(ATLAS, "paste", 208, 0));
     public static final Icon CUT = register(new Icon(ATLAS, "cut", 224, 0));
     public static final Icon REFRESH = register(new Icon(ATLAS, "refresh", 240, 0));
+
+    public static final Icon MOVE_DOWN = register(new Icon(ATLAS, "move_down", 144, 8, 16, 8));
 
     public static final Icon DOWNLOAD = register(new Icon(ATLAS, "download", 0, 16));
     public static final Icon UPLOAD = register(new Icon(ATLAS, "upload", 16, 16));
@@ -185,6 +185,7 @@ public class Icons
     public static final Icon SIX_STAR = register(new Icon(ATLAS, "six_star", 192, 144));
     public static final Icon LIKE = register(new Icon(ATLAS, "like", 208, 144));
     public static final Icon DISLIKE = register(new Icon(ATLAS, "dislike", 224, 144));
+    public static final Icon LAYOUT = register(new Icon(ATLAS, "layout", 240, 144));
 
     public static final Icon HORIZONTAL = register(new Icon(ATLAS, "horizontal", 0, 160));
     public static final Icon VERTICAL = register(new Icon(ATLAS, "vertical", 16, 160));
@@ -203,7 +204,6 @@ public class Icons
     public static final Icon INTERP_SINE_INOUT = register(new Icon(ATLAS, "interp_sine_inout", 176, 192));
     public static final Icon INTERP_CIRCLE_INOUT = register(new Icon(ATLAS, "interp_circle_inout", 192, 192));
     public static final Icon INTERP_BEZIER = register(new Icon(ATLAS, "interp_bezier", 208, 192));
-    public static final Icon INTERP_BSPLINE = register(new Icon(ATLAS, "interp_bspline", 208, 208));
 
     public static final Icon INTERP_QUAD_OUT = register(new Icon(ATLAS, "interp_quad_out", 48, 208));
     public static final Icon INTERP_CUBIC_OUT = register(new Icon(ATLAS, "interp_cubic_out", 64, 208));
@@ -215,6 +215,7 @@ public class Icons
     public static final Icon INTERP_BOUNCE_OUT = register(new Icon(ATLAS, "interp_bounce_out", 160, 208));
     public static final Icon INTERP_SINE_OUT = register(new Icon(ATLAS, "interp_sine_out", 176, 208));
     public static final Icon INTERP_CIRCLE_OUT = register(new Icon(ATLAS, "interp_circle_out", 192, 208));
+    public static final Icon INTERP_BSPLINE = register(new Icon(ATLAS, "interp_bspline", 208, 208));
 
     public static final Icon INTERP_QUAD_IN = register(new Icon(ATLAS, "interp_quad_in", 48, 224));
     public static final Icon INTERP_CUBIC_IN = register(new Icon(ATLAS, "interp_cubic_in", 64, 224));
@@ -227,16 +228,18 @@ public class Icons
     public static final Icon INTERP_SINE_IN = register(new Icon(ATLAS, "interp_sine_in", 176, 224));
     public static final Icon INTERP_CIRCLE_IN = register(new Icon(ATLAS, "interp_circle_in", 192, 224));
 
+    public static final Icon MOUSE_LMB = new Icon(ATLAS, "mouse_lmb", 242, 229, 6, 7);
+    public static final Icon MOUSE_RMB = new Icon(ATLAS, "mouse_rmb", 248, 229, 6, 7);
+
+    public static final Icon KEY_CAP_LEFT = new Icon(ATLAS, "key_cap", 220, 236, 4, 20);
+    public static final Icon KEY_CAP_REPEATABLE = new Icon(ATLAS, "key_cap_repeatable", 224, 236, 12, 20);
+    public static final Icon KEY_CAP_RIGHT = new Icon(ATLAS, "key_cap", 236, 236, 4, 20);
+
+    public static final Icon MOUSE_BODY = new Icon(ATLAS, "mouse_body", 241, 237, 14, 18);
+
     public static final Icon CHECKBOARD = register(new Icon(ATLAS, "checkboard", 0, 240));
     public static final Icon DISABLED = register(new Icon(ATLAS, "disabled", 16, 240));
     public static final Icon CURSOR = register(new Icon(ATLAS, "cursor", 32, 240));
-
-    public static final Icon MOUSE_BODY = new Icon(ATLAS, "mouse_body", 241, 237, 14, 18);
-    public static final Icon MOUSE_LMB = new Icon(ATLAS, "mouse_lmb", 242, 229, 6, 7);
-    public static final Icon MOUSE_RMB = new Icon(ATLAS, "mouse_rmb", 248, 229, 6, 7);
-    public static final Icon KEY_CAP_LEFT = new Icon(ATLAS, "key_cap", 220, 236, 4, 20);
-    public static final Icon KEY_CAP_RIGHT = new Icon(ATLAS, "key_cap", 236, 236, 4, 20);
-    public static final Icon KEY_CAP_REPEATABLE = new Icon(ATLAS, "key_cap_repeatable", 224, 236, 12, 20);
 
     public static Icon register(Icon icon)
     {

@@ -5,8 +5,8 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
@@ -14,22 +14,25 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 public class UITextureTabElement extends UIClickable<UITextureTabElement>
 {
-    private static final int RIGHT_GAP = 0;
-    private static final int ICON_X = 4;
+    private static final int ICON_X = 5;
     private static final int ICON_SIZE = 12;
-    private static final int ICON_GAP = 4;
+    private static final int ICON_GAP = 6;
     private static final int TEXT_X = ICON_X + ICON_SIZE + ICON_GAP;
     private static final int TEXT_RIGHT_PADDING = 6;
-    private static final int CLOSE_SIZE = 12;
-    private static final int CLOSE_GAP = 4;
-    private static final int CLOSE_ZONE = CLOSE_SIZE + TEXT_RIGHT_PADDING;
+    private static final int IDLE_TOP_MARGIN = 2;
+    private static final int CLOSE_SIZE = 7;
+    private static final int CLOSE_HIT = 12;
+    private static final int CLOSE_GAP = 5;
+    private static final int CLOSE_ZONE = CLOSE_HIT + TEXT_RIGHT_PADDING;
+
+    public static final int ICON_IDLE = Colors.setA(Colors.WHITE, 0.6F);
+    public static final int LABEL_IDLE = Colors.setA(Colors.WHITE, 0.7F);
 
     private int index;
     private IKey label;
     private IKey tooltip;
     private Icon icon;
     private final UITexturePainter painter;
-    private final UIIcon close;
 
     public UITextureTabElement(UITexturePainter painter, int h)
     {
@@ -42,11 +45,6 @@ public class UITextureTabElement extends UIClickable<UITextureTabElement>
         this.icon = Icons.MATERIAL;
 
         this.callback = (b) -> this.painter.switchTab(this.index);
-
-        this.close = new UIIcon(Icons.CLOSE, (b) -> this.painter.closeTab(this.index));
-        this.close.relative(this).x(1F, -(CLOSE_SIZE + CLOSE_GAP + RIGHT_GAP)).y(0.5F).w(CLOSE_SIZE).h(CLOSE_SIZE).anchor(0, 0.5F);
-
-        this.add(this.close);
 
         this.context((menu) ->
         {
@@ -62,9 +60,17 @@ public class UITextureTabElement extends UIClickable<UITextureTabElement>
         });
     }
 
+    public static void renderIdleGradient(UIContext context, Area area, boolean hover)
+    {
+        int top = hover ? 0x35ffffff : 0x22ffffff;
+        int bottom = hover ? 0x14ffffff : 0x0affffff;
+
+        context.batcher.gradientVBox(area.x, area.y + IDLE_TOP_MARGIN, area.ex(), area.ey(), top, bottom);
+    }
+
     public static int measureWidth(FontRenderer font, IKey label)
     {
-        return TEXT_X + font.getWidth(label.get()) + CLOSE_ZONE + RIGHT_GAP;
+        return TEXT_X + font.getWidth(label.get()) + CLOSE_ZONE + 4;
     }
 
     public void setTab(int index, IKey label, IKey tooltip, Icon icon)
@@ -77,6 +83,43 @@ public class UITextureTabElement extends UIClickable<UITextureTabElement>
         this.tooltip(tooltip, Direction.BOTTOM);
     }
 
+    private boolean canClose()
+    {
+        return this.painter.canCloseTab(this.index);
+    }
+
+    private int getCloseX()
+    {
+        return this.area.ex() - CLOSE_GAP - CLOSE_HIT;
+    }
+
+    private boolean isOverClose(UIContext context)
+    {
+        int x = this.getCloseX();
+        int y = this.area.my() - CLOSE_HIT / 2;
+
+        return context.mouseX >= x && context.mouseX < x + CLOSE_HIT
+            && context.mouseY >= y && context.mouseY < y + CLOSE_HIT;
+    }
+
+    private void renderClose(UIContext context, int color)
+    {
+        int x = this.getCloseX() + (CLOSE_HIT - CLOSE_SIZE) / 2;
+        int y = this.area.my() - CLOSE_SIZE / 2;
+
+        for (int i = 0; i < CLOSE_SIZE; i++)
+        {
+            int mirror = CLOSE_SIZE - 1 - i;
+
+            context.batcher.box(x + i, y + i, x + i + 1, y + i + 1, color);
+
+            if (mirror != i)
+            {
+                context.batcher.box(x + mirror, y + i, x + mirror + 1, y + i + 1, color);
+            }
+        }
+    }
+
     @Override
     protected UITextureTabElement get()
     {
@@ -86,11 +129,17 @@ public class UITextureTabElement extends UIClickable<UITextureTabElement>
     @Override
     public boolean subMouseClicked(UIContext context)
     {
-        if (this.area.isInside(context) && context.mouseButton == 2 && this.painter.canCloseTab(this.index))
+        if (this.area.isInside(context))
         {
-            this.painter.closeTab(this.index);
+            boolean middleClick = context.mouseButton == 2;
+            boolean clickClose = context.mouseButton == 0 && this.canClose() && this.isOverClose(context);
 
-            return true;
+            if ((middleClick || clickClose) && this.canClose())
+            {
+                this.painter.closeTab(this.index);
+
+                return true;
+            }
         }
 
         return super.subMouseClicked(context);
@@ -102,29 +151,31 @@ public class UITextureTabElement extends UIClickable<UITextureTabElement>
         boolean active = this.index == this.painter.getCurrentTabIndex();
         boolean hover = this.hover;
 
-        boolean canClose = this.painter.canCloseTab(this.index);
-        boolean showClose = canClose && (active || hover);
-
-        this.close.setVisible(showClose);
-
-        int ex = this.area.ex() - RIGHT_GAP;
+        int ex = this.area.ex();
 
         if (active)
         {
-            int color = Colors.mulRGB(BBSSettings.primaryColor(Colors.A100), 0.2F);
+            int color = BBSSettings.primaryColor.get();
 
-            context.batcher.box(this.area.x, this.area.y, ex, this.area.ey(), color);
+            context.batcher.box(this.area.x, this.area.ey() - 2, ex, this.area.ey(), Colors.A100 | color);
+            context.batcher.gradientVBox(this.area.x, this.area.y, ex, this.area.ey() - 2, color, Colors.A75 | color);
+        }
+        else
+        {
+            renderIdleGradient(context, this.area, hover);
         }
 
         FontRenderer font = context.batcher.getFont();
-        int iconColor = active ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.7F);
+        int availableW = this.area.w - TEXT_X - (this.canClose() ? CLOSE_ZONE : TEXT_RIGHT_PADDING);
+        String text = font.limitToWidth(this.label.get(), Math.max(10, availableW));
+        int fg = active ? Colors.WHITE : LABEL_IDLE;
 
-        context.batcher.icon(this.icon, iconColor, this.area.x + ICON_X, this.area.my(), 0F, 0.5F);
+        context.batcher.icon(this.icon, fg, this.area.x + ICON_X, this.area.my(), 0F, 0.5F);
+        context.batcher.text(text, this.area.x + TEXT_X, this.area.my() - font.getHeight() / 2, fg);
 
-        int right = showClose ? CLOSE_ZONE : TEXT_RIGHT_PADDING;
-        String text = font.limitToWidth(this.label.get(), this.area.w - RIGHT_GAP - TEXT_X - right);
-        int textColor = active ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.7F);
-
-        context.batcher.text(text, this.area.x + TEXT_X, this.area.my() - font.getHeight() / 2, textColor);
+        if (this.canClose())
+        {
+            this.renderClose(context, this.isOverClose(context) ? Colors.WHITE : (active || hover ? ICON_IDLE : Colors.A50 | Colors.WHITE));
+        }
     }
 }

@@ -5,13 +5,14 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIKeybind;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 
 public class UIGeneralFormPanel extends UIFormPanel
@@ -38,6 +39,11 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UITrackpad hp;
     public UITrackpad speed;
     public UITrackpad stepHeight;
+
+    public UISection displaySection;
+    public UISection transformSection;
+    public UISection hitboxSection;
+    public UISection statsSection;
 
     public UIGeneralFormPanel(UIForm editor)
     {
@@ -86,16 +92,49 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.stepHeight = new UITrackpad((v) -> this.form.stepHeight.set(v.floatValue()));
         this.stepHeight.limit(0F);
 
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY), this.name);
-        this.options.add(this.hotkey, this.visible, this.animatable, this.boneTracks, this.trackName, this.lighting, this.shaderShadow);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_UI_SCALE), this.uiScale);
-        this.options.add(this.transform.marginTop(4));
-        this.options.add(this.hitbox.marginTop(UIConstants.SECTION_GAP), UI.row(this.hitboxWidth, this.hitboxHeight));
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_HITBOX_SNEAK_MULTIPLIER), this.hitboxSneakMultiplier);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_HITBOX_EYE_HEIGHT), this.hitboxEyeHeight);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_HP).marginTop(UIConstants.SECTION_GAP), this.hp);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED), this.speed.tooltip(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP));
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_GENERAL_STEP_HEIGHT), this.stepHeight);
+        UIElement displayContent = UI.column(5, 0,
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_DISPLAY),
+            this.name,
+            this.hotkey,
+            this.visible,
+            this.animatable,
+            this.boneTracks,
+            this.trackName,
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_UI_SCALE),
+            this.uiScale,
+            this.lighting,
+            this.shaderShadow
+        );
+        this.displaySection = new UISection(UIKeys.FORMS_EDITORS_GENERAL, displayContent);
+
+        this.transformSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS, this.transform);
+
+        UIElement hitboxContent = UI.column(5, 0,
+            this.hitbox,
+            UI.row(this.hitboxWidth, this.hitboxHeight),
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_HITBOX_SNEAK_MULTIPLIER),
+            this.hitboxSneakMultiplier,
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_HITBOX_EYE_HEIGHT),
+            this.hitboxEyeHeight
+        );
+        this.hitboxSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_HITBOX, hitboxContent);
+
+        UIElement statsContent = UI.column(5, 0,
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_HP),
+            this.hp,
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED),
+            this.speed.tooltip(UIKeys.FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP),
+            UI.label(UIKeys.FORMS_EDITORS_GENERAL_STEP_HEIGHT),
+            this.stepHeight
+        );
+        this.statsSection = new UISection(UIKeys.FORMS_EDITORS_GENERAL_HP, statsContent);
+
+        this.options.add(
+            this.displaySection,
+            this.transformSection.marginTop(4),
+            this.hitboxSection.marginTop(4),
+            this.statsSection.marginTop(4)
+        );
     }
 
     @Override

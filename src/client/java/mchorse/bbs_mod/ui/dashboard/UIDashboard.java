@@ -23,9 +23,11 @@ import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureManagerPanel;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCamera;
 import mchorse.bbs_mod.ui.dashboard.utils.UIOrbitCameraKeys;
+import mchorse.bbs_mod.ui.dashboard.welcome.UIWelcomeOverlayPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIRenderingContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
@@ -41,7 +43,6 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
-import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.option.Perspective;
@@ -120,8 +121,29 @@ public class UIDashboard extends UIBaseMenu
         this.showAnnoyingPopups();
     }
 
+    public void openWelcomeWizard()
+    {
+        for (IUIElement element : this.overlay.getChildren())
+        {
+            if (element instanceof UIWelcomeOverlayPanel)
+            {
+                return;
+            }
+        }
+
+        UIWelcomeOverlayPanel welcome = new UIWelcomeOverlayPanel();
+        welcome.full(this.overlay);
+        this.overlay.add(welcome);
+        this.overlay.resize();
+    }
+
     private void showAnnoyingPopups()
     {
+        if (BBSSettings.welcomeShown != null && !BBSSettings.welcomeShown.get())
+        {
+            this.openWelcomeWizard();
+        }
+
         if (BBSRendering.isOptifinePresent())
         {
             UIOverlay.addOverlay(this.context, new UIMessageOverlayPanel(
@@ -367,6 +389,7 @@ public class UIDashboard extends UIBaseMenu
         {
             this.panels.open();
             this.setPanel(this.panels.panel);
+            this.showAnnoyingPopups();
         }
 
         BBSModClient.getCameraController().add(this.camera);
@@ -412,11 +435,6 @@ public class UIDashboard extends UIBaseMenu
         /* Hidden from the task bar, reached through the workspace home instead */
         this.panels.registerHiddenPanel(new UIParticleSchemePanel(this));
         this.panels.registerHiddenPanel(new UIAudioEditorPanel(this));
-
-        if (FabricLoader.getInstance().isDevelopmentEnvironment())
-        {
-            this.panels.registerPanel(new UIDebugPanel(this), IKey.raw("Sandbox"), Icons.CODE);
-        }
 
         this.setPanel(this.getPanel(UIFilmPanel.class));
     }

@@ -5,6 +5,8 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -18,6 +20,9 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
     public UIColor color;
     public UIButton modelTransform;
     public UIItemStack itemStackEditor;
+
+    public UISection colorSection;
+    public UISection itemSection;
 
     public UIItemFormPanel(UIForm editor)
     {
@@ -44,7 +49,14 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
 
         this.itemStackEditor = new UIItemStack((itemStack) -> this.form.stack.set(itemStack.copy()));
 
-        this.options.add(this.color, UI.label(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS), this.modelTransform, this.itemStackEditor);
+        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
+        UIElement itemContent = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS), this.modelTransform, this.itemStackEditor);
+        this.itemSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_TITLE, itemContent);
+
+        this.options.add(
+            this.colorSection,
+            this.itemSection.marginTop(4)
+        );
     }
 
     private void setModelTransform(ModelTransformationMode value)
