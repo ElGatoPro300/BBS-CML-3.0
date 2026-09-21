@@ -63,6 +63,8 @@ There is no automated test suite yet — testing is done by running the mod in-g
 - No `var` keyword; no redundant generic type args: use `new ArrayList<>()` not `new ArrayList<String>()`
 - Comments in English; inline body comments use `/* */` not `//`
 - Field/method order per class: constants → static fields → instance fields → static constructor → static methods → constructors → instance methods
+- 100% language key parity across all 19 JSON translations (`python tools/organize_lang.py --parity`)
+- Mandatory import organization: always run `python tools/organize_imports.py` on every code change to enforce strict import ordering.
 - No pure AI-generated code (must be understood, architected, and manually tested)
 
 ## Core Architectural Boundaries

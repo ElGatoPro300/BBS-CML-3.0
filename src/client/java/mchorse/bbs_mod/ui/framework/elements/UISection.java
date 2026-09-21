@@ -1,0 +1,276 @@
+package mchorse.bbs_mod.ui.framework.elements;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.function.Consumer;
+
+/**
+ * Foldable group of widgets with chevron header bar and smooth accordion animation.
+ * Click the header to hide or show {@link #fields}.
+ */
+public class UISection extends UIElement
+{
+    private static final int BAR_H = 16;
+    private static final int PADDING = 2;
+
+    public UILabel title;
+    public UIElement fields;
+    public final UIAnimation animation = new UIAnimation(200F, Easing.HERMITE, 1F);
+    private Consumer<Boolean> toggleCallback;
+
+    public UISection()
+    {
+        this(IKey.EMPTY);
+    }
+
+    public UISection(IKey title)
+    {
+        super();
+
+        this.title = new UILabel(title)
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                UISection.this.paintBar(context, this);
+            }
+        };
+        this.title.relative(this).x(PADDING).y(PADDING).w(1F, -PADDING * 2).h(BAR_H);
+
+        this.fields = new UIElement();
+        this.fields.column(UIConstants.MARGIN).stretch().vertical().height(20);
+        this.fields.relative(this).x(PADDING).y(PADDING + BAR_H + UIConstants.MARGIN).w(1F, -PADDING * 2);
+
+        this.add(this.title, this.fields);
+        this.h(this.getTargetHeight());
+    }
+
+    public UISection(IKey title, UIElement... elements)
+    {
+        this(title);
+
+        for (UIElement element : elements)
+        {
+            this.fields.add(element);
+        }
+
+        this.h(this.getTargetHeight());
+    }
+
+    public UISection addFields(UIElement... elements)
+    {
+        this.fields.add(elements);
+        this.h(this.getTargetHeight());
+
+        return this;
+    }
+
+    public int getFieldsHeight()
+    {
+        if (this.fields.getChildren().isEmpty())
+        {
+            return 0;
+        }
+
+        return Math.max(0, this.fields.resizer().getH());
+    }
+
+    public int getTargetHeight()
+    {
+        int header = BAR_H + PADDING * 2;
+
+        if (!this.isExpanded())
+        {
+            return header;
+        }
+
+        int fieldsH = this.getFieldsHeight();
+
+        return fieldsH > 0 ? header + UIConstants.MARGIN + fieldsH : header;
+    }
+
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (this.title.area.isInside(context))
+        {
+            this.toggle();
+
+            return true;
+        }
+
+        if (!this.isExpanded() || this.animation.getProgress() <= 0.2F)
+        {
+            return false;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        float eased = this.animation.update();
+        int headerH = BAR_H + PADDING * 2;
+        int fieldsH = this.getFieldsHeight();
+        int fullExtra = fieldsH > 0 ? UIConstants.MARGIN + fieldsH : 0;
+        int currentH = headerH + (int) (fullExtra * eased);
+
+        if (this.animation.isClosed())
+        {
+            this.fields.setVisible(false);
+        }
+        else
+        {
+            this.fields.setVisible(true);
+        }
+
+        if (this.area.h != currentH)
+        {
+            this.h(currentH);
+            this.resizeClipPanels();
+        }
+
+        int bg = BBSSettings.isSurfaceBlur() ? 0x25000000 : BBSSettings.surfaceRecessed();
+        int outline = BBSSettings.outlineFor(bg);
+
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+
+        if (this.animation.isAnimating())
+        {
+            context.batcher.clip(this.area, context);
+            super.render(context);
+            context.batcher.unclip(context);
+        }
+        else
+        {
+            super.render(context);
+        }
+    }
+
+    public UISection title(IKey title)
+    {
+        this.title.label = title;
+
+        return this;
+    }
+
+    public boolean isExpanded()
+    {
+        return this.animation.isForward();
+    }
+
+    public void toggle()
+    {
+        this.setExpanded(!this.isExpanded());
+    }
+
+    public void setExpanded(boolean expanded)
+    {
+        if (this.animation.isForward() == expanded)
+        {
+            return;
+        }
+
+        this.animation.setForward(expanded);
+
+        if (expanded)
+        {
+            this.fields.setVisible(true);
+        }
+
+        this.resizeClipPanels();
+
+        if (this.toggleCallback != null)
+        {
+            this.toggleCallback.accept(expanded);
+        }
+    }
+
+    public UISection onToggle(Consumer<Boolean> callback)
+    {
+        this.toggleCallback = callback;
+
+        return this;
+    }
+
+    /**
+     * Reflow the owning scroll container.
+     */
+    public void resizeClipPanels()
+    {
+        UIElement element = this;
+
+        while (element != null)
+        {
+            if (element instanceof UIScrollView)
+            {
+                element.resize();
+
+                return;
+            }
+
+            element = element.getParent();
+        }
+
+        if (this.getParent() != null)
+        {
+            this.getParent().resize();
+        }
+    }
+
+    private void paintBar(UIContext context, UILabel title)
+    {
+        Area bar = title.area;
+        FontRenderer font = context.batcher.getFont();
+        boolean hover = bar.isInside(context);
+        boolean blur = BBSSettings.isSurfaceBlur();
+
+        int headerBg;
+
+        if (blur)
+        {
+            headerBg = hover ? 0x40000000 : 0x20000000;
+        }
+        else
+        {
+            headerBg = hover ? BBSSettings.surfaceLight() : BBSSettings.surfaceDark();
+        }
+
+        context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), headerBg);
+
+        Icon chevron = this.animation.getProgress() > 0.5F ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT;
+        int ix = bar.x + 4;
+        int iy = bar.my() - chevron.h / 2;
+
+        context.batcher.icon(chevron, hover ? Colors.WHITE : 0xFFCCCCCC, ix, iy);
+
+        int textX = ix + chevron.w + 4;
+        int maxW = Math.max(8, bar.ex() - textX - 4);
+        String text = font.limitToWidth(title.label.get(), maxW);
+
+        context.batcher.textShadow(text, textX, bar.my() - font.getHeight() / 2, Colors.WHITE);
+
+        if (this.animation.getProgress() > 0.05F)
+        {
+            int bg = blur ? 0x25000000 : BBSSettings.surfaceRecessed();
+            int outline = BBSSettings.outlineFor(bg);
+            int lineAlpha = (int) (Math.min(1F, this.animation.getProgress() * 2F) * 255);
+            int headerOutline = (lineAlpha << 24) | (outline & 0x00FFFFFF);
+
+            context.batcher.box(bar.x, bar.ey(), bar.ex(), bar.ey() + 1, headerOutline);
+        }
+    }
+}

@@ -2,12 +2,12 @@ package mchorse.bbs_mod.ui.forms;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.Keys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.categories.UIFormCategory;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -19,6 +19,8 @@ public class UIFormPalette extends UIElement implements IUIFormList
     public UIFormEditor editor;
 
     public Consumer<Form> callback;
+
+    private final UIHomeBackground homeBackground = new UIHomeBackground();
 
     private UIFormCategory lastSelected;
     private boolean background = true;
@@ -216,6 +218,11 @@ public class UIFormPalette extends UIElement implements IUIFormList
         return false;
     }
 
+    public UIHomeBackground getHomeBackground()
+    {
+        return this.homeBackground;
+    }
+
     @Override
     public void render(UIContext context)
     {
@@ -223,7 +230,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
         {
             if (!this.immersive || this.list.isVisible())
             {
-                this.area.render(context.batcher, Colors.A75);
+                this.homeBackground.render(context, this.area);
             }
         }
 

@@ -1,12 +1,13 @@
 package mchorse.bbs_mod.ui.framework.elements.utils;
 
-import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -19,6 +20,11 @@ public class UIDraggable extends UIElement
     private Runnable dragEndCallback;
     private boolean dragging;
     private boolean hover;
+    private boolean referenceX = true;
+    private boolean referenceY = true;
+    private int hoverCursor = GLFW.GLFW_HAND_CURSOR;
+    private int dragCursor = GLFW.GLFW_HAND_CURSOR;
+    private Supplier<Boolean> enabled = () -> true;
 
     private int mouseX;
     private int mouseY;
@@ -27,6 +33,17 @@ public class UIDraggable extends UIElement
     public UIDraggable(Consumer<UIContext> callback)
     {
         this.callback = callback;
+    }
+
+    /**
+     * Late binding of the drag callback, for subclasses that can't reference themselves in the
+     * {@code super(...)} argument (Java forbids {@code this} there) yet own the drag logic.
+     */
+    protected UIDraggable callback(Consumer<UIContext> callback)
+    {
+        this.callback = callback;
+
+        return this;
     }
 
     public UIDraggable hoverOnly()
@@ -50,9 +67,51 @@ public class UIDraggable extends UIElement
         return this;
     }
 
+    public UIDraggable referenceAxis(boolean x, boolean y)
+    {
+        this.referenceX = x;
+        this.referenceY = y;
+
+        return this;
+    }
+
     public UIDraggable dragEnd(Runnable callback)
     {
         this.dragEndCallback = callback;
+
+        return this;
+    }
+
+    public UIDraggable cursor(int cursor)
+    {
+        this.hoverCursor = cursor;
+
+        return this;
+    }
+
+    public UIDraggable dragCursor(int cursor)
+    {
+        this.dragCursor = cursor;
+
+        return this;
+    }
+
+    public UIDraggable cursors(int hoverCursor, int dragCursor)
+    {
+        this.hoverCursor = hoverCursor;
+        this.dragCursor = dragCursor;
+
+        return this;
+    }
+
+    /**
+     * Gate interactivity: when the supplier returns {@code false} the draggable is inert &mdash; it
+     * neither claims clicks nor requests a hover/drag cursor, so the area behaves as if the handle
+     * weren't there. Defaults to always enabled.
+     */
+    public UIDraggable enabled(Supplier<Boolean> enabled)
+    {
+        this.enabled = enabled != null ? enabled : () -> true;
 
         return this;
     }
@@ -65,7 +124,7 @@ public class UIDraggable extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
-        if (this.area.isInside(context) && context.mouseButton == 0)
+        if (this.enabled.get() && this.area.isInside(context) && context.mouseButton == 0)
         {
             this.mouseX = context.mouseX;
             this.mouseY = context.mouseY;
@@ -102,13 +161,16 @@ public class UIDraggable extends UIElement
     {
         super.render(context);
 
-        if (this.area.isInside(context) || this.dragging)
+        if (this.enabled.get())
         {
-            /* Splitters are wider than they are tall, or the other way round; whichever
-             * way it is says which axis this handle actually moves along */
-            context.setCursor(this.area.w > this.area.h
-                ? Cursors.Cursor.RESIZE_NS
-                : Cursors.Cursor.RESIZE_EW);
+            if (this.dragging)
+            {
+                context.requestCursor(this.dragCursor);
+            }
+            else if (this.area.isInside(context))
+            {
+                context.requestCursor(this.hoverCursor);
+            }
         }
 
         if (!this.hover || this.area.isInside(context) || this.dragging)
@@ -130,8 +192,15 @@ public class UIDraggable extends UIElement
 
             if (this.referenceMouse != null)
             {
-                context.mouseX = this.referenceMouse.x + (mouseX - this.mouseX);
-                context.mouseY = this.referenceMouse.y + (mouseY - this.mouseY);
+                if (this.referenceX)
+                {
+                    context.mouseX = this.referenceMouse.x + (mouseX - this.mouseX);
+                }
+
+                if (this.referenceY)
+                {
+                    context.mouseY = this.referenceMouse.y + (mouseY - this.mouseY);
+                }
             }
 
             this.callback.accept(context);

@@ -100,10 +100,11 @@ public class DockStackTabs extends UIElement
 
             if (active)
             {
-                int color = BBSSettings.primaryColor.get();
+                int c1 = BBSSettings.primaryColor.get();
+                int c2 = BBSSettings.secondaryColor.get();
 
-                context.batcher.box(x, ey - 2, ex, ey, Colors.A100 | color);
-                context.batcher.gradientVBox(x, y, ex, ey - 2, color, Colors.A75 | color);
+                context.batcher.gradientHBox(x, ey - 2, ex, ey, Colors.A100 | c1, Colors.A100 | c2);
+                context.batcher.gradientVBox(x, y, ex, ey - 2, c1, Colors.A75 | c1);
             }
 
             context.batcher.icon(icon, iconColor, (x + ex) / 2, (y + ey) / 2, 0.5F, 0.5F);

@@ -86,9 +86,18 @@ public class UIIcon extends UIClickable<UIIcon>
         return this;
     }
 
+    private int activeBackground;
+
     public UIIcon activeColor(int color)
     {
         this.activeColor = color;
+
+        return this;
+    }
+
+    public UIIcon activeBackground(int color)
+    {
+        this.activeBackground = color;
 
         return this;
     }
@@ -116,12 +125,17 @@ public class UIIcon extends UIClickable<UIIcon>
     {
         Icon icon = this.getIcon();
         int color;
-        
+
+        if (this.active && this.activeBackground != 0)
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.activeBackground);
+        }
+
         if (this.isEnabled())
         {
             if (this.active)
             {
-                color = this.activeColor;
+                color = this.activeBackground != 0 ? this.iconColor : (Colors.A100 | this.activeColor);
             }
             else
             {

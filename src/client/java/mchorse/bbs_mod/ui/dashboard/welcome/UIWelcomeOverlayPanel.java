@@ -1,0 +1,290 @@
+package mchorse.bbs_mod.ui.dashboard.welcome;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.ui.dashboard.panels.UIOceanBackground;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Onboarding Welcome Wizard Orchestrator.
+ *
+ * <p>Presents a full-screen ocean atmospheric experience with paginated slides,
+ * smooth transition navigation, and a cinematic fade-out upon completion.</p>
+ */
+public class UIWelcomeOverlayPanel extends UIElement
+{
+    private static final float CLOSE_DURATION_SEC = 1.2F;
+
+    private final UIOceanBackground background = new UIOceanBackground();
+    private final List<UIElement> slides = new ArrayList<>();
+    private final UIElement slideContainer;
+    private final UIElement dotsContainer;
+    private final UIIcon prevArrow;
+    private final UIIcon nextArrow;
+
+    private int currentSlideIndex = 0;
+
+    /* Smooth exit fade transition state */
+    private boolean isClosing;
+    private boolean isClosed;
+    private long closeStartTime;
+
+    public UIWelcomeOverlayPanel()
+    {
+        super();
+
+        this.mouseEventPropagataion(EventPropagation.BLOCK);
+
+        this.slideContainer = new UIElement();
+        this.slideContainer.relative(this).xy(0.5F, 0.5F).w(340).h(190).anchor(0.5F, 0.5F);
+
+        /* Register slides with full relative sizing */
+        UIElement themeSlide = new UIWelcomeThemeSlide();
+        themeSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(themeSlide);
+
+        UIElement ffmpegSlide = new UIWelcomeFFmpegSlide();
+        ffmpegSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(ffmpegSlide);
+
+        UIElement linksSlide = new UIWelcomeLinksSlide(this::startClosingAnimation);
+        linksSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(linksSlide);
+
+        this.slideContainer.add(this.slides.get(0));
+
+        /* Navigation controls */
+        this.prevArrow = new UIIcon(Icons.MOVE_LEFT, (b) -> this.prevSlide());
+        this.nextArrow = new UIIcon(Icons.MOVE_RIGHT, (b) -> this.nextSlide());
+
+        this.prevArrow.relative(this).x(0.5F, -200).y(0.5F, 0).wh(24, 24).anchor(0.5F, 0.5F);
+        this.nextArrow.relative(this).x(0.5F, 200).y(0.5F, 0).wh(24, 24).anchor(0.5F, 0.5F);
+
+        /* Pagination dots container placed below the card */
+        this.dotsContainer = new UIElement();
+        this.dotsContainer.relative(this).x(0.5F).y(0.5F, 115).w(60).h(16).anchor(0.5F, 0.5F);
+        this.dotsContainer.row(6);
+
+        for (int i = 0; i < this.slides.size(); i++)
+        {
+            final int index = i;
+            this.dotsContainer.add(new PaginationDot(index, () -> this.setSlide(index)));
+        }
+
+        this.add(this.slideContainer, this.prevArrow, this.nextArrow, this.dotsContainer);
+        this.updateNavigationState();
+    }
+
+    public void prevSlide()
+    {
+        if (this.currentSlideIndex > 0)
+        {
+            this.setSlide(this.currentSlideIndex - 1);
+            UIUtils.playClick();
+        }
+    }
+
+    public void nextSlide()
+    {
+        if (this.currentSlideIndex < this.slides.size() - 1)
+        {
+            this.setSlide(this.currentSlideIndex + 1);
+            UIUtils.playClick();
+        }
+    }
+
+    public void setSlide(int index)
+    {
+        if (index < 0 || index >= this.slides.size() || index == this.currentSlideIndex)
+        {
+            return;
+        }
+
+        this.slideContainer.removeAll();
+        this.currentSlideIndex = index;
+        this.slideContainer.add(this.slides.get(index));
+        this.slideContainer.resize();
+
+        this.updateNavigationState();
+    }
+
+    private void updateNavigationState()
+    {
+        this.prevArrow.setVisible(this.currentSlideIndex > 0);
+        this.nextArrow.setVisible(this.currentSlideIndex < this.slides.size() - 1);
+    }
+
+    @Override
+    protected IUIElement childrenMouseClicked(UIContext context)
+    {
+        if (this.isClosing)
+        {
+            return this;
+        }
+
+        return super.childrenMouseClicked(context);
+    }
+
+    public void startClosingAnimation()
+    {
+        if (this.isClosing)
+        {
+            return;
+        }
+
+        this.isClosing = true;
+        this.closeStartTime = System.currentTimeMillis();
+        UIUtils.playClick();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        float energy = 1.0F;
+        float particleEnergy = 1.0F;
+
+        if (this.isClosing)
+        {
+            float elapsed = (System.currentTimeMillis() - this.closeStartTime) / 1000F;
+            float progress = Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC));
+
+            /* Dissolve ocean atmosphere gradually to reveal BBS interface */
+            energy = 1.0F - progress * progress * (3.0F - 2.0F * progress);
+
+            /* Dissolve floating points dynamically in exact unison with the panel card */
+            float cardProgress = Math.min(1.0F, progress / 0.45F);
+            particleEnergy = 1.0F - cardProgress * cardProgress * (3.0F - 2.0F * cardProgress);
+
+            if (progress >= 1.0F)
+            {
+                if (!this.isClosed)
+                {
+                    this.isClosed = true;
+                    BBSSettings.welcomeShown.set(true);
+                    this.setVisible(false);
+                    context.defer(this::removeFromParent);
+                }
+
+                return;
+            }
+        }
+
+        /* 1. Render atmospheric underwater god rays background with current energy and particle energy */
+        this.background.render(context, this.area, energy, particleEnergy);
+
+        /* 2. Render welcome card and controls with smooth scale, slide down, and fade */
+        if (this.isClosing)
+        {
+            float elapsed = (System.currentTimeMillis() - this.closeStartTime) / 1000F;
+            float progress = Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC));
+            float cardProgress = Math.min(1.0F, progress / 0.45F);
+
+            if (cardProgress < 1.0F)
+            {
+                float cardAlpha = 1.0F - cardProgress * cardProgress * (3.0F - 2.0F * cardProgress);
+                float scale = 1.0F - 0.05F * cardProgress;
+                float dy = cardProgress * 18.0F;
+
+                float cx = this.slideContainer.area.mx();
+                float cy = this.slideContainer.area.my();
+
+                MatrixStack matrices = context.batcher.getContext().getMatrices();
+                matrices.push();
+                matrices.translate(cx, cy, 0F);
+                matrices.scale(scale, scale, 1.0F);
+                matrices.translate(-cx, -cy + dy, 0F);
+
+                RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, cardAlpha));
+
+                int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
+                context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
+                    this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
+                context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
+                    this.slideContainer.area.ex(), this.slideContainer.area.ey(),
+                    ((int) (0x24 * cardAlpha) << 24) | 0x44aaff);
+
+                super.render(context);
+
+                matrices.pop();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+        }
+        else
+        {
+            int cardBg = 0x88070c14;
+            context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
+                this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
+            context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
+                this.slideContainer.area.ex(), this.slideContainer.area.ey(), 0x2444aaff);
+
+            super.render(context);
+        }
+    }
+
+    /**
+     * Interactive pagination dot.
+     */
+    private class PaginationDot extends UIElement
+    {
+        private final int index;
+        private final Runnable onClick;
+
+        public PaginationDot(int index, Runnable onClick)
+        {
+            super();
+
+            this.index = index;
+            this.onClick = onClick;
+            this.wh(10, 10);
+        }
+
+        @Override
+        protected boolean subMouseClicked(UIContext context)
+        {
+            if (this.area.isInside(context))
+            {
+                if (this.onClick != null)
+                {
+                    this.onClick.run();
+                    UIUtils.playClick();
+                }
+
+                return true;
+            }
+
+            return super.subMouseClicked(context);
+        }
+
+        @Override
+        public void render(UIContext context)
+        {
+            boolean active = UIWelcomeOverlayPanel.this.currentSlideIndex == this.index;
+            boolean hover = this.area.isInside(context);
+
+            int primary = BBSSettings.primaryColor.get() & Colors.RGB;
+            int dotColor = active ? (Colors.A100 | primary) : (hover ? 0x88ffffff : 0x33ffffff);
+
+            int sz = active ? 6 : 4;
+            int dx = this.area.mx(sz);
+            int dy = this.area.my(sz);
+
+            context.batcher.box(dx, dy, dx + sz, dy + sz, dotColor);
+
+            super.render(context);
+        }
+    }
+}

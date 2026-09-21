@@ -34,6 +34,7 @@ public class UIKeyframeEditor extends UIElement
 
     private UIElement target;
     private Supplier<Integer> editPanelTopOffsetPx;
+    private Runnable pickListener;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
 
@@ -56,6 +57,13 @@ public class UIKeyframeEditor extends UIElement
         this.target = target;
 
         this.view.resetFlex().full(this).w(1F);
+
+        return this;
+    }
+
+    public UIKeyframeEditor pickListener(Runnable pickListener)
+    {
+        this.pickListener = pickListener;
 
         return this;
     }
@@ -91,19 +99,37 @@ public class UIKeyframeEditor extends UIElement
                 int top = this.getEditPanelTopOffsetPx();
                 this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
 
+                this.target.add(this.editor);
                 this.target.resize();
             }
             else
             {
                 this.editor.relative(this).x(1F, -140).w(140).h(1F);
+                this.add(this.editor);
             }
 
-            this.add(this.editor);
             this.editor.setVisible(this.propertiesVisible);
+
+            if (this.pickListener != null)
+            {
+                this.pickListener.run();
+            }
+
             this.resize();
         }
 
         this.resize();
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        if (this.editor != null && this.target != null)
+        {
+            this.editor.removeFromParent();
+        }
+
+        super.removeFromParent();
     }
 
     public void setTimelineVisible(boolean visible)

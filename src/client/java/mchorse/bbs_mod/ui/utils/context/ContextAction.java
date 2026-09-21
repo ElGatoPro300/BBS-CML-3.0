@@ -72,7 +72,10 @@ public class ContextAction
     {
         if (hover)
         {
-            context.batcher.box(x, y, x + w, y + h, Colors.A50 | BBSSettings.primaryColor.get());
+            int c1 = Colors.A50 | BBSSettings.primaryColor.get();
+            int c2 = Colors.A50 | BBSSettings.secondaryColor.get();
+
+            context.batcher.gradientHBox(x, y, x + w, y + h, c1, c2);
         }
     }
 }
