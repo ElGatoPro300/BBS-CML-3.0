@@ -72,7 +72,7 @@ public class ModelManager implements IWatchDogListener
 
         for (Link link : models)
         {
-            if (this.isRelodable(link))
+            if (this.isModel(link))
             {
                 String path = link.path;
 
@@ -167,7 +167,7 @@ public class ModelManager implements IWatchDogListener
         this.setupLoaders();
     }
 
-    public boolean isRelodable(Link link)
+    public boolean isModel(Link link)
     {
         if (!link.path.startsWith(MODELS_PREFIX))
         {
@@ -183,9 +183,13 @@ public class ModelManager implements IWatchDogListener
             || link.path.endsWith(".geo.json")
             || link.path.endsWith(".bobj")
             || link.path.endsWith(".obj")
-            || link.path.endsWith(".animation.json")
-            || link.path.endsWith(".vox")
-            || link.path.endsWith("/config.json");
+            || link.path.endsWith(".vox");
+    }
+
+    public boolean isRelodable(Link link)
+    {
+        return this.isModel(link)
+            || (link.path.startsWith(MODELS_PREFIX) && (link.path.endsWith(".animation.json") || link.path.endsWith("/config.json")));
     }
 
     /**

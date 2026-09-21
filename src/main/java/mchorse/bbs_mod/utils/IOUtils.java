@@ -58,6 +58,11 @@ public class IOUtils
 
     public static void writeText(File file, String string) throws IOException
     {
+        if (file.getParentFile() != null)
+        {
+            file.getParentFile().mkdirs();
+        }
+
         BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(new FileOutputStream(file), StandardCharsets.UTF_8));
 
         writer.write(string);

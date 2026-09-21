@@ -44,23 +44,25 @@ public class CubicLoader
         {
             MapType root = loadFile(stream);
 
-            if (root.has("model"))
+            if (root != null)
             {
-                info.model = new Model(parser);
-                info.model.fromData(root.getMap("model"));
-                info.model.initialize();
-            }
+                if (root.has("model"))
+                {
+                    info.model = new Model(parser);
+                    info.model.fromData(root.getMap("model"));
+                    info.model.initialize();
+                }
 
-            if (root.has("animations"))
-            {
-                info.animations = new Animations(parser);
-                info.animations.fromData(root.getMap("animations"));
+                if (root.has("animations"))
+                {
+                    info.animations = new Animations(parser);
+                    info.animations.fromData(root.getMap("animations"));
+                }
             }
         }
         catch (Exception e)
         {
-            System.err.println("An error happened when parsing BBS model file: " + path);
-            e.printStackTrace();
+            System.err.println("An error happened when parsing BBS model file: " + path + " (" + e.getMessage() + ")");
         }
 
         return info;
