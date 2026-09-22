@@ -46,10 +46,12 @@ import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 
 import org.slf4j.Logger;
 
@@ -270,7 +272,7 @@ public class BBSRendering
             return;
         }
 
-        framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+        framebuffer.resize(w, h);
     }
 
     public static void toggleFramebuffer(boolean toggleFramebuffer)
@@ -294,12 +296,14 @@ public class BBSRendering
 
             if (framebuffer.textureWidth != w || framebuffer.textureHeight != h)
             {
-                framebuffer.resize(w, h, MinecraftClient.IS_SYSTEM_MAC);
+                framebuffer.resize(w, h);
             }
 
             clientFramebuffer = mc.getFramebuffer();
 
             reassignFramebuffer(framebuffer);
+
+            mc.worldRenderer.onResized(w, h);
 
             framebuffer.beginWrite(true);
         }
@@ -324,6 +328,10 @@ public class BBSRendering
                     framebuffer.draw(drawW, drawH);
                 }
             }
+
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(0);
+            
         }
     }
 
@@ -390,12 +398,16 @@ public class BBSRendering
 
     public static void onRenderBeforeScreen()
     {
+        int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        int lastTexture = RenderSystem.getShaderTexture(0);
         Texture texture = getTexture();
 
-        texture.bind();
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture.id);
         texture.setSize(framebuffer.textureWidth, framebuffer.textureHeight);
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
-        texture.unbind();
+        GlStateManager._bindTexture(lastTexture);
+        GlStateManager._activeTexture(activeTexture);
 
         toggleFramebuffer(false);
 
@@ -419,8 +431,8 @@ public class BBSRendering
 
         worldRenderContext.prepare(
             mc.worldRenderer, mc.getRenderTickCounter(), false,
-            mc.gameRenderer.getCamera(), mc.gameRenderer, mc.gameRenderer.getLightmapTextureManager(),
-            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), mc.getProfiler(), false, mc.world
+            mc.gameRenderer.getCamera(), mc.gameRenderer,
+            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), false, mc.world
         );
 
         if (isIrisShadersEnabled())
@@ -460,6 +472,19 @@ public class BBSRendering
     public static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label)
     {
         renderRecordingTimerOverlay(batcher2D, label, 5, 5);
+    }
+
+    public static void restoreGuiRenderState()
+    {
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthMask(true);
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.disableCull();
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        GL11.glPolygonOffset(0F, 0F);
+        GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
     }
 
     public static void renderRecordingTimerOverlay(Batcher2D batcher2D, String label, int x, int y)
@@ -702,5 +727,26 @@ public class BBSRendering
         }
 
         return (b) -> new RecolorVertexConsumer(b, color);
+    }
+
+    public static void clearTextureUnit0()
+    {
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(0);
+        RenderSystem.setShaderTexture(0, 0);
+    }
+
+    public static void prepareVanillaEntityLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client == null || client.gameRenderer == null)
+        {
+            return;
+        }
+
+        client.gameRenderer.getLightmapTextureManager().enable();
+        client.gameRenderer.getOverlayTexture().setupOverlayColor();
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
     }
 }

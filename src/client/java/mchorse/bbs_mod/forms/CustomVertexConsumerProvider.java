@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.VertexConsumer;
@@ -30,12 +31,16 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
 
     public static void drawLayer(RenderLayer layer)
     {
+        StencilFormFramebuffer.rebindActive();
+
         Consumer<RenderLayer> runnable = RUNNABLES.get();
 
         if (runnable != null)
         {
             runnable.accept(layer);
         }
+
+        StencilFormFramebuffer.rebindActive();
     }
 
     public static void hijackVertexFormat(Consumer<RenderLayer> runnable)

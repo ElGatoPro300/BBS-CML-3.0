@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -27,6 +29,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
@@ -35,6 +38,7 @@ import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.authlib.GameProfile;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -175,7 +179,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         catch (Exception e)
         {}
 
-        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
+        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world, SpawnReason.LOAD);
 
         if (this.entity == null && this.form.isPlayer())
         {
@@ -236,11 +240,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
+            Vector3f light0 = new Vector3f(0.85F, 0.85F, -1F).normalize();
+            Vector3f light1 = new Vector3f(-0.85F, 0.85F, 1F).normalize();
+            RenderSystem.setupLevelDiffuseLighting(light0, light1);
+
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            BBSRendering.prepareVanillaEntityLighting();
+
             try
             {
-                RenderSystem.depthFunc(GL11.GL_LEQUAL);
                 consumers.setUI(true);
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
                 consumers.draw();
                 consumers.setUI(false);
             }
@@ -248,6 +260,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 CustomVertexConsumerProvider.clearRunnables();
             }
+
+            DiffuseLighting.disableGuiDepthLighting();
+            BBSRendering.clearTextureUnit0();
 
             stack.pop();
 
@@ -276,7 +291,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     {
                         this.bindTexture();
                         this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                        RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+                        RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
 
                         first.bool = true;
                     }
@@ -295,6 +310,15 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                         first.bool = true;
                     }
                 });
+            }
+
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+            if (!context.isPicking())
+            {
+                BBSRendering.prepareVanillaEntityLighting();
             }
 
             try
@@ -318,7 +342,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 try
                 {
-                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), context.stack, consumers, light);
                 }
                 finally
                 {
@@ -332,6 +356,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             finally
             {
                 CustomVertexConsumerProvider.clearRunnables();
+                BBSRendering.clearTextureUnit0();
             }
 
             RenderSystem.enableDepthTest();

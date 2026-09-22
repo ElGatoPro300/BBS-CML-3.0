@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.items.GunZoom;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
 import net.minecraft.client.util.math.MatrixStack;
@@ -19,6 +20,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import org.joml.Matrix4f;
+
 import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
@@ -28,7 +31,7 @@ public class GameRendererMixin
      * This injection cancels bobbing when camera controller takes over
      */
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
-    public void onBob(CallbackInfo ci)
+    public void onBob(MatrixStack matrices, float tickDelta, CallbackInfo ci)
     {
         if (BBSModClient.getCameraController().getCurrent() != null)
         {
@@ -40,13 +43,13 @@ public class GameRendererMixin
      * This injection replaces the camera FOV when camera controller takes over
      */
     @Inject(method = "getFov", at = @At("RETURN"), cancellable = true)
-    public void onGetFov(CallbackInfoReturnable<Double> info)
+    public void onGetFov(Camera camera, float tickDelta, boolean changingFov, CallbackInfoReturnable<Float> info)
     {
         GunZoom gunZoom = BBSModClient.getGunZoom();
 
         if (gunZoom != null)
         {
-            info.setReturnValue((double) gunZoom.getFOV(info.getReturnValue().floatValue()));
+            info.setReturnValue(gunZoom.getFOV(info.getReturnValue()));
 
             return;
         }
@@ -55,7 +58,7 @@ public class GameRendererMixin
 
         if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
         {
-            info.setReturnValue(controller.getFOV());
+            info.setReturnValue((float) controller.getFOV());
         }
     }
 
@@ -76,7 +79,7 @@ public class GameRendererMixin
     }
 
     @Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
-    public void onRenderHand(CallbackInfo info)
+    public void onRenderHand(Camera camera, float tickDelta, Matrix4f matrix4f, CallbackInfo info)
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
@@ -87,13 +90,13 @@ public class GameRendererMixin
     }
 
     @Inject(at = @At("HEAD"), method = "renderWorld")
-    private void onWorldRenderBegin(CallbackInfo callbackInfo)
+    private void onWorldRenderBegin(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
         BBSRendering.onWorldRenderBegin();
     }
 
     @Inject(at = @At("RETURN"), method = "renderWorld")
-    private void onWorldRenderEnd(CallbackInfo callbackInfo)
+    private void onWorldRenderEnd(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
         BBSRendering.onWorldRenderEnd();
     }

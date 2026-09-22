@@ -25,6 +25,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.Heightmap;
 import net.minecraft.world.World;
 
 import java.util.ArrayList;
@@ -345,7 +346,7 @@ public class UIProcessReplaysPanel extends UIConfirmOverlayPanel
                 return cached;
             }
 
-            double top = world.getTopY() + 5;
+            double top = world.getTopY(Heightmap.Type.WORLD_SURFACE, bx, bz) + 5;
             Vec3d pos = new Vec3d(x, top, z);
             BlockHitResult result = RayTracing.rayTrace(world, pos, new Vec3d(0D, -1D, 0D), top - world.getBottomY() + 5D);
 

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.renderer.item;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -12,25 +13,26 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.BuiltinItemRendererRegistry;
-
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.render.entity.model.LoadedEntityModels;
+import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.component.type.NbtComponent;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
 
-public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.DynamicItemRenderer
+public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockItemRenderer.Item>
 {
     private Map<ItemStack, Item> map = new HashMap<>();
 
@@ -54,10 +56,14 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
     }
 
     @Override
-    public void render(ItemStack stack, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay)
+    public Item getData(ItemStack stack)
     {
-        Item item = this.get(stack);
+        return this.get(stack);
+    }
 
+    @Override
+    public void render(Item item, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
+    {
         if (item != null)
         {
             ModelProperties properties = item.entity.getProperties();
@@ -102,7 +108,7 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         this.map.put(stack, item);
 
         NbtComponent nbtComponent = stack.get(DataComponentTypes.BLOCK_ENTITY_DATA);
-        
+
         if (nbtComponent == null)
         {
             return item;
@@ -116,6 +122,23 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
         }
 
         return item;
+    }
+
+    public record Unbaked() implements SpecialModelRenderer.Unbaked
+    {
+        public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
+
+        @Override
+        public SpecialModelRenderer<?> bake(LoadedEntityModels models)
+        {
+            return BBSModClient.getModelBlockItemRenderer();
+        }
+
+        @Override
+        public MapCodec<Unbaked> getCodec()
+        {
+            return CODEC;
+        }
     }
 
     public static class Item

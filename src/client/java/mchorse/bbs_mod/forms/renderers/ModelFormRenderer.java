@@ -28,7 +28,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
@@ -41,7 +41,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Supplier;
 
 /**
  * Model form orchestrator: animation / pose / bone matrices; UI and world draws live in collaborators.
@@ -480,9 +479,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
-        public Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader)
+        public ShaderProgramKey resolveWorldShader(FormRenderingContext context, ShaderProgramKey mainShader)
         {
-            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
+            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders.PICKER_MODELS_KEY);
         }
     }
 }

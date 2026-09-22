@@ -39,7 +39,8 @@
         "BlockEntityRenderDispatcherMixin",
         "WorldMixin",
         "LivingEntityRendererInvoker",
-        "EntityRenderDispatcherMixin"
+        "EntityRenderDispatcherMixin",
+        "SpecialModelTypesAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

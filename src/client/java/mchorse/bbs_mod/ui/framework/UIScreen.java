@@ -79,9 +79,9 @@ public class UIScreen extends Screen implements IFileDropListener
     }
 
     @Override
-    public void filesDragged(List<Path> paths)
+    public void onFilesDropped(List<Path> paths)
     {
-        super.filesDragged(paths);
+        super.onFilesDropped(paths);
 
         String[] filePaths = new String[paths.size()];
         int i = 0;

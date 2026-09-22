@@ -23,6 +23,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.opengl.GL11;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -305,6 +306,9 @@ public class UIContext implements IViewportStack
     public void postRender()
     {
         this.updateScroll();
+
+        this.batcher.flush();
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
         this.tooltip.render(this);
         this.notifications.render(this);

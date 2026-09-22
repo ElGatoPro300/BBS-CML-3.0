@@ -14,6 +14,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
@@ -229,6 +232,9 @@ public class BOBJModelVAO
         ModelVAORenderer.setupUniforms(stack, shader);
 
         shader.bind();
+
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
 
         GL30.glBindVertexArray(this.vao);
 

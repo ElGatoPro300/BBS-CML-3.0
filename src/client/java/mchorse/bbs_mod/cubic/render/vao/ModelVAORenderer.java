@@ -4,10 +4,13 @@ import mchorse.bbs_mod.graphics.InverseView;
 
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.Fog;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL30;
@@ -22,7 +25,11 @@ public class ModelVAORenderer
         setupUniforms(stack, shader);
 
         shader.bind();
-        modelVAO.render(shader.getFormat(), r, g, b, a, light, overlay);
+        modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
+
         shader.unbind();
 
         GL30.glBindVertexArray(currentVAO);
@@ -33,7 +40,7 @@ public class ModelVAORenderer
     {
         for (int i = 0; i < 12; i++)
         {
-            shader.addSampler("Sampler" + i, RenderSystem.getShaderTexture(i));
+            shader.addSamplerTexture("Sampler" + i, RenderSystem.getShaderTexture(i));
         }
 
         if (shader.projectionMat != null)
@@ -50,6 +57,7 @@ public class ModelVAORenderer
          * the BBS mod's model.json shader is being used instead that provides NormalMat
          * uniform.
          */
+        Fog fog = RenderSystem.getShaderFog();
         GlUniform normalUniform = shader.getUniform("NormalMat");
 
         if (normalUniform != null)
@@ -66,22 +74,22 @@ public class ModelVAORenderer
 
         if (shader.fogStart != null)
         {
-            shader.fogStart.set(RenderSystem.getShaderFogStart());
+            shader.fogStart.set(fog.start());
         }
 
         if (shader.fogEnd != null)
         {
-            shader.fogEnd.set(RenderSystem.getShaderFogEnd());
+            shader.fogEnd.set(fog.end());
         }
 
         if (shader.fogColor != null)
         {
-            shader.fogColor.set(RenderSystem.getShaderFogColor());
+            shader.fogColor.set(fog.red(), fog.green(), fog.blue(), fog.alpha());
         }
 
         if (shader.fogShape != null)
         {
-            shader.fogShape.set(RenderSystem.getShaderFogShape().getId());
+            shader.fogShape.set(fog.shape().getId());
         }
 
         if (shader.colorModulator != null)

@@ -9,8 +9,8 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
+import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,8 +22,8 @@ import java.util.Map;
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin
 {
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/entity/Entity;FFFFF)V", ordinal = 0, shift = At.Shift.AFTER))
-    public void onSetAngles(LivingEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    @Inject(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/model/EntityModel;setAngles(Lnet/minecraft/client/render/entity/state/EntityRenderState;)V", ordinal = 0, shift = At.Shift.AFTER))
+    public void onSetAngles(LivingEntityRenderState livingState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
         Pose pose = MobPoseRenderContext.getPose();
         Pose poseOverlay = MobPoseRenderContext.getPoseOverlay();
@@ -53,9 +53,7 @@ public abstract class LivingEntityRendererMixin
                 }
             }
 
-            Map<String, ModelPart> parts = MobFormRenderer.getParts().get(livingEntity.getClass());
-
-            if (parts != null)
+            for (Map<String, ModelPart> parts : MobFormRenderer.getParts().values())
             {
                 for (Map.Entry<String, ModelPart> entry : parts.entrySet())
                 {
@@ -94,8 +92,8 @@ public abstract class LivingEntityRendererMixin
         }
     }
 
-    @Inject(method = "render", at = @At("TAIL"))
-    public void onRenderEnd(LivingEntity livingEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
+    @Inject(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At("TAIL"))
+    public void onRenderEnd(LivingEntityRenderState livingState, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
         for (Map.Entry<ModelPart, Transform> entry : MobPoseRenderContext.getCache().entrySet())
         {

@@ -43,6 +43,7 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.MovementType;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.text.Text;
+import net.minecraft.util.PlayerInput;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
@@ -529,9 +530,10 @@ public abstract class BaseFilmController
                                 accessor.bbs$setIsSneakingPose(sneaking);
                             }
 
-                            if (player instanceof ClientPlayerEntity playerEntity)
+                            if (player instanceof ClientPlayerEntity playerEntity && playerEntity.input != null)
                             {
-                                playerEntity.input.sneaking = sneaking;
+                                PlayerInput current = playerEntity.input.playerInput != null ? playerEntity.input.playerInput : PlayerInput.DEFAULT;
+                                playerEntity.input.playerInput = new PlayerInput(current.forward(), current.backward(), current.left(), current.right(), current.jump(), sneaking, current.sprint());
                             }
 
                             player.fallDistance = replay.keyframes.fall.interpolate(ticks).floatValue();

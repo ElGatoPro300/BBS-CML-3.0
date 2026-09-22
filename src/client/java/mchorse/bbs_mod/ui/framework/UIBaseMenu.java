@@ -50,7 +50,20 @@ public abstract class UIBaseMenu
 
         this.main = new UIElement();
         this.main.full(this.viewport);
-        this.overlay = new UIElement();
+        this.overlay = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                if (!this.getChildren().isEmpty())
+                {
+                    context.batcher.flush();
+                    GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+                }
+
+                super.render(context);
+            }
+        };
         this.overlay.full(this.viewport);
         this.root.add(this.main, this.overlay);
 

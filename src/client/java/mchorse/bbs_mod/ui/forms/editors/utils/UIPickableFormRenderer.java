@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -134,7 +135,9 @@ public class UIPickableFormRenderer extends UIFormRenderer
             this.stencilMap.setup();
             this.stencil.apply();
 
+            this.stencil.bindForPick();
             FormUtilsClient.render(this.form, formContext.stencilMap(this.stencilMap));
+            this.stencil.bindForPick();
 
             Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
             MatrixStack stack = context.render.batcher.getContext().getMatrices();
@@ -146,6 +149,7 @@ public class UIPickableFormRenderer extends UIFormRenderer
                 MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
             }
 
+            this.stencil.bindForPick();
             Gizmo.INSTANCE.renderStencil(context.batcher.getContext().getMatrices(), this.stencilMap);
 
             stack.pop();
@@ -153,7 +157,8 @@ public class UIPickableFormRenderer extends UIFormRenderer
             this.stencil.pickGUI(context, this.area);
             this.stencil.unbind(this.stencilMap);
 
-            MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+            BBSRendering.clearTextureUnit0();
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 
             GlStateManager._enableScissorTest();
         }

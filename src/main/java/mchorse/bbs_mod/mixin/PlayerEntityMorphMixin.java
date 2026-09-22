@@ -9,6 +9,9 @@ import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerEntity.class)
 public abstract class PlayerEntityMorphMixin extends LivingEntity implements IMorphProvider
@@ -26,11 +29,9 @@ public abstract class PlayerEntityMorphMixin extends LivingEntity implements IMo
         return this.morph;
     }
 
-    @Override
-    public void baseTick()
+    @Inject(method = "tick", at = @At("TAIL"))
+    public void onTick(CallbackInfo info)
     {
         this.morph.update();
-
-        super.baseTick();
     }
 }

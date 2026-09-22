@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.server.command.ServerCommandSource;
+import net.minecraft.server.world.ServerWorld;
 
 public class CommandActionClip extends ActionClip
 {
@@ -27,7 +28,7 @@ public class CommandActionClip extends ActionClip
         String command = this.command.get();
         ServerCommandSource source = actor == null
             ? player.getCommandSource()
-            : actor.getCommandSource();
+            : (player.getWorld() instanceof ServerWorld serverWorld ? actor.getCommandSource(serverWorld) : player.getCommandSource());
 
         player.getServer().getCommandManager().executeWithPrefix(source, command);
     }

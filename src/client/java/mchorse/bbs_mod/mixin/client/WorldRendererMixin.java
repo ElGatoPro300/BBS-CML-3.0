@@ -5,6 +5,10 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.Fog;
+import net.minecraft.client.render.FogShape;
+import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.util.math.Vec3d;
@@ -25,10 +29,10 @@ import org.lwjgl.opengl.GL11;
 public class WorldRendererMixin
 {
     @Shadow
-    public Framebuffer entityOutlinesFramebuffer;
+    public Framebuffer entityOutlineFramebuffer;
 
-    @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(CallbackInfo info)
+    @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
     {
         if (BBSSettings.chromaSkyEnabled.get())
         {
@@ -38,7 +42,7 @@ public class WorldRendererMixin
 
             GL11.glClearColor(color.r, color.g, color.b, 1F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-            RenderSystem.setShaderFogColor(color.r, color.g, color.b, 1F);
+            RenderSystem.setShaderFog(new Fog(0F, Float.MAX_VALUE, FogShape.SPHERE, color.r, color.g, color.b, 1F));
 
             info.cancel();
         }
@@ -64,7 +68,7 @@ public class WorldRendererMixin
         }
     }
 
-     @Inject(method = "setupFrustum", at = @At("HEAD"))
+    @Inject(method = "setupFrustum", at = @At("HEAD"))
     private void onSetupFrustum(Vec3d pos, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
         BBSRendering.camera.set(positionMatrix);
@@ -77,9 +81,9 @@ public class WorldRendererMixin
     }
 
     @Inject(at = @At("RETURN"), method = "onResized")
-    private void onResized(CallbackInfo info)
+    private void onResized(int width, int height, CallbackInfo info)
     {
-        if (this.entityOutlinesFramebuffer == null)
+        if (this.entityOutlineFramebuffer == null)
         {
             return;
         }

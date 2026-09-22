@@ -18,6 +18,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.function.Consumer;
 
 public class UIOverlayPanel extends UIElement
@@ -421,6 +423,9 @@ public class UIOverlayPanel extends UIElement
 
     protected void renderBackground(UIContext context)
     {
+        context.batcher.flush();
+        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+
         int color = BBSSettings.surfaceColor();
 
         context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 10, Colors.A25 | color, color);
