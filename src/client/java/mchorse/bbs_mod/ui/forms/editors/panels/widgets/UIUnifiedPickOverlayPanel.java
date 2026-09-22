@@ -580,7 +580,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                     matrices.push();
                     consumers.setUI(true);
                     context.batcher.getContext().drawItem(stack, x + 2, y + 2);
-                    context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, x + 2, y + 2);
+                    context.batcher.getContext().drawItemInSlot(context.batcher.getFont().getRenderer(), stack, x + 2, y + 2);
                     consumers.setUI(false);
                     matrices.pop();
                 }
@@ -638,7 +638,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 matrices.push();
                 consumers.setUI(true);
                 context.batcher.getContext().drawItem(stack, iconLeft + 1, iconTop + 1);
-                context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
+                context.batcher.getContext().drawItemInSlot(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
                 consumers.setUI(false);
                 matrices.pop();
             }

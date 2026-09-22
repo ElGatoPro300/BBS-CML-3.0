@@ -36,8 +36,8 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
@@ -204,7 +204,7 @@ public class FilmPickingController
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(this.host.panel().lastProjection, VertexSorter.BY_Z);
         InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */

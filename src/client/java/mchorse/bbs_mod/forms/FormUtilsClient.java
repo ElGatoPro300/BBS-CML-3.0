@@ -31,6 +31,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
+import net.minecraft.client.render.model.ModelLoader;
 import net.minecraft.client.util.BufferAllocator;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
@@ -73,7 +74,7 @@ public class FormUtilsClient
             assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
             assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
             assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getItemEntityTranslucentCull());
+            assignAllocator(layers, TexturedRenderLayers.getEntityTranslucentCull());
             assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
             assignAllocator(layers, TexturedRenderLayers.getBeds());
             assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
@@ -84,7 +85,13 @@ public class FormUtilsClient
             assignAllocator(layers, RenderLayer.getGlint());
             assignAllocator(layers, RenderLayer.getGlintTranslucent());
             assignAllocator(layers, RenderLayer.getEntityGlint());
+            assignAllocator(layers, RenderLayer.getDirectEntityGlint());
             assignAllocator(layers, RenderLayer.getWaterMask());
+
+            for (RenderLayer layer : ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS)
+            {
+                assignAllocator(layers, layer);
+            }
 
             customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferAllocator(1536), layers);
         }

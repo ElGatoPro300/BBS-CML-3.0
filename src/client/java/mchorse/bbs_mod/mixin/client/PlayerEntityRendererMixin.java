@@ -1,18 +1,17 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.renderer.MorphRenderer;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
 import net.minecraft.util.math.Vec3d;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -24,54 +23,43 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerEntityRenderer.class)
 public class PlayerEntityRendererMixin
 {
-    @Inject(method = "getPositionOffset(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)Lnet/minecraft/util/math/Vec3d;", at = @At("HEAD"), cancellable = true)
-    public void onPositionOffset(PlayerEntityRenderState state, CallbackInfoReturnable<Vec3d> info)
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    public void onRender(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i, CallbackInfo info)
     {
-        AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-        if (player != null)
+        if (MorphRenderer.renderPlayer(abstractClientPlayerEntity, f, g, matrixStack, vertexConsumerProvider, i))
         {
-            Morph morph = Morph.getMorph(player);
-
-            if (morph != null && morph.getForm() != null)
-            {
-                info.setReturnValue(Vec3d.ZERO);
-            }
+            info.cancel();
         }
     }
 
-    @Inject(method = "renderRightArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderRightArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier skinTexture, boolean sleeve, CallbackInfo info)
+    @Inject(method = "getPositionOffset", at = @At("HEAD"), cancellable = true)
+    public void onPositionOffset(AbstractClientPlayerEntity abstractClientPlayerEntity, float f, CallbackInfoReturnable<Vec3d> info)
     {
-        this.renderArm(matrices, vertexConsumers, light, Hand.MAIN_HAND, info);
-    }
+        Morph morph = Morph.getMorph(abstractClientPlayerEntity);
 
-    @Inject(method = "renderLeftArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderLeftArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier skinTexture, boolean sleeve, CallbackInfo info)
-    {
-        this.renderArm(matrices, vertexConsumers, light, Hand.OFF_HAND, info);
-    }
-
-    private void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Hand hand, CallbackInfo info)
-    {
-        AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
-
-        if (player != null)
+        if (morph != null && morph.getForm() != null)
         {
-            Morph morph = Morph.getMorph(player);
+            info.setReturnValue(Vec3d.ZERO);
+        }
+    }
 
-            if (morph != null)
+    @Inject(method = "renderArm", at = @At("HEAD"), cancellable = true)
+    public void onRenderArmBegin(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, AbstractClientPlayerEntity player, ModelPart arm, ModelPart sleeve, CallbackInfo info)
+    {
+        Morph morph = Morph.getMorph(player);
+
+        if (morph != null)
+        {
+            Form form = morph.getForm();
+
+            if (form != null)
             {
-                Form form = morph.getForm();
+                FormRenderer renderer = FormUtilsClient.getRenderer(form);
+                Hand hand = ((PlayerEntityRenderer) (Object) this).getModel().rightArm == arm ? Hand.MAIN_HAND : Hand.OFF_HAND;
 
-                if (form != null)
+                if (renderer != null && renderer.renderArm(matrices, light, player, hand))
                 {
-                    FormRenderer renderer = FormUtilsClient.getRenderer(form);
-
-                    if (renderer != null && renderer.renderArm(matrices, light, player, hand))
-                    {
-                        info.cancel();
-                    }
+                    info.cancel();
                 }
             }
         }

@@ -44,9 +44,21 @@ public class SuperFakePlayer extends ServerPlayerEntity
     }
 
     @Override
-    public int getPermissionLevel()
+    protected int getPermissionLevel()
     {
         return 2;
+    }
+
+    @Override
+    public boolean shouldBroadcastConsoleToOps()
+    {
+        return false;
+    }
+
+    @Override
+    public boolean shouldReceiveFeedback()
+    {
+        return false;
     }
 
     @Override
@@ -66,7 +78,7 @@ public class SuperFakePlayer extends ServerPlayerEntity
     {}
 
     @Override
-    public boolean isInvulnerableTo(ServerWorld world, DamageSource damageSource)
+    public boolean isInvulnerableTo(DamageSource damageSource)
     {
         return true;
     }

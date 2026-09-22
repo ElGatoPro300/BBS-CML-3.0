@@ -14,12 +14,13 @@ import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
-public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity, GunProjectileEntityRenderState>
+public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity>
 {
     public GunProjectileEntityRenderer(EntityRendererFactory.Context ctx)
     {
@@ -27,48 +28,36 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     }
 
     @Override
-    public GunProjectileEntityRenderState createRenderState()
+    public Identifier getTexture(GunProjectileEntity entity)
     {
-        return new GunProjectileEntityRenderState();
+        return Identifier.of("minecraft:textures/entity/player/wide/steve.png");
     }
 
     @Override
-    public void updateRenderState(GunProjectileEntity projectile, GunProjectileEntityRenderState state, float tickDelta)
+    public void render(GunProjectileEntity projectile, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
-        super.updateRenderState(projectile, state, tickDelta);
+        matrices.push();
 
         GunProperties properties = projectile.getProperties();
         int out = properties.lifeSpan - 2;
 
-        state.properties = properties;
-        state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevYaw, projectile.getYaw());
-        state.pitch = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevPitch, projectile.getPitch());
-        state.scale = Lerps.envelope(projectile.age + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
-        state.form = projectile.getForm();
-        state.entity = projectile.getEntity();
-        state.tickDelta = tickDelta;
-    }
+        float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevYaw, projectile.getYaw());
+        float pitch = MathHelper.lerpAngleDegrees(tickDelta, projectile.prevPitch, projectile.getPitch());
+        float scale = Lerps.envelope(projectile.age + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
 
-    @Override
-    public void render(GunProjectileEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
-    {
-        matrices.push();
-
-        GunProperties properties = state.properties;
-
-        if (properties.yaw) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(state.bodyYaw));
-        if (properties.pitch) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-state.pitch));
-        matrices.scale(state.scale, state.scale, state.scale);
+        if (properties.yaw) matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(bodyYaw));
+        if (properties.pitch) matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(-pitch));
+        matrices.scale(scale, scale, scale);
         MatrixStackUtils.applyTransform(matrices, properties.projectileTransform);
 
         RenderSystem.enableDepthTest();
-        FormUtilsClient.render(state.form, new FormRenderingContext()
-            .set(FormRenderType.ENTITY, state.entity, matrices, light, OverlayTexture.DEFAULT_UV, state.tickDelta)
+        FormUtilsClient.render(projectile.getForm(), new FormRenderingContext()
+            .set(FormRenderType.ENTITY, projectile.getEntity(), matrices, light, OverlayTexture.DEFAULT_UV, tickDelta)
             .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
         RenderSystem.disableDepthTest();
 
         matrices.pop();
 
-        super.render(state, matrices, vertexConsumers, light);
+        super.render(projectile, yaw, tickDelta, matrices, vertexConsumers, light);
     }
 }

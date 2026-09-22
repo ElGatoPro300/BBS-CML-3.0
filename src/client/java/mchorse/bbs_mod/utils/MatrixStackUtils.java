@@ -12,8 +12,8 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
 
 public class MatrixStackUtils
 {
@@ -60,17 +60,19 @@ public class MatrixStackUtils
 
         renderStack.pushMatrix();
         renderStack.identity();
+        RenderSystem.applyModelViewMatrix();
     }
 
     public static void restoreMatrices()
     {
         /* Return back to orthographic projection */
-        RenderSystem.setProjectionMatrix(oldProjection, ProjectionType.ORTHOGRAPHIC);
+        RenderSystem.setProjectionMatrix(oldProjection, VertexSorter.BY_Z);
         InverseView.set(oldInverse);
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
 
         renderStack.popMatrix();
+        RenderSystem.applyModelViewMatrix();
     }
 
     public static void applyTransform(MatrixStack stack, Transform transform)

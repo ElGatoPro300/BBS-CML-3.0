@@ -17,10 +17,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
@@ -33,6 +31,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Supplier;
 
 public abstract class FormRenderer <T extends Form>
 {
@@ -181,12 +180,11 @@ public abstract class FormRenderer <T extends Form>
         transform.rotate2.add(overlay.rotate2);
     }
 
-    protected ShaderProgramKey getShader(FormRenderingContext context, ShaderProgramKey normal, ShaderProgramKey picking)
+    protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)
     {
         if (context.isPicking())
         {
-            ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(picking);
-            this.setupTarget(context, program);
+            this.setupTarget(context, picking.get());
 
             return picking;
         }

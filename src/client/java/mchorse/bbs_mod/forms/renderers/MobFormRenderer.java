@@ -27,7 +27,6 @@ import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
@@ -127,8 +126,6 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                             }
                         }
                     }
-
-                    parts.put(model.getClass(), stringModelPartMap);
                 }
 
                 parts.put(this.entity.getClass(), stringModelPartMap);
@@ -178,7 +175,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         catch (Exception e)
         {}
 
-        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world, SpawnReason.LOAD);
+        this.entity = Registries.ENTITY_TYPE.get(Identifier.of(id)).create(MinecraftClient.getInstance().world);
 
         if (this.entity == null && this.form.isPlayer())
         {
@@ -188,24 +185,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.entity != null)
         {
-            if (compound != null)
-            {
-                this.entity.readNbt(compound);
-            }
-
-            this.entity.setPitch(0F);
-            this.entity.prevPitch = 0F;
-            this.entity.setYaw(0F);
-            this.entity.prevYaw = 0F;
-
-            if (this.entity instanceof LivingEntity living)
-            {
-                living.setHeadYaw(0F);
-                living.prevHeadYaw = 0F;
-                living.setBodyYaw(0F);
-                living.prevBodyYaw = 0F;
-                living.limbAnimator.setSpeed(0F);
-            }
+            compound.putString("id", id);
+            this.entity.readNbt(compound);
+            this.entity.noClip = true;
         }
     }
 
@@ -258,7 +240,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             {
                 RenderSystem.depthFunc(GL11.GL_LEQUAL);
                 consumers.setUI(true);
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
                 consumers.draw();
                 consumers.setUI(false);
             }
@@ -294,7 +276,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     {
                         this.bindTexture();
                         this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                        RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
+                        RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
 
                         first.bool = true;
                     }
@@ -336,7 +318,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 try
                 {
-                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), context.stack, consumers, light);
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
                 }
                 finally
                 {

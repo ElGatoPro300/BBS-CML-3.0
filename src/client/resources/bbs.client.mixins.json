@@ -38,6 +38,7 @@
         "SimpleOptionMixin",
         "BlockEntityRenderDispatcherMixin",
         "WorldMixin",
+        "LivingEntityRendererInvoker",
         "EntityRenderDispatcherMixin"
     ],
     "injectors": {
