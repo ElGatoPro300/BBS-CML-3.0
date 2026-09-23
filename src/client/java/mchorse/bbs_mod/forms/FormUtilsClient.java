@@ -126,7 +126,17 @@ public class FormUtilsClient
             return renderer;
         }
 
-        IFormRendererFactory factory = map.get(form.getClass());
+        IFormRendererFactory factory = null;
+
+        for (Class<?> clazz = form.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass())
+        {
+            factory = map.get(clazz);
+
+            if (factory != null)
+            {
+                break;
+            }
+        }
 
         if (factory != null)
         {

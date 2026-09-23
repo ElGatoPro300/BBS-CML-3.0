@@ -1,7 +1,10 @@
-package mchorse.bbs_mod.events;
+package mchorse.bbs_mod.api.client.events;
 
 import mchorse.bbs_mod.l10n.L10n;
 
+/**
+ * Posted on the client when language files are reloaded.
+ */
 public class L10nReloadEvent
 {
     public final L10n l10n;

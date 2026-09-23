@@ -164,7 +164,17 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             return null;
         }
 
-        Supplier<UIForm> supplier = panels.get(form.getClass());
+        Supplier<UIForm> supplier = null;
+
+        for (Class<?> clazz = form.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass())
+        {
+            supplier = panels.get(clazz);
+
+            if (supplier != null)
+            {
+                break;
+            }
+        }
 
         return supplier == null ? null : supplier.get();
     }
