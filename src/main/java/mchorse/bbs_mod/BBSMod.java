@@ -86,6 +86,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.MapFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -406,6 +407,8 @@ public class BBSMod implements ModInitializer
         provider.register(new InternalAssetsSourcePack());
 
         events.post(new RegisterSourcePacksEvent(provider));
+
+        KeyframeFactories.setup();
         events.post(new RegisterKeyframeFactoriesEvent());
 
         settings = new SettingsManager();

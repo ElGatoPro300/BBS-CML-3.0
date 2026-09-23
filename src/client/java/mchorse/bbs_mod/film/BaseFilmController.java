@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -406,6 +407,8 @@ public abstract class BaseFilmController
 
             i += 1;
         }
+
+        FilmEvents.CREATED.invoker().onFilmCreated(this);
     }
 
     public abstract Map<String, Integer> getActors();
@@ -424,6 +427,8 @@ public abstract class BaseFilmController
 
     protected void updateEntities(int ticks)
     {
+        FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -477,6 +482,8 @@ public abstract class BaseFilmController
                 }
             }
         }
+
+        FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
     }
 
     public void updateEndWorld()
@@ -653,6 +660,8 @@ public abstract class BaseFilmController
 
             this.renderEntity(context, replay, entity);
         }
+
+        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
@@ -677,7 +686,9 @@ public abstract class BaseFilmController
     }
 
     public void shutdown()
-    {}
+    {
+        FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
+    }
 
     public static enum UpdateMode
     {

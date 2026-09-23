@@ -39,7 +39,7 @@ public class KeyframeFactories
             || factory instanceof Vector3fKeyframeFactory;
     }
 
-    static
+    public static void setup()
     {
         FACTORIES.put("color", COLOR);
         FACTORIES.put("transform", TRANSFORM);

@@ -84,7 +84,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     public UIScrollView panels;
 
-    static
+    public static void setup()
     {
         register(IdleClip.class, UIIdleClip::new);
         register(DollyClip.class, UIDollyClip::new);

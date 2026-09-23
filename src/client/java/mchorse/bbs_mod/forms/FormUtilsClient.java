@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -168,12 +169,18 @@ public class FormUtilsClient
         {
             currentForm.push(form);
 
+            FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
+
             try
             {
                 renderer.render(context);
             }
             catch (Exception e)
             {}
+
+            /* After the catch, so a listener that pushed something in BEFORE still gets to
+             * pop it when the form's own renderer threw. */
+            FormRenderEvents.AFTER.invoker().onFormRender(form, context);
 
             currentForm.pop();
         }
