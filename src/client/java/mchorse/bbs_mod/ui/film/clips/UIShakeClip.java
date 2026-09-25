@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.modifiers.ShakeClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBitToggle;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -14,6 +15,7 @@ public class UIShakeClip extends UIClip<ShakeClip>
     public UITrackpad shake;
     public UITrackpad shakeAmount;
     public UIBitToggle active;
+    public UISection shakeSection;
 
     public UIShakeClip(ShakeClip modifier, IUIClipsDelegate editor)
     {
@@ -39,8 +41,8 @@ public class UIShakeClip extends UIClip<ShakeClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.C_CLIP.get("bbs:shake")), UI.row(UIConstants.MARGIN, 0, 20, this.shake, this.shakeAmount)).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.active);
+        this.shakeSection = new UISection(UIKeys.C_CLIP.get("bbs:shake"), UI.row(UIConstants.MARGIN, 0, 20, this.shake, this.shakeAmount), this.active);
+        this.panels.add(this.shakeSection);
     }
 
     @Override

@@ -3,13 +3,13 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UICommandActionClip extends UIActionClip<CommandActionClip>
 {
     public UITextbox command;
+    public UISection commandSection;
 
     public UICommandActionClip(CommandActionClip clip, IUIClipsDelegate editor)
     {
@@ -29,7 +29,8 @@ public class UICommandActionClip extends UIActionClip<CommandActionClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_COMMAND_COMMAND).marginTop(UIConstants.SECTION_GAP), this.command);
+        this.commandSection = new UISection(UIKeys.ACTIONS_COMMAND_COMMAND, this.command);
+        this.panels.add(this.commandSection);
     }
 
     @Override

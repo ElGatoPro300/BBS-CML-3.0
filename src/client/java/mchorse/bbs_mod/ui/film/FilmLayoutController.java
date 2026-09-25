@@ -1,0 +1,166 @@
+package mchorse.bbs_mod.ui.film;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.data.types.StringType;
+import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dock.DockStackCollector;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
+import mchorse.bbs_mod.utils.presets.PresetManager;
+
+import java.util.HashSet;
+import java.util.Set;
+
+/** Film window commands and persistence; the shared dock owns all geometry. */
+final class FilmLayoutController
+{
+    private final UIFilmPanel panel;
+    private final ValueEditorLayout settings;
+    private final UICopyPasteController presets;
+
+    FilmLayoutController(UIFilmPanel panel)
+    {
+        this.panel = panel;
+        this.settings = BBSSettings.editorLayoutSettings;
+        this.presets = new UICopyPasteController(PresetManager.LAYOUTS, "_CopyFilmLayout")
+            .supplier(this::presetData).consumer(this::applyPreset);
+    }
+
+    boolean isLocked()
+    {
+        return !this.settings.isDockUnlocked(ValueEditorLayout.FILM);
+    }
+
+    EditorLayoutNode ensurePanels(EditorLayoutNode root)
+    {
+        return FilmDockRequiredPanels.ensure(root, this.settings.getHiddenPanels(ValueEditorLayout.FILM));
+    }
+
+    void fillPanelsMenu(ContextMenuManager menu)
+    {
+        Set<String> present = DockStackCollector.panelIds(this.settings.getFilmLayoutRoot());
+
+        for (String id : this.panel.getDockPanels().keySet())
+        {
+            boolean visible = present.contains(id);
+
+            menu.action(visible ? Icons.CHECKMARK : Icons.NONE, FilmWorkspace.label(id), () -> this.setVisible(id, !visible));
+        }
+    }
+
+    void fillLayoutMenu(ContextMenuManager menu)
+    {
+        menu.action(this.isLocked() ? Icons.LOCKED : Icons.UNLOCKED,
+            this.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK, this::toggleLock);
+        menu.action(Icons.LAYOUT, UIKeys.FILM_LAYOUT_PRESETS, () ->
+        {
+            UIContext context = this.panel.getContext();
+
+            this.presets.openPresets(context, context.mouseX, context.mouseY);
+        });
+        menu.action(Icons.REFRESH, UIKeys.FILM_LAYOUT_RESET, this::reset);
+    }
+
+    private void setVisible(String id, boolean visible)
+    {
+        EditorLayoutNode root = this.settings.getFilmLayoutRoot();
+        Set<String> present = DockStackCollector.panelIds(root);
+        Set<String> hidden = this.settings.getHiddenPanels(ValueEditorLayout.FILM);
+
+        if (!visible && present.size() <= 1)
+        {
+            return;
+        }
+
+        if (visible)
+        {
+            hidden.remove(id);
+        }
+        else
+        {
+            hidden.add(id);
+            root = EditorLayoutNode.copyWithRemovedPanel(root, id);
+        }
+
+        this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
+        this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        this.refresh();
+
+        if (visible)
+        {
+            this.panel.dock.activateDockStackTab(id, id);
+        }
+    }
+
+    private void toggleLock()
+    {
+        this.settings.setDockUnlocked(ValueEditorLayout.FILM, this.isLocked());
+        this.refresh();
+    }
+
+    private void reset()
+    {
+        this.settings.setHiddenPanels(ValueEditorLayout.FILM, Set.of());
+        this.settings.setFilmLayoutRoot(EditorLayoutNode.defaultFilmLayout());
+        this.refresh();
+    }
+
+    private void refresh()
+    {
+        this.panel.dock.clearPanelDragState();
+        this.panel.dock.setup(false);
+        this.panel.requestDockResize();
+    }
+
+    private MapType presetData()
+    {
+        MapType data = new MapType();
+        ListType hidden = new ListType();
+
+        for (String id : this.settings.getHiddenPanels(ValueEditorLayout.FILM))
+        {
+            hidden.add(new StringType(id));
+        }
+
+        data.put("film_layout", this.settings.getFilmLayoutRoot().toData());
+        data.put("hidden_panels", hidden);
+
+        return data;
+    }
+
+    private void applyPreset(MapType data, int mouseX, int mouseY)
+    {
+        EditorLayoutNode root = EditorLayoutNode.fromData(data.get("film_layout"));
+
+        if (root == null)
+        {
+            return;
+        }
+
+        Set<String> hidden = new HashSet<>();
+
+        for (BaseType entry : data.getList("hidden_panels"))
+        {
+            if (entry.isString() && this.panel.getDockPanels().containsKey(entry.asString()))
+            {
+                hidden.add(entry.asString());
+            }
+        }
+
+        if (hidden.containsAll(this.panel.getDockPanels().keySet()))
+        {
+            hidden.remove("preview");
+        }
+
+        this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
+        this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+        this.refresh();
+    }
+}

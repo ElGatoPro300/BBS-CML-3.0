@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dock;
 
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -34,6 +35,15 @@ public interface DockLayoutHost
     EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root);
 
     Icon getDockPanelIcon(String panelId);
+
+    default IKey getDockPanelLabel(String panelId)
+    {
+        return null;
+    }
+
+    default void onDockPanelActivated(String panelId)
+    {}
+
 
     /** After bounds/handles/tabs change (visibility, film empty-state, etc.). */
     void onDockLayoutApplied();

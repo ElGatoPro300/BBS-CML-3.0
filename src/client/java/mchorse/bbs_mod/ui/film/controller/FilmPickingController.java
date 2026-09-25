@@ -140,7 +140,7 @@ public class FilmPickingController
 
         panel.replayEditor.setReplay(panel.getData().replays.getList().get(index));
 
-        if (!panel.replayEditor.isVisible())
+        if (panel.getPanelIndex() != 1)
         {
             panel.showPanel(panel.replayEditor);
         }

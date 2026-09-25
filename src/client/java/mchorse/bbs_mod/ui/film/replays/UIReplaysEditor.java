@@ -653,6 +653,7 @@ public class UIReplaysEditor extends UIElement {
     public void setTimelineVisible(boolean visible)
     {
         this.timelineVisible = visible;
+        this.iconBar.setVisible(visible);
 
         if (this.keyframeEditor != null)
         {

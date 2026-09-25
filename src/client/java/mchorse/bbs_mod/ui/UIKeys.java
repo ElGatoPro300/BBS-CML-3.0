@@ -349,6 +349,15 @@ public class UIKeys
     public static final IKey FILM_TELEPORT_CONTEXT_PLAYER = L10n.lang("bbs.ui.film.teleport.context.player");
     public static final IKey FILM_TELEPORT_DESCRIPTION = L10n.lang("bbs.ui.film.teleport-description");
     public static final IKey FILM_TELEPORT_TITLE = L10n.lang("bbs.ui.film.teleport-title");
+    public static final IKey FILM_WORKSPACE_PANELS = L10n.lang("bbs.ui.film.workspace.panels");
+    public static final IKey FILM_WORKSPACE_LAYOUT = L10n.lang("bbs.ui.film.workspace.layout");
+    public static final IKey FILM_WORKSPACE_CAMERA = L10n.lang("bbs.ui.film.workspace.camera");
+    public static final IKey FILM_WORKSPACE_CHANNELS = L10n.lang("bbs.ui.film.workspace.channels");
+    public static final IKey FILM_WORKSPACE_ACTIONS = L10n.lang("bbs.ui.film.workspace.actions");
+    public static final IKey FILM_WORKSPACE_PREVIEW = L10n.lang("bbs.ui.film.workspace.preview");
+    public static final IKey FILM_WORKSPACE_INSPECTOR = L10n.lang("bbs.ui.film.workspace.inspector");
+    public static final IKey FILM_WORKSPACE_PROPERTIES = L10n.lang("bbs.ui.film.workspace.properties");
+    public static final IKey FILM_WORKSPACE_ACTORS = L10n.lang("bbs.ui.film.workspace.actors");
     public static final IKey FILM_TITLE = L10n.lang("bbs.ui.film.title");
     public static final IKey FILM_TOGGLE_LAYOUT = L10n.lang("bbs.ui.film.toggle_layout");
     public static final IKey FILM_VIDEO_RECORDING = L10n.lang("bbs.ui.film.video_recording");

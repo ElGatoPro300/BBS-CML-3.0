@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -186,9 +187,15 @@ public class UIReplayPropertiesPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
-        int panelBg = BBSSettings.surfaceLight();
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceLight());
+        }
 
-        this.area.render(context.batcher, panelBg);
         super.render(context);
     }
 }

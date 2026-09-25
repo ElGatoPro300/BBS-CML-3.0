@@ -3,9 +3,9 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.blocks.BreakBlockActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIBreakBlockActionClip extends UIActionClip<BreakBlockActionClip>
 {
@@ -13,6 +13,9 @@ public class UIBreakBlockActionClip extends UIActionClip<BreakBlockActionClip>
     public UITrackpad y;
     public UITrackpad z;
     public UITrackpad progress;
+
+    public UISection positionSection;
+    public UISection progressSection;
 
     public UIBreakBlockActionClip(BreakBlockActionClip clip, IUIClipsDelegate editor)
     {
@@ -47,9 +50,10 @@ public class UIBreakBlockActionClip extends UIActionClip<BreakBlockActionClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_POSITION).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.x, this.y, this.z));
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_PROGRESS).marginTop(UIConstants.SECTION_GAP), this.progress);
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.x, this.y, this.z));
+        this.progressSection = new UISection(UIKeys.ACTIONS_BLOCK_PROGRESS, this.progress);
+
+        this.panels.add(this.positionSection, this.progressSection);
     }
 
     @Override

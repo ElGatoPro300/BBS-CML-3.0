@@ -51,6 +51,7 @@ import mchorse.bbs_mod.ui.film.clips.widgets.UIEnvelope;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
@@ -79,6 +80,10 @@ public abstract class UIClip <T extends Clip> extends UIElement
     public UITrackpad layer;
     public UITrackpad tick;
     public UITrackpad duration;
+
+    public UISection titleSection;
+    public UISection metricsSection;
+    public UISection envelopesSection;
 
     public UIEnvelope envelope;
 
@@ -197,16 +202,18 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     protected void registerPanels()
     {
-        this.panels.add(UIClip.label(UIKeys.CAMERA_PANELS_TITLE), this.title);
-        this.panels.add(this.enabled.marginBottom(UIConstants.SECTION_GAP));
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_METRICS), UI.row(this.layer, this.tick), this.duration));
+        this.titleSection = new UISection(UIKeys.CAMERA_PANELS_TITLE, this.title, this.enabled);
+        this.metricsSection = new UISection(UIKeys.CAMERA_PANELS_METRICS, UI.row(this.layer, this.tick), this.duration);
+
+        this.panels.add(this.titleSection, this.metricsSection);
 
         this.addEnvelopes();
     }
 
     protected void addEnvelopes()
     {
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_ENVELOPES_TITLE), this.envelope).marginTop(UIConstants.SECTION_GAP));
+        this.envelopesSection = new UISection(UIKeys.CAMERA_PANELS_ENVELOPES_TITLE, this.envelope);
+        this.panels.add(this.envelopesSection);
     }
 
     public void handleUndo(IUndo<ValueGroup> undo, boolean redo)

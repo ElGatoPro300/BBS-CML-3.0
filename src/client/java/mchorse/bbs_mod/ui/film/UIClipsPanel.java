@@ -254,7 +254,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     @Override
     public boolean canUseKeybinds()
     {
-        return this.filmPanel.canUseKeybinds();
+        return this.filmPanel.canUseKeybinds()
+            && this.filmPanel.getPanelIndex() == (this == this.filmPanel.cameraEditor ? 0 : 2);
     }
 
     @Override

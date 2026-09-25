@@ -6,12 +6,11 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBitToggle;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UITrackerClip extends UIClip<TrackerClip>
 {
@@ -24,6 +23,9 @@ public class UITrackerClip extends UIClip<TrackerClip>
     public UIToggle lookAt;
     public UIToggle relative;
     public UIBitToggle active;
+
+    public UISection targetSection;
+    public UISection fovSection;
 
     public UITrackerClip(TrackerClip clip, IUIClipsDelegate editor)
     {
@@ -58,24 +60,15 @@ public class UITrackerClip extends UIClip<TrackerClip>
         this.active = new UIBitToggle((value) -> this.clip.active.set(value)).all();
     }
 
-    private UIFilmPanel getPanel()
-    {
-        return this.getContext().menu.getRoot().getChildren(UIFilmPanel.class).get(0);
-    }
-
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_TARGET), this.selector, this.group).marginTop(UIConstants.SECTION_GAP));
+        this.targetSection = new UISection(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.group, this.lookAt, this.relative, this.active);
+        this.fovSection = new UISection(UIKeys.CAMERA_PANELS_FOV, this.fov);
 
-        this.panels.add(this.point.marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.angle.marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.fov);
-        this.panels.add(this.lookAt);
-        this.panels.add(this.relative);
-        this.panels.add(this.active);
+        this.panels.add(this.targetSection, this.point, this.angle, this.fovSection);
     }
 
     @Override

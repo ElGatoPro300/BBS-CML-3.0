@@ -156,7 +156,7 @@ public class FilmEditorTickLogic
                  * playhead reaches a frame the clip covers. Global clips always apply. */
                 boolean records = edited != null && (edited.isInside(this.host.getCursor()) || edited.isGlobal());
 
-                if (records && this.host.cameraEditor().isVisible()
+                if (records && this.host.cameraEditor().filmPanel.getPanelIndex() == 0
                     && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FREE
                     && !this.lastPosition.equals(current))
                 {
