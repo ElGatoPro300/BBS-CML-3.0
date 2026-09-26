@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -18,6 +19,10 @@ import java.util.function.Function;
  */
 public class DockStackTabs extends UIElement
 {
+    private static final int TAB_MIN_WIDTH = 22;
+    private static final int TAB_PADDING = 8;
+    private static final int DRAG_HANDLE_INSET = 20;
+
     private final FilmDockLayout dockLayout;
     private final BiConsumer<String, String> onActivateTab;
     private final Function<String, Icon> iconForPanel;
@@ -132,23 +137,26 @@ public class DockStackTabs extends UIElement
             }
         }
 
-        int tabSize = this.getTabSize();
         int hovered = this.area.isInside(context.mouseX, context.mouseY) ? this.getTabIndex(context.mouseX) : -1;
         int y = this.area.y;
         int ey = this.area.ey();
+        FontRenderer font = context.batcher.getFont();
+        int[] widths = this.calculateTabWidths(font);
 
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.surfaceDark());
 
+        int x = this.area.x;
+
         for (int i = 0; i < this.panelIds.size(); i++)
         {
-            int x = this.area.x + i * tabSize;
+            int w = widths[i];
 
             if (x >= this.area.ex())
             {
                 break;
             }
 
-            int ex = Math.min(this.area.ex(), x + tabSize);
+            int ex = Math.min(this.area.ex(), x + w);
             String panelId = this.panelIds.get(i);
             boolean active = panelId.equals(this.activePanelId);
             boolean hover = i == hovered;
@@ -166,38 +174,103 @@ public class DockStackTabs extends UIElement
             }
 
             IKey label = this.labelForPanel.apply(panelId);
-            FontRenderer font = context.batcher.getFont();
 
-            if (ex - x >= 24)
+            if (ex - x >= 20)
             {
-                context.batcher.icon(icon, iconColor, x + 11, (y + ey) / 2, 0.5F, 0.5F);
+                context.batcher.icon(icon, iconColor, x + 10, (y + ey) / 2, 0.5F, 0.5F);
             }
 
-            if (label != null && ex - x >= 52)
+            if (label != null && ex - x >= 36)
             {
-                String text = font.limitToWidth(label.get(), ex - x - 30);
-                context.batcher.text(text, x + 23, y + (this.area.h - font.getHeight()) / 2, iconColor);
+                String text = font.limitToWidth(label.get(), ex - x - 26);
+                context.batcher.text(text, x + 21, y + (this.area.h - font.getHeight()) / 2, iconColor);
             }
+
+            x += w;
         }
 
         super.render(context);
     }
 
-    private int getTabSize()
+    private int[] calculateTabWidths(FontRenderer font)
     {
-        return Math.max(1, Math.min(160, (this.area.w - 20) / Math.max(1, this.panelIds.size())));
+        int count = this.panelIds.size();
+        int[] widths = new int[count];
+
+        if (count == 0)
+        {
+            return widths;
+        }
+
+        int available = Math.max(1, this.area.w - DRAG_HANDLE_INSET);
+        int[] preferred = new int[count];
+        int totalPreferred = 0;
+        int minTotal = count * TAB_MIN_WIDTH;
+
+        for (int i = 0; i < count; i++)
+        {
+            String panelId = this.panelIds.get(i);
+            IKey label = this.labelForPanel.apply(panelId);
+            int textWidth = label != null ? font.getWidth(label.get()) : 0;
+            int w = (label != null && textWidth > 0) ? (TAB_MIN_WIDTH + textWidth + TAB_PADDING) : TAB_MIN_WIDTH;
+
+            preferred[i] = w;
+            totalPreferred += w;
+        }
+
+        if (totalPreferred <= available)
+        {
+            System.arraycopy(preferred, 0, widths, 0, count);
+        }
+        else if (available <= minTotal)
+        {
+            int base = available / count;
+            int rem = available % count;
+
+            for (int i = 0; i < count; i++)
+            {
+                widths[i] = base + (i < rem ? 1 : 0);
+            }
+        }
+        else
+        {
+            int extraSpace = available - minTotal;
+            int totalText = totalPreferred - minTotal;
+
+            for (int i = 0; i < count; i++)
+            {
+                int textPart = preferred[i] - TAB_MIN_WIDTH;
+                widths[i] = TAB_MIN_WIDTH + (int) Math.round((double) textPart * extraSpace / totalText);
+            }
+        }
+
+        return widths;
     }
 
     private int getTabIndex(int mouseX)
     {
-        int index = (mouseX - this.area.x) / this.getTabSize();
-
-        if (index < 0 || index >= this.panelIds.size())
+        if (this.panelIds.isEmpty() || mouseX < this.area.x)
         {
             return -1;
         }
 
-        return index;
+        FontRenderer font = Batcher2D.getDefaultTextRenderer();
+        int[] widths = this.calculateTabWidths(font);
+        int currentX = this.area.x;
+
+        for (int i = 0; i < this.panelIds.size(); i++)
+        {
+            int w = widths[i];
+
+            if (mouseX >= currentX && mouseX < currentX + w)
+            {
+                return i;
+            }
+
+            currentX += w;
+        }
+
+        return -1;
     }
 
     public String getPanelIdAt(int mouseX)
@@ -211,7 +284,7 @@ public class DockStackTabs extends UIElement
 
         if (index < 0)
         {
-            return null;
+            return this.activePanelId != null ? this.activePanelId : this.anchorPanelId;
         }
 
         return this.panelIds.get(index);
