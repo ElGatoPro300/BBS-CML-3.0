@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -138,19 +139,53 @@ public abstract class UITransform extends UIElement
                 transforms = null;
             }
 
-            menu.autoKeys().action(Icons.COPY, UIKeys.TRANSFORMS_CONTEXT_COPY, this::copyTransformations);
+            UITabbedContextMenu tabbedMenu = new UITabbedContextMenu();
+
+            /* General */
+            UITabbedContextMenu.Tab general = tabbedMenu.tab(UIKeys.MODELS_GENERAL, Icons.GEAR);
+            this.addGeneralTabActions(general, transforms);
+            general.action(Icons.COPY, UIKeys.TRANSFORMS_CONTEXT_COPY, this::copyTransformations);
 
             if (transforms != null)
             {
                 final ListType innerList = transforms;
-
-                menu.action(Icons.PASTE, UIKeys.TRANSFORMS_CONTEXT_PASTE, () -> this.pasteAll(innerList));
-                menu.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_PASTE_TRANSLATION, () -> this.pasteTranslation(this.getVector(innerList, 0)));
-                menu.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_PASTE_SCALE, () -> this.pasteScale(this.getVector(innerList, 3)));
-                menu.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION, () -> this.pasteRotation(this.getVector(innerList, 6)));
+                general.action(Icons.PASTE, UIKeys.TRANSFORMS_CONTEXT_PASTE, () -> this.pasteAll(innerList));
             }
 
-            menu.action(Icons.CLOSE, UIKeys.TRANSFORMS_CONTEXT_RESET, this::reset);
+            general.action(Icons.CLOSE, UIKeys.TRANSFORMS_CONTEXT_RESET, this::reset);
+
+            /* Pastes */
+            UITabbedContextMenu.Tab pastes = tabbedMenu.tab(UIKeys.TRANSFORMS_CONTEXT_PASTES_OPTIONS, Icons.PASTE);
+
+            if (transforms != null)
+            {
+                final ListType innerList = transforms;
+                pastes.action(Icons.PASTE, UIKeys.TRANSFORMS_CONTEXT_PASTE, () -> this.pasteAll(innerList));
+                pastes.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_PASTE_TRANSLATION, () -> this.pasteTranslation(this.getVector(innerList, 0)));
+                pastes.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_PASTE_SCALE, () -> this.pasteScale(this.getVector(innerList, 3)));
+                pastes.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION, () -> this.pasteRotation(this.getVector(innerList, 6)));
+                pastes.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION2, () -> this.pasteRotation2(this.getVector(innerList, 9)));
+            }
+
+            /* Resets */
+            UITabbedContextMenu.Tab resets = tabbedMenu.tab(UIKeys.TRANSFORMS_CONTEXT_RESETS_OPTIONS, Icons.CLOSE);
+            resets.action(Icons.CLOSE, UIKeys.TRANSFORMS_CONTEXT_RESET, this::reset);
+            resets.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_RESET_TRANSLATION, this::resetTranslation);
+            resets.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_RESET_SCALE, this::resetScale);
+            resets.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_RESET_ROTATION, this::resetRotation);
+            resets.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_RESET_ROTATION2, this::resetRotation2);
+
+            /* Inverts */
+            UITabbedContextMenu.Tab inverts = tabbedMenu.tab(UIKeys.TRANSFORMS_CONTEXT_INVERTS_OPTIONS, Icons.REFRESH);
+            inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT, this::invert);
+            inverts.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_INVERT_TRANSLATION, this::invertTranslation);
+            inverts.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_INVERT_SCALE, this::invertScale);
+            inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT_ROTATION, this::invertRotation);
+            inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT_ROTATION2, this::invertRotation2);
+
+            tabbedMenu.setupTabs();
+
+            menu.custom(tabbedMenu);
         });
 
         this.w(190).h(4 * UIConstants.CONTROL_HEIGHT);
@@ -415,12 +450,64 @@ public abstract class UITransform extends UIElement
         return result;
     }
 
+    protected void addGeneralTabActions(UITabbedContextMenu.Tab tab, ListType transforms)
+    {}
+
     protected void reset()
     {
         this.fillSetT(0, 0, 0);
         this.fillSetS(1, 1, 1);
         this.fillSetR(0, 0, 0);
         this.fillSetR2(0, 0, 0);
+    }
+
+    public void resetTranslation()
+    {
+        this.fillSetT(0, 0, 0);
+    }
+
+    public void resetScale()
+    {
+        this.fillSetS(1, 1, 1);
+    }
+
+    public void resetRotation()
+    {
+        this.fillSetR(0, 0, 0);
+        this.fillSetR2(0, 0, 0);
+    }
+
+    public void resetRotation2()
+    {
+        this.fillSetR2(0, 0, 0);
+    }
+
+    public void invert()
+    {
+        this.fillSetT(-this.tx.value, -this.ty.value, -this.tz.value);
+        this.fillSetS(-this.sx.value, -this.sy.value, -this.sz.value);
+        this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
+        this.fillSetR2(-this.r2x.value, -this.r2y.value, -this.r2z.value);
+    }
+
+    public void invertTranslation()
+    {
+        this.fillSetT(-this.tx.value, -this.ty.value, -this.tz.value);
+    }
+
+    public void invertScale()
+    {
+        this.fillSetS(-this.sx.value, -this.sy.value, -this.sz.value);
+    }
+
+    public void invertRotation()
+    {
+        this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
+    }
+
+    public void invertRotation2()
+    {
+        this.fillSetR2(-this.r2x.value, -this.r2y.value, -this.r2z.value);
     }
 
     @Override

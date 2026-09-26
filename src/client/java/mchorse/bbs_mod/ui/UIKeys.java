@@ -12,6 +12,10 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey ACTION_TIMELINE_CLIPS_TABS_BLOCKS = L10n.lang("bbs.ui.action.clips.tabs.blocks");
+    public static final IKey ACTION_TIMELINE_CLIPS_TABS_COMBAT = L10n.lang("bbs.ui.action.clips.tabs.combat");
+    public static final IKey ACTION_TIMELINE_CLIPS_TABS_ITEMS = L10n.lang("bbs.ui.action.clips.tabs.items");
+    public static final IKey ACTION_TIMELINE_CLIPS_TABS_OTHER = L10n.lang("bbs.ui.action.clips.tabs.other");
     public static final IKey ACTIONS_ATTACK_DAMAGE = L10n.lang("bbs.ui.actions.attack.damage");
     public static final IKey ACTIONS_BLOCK_DIRECTION = L10n.lang("bbs.ui.actions.block.direction");
     public static final IKey ACTIONS_BLOCK_DIRECTION_DOWN = L10n.lang("bbs.ui.actions.block.direction.down");
@@ -173,6 +177,11 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_TITLE_TOOLTIP = L10n.lang("bbs.ui.camera.panels.title_tooltip");
     public static final IKey CAMERA_PANELS_YAW = L10n.lang("bbs.ui.camera.panels.yaw");
     public static final IKey CAMERA_TIMELINE_CANT_FIT_NOTIFICATION = L10n.lang("bbs.ui.camera.timeline.cant_fit-notification");
+    public static final IKey CAMERA_TIMELINE_CLIPS_TABS_ANCHOR = L10n.lang("bbs.ui.camera.clips.tabs.anchor");
+    public static final IKey CAMERA_TIMELINE_CLIPS_TABS_CAMERA = L10n.lang("bbs.ui.camera.clips.tabs.camera");
+    public static final IKey CAMERA_TIMELINE_CLIPS_TABS_EXTRAS = L10n.lang("bbs.ui.camera.clips.tabs.extras");
+    public static final IKey CAMERA_TIMELINE_CLIPS_TABS_RESOURCE = L10n.lang("bbs.ui.camera.clips.tabs.resource");
+    public static final IKey CAMERA_TIMELINE_CLIPS_TABS_SCREEN = L10n.lang("bbs.ui.camera.clips.tabs.screen");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD = L10n.lang("bbs.ui.camera.timeline.context.add");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD_AT_CURSOR = L10n.lang("bbs.ui.camera.timeline.context.add_at_cursor");
     public static final IKey CAMERA_TIMELINE_CONTEXT_ADD_AT_TICK = L10n.lang("bbs.ui.camera.timeline.context.add_at_tick");
@@ -692,6 +701,7 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_KEYS_TELEPORT = L10n.lang("bbs.ui.model_blocks.keys.teleport");
     public static final IKey MODEL_BLOCKS_KEYS_TOGGLE_RENDERING = L10n.lang("bbs.ui.model_blocks.keys.toggle_rendering");
     public static final IKey MODEL_BLOCKS_SHADOW = L10n.lang("bbs.ui.model_blocks.shadow");
+    public static final IKey MODELS_GENERAL = L10n.lang("bbs.ui.models.general");
     public static final IKey OPEN_AUDIOS = L10n.lang("bbs.ui.open.audios");
     public static final IKey OPEN_TITLE = L10n.lang("bbs.ui.open.title");
     public static final IKey OPEN_UP = L10n.lang("bbs.ui.open.up");
@@ -1036,11 +1046,27 @@ public class UIKeys
     public static final IKey TEXTURE_URL_ERROR_HTTP = L10n.lang("bbs.ui.texture.url_error_http");
     public static final IKey TRACKPAD_GLOBAL_AMPLIFIER = L10n.lang("bbs.ui.trackpad.global_amplifier");
     public static final IKey TRANSFORMS_CONTEXT_COPY = L10n.lang("bbs.ui.transforms.context.copy");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT = L10n.lang("bbs.ui.transforms.context.invert");
+    public static final IKey TRANSFORMS_CONTEXT_INVERTS = L10n.lang("bbs.ui.transforms.context.inverts");
+    public static final IKey TRANSFORMS_CONTEXT_INVERTS_OPTIONS = L10n.lang("bbs.ui.transforms.context.inverts_options");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION = L10n.lang("bbs.ui.transforms.context.invert_rotation");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_ROTATION2 = L10n.lang("bbs.ui.transforms.context.invert_rotation2");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_SCALE = L10n.lang("bbs.ui.transforms.context.invert_scale");
+    public static final IKey TRANSFORMS_CONTEXT_INVERT_TRANSLATION = L10n.lang("bbs.ui.transforms.context.invert_translation");
     public static final IKey TRANSFORMS_CONTEXT_PASTE = L10n.lang("bbs.ui.transforms.context.paste");
+    public static final IKey TRANSFORMS_CONTEXT_PASTES = L10n.lang("bbs.ui.transforms.context.pastes");
+    public static final IKey TRANSFORMS_CONTEXT_PASTES_OPTIONS = L10n.lang("bbs.ui.transforms.context.pastes_options");
     public static final IKey TRANSFORMS_CONTEXT_PASTE_ROTATION = L10n.lang("bbs.ui.transforms.context.paste_rotation");
+    public static final IKey TRANSFORMS_CONTEXT_PASTE_ROTATION2 = L10n.lang("bbs.ui.transforms.context.paste_rotation2");
     public static final IKey TRANSFORMS_CONTEXT_PASTE_SCALE = L10n.lang("bbs.ui.transforms.context.paste_scale");
     public static final IKey TRANSFORMS_CONTEXT_PASTE_TRANSLATION = L10n.lang("bbs.ui.transforms.context.paste_translation");
     public static final IKey TRANSFORMS_CONTEXT_RESET = L10n.lang("bbs.ui.transforms.context.reset");
+    public static final IKey TRANSFORMS_CONTEXT_RESETS = L10n.lang("bbs.ui.transforms.context.resets");
+    public static final IKey TRANSFORMS_CONTEXT_RESETS_OPTIONS = L10n.lang("bbs.ui.transforms.context.resets_options");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION = L10n.lang("bbs.ui.transforms.context.reset_rotation");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_ROTATION2 = L10n.lang("bbs.ui.transforms.context.reset_rotation2");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_SCALE = L10n.lang("bbs.ui.transforms.context.reset_scale");
+    public static final IKey TRANSFORMS_CONTEXT_RESET_TRANSLATION = L10n.lang("bbs.ui.transforms.context.reset_translation");
     public static final IKey TRANSFORMS_CONTEXT_SWITCH_GLOBAL = L10n.lang("bbs.ui.transforms.context.switch_global");
     public static final IKey TRANSFORMS_CONTEXT_SWITCH_LOCAL = L10n.lang("bbs.ui.transforms.context.switch_local");
     public static final IKey TRANSFORMS_EDITING = L10n.lang("bbs.ui.transforms.editing");

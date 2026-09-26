@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueNotifier;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -53,23 +55,22 @@ public class UIPropTransform extends UITransform
         this.handler = new UITransformHandler(this);
         this.local = BBSSettings.transformLocalDefault.get();
 
-        this.context((menu) ->
-        {
-            menu.action(
-                this.local ? Icons.FULLSCREEN : Icons.MINIMIZE,
-                this.local ? UIKeys.TRANSFORMS_CONTEXT_SWITCH_GLOBAL : UIKeys.TRANSFORMS_CONTEXT_SWITCH_LOCAL,
-                this::toggleLocal
-            );
-
-            menu.actions.add(0, menu.actions.remove(menu.actions.size() - 1));
-        });
-
         this.iconT.callback = (b) -> this.toggleLocal();
         this.iconT.hoverColor = Colors.LIGHTEST_GRAY;
         this.iconT.setEnabled(true);
         this.updateLocalUI();
 
         this.noCulling();
+    }
+
+    @Override
+    protected void addGeneralTabActions(UITabbedContextMenu.Tab tab, ListType transforms)
+    {
+        tab.action(
+            this.local ? Icons.MINIMIZE : Icons.FULLSCREEN,
+            this.local ? UIKeys.TRANSFORMS_CONTEXT_SWITCH_GLOBAL : UIKeys.TRANSFORMS_CONTEXT_SWITCH_LOCAL,
+            this::toggleLocal
+        );
     }
 
     public UIPropTransform callbacks(Supplier<IValueNotifier> notifier)
