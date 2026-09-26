@@ -18,11 +18,13 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 
 import org.joml.Matrix3f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
 import org.lwjgl.glfw.GLFW;
@@ -48,10 +50,18 @@ public class UIPropTransform extends UITransform
     private boolean model;
     private boolean local;
 
+    private UITrackpad qw;
+    private UITrackpad qx;
+    private UITrackpad qy;
+    private UITrackpad qz;
+    private boolean quatFields;
+
     private UITransformHandler handler;
 
     public UIPropTransform()
     {
+        this.buildQuaternionFields();
+
         this.handler = new UITransformHandler(this);
         this.local = BBSSettings.transformLocalDefault.get();
 
@@ -60,7 +70,29 @@ public class UIPropTransform extends UITransform
         this.iconT.setEnabled(true);
         this.updateLocalUI();
 
+        this.iconR.callback = (b) -> this.toggleRotationMode();
+        this.iconR.tooltip(UIKeys.TRANSFORMS_ROTATION_MODE_TOOLTIP);
+        this.iconR.setEnabled(true);
+
         this.noCulling();
+    }
+
+    private void buildQuaternionFields()
+    {
+        IKey raw = IKey.constant("%s (%s)");
+
+        this.qw = new UITrackpad((v) -> this.setQuatFromFields()).onlyNumbers().values(0.01D);
+        this.qw.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATION_QUATERNION, IKey.constant("W")));
+        this.qw.textbox.setColor(Colors.LIGHTEST_GRAY);
+        this.qx = new UITrackpad((v) -> this.setQuatFromFields()).onlyNumbers().values(0.01D);
+        this.qx.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATION_QUATERNION, UIKeys.GENERAL_X));
+        this.qx.textbox.setColor(Colors.RED);
+        this.qy = new UITrackpad((v) -> this.setQuatFromFields()).onlyNumbers().values(0.01D);
+        this.qy.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATION_QUATERNION, UIKeys.GENERAL_Y));
+        this.qy.textbox.setColor(Colors.GREEN);
+        this.qz = new UITrackpad((v) -> this.setQuatFromFields()).onlyNumbers().values(0.01D);
+        this.qz.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATION_QUATERNION, UIKeys.GENERAL_Z));
+        this.qz.textbox.setColor(Colors.BLUE);
     }
 
     @Override
@@ -71,6 +103,17 @@ public class UIPropTransform extends UITransform
             this.local ? UIKeys.TRANSFORMS_CONTEXT_SWITCH_GLOBAL : UIKeys.TRANSFORMS_CONTEXT_SWITCH_LOCAL,
             this::toggleLocal
         );
+
+        if (this.transform != null)
+        {
+            boolean quat = this.transform.rotationMode == Transform.RotationMode.QUATERNION;
+
+            tab.action(
+                Icons.CONVERT,
+                quat ? UIKeys.TRANSFORMS_CONTEXT_MODE_EULER : UIKeys.TRANSFORMS_CONTEXT_MODE_QUATERNION,
+                this::toggleRotationMode
+            );
+        }
     }
 
     public UIPropTransform callbacks(Supplier<IValueNotifier> notifier)
@@ -187,6 +230,7 @@ public class UIPropTransform extends UITransform
     public void setTransform(Transform transform)
     {
         this.transform = transform;
+        this.syncRotationMode();
 
         if (transform == null)
         {
@@ -194,7 +238,6 @@ public class UIPropTransform extends UITransform
             this.fillT(0, 0, 0);
             this.fillS(1, 1, 1);
             this.fillR(0, 0, 0);
-            this.fillR2(0, 0, 0);
 
             return;
         }
@@ -214,8 +257,99 @@ public class UIPropTransform extends UITransform
 
         this.fillT(transform.translate.x, transform.translate.y, transform.translate.z);
         this.fillS(transform.scale.x, transform.scale.y, transform.scale.z);
-        this.fillR(MathUtils.toDeg(transform.rotate.x), MathUtils.toDeg(transform.rotate.y), MathUtils.toDeg(transform.rotate.z));
-        this.fillR2(MathUtils.toDeg(transform.rotate2.x), MathUtils.toDeg(transform.rotate2.y), MathUtils.toDeg(transform.rotate2.z));
+
+        if (transform.rotationMode == Transform.RotationMode.QUATERNION)
+        {
+            this.fillQ(transform.quat.w, transform.quat.x, transform.quat.y, transform.quat.z);
+            Vector3f euler = Matrices.toEulerZYXRadians(transform.quat, new Vector3f());
+            this.fillR(MathUtils.toDeg(euler.x), MathUtils.toDeg(euler.y), MathUtils.toDeg(euler.z));
+        }
+        else
+        {
+            this.fillR(MathUtils.toDeg(transform.rotate.x), MathUtils.toDeg(transform.rotate.y), MathUtils.toDeg(transform.rotate.z));
+        }
+    }
+
+    private void fillQ(float w, float x, float y, float z)
+    {
+        this.qw.setValue(w);
+        this.qx.setValue(x);
+        this.qy.setValue(y);
+        this.qz.setValue(z);
+    }
+
+    private void syncRotationMode()
+    {
+        boolean quat = this.transform != null && this.transform.rotationMode == Transform.RotationMode.QUATERNION;
+
+        if (quat == this.quatFields)
+        {
+            return;
+        }
+
+        this.quatFields = quat;
+        this.rotateRow.removeAll();
+
+        if (quat)
+        {
+            this.rotateRow.add(this.iconR, this.qw, this.qx, this.qy, this.qz);
+        }
+        else
+        {
+            this.rotateRow.add(this.iconR, this.rx, this.ry, this.rz);
+        }
+
+        UIElement parentContainer = this.getParentContainer();
+
+        if (parentContainer != null)
+        {
+            parentContainer.resize();
+        }
+    }
+
+    private void setQuatFromFields()
+    {
+        if (this.transform == null)
+        {
+            return;
+        }
+
+        Quaternionf quat = new Quaternionf((float) this.qx.value, (float) this.qy.value, (float) this.qz.value, (float) this.qw.value);
+
+        if (quat.lengthSquared() < 1.0E-8F)
+        {
+            return;
+        }
+
+        this.setRQuat(quat.normalize());
+    }
+
+    public void toggleRotationMode()
+    {
+        if (this.transform == null)
+        {
+            return;
+        }
+
+        boolean quaternion = this.transform.rotationMode != Transform.RotationMode.QUATERNION;
+
+        this.preCallback();
+        this.applyRotationMode(quaternion);
+        this.postCallback();
+        this.setTransform(this.transform);
+        UIUtils.playClick();
+    }
+
+    protected void applyRotationMode(boolean quaternion)
+    {
+        if (quaternion)
+        {
+            this.transform.setModeQuaternion();
+        }
+        else
+        {
+            this.transform.setModeEuler();
+        }
     }
 
     public void enableMode(int mode)
@@ -279,7 +413,12 @@ public class UIPropTransform extends UITransform
         }
         else if (this.mode == 2)
         {
-            return this.local && BBSSettings.gizmos.get() ? this.transform.rotate2 : this.transform.rotate;
+            if (this.transform.rotationMode == Transform.RotationMode.QUATERNION)
+            {
+                return Matrices.toEulerZYXRadians(this.transform.quat, new Vector3f());
+            }
+
+            return this.transform.rotate;
         }
 
         return this.transform.translate;
@@ -291,8 +430,14 @@ public class UIPropTransform extends UITransform
         if (this.mode == 1 || fully) this.setS(null, this.cache.scale.x, this.cache.scale.y, this.cache.scale.z);
         if (this.mode == 2 || fully)
         {
-            this.setR(null, MathUtils.toDeg(this.cache.rotate.x), MathUtils.toDeg(this.cache.rotate.y), MathUtils.toDeg(this.cache.rotate.z));
-            this.setR2(null, MathUtils.toDeg(this.cache.rotate2.x), MathUtils.toDeg(this.cache.rotate2.y), MathUtils.toDeg(this.cache.rotate2.z));
+            if (this.cache.rotationMode == Transform.RotationMode.QUATERNION)
+            {
+                this.setRQuat(this.cache.quat);
+            }
+            else
+            {
+                this.setR(null, MathUtils.toDeg(this.cache.rotate.x), MathUtils.toDeg(this.cache.rotate.y), MathUtils.toDeg(this.cache.rotate.z));
+            }
         }
     }
 
@@ -391,12 +536,21 @@ public class UIPropTransform extends UITransform
         }
 
         this.preCallback();
-        this.transform.rotate.set(MathUtils.toRad((float) x), MathUtils.toRad((float) y), MathUtils.toRad((float) z));
+
+        if (this.transform.rotationMode == Transform.RotationMode.QUATERNION)
+        {
+            this.transform.quat.set(Matrices.toQuaternionZYXDegrees((float) x, (float) y, (float) z));
+        }
+        else
+        {
+            this.transform.rotate.set(MathUtils.toRad((float) x), MathUtils.toRad((float) y), MathUtils.toRad((float) z));
+        }
+
         this.postCallback();
     }
 
     @Override
-    public void setR2(Axis axis, double x, double y, double z)
+    public void setRQuat(Quaternionf quat)
     {
         if (this.transform == null)
         {
@@ -404,7 +558,8 @@ public class UIPropTransform extends UITransform
         }
 
         this.preCallback();
-        this.transform.rotate2.set(MathUtils.toRad((float) x), MathUtils.toRad((float) y), MathUtils.toRad((float) z));
+        this.transform.quat.set(quat);
+        this.transform.rotationMode = Transform.RotationMode.QUATERNION;
         this.postCallback();
     }
 
@@ -494,11 +649,7 @@ public class UIPropTransform extends UITransform
 
                     if (this.mode == 0) this.setT(null, vector3f.x, vector3f.y, vector3f.z);
                     if (this.mode == 1) this.setS(null, vector3f.x, vector3f.y, vector3f.z);
-                    if (this.mode == 2)
-                    {
-                        if (this.local && BBSSettings.gizmos.get()) this.setR2(null, vector3f.x, vector3f.y, vector3f.z);
-                        else this.setR(null, vector3f.x, vector3f.y, vector3f.z);
-                    }
+                    if (this.mode == 2) this.setR(null, vector3f.x, vector3f.y, vector3f.z);
                 }
 
                 this.setTransform(this.transform);

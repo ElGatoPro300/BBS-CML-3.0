@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.utils.joml;
 
+import mchorse.bbs_mod.utils.pose.Transform;
+import mchorse.bbs_mod.utils.pose.Transform.RotationMode;
+
 import org.joml.Matrix3d;
 import org.joml.Matrix3f;
 import org.joml.Matrix4d;
@@ -23,12 +26,52 @@ public class Matrices
     private static final Matrix3f rotation = new Matrix3f();
     private static final Vector3f forward = new Vector3f();
 
-    private static final Matrix3f lerpA = new Matrix3f();
-    private static final Matrix3f lerpB = new Matrix3f();
-    private static final Quaternionf lerpQa = new Quaternionf();
-    private static final Quaternionf lerpQb = new Quaternionf();
-    private static final Vector3f lerpVa = new Vector3f();
-    private static final Vector3f lerpVb = new Vector3f();
+    /** Reference for the plain (non-compatible) readbacks. */
+    private static final Vector3f ZERO_REFERENCE = new Vector3f();
+
+    /** {@code cos(y)} below this is treated as the exact gimbal pole. */
+    private static final float POLE_EPSILON = 1.0E-4F;
+
+    /**
+     * Build a matrix taking each component of a transform from whichever matrix is named for it.
+     */
+    public static Matrix4f compose(Matrix4f position, Matrix4f rotation, Matrix4f scale)
+    {
+        Matrix3f basis = new Matrix3f();
+
+        if (rotation == scale)
+        {
+            rotation.get3x3(basis);
+        }
+        else
+        {
+            Matrix3f rotationBasis = rotation.get3x3(new Matrix3f());
+            Matrix3f scaleBasis = scale.get3x3(new Matrix3f());
+            Vector3f axis = new Vector3f();
+            Vector3f other = new Vector3f();
+
+            for (int i = 0; i < 3; i++)
+            {
+                rotationBasis.getColumn(i, axis);
+                scaleBasis.getColumn(i, other);
+
+                float length = axis.length();
+
+                if (length < 1E-6F)
+                {
+                    axis.set(i == 0 ? 1F : 0F, i == 1 ? 1F : 0F, i == 2 ? 1F : 0F);
+                }
+                else
+                {
+                    axis.mul(other.length() / length);
+                }
+
+                basis.setColumn(i, axis);
+            }
+        }
+
+        return new Matrix4f().set(basis).setTranslation(position.getTranslation(new Vector3f()));
+    }
 
     public static Vector3f rotate(Vector3f vector, float pitch, float yaw)
     {
@@ -79,15 +122,21 @@ public class Matrices
 
     public static Matrix4f lerp(Matrix4f a, Matrix4f b, float t, Matrix4f dest)
     {
-        Quaternionf q1 = lerpQa.setFromNormalized(lerpA.set(a));
-        Quaternionf q2 = lerpQb.setFromNormalized(lerpB.set(b));
+        if (t == 0F) return dest.set(a);
+        if (t == 1F) return dest.set(b);
 
-        q1.slerp(q2, t);
+        /* Reuse the signed-scale decomposition used by anchor rebasing. */
+        Transform first = new Transform();
+        Transform second = new Transform();
 
-        dest.identity().rotate(q1);
-        dest.setTranslation(a.getTranslation(lerpVa).lerp(b.getTranslation(lerpVb), t));
+        first.rotationMode = second.rotationMode = RotationMode.QUATERNION;
+        first.fromMatrix(a);
+        second.fromMatrix(b);
+        first.quat.normalize();
+        second.quat.normalize();
+        first.lerp(second, t);
 
-        return dest;
+        return first.setupMatrix(dest.identity());
     }
 
     public static String toString(Matrix3f m)
@@ -105,22 +154,143 @@ public class Matrices
             m.m03() + ", " + m.m13() + ", " + m.m23() + ", " + m.m33() + "\n";
     }
 
-    public static Vector3f getEulerXYZ(Matrix3f m)
+    public static Quaternionf toQuaternionZYXDegrees(float xDeg, float yDeg, float zDeg)
     {
-        double yaw = Math.atan2(m.m02, Math.sqrt(m.m00 * m.m00 + m.m01 * m.m01));
-        double pitch = Math.atan2(m.m12, m.m22);
-        double roll = Math.atan2(m.m01, m.m00);
+        float x = (float) (xDeg * Math.PI / 180.0D);
+        float y = (float) (yDeg * Math.PI / 180.0D);
+        float z = (float) (zDeg * Math.PI / 180.0D);
 
-        if (m.m00 < 0)
+        return new Quaternionf().rotationZYX(z, y, x);
+    }
+
+    public static Quaternionf toQuaternionZYXRadians(float x, float y, float z)
+    {
+        return new Quaternionf().rotationZYX(z, y, x);
+    }
+
+    public static Vector3f toEulerZYXDegrees(Quaternionf q)
+    {
+        return toEulerZYXRadians(q, new Vector3f()).mul((float) (180.0D / Math.PI));
+    }
+
+    /**
+     * The principal ZYX euler angles (radians) of {@code q}, through robust readback.
+     */
+    public static Vector3f toEulerZYXRadians(Quaternionf q, Vector3f dest)
+    {
+        Matrix3f matrix = new Matrix3f().rotation(new Quaternionf(q).normalize());
+
+        return eulerZYXRaw(matrix, ZERO_REFERENCE, dest);
+    }
+
+    /**
+     * ZYX euler angles (radians) of {@code rotation}, continuous with {@code referenceRadians}.
+     */
+    public static Vector3f toCompatibleEulerZYXRadians(Quaternionf rotation, Vector3f referenceRadians, Vector3f dest)
+    {
+        Matrix3f matrix = new Matrix3f().rotation(new Quaternionf(rotation).normalize());
+
+        return toCompatibleEulerZYXRadians(matrix, referenceRadians, dest);
+    }
+
+    public static Vector3f toCompatibleEulerZYXRadians(Matrix3f rotation, Vector3f referenceRadians, Vector3f dest)
+    {
+        return toCompatibleEulerZYXRadians(rotation, referenceRadians, referenceRadians, dest);
+    }
+
+    public static Vector3f toCompatibleEulerZYXRadians(Matrix3f rotation, Vector3f branchReferenceRadians, Vector3f windingReferenceRadians, Vector3f dest)
+    {
+        Vector3f raw = eulerZYXRaw(rotation, branchReferenceRadians, new Vector3f());
+
+        return compatibleEulerZYX(raw, branchReferenceRadians, windingReferenceRadians, dest);
+    }
+
+    public static Vector3f toCompatibleEulerZYXDegrees(Quaternionf rotation, Vector3f referenceDegrees, Vector3f dest)
+    {
+        float toRad = (float) (Math.PI / 180.0D);
+        Vector3f referenceRadians = new Vector3f(referenceDegrees).mul(toRad);
+
+        return toCompatibleEulerZYXRadians(rotation, referenceRadians, dest).mul(1F / toRad);
+    }
+
+    private static Vector3f eulerZYXRaw(Matrix3f m, Vector3f reference, Vector3f dest)
+    {
+        float sy = Math.max(-1F, Math.min(1F, -m.m02));
+        float cy = (float) Math.sqrt(1F - sy * sy);
+
+        if (cy > POLE_EPSILON)
         {
-            yaw = -yaw + Math.PI;
-            pitch = -pitch;
-        }
-        else
-        {
-            yaw += Math.PI;
+            return dest.set(
+                (float) Math.atan2(m.m12, m.m22),
+                (float) Math.atan2(sy, cy),
+                (float) Math.atan2(m.m01, m.m00)
+            );
         }
 
-        return new Vector3f((float) pitch, (float) yaw, (float) roll);
+        boolean north = sy > 0F;
+        float determined = north
+            ? (float) Math.atan2(m.m10, m.m20)
+            : (float) Math.atan2(-m.m10, -m.m20);
+        float combo = north ? reference.x - reference.z : reference.x + reference.z;
+        float residual = wrapHalfTurn(determined - combo);
+
+        return dest.set(
+            reference.x + residual / 2F,
+            north ? (float) Math.PI / 2F : (float) -Math.PI / 2F,
+            north ? reference.z - residual / 2F : reference.z + residual / 2F
+        );
+    }
+
+    private static Vector3f compatibleEulerZYX(Vector3f raw, Vector3f branchReference, Vector3f windingReference, Vector3f dest)
+    {
+        float halfTurn = (float) Math.PI;
+        float fullTurn = halfTurn * 2F;
+
+        float ax = unwrapNear(raw.x, branchReference.x, fullTurn);
+        float ay = unwrapNear(raw.y, branchReference.y, fullTurn);
+        float az = unwrapNear(raw.z, branchReference.z, fullTurn);
+
+        float bx = unwrapNear(raw.x + halfTurn, branchReference.x, fullTurn);
+        float by = unwrapNear(halfTurn - raw.y, branchReference.y, fullTurn);
+        float bz = unwrapNear(raw.z + halfTurn, branchReference.z, fullTurn);
+
+        boolean flip = offsetL1(bx, by, bz, branchReference) < offsetL1(ax, ay, az, branchReference);
+
+        float x = flip ? raw.x + halfTurn : raw.x;
+        float y = flip ? halfTurn - raw.y : raw.y;
+        float z = flip ? raw.z + halfTurn : raw.z;
+
+        return dest.set(
+            unwrapNear(x, windingReference.x, fullTurn),
+            unwrapNear(y, windingReference.y, fullTurn),
+            unwrapNear(z, windingReference.z, fullTurn)
+        );
+    }
+
+    private static float unwrapNear(float value, float reference, float period)
+    {
+        return value + Math.round((reference - value) / period) * period;
+    }
+
+    private static float wrapHalfTurn(float angle)
+    {
+        float fullTurn = (float) (Math.PI * 2.0D);
+
+        return angle - Math.round(angle / fullTurn) * fullTurn;
+    }
+
+    private static float offsetL1(float x, float y, float z, Vector3f reference)
+    {
+        return Math.abs(x - reference.x) + Math.abs(y - reference.y) + Math.abs(z - reference.z);
+    }
+
+    public static Quaternionf toLocalRotationZYXDegrees(Vector3f rotateDeg)
+    {
+        return toQuaternionZYXDegrees(rotateDeg.x, rotateDeg.y, rotateDeg.z);
+    }
+
+    public static Quaternionf toLocalRotationZYXRadians(Vector3f rotate)
+    {
+        return toQuaternionZYXRadians(rotate.x, rotate.y, rotate.z);
     }
 }

@@ -22,6 +22,8 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import org.joml.Quaternionf;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -280,9 +282,16 @@ public class UIPoseEditor extends UIElement
         }
 
         @Override
-        public void setR2(Axis axis, double x, double y, double z)
+        public void setRQuat(Quaternionf quat)
         {
-            super.setR2(axis, x, y, z);
+            super.setRQuat(quat);
+            UIPoseEditor.this.syncPoseTransformToSelection();
+        }
+
+        @Override
+        protected void applyRotationMode(boolean quaternion)
+        {
+            super.applyRotationMode(quaternion);
             UIPoseEditor.this.syncPoseTransformToSelection();
         }
     }

@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
 import org.lwjgl.glfw.GLFW;
@@ -33,16 +34,13 @@ public abstract class UITransform extends UIElement
     public UITrackpad rx;
     public UITrackpad ry;
     public UITrackpad rz;
-    public UITrackpad r2x;
-    public UITrackpad r2y;
-    public UITrackpad r2z;
 
     protected UIIcon iconT;
     protected UIIcon iconS;
     protected UIIcon iconR;
-    protected UIIcon iconR2;
 
     protected UIElement scaleRow;
+    protected UIElement rotateRow;
 
     private boolean uniformDrag;
     private boolean uniformScale;
@@ -95,40 +93,26 @@ public abstract class UITransform extends UIElement
         this.rz.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATE, UIKeys.GENERAL_Z));
         this.rz.textbox.setColor(Colors.BLUE);
 
-        this.r2x = new UITrackpad((value) -> this.internalSetR2(value, Axis.X)).degrees().onlyNumbers();
-        this.r2x.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_X));
-        this.r2x.textbox.setColor(Colors.RED);
-        this.r2y = new UITrackpad((value) -> this.internalSetR2(value, Axis.Y)).degrees().onlyNumbers();
-        this.r2y.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Y));
-        this.r2y.textbox.setColor(Colors.GREEN);
-        this.r2z = new UITrackpad((value) -> this.internalSetR2(value, Axis.Z)).degrees().onlyNumbers();
-        this.r2z.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATE2, UIKeys.GENERAL_Z));
-        this.r2z.textbox.setColor(Colors.BLUE);
-
         this.w(1F).column(2).stretch().vertical();
 
         this.iconT = new UIIcon(Icons.ALL_DIRECTIONS, null);
         this.iconS = new UIIcon(Icons.SCALE, (b) -> this.toggleUniformScale());
         this.iconS.tooltip(UIKeys.TRANSFORMS_UNIFORM_SCALE);
         this.iconR = new UIIcon(Icons.REFRESH, null);
-        this.iconR2 = new UIIcon(Icons.REFRESH, null);
 
         this.iconT.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
         this.iconS.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
         this.iconR.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
-        this.iconR2.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
 
-        this.iconT.disabledColor = this.iconS.disabledColor = this.iconR.disabledColor = this.iconR2.disabledColor = Colors.WHITE;
-        this.iconT.hoverColor = this.iconS.hoverColor = this.iconR.hoverColor = this.iconR2.hoverColor = Colors.WHITE;
+        this.iconT.disabledColor = this.iconS.disabledColor = this.iconR.disabledColor = Colors.WHITE;
+        this.iconT.hoverColor = this.iconS.hoverColor = this.iconR.hoverColor = Colors.WHITE;
 
         this.iconT.setEnabled(false);
         this.iconR.setEnabled(false);
-        this.iconR2.setEnabled(false);
 
         this.add(UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconT, this.tx, this.ty, this.tz));
         this.add(this.scaleRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconS, this.sx, this.sy, this.sz));
-        this.add(UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconR, this.rx, this.ry, this.rz));
-        this.add(UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconR2, this.r2x, this.r2y, this.r2z));
+        this.add(this.rotateRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconR, this.rx, this.ry, this.rz));
 
         this.context((menu) ->
         {
@@ -164,7 +148,6 @@ public abstract class UITransform extends UIElement
                 pastes.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_PASTE_TRANSLATION, () -> this.pasteTranslation(this.getVector(innerList, 0)));
                 pastes.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_PASTE_SCALE, () -> this.pasteScale(this.getVector(innerList, 3)));
                 pastes.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION, () -> this.pasteRotation(this.getVector(innerList, 6)));
-                pastes.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION2, () -> this.pasteRotation2(this.getVector(innerList, 9)));
             }
 
             /* Resets */
@@ -173,7 +156,6 @@ public abstract class UITransform extends UIElement
             resets.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_RESET_TRANSLATION, this::resetTranslation);
             resets.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_RESET_SCALE, this::resetScale);
             resets.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_RESET_ROTATION, this::resetRotation);
-            resets.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_RESET_ROTATION2, this::resetRotation2);
 
             /* Inverts */
             UITabbedContextMenu.Tab inverts = tabbedMenu.tab(UIKeys.TRANSFORMS_CONTEXT_INVERTS_OPTIONS, Icons.REFRESH);
@@ -181,14 +163,13 @@ public abstract class UITransform extends UIElement
             inverts.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_INVERT_TRANSLATION, this::invertTranslation);
             inverts.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_INVERT_SCALE, this::invertScale);
             inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT_ROTATION, this::invertRotation);
-            inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT_ROTATION2, this::invertRotation2);
 
             tabbedMenu.setupTabs();
 
             menu.custom(tabbedMenu);
         });
 
-        this.w(190).h(4 * UIConstants.CONTROL_HEIGHT);
+        this.w(190).h(3 * UIConstants.CONTROL_HEIGHT);
 
         this.keys().register(Keys.COPY, this::copyTransformations).inside().label(UIKeys.TRANSFORMS_CONTEXT_COPY);
         this.keys().register(Keys.PASTE, () ->
@@ -262,12 +243,6 @@ public abstract class UITransform extends UIElement
         this.setR(null, x, y, z);
     }
 
-    public void fillSetR2(double x, double y, double z)
-    {
-        this.fillR2(x, y, z);
-        this.setR2(null, x, y, z);
-    }
-
     public void fillT(double x, double y, double z)
     {
         this.tx.setValue(x);
@@ -289,13 +264,6 @@ public abstract class UITransform extends UIElement
         this.rz.setValue(z);
     }
 
-    public void fillR2(double x, double y, double z)
-    {
-        this.r2x.setValue(x);
-        this.r2y.setValue(y);
-        this.r2z.setValue(z);
-    }
-    
     protected void internalSetT(double x, Axis axis)
     {
         try
@@ -353,29 +321,14 @@ public abstract class UITransform extends UIElement
         }
     }
 
-    protected void internalSetR2(double x, Axis axis)
-    {
-        try
-        {
-            this.setR2(axis,
-                axis == Axis.X ? x : this.r2x.value,
-                axis == Axis.Y ? x : this.r2y.value,
-                axis == Axis.Z ? x : this.r2z.value
-            );
-        }
-        catch (Exception e)
-        {
-            e.printStackTrace();
-        }
-    }
-
     public abstract void setT(Axis axis, double x, double y, double z);
 
     public abstract void setS(Axis axis, double x, double y, double z);
 
     public abstract void setR(Axis axis, double x, double y, double z);
 
-    public abstract void setR2(Axis axis, double x, double y, double z);
+    public void setRQuat(Quaternionf quat)
+    {}
 
     private void copyTransformations()
     {
@@ -390,9 +343,6 @@ public abstract class UITransform extends UIElement
         list.addDouble(this.rx.value);
         list.addDouble(this.ry.value);
         list.addDouble(this.rz.value);
-        list.addDouble(this.r2x.value);
-        list.addDouble(this.r2y.value);
-        list.addDouble(this.r2z.value);
 
         Window.setClipboard(list);
     }
@@ -402,7 +352,6 @@ public abstract class UITransform extends UIElement
         this.pasteTranslation(this.getVector(list, 0));
         this.pasteScale(this.getVector(list, 3));
         this.pasteRotation(this.getVector(list, 6));
-        this.pasteRotation2(this.getVector(list, 9));
     }
 
     public void pasteTranslation(Vector3d translation)
@@ -418,11 +367,6 @@ public abstract class UITransform extends UIElement
     public void pasteRotation(Vector3d rotation)
     {
         this.fillSetR(rotation.x, rotation.y, rotation.z);
-    }
-
-    public void pasteRotation2(Vector3d rotation)
-    {
-        this.fillSetR2(rotation.x, rotation.y, rotation.z);
     }
 
     private Vector3d getVector(ListType list, int offset)
@@ -458,7 +402,6 @@ public abstract class UITransform extends UIElement
         this.fillSetT(0, 0, 0);
         this.fillSetS(1, 1, 1);
         this.fillSetR(0, 0, 0);
-        this.fillSetR2(0, 0, 0);
     }
 
     public void resetTranslation()
@@ -474,12 +417,6 @@ public abstract class UITransform extends UIElement
     public void resetRotation()
     {
         this.fillSetR(0, 0, 0);
-        this.fillSetR2(0, 0, 0);
-    }
-
-    public void resetRotation2()
-    {
-        this.fillSetR2(0, 0, 0);
     }
 
     public void invert()
@@ -487,7 +424,6 @@ public abstract class UITransform extends UIElement
         this.fillSetT(-this.tx.value, -this.ty.value, -this.tz.value);
         this.fillSetS(-this.sx.value, -this.sy.value, -this.sz.value);
         this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
-        this.fillSetR2(-this.r2x.value, -this.r2y.value, -this.r2z.value);
     }
 
     public void invertTranslation()
@@ -503,11 +439,6 @@ public abstract class UITransform extends UIElement
     public void invertRotation()
     {
         this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
-    }
-
-    public void invertRotation2()
-    {
-        this.fillSetR2(-this.r2x.value, -this.r2y.value, -this.r2z.value);
     }
 
     @Override
