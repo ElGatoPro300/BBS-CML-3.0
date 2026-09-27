@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -42,24 +43,42 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         this.poseEditor = new UIPoseFactoryEditor(editor, keyframe);
 
-        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
+        UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
+        boolean filled = false;
 
-        if (FormUtils.getForm(sheet.property) instanceof ModelForm modelForm)
+        if (sheet != null && sheet.property != null)
         {
-            ModelInstance model = ModelFormRenderer.getModel(modelForm);
+            Form form = FormUtils.getForm(sheet.property);
 
-            if (model != null)
+            if (form instanceof ModelForm modelForm)
             {
-                this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
-                this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.disabledBones);
+                ModelInstance model = ModelFormRenderer.getModel(modelForm);
+
+                if (model != null)
+                {
+                    this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
+                    this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.disabledBones);
+                    filled = true;
+                }
+            }
+            else if (form instanceof MobForm mobForm)
+            {
+                List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
+
+                this.poseEditor.setPose(keyframe.getValue(), "");
+                this.poseEditor.fillGroups(bones, false);
+                filled = true;
             }
         }
-        else if (FormUtils.getForm(sheet.property) instanceof MobForm mobForm)
-        {
-            List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
+        if (!filled)
+        {
             this.poseEditor.setPose(keyframe.getValue(), "");
-            this.poseEditor.fillGroups(bones, false);
+
+            if (keyframe != null && keyframe.getValue() != null && keyframe.getValue().transforms != null)
+            {
+                this.poseEditor.fillGroups(new ArrayList<>(keyframe.getValue().transforms.keySet()), false);
+            }
         }
 
         this.scroll.add(this.poseEditor);

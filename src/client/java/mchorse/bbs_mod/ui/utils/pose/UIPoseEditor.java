@@ -292,7 +292,7 @@ public class UIPoseEditor extends UIElement
 
     protected void pickBones(List<String> bones)
     {
-        if (bones == null || bones.isEmpty())
+        if (bones == null || bones.isEmpty() || this.pose == null)
         {
             lastLimb = "";
             this.fix.setValue(0F);

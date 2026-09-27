@@ -95,21 +95,24 @@ public class UIKeyframeEditor extends UIElement
         {
             this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
 
-            if (this.target != null)
+            if (this.editor != null)
             {
-                int top = this.getEditPanelTopOffsetPx();
-                this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+                if (this.target != null)
+                {
+                    int top = this.getEditPanelTopOffsetPx();
+                    this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
 
-                this.target.add(this.editor);
-                this.target.resize();
-            }
-            else
-            {
-                this.editor.relative(this).x(1F, -140).w(140).h(1F);
-                this.add(this.editor);
-            }
+                    this.target.add(this.editor);
+                    this.target.resize();
+                }
+                else
+                {
+                    this.editor.relative(this).x(1F, -140).w(140).h(1F);
+                    this.add(this.editor);
+                }
 
-            this.editor.setVisible(this.propertiesVisible);
+                this.editor.setVisible(this.propertiesVisible);
+            }
 
             if (this.pickListener != null)
             {

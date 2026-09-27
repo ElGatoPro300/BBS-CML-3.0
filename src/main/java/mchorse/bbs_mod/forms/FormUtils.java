@@ -150,9 +150,14 @@ public class FormUtils
 
     public static Form getForm(BaseValue property)
     {
-        if (property.getParent() instanceof Form form)
+        while (property != null)
         {
-            return form;
+            if (property.getParent() instanceof Form form)
+            {
+                return form;
+            }
+
+            property = property.getParent();
         }
 
         return null;
@@ -227,6 +232,11 @@ public class FormUtils
 
     public static String getPropertyPath(BaseValue property)
     {
+        if (property == null)
+        {
+            return "";
+        }
+
         path.clear();
         path.add(property.getId());
 
