@@ -7,13 +7,13 @@ import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UISoundOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
@@ -26,6 +26,8 @@ public class UIAudioClip extends UIClip<AudioClip>
     public UIIcon extendDuration;
     public UITrackpad offset;
     public UITrackpad volume;
+    public UISection audioSection;
+    public UISection paramsSection;
 
     public UIAudioClip(AudioClip clip, IUIClipsDelegate editor)
     {
@@ -91,8 +93,10 @@ public class UIAudioClip extends UIClip<AudioClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.C_CLIP.get("bbs:audio")), UI.row(this.pickAudio, this.extendDuration, this.openFolder)).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_AUDIO_OFFSET).marginTop(UIConstants.SECTION_GAP), this.offset, UIClip.label(UIKeys.CAMERA_PANELS_AUDIO_VOLUME).marginTop(UIConstants.SECTION_GAP), this.volume).marginTop(UIConstants.SECTION_GAP));
+        this.audioSection = new UISection(UIKeys.C_CLIP.get("bbs:audio"), UI.row(this.pickAudio, this.extendDuration, this.openFolder));
+        this.paramsSection = new UISection(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset, this.volume);
+
+        this.panels.add(this.audioSection, this.paramsSection);
     }
 
     @Override

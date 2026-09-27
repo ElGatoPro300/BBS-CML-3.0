@@ -21,17 +21,27 @@ public class UIShapeKeysKeyframeFactory extends UIKeyframeFactory<ShapeKeys>
     {
         super(keyframe, editor);
 
-        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
-        ModelForm form = (ModelForm) FormUtils.getForm(sheet.property);
-        ModelInstance model = ((ModelFormRenderer) FormUtilsClient.getRenderer(form)).getModel();
-        Set<String> shapeKeys = model.model.getShapeKeys();
-
         this.shapeKeys = new UIShapeKeysEditor(this);
 
-        if (!shapeKeys.isEmpty())
+        UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
+
+        if (sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof ModelForm form)
         {
-            this.shapeKeys.setShapeKeys(model.poseGroup, shapeKeys, keyframe.getValue());
-            this.scroll.add(this.shapeKeys);
+            if (FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer)
+            {
+                ModelInstance model = renderer.getModel();
+
+                if (model != null && model.model != null)
+                {
+                    Set<String> shapeKeys = model.model.getShapeKeys();
+
+                    if (shapeKeys != null && !shapeKeys.isEmpty())
+                    {
+                        this.shapeKeys.setShapeKeys(model.poseGroup, shapeKeys, keyframe.getValue());
+                        this.scroll.add(this.shapeKeys);
+                    }
+                }
+            }
         }
     }
 

@@ -4,10 +4,10 @@ import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIItemDropActionClip extends UIActionClip<ItemDropActionClip>
 {
@@ -19,6 +19,10 @@ public class UIItemDropActionClip extends UIActionClip<ItemDropActionClip>
     public UITrackpad velocityZ;
     public UIToggle relative;
     public UIItemStack itemStack;
+
+    public UISection positionSection;
+    public UISection velocitySection;
+    public UISection itemStackSection;
 
     public UIItemDropActionClip(ItemDropActionClip clip, IUIClipsDelegate editor)
     {
@@ -45,12 +49,11 @@ public class UIItemDropActionClip extends UIActionClip<ItemDropActionClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_ITEM_POSITION).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.posX, this.posY, this.posZ));
-        this.panels.add(UI.row(this.relative));
-        this.panels.add(UI.label(UIKeys.ACTIONS_ITEM_VELOCITY).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.velocityX, this.velocityY, this.velocityZ));
-        this.panels.add(UI.label(UIKeys.ACTIONS_ITEM_STACK).marginTop(UIConstants.SECTION_GAP), this.itemStack);
+        this.positionSection = new UISection(UIKeys.ACTIONS_ITEM_POSITION, UI.row(this.posX, this.posY, this.posZ), this.relative);
+        this.velocitySection = new UISection(UIKeys.ACTIONS_ITEM_VELOCITY, UI.row(this.velocityX, this.velocityY, this.velocityZ));
+        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, this.itemStack);
+
+        this.panels.add(this.positionSection, this.velocitySection, this.itemStackSection);
     }
 
     @Override

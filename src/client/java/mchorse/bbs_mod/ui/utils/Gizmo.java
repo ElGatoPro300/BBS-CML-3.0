@@ -1,11 +1,27 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.DragStrategy;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
@@ -14,9 +30,21 @@ import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector2f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
+
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.EnumSet;
+import java.util.function.Supplier;
 
 public class Gizmo
 {
@@ -26,238 +54,1234 @@ public class Gizmo
     public final static int STENCIL_XZ = 4;
     public final static int STENCIL_XY = 5;
     public final static int STENCIL_ZY = 6;
+    public final static int STENCIL_SCALE_X = 7;
+    public final static int STENCIL_SCALE_Y = 8;
+    public final static int STENCIL_SCALE_Z = 9;
+    public final static int STENCIL_SCALE_XZ = 10;
+    public final static int STENCIL_SCALE_XY = 11;
+    public final static int STENCIL_SCALE_ZY = 12;
+    public final static int STENCIL_ROTATE_X = 13;
+    public final static int STENCIL_ROTATE_Y = 14;
+    public final static int STENCIL_ROTATE_Z = 15;
+    public final static int STENCIL_TRACKBALL = 16;
+    public final static int STENCIL_VIEW = 17;
+    public final static int STENCIL_SCREEN = 18;
+    public final static int STENCIL_SCALE_ALL = 19;
+
+    public final static int STENCIL_MAX = STENCIL_SCALE_ALL;
+
+    private final static float INNER_SCALE = 0.6F;
+    private final static float AXIS_SIZE = 0.25F;
+    private final static float AXIS_OFFSET = 0.008F;
+    private final static float SCALE_CUBE_HALF = 0.032F;
+    private final static float SCREEN_CUBE_HALF = 0.03F;
 
     public final static Gizmo INSTANCE = new Gizmo();
 
-    private Mode mode = Mode.TRANSLATE;
-
     private int index;
-    /* TODO: I'm too lazy to figure out right now the plane intersection algorithm for
-     * proper transforms, but for now, it appears, this implementation works as well
-     * not even that poorly! */
     private int mouseX;
     private int mouseY;
 
-    private UIPropTransform currentTransform;
+    private TransformGesture currentGesture;
+
+    private final Matrix4f lastRenderMatrix = new Matrix4f();
+    private boolean hasLastRenderMatrix;
+
+    private final Matrix4f bakedRotationMatrix = new Matrix4f();
+    private DragStrategy bakedGesture;
+
+    private final Matrix4f lastCameraView = new Matrix4f();
+    private boolean hasLastCameraView;
+
+    private final GizmoRings rings = new GizmoRings();
+    private float lastSphereLocalRadius;
+
+    private final Matrix4f lastSphereMatrix = new Matrix4f();
+    private boolean hasLastSphereMatrix;
+
+    private final StencilFormFramebuffer sphereHighlight = new StencilFormFramebuffer();
+    private boolean sphereHovered;
+    private float viewportHeight;
+    private HandleMask mask = HandleMask.ALL;
+
+    private final Matrix4f lastMaskMatrix = new Matrix4f();
+    private final Matrix4f lastMaskProjection = new Matrix4f();
+    private int lastMaskX;
+    private int lastMaskY;
+    private int lastMaskW;
+    private int lastMaskH;
+    private boolean maskValid;
 
     private Gizmo()
     {}
 
-    public Mode getMode()
+    public boolean computeWorldOrigin(Camera camera, Vector3d out)
     {
-        return this.mode;
-    }
-
-    public boolean setMode(Mode mode)
-    {
-        if (!BBSSettings.gizmos.get())
+        if (!this.hasLastRenderMatrix)
         {
             return false;
         }
 
-        boolean same = this.mode == mode;
+        Matrix4f undoView = new Matrix4f(camera.view).invert().mul(this.lastRenderMatrix);
+        Vector3f cameraRelative = undoView.getTranslation(new Vector3f());
 
-        this.mode = mode;
+        out.set(
+            camera.position.x + cameraRelative.x,
+            camera.position.y + cameraRelative.y,
+            camera.position.z + cameraRelative.z
+        );
 
-        return !same;
+        return true;
+    }
+
+    public boolean computeWorldAxes(Camera camera, Matrix3f out)
+    {
+        if (!this.hasLastRenderMatrix)
+        {
+            return false;
+        }
+
+        Matrix4f undoView = new Matrix4f(camera.view).invert().mul(this.lastRenderMatrix);
+
+        out.set(undoView.get3x3(new Matrix3f()));
+
+        Vector3f col = new Vector3f();
+
+        for (int i = 0; i < 3; i++)
+        {
+            out.getColumn(i, col);
+
+            float lenSq = col.lengthSquared();
+
+            if (lenSq < 1.0E-12F)
+            {
+                return false;
+            }
+
+            col.div((float) Math.sqrt(lenSq));
+            out.setColumn(i, col);
+        }
+
+        return true;
+    }
+
+    public String getDragReadout()
+    {
+        return this.currentGesture == null ? null : this.currentGesture.getReadout();
+    }
+
+    public void setSphereHovered(boolean hovered)
+    {
+        this.sphereHovered = hovered;
+    }
+
+    public void setViewportHeight(float viewportHeight)
+    {
+        this.viewportHeight = viewportHeight;
+    }
+
+    public boolean isSphereInteractive()
+    {
+        if (!BBSSettings.gizmos.get() || !Element.SPHERE.isVisible() || !this.mask.allows(Op.TRACKBALL))
+        {
+            return false;
+        }
+
+        if (this.currentGesture != null && this.currentGesture.isEditing() && !this.currentGesture.isSphereRotate())
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+    public boolean isSphereDragging()
+    {
+        return this.currentGesture != null && this.currentGesture.isEditing() && this.currentGesture.isSphereRotate();
+    }
+
+    public float getSphereWorldRadius()
+    {
+        return this.hasLastRenderMatrix ? this.lastSphereLocalRadius : 0F;
+    }
+
+    public boolean computeScreenCenter(Matrix4f projection, float areaX, float areaY, float areaW, float areaH, Vector2f out)
+    {
+        if (!this.hasLastRenderMatrix)
+        {
+            return false;
+        }
+
+        Matrix4f mvp = new Matrix4f(projection).mul(this.lastRenderMatrix);
+        Vector4f clip = mvp.transform(new Vector4f(0F, 0F, 0F, 1F));
+
+        if (clip.w <= 0F)
+        {
+            return false;
+        }
+
+        float ndcX = clip.x / clip.w;
+        float ndcY = clip.y / clip.w;
+
+        out.x = areaX + (ndcX * 0.5F + 0.5F) * areaW;
+        out.y = areaY + (1F - (ndcY * 0.5F + 0.5F)) * areaH;
+
+        return true;
+    }
+
+    public float computeScreenRadius(Matrix4f projection, float areaX, float areaY, float areaW, float areaH)
+    {
+        if (!this.hasLastRenderMatrix || this.lastSphereLocalRadius <= 0F)
+        {
+            return 0F;
+        }
+
+        Vector2f center = new Vector2f();
+
+        if (!this.computeScreenCenter(projection, areaX, areaY, areaW, areaH, center))
+        {
+            return 0F;
+        }
+
+        Matrix4f mvp = new Matrix4f(projection).mul(this.lastRenderMatrix);
+        float r = this.lastSphereLocalRadius;
+        float[] xs = {r, 0F, 0F};
+        float[] ys = {0F, r, 0F};
+        float[] zs = {0F, 0F, r};
+        float maxSq = 0F;
+
+        for (int i = 0; i < 3; i++)
+        {
+            Vector4f clip = mvp.transform(new Vector4f(xs[i], ys[i], zs[i], 1F));
+
+            if (clip.w <= 0F)
+            {
+                continue;
+            }
+
+            float ndcX = clip.x / clip.w;
+            float ndcY = clip.y / clip.w;
+            float px = areaX + (ndcX * 0.5F + 0.5F) * areaW;
+            float py = areaY + (1F - (ndcY * 0.5F + 0.5F)) * areaH;
+            float dx = px - center.x;
+            float dy = py - center.y;
+            float d = dx * dx + dy * dy;
+
+            if (d > maxSq)
+            {
+                maxSq = d;
+            }
+        }
+
+        return (float) Math.sqrt(maxSq);
+    }
+
+    public void renderSphereHighlight(UIContext context, Matrix4f projection, Area area)
+    {
+        if (!this.sphereHovered || !this.hasLastSphereMatrix || !this.isSphereInteractive()
+            || !BBSSettings.gizmos.get() || projection == null || area == null)
+        {
+            return;
+        }
+
+        Vector2f center = new Vector2f();
+
+        if (!this.computeScreenCenter(projection, area.x, area.y, area.w, area.h, center))
+        {
+            return;
+        }
+
+        float radius = this.computeScreenRadius(projection, area.x, area.y, area.w, area.h);
+
+        if (radius <= 0F)
+        {
+            return;
+        }
+
+        int margin = 4;
+        int rectX = Math.max(area.x, (int) Math.floor(center.x - radius) - margin);
+        int rectY = Math.max(area.y, (int) Math.floor(center.y - radius) - margin);
+        int rectEndX = Math.min(area.ex(), (int) Math.ceil(center.x + radius) + margin);
+        int rectEndY = Math.min(area.ey(), (int) Math.ceil(center.y + radius) + margin);
+        int rw = rectEndX - rectX;
+        int rh = rectEndY - rectY;
+
+        if (rw <= 0 || rh <= 0)
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+        float pixelScale = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, context.menu.width);
+        int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
+        int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
+        float scaleX = pw / (float) rw;
+        float scaleY = ph / (float) rh;
+
+        this.sphereHighlight.setup(Link.bbs("gizmo_sphere_highlight"));
+
+        Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
+
+        if (texture.width < pw || texture.height < ph)
+        {
+            this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+        }
+
+        boolean moved = !this.maskValid
+            || this.lastMaskX != rectX || this.lastMaskY != rectY
+            || this.lastMaskW != pw || this.lastMaskH != ph
+            || !this.lastMaskMatrix.equals(this.lastSphereMatrix)
+            || !this.lastMaskProjection.equals(projection);
+
+        if (moved)
+        {
+            context.batcher.flush();
+
+            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+            if (scissor)
+            {
+                GlStateManager._disableScissorTest();
+            }
+
+            this.sphereHighlight.getFramebuffer().bind();
+            this.sphereHighlight.getFramebuffer().clear();
+
+            GL11.glViewport(
+                Math.round(-(rectX - area.x) * scaleX),
+                Math.round(-(area.ey() - rectY - rh) * scaleY),
+                Math.round(area.w * scaleX),
+                Math.round(area.h * scaleY)
+            );
+
+            RenderSystem.disableDepthTest();
+            RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
+            this.rings.drawSphere(this.lastSphereMatrix, projection);
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.enableDepthTest();
+
+            this.sphereHighlight.unbind();
+            mc.getFramebuffer().beginWrite(true);
+
+            if (scissor)
+            {
+                GlStateManager._enableScissorTest();
+            }
+
+            this.lastMaskMatrix.set(this.lastSphereMatrix);
+            this.lastMaskProjection.set(projection);
+            this.lastMaskX = rectX;
+            this.lastMaskY = rectY;
+            this.lastMaskW = pw;
+            this.lastMaskH = ph;
+            this.maskValid = true;
+        }
+
+        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
+        GlUniform target = previewProgram.getUniform("Target");
+
+        if (target != null)
+        {
+            target.set(STENCIL_TRACKBALL);
+        }
+
+        GlUniform highlight = previewProgram.getUniform("HighlightColor");
+
+        if (highlight != null)
+        {
+            int color = BBSSettings.stencilHighlightColor.get();
+
+            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+        }
+
+        RenderSystem.enableBlend();
+        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
     }
 
     public boolean start(int index, int mouseX, int mouseY, UIPropTransform transform)
     {
+        return this.start(index, mouseX, mouseY, transform, null);
+    }
+
+    public boolean start(int index, int mouseX, int mouseY, UIPropTransform transform, GizmoDrag drag)
+    {
         if (!BBSSettings.gizmos.get())
         {
             return false;
         }
 
-        if (index >= STENCIL_X && index <= STENCIL_ZY)
+        Handle handle = Handle.byIndex(index);
+
+        if (handle == null || !this.mask.allows(handle))
         {
-            this.index = index;
-            this.mouseX = mouseX;
-            this.mouseY = mouseY;
-
-            this.currentTransform = transform;
-
-            if (transform != null)
-            {
-                if (this.index == STENCIL_X) transform.enableMode(this.mode.ordinal(), Axis.X);
-                else if (this.index == STENCIL_Y) transform.enableMode(this.mode.ordinal(), Axis.Y);
-                else if (this.index == STENCIL_Z) transform.enableMode(this.mode.ordinal(), Axis.Z);
-            }
-
-            return true;
+            return false;
         }
 
-        return false;
+        this.index = index;
+        this.mouseX = mouseX;
+        this.mouseY = mouseY;
+
+        this.currentGesture = transform == null ? null : transform.getGesture();
+
+        if (this.currentGesture != null)
+        {
+            TransformGesture gesture = this.currentGesture;
+
+            switch (handle.op)
+            {
+                case MOVE:
+                case SCALE:
+                case ROTATE:
+                    gesture.enableMode(handle.op.transformOp, handle.axis, handle.axis2, drag);
+                    break;
+                case SCALE_ALL:
+                    gesture.enableUniformScale(drag);
+                    break;
+                case SCREEN:
+                    gesture.enableScreenTranslate(drag);
+                    break;
+                case TRACKBALL:
+                    if (Element.SPHERE.isVisible())
+                    {
+                        gesture.enableSphereRotate(drag);
+                    }
+                    break;
+                case VIEW:
+                    gesture.enableViewRotate(drag);
+                    break;
+            }
+        }
+
+        return true;
+    }
+
+    public void trackGesture(TransformGesture gesture)
+    {
+        this.currentGesture = gesture;
+    }
+
+    public TransformGesture getTrackedGesture()
+    {
+        return this.currentGesture;
+    }
+
+    public void clearTrackedGesture(TransformGesture gesture)
+    {
+        if (this.currentGesture == gesture)
+        {
+            this.currentGesture = null;
+            this.bakedGesture = null;
+
+            if (this.index < STENCIL_X || this.index > STENCIL_MAX)
+            {
+                this.index = -1;
+            }
+        }
     }
 
     public void stop()
     {
         this.index = -1;
 
-        if (this.currentTransform != null)
+        if (this.currentGesture != null)
         {
-            this.currentTransform.acceptChanges();
+            this.currentGesture.accept();
         }
 
-        this.currentTransform = null;
+        this.currentGesture = null;
     }
 
     public void render(MatrixStack stack)
     {
+        this.render(stack, HandleMask.ALL);
+    }
+
+    public void render(MatrixStack stack, HandleMask mask)
+    {
+        if (BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        this.mask = mask == null ? HandleMask.ALL : mask;
+
+        stack.push();
+        this.removePlacementScale(stack);
+        this.captureRenderMatrix(stack);
+        this.drawGizmo(stack);
+        stack.pop();
+    }
+
+    public void captureVisual(MatrixStack stack)
+    {
+        this.captureVisual(stack, HandleMask.ALL);
+    }
+
+    public void captureVisual(MatrixStack stack, HandleMask mask)
+    {
+        if (BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
+
+        this.mask = mask == null ? HandleMask.ALL : mask;
+
+        stack.push();
+        this.removePlacementScale(stack);
+        this.captureRenderMatrix(stack);
+        stack.pop();
+    }
+
+    public void renderInterface(UIContext context, Matrix4f projection, Area area)
+    {
+        if (BBSRendering.isIrisShadowPass() || !this.hasLastRenderMatrix
+            || context == null || projection == null || area == null)
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        this.setViewportHeight(area.h);
+
+        context.batcher.flush();
+
+        MatrixStackUtils.cacheMatrices();
+        RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+
+        UIUtils.viewportArea(area);
+
+        MatrixStack stack = new MatrixStack();
+        MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
+
+        RenderSystem.disableDepthTest();
+        this.drawGizmo(stack);
+        RenderSystem.enableDepthTest();
+
+        RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        MatrixStackUtils.restoreMatrices();
+
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+    }
+
+    private void drawGizmo(MatrixStack stack)
+    {
+        this.applyBakedRotation(stack);
+
+        float distanceScale = this.getDistanceScale(stack);
+
+        stack.push();
+        stack.scale(distanceScale, distanceScale, distanceScale);
+
         if (BBSSettings.gizmos.get())
         {
-            this.drawAxes(stack, 0.25F, 0.015F, 0.26F, 0.025F);
+            this.lastSphereLocalRadius = 0.22F * BBSSettings.axesScale.get() * distanceScale;
+            this.lastSphereMatrix.set(stack.peek().getPositionMatrix());
+            this.hasLastSphereMatrix = true;
+            this.drawOccludedGizmo(stack);
         }
         else
         {
-            Draw.coolerAxes(stack, 0.25F, 0.015F, 0.26F, 0.025F);
+            Draw.coolerAxes(stack, 0.25F, 0.008F);
         }
+
+        stack.pop();
+        this.drawInfiniteLine(stack);
     }
 
-    private void drawAxes(MatrixStack stack, float axisSize, float axisOffset, float outlineSize, float outlineOffset)
+    private void drawOccludedGizmo(MatrixStack stack)
     {
-        float scale = BBSSettings.axesScale.get();
-        float thickness = BBSSettings.axesThickness.get();
+        float opacity = BBSSettings.gizmoOpacity.get();
 
-        axisSize *= scale;
-        axisOffset *= scale * thickness;
-        outlineSize *= scale;
-        outlineOffset *= scale * thickness;
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+
+        GL11.glDepthRange(1D, 1D);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.colorMask(false, false, false, false);
+        this.drawAxes(stack);
+
+        GL11.glDepthRange(0D, 1D);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
+        this.drawAxes(stack);
+
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
+        GizmoPie.draw(stack, this.currentGesture, this.ringDragGesture());
+        RenderSystem.depthMask(true);
+
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+    }
+
+    private float getDistanceScale(MatrixStack stack)
+    {
+        return GizmoSize.getScale(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), this.viewportHeight);
+    }
+
+    private void drawInfiniteLine(MatrixStack stack)
+    {
+        int debugIndex = this.currentGesture != null && this.currentGesture.isEditing()
+            ? this.currentGesture.getDebugLineStencilIndex()
+            : this.index;
+
+        if (debugIndex < STENCIL_X || debugIndex > STENCIL_ZY)
+        {
+            return;
+        }
+
+        stack.push();
+        this.orientGuide(stack);
 
         BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
         builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        if (this.mode == Mode.ROTATE)
+        float size = 10000F;
+        float t = 0.005F;
+
+        if (debugIndex == STENCIL_X || debugIndex == STENCIL_XZ || debugIndex == STENCIL_XY)
         {
-            float outlinePad = 0.015F * scale * thickness;
-            float radius = 0.22F * scale;
-            float thicknessRing = 0.025F * scale * thickness;
-
-            Draw.arc3D(builder, stack, Axis.Z, radius, thicknessRing + outlinePad, 0F, 0F, 0F);
-            Draw.arc3D(builder, stack, Axis.Z, radius, thicknessRing, 0F, 0F, 1F);
-
-            Draw.arc3D(builder, stack, Axis.X, radius, thicknessRing + outlinePad, 0F, 0F, 0F);
-            Draw.arc3D(builder, stack, Axis.X, radius, thicknessRing, 1F, 0F, 0F);
-
-            Draw.arc3D(builder, stack, Axis.Y, radius, thicknessRing + outlinePad, 0F, 0F, 0F);
-            Draw.arc3D(builder, stack, Axis.Y, radius, thicknessRing, 0F, 1F, 0F);
-
-            Draw.fillBox(builder, stack, -outlineOffset, -outlineOffset, -outlineOffset, outlineOffset, outlineOffset, outlineOffset, 0F, 0F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1F, 1F, 1F);
+            Draw.fillBox(builder, stack, -size, -t, -t, size, t, t, Colors.RED);
         }
-        else
+
+        if (debugIndex == STENCIL_Y || debugIndex == STENCIL_XY || debugIndex == STENCIL_ZY)
         {
-            Draw.fillBox(builder, stack, 0, -outlineOffset, -outlineOffset, outlineSize, outlineOffset, outlineOffset, 0F, 0F, 0F);
-            Draw.fillBox(builder, stack, -outlineOffset, 0, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0F, 0F, 0F);
-            Draw.fillBox(builder, stack, -outlineOffset, -outlineOffset, 0, outlineOffset, outlineOffset, outlineSize, 0F, 0F, 0F);
-            Draw.fillBox(builder, stack, -outlineOffset, -outlineOffset, -outlineOffset, outlineOffset, outlineOffset, outlineOffset, 0F, 0F, 0F);
+            Draw.fillBox(builder, stack, -t, -size, -t, t, size, t, Colors.GREEN);
+        }
 
-            if (this.mode == Mode.SCALE)
-            {
-                float scaleStart = axisSize + axisOffset / 2F - outlineOffset / 2F;
-                float scaleEnd = axisSize + axisOffset / 2F + outlineOffset / 2F;
-                float offset = axisOffset * 2.75F;
-
-                Draw.fillBox(builder, stack, scaleStart, -offset, -offset, scaleEnd, offset, offset, 0F, 0F, 0F);
-                Draw.fillBox(builder, stack, -offset, scaleStart, -offset, offset, scaleEnd, offset, 0F, 0F, 0F);
-                Draw.fillBox(builder, stack, -offset, -offset, scaleStart, offset, offset, scaleEnd, 0F, 0F, 0F);
-            }
-
-            Draw.fillBox(builder, stack, 0, -axisOffset, -axisOffset, axisSize, axisOffset, axisOffset, 1F, 0F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, 0, -axisOffset, axisOffset, axisSize, axisOffset, 0F, 1F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, 0F, 0F, 1F);
-            Draw.fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1F, 1F, 1F);
-
-            if (this.mode == Mode.SCALE)
-            {
-                float scaleEnd = axisSize + axisOffset;
-
-                Draw.fillBox(builder, stack, axisSize, -axisOffset * 2F, -axisOffset * 2F, scaleEnd, axisOffset * 2F, axisOffset * 2F, 1F, 0F, 0F);
-                Draw.fillBox(builder, stack, -axisOffset * 2F, axisSize, -axisOffset * 2F, axisOffset * 2F, scaleEnd, axisOffset * 2F, 0F, 1F, 0F);
-                Draw.fillBox(builder, stack, -axisOffset * 2F, -axisOffset * 2F, axisSize, axisOffset * 2F, axisOffset * 2F, scaleEnd, 0F, 0F, 1F);
-            }
-
-            /* float l = axisSize * 0.25F;
-            float o = 0.001F;
-            float rr = axisSize * 0.65F;
-
-            Draw.fillBox(builder, stack, l, -o, l, rr, o, rr, 1F, 0F, 1F);
-            Draw.fillBox(builder, stack, l, l, -o, rr, rr, o, 1F, 1F, 0F);
-            Draw.fillBox(builder, stack, -o, l, l, o, rr, rr, 0F, 1F, 1F); */
+        if (debugIndex == STENCIL_Z || debugIndex == STENCIL_XZ || debugIndex == STENCIL_ZY)
+        {
+            Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.BLUE);
         }
 
         RenderSystem.setShader(GameRenderer::getPositionColorProgram);
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
-
         BufferRenderer.drawWithGlobalProgram(builder.end());
-
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
+
+        stack.pop();
+    }
+
+    private void orientGuide(MatrixStack stack)
+    {
+        TransformGesture gesture = this.currentGesture;
+        GizmoDrag drag = gesture == null ? null : gesture.drag();
+
+        if (drag == null || !this.hasLastCameraView)
+        {
+            return;
+        }
+
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Vector3f translation = matrix.getTranslation(new Vector3f());
+        Matrix3f basis = this.lastCameraView.get3x3(new Matrix3f()).mul(drag.frameBasis(gesture.space()));
+
+        matrix.set(new Matrix4f(basis).setTranslation(translation));
+    }
+
+    private Handle activeDragHandle()
+    {
+        TransformGesture gesture = this.currentGesture;
+
+        if (!BBSSettings.hideInactiveHandles.get() || gesture == null || !gesture.isEditing())
+        {
+            return null;
+        }
+
+        TransformOp op = gesture.getOp();
+        Axis axis = gesture.getAxis();
+
+        if (op == TransformOp.ROTATE)
+        {
+            if (gesture.isSphereRotate()) return Handle.TRACKBALL;
+            if (gesture.isViewRotate()) return Handle.VIEW;
+            if (axis == Axis.X) return Handle.ROTATE_X;
+            if (axis == Axis.Y) return Handle.ROTATE_Y;
+            if (axis == Axis.Z) return Handle.ROTATE_Z;
+
+            return null;
+        }
+
+        if (op == TransformOp.TRANSLATE && gesture.isScreenTranslate())
+        {
+            return Handle.SCREEN;
+        }
+
+        if (op == TransformOp.SCALE && gesture.isScaleAll())
+        {
+            return Handle.SCALE_ALL;
+        }
+
+        Op handleOp = op == TransformOp.SCALE ? Op.SCALE : Op.MOVE;
+        Axis axis2 = gesture.getAxis2();
+
+        for (Handle handle : Handle.values())
+        {
+            if (handle.op != handleOp)
+            {
+                continue;
+            }
+
+            boolean matches = axis2 == null
+                ? handle.axis == axis && handle.axis2 == null
+                : (handle.axis == axis && handle.axis2 == axis2) || (handle.axis == axis2 && handle.axis2 == axis);
+
+            if (matches)
+            {
+                return handle;
+            }
+        }
+
+        return null;
+    }
+
+    private float innerScale()
+    {
+        return Element.ROTATE.isVisible() && this.mask.allows(Op.ROTATE) ? INNER_SCALE : 1F;
+    }
+
+    private static float dimmed(float channel, boolean constrained)
+    {
+        return constrained ? channel * 0.25F + 0.3F : channel;
+    }
+
+    public void renderStencil(MatrixStack stack)
+    {
+        this.renderStencil(stack, HandleMask.ALL);
     }
 
     public void renderStencil(MatrixStack stack, StencilMap map)
     {
-        if (BBSSettings.gizmos.get())
+        this.renderStencil(stack, HandleMask.ALL);
+    }
+
+    public void renderStencil(MatrixStack stack, StencilMap map, HandleMask mask)
+    {
+        this.renderStencil(stack, mask);
+    }
+
+    public void renderStencil(MatrixStack stack, HandleMask mask)
+    {
+        if (BBSRendering.isIrisShadowPass())
         {
-            this.drawAxes(stack, map, 0.25F, 0.015F);
+            return;
+        }
+
+        if (!BBSSettings.gizmos.get())
+        {
+            return;
+        }
+
+        this.mask = mask == null ? HandleMask.ALL : mask;
+
+        stack.push();
+        this.removePlacementScale(stack);
+        this.captureRenderMatrix(stack);
+        this.drawStencilAxes(stack);
+        stack.pop();
+    }
+
+    private void drawStencilAxes(MatrixStack stack)
+    {
+        this.applyBakedRotation(stack);
+
+        float distanceScale = this.getDistanceScale(stack);
+
+        stack.push();
+        stack.scale(distanceScale, distanceScale, distanceScale);
+        this.drawStencilHandles(stack);
+        stack.pop();
+    }
+
+    public void renderStencilInterface(UIContext context, Matrix4f projection, Area area)
+    {
+        if (BBSRendering.isIrisShadowPass() || !this.hasLastRenderMatrix
+            || context == null || projection == null || area == null || !BBSSettings.gizmos.get())
+        {
+            return;
+        }
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        this.setViewportHeight(area.h);
+
+        MatrixStackUtils.cacheMatrices();
+        RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+
+        UIUtils.viewportArea(area);
+
+        MatrixStack stack = new MatrixStack();
+        MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
+
+        this.drawStencilAxes(stack);
+
+        RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        MatrixStackUtils.restoreMatrices();
+    }
+
+    private void removePlacementScale(MatrixStack stack)
+    {
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Vector3f translation = matrix.getTranslation(new Vector3f());
+        Matrix3f basis = GizmoDrag.basisOf(matrix);
+
+        matrix.set(new Matrix4f(basis).setTranslation(translation));
+        stack.peek().getNormalMatrix().set(basis);
+    }
+
+    private void captureRenderMatrix(MatrixStack stack)
+    {
+        this.lastRenderMatrix.set(stack.peek().getPositionMatrix());
+        this.hasLastRenderMatrix = true;
+    }
+
+    public void forgetPlacement()
+    {
+        this.hasLastRenderMatrix = false;
+        this.hasLastSphereMatrix = false;
+        this.hasLastCameraView = false;
+        this.lastSphereLocalRadius = 0F;
+    }
+
+    public void reorientForSpace(MatrixStack stack, TransformSpace space, Matrix4f cameraView, Matrix3f globalAxes)
+    {
+        this.hasLastCameraView = cameraView != null;
+
+        if (cameraView != null)
+        {
+            this.lastCameraView.set(cameraView);
+        }
+
+        if (space == null || space == TransformSpace.LOCAL || space == TransformSpace.PARENT || cameraView == null)
+        {
+            return;
+        }
+
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Vector3f translation = matrix.getTranslation(new Vector3f());
+        Matrix3f basis = GizmoDrag.stackBasisForSpace(space, cameraView, globalAxes);
+
+        matrix.set(new Matrix4f(basis).setTranslation(translation));
+    }
+
+    private void applyBakedRotation(MatrixStack stack)
+    {
+        DragStrategy gesture = this.ringDragGesture();
+
+        if (gesture == null)
+        {
+            this.bakedGesture = null;
+
+            return;
+        }
+
+        if (this.bakedGesture != gesture)
+        {
+            this.bakedRotationMatrix.set(stack.peek().getPositionMatrix());
+            this.bakedGesture = gesture;
+        }
+
+        stack.peek().getPositionMatrix().set(this.bakedRotationMatrix);
+    }
+
+    private DragStrategy ringDragGesture()
+    {
+        TransformGesture gesture = this.currentGesture;
+
+        if (gesture == null
+            || !gesture.isEditing()
+            || gesture.getOp() != TransformOp.ROTATE
+            || gesture.isSphereRotate()
+            || gesture.isViewRotate())
+        {
+            return null;
+        }
+
+        return gesture.getStrategy();
+    }
+
+    private interface HandleSink
+    {
+        void box(Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color);
+
+        default void centreMask(float half)
+        {}
+    }
+
+    private interface RingSink
+    {
+        void ring(Handle handle, Axis axis, float radius, float thickness, int color);
+
+        void viewRing(Handle handle, int color);
+    }
+
+    private void collectRings(Layout layout, RingSink sink)
+    {
+        Handle active = layout.active;
+
+        if (layout.showRings)
+        {
+            float scale = BBSSettings.axesScale.get();
+            float radius = 0.22F * scale;
+            float ringThickness = 0.02F * scale * BBSSettings.axesThickness.get();
+
+            if (layout.mask.allowsRotateAxis(Axis.Z) && (active == null || active == Handle.ROTATE_Z))
+            {
+                sink.ring(Handle.ROTATE_Z, Axis.Z, radius, ringThickness, Colors.BLUE);
+            }
+            if (layout.mask.allowsRotateAxis(Axis.X) && (active == null || active == Handle.ROTATE_X))
+            {
+                sink.ring(Handle.ROTATE_X, Axis.X, radius, ringThickness, Colors.RED);
+            }
+            if (layout.mask.allowsRotateAxis(Axis.Y) && (active == null || active == Handle.ROTATE_Y))
+            {
+                sink.ring(Handle.ROTATE_Y, Axis.Y, radius, ringThickness, Colors.GREEN);
+            }
+        }
+
+        if (layout.showViewRing)
+        {
+            sink.viewRing(Handle.VIEW, Colors.LIGHTEST_GRAY);
         }
     }
 
-    private void drawAxes(MatrixStack stack, StencilMap map, float axisSize, float axisOffset)
+    private void collectHandles(Layout layout, HandleSink sink)
     {
-        float scale = BBSSettings.axesScale.get();
-        float thickness = BBSSettings.axesThickness.get();
+        Handle active = layout.active;
+        boolean showMove = layout.showMove;
+        boolean showScale = layout.showScale;
+        float axisSize = layout.axisSize;
+        float axisOffset = layout.axisOffset;
+        float scale = layout.scale;
+        float thickness = layout.thickness;
+        float planeSize = layout.planeSize;
 
-        axisSize *= scale;
-        axisOffset *= scale * thickness;
+        Handle barX = showMove ? Handle.MOVE_X : Handle.SCALE_X;
+        Handle barY = showMove ? Handle.MOVE_Y : Handle.SCALE_Y;
+        Handle barZ = showMove ? Handle.MOVE_Z : Handle.SCALE_Z;
+        Handle planeXZ = showMove ? Handle.MOVE_XZ : Handle.SCALE_XZ;
+        Handle planeXY = showMove ? Handle.MOVE_XY : Handle.SCALE_XY;
+        Handle planeZY = showMove ? Handle.MOVE_ZY : Handle.SCALE_ZY;
 
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        if (active == null || active == barX) sink.box(barX, 0, -axisOffset, -axisOffset, axisSize, axisOffset, axisOffset, Colors.RED);
+        if (active == null || active == barY) sink.box(barY, -axisOffset, 0, -axisOffset, axisOffset, axisSize, axisOffset, Colors.GREEN);
+        if (active == null || active == barZ) sink.box(barZ, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, Colors.BLUE);
 
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        sink.centreMask(axisOffset);
 
-        if (this.mode == Mode.ROTATE)
+        if (showMove && layout.mask.allows(Op.SCREEN) && (active == null || active == Handle.SCREEN))
         {
-            float outlinePad = 0.015F * scale * thickness;
-            float radius = 0.22F * scale;
-            float thicknessRing = 0.025F * scale * thickness;
+            float screenHalf = SCREEN_CUBE_HALF * scale * thickness;
 
-            Draw.arc3D(builder, stack, Axis.Z, radius, thicknessRing + outlinePad, STENCIL_Z / 255F, 0F, 0F);
-            Draw.arc3D(builder, stack, Axis.X, radius, thicknessRing + outlinePad, STENCIL_X / 255F, 0F, 0F);
-            Draw.arc3D(builder, stack, Axis.Y, radius, thicknessRing + outlinePad, STENCIL_Y / 255F, 0F, 0F);
+            sink.box(Handle.SCREEN, -screenHalf, -screenHalf, -screenHalf, screenHalf, screenHalf, screenHalf, Colors.WHITE);
         }
-        else
+
+        if (showScale && !showMove && layout.mask.allows(Op.SCALE_ALL) && (active == null || active == Handle.SCALE_ALL))
         {
-            Draw.fillBox(builder, stack, 0, -axisOffset, -axisOffset, axisSize, axisOffset, axisOffset, STENCIL_X / 255F, 0F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, 0, -axisOffset, axisOffset, axisSize, axisOffset, STENCIL_Y / 255F, 0F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, STENCIL_Z / 255F, 0F, 0F);
-            Draw.fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 0F, 0F, 0F);
+            float scaleAllHalf = SCREEN_CUBE_HALF * scale * thickness;
 
-            if (this.mode == Mode.SCALE)
+            sink.box(Handle.SCALE_ALL, -scaleAllHalf, -scaleAllHalf, -scaleAllHalf, scaleAllHalf, scaleAllHalf, scaleAllHalf, Colors.WHITE);
+        }
+
+        float planeStart = axisSize * 0.2F;
+        float planeEnd = planeStart + axisSize * 0.2F * planeSize;
+        float planeThickness = axisOffset * 0.5F;
+
+        if (active == null || active == planeXZ) sink.box(planeXZ, planeStart, -planeThickness, planeStart, planeEnd, planeThickness, planeEnd, Colors.PLANE_XZ);
+        if (active == null || active == planeXY) sink.box(planeXY, planeStart, planeStart, -planeThickness, planeEnd, planeEnd, planeThickness, Colors.PLANE_XY);
+        if (active == null || active == planeZY) sink.box(planeZY, -planeThickness, planeStart, planeStart, planeThickness, planeEnd, planeEnd, Colors.PLANE_ZY);
+
+        if (showScale)
+        {
+            float cubeHalf = SCALE_CUBE_HALF * scale * thickness;
+
+            if (active == null || active == Handle.SCALE_X) sink.box(Handle.SCALE_X, axisSize - cubeHalf, -cubeHalf, -cubeHalf, axisSize + cubeHalf, cubeHalf, cubeHalf, Colors.RED);
+            if (active == null || active == Handle.SCALE_Y) sink.box(Handle.SCALE_Y, -cubeHalf, axisSize - cubeHalf, -cubeHalf, cubeHalf, axisSize + cubeHalf, cubeHalf, Colors.GREEN);
+            if (active == null || active == Handle.SCALE_Z) sink.box(Handle.SCALE_Z, -cubeHalf, -cubeHalf, axisSize - cubeHalf, cubeHalf, cubeHalf, axisSize + cubeHalf, Colors.BLUE);
+        }
+    }
+
+    private final class Layout
+    {
+        final Handle active = Gizmo.this.activeDragHandle();
+        final HandleMask mask = Gizmo.this.mask;
+
+        final boolean showRings = Element.ROTATE.isVisible() && mask.allows(Op.ROTATE) && (this.active == null || this.active.op == Op.ROTATE);
+        final boolean showViewRing = Element.VIEW_ROTATE.isVisible() && mask.allows(Op.VIEW) && (this.active == null || this.active.op == Op.VIEW);
+
+        final boolean showMove = Element.TRANSLATE.isVisible() && mask.allows(Op.MOVE) && (this.active == null || this.active.op == Op.MOVE || this.active.op == Op.SCREEN);
+        final boolean showScale = Element.SCALE.isVisible() && mask.allows(Op.SCALE) && (this.active == null || this.active.op == Op.SCALE || this.active.op == Op.SCALE_ALL);
+        final boolean showRotate = this.showRings || this.showViewRing;
+
+        final float scale = BBSSettings.axesScale.get();
+        final float thickness = BBSSettings.axesThickness.get();
+        final float planeSize = BBSSettings.gizmoPlaneSize.get();
+
+        final float axisSize = AXIS_SIZE * this.scale * Gizmo.this.innerScale();
+        final float axisOffset = AXIS_OFFSET * this.scale * this.thickness;
+
+        boolean showsBoxes()
+        {
+            return this.showMove || this.showScale;
+        }
+    }
+
+    private void drawAxes(MatrixStack stack)
+    {
+        Layout layout = new Layout();
+
+        Handle active = layout.active;
+        float axisOffset = layout.axisOffset;
+
+        BufferBuilder builder = null;
+        boolean building = false;
+
+        if (layout.showRotate)
+        {
+            boolean constrained = this.currentGesture != null && this.currentGesture.rotationConstrained();
+
+            this.collectRings(layout, new RingSink()
             {
-                float scaleEnd = axisSize + axisOffset;
+                @Override
+                public void ring(Handle handle, Axis axis, float radius, float ringThickness, int color)
+                {
+                    Gizmo.this.rings.drawOccluded(stack, axis, radius, ringThickness,
+                        dimmed(Colors.getR(color), constrained),
+                        dimmed(Colors.getG(color), constrained),
+                        dimmed(Colors.getB(color), constrained));
+                }
 
-                Draw.fillBox(builder, stack, axisSize, -axisOffset * 2F, -axisOffset * 2F, scaleEnd, axisOffset * 2F, axisOffset * 2F, STENCIL_X / 255F, 0F, 0F);
-                Draw.fillBox(builder, stack, -axisOffset * 2F, axisSize, -axisOffset * 2F, axisOffset * 2F, scaleEnd, axisOffset * 2F, STENCIL_Y / 255F, 0F, 0F);
-                Draw.fillBox(builder, stack, -axisOffset * 2F, -axisOffset * 2F, axisSize, axisOffset * 2F, axisOffset * 2F, scaleEnd, STENCIL_Z / 255F, 0F, 0F);
+                @Override
+                public void viewRing(Handle handle, int color)
+                {
+                    float alpha = Colors.getA(color) * BBSSettings.gizmoOpacity.get() * (constrained ? 0.35F : 1F);
+
+                    Gizmo.this.rings.drawBillboard(stack, Colors.getR(color), Colors.getG(color), Colors.getB(color), alpha);
+                }
+            });
+        }
+
+        if (layout.showsBoxes())
+        {
+            builder = Tessellator.getInstance().getBuffer();
+            builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            building = true;
+
+            final BufferBuilder b = builder;
+            this.collectHandles(layout, (handle, x1, y1, z1, x2, y2, z2, color) ->
+                Draw.fillBox(b, stack, x1, y1, z1, x2, y2, z2, color));
+        }
+
+        if (active == null)
+        {
+            float centreHalf = layout.showsBoxes() || layout.showRotate
+                ? axisOffset
+                : SCREEN_CUBE_HALF * layout.scale * layout.thickness;
+
+            if (!building)
+            {
+                builder = Tessellator.getInstance().getBuffer();
+                builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+                building = true;
             }
 
-            /* float l = axisSize * 0.25F;
-            float o = 0.001F;
-            float rr = axisSize * 0.65F;
-
-            Draw.fillBox(builder, stack, l, -o, l, rr, o, rr, STENCIL_XZ / 255F, 0F, 0F);
-            Draw.fillBox(builder, stack, l, l, -o, rr, rr, o, STENCIL_XY / 255F, 0F, 0F);
-            Draw.fillBox(builder, stack, -o, l, l, o, rr, rr, STENCIL_ZY / 255F, 0F, 0F); */
+            Draw.fillBox(builder, stack, -centreHalf, -centreHalf, -centreHalf, centreHalf, centreHalf, centreHalf, Colors.WHITE);
         }
 
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        RenderSystem.disableDepthTest();
+        if (building && builder != null)
+        {
+            RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+            BufferRenderer.drawWithGlobalProgram(builder.end());
+        }
     }
 
-    public static enum Mode
+    private void drawStencilHandles(MatrixStack stack)
     {
-        TRANSLATE, SCALE, ROTATE;
+        Layout layout = new Layout();
+
+        RenderSystem.disableDepthTest();
+
+        if (layout.showRotate)
+        {
+            this.collectRings(layout, new RingSink()
+            {
+                @Override
+                public void ring(Handle handle, Axis axis, float radius, float ringThickness, int color)
+                {
+                    Gizmo.this.rings.drawOccluded(stack, axis, radius, ringThickness, handle.index / 255F, 0F, 0F);
+                }
+
+                @Override
+                public void viewRing(Handle handle, int color)
+                {
+                    Gizmo.this.rings.drawBillboard(stack, handle.index / 255F, 0F, 0F, 1F);
+                }
+            });
+        }
+
+        if (layout.showsBoxes())
+        {
+            BufferBuilder builder = Tessellator.getInstance().getBuffer();
+            builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+
+            this.collectHandles(layout, new HandleSink()
+            {
+                @Override
+                public void box(Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color)
+                {
+                    Draw.fillBox(builder, stack, x1, y1, z1, x2, y2, z2, handle.index / 255F, 0F, 0F, 1F);
+                }
+
+                @Override
+                public void centreMask(float half)
+                {
+                    Draw.fillBox(builder, stack, -half, -half, -half, half, half, half, 0F, 0F, 0F, 1F);
+                }
+            });
+
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+
+            BufferRenderer.drawWithGlobalProgram(builder.end());
+        }
+
+        RenderSystem.enableDepthTest();
+    }
+
+    public static enum Element
+    {
+        TRANSLATE(() -> BBSSettings.gizmoShowTranslate),
+        SCALE(() -> BBSSettings.gizmoShowScale),
+        ROTATE(() -> BBSSettings.gizmoShowRotate),
+        VIEW_ROTATE(() -> BBSSettings.gizmoShowViewRotate),
+        SPHERE(() -> BBSSettings.gizmoShowSphere);
+
+        private final Supplier<ValueBoolean> setting;
+
+        Element(Supplier<ValueBoolean> setting)
+        {
+            this.setting = setting;
+        }
+
+        public boolean isVisible()
+        {
+            ValueBoolean value = this.setting.get();
+
+            return value == null || value.get();
+        }
+    }
+
+    public static final class HandleMask
+    {
+        public static final HandleMask ALL = new HandleMask(EnumSet.allOf(Op.class), EnumSet.allOf(Axis.class));
+
+        private final EnumSet<Op> ops;
+        private final EnumSet<Axis> rotateAxes;
+
+        public static HandleMask of(EnumSet<Op> ops, EnumSet<Axis> rotateAxes)
+        {
+            return new HandleMask(ops, rotateAxes);
+        }
+
+        private HandleMask(EnumSet<Op> ops, EnumSet<Axis> rotateAxes)
+        {
+            this.ops = EnumSet.copyOf(ops);
+            this.rotateAxes = EnumSet.copyOf(rotateAxes);
+        }
+
+        public boolean allows(Op op)
+        {
+            return this.ops.contains(op);
+        }
+
+        public boolean allowsRotateAxis(Axis axis)
+        {
+            return this.rotateAxes.contains(axis);
+        }
+
+        public boolean allows(Handle handle)
+        {
+            if (handle == null || !this.allows(handle.op))
+            {
+                return false;
+            }
+
+            return handle.op != Op.ROTATE || this.allowsRotateAxis(handle.axis);
+        }
+    }
+
+    public static enum Op
+    {
+        MOVE(TransformOp.TRANSLATE),
+        SCALE(TransformOp.SCALE),
+        SCALE_ALL(TransformOp.SCALE),
+        ROTATE(TransformOp.ROTATE),
+        VIEW(TransformOp.ROTATE),
+        TRACKBALL(TransformOp.ROTATE),
+        SCREEN(TransformOp.TRANSLATE);
+
+        public final TransformOp transformOp;
+
+        Op(TransformOp transformOp)
+        {
+            this.transformOp = transformOp;
+        }
+    }
+
+    public static enum Handle
+    {
+        MOVE_X(STENCIL_X, Op.MOVE, Axis.X, null),
+        MOVE_Y(STENCIL_Y, Op.MOVE, Axis.Y, null),
+        MOVE_Z(STENCIL_Z, Op.MOVE, Axis.Z, null),
+        MOVE_XZ(STENCIL_XZ, Op.MOVE, Axis.X, Axis.Z),
+        MOVE_XY(STENCIL_XY, Op.MOVE, Axis.X, Axis.Y),
+        MOVE_ZY(STENCIL_ZY, Op.MOVE, Axis.Z, Axis.Y),
+        SCALE_X(STENCIL_SCALE_X, Op.SCALE, Axis.X, null),
+        SCALE_Y(STENCIL_SCALE_Y, Op.SCALE, Axis.Y, null),
+        SCALE_Z(STENCIL_SCALE_Z, Op.SCALE, Axis.Z, null),
+        SCALE_XZ(STENCIL_SCALE_XZ, Op.SCALE, Axis.X, Axis.Z),
+        SCALE_XY(STENCIL_SCALE_XY, Op.SCALE, Axis.X, Axis.Y),
+        SCALE_ZY(STENCIL_SCALE_ZY, Op.SCALE, Axis.Z, Axis.Y),
+        ROTATE_X(STENCIL_ROTATE_X, Op.ROTATE, Axis.X, null),
+        ROTATE_Y(STENCIL_ROTATE_Y, Op.ROTATE, Axis.Y, null),
+        ROTATE_Z(STENCIL_ROTATE_Z, Op.ROTATE, Axis.Z, null),
+        TRACKBALL(STENCIL_TRACKBALL, Op.TRACKBALL, null, null),
+        VIEW(STENCIL_VIEW, Op.VIEW, null, null),
+        SCREEN(STENCIL_SCREEN, Op.SCREEN, null, null),
+        SCALE_ALL(STENCIL_SCALE_ALL, Op.SCALE_ALL, null, null);
+
+        public final int index;
+        public final Op op;
+        public final Axis axis;
+        public final Axis axis2;
+
+        Handle(int index, Op op, Axis axis, Axis axis2)
+        {
+            this.index = index;
+            this.op = op;
+            this.axis = axis;
+            this.axis2 = axis2;
+        }
+
+        public static Handle byIndex(int index)
+        {
+            for (Handle handle : values())
+            {
+                if (handle.index == index)
+                {
+                    return handle;
+                }
+            }
+
+            return null;
+        }
     }
 }

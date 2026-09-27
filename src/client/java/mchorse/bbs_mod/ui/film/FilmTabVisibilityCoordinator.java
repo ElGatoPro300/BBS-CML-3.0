@@ -22,11 +22,7 @@ public final class FilmTabVisibilityCoordinator
 
         UIFilmSelectionPanel selectionPanel();
 
-        UIElement iconBar();
-
         void updateMainEditorVisibility(boolean hasFilm);
-
-        String mainPanelId();
 
         String editAreaPanelId();
     }
@@ -45,24 +41,16 @@ public final class FilmTabVisibilityCoordinator
         return tab != null && tab.dataId != null;
     }
 
-    public boolean isMainPanelActive()
-    {
-        DockStackInfo mainStack = this.host.dock().getDockStackByPanelId().get(this.host.mainPanelId());
-
-        return mainStack == null || this.host.mainPanelId().equals(mainStack.activePanelId);
-    }
-
     public boolean isEditAreaPanelActive()
     {
         DockStackInfo editAreaStack = this.host.dock().getDockStackByPanelId().get(this.host.editAreaPanelId());
 
-        return editAreaStack == null || this.host.editAreaPanelId().equals(editAreaStack.activePanelId);
+        return editAreaStack != null && this.host.editAreaPanelId().equals(editAreaStack.activePanelId);
     }
 
     public void updateTabVisibility()
     {
         boolean hasFilm = this.hasFilmInCurrentTab();
-        String mainId = this.host.mainPanelId();
 
         if (!hasFilm)
         {
@@ -75,7 +63,7 @@ public final class FilmTabVisibilityCoordinator
         {
             for (Map.Entry<String, UIElement> entry : this.host.panelById().entrySet())
             {
-                boolean active = mainId.equals(entry.getKey()) || this.host.dock().isDockPanelActive(entry.getKey());
+                boolean active = this.host.dock().isDockPanelActive(entry.getKey());
 
                 entry.getValue().setVisible(active);
             }
@@ -85,6 +73,5 @@ public final class FilmTabVisibilityCoordinator
         this.host.dock().updateDragHandleVisibility(hasFilm);
 
         this.host.selectionPanel().setVisible(!hasFilm);
-        this.host.iconBar().setVisible(hasFilm);
     }
 }

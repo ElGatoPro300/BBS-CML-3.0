@@ -10,6 +10,8 @@ import mchorse.bbs_mod.utils.DataPath;
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
+import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
+import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuContainer;
@@ -18,6 +20,7 @@ import net.irisshaders.iris.shaderpack.option.menu.OptionMenuElementScreen;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuLinkElement;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuOptionElement;
 import net.irisshaders.iris.shaderpack.properties.ShaderProperties;
+import net.irisshaders.iris.shadows.ShadowRenderer;
 import net.irisshaders.iris.texture.TextureTracker;
 import net.irisshaders.iris.texture.pbr.loader.PBRTextureLoaderRegistry;
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
@@ -29,6 +32,7 @@ import net.irisshaders.iris.vertices.views.TriView;
 
 import joptsimple.internal.Strings;
 
+import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -41,6 +45,7 @@ public class IrisUtils
 {
     private static Set<Texture> textureSet = new HashSet<>();
     private static ShaderProperties properties;
+    private static int offscreenDepth;
 
     public static void setShaderProperties(ShaderProperties shaderProperties)
     {
@@ -252,6 +257,93 @@ public class IrisUtils
                 list.add(new FloatCachedUniform(value.uniformName, UniformUpdateFrequency.PER_FRAME, value::getValue));
             }
         }
+    }
+
+    private static Method setIsMainBoundMethod;
+    private static boolean setIsMainBoundResolved;
+
+    public static void setMainBound(boolean bound)
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+
+        if (pipeline != null)
+        {
+            invokeSetIsMainBound(pipeline, bound);
+        }
+    }
+
+    private static void invokeSetIsMainBound(WorldRenderingPipeline pipeline, boolean bound)
+    {
+        if (!setIsMainBoundResolved)
+        {
+            setIsMainBoundResolved = true;
+
+            try
+            {
+                setIsMainBoundMethod = pipeline.getClass().getMethod("setIsMainBound", boolean.class);
+            }
+            catch (Throwable e)
+            {
+                try
+                {
+                    setIsMainBoundMethod = ShaderRenderingPipeline.class.getMethod("setIsMainBound", boolean.class);
+                }
+                catch (Throwable ignored)
+                {}
+            }
+        }
+
+        if (setIsMainBoundMethod != null)
+        {
+            try
+            {
+                setIsMainBoundMethod.invoke(pipeline, bound);
+            }
+            catch (Throwable ignored)
+            {}
+        }
+    }
+
+    public static boolean shouldOverrideShaders()
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+
+        return pipeline instanceof ShaderRenderingPipeline shaders && shaders.shouldOverrideShaders();
+    }
+
+    public static void renderOffscreen(Runnable render)
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+        boolean override = offscreenDepth == 0 && pipeline instanceof ShaderRenderingPipeline shaders && shaders.shouldOverrideShaders();
+        boolean shadow = ShadowRenderer.ACTIVE;
+
+        try
+        {
+            if (override)
+            {
+                setMainBound(false);
+            }
+
+            offscreenDepth += 1;
+            ShadowRenderer.ACTIVE = false;
+
+            render.run();
+        }
+        finally
+        {
+            offscreenDepth -= 1;
+            ShadowRenderer.ACTIVE = shadow;
+
+            if (override)
+            {
+                setMainBound(true);
+            }
+        }
+    }
+
+    public static boolean isRenderingOffscreen()
+    {
+        return offscreenDepth > 0;
     }
 
     public static class SuperTriangle implements TriView

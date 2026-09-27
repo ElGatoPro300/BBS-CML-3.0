@@ -147,6 +147,11 @@ public class TexturePins
 
         try
         {
+            if (file.getParentFile() != null)
+            {
+                file.getParentFile().mkdirs();
+            }
+
             ListType list = new ListType();
 
             for (Link link : PINS)

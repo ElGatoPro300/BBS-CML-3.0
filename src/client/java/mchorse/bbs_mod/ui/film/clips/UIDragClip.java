@@ -4,10 +4,9 @@ import mchorse.bbs_mod.camera.clips.modifiers.DragClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBitToggle;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIDragClip extends UIClip<DragClip>
 {
@@ -15,6 +14,8 @@ public class UIDragClip extends UIClip<DragClip>
     public UITrackpad factor;
     public UITrackpad rate;
     public UIBitToggle active;
+    public UISection dragSection;
+    public UISection factorSection;
 
     public UIDragClip(DragClip clip, IUIClipsDelegate editor)
     {
@@ -51,8 +52,10 @@ public class UIDragClip extends UIClip<DragClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.C_CLIP.get("bbs:drag")), this.deterministic).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_FACTOR), this.factor).marginTop(UIConstants.SECTION_GAP), this.rate, this.active);
+        this.dragSection = new UISection(UIKeys.C_CLIP.get("bbs:drag"), this.deterministic);
+        this.factorSection = new UISection(UIKeys.CAMERA_PANELS_FACTOR, this.factor, this.rate, this.active);
+
+        this.panels.add(this.dragSection, this.factorSection);
     }
 
     @Override

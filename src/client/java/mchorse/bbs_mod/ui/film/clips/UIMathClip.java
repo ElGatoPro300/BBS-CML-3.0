@@ -5,14 +5,14 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBitToggle;
 import mchorse.bbs_mod.ui.film.utils.UITextboxHelp;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 public class UIMathClip extends UIClip<MathClip>
 {
     public UITextboxHelp expression;
     public UIBitToggle active;
+    public UISection mathSection;
 
     public UIMathClip(MathClip clip, IUIClipsDelegate editor)
     {
@@ -39,8 +39,8 @@ public class UIMathClip extends UIClip<MathClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_EXPRESSION), this.expression).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.active);
+        this.mathSection = new UISection(UIKeys.CAMERA_PANELS_EXPRESSION, this.expression, this.active);
+        this.panels.add(this.mathSection);
     }
 
     @Override

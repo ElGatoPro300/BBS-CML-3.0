@@ -5,8 +5,8 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
-import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIPointModule extends UIAbstractModule
@@ -14,6 +14,7 @@ public class UIPointModule extends UIAbstractModule
     public UITrackpad x;
     public UITrackpad y;
     public UITrackpad z;
+    public UISection section;
 
     public ValuePoint point;
 
@@ -39,8 +40,9 @@ public class UIPointModule extends UIAbstractModule
         this.y.values(0.1F);
         this.z.values(0.1F);
 
-        this.column().vertical().stretch().height(20);
-        this.add(UIClip.label(title), this.x, this.y, this.z);
+        this.section = new UISection(title, this.x, this.y, this.z);
+        this.column().vertical().stretch();
+        this.add(this.section);
     }
 
     public UIPointModule contextMenu()

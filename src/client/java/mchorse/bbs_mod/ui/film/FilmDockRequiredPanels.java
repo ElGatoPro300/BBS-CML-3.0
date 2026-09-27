@@ -5,38 +5,55 @@ import mchorse.bbs_mod.ui.dock.DockStackCollector;
 
 import java.util.Set;
 
-/**
- * Ensures film dock layouts include required replay list/props panels.
- */
+/** Migrates incomplete film layouts while respecting intentionally hidden panels. */
 final class FilmDockRequiredPanels
 {
     private FilmDockRequiredPanels()
     {}
 
-    static EditorLayoutNode ensure(EditorLayoutNode root)
+    static EditorLayoutNode ensure(EditorLayoutNode root, Set<String> hidden)
     {
-        Set<String> ids = DockStackCollector.panelIds(root);
+        EditorLayoutNode out = root;
 
-        boolean hasList = ids.contains(UIFilmPanel.PANEL_REPLAYS_LIST_ID);
-        boolean hasProps = ids.contains(UIFilmPanel.PANEL_REPLAY_PROPS_ID);
+        for (String id : hidden)
+        {
+            out = EditorLayoutNode.copyWithRemovedPanel(out, id);
+        }
 
-        if (hasList && hasProps)
+        out = add(out, hidden, "main", "preview", EditorLayoutNode.EDGE_BOTTOM);
+        out = add(out, hidden, "preview", "main", EditorLayoutNode.EDGE_TOP);
+        out = add(out, hidden, "editArea", "main", EditorLayoutNode.EDGE_LEFT);
+        out = add(out, hidden, "replaysList", "editArea", EditorLayoutNode.EDGE_BOTTOM);
+        out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
+        out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
+        out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
+
+        return out;
+    }
+
+    private static EditorLayoutNode add(EditorLayoutNode root, Set<String> hidden, String id, String anchor, int edge)
+    {
+        Set<String> present = DockStackCollector.panelIds(root);
+
+        if (hidden.contains(id) || present.contains(id))
         {
             return root;
         }
 
-        EditorLayoutNode out = root;
-
-        if (!hasList)
+        if (present.isEmpty())
         {
-            out = EditorLayoutNode.copyWithInsertSplitAt(out, UIFilmPanel.PANEL_EDIT_AREA_ID, UIFilmPanel.PANEL_REPLAYS_LIST_ID, EditorLayoutNode.EDGE_BOTTOM);
+            return new EditorLayoutNode.PanelNode(id);
         }
 
-        if (!hasProps)
+        String target = present.contains(anchor) ? anchor : present.stream().sorted().findFirst().get();
+
+        if (edge < 0)
         {
-            out = EditorLayoutNode.copyWithInsertSplitAt(out, UIFilmPanel.PANEL_REPLAYS_LIST_ID, UIFilmPanel.PANEL_REPLAY_PROPS_ID, EditorLayoutNode.EDGE_RIGHT);
+            EditorLayoutNode next = EditorLayoutNode.copyWithInsertStackAt(root, target, id);
+
+            return EditorLayoutNode.copyWithStackActivePanel(next, target, target);
         }
 
-        return out;
+        return EditorLayoutNode.copyWithInsertSplitAt(root, target, id, edge);
     }
 }

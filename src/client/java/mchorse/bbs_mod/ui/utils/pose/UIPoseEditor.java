@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -21,6 +21,8 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+
+import org.joml.Quaternionf;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -34,6 +36,7 @@ public class UIPoseEditor extends UIElement
     private static String lastLimb = "";
 
     public UIPoseBoneStringList groups;
+    public UISearchList<String> groupsSearch;
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
@@ -49,7 +52,7 @@ public class UIPoseEditor extends UIElement
     public UIPoseEditor()
     {
         this.groups = new UIPoseBoneStringList(this::pickBones);
-        this.groups.background().h(UIStringList.DEFAULT_HEIGHT * 8 - 8);
+        this.groups.background();
         this.groups.scroll.cancelScrolling();
         this.groups.context(() ->
         {
@@ -61,6 +64,11 @@ public class UIPoseEditor extends UIElement
 
             return menu;
         });
+
+        this.groupsSearch = new UISearchList<>(this.groups);
+        this.groupsSearch.label(UIKeys.GENERAL_SEARCH);
+        this.groupsSearch.h(20 + UIConstants.LIST_ITEM_HEIGHT * 6);
+
         this.fix = new UITrackpad((v) -> this.applyFixToSelection(v.floatValue()));
         this.fix.limit(0D, 1D).increment(1D).values(0.1, 0.05D, 0.2D);
         this.fix.tooltip(UIKeys.POSE_CONTEXT_FIX_TOOLTIP);
@@ -95,7 +103,7 @@ public class UIPoseEditor extends UIElement
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groups, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.transform.marginTop(4));
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -169,7 +177,8 @@ public class UIPoseEditor extends UIElement
         this.model = null;
         this.flippedParts = null;
 
-        this.fillInGroups(groups, reset, true);
+        this.groups.fillFlat(groups);
+        this.updateGroupsState(reset);
     }
 
     public void fillGroups(IModel model, Map<String, String> flippedParts, boolean reset)
@@ -184,30 +193,23 @@ public class UIPoseEditor extends UIElement
 
         if (model == null)
         {
-            this.fillInGroups(Collections.emptyList(), reset, false);
+            this.groups.clear();
+            this.updateGroupsState(reset);
             return;
         }
 
-        List<String> bones = new ArrayList<>(model.getGroupKeysInHierarchyOrder());
-        if (disabledBones != null && !disabledBones.isEmpty())
-        {
-            bones.removeIf(disabledBones::contains);
-        }
-        this.fillInGroups(bones, reset, false);
+        this.groups.fillBones(model, disabledBones);
+        this.updateGroupsState(reset);
     }
 
-    private void fillInGroups(Collection<String> groups, boolean reset, boolean sort)
+    private void updateGroupsState(boolean reset)
     {
-        this.groups.clear();
-        this.groups.add(groups);
-        if (sort)
-        {
-            this.groups.sort();
-        }
+        boolean hasBones = !this.groups.getList().isEmpty();
 
-        this.fix.setVisible(!groups.isEmpty());
-        this.color.setVisible(!groups.isEmpty());
-        this.transform.setVisible(!groups.isEmpty());
+        this.fix.setVisible(hasBones);
+        this.color.setVisible(hasBones);
+        this.lighting.setVisible(hasBones);
+        this.transform.setVisible(hasBones);
 
         List<String> list = this.groups.getList();
         int i = Math.max(reset ? 0 : list.indexOf(lastLimb), 0);
@@ -242,23 +244,6 @@ public class UIPoseEditor extends UIElement
         }
 
         @Override
-        public void rejectChanges()
-        {
-            UIPoseEditor.this.beginSuppressPoseSync();
-
-            try
-            {
-                super.rejectChanges();
-            }
-            finally
-            {
-                UIPoseEditor.this.endSuppressPoseSync();
-            }
-
-            UIPoseEditor.this.syncPoseTransformToSelection();
-        }
-
-        @Override
         public void setT(Axis axis, double x, double y, double z)
         {
             super.setT(axis, x, y, z);
@@ -280,9 +265,16 @@ public class UIPoseEditor extends UIElement
         }
 
         @Override
-        public void setR2(Axis axis, double x, double y, double z)
+        public void setRQuat(Quaternionf quat)
         {
-            super.setR2(axis, x, y, z);
+            super.setRQuat(quat);
+            UIPoseEditor.this.syncPoseTransformToSelection();
+        }
+
+        @Override
+        protected void applyRotationMode(boolean quaternion)
+        {
+            super.applyRotationMode(quaternion);
             UIPoseEditor.this.syncPoseTransformToSelection();
         }
     }
@@ -300,7 +292,7 @@ public class UIPoseEditor extends UIElement
 
     protected void pickBones(List<String> bones)
     {
-        if (bones == null || bones.isEmpty())
+        if (bones == null || bones.isEmpty() || this.pose == null)
         {
             lastLimb = "";
             this.fix.setValue(0F);

@@ -27,6 +27,16 @@ public abstract class UIBaseMenu
 {
     public static boolean renderAxes = true;
 
+    public static boolean shouldRenderAxes()
+    {
+        return renderAxes && !isHideGizmoHeld();
+    }
+
+    public static boolean isHideGizmoHeld()
+    {
+        return Keys.TRANSFORMATIONS_HIDE_GIZMO.isHeld();
+    }
+
     private static InputRenderer inputRenderer = new InputRenderer();
 
     private UIRootElement root;

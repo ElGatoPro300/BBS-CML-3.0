@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UISimpleContextMenu;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
@@ -347,7 +348,7 @@ public class UIFilmController extends UIElement
             return true;
         }
 
-        this.picking.mouseReleased();
+        this.picking.mouseReleased(context);
 
         this.orbit.stop();
 
@@ -580,7 +581,7 @@ public class UIFilmController extends UIElement
         RenderSystem.disableDepthTest();
     }
 
-    public Pair<String, Boolean> getBone()
+    public Pair<String, TransformSpace> getBone()
     {
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
 
@@ -716,7 +717,7 @@ public class UIFilmController extends UIElement
         }
 
         @Override
-        public Pair<String, Boolean> getBone()
+        public Pair<String, TransformSpace> getBone()
         {
             return UIFilmController.this.getBone();
         }

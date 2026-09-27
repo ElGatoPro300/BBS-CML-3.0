@@ -1,0 +1,152 @@
+package mchorse.bbs_mod.ui.film.controller;
+
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+/** Samples film keyframes through the same entity and form matrices used for rendering. */
+final class FilmGizmoDrag
+{
+    private final FilmPickingController.Host host;
+    private final WorldRenderContext renderContext;
+    private final Replay replay;
+    private final IEntity entity;
+    private final Form form;
+    private final Pair<String, TransformSpace> bone;
+    private final float transition;
+    private final float tick;
+
+    public FilmGizmoDrag(FilmPickingController.Host host, WorldRenderContext renderContext)
+    {
+        this.host = host;
+        this.renderContext = renderContext;
+        this.replay = host.panel().replayEditor.getReplay();
+        this.entity = host.currentEntity();
+        this.form = this.entity == null ? null : this.entity.getForm();
+        this.bone = host.getBone();
+        this.transition = host.isPlaying() ? renderContext.tickDelta() : 0F;
+        this.tick = this.replay == null ? 0F : this.replay.getTick(host.panel().getCursor()) + this.transition;
+    }
+
+    public GizmoDrag build(UIPropTransform transform)
+    {
+        if (transform == null || transform.getTransform() == null || this.replay == null || this.form == null || this.bone == null)
+        {
+            return null;
+        }
+
+        Camera camera = this.host.panel().getCamera();
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
+
+        if (drag == null)
+        {
+            return null;
+        }
+
+        try
+        {
+            MatrixCacheEntry entry = this.sampleEntry();
+
+            if (entry.matrix() == null || entry.origin() == null)
+            {
+                return null;
+            }
+
+            drag.setJacobian(GizmoDrag.computeTranslateJacobian(transform.getTransform(),
+                () -> this.sampleMatrix(this.bone.b.placesOnOwnFrame()).getTranslation(new Vector3f())));
+            drag.setRotateAxes(GizmoDrag.computeRotateAxes(transform.getTransform(),
+                () -> MatrixStackUtils.stripScale(this.sampleMatrix(true))));
+            drag.setFrameAxes(this.sampleMatrix(true), this.sampleMatrix(false));
+            drag.setAdditiveRotationBase(this.poseRotationBase(transform.getTransform()));
+
+            return drag;
+        }
+        finally
+        {
+            /* Sampling temporarily changes the edited keyframe, so restore the rendered runtime pose too. */
+            this.replay.properties.applyProperties(this.form, this.tick);
+            FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition);
+        }
+    }
+
+    private MatrixCacheEntry sampleEntry()
+    {
+        this.replay.properties.applyProperties(this.form, this.tick);
+
+        return FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition).get(this.bone.a);
+    }
+
+    private Matrix4f sampleMatrix(boolean local)
+    {
+        MatrixCacheEntry entry = this.sampleEntry();
+
+        return this.entityMatrix().mul(local ? entry.matrix() : entry.origin());
+    }
+
+    private Vector3f poseRotationBase(Transform transform)
+    {
+        if (!(transform instanceof PoseTransform) || transform.rotationMode != Transform.RotationMode.EULER)
+        {
+            return null;
+        }
+
+        int separator = this.bone.a.lastIndexOf('/');
+        String path = separator < 0 ? "" : this.bone.a.substring(0, separator);
+        String name = this.bone.a.substring(separator + 1);
+        Form target = FormUtils.getForm(this.form, path);
+
+        if (!(target instanceof IPosedForm posed))
+        {
+            return null;
+        }
+
+        Vector3f base = FormUtils.additivePoseRotationBase(posed.getPose(), name);
+        PoseTransform pose = posed.getPose().get().transforms.get(name);
+
+        return base == null || pose == null ? null : base.add(pose.rotate).sub(transform.rotate);
+    }
+
+    private Matrix4f entityMatrix()
+    {
+        net.minecraft.client.render.Camera camera = this.renderContext.camera();
+        double x = camera.getPos().x;
+        double y = camera.getPos().y;
+        double z = camera.getPos().z;
+
+        if (this.replay.relative.get())
+        {
+            x = this.replay.keyframes.x.interpolate(0F) + this.replay.relativeOffset.get().x;
+            y = this.replay.keyframes.y.interpolate(0F) + this.replay.relativeOffset.get().y;
+            z = this.replay.keyframes.z.interpolate(0F) + this.replay.relativeOffset.get().z;
+        }
+
+        Matrix4f matrix = BaseFilmController.getMatrixForRenderWithRotation(this.entity, x, y, z, this.transition);
+
+        if (this.replay.relative.get())
+        {
+            return new Matrix4f().rotate(camera.getRotation()).mul(matrix);
+        }
+
+        Matrix4f anchored = BaseFilmController.getTotalMatrix(this.host.entities(), this.form.anchor.get(), matrix, x, y, z, this.transition, 0).a;
+
+        return anchored == null ? matrix : anchored;
+    }
+}

@@ -5,12 +5,12 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.modules.UIPointModule;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIOrbitClip extends UIClip<OrbitClip>
 {
@@ -21,6 +21,8 @@ public class UIOrbitClip extends UIClip<OrbitClip>
     public UITrackpad pitch;
     public UIPointModule offset;
     public UITrackpad distance;
+    public UISection targetSection;
+    public UISection orbitSection;
 
     public UIOrbitClip(OrbitClip clip, IUIClipsDelegate editor)
     {
@@ -62,11 +64,10 @@ public class UIOrbitClip extends UIClip<OrbitClip>
     {
         super.registerPanels();
 
-        this.panels.add(UIClip.label(UIKeys.CAMERA_PANELS_TARGET).marginTop(UIConstants.SECTION_GAP), this.selector);
-        this.panels.add(this.absolute, this.copy);
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_DISTANCE), this.distance).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_ANGLE), UI.row(5, 0, 20, this.yaw, this.pitch)).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.offset.marginTop(UIConstants.SECTION_GAP));
+        this.targetSection = new UISection(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.absolute, this.copy);
+        this.orbitSection = new UISection(UIKeys.CAMERA_PANELS_DISTANCE, this.distance, UI.row(5, 0, 20, this.yaw, this.pitch));
+
+        this.panels.add(this.targetSection, this.orbitSection, this.offset);
     }
 
     @Override

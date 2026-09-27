@@ -4,8 +4,8 @@ import mchorse.bbs_mod.camera.values.ValueAngle;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
-import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 
 public class UIAngleModule extends UIAbstractModule
@@ -14,6 +14,7 @@ public class UIAngleModule extends UIAbstractModule
     public UITrackpad pitch;
     public UITrackpad roll;
     public UITrackpad fov;
+    public UISection section;
 
     public ValueAngle angle;
 
@@ -33,8 +34,9 @@ public class UIAngleModule extends UIAbstractModule
         this.fov = new UITrackpad((v) -> BaseValue.edit(this.angle, (value) -> value.get().fov = v.floatValue()));
         this.fov.tooltip(UIKeys.CAMERA_PANELS_FOV);
 
-        this.column().vertical().stretch().height(20);
-        this.add(UIClip.label(UIKeys.CAMERA_PANELS_ANGLE), this.yaw, this.pitch, this.roll, this.fov);
+        this.section = new UISection(UIKeys.CAMERA_PANELS_ANGLE, this.yaw, this.pitch, this.roll, this.fov);
+        this.column().vertical().stretch();
+        this.add(this.section);
     }
 
     public UIAngleModule contextMenu()

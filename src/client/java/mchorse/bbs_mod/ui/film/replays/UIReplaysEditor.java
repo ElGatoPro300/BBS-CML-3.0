@@ -6,6 +6,7 @@ import mchorse.bbs_mod.audio.SoundBuffer;
 import mchorse.bbs_mod.audio.Waveform;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.CameraUtils;
+import mchorse.bbs_mod.camera.clips.ClipFactoryData;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.cubic.ModelInstance;
@@ -26,7 +27,6 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIClipsPanel;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIAnimationToPoseOverlayPanel;
 import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPanel;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
@@ -40,7 +40,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -484,26 +483,35 @@ public class UIReplaysEditor extends UIElement {
                 this.keyframeEditor.view.copyViewport(lastEditor);
             }
 
-            this.keyframeEditor.view.backgroundRenderer(context -> {
+            this.keyframeEditor.view.backgroundRenderer(context ->
+            {
                 UIKeyframes view = this.keyframeEditor.view;
-                boolean yes = renderBackground(context, view, this.film.camera, 0);
-                int shift = yes ? 35 : 15;
+
+                renderBackground(context, view, this.film.camera, 0);
 
                 UIClipsPanel cameraEditor = this.filmPanel.cameraEditor;
                 Clip clip = cameraEditor.getClip();
 
-                if (clip != null && BBSSettings.editorClipPreview.get()) {
-                    IUIClipRenderer<Clip> renderer = cameraEditor.clips.getRenderers().get(clip);
+                if (clip != null && BBSSettings.editorClipPreview.get())
+                {
                     Scale scale = view.getXAxis();
-                    Area area = new Area();
-
                     float offset = clip.tick.get();
                     int duration = clip.duration.get();
                     int x1 = (int) scale.to(offset);
                     int x2 = (int) scale.to(offset + duration);
 
-                    area.setPoints(x1, view.area.y + shift, x2, view.area.y + shift + 20);
-                    renderer.renderClip(context, cameraEditor.clips, clip, area, true, true);
+                    ClipFactoryData data = cameraEditor.clips.getFactory().getData(clip);
+                    int color = data == null ? BBSSettings.primaryColor.get() : (Colors.A100 | data.color);
+                    int topColor = Colors.setA(color, 0.25F);
+                    int bottomColor = Colors.setA(color, 0.03F);
+                    int lineColor = Colors.setA(color, 0.40F);
+
+                    int y = view.area.y;
+                    int ey = view.area.ey();
+
+                    context.batcher.gradientVBox(x1, y, x2, ey, topColor, bottomColor);
+                    context.batcher.box(x1, y, x1 + 1, ey, lineColor);
+                    context.batcher.box(x2 - 1, y, x2, ey, lineColor);
                 }
             });
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
@@ -653,6 +661,7 @@ public class UIReplaysEditor extends UIElement {
     public void setTimelineVisible(boolean visible)
     {
         this.timelineVisible = visible;
+        this.iconBar.setVisible(visible);
 
         if (this.keyframeEditor != null)
         {
@@ -697,6 +706,11 @@ public class UIReplaysEditor extends UIElement {
             return false;
         }
 
+        if (this.filmPanel.getController().picking.mouseClicked(context))
+        {
+            return true;
+        }
+
         StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
 
         if (stencil.hasPicked()) {
@@ -705,15 +719,6 @@ public class UIReplaysEditor extends UIElement {
             if (pair != null && context.mouseButton < 2) {
                 if (!this.isVisible()) {
                     this.filmPanel.showPanel(this);
-                }
-
-                if (Gizmo.INSTANCE.start(
-                        stencil.getIndex(),
-                        context.mouseX,
-                        context.mouseY,
-                        UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor)
-                )) {
-                    return true;
                 }
 
                 if (context.mouseButton == 0) {

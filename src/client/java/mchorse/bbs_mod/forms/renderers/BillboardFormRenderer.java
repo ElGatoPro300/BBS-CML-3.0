@@ -34,6 +34,8 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL13;
+
 import java.util.function.Supplier;
 
 public class BillboardFormRenderer extends FormRenderer<BillboardForm>
@@ -79,12 +81,12 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
     {
         boolean shading = this.form.shading.get();
 
-        if (BBSRendering.isIrisShadersEnabled())
+        if (BBSRendering.isIrisWorldShadersEnabled())
         {
             shading = true;
         }
 
-        VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_LIGHT_COLOR;
+        VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
         Supplier<ShaderProgram> shader = this.getShader(context,
             shading ? GameRenderer::getRenderTypeEntityTranslucentProgram : GameRenderer::getPositionTexLightmapColorProgram,
             shading ? BBSShaders::getPickerBillboardProgram : BBSShaders::getPickerBillboardNoShadingProgram
@@ -202,7 +204,8 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
         BBSModClient.getTextures().bindTexture(texture);
         RenderSystem.setShader(shader);
 
-        texture.bind();
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+        RenderSystem.bindTexture(texture.id);
         texture.setFilterMipmap(this.form.linear.get(), this.form.mipmap.get());
         builder.begin(VertexFormat.DrawMode.TRIANGLES, format);
 
@@ -228,6 +231,7 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
         RenderSystem.enableBlend();
         BufferRenderer.drawWithGlobalProgram(builder.end());
 
+        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         texture.setFilterMipmap(false, false);
 
         gameRenderer.getLightmapTextureManager().disable();
@@ -239,6 +243,11 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
         if (format == VertexFormats.POSITION_TEXTURE_LIGHT_COLOR)
         {
             return consumer.vertex(matrix, x, y, 0F).texture(u, v).light(light).color(color.r, color.g, color.b, color.a);
+        }
+
+        if (format == VertexFormats.POSITION_TEXTURE_COLOR)
+        {
+            return consumer.vertex(matrix, x, y, 0F).texture(u, v).color(color.r, color.g, color.b, color.a);
         }
 
         return consumer.vertex(matrix, x, y, 0F).color(color.r, color.g, color.b, color.a).texture(u, v).overlay(overlay).light(light).normal(normal, 0F, 0F, nz);

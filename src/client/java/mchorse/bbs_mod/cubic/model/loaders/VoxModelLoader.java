@@ -27,6 +27,12 @@ public class VoxModelLoader implements IModelLoader
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
     {
         Link modelVox = IModelLoader.getLink(model.combine("model.vox"), links, ".vox");
+
+        if (modelVox == null)
+        {
+            return null;
+        }
+
         Link palette = IModelLoader.getLink(model.combine("palette.png"), links, ".png");
         Model newModel = new Model(models.parser);
 
@@ -59,7 +65,7 @@ public class VoxModelLoader implements IModelLoader
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            System.err.println("Failed to load MagicaVoxel model \"" + model + "\": " + e.getMessage());
         }
 
         return null;
