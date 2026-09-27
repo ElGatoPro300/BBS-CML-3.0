@@ -7,10 +7,14 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.component.type.MapIdComponent;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.boss.dragon.EnderDragonPart;
+import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.FluidState;
+import net.minecraft.item.FuelRegistry;
 import net.minecraft.item.map.MapState;
+import net.minecraft.particle.ParticleEffect;
 import net.minecraft.recipe.BrewingRecipeRegistry;
 import net.minecraft.recipe.RecipeManager;
 import net.minecraft.registry.entry.RegistryEntry;
@@ -28,6 +32,7 @@ import net.minecraft.world.biome.Biome;
 import net.minecraft.world.chunk.ChunkManager;
 import net.minecraft.world.entity.EntityLookup;
 import net.minecraft.world.event.GameEvent;
+import net.minecraft.world.explosion.ExplosionBehavior;
 import net.minecraft.world.tick.QueryableTickScheduler;
 import net.minecraft.world.tick.TickManager;
 
@@ -37,6 +42,7 @@ import org.slf4j.Logger;
 
 import org.jetbrains.annotations.Nullable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
@@ -62,7 +68,6 @@ public class StructureWorld extends World
             delegate.getRegistryKey(),
             delegate.getRegistryManager(),
             delegate.getDimensionEntry(),
-            delegate.getProfilerSupplier(),
             true,
             false,
             0L,
@@ -180,6 +185,12 @@ public class StructureWorld extends World
     }
 
     @Override
+    public int getSeaLevel()
+    {
+        return this.delegate.getSeaLevel();
+    }
+
+    @Override
     public List<? extends PlayerEntity> getPlayers()
     {
         return List.of();
@@ -196,6 +207,12 @@ public class StructureWorld extends World
     public Entity getEntityById(int id)
     {
         return null;
+    }
+
+    @Override
+    public Collection<EnderDragonPart> getEnderDragonParts()
+    {
+        return this.delegate.getEnderDragonParts();
     }
 
     @Nullable
@@ -222,6 +239,12 @@ public class StructureWorld extends World
     }
 
     @Override
+    public FuelRegistry getFuelRegistry()
+    {
+        return this.delegate.getFuelRegistry();
+    }
+
+    @Override
     public void updateListeners(BlockPos pos, BlockState oldState, BlockState newState, int flags)
     {}
 
@@ -243,6 +266,22 @@ public class StructureWorld extends World
 
     @Override
     public void emitGameEvent(RegistryEntry<GameEvent> event, Vec3d emitterPos, GameEvent.Emitter emitter)
+    {}
+
+    @Override
+    public void createExplosion(
+        @Nullable Entity entity,
+        @Nullable DamageSource damageSource,
+        @Nullable ExplosionBehavior behavior,
+        double x,
+        double y,
+        double z,
+        float power,
+        boolean createFire,
+        World.ExplosionSourceType explosionSourceType,
+        ParticleEffect smallParticle,
+        ParticleEffect largeParticle,
+        RegistryEntry<SoundEvent> soundEvent)
     {}
 
     @Override

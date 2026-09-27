@@ -179,7 +179,7 @@ public final class StructureCollisionData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), paletteNbt.getCompound(i));
+            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
         }
 
         Set<Long> fullCubes = new HashSet<>();

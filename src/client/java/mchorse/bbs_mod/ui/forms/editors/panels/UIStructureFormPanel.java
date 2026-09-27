@@ -125,7 +125,7 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
             return;
         }
 
-        Registry<Biome> registry = mc.world.getRegistryManager().get(RegistryKeys.BIOME);
+        Registry<Biome> registry = mc.world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
         List<String> biomes = new ArrayList<>();
 
         registry.getIds().forEach((id) -> biomes.add(id.toString()));

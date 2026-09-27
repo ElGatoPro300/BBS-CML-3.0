@@ -205,7 +205,7 @@ public class BakedStructure
     {
         if (isTranslucent(blockLayer))
         {
-            return TexturedRenderLayers.getEntityTranslucentCull();
+            return TexturedRenderLayers.getItemEntityTranslucentCull();
         }
 
         return TexturedRenderLayers.getEntityCutout();
@@ -236,7 +236,7 @@ public class BakedStructure
             }
             else if (isTranslucent(baked.layer()))
             {
-                target = TexturedRenderLayers.getEntityTranslucentCull();
+                target = TexturedRenderLayers.getItemEntityTranslucentCull();
             }
             else
             {

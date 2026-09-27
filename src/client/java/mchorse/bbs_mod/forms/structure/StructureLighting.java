@@ -133,7 +133,7 @@ public class StructureLighting
                     BlockState targetState = data.getBlockState(target);
 
                     int opacity = ChunkLightProvider.getRealisticOpacity(
-                        view, sourceState, source, targetState, target, direction, targetState.getOpacity(view, target));
+                        sourceState, targetState, direction, targetState.getOpacity());
                     int next = level - Math.max(1, opacity);
 
                     if (next > levels.get(targetPacked))

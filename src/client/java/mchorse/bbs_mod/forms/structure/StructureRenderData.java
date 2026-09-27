@@ -102,7 +102,7 @@ public class StructureRenderData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(), paletteNbt.getCompound(i));
+            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
         }
 
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();

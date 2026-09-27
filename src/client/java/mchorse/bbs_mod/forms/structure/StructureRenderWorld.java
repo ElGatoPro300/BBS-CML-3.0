@@ -64,7 +64,7 @@ public class StructureRenderWorld implements BlockRenderView
             return null;
         }
 
-        Registry<Biome> registry = mc.world.getRegistryManager().get(RegistryKeys.BIOME);
+        Registry<Biome> registry = mc.world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
         Identifier identifier = Identifier.tryParse(id == null ? "" : id);
         Biome biome = identifier == null ? null : registry.get(identifier);
 
