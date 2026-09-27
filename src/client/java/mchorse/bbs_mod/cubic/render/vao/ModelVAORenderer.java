@@ -2,9 +2,10 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.graphics.InverseView;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.Fog;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -38,26 +39,6 @@ public class ModelVAORenderer
 
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
-        for (int i = 0; i < 12; i++)
-        {
-            shader.addSamplerTexture("Sampler" + i, RenderSystem.getShaderTexture(i));
-        }
-
-        if (shader.projectionMat != null)
-        {
-            shader.projectionMat.set(RenderSystem.getProjectionMatrix());
-        }
-
-        if (shader.modelViewMat != null)
-        {
-            shader.modelViewMat.set(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
-        }
-
-        /* NormalMat is present by default in Iris' shaders, but when there is no Iris,
-         * the BBS mod's model.json shader is being used instead that provides NormalMat
-         * uniform.
-         */
-        Fog fog = RenderSystem.getShaderFog();
         GlUniform normalUniform = shader.getUniform("NormalMat");
 
         if (normalUniform != null)
@@ -72,41 +53,14 @@ public class ModelVAORenderer
             viewRotationUniform.set(InverseView.get());
         }
 
-        if (shader.fogStart != null)
-        {
-            shader.fogStart.set(fog.start());
-        }
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
 
-        if (shader.fogEnd != null)
-        {
-            shader.fogEnd.set(fog.end());
-        }
-
-        if (shader.fogColor != null)
-        {
-            shader.fogColor.set(fog.red(), fog.green(), fog.blue(), fog.alpha());
-        }
-
-        if (shader.fogShape != null)
-        {
-            shader.fogShape.set(fog.shape().getId());
-        }
+        shader.initializeUniforms(VertexFormat.DrawMode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
 
         if (shader.colorModulator != null)
         {
             shader.colorModulator.set(1F, 1F, 1F, 1F);
         }
 
-        if (shader.gameTime != null)
-        {
-            shader.gameTime.set(RenderSystem.getShaderGameTime());
-        }
-
-        if (shader.textureMat != null)
-        {
-            shader.textureMat.set(RenderSystem.getTextureMatrix());
-        }
-
-        RenderSystem.setupShaderLights(shader);
     }
 }

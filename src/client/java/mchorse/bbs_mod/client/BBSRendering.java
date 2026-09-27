@@ -432,7 +432,7 @@ public class BBSRendering
         worldRenderContext.prepare(
             mc.worldRenderer, mc.getRenderTickCounter(), false,
             mc.gameRenderer.getCamera(), mc.gameRenderer,
-            RenderSystem.getProjectionMatrix(), positionMatrix, mc.getBufferBuilders().getEntityVertexConsumers(), false, mc.world
+            positionMatrix, RenderSystem.getProjectionMatrix(), mc.getBufferBuilders().getEntityVertexConsumers(), false, mc.world
         );
 
         if (isIrisShadersEnabled())
@@ -499,10 +499,10 @@ public class BBSRendering
     {
         if (worldRenderContext.matrixStack() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
         {
-            MatrixStack matrices = new MatrixStack();
-
-            matrices.multiplyPositionMatrix(worldRenderContext.positionMatrix());
-            impl.setMatrixStack(matrices);
+            /* Minecraft 1.21.4 and Iris shadow passes already install the view in
+             * RenderSystem's model-view stack. Match the identity stack used for
+             * vanilla entities so buffered geometry and VAOs apply it only once. */
+            impl.setMatrixStack(new MatrixStack());
         }
 
         InverseView.set(new Matrix3f().rotation(worldRenderContext.camera().getRotation()));
