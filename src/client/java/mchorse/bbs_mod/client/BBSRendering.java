@@ -703,4 +703,29 @@ public class BBSRendering
 
         return (b) -> new RecolorVertexConsumer(b, color);
     }
+
+    public static boolean isIrisWorldShadersEnabled()
+    {
+        return iris && renderingWorld && IrisUtils.shouldOverrideShaders();
+    }
+
+    public static void renderOffscreen(Runnable render)
+    {
+        if (iris)
+        {
+            IrisUtils.renderOffscreen(render);
+        }
+        else
+        {
+            render.run();
+        }
+    }
+
+    public static void setMainBound(boolean bound)
+    {
+        if (iris)
+        {
+            IrisUtils.setMainBound(bound);
+        }
+    }
 }
