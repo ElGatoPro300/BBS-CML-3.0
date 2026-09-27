@@ -21,28 +21,36 @@ public class Colors
     public static final int LIGHTER_GRAY = 0xffaaaaaa;
     public static final int GRAY = 0xff888888;
     public static final int DARKER_GRAY = 0xff444444;
-    public static final int DARK_GRAY = 0x676767;
+    public static final int DARK_GRAY = 0xff676767;
     public static final int DARKEST_GRAY = 0xff222222;
-    public static final int RED = 0xff3333;
-    public static final int GREEN = 0x33ff33;
-    public static final int BLUE = 0x3366ff;
-    public static final int YELLOW = 0xffff33;
-    public static final int CYAN = 0x33ffff;
-    public static final int MAGENTA = 0xff66ff;
-    public static final int DEEP_PINK = 0xff1493;
-    public static final int PINK = 0xff9da1;
-    public static final int ORANGE = 0xff8822;
+    public static final int RED = 0xffff4059;
+    public static final int GREEN = 0xff59d940;
+    public static final int BLUE = 0xff4073ff;
+    public static final int PLANE_XZ = 0xffd940d9;
+    public static final int PLANE_XY = 0xff40a6d9;
+    public static final int PLANE_ZY = 0xffd9d940;
+    public static final int YELLOW = 0xffffff33;
+    public static final int CYAN = 0xff33ffff;
+    public static final int MAGENTA = 0xffff66ff;
+    public static final int DEEP_PINK = 0xffff1493;
+    public static final int PINK = 0xffff9da1;
+    public static final int ORANGE = 0xffff8822;
 
     /* General purpose colors */
     public static final int CONTROL_BAR = 0xff141417;
-    public static final int ACTIVE = 0x0088ff;
+    public static final int ACTIVE = 0xff0088ff;
     public static final int POSITIVE = GREEN;
     public static final int NEGATIVE = RED;
-    public static final int INACTIVE = 0xffbb00;
-    public static final int HIGHLIGHT = 0xddddff;
+    public static final int INACTIVE = 0xffffbb00;
+    public static final int HIGHLIGHT = 0xffddddff;
     public static final int CURSOR = 0xff57f52a;
 
     public static final Color COLOR = new Color();
+
+    public static int opaque(int color)
+    {
+        return A100 | (color & RGB);
+    }
 
     public static int mulRGB(int color, float factor)
     {
@@ -52,6 +60,27 @@ public class Colors
         COLOR.b *= factor;
 
         return COLOR.getARGBColor();
+    }
+
+    public static float getR(int color)
+    {
+        COLOR.set(color);
+
+        return COLOR.r;
+    }
+
+    public static float getG(int color)
+    {
+        COLOR.set(color);
+
+        return COLOR.g;
+    }
+
+    public static float getB(int color)
+    {
+        COLOR.set(color);
+
+        return COLOR.b;
     }
 
     public static float getA(int color)

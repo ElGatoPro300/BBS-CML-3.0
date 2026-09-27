@@ -21,9 +21,15 @@ public abstract class UISidebarDashboardPanel extends UIDashboardPanel
         this.iconBar.relative(this).x(1F, -20).w(20).h(1F).column(0).stretch();
 
         this.editor = new UIElement();
-        this.editor.relative(this).wTo(this.iconBar.area).h(1F);
+        this.editor.relative(this).w(1F, this.hasSidebar() ? -20 : 0).h(1F);
+        this.iconBar.setVisible(this.hasSidebar());
 
         this.add(new UIRenderable(this::renderBackground), this.iconBar, this.editor);
+    }
+
+    protected boolean hasSidebar()
+    {
+        return true;
     }
 
     @Override

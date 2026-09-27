@@ -33,4 +33,34 @@ public class CameraUtils
 
         return new Vector3f(forward.x, forward.y, forward.z);
     }
+
+    public static Vector3f getMouseRay(Matrix4f projection, Matrix4f view, int mx, int my, int vx, int vy, int vw, int vh, Vector3f originOffset)
+    {
+        mx -= vx;
+        my -= vy;
+
+        float w2 = vw / 2F;
+        float h2 = vh / 2F;
+
+        return getMouseRay(projection, view, (mx - w2) / w2, (-my + h2) / h2, originOffset);
+    }
+
+    public static Vector3f getMouseRay(Matrix4f projection, Matrix4f view, float ndcX, float ndcY, Vector3f originOffset)
+    {
+        Matrix4f inverse = new Matrix4f(projection).mul(view).invert();
+        Vector4f near = new Vector4f(ndcX, ndcY, -1F, 1F);
+        Vector4f far = new Vector4f(ndcX, ndcY, 1F, 1F);
+
+        inverse.transform(near);
+        near.div(near.w);
+        inverse.transform(far);
+        far.div(far.w);
+
+        Vector3f direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+
+        originOffset.set(near.x, near.y, near.z);
+        originOffset.fma(-originOffset.dot(direction), direction);
+
+        return direction;
+    }
 }

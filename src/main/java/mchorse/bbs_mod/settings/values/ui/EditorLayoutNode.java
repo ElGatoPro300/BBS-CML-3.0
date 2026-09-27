@@ -128,35 +128,18 @@ public abstract BaseType toData();
         return null;
     }
 
-    /**
-     * What a fresh install opens the film editor in. The welcome screen offers the very same tree
-     * as its "default" card, so {@code assets/presets/layouts/default.json} has to move with this
-     * one: the record's properties over the record list down the left, the preview over the
-     * timeline in the middle, and the edit area as a column of its own on the right.
-     */
+    /** Default film workspace, with independently dockable timelines. */
     public static EditorLayoutNode defaultFilmLayout()
     {
-        return new SplitterNode(
-            false,
-            0.7916667F,
-            new SplitterNode(
-                false,
-                0.25294888F,
-                new SplitterNode(
-                    true,
-                    0.28479657F,
-                    new PanelNode("replayProps"),
-                    new PanelNode("replaysList")
-                ),
-                new SplitterNode(
-                    true,
-                    0.6167024F,
-                    new PanelNode("preview"),
-                    new PanelNode("main")
-                )
-            ),
-            new PanelNode("editArea")
-        );
+        return new SplitterNode(false, 0.86F,
+            new SplitterNode(true, 0.57F,
+                new SplitterNode(false, 0.52F,
+                    new StackNode(List.of("replayTimeline", "actionTimeline"), "replayTimeline"),
+                    new PanelNode("preview")),
+                new SplitterNode(false, 0.30F,
+                    new PanelNode("editArea"), new PanelNode("main"))),
+            new SplitterNode(true, 0.38F,
+                new PanelNode("replayProps"), new PanelNode("replaysList")));
     }
 
     /**
@@ -879,17 +862,17 @@ public List<String> getPanelIds()
         {
             float h1 = h * splitter.getRatio();
 
-            out.add(new SplitterHandleInfo(splitter, x, y + h1 - half, w, 0.02F, x, y, w, h, px, py, pw, ph, true));
-            computeSplitterHandles(splitter.first, x, y, w, h1, px, py, pw, ph, out);
-            computeSplitterHandles(splitter.second, x, y + h1, w, h - h1, px, py, pw, ph, out);
+            out.add(new SplitterHandleInfo(splitter, x, y + h1 - half, w, 0.02F, x, y, w, h, x, y, w, h, true));
+            computeSplitterHandles(splitter.first, x, y, w, h1, x, y, w, h1, out);
+            computeSplitterHandles(splitter.second, x, y + h1, w, h - h1, x, y + h1, w, h - h1, out);
         }
         else
         {
             float w1 = w * splitter.getRatio();
 
-            out.add(new SplitterHandleInfo(splitter, x + w1 - half, y, 0.02F, h, x, y, w, h, px, py, pw, ph, false));
-            computeSplitterHandles(splitter.first, x, y, w1, h, px, py, pw, ph, out);
-            computeSplitterHandles(splitter.second, x + w1, y, w - w1, h, px, py, pw, ph, out);
+            out.add(new SplitterHandleInfo(splitter, x + w1 - half, y, 0.02F, h, x, y, w, h, x, y, w, h, false));
+            computeSplitterHandles(splitter.first, x, y, w1, h, x, y, w1, h, out);
+            computeSplitterHandles(splitter.second, x + w1, y, w - w1, h, x + w1, y, w - w1, h, out);
         }
     }
 

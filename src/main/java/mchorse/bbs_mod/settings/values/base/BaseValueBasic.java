@@ -8,12 +8,31 @@ public abstract class BaseValueBasic <T> extends BaseValue
 {
     protected T value;
     protected T runtimeValue;
+    protected T defaultValue;
 
     public BaseValueBasic(String id, T value)
     {
         super(id);
 
         this.value = value;
+        this.defaultValue = this.copyValue(value);
+    }
+
+    @Override
+    public void reset()
+    {
+        this.set(this.copyValue(this.defaultValue));
+    }
+
+    @Override
+    public boolean isDefault()
+    {
+        return Objects.equals(this.value, this.defaultValue);
+    }
+
+    protected T copyValue(T value)
+    {
+        return value;
     }
 
     public T get()

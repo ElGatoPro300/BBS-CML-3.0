@@ -6,16 +6,15 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
-import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
 
+import org.lwjgl.glfw.GLFW;
+
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,28 +24,36 @@ import java.util.Map;
  */
 public class FilmDockLayout
 {
-    public static final float DRAG_HANDLE_HEIGHT_NORM = 0.02F;
-    public static final float DRAG_HANDLE_TOP_OFFSET_NORM = 0.01F;
     public static final int SPLITTER_HANDLE_PX = 6;
-    public static final int DROP_ZONE_CENTER = -1;
-    public static final float DROP_EDGE_MARGIN = 0.2F;
     public static final int EDITOR_MIN_SIZE_FOR_PX_HANDLES = 10;
     public static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
 
     private final DockLayoutHost host;
-    private final Map<String, UIDraggable> dragHandlesById = new LinkedHashMap<>();
+    private final DockPanelDragController dragController;
     private final List<UIDraggable> splitterHandles = new ArrayList<>();
     private final List<EditorLayoutNode.SplitterHandleInfo> splitterHandleInfos = new ArrayList<>();
     private final List<DockStackTabs> dockStackTabs = new ArrayList<>();
     private final Map<String, DockStackInfo> dockStackByPanelId = new HashMap<>();
 
-    private String draggingPanelId;
-    private String dropTargetPanelId;
-    private int dropTargetZone = DROP_ZONE_CENTER;
-
     public FilmDockLayout(DockLayoutHost host)
     {
         this.host = host;
+        this.dragController = new DockPanelDragController(this, host);
+    }
+
+    public DockLayoutHost getHost()
+    {
+        return this.host;
+    }
+
+    public DockPanelDragController getDragController()
+    {
+        return this.dragController;
+    }
+
+    public boolean isLayoutLocked()
+    {
+        return this.host.isLayoutLocked();
     }
 
     public Map<String, DockStackInfo> getDockStackByPanelId()
@@ -89,74 +96,32 @@ public class FilmDockLayout
 
     public void installDragHandles()
     {
-        UIElement editor = this.host.getDockParent();
-
-        for (String id : this.host.getDockPanels().keySet())
-        {
-            UIDraggable handle = this.createPanelDragHandle(id);
-
-            this.dragHandlesById.put(id, handle);
-            editor.add(handle);
-        }
+        this.dragController.installDragHandles();
     }
 
     public void renderDropZoneHighlight(UIContext context)
     {
-        if (this.host.isLayoutLocked() || this.draggingPanelId == null || this.dropTargetPanelId == null)
-        {
-            return;
-        }
-
-        UIElement target = this.host.getDockPanels().get(this.dropTargetPanelId);
-
-        if (target == null)
-        {
-            return;
-        }
-
-        Area a = target.area;
-        int border = BBSSettings.primaryColor(Colors.A50);
-        int fill = BBSSettings.primaryColor(Colors.A25);
-
-        if (this.dropTargetZone == DROP_ZONE_CENTER)
-        {
-            this.renderDropZoneRect(context, a, border, fill);
-
-            return;
-        }
-
-        float m = DROP_EDGE_MARGIN;
-        int strip = 2;
-
-        switch (this.dropTargetZone)
-        {
-            case EditorLayoutNode.EDGE_LEFT:
-                context.batcher.box(a.x, a.y, a.x + (int) (a.w * m), a.ey(), fill);
-                context.batcher.box(a.x + (int) (a.w * m) - strip, a.y, a.x + (int) (a.w * m) + strip, a.ey(), border);
-                break;
-            case EditorLayoutNode.EDGE_RIGHT:
-                context.batcher.box(a.ex() - (int) (a.w * m), a.y, a.ex(), a.ey(), fill);
-                context.batcher.box(a.ex() - (int) (a.w * m) - strip, a.y, a.ex() - (int) (a.w * m) + strip, a.ey(), border);
-                break;
-            case EditorLayoutNode.EDGE_TOP:
-                context.batcher.box(a.x, a.y, a.ex(), a.y + (int) (a.h * m), fill);
-                context.batcher.box(a.x, a.y + (int) (a.h * m) - strip, a.ex(), a.y + (int) (a.h * m) + strip, border);
-                break;
-            case EditorLayoutNode.EDGE_BOTTOM:
-                context.batcher.box(a.x, a.ey() - (int) (a.h * m), a.ex(), a.ey(), fill);
-                context.batcher.box(a.x, a.ey() - (int) (a.h * m) - strip, a.ex(), a.ey() - (int) (a.h * m) + strip, border);
-                break;
-            default:
-                this.renderDropZoneRect(context, a, border, fill);
-                break;
-        }
+        this.dragController.render(context);
     }
 
     public void clearPanelDragState()
     {
-        this.draggingPanelId = null;
-        this.dropTargetPanelId = null;
-        this.dropTargetZone = DROP_ZONE_CENTER;
+        this.dragController.clearPanelDragState();
+    }
+
+    public void startPanelDrag(String panelId, int mouseX, int mouseY)
+    {
+        this.dragController.startPanelDrag(panelId, mouseX, mouseY);
+    }
+
+    public void updatePanelDrag(int mouseX, int mouseY)
+    {
+        this.dragController.updatePanelDrag(mouseX, mouseY);
+    }
+
+    public void endPanelDrag()
+    {
+        this.dragController.endPanelDrag();
     }
 
     public void activateDockStackTab(String stackPanelId, String panelId)
@@ -166,6 +131,7 @@ public class FilmDockLayout
             return;
         }
 
+        this.host.onDockPanelActivated(panelId);
         EditorLayoutNode root = this.host.getLayoutRoot();
         EditorLayoutNode next = EditorLayoutNode.copyWithStackActivePanel(root, stackPanelId, panelId);
 
@@ -254,7 +220,7 @@ public class FilmDockLayout
         this.dockStackTabs.clear();
         this.dockStackByPanelId.clear();
 
-        for (UIDraggable h : this.dragHandlesById.values())
+        for (UIDraggable h : this.dragController.getDragHandlesById().values())
         {
             h.resetFlex();
         }
@@ -264,7 +230,7 @@ public class FilmDockLayout
 
         if (this.host.isLayoutLocked())
         {
-            for (UIDraggable h : this.dragHandlesById.values())
+            for (UIDraggable h : this.dragController.getDragHandlesById().values())
             {
                 h.setVisible(false);
             }
@@ -277,6 +243,7 @@ public class FilmDockLayout
             for (int i = 0; i < splitters.size(); i++)
             {
                 final int index = i;
+                EditorLayoutNode.SplitterHandleInfo handleInfo = this.splitterHandleInfos.get(index);
                 UIDraggable handle = new UIDraggable((context) ->
                 {
                     float ratio = this.getSplitterRatioFromMouse(index, context.mouseX, context.mouseY);
@@ -290,8 +257,13 @@ public class FilmDockLayout
 
                 handle.hoverOnly().dragEnd(this.host::onSplitterDragEnd);
                 handle.reference(() -> this.getSplitterHandleReferencePosition(index, splitters));
+                handle.referenceAxis(!handleInfo.horizontal, handleInfo.horizontal);
+                handle.cursors(
+                    handleInfo.horizontal ? GLFW.GLFW_VRESIZE_CURSOR : GLFW.GLFW_HRESIZE_CURSOR,
+                    handleInfo.horizontal ? GLFW.GLFW_VRESIZE_CURSOR : GLFW.GLFW_HRESIZE_CURSOR
+                );
                 handle.rendering((context) -> this.renderSplitter(context, index));
-                this.applySplitterHandleBounds(handle, this.splitterHandleInfos.get(index));
+                this.applySplitterHandleBounds(handle, handleInfo);
                 this.splitterHandles.add(handle);
 
                 IUIElement insertAfter = index == 0
@@ -301,7 +273,7 @@ public class FilmDockLayout
                 editor.addAfter(insertAfter, handle);
             }
 
-            this.applyDragHandleBoundsFromStacks(stackInfos);
+            this.dragController.applyDragHandleBoundsFromStacks(stackInfos);
         }
 
         this.host.onDockLayoutApplied();
@@ -314,13 +286,7 @@ public class FilmDockLayout
 
     public void updateDragHandleVisibility(boolean contentActive)
     {
-        for (Map.Entry<String, UIDraggable> entry : this.dragHandlesById.entrySet())
-        {
-            DockStackInfo stack = this.dockStackByPanelId.get(entry.getKey());
-            boolean active = stack != null && entry.getKey().equals(stack.activePanelId);
-
-            entry.getValue().setVisible(contentActive && !this.host.isLayoutLocked() && active);
-        }
+        this.dragController.updateDragHandleVisibility(contentActive);
 
         for (DockStackTabs tabs : this.dockStackTabs)
         {
@@ -393,7 +359,7 @@ public class FilmDockLayout
         this.splitterHandleInfos.clear();
         EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
         this.syncSplitterHandleBounds();
-        this.applyDragHandleBoundsFromStacks(stackInfos);
+        this.dragController.applyDragHandleBoundsFromStacks(stackInfos);
         this.host.onDockLayoutApplied();
     }
 
@@ -405,7 +371,7 @@ public class FilmDockLayout
 
         for (DockStackInfo info : stackInfos)
         {
-            int topOffset = info.isStacked() ? DOCK_STACK_TABS_HEIGHT_PX : 0;
+            int topOffset = this.hasHeader(info) ? DOCK_STACK_TABS_HEIGHT_PX : 0;
 
             for (String panelId : info.panelIds)
             {
@@ -421,6 +387,21 @@ public class FilmDockLayout
         EditorLayoutApplier.apply(root, this.host.getDockParent(), this.host.getDockPanels(), topInsets);
     }
 
+    boolean hasHeader(DockStackInfo info)
+    {
+        if (info == null)
+        {
+            return false;
+        }
+
+        if (info.isStacked())
+        {
+            return true;
+        }
+
+        return !this.host.isLayoutLocked();
+    }
+
     private void rebuildDockStackTabs(List<DockStackInfo> stackInfos)
     {
         UIElement editor = this.host.getDockParent();
@@ -434,12 +415,12 @@ public class FilmDockLayout
 
         for (DockStackInfo info : stackInfos)
         {
-            if (!info.isStacked())
+            if (!this.hasHeader(info))
             {
                 continue;
             }
 
-            DockStackTabs tabs = new DockStackTabs(this::activateDockStackTab, this.host::getDockPanelIcon);
+            DockStackTabs tabs = new DockStackTabs(this, this::activateDockStackTab, this.host::getDockPanelIcon, this.host::getDockPanelLabel);
 
             tabs.configure(info);
             tabs.relative(editor).x(info.x).y(info.y).w(info.w).h(DOCK_STACK_TABS_HEIGHT_PX);
@@ -454,7 +435,7 @@ public class FilmDockLayout
 
         for (DockStackInfo info : stackInfos)
         {
-            if (info.isStacked())
+            if (this.hasHeader(info))
             {
                 stackedInfos.add(info);
             }
@@ -487,36 +468,6 @@ public class FilmDockLayout
         return true;
     }
 
-    private void applyDragHandleBoundsFromStacks(List<DockStackInfo> stackInfos)
-    {
-        for (UIDraggable handle : this.dragHandlesById.values())
-        {
-            handle.setVisible(false);
-        }
-
-        UIElement editor = this.host.getDockParent();
-        int editorHeight = Math.max(1, editor.area.h);
-
-        for (DockStackInfo info : stackInfos)
-        {
-            UIDraggable handle = this.dragHandlesById.get(info.activePanelId);
-
-            if (handle == null)
-            {
-                continue;
-            }
-
-            float tabsOffset = info.isStacked() ? (float) DOCK_STACK_TABS_HEIGHT_PX / editorHeight : 0F;
-
-            handle.relative(editor)
-                .x(info.x)
-                .y(info.y + tabsOffset + DRAG_HANDLE_TOP_OFFSET_NORM)
-                .w(info.w)
-                .h(DRAG_HANDLE_HEIGHT_NORM);
-            handle.setVisible(!this.host.isLayoutLocked());
-        }
-    }
-
     private void applySplitterHandleBounds(UIDraggable handle, EditorLayoutNode.SplitterHandleInfo info)
     {
         UIElement editor = this.host.getDockParent();
@@ -532,17 +483,17 @@ public class FilmDockLayout
 
         if (info.horizontal)
         {
-            float centerY = info.hy + info.hh * 0.5F;
-            float hyNew = centerY - (SPLITTER_HANDLE_PX / (2F * eh));
+            float splitterY = info.sy + info.splitter.getRatio() * info.sh;
+            float hyNew = splitterY - (SPLITTER_HANDLE_PX / (2F * eh));
 
-            handle.relative(editor).x(info.hx).y(hyNew).w(info.hw).h(SPLITTER_HANDLE_PX);
+            handle.relative(editor).x(info.sx).y(hyNew).w(info.sw).h(SPLITTER_HANDLE_PX);
         }
         else
         {
-            float centerX = info.hx + info.hw * 0.5F;
-            float hxNew = centerX - (SPLITTER_HANDLE_PX / (2F * ew));
+            float splitterX = info.sx + info.splitter.getRatio() * info.sw;
+            float hxNew = splitterX - (SPLITTER_HANDLE_PX / (2F * ew));
 
-            handle.relative(editor).x(hxNew).y(info.hy).w(SPLITTER_HANDLE_PX).h(info.hh);
+            handle.relative(editor).x(hxNew).y(info.sy).w(SPLITTER_HANDLE_PX).h(info.sh);
         }
     }
 
@@ -568,10 +519,10 @@ public class FilmDockLayout
         int ew = Math.max(1, editor.area.w);
         int eh = Math.max(1, editor.area.h);
         float ratio = info.horizontal
-            ? (mouseY - (ey + info.py * eh)) / (info.ph * eh)
-            : (mouseX - (ex + info.px * ew)) / (info.pw * ew);
+            ? (mouseY - (ey + info.sy * eh)) / (info.sh * eh)
+            : (mouseX - (ex + info.sx * ew)) / (info.sw * ew);
 
-        return MathUtils.clamp(ratio, 0.05F, 0.95F);
+        return MathUtils.clamp(ratio, EditorLayoutNode.MIN_RATIO, EditorLayoutNode.MAX_RATIO);
     }
 
     private Vector2i getSplitterHandleReferencePosition(int index, List<EditorLayoutNode.SplitterNode> splitters)
@@ -589,8 +540,8 @@ public class FilmDockLayout
         int ey = editor.area.y;
         int ew = Math.max(1, editor.area.w);
         int eh = Math.max(1, editor.area.h);
-        int hx = ex + (int) ((info.px + (info.horizontal ? info.pw * 0.5F : r * info.pw)) * ew);
-        int hy = ey + (int) ((info.py + (info.horizontal ? r * info.ph : info.ph * 0.5F)) * eh);
+        int hx = ex + (int) ((info.sx + (info.horizontal ? info.sw * 0.5F : r * info.sw)) * ew);
+        int hy = ey + (int) ((info.sy + (info.horizontal ? r * info.sh : info.sh * 0.5F)) * eh);
 
         return new Vector2i(hx, hy);
     }
@@ -605,11 +556,11 @@ public class FilmDockLayout
         UIDraggable splitter = this.splitterHandles.get(index);
         EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
         boolean active = splitter.area.isInside(context) || splitter.isDragging();
-        int lineColor = active ? BBSSettings.primaryColor(Colors.A50) : 0x22ffffff;
+        int lineColor = active ? BBSSettings.primaryColor(Colors.A100) : 0x22ffffff;
 
         if (active)
         {
-            context.batcher.box(splitter.area.x, splitter.area.y, splitter.area.ex(), splitter.area.ey(), lineColor);
+            context.batcher.box(splitter.area.x, splitter.area.y, splitter.area.ex(), splitter.area.ey(), BBSSettings.primaryColor(Colors.A25));
         }
 
         if (info.horizontal)
@@ -624,137 +575,5 @@ public class FilmDockLayout
 
             context.batcher.box(cx - 1, splitter.area.y, cx + 1, splitter.area.ey(), lineColor);
         }
-    }
-
-    private void applyPanelDropResult(String dragId, String targetId, int zone)
-    {
-        EditorLayoutNode root = this.host.getLayoutRoot();
-        EditorLayoutNode newRoot = zone == DROP_ZONE_CENTER
-            ? EditorLayoutNode.copyWithInsertStackAt(root, targetId, dragId)
-            : EditorLayoutNode.copyWithInsertSplitAt(root, targetId, dragId, zone);
-
-        if (newRoot != null && newRoot != root)
-        {
-            this.host.setLayoutRoot(newRoot);
-            this.setup(true);
-        }
-    }
-
-    private UIDraggable createPanelDragHandle(String panelId)
-    {
-        UIDraggable handle = new UIDraggable((context) ->
-        {
-            if (this.draggingPanelId == null)
-            {
-                this.draggingPanelId = panelId;
-            }
-
-            this.dropTargetPanelId = null;
-            this.dropTargetZone = DROP_ZONE_CENTER;
-
-            for (DockStackTabs tabs : this.dockStackTabs)
-            {
-                if (tabs.isVisible() && tabs.area.isInside(context.mouseX, context.mouseY))
-                {
-                    String targetPanelId = tabs.getPanelIdAt(context.mouseX);
-
-                    if (targetPanelId != null)
-                    {
-                        this.dropTargetPanelId = targetPanelId;
-                        this.dropTargetZone = DROP_ZONE_CENTER;
-
-                        return;
-                    }
-
-                    break;
-                }
-            }
-
-            for (Map.Entry<String, UIElement> e : this.host.getDockPanels().entrySet())
-            {
-                if (!e.getValue().isVisible())
-                {
-                    continue;
-                }
-
-                if (e.getValue().area.isInside(context.mouseX, context.mouseY))
-                {
-                    this.dropTargetPanelId = e.getKey();
-                    this.dropTargetZone = this.computeDropZone(e.getValue().area, context.mouseX, context.mouseY);
-
-                    break;
-                }
-            }
-        });
-
-        handle.dragEnd(() ->
-        {
-            if (this.draggingPanelId == null || this.dropTargetPanelId == null || this.draggingPanelId.equals(this.dropTargetPanelId))
-            {
-                this.clearPanelDragState();
-
-                return;
-            }
-
-            this.applyPanelDropResult(this.draggingPanelId, this.dropTargetPanelId, this.dropTargetZone);
-            this.clearPanelDragState();
-        });
-        handle.hoverOnly().rendering((context) -> this.renderPanelDragHandle(context, handle));
-
-        return handle;
-    }
-
-    private void renderPanelDragHandle(UIContext context, UIDraggable handle)
-    {
-        boolean active = handle.area.isInside(context) || handle.isDragging();
-        int color = active ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.6F);
-        int cx = handle.area.mx();
-        int cy = handle.area.y + handle.area.h / 2 + 4;
-
-        context.batcher.icon(Icons.ALL_DIRECTIONS, color, cx, cy, 0.5F, 0.5F);
-    }
-
-    private int computeDropZone(Area area, int mouseX, int mouseY)
-    {
-        int ax = area.x;
-        int ay = area.y;
-        int aw = area.w;
-        int ah = area.h;
-        float nx = aw <= 0 ? 0.5F : (mouseX - ax) / (float) aw;
-        float ny = ah <= 0 ? 0.5F : (mouseY - ay) / (float) ah;
-
-        if (nx < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_LEFT;
-        }
-
-        if (nx > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_RIGHT;
-        }
-
-        if (ny < DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_TOP;
-        }
-
-        if (ny > 1F - DROP_EDGE_MARGIN)
-        {
-            return EditorLayoutNode.EDGE_BOTTOM;
-        }
-
-        return DROP_ZONE_CENTER;
-    }
-
-    private void renderDropZoneRect(UIContext context, Area a, int border, int fill)
-    {
-        context.batcher.box(a.x, a.y, a.ex(), a.ey(), fill);
-
-        int t = 2;
-
-        context.batcher.box(a.x, a.y, a.ex(), a.y + t, border);
-        context.batcher.box(a.x, a.ey() - t, a.ex(), a.ey(), border);
-        context.batcher.box(a.x, a.y, a.x + t, a.ey(), border);
-        context.batcher.box(a.ex() - t, a.y, a.ex(), a.ey(), border);
     }
 }

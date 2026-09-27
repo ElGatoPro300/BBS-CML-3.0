@@ -6,9 +6,8 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -26,6 +25,7 @@ import java.util.function.IntSupplier;
 public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
 {
     public UITrackpad frequency;
+    public UISection frequencySection;
 
     public UIActionClip(T clip, IUIClipsDelegate editor)
     {
@@ -46,7 +46,8 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_FREQUENCY).marginTop(UIConstants.SECTION_GAP), this.frequency);
+        this.frequencySection = new UISection(UIKeys.ACTIONS_FREQUENCY, this.frequency);
+        this.panels.add(this.frequencySection);
     }
 
     @Override

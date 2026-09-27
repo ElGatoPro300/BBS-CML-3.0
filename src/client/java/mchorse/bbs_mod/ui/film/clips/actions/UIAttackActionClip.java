@@ -3,13 +3,13 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIAttackActionClip extends UIActionClip<AttackActionClip>
 {
     public UITrackpad damage;
+    public UISection attackSection;
 
     public UIAttackActionClip(AttackActionClip clip, IUIClipsDelegate editor)
     {
@@ -30,7 +30,8 @@ public class UIAttackActionClip extends UIActionClip<AttackActionClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_ATTACK_DAMAGE).marginTop(UIConstants.SECTION_GAP), this.damage);
+        this.attackSection = new UISection(UIKeys.ACTIONS_ATTACK_DAMAGE, this.damage);
+        this.panels.add(this.attackSection);
     }
 
     @Override

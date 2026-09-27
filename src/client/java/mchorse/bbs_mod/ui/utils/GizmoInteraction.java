@@ -1,0 +1,260 @@
+package mchorse.bbs_mod.ui.utils;
+
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import org.joml.Matrix4f;
+import org.joml.Vector2f;
+
+/**
+ * Shared gizmo interaction handler for any {@link GizmoViewport}.
+ */
+public class GizmoInteraction
+{
+    private static final int SPHERE_PICK_MIN_RADIUS_PX = 12;
+    private static final int BONE_VS_SPHERE_DRAG_THRESHOLD_PX = 4;
+
+    private final GizmoViewport viewport;
+    private final Vector2f sphereScreenCenter = new Vector2f();
+
+    private boolean sphereHovered;
+    private boolean gizmoActive;
+    private int pendingDownX;
+    private int pendingDownY;
+    private Form pendingPickForm;
+    private String pendingPickBone;
+
+    public GizmoInteraction(GizmoViewport viewport)
+    {
+        this.viewport = viewport;
+    }
+
+    public boolean isSphereHovered()
+    {
+        return this.sphereHovered;
+    }
+
+    public boolean mouseClicked(UIContext context)
+    {
+        return this.mouseClickedHandle(context) || this.mouseClickedSphere(context);
+    }
+
+    public boolean mouseClickedHandle(UIContext context)
+    {
+        if (context.mouseButton != 0)
+        {
+            return false;
+        }
+
+        StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
+
+        if (stencil.hasPicked())
+        {
+            int index = stencil.getIndex();
+
+            if (index >= Gizmo.STENCIL_X && index <= Gizmo.STENCIL_MAX)
+            {
+                return this.startGizmo(context, index);
+            }
+        }
+
+        return false;
+    }
+
+    public boolean mouseClickedSphere(UIContext context)
+    {
+        if (context.mouseButton != 0)
+        {
+            return false;
+        }
+
+        if (!this.sphereHovered || !Gizmo.INSTANCE.isSphereInteractive())
+        {
+            return false;
+        }
+
+        StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
+
+        if (stencil.hasPicked())
+        {
+            Pair<Form, String> pair = stencil.getPicked();
+
+            if (pair != null && pair.a != null)
+            {
+                this.pendingDownX = context.mouseX;
+                this.pendingDownY = context.mouseY;
+                this.pendingPickForm = pair.a;
+                this.pendingPickBone = pair.b == null ? "" : pair.b;
+
+                return true;
+            }
+
+            return false;
+        }
+
+        return this.startGizmo(context, Gizmo.STENCIL_TRACKBALL);
+    }
+
+    public boolean mouseReleased(UIContext context)
+    {
+        if (this.pendingPickForm != null && context.mouseButton == 0)
+        {
+            Form form = this.pendingPickForm;
+            String bone = this.pendingPickBone;
+
+            this.clearPending();
+            this.viewport.pickGizmoForm(context, form, bone);
+
+            return true;
+        }
+
+        return false;
+    }
+
+    public void update(UIContext context)
+    {
+        this.pumpDrag(context);
+        this.promotePendingPick(context);
+        this.updateSphereHover(context);
+    }
+
+    private void pumpDrag(UIContext context)
+    {
+        TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
+
+        if (gesture != null)
+        {
+            gesture.pumpIfHidden(context);
+        }
+    }
+
+    public void renderGizmo(UIContext context)
+    {
+        Gizmo.INSTANCE.renderInterface(context, this.viewport.getGizmoProjection(), this.viewport.getGizmoArea());
+    }
+
+    public void renderSphereHighlight(UIContext context)
+    {
+        Gizmo.INSTANCE.renderSphereHighlight(context, this.viewport.getGizmoProjection(), this.viewport.getGizmoArea());
+    }
+
+    public void renderReadout(UIContext context)
+    {
+        String readout = Gizmo.INSTANCE.getDragReadout();
+        Area area = this.viewport.getGizmoArea();
+        Matrix4f projection = this.viewport.getGizmoProjection();
+
+        if (readout == null || area == null || projection == null)
+        {
+            return;
+        }
+
+        Vector2f center = new Vector2f();
+
+        if (!Gizmo.INSTANCE.computeScreenCenter(projection, area.x, area.y, area.w, area.h, center))
+        {
+            return;
+        }
+
+        FontRenderer font = context.batcher.getFont();
+        int x = (int) (center.x - font.getWidth(readout) / 2F);
+        int y = (int) (center.y - 28);
+
+        context.batcher.textCard(readout, x, y, Colors.WHITE, Colors.A75);
+    }
+
+    public void stop()
+    {
+        if (this.gizmoActive)
+        {
+            Gizmo.INSTANCE.stop();
+            this.gizmoActive = false;
+        }
+
+        this.clearPending();
+    }
+
+    private boolean startGizmo(UIContext context, int index)
+    {
+        if (this.viewport.startGizmo(context, index))
+        {
+            this.gizmoActive = true;
+
+            return true;
+        }
+
+        return false;
+    }
+
+    private void promotePendingPick(UIContext context)
+    {
+        if (this.pendingPickForm == null)
+        {
+            return;
+        }
+
+        int dx = context.mouseX - this.pendingDownX;
+        int dy = context.mouseY - this.pendingDownY;
+
+        if (dx * dx + dy * dy > BONE_VS_SPHERE_DRAG_THRESHOLD_PX * BONE_VS_SPHERE_DRAG_THRESHOLD_PX)
+        {
+            this.clearPending();
+            this.startGizmo(context, Gizmo.STENCIL_TRACKBALL);
+        }
+    }
+
+    private void updateSphereHover(UIContext context)
+    {
+        boolean hover = false;
+
+        if (Gizmo.INSTANCE.isSphereInteractive())
+        {
+            if (Gizmo.INSTANCE.isSphereDragging())
+            {
+                hover = true;
+            }
+            else if (!this.stencilWouldWinSpherePick())
+            {
+                Matrix4f projection = this.viewport.getGizmoProjection();
+                Area area = this.viewport.getGizmoArea();
+
+                if (projection != null && area != null && area.isInside(context)
+                    && Gizmo.INSTANCE.computeScreenCenter(projection, area.x, area.y, area.w, area.h, this.sphereScreenCenter))
+                {
+                    float radius = Math.max(SPHERE_PICK_MIN_RADIUS_PX, Gizmo.INSTANCE.computeScreenRadius(projection, area.x, area.y, area.w, area.h));
+                    float dx = context.mouseX - this.sphereScreenCenter.x;
+                    float dy = context.mouseY - this.sphereScreenCenter.y;
+
+                    hover = dx * dx + dy * dy <= radius * radius;
+                }
+            }
+        }
+
+        this.sphereHovered = hover;
+        Gizmo.INSTANCE.setSphereHovered(hover);
+    }
+
+    private boolean stencilWouldWinSpherePick()
+    {
+        StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
+
+        if (!stencil.hasPicked())
+        {
+            return false;
+        }
+
+        int index = stencil.getIndex();
+
+        return index >= Gizmo.STENCIL_X && index <= Gizmo.STENCIL_MAX;
+    }
+
+    private void clearPending()
+    {
+        this.pendingPickForm = null;
+        this.pendingPickBone = null;
+    }
+}

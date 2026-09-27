@@ -36,6 +36,12 @@ public class BOBJModelLoader implements IModelLoader
     public ModelInstance load(String id, ModelManager models, Link model, Collection<Link> links, MapType config)
     {
         Link modelBOBJ = IModelLoader.getLink(model.combine("model.bobj"), links, ".bobj");
+
+        if (modelBOBJ == null)
+        {
+            return null;
+        }
+
         Link modelTexture = IModelLoader.getLink(model.combine("model.png"), links, ".png");
 
         try (InputStream stream = models.provider.getAsset(modelBOBJ))
@@ -96,7 +102,7 @@ public class BOBJModelLoader implements IModelLoader
         }
         catch (Exception e)
         {
-            e.printStackTrace();
+            System.err.println("Failed to load BOBJ model \"" + model + "\": " + e.getMessage());
         }
 
         return null;

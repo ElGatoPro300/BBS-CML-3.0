@@ -28,6 +28,7 @@ import net.minecraft.client.MinecraftClient;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
@@ -140,6 +141,14 @@ public class Films
         }
 
         return null;
+    }
+
+    /**
+     * Every film playing right now, in the order they were started.
+     */
+    public List<BaseFilmController> getControllers()
+    {
+        return Collections.unmodifiableList(this.controllers);
     }
 
     public Recorder getRecorder()
