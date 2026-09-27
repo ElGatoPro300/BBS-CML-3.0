@@ -2,12 +2,14 @@ package mchorse.bbs_mod.blocks;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
+import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockEntityProvider;
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
+import net.minecraft.block.ShapeContext;
 import net.minecraft.block.Waterloggable;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.block.entity.BlockEntityTicker;
@@ -27,6 +29,9 @@ import net.minecraft.util.ItemScatterer;
 import net.minecraft.util.collection.DefaultedList;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.shape.VoxelShape;
+import net.minecraft.util.shape.VoxelShapes;
+import net.minecraft.world.BlockView;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
 
@@ -75,6 +80,33 @@ public class ModelBlock extends Block implements BlockEntityProvider, Waterlogga
         }
 
         return super.getPickStack(world, pos, state, includeData);
+    }
+
+    @Override
+    public VoxelShape getOutlineShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        return VoxelShapes.fullCube();
+    }
+
+    @Override
+    public VoxelShape getCollisionShape(BlockState state, BlockView world, BlockPos pos, ShapeContext context)
+    {
+        try
+        {
+            if (world instanceof World w)
+            {
+                BlockEntity be = w.getBlockEntity(pos);
+
+                if (be instanceof ModelBlockEntity model && ModelBlockSolidCollisions.hasSolidFormHitbox(model))
+                {
+                    return VoxelShapes.empty();
+                }
+            }
+        }
+        catch (Exception ignored)
+        {}
+
+        return super.getCollisionShape(state, world, pos, context);
     }
 
     @Override
