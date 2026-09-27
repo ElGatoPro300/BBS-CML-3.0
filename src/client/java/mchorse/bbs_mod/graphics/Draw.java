@@ -145,6 +145,27 @@ public class Draw
         fillQuad(builder, stack, x1, y1, z2, x2, y1, z2, x2, y2, z2, x1, y2, z2, r, g, b, a);
     }
 
+    public static void fillBox(BufferBuilder builder, MatrixStack stack, float x1, float y1, float z1, float x2, float y2, float z2, int color)
+    {
+        float a = ((color >> 24) & 0xff) / 255F;
+
+        if (a <= 0F)
+        {
+            a = 1F;
+        }
+
+        fillBox(builder, stack, x1, y1, z1, x2, y2, z2,
+            ((color >> 16) & 0xff) / 255F,
+            ((color >> 8) & 0xff) / 255F,
+            (color & 0xff) / 255F,
+            a);
+    }
+
+    public static void coolerAxes(MatrixStack stack, float axisSize, float axisOffset)
+    {
+        coolerAxes(stack, axisSize, axisOffset, axisSize + axisOffset, axisOffset * 1.6F);
+    }
+
     public static void coolerAxes(MatrixStack stack, float axisSize, float axisOffset, float outlineSize, float outlineOffset)
     {
         float scale = BBSSettings.axesScale.get();
@@ -183,58 +204,143 @@ public class Draw
      */
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg)
     {
-        int segU = 96;
-        int segV = 24;
+        arc3D(builder, stack, axis, radius, thickness, r, g, b, startDeg, sweepDeg, 64, 12);
+    }
+
+    /**
+     * Tessellate an arc of a torus. Precomputes tube cross-section circle.
+     */
+    public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV)
+    {
+        arc3D(builder, stack, axis, radius, thickness, r, g, b, startDeg, sweepDeg, segU, segV, 0F);
+    }
+
+    /**
+     * Tessellates an arc with its tube tapering to a point over taperDeg at either end.
+     */
+    public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV, float taperDeg)
+    {
         double u0 = Math.toRadians(startDeg);
         double uStep = Math.toRadians(sweepDeg / (double) segU);
         double vStep = Math.PI * 2D / (double) segV;
 
         stack.push();
 
-        if (axis == Axis.X) stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.PI / 2F));
-        if (axis == Axis.Z) stack.multiply(RotationAxis.POSITIVE_X.rotation(MathUtils.PI / 2F));
+        if (axis == Axis.X)
+        {
+            stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.PI / 2F));
+        }
+        else if (axis == Axis.Z)
+        {
+            stack.multiply(RotationAxis.POSITIVE_X.rotation(MathUtils.PI / 2F));
+        }
 
         float tubeR = thickness * 0.5F;
         Matrix4f mat = stack.peek().getPositionMatrix();
 
+        double[] ringR = new double[segV + 1];
+        float[] ringY = new float[segV + 1];
+
+        for (int iv = 0; iv <= segV; iv++)
+        {
+            double v = vStep * iv;
+
+            ringR[iv] = radius + tubeR * Math.cos(v);
+            ringY[iv] = (float) (tubeR * Math.sin(v));
+        }
+
+        float taper = Math.min(taperDeg, Math.abs(sweepDeg) * 0.5F);
+        float width2 = taper > 0F ? 0F : 1F;
+        double cosU2 = Math.cos(u0);
+        double sinU2 = Math.sin(u0);
+
         for (int iu = 0; iu < segU; iu++)
         {
-            double u1 = u0 + uStep * iu;
+            float width1 = width2;
+            float endDistance = Math.abs(sweepDeg) * Math.min(iu + 1, segU - iu - 1) / segU;
+            float t = taper > 0F ? Math.min(endDistance / taper, 1F) : 1F;
+
+            width2 = t * t * (3F - 2F * t);
+
+            double cosU1 = cosU2;
+            double sinU1 = sinU2;
             double u2 = u0 + uStep * (iu + 1);
+
+            cosU2 = Math.cos(u2);
+            sinU2 = Math.sin(u2);
 
             for (int iv = 0; iv < segV; iv++)
             {
-                double v1 = vStep * iv;
-                double v2 = vStep * (iv + 1);
-                double cos1 = radius + tubeR * Math.cos(v1);
-                double cos2 = radius + tubeR * Math.cos(v2);
+                double r1 = ringR[iv];
+                double r2 = ringR[iv + 1];
+                float y1 = ringY[iv];
+                float y2 = ringY[iv + 1];
 
-                float x11 = (float) (cos1 * Math.cos(u1));
-                float z11 = (float) (cos1 * Math.sin(u1));
-                float y11 = (float) (tubeR * Math.sin(v1));
+                double r11 = radius + (r1 - radius) * width1;
+                double r12 = radius + (r2 - radius) * width1;
+                double r21 = radius + (r1 - radius) * width2;
+                double r22 = radius + (r2 - radius) * width2;
 
-                float x12 = (float) (cos2 * Math.cos(u1));
-                float z12 = (float) (cos2 * Math.sin(u1));
-                float y12 = (float) (tubeR * Math.sin(v2));
+                float x11 = (float) (r11 * cosU1);
+                float z11 = (float) (r11 * sinU1);
 
-                float x21 = (float) (cos1 * Math.cos(u2));
-                float z21 = (float) (cos1 * Math.sin(u2));
-                float y21 = (float) (tubeR * Math.sin(v1));
+                float x12 = (float) (r12 * cosU1);
+                float z12 = (float) (r12 * sinU1);
 
-                float x22 = (float) (cos2 * Math.cos(u2));
-                float z22 = (float) (cos2 * Math.sin(u2));
-                float y22 = (float) (tubeR * Math.sin(v2));
+                float x21 = (float) (r21 * cosU2);
+                float z21 = (float) (r21 * sinU2);
 
-                builder.vertex(mat, x11, y11, z11).color(r, g, b, 1F);
-                builder.vertex(mat, x12, y12, z12).color(r, g, b, 1F);
-                builder.vertex(mat, x22, y22, z22).color(r, g, b, 1F);
+                float x22 = (float) (r22 * cosU2);
+                float z22 = (float) (r22 * sinU2);
 
-                builder.vertex(mat, x11, y11, z11).color(r, g, b, 1F);
-                builder.vertex(mat, x22, y22, z22).color(r, g, b, 1F);
-                builder.vertex(mat, x21, y21, z21).color(r, g, b, 1F);
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F);
+                builder.vertex(mat, x12, y2 * width1, z12).color(r, g, b, 1F);
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F);
+
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F);
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F);
+                builder.vertex(mat, x21, y1 * width2, z21).color(r, g, b, 1F);
             }
         }
 
         stack.pop();
+    }
+
+    public static void sphere(BufferBuilder builder, MatrixStack stack, float radius, int rings, int sectors, float r, float g, float b, float a)
+    {
+        float constR = 1.0F / (float) (rings - 1);
+        float constS = 1.0F / (float) (sectors - 1);
+
+        Matrix4f mat = stack.peek().getPositionMatrix();
+
+        for (int i = 0; i < rings - 1; i++)
+        {
+            for (int j = 0; j < sectors - 1; j++)
+            {
+                float y0 = (float) Math.sin(-Math.PI / 2 + Math.PI * i * constR);
+                float x0 = (float) Math.cos(2 * Math.PI * j * constS) * (float) Math.sin(Math.PI * i * constR);
+                float z0 = (float) Math.sin(2 * Math.PI * j * constS) * (float) Math.sin(Math.PI * i * constR);
+
+                float y1 = (float) Math.sin(-Math.PI / 2 + Math.PI * (i + 1) * constR);
+                float x1 = (float) Math.cos(2 * Math.PI * j * constS) * (float) Math.sin(Math.PI * (i + 1) * constR);
+                float z1 = (float) Math.sin(2 * Math.PI * j * constS) * (float) Math.sin(Math.PI * (i + 1) * constR);
+
+                float y2 = (float) Math.sin(-Math.PI / 2 + Math.PI * (i + 1) * constR);
+                float x2 = (float) Math.cos(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * (i + 1) * constR);
+                float z2 = (float) Math.sin(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * (i + 1) * constR);
+
+                float y3 = (float) Math.sin(-Math.PI / 2 + Math.PI * i * constR);
+                float x3 = (float) Math.cos(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
+                float z3 = (float) Math.sin(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
+
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a);
+                builder.vertex(mat, x1 * radius, y1 * radius, z1 * radius).color(r, g, b, a);
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a);
+
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a);
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a);
+                builder.vertex(mat, x3 * radius, y3 * radius, z3 * radius).color(r, g, b, a);
+            }
+        }
     }
 }

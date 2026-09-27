@@ -1,54 +1,57 @@
 package mchorse.bbs_mod.ui.framework.elements.input;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.data.types.ListType;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.IValueNotifier;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIChoiceButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGestureHud;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.Timer;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
-
-import net.minecraft.client.MinecraftClient;
 
 import org.joml.Matrix3f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import org.lwjgl.glfw.GLFW;
-
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
-public class UIPropTransform extends UITransform
+/**
+ * Transform editor driving gizmo and hotkey edits via {@link TransformGesture}.
+ */
+public class UIPropTransform extends UITransform implements TransformGesture.Host
 {
-    private static final double[] CURSOR_X = new double[1];
-    private static final double[] CURSOR_Y = new double[1];
-
     private Transform transform;
     private Runnable preCallback;
     private Runnable postCallback;
+    private Runnable endCallback;
 
-    private boolean editing;
-    private int mode;
-    private Axis axis = Axis.X;
-    private int lastX;
-    private Transform cache = new Transform();
-    private Timer checker = new Timer(30);
+    private final Transform filled = new Transform();
+    private boolean hasFilled;
 
     private boolean model;
-    private boolean local;
+
+    private UIChoiceButton<TransformSpace> spacePicker;
+    private UIElement spaceRow;
+    private UIPropTransform spaceSource;
 
     private UITrackpad qw;
     private UITrackpad qx;
@@ -56,23 +59,55 @@ public class UIPropTransform extends UITransform
     private UITrackpad qz;
     private boolean quatFields;
 
-    private UITransformHandler handler;
+    private Supplier<GizmoDrag> hotkeyDragSupplier;
+    private Supplier<Boolean> rotationConstrainedSupplier;
+
+    private final TransformGesture gesture = new TransformGesture(this);
+
+    private int rows = 4;
+    private boolean uniformScaleSync = true;
 
     public UIPropTransform()
     {
         this.buildQuaternionFields();
 
-        this.handler = new UITransformHandler(this);
-        this.local = BBSSettings.transformLocalDefault.get();
+        this.context((menu) ->
+        {
+            if (this.transform != null)
+            {
+                boolean quat = this.transform.rotationMode == Transform.RotationMode.QUATERNION;
 
-        this.iconT.callback = (b) -> this.toggleLocal();
-        this.iconT.hoverColor = Colors.LIGHTEST_GRAY;
-        this.iconT.setEnabled(true);
-        this.updateLocalUI();
+                menu.action(
+                    Icons.CONVERT,
+                    quat ? UIKeys.TRANSFORMS_CONTEXT_MODE_EULER : UIKeys.TRANSFORMS_CONTEXT_MODE_QUATERNION,
+                    this::toggleRotationMode
+                );
+            }
+        });
 
         this.iconR.callback = (b) -> this.toggleRotationMode();
+        this.iconR.highlight(() -> this.transform != null && this.transform.rotationMode == Transform.RotationMode.QUATERNION, Direction.LEFT);
         this.iconR.tooltip(UIKeys.TRANSFORMS_ROTATION_MODE_TOOLTIP);
         this.iconR.setEnabled(true);
+
+        this.spacePicker = new UIChoiceButton<>(TransformSpace.DISPLAY_ORDER, (space) -> space.icon, (space) -> space.label)
+            .unavailable((space) -> space.implemented, (space) -> UIKeys.TRANSFORMS_SPACE_WIP.format(space.label))
+            .callback(this::pickSpace)
+            .setValue(TransformSpace.load());
+        this.spacePicker.tooltip(UIKeys.TRANSFORMS_SPACE_TOOLTIP);
+        this.spaceRow = UI.labelRow(UIKeys.TRANSFORMS_SPACE_TITLE, this.spacePicker);
+        this.prepend(this.spaceRow);
+        this.applyRows();
+
+        for (UITrackpad field : new UITrackpad[]{this.tx, this.ty, this.tz, this.sx, this.sy, this.sz, this.rx, this.ry, this.rz, this.qw, this.qx, this.qy, this.qz})
+        {
+            field.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.endGesture());
+        }
+
+        for (UITrackpad field : new UITrackpad[]{this.sx, this.sy, this.sz})
+        {
+            field.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.syncUniformScaleRow());
+        }
 
         this.noCulling();
     }
@@ -95,39 +130,25 @@ public class UIPropTransform extends UITransform
         this.qz.textbox.setColor(Colors.BLUE);
     }
 
-    @Override
-    protected void addGeneralTabActions(UITabbedContextMenu.Tab tab, ListType transforms)
-    {
-        tab.action(
-            this.local ? Icons.MINIMIZE : Icons.FULLSCREEN,
-            this.local ? UIKeys.TRANSFORMS_CONTEXT_SWITCH_GLOBAL : UIKeys.TRANSFORMS_CONTEXT_SWITCH_LOCAL,
-            this::toggleLocal
-        );
-
-        if (this.transform != null)
-        {
-            boolean quat = this.transform.rotationMode == Transform.RotationMode.QUATERNION;
-
-            tab.action(
-                Icons.CONVERT,
-                quat ? UIKeys.TRANSFORMS_CONTEXT_MODE_EULER : UIKeys.TRANSFORMS_CONTEXT_MODE_QUATERNION,
-                this::toggleRotationMode
-            );
-        }
-    }
-
     public UIPropTransform callbacks(Supplier<IValueNotifier> notifier)
     {
         return this.callbacks(
             () -> notifier.get().preNotify(),
-            () -> notifier.get().postNotify()
+            () -> notifier.get().postNotify(),
+            () -> notifier.get().preNotify(IValueListener.FLAG_UNMERGEABLE)
         );
     }
 
     public UIPropTransform callbacks(Runnable pre, Runnable post)
     {
+        return this.callbacks(pre, post, null);
+    }
+
+    public UIPropTransform callbacks(Runnable pre, Runnable post, Runnable end)
+    {
         this.preCallback = pre;
         this.postCallback = post;
+        this.endCallback = end;
 
         return this;
     }
@@ -142,40 +163,152 @@ public class UIPropTransform extends UITransform
         if (this.postCallback != null) this.postCallback.run();
     }
 
+    @Override
+    public void endGesture()
+    {
+        if (this.endCallback != null) this.endCallback.run();
+    }
+
     public void setModel()
     {
         this.model = true;
     }
 
+    private void applyRows()
+    {
+        this.h(this.rows * UIConstants.CONTROL_HEIGHT);
+    }
+
+    public UIPropTransform noScale()
+    {
+        this.scaleRow.setVisible(false);
+        this.rows -= 1;
+        this.applyRows();
+
+        return this;
+    }
+
+    public UIPropTransform noUniformScale()
+    {
+        this.uniformScaleSync = false;
+
+        return this;
+    }
+
+    public UIElement addRow(UIIcon icon, UITrackpad x, UITrackpad y, UITrackpad z)
+    {
+        icon.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
+
+        UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, icon, x, y, z);
+
+        this.add(row);
+        this.rows += 1;
+        this.applyRows();
+
+        return row;
+    }
+
+    @Override
+    public boolean isModel()
+    {
+        return this.model;
+    }
+
+    public UIPropTransform hotkeyDrag(Supplier<GizmoDrag> supplier)
+    {
+        this.hotkeyDragSupplier = supplier;
+
+        return this;
+    }
+
+    @Override
+    public GizmoDrag freshHotkeyDrag()
+    {
+        return this.hotkeyDragSupplier == null ? null : this.hotkeyDragSupplier.get();
+    }
+
+    public UIPropTransform rotationConstrained(Supplier<Boolean> supplier)
+    {
+        this.rotationConstrainedSupplier = supplier;
+
+        return this;
+    }
+
+    @Override
+    public boolean isRotationConstrained()
+    {
+        return this.rotationConstrainedSupplier != null && Boolean.TRUE.equals(this.rotationConstrainedSupplier.get());
+    }
+
+    @Override
+    public boolean isRotationChannelOnly()
+    {
+        return false;
+    }
+
     public boolean isLocal()
     {
-        return this.local;
+        return this.getSpace() == TransformSpace.LOCAL;
     }
 
-    private void toggleLocal()
+    private void pickSpace(TransformSpace space)
     {
-        this.local = !this.local;
+        this.gesture.clearWalk();
+        space.remember();
+    }
 
-        if (!this.local && this.transform != null)
+    @Override
+    public TransformSpace pickedSpace()
+    {
+        return this.spaceSource != null ? this.spaceSource.pickedSpace() : this.spacePicker.getValue();
+    }
+
+    public void shareSpace(UIPropTransform source)
+    {
+        this.spaceSource = source == this ? null : source;
+        this.setRowVisible(this.spaceRow, this.spaceSource == null);
+    }
+
+    public void setRowVisible(UIElement row, boolean visible)
+    {
+        if (row.isVisible() == visible)
         {
-            this.fillT(this.transform.translate.x, this.transform.translate.y, this.transform.translate.z);
+            return;
         }
 
-        this.updateLocalUI();
+        row.setVisible(visible);
+        this.rows += visible ? 1 : -1;
+        this.applyRows();
     }
 
-    private void updateLocalUI()
+    public void setRotationVisible(boolean visible)
     {
-        this.tx.forcedLabel(this.local ? UIKeys.GENERAL_X : null);
-        this.ty.forcedLabel(this.local ? UIKeys.GENERAL_Y : null);
-        this.tz.forcedLabel(this.local ? UIKeys.GENERAL_Z : null);
-        this.tx.relative(this.local);
-        this.ty.relative(this.local);
-        this.tz.relative(this.local);
-        this.iconT.tooltip(this.local ? UIKeys.TRANSFORMS_CONTEXT_SWITCH_GLOBAL : UIKeys.TRANSFORMS_CONTEXT_SWITCH_LOCAL);
+        this.setRowVisible(this.rotateRow, visible);
     }
 
-    private Vector3f calculateLocalVector(double factor, Axis axis)
+    public TransformSpace getSpace()
+    {
+        return this.gesture.space();
+    }
+
+    public TransformGesture getGesture()
+    {
+        return this.gesture;
+    }
+
+    @Override
+    protected Transform getEditedTransform()
+    {
+        return this.transform;
+    }
+
+    public UIPropTransform barBackground()
+    {
+        return this;
+    }
+
+    @Override
+    public Vector3f localTranslateVector(double factor, Axis axis)
     {
         if (this.transform == null)
         {
@@ -187,7 +320,7 @@ public class UIPropTransform extends UITransform
             (float) (axis == Axis.Y ? factor : 0D),
             (float) (axis == Axis.Z ? factor : 0D)
         );
-        /* I have no fucking idea why I have to rotate it 180 degrees by X axis... but it works! */
+
         Matrix3f matrix = new Matrix3f()
             .rotateX(this.model ? MathUtils.PI : 0F)
             .mul(this.transform.createRotationMatrix());
@@ -197,34 +330,108 @@ public class UIPropTransform extends UITransform
         return vector3f;
     }
 
+    @Override
+    public float additiveFactor(TransformOp op)
+    {
+        UITrackpad reference = op == TransformOp.TRANSLATE ? this.tx : (op == TransformOp.SCALE ? this.sx : this.rx);
+
+        return (float) reference.getValueModifier();
+    }
+
     public UIPropTransform enableHotkeys()
     {
-        IKey category = UIKeys.TRANSFORMS_KEYS_CATEGORY;
-        Supplier<Boolean> active = () -> this.editing;
+        return this.enableHotkeys(() -> true);
+    }
 
-        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.enableMode(0)).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.enableMode(1)).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.enableMode(2)).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_X, () -> this.axis = Axis.X).active(active).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_Y, () -> this.axis = Axis.Y).active(active).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_Z, () -> this.axis = Axis.Z).active(active).category(category);
-        this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_LOCAL, () ->
+    public UIPropTransform enableHotkeys(Supplier<Boolean> enabled)
+    {
+        return this.enableHotkeys(enabled, (op) -> true);
+    }
+
+    public UIPropTransform enableHotkeys(Supplier<Boolean> enabled, Predicate<TransformOp> ops)
+    {
+        IKey category = UIKeys.TRANSFORMS_KEYS_CATEGORY;
+        Supplier<Boolean> active = () -> enabled.get() && this.gesture.isEditing();
+        Supplier<Boolean> translate = () -> enabled.get() && ops.test(TransformOp.TRANSLATE);
+        Supplier<Boolean> scale = () -> enabled.get() && ops.test(TransformOp.SCALE);
+        Supplier<Boolean> rotate = () -> enabled.get() && ops.test(TransformOp.ROTATE);
+
+        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.gesture.enableMode(TransformOp.TRANSLATE)).active(translate).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.gesture.enableMode(TransformOp.SCALE)).active(scale).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.gesture.enableMode(TransformOp.ROTATE)).active(rotate).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_RESET, () ->
         {
-            this.toggleLocal();
-            UIUtils.playClick();
-        }).category(category);
+            if (this.gesture.isEditing())
+            {
+                this.gesture.accept();
+            }
+
+            this.endGesture();
+            this.reset();
+            this.refillTransform();
+            this.endGesture();
+        }).active(() -> enabled.get() && this.transform != null).strict().category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_X, () -> this.gesture.setAxis(Axis.X)).active(active).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_Y, () -> this.gesture.setAxis(Axis.Y)).active(active).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_Z, () -> this.gesture.setAxis(Axis.Z)).active(active).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SPACE_MENU, () -> (this.spaceSource != null ? this.spaceSource.spacePicker : this.spacePicker).open()).active(enabled).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_ROTATION_MODE, this::toggleRotationMode).active(enabled).category(category);
 
         return this;
     }
 
+    @Override
     public Transform getTransform()
     {
         return this.transform;
     }
 
+    public boolean isEditing()
+    {
+        return this.gesture.isEditing();
+    }
+
+    @Override
+    public boolean isUserEditing()
+    {
+        return this.gesture.isEditing() || super.isUserEditing();
+    }
+
     public void refillTransform()
     {
         this.setTransform(this.getTransform());
+    }
+
+    @Override
+    public void refreshFields()
+    {
+        this.setTransform(this.transform);
+    }
+
+    @Override
+    public void gestureStopped()
+    {
+        this.hasFilled = false;
+    }
+
+    private boolean isScaleFieldDragging()
+    {
+        return this.sx.isDragging() || this.sy.isDragging() || this.sz.isDragging();
+    }
+
+    private void syncUniformScaleRow()
+    {
+        if (this.transform == null || !this.uniformScaleSync || !BBSSettings.uniformScale.get())
+        {
+            return;
+        }
+
+        Vector3f scale = this.transform.scale;
+
+        if ((scale.x == scale.y && scale.y == scale.z) != this.isScaleRowCollapsed())
+        {
+            this.toggleUniformScale();
+        }
     }
 
     public void setTransform(Transform transform)
@@ -234,7 +441,8 @@ public class UIPropTransform extends UITransform
 
         if (transform == null)
         {
-            this.disable();
+            this.hasFilled = false;
+            this.gesture.stopEditing();
             this.fillT(0, 0, 0);
             this.fillS(1, 1, 1);
             this.fillR(0, 0, 0);
@@ -242,17 +450,17 @@ public class UIPropTransform extends UITransform
             return;
         }
 
-        float minScale = Math.min(transform.scale.x, Math.min(transform.scale.y, transform.scale.z));
-        float maxScale = Math.max(transform.scale.x, Math.max(transform.scale.y, transform.scale.z));
-
-        if (BBSSettings.uniformScale.get())
+        if (this.hasFilled && this.filled.equals(transform))
         {
-            if (
-                (minScale == maxScale && !this.isUniformScale()) ||
-                (minScale != maxScale && this.isUniformScale())
-            ) {
-                this.toggleUniformScale();
-            }
+            return;
+        }
+
+        this.hasFilled = true;
+        this.filled.copy(transform);
+
+        if (!this.gesture.isEditing() && !this.isScaleFieldDragging())
+        {
+            this.syncUniformScaleRow();
         }
 
         this.fillT(transform.translate.x, transform.translate.y, transform.translate.z);
@@ -260,7 +468,8 @@ public class UIPropTransform extends UITransform
 
         if (transform.rotationMode == Transform.RotationMode.QUATERNION)
         {
-            this.fillQ(transform.quat.w, transform.quat.x, transform.quat.y, transform.quat.z);
+            this.fillQ(transform.quat.x, transform.quat.y, transform.quat.z, transform.quat.w);
+
             Vector3f euler = Matrices.toEulerZYXRadians(transform.quat, new Vector3f());
             this.fillR(MathUtils.toDeg(euler.x), MathUtils.toDeg(euler.y), MathUtils.toDeg(euler.z));
         }
@@ -268,14 +477,6 @@ public class UIPropTransform extends UITransform
         {
             this.fillR(MathUtils.toDeg(transform.rotate.x), MathUtils.toDeg(transform.rotate.y), MathUtils.toDeg(transform.rotate.z));
         }
-    }
-
-    private void fillQ(float w, float x, float y, float z)
-    {
-        this.qw.setValue(w);
-        this.qx.setValue(x);
-        this.qy.setValue(y);
-        this.qz.setValue(z);
     }
 
     private void syncRotationMode()
@@ -305,6 +506,14 @@ public class UIPropTransform extends UITransform
         {
             parentContainer.resize();
         }
+    }
+
+    private void fillQ(float x, float y, float z, float w)
+    {
+        this.qx.setValue(x);
+        this.qy.setValue(y);
+        this.qz.setValue(z);
+        this.qw.setValue(w);
     }
 
     private void setQuatFromFields()
@@ -337,6 +546,7 @@ public class UIPropTransform extends UITransform
         this.applyRotationMode(quaternion);
         this.postCallback();
         this.setTransform(this.transform);
+        this.endGesture();
         UIUtils.playClick();
     }
 
@@ -349,155 +559,6 @@ public class UIPropTransform extends UITransform
         else
         {
             this.transform.setModeEuler();
-        }
-    }
-
-    public void enableMode(int mode)
-    {
-        this.enableMode(mode, null);
-    }
-
-    public void enableMode(int mode, Axis axis)
-    {
-        if (Gizmo.INSTANCE.setMode(Gizmo.Mode.values()[mode]) && axis == null)
-        {
-            return;
-        }
-
-        UIContext context = this.getContext();
-        if (context == null)
-        {
-            return;
-        }
-
-        if (this.transform == null)
-        {
-            return;
-        }
-
-        if (this.editing)
-        {
-            Axis[] values = Axis.values();
-
-            this.axis = values[MathUtils.cycler(this.axis.ordinal() + 1, 0, values.length - 1)];
-
-            this.restore(true);
-        }
-        else
-        {
-            this.axis = axis == null ? Axis.X : axis;
-            this.lastX = context.mouseX;
-        }
-
-        this.editing = true;
-        this.mode = mode;
-
-        this.cache.copy(this.transform);
-
-        if (!this.handler.hasParent())
-        {
-            context.menu.overlay.add(this.handler);
-        }
-    }
-
-    private Vector3f getValue()
-    {
-        if (this.transform == null)
-        {
-            return new Vector3f();
-        }
-
-        if (this.mode == 1)
-        {
-            return this.transform.scale;
-        }
-        else if (this.mode == 2)
-        {
-            if (this.transform.rotationMode == Transform.RotationMode.QUATERNION)
-            {
-                return Matrices.toEulerZYXRadians(this.transform.quat, new Vector3f());
-            }
-
-            return this.transform.rotate;
-        }
-
-        return this.transform.translate;
-    }
-
-    private void restore(boolean fully)
-    {
-        if (this.mode == 0 || fully) this.setT(null, this.cache.translate.x, this.cache.translate.y, this.cache.translate.z);
-        if (this.mode == 1 || fully) this.setS(null, this.cache.scale.x, this.cache.scale.y, this.cache.scale.z);
-        if (this.mode == 2 || fully)
-        {
-            if (this.cache.rotationMode == Transform.RotationMode.QUATERNION)
-            {
-                this.setRQuat(this.cache.quat);
-            }
-            else
-            {
-                this.setR(null, MathUtils.toDeg(this.cache.rotate.x), MathUtils.toDeg(this.cache.rotate.y), MathUtils.toDeg(this.cache.rotate.z));
-            }
-        }
-    }
-
-    private void disable()
-    {
-        this.editing = false;
-
-        if (this.handler.hasParent())
-        {
-            this.handler.removeFromParent();
-        }
-    }
-
-    public void acceptChanges()
-    {
-        this.disable();
-        this.setTransform(this.transform);
-    }
-
-    public void rejectChanges()
-    {
-        this.disable();
-
-        if (this.transform == null)
-        {
-            return;
-        }
-
-        this.restore(true);
-        this.setTransform(this.transform);
-    }
-
-    @Override
-    protected void internalSetT(double x, Axis axis)
-    {
-        if (this.transform == null)
-        {
-            return;
-        }
-
-        if (this.local)
-        {
-            try
-            {
-                Vector3f vector3f = this.calculateLocalVector(x, axis);
-
-                this.setT(null,
-                    this.transform.translate.x + vector3f.x,
-                    this.transform.translate.y + vector3f.y,
-                    this.transform.translate.z + vector3f.z
-                );
-            }
-            catch (Exception e)
-            {
-                e.printStackTrace();
-            }
-        }
-        else
-        {
-            super.internalSetT(x, axis);
         }
     }
 
@@ -566,20 +627,9 @@ public class UIPropTransform extends UITransform
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (this.editing)
+        if (this.gesture.keyPressed(context))
         {
-            if (context.isPressed(GLFW.GLFW_KEY_ENTER))
-            {
-                this.acceptChanges();
-
-                return true;
-            }
-            else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
-            {
-                this.rejectChanges();
-
-                return true;
-            }
+            return true;
         }
 
         return super.subKeyPressed(context);
@@ -588,126 +638,10 @@ public class UIPropTransform extends UITransform
     @Override
     public void render(UIContext context)
     {
-        if (this.editing && this.checker.isTime())
-        {
-            /* UIContext.mouseX can't be used because when cursor is outside of window
-             * its position stops being updated. That's why it has to be queried manually
-             * through GLFW...
-             *
-             * It gets updated outside the window only when one of mouse buttons is
-             * being held! */
-            GLFW.glfwGetCursorPos(Window.getWindow(), CURSOR_X, CURSOR_Y);
-
-            MinecraftClient mc = MinecraftClient.getInstance();
-            int w = mc.getWindow().getWidth();
-
-            double rawX = CURSOR_X[0];
-            double fx = Math.ceil(w / (double) context.menu.width);
-            int border = 5;
-            int borderPadding = border + 1;
-
-            if (rawX <= border)
-            {
-                Window.moveCursor(w - borderPadding, (int) mc.mouse.getY());
-
-                this.lastX = context.menu.width - (int) (borderPadding / fx);
-                this.checker.mark();
-            }
-            else if (rawX >= w - border)
-            {
-                Window.moveCursor(borderPadding, (int) mc.mouse.getY());
-
-                this.lastX = (int) (borderPadding / fx);
-                this.checker.mark();
-            }
-            else
-            {
-                int dx = context.mouseX - this.lastX;
-                Vector3f vector = this.getValue();
-                boolean all = this.mode == 1 && Window.isCtrlPressed();
-                UITrackpad reference = this.mode == 0 ? this.tx : (this.mode == 1 ? this.sx : this.rx);
-                float factor = (float) reference.getValueModifier();
-
-                if (this.local && this.mode == 0)
-                {
-                    Vector3f vector3f = this.calculateLocalVector(factor * dx, this.axis);
-
-                    this.setT(null, vector.x + vector3f.x, vector.y + vector3f.y, vector.z + vector3f.z);
-                }
-                else
-                {
-                    Vector3f vector3f = new Vector3f(vector);
-
-                    if (this.mode == 2)
-                    {
-                        vector3f.mul(180F / MathUtils.PI);
-                    }
-
-                    if (this.axis == Axis.X || all) vector3f.x += factor * dx;
-                    if (this.axis == Axis.Y || all) vector3f.y += factor * dx;
-                    if (this.axis == Axis.Z || all) vector3f.z += factor * dx;
-
-                    if (this.mode == 0) this.setT(null, vector3f.x, vector3f.y, vector3f.z);
-                    if (this.mode == 1) this.setS(null, vector3f.x, vector3f.y, vector3f.z);
-                    if (this.mode == 2) this.setR(null, vector3f.x, vector3f.y, vector3f.z);
-                }
-
-                this.setTransform(this.transform);
-
-                this.lastX = context.mouseX;
-            }
-        }
+        this.gesture.pump(context);
 
         super.render(context);
 
-        if (this.editing)
-        {
-            String label = UIKeys.TRANSFORMS_EDITING.get();
-            FontRenderer font = context.batcher.getFont();
-            int x = this.area.mx(font.getWidth(label));
-            int y = this.area.my(font.getHeight());
-
-            context.batcher.textCard(label, x, y, Colors.WHITE, BBSSettings.primaryColor(Colors.A50));
-        }
-    }
-
-    public static class UITransformHandler extends UIElement
-    {
-        private UIPropTransform transform;
-
-        public UITransformHandler(UIPropTransform transform)
-        {
-            this.transform = transform;
-        }
-
-        @Override
-        protected boolean subMouseClicked(UIContext context)
-        {
-            if (this.transform.editing)
-            {
-                if (context.mouseButton == 0)
-                {
-                    this.transform.acceptChanges();
-
-                    return true;
-                }
-                else if (context.mouseButton == 1)
-                {
-                    this.transform.rejectChanges();
-
-                    return true;
-                }
-            }
-            
-            return super.subMouseClicked(context);
-        }
-
-        @Override
-        protected boolean subMouseScrolled(UIContext context)
-        {
-            UITrackpad.updateAmplifier(context);
-
-            return true;
-        }
+        TransformGestureHud.render(context, this.gesture, this.area);
     }
 }

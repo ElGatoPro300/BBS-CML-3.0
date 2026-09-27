@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -466,6 +467,23 @@ public abstract class UITransform extends UIElement
         }
 
         return super.subMouseReleased(context);
+    }
+
+    public boolean isScaleRowCollapsed()
+    {
+        return this.uniformScale;
+    }
+
+    public boolean isUserEditing()
+    {
+        return this.tx.isDragging() || this.ty.isDragging() || this.tz.isDragging()
+            || this.sx.isDragging() || this.sy.isDragging() || this.sz.isDragging()
+            || this.rx.isDragging() || this.ry.isDragging() || this.rz.isDragging();
+    }
+
+    protected Transform getEditedTransform()
+    {
+        return null;
     }
 
     @Override

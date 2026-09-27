@@ -2,8 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.buttons;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -102,6 +104,9 @@ public class UIIcon extends UIClickable<UIIcon>
         return this;
     }
 
+    private BooleanSupplier highlight;
+    private Direction highlightEdge = Direction.BOTTOM;
+
     public UIIcon active(boolean active)
     {
         this.active = active;
@@ -114,6 +119,19 @@ public class UIIcon extends UIClickable<UIIcon>
         return this.active;
     }
 
+    public UIIcon highlight(BooleanSupplier when, Direction edge)
+    {
+        this.highlight = when;
+        this.highlightEdge = edge;
+
+        return this;
+    }
+
+    public boolean isHighlighted()
+    {
+        return this.highlight != null && this.highlight.getAsBoolean();
+    }
+
     @Override
     protected UIIcon get()
     {
@@ -123,6 +141,11 @@ public class UIIcon extends UIClickable<UIIcon>
     @Override
     protected void renderSkin(UIContext context)
     {
+        if (this.isHighlighted())
+        {
+            context.batcher.highlight(this.area, this.highlightEdge);
+        }
+
         Icon icon = this.getIcon();
         int color;
 

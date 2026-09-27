@@ -51,7 +51,7 @@ public class UIPoseEditor extends UIElement
     public UIPoseEditor()
     {
         this.groups = new UIPoseBoneStringList(this::pickBones);
-        this.groups.background().h(UIStringList.DEFAULT_HEIGHT * 8 - 8);
+        this.groups.background().h(UIStringList.DEFAULT_HEIGHT * 6);
         this.groups.scroll.cancelScrolling();
         this.groups.context(() ->
         {
@@ -241,23 +241,6 @@ public class UIPoseEditor extends UIElement
         UIPosePropTransform()
         {
             this.enableHotkeys();
-        }
-
-        @Override
-        public void rejectChanges()
-        {
-            UIPoseEditor.this.beginSuppressPoseSync();
-
-            try
-            {
-                super.rejectChanges();
-            }
-            finally
-            {
-                UIPoseEditor.this.endSuppressPoseSync();
-            }
-
-            UIPoseEditor.this.syncPoseTransformToSelection();
         }
 
         @Override

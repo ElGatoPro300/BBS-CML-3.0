@@ -16,7 +16,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ModelForm extends Form
+public class ModelForm extends Form implements IPosedForm
 {
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueString model = new ValueString("model", "");
@@ -51,6 +51,24 @@ public class ModelForm extends Form
         this.add(this.shapeKeys);
         this.boneTracks.invisible();
         this.add(this.boneTracks);
+    }
+
+    @Override
+    public ValuePose getPose()
+    {
+        return this.pose;
+    }
+
+    @Override
+    public ValuePose getPoseOverlay()
+    {
+        return this.poseOverlay;
+    }
+
+    @Override
+    public boolean hasBoneTracks()
+    {
+        return this.boneTracks.get();
     }
 
     @Override

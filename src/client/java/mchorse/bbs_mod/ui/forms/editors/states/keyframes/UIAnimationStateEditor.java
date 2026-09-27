@@ -9,8 +9,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.states.AnimationState;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -20,6 +20,8 @@ import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPane
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -27,9 +29,11 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -38,6 +42,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -279,61 +284,132 @@ public class UIAnimationStateEditor extends UIElement
         {
             Pair<Form, String> pair = stencil.getPicked();
 
-            if (pair != null && context.mouseButton < 2)
+            if (pair != null)
             {
-                if (Gizmo.INSTANCE.start(stencil.getIndex(), context.mouseX, context.mouseY, UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor)))
+                return UIReplaysEditorUtils.pickFormWithOffers(context, pair, (form, bone, insert) ->
                 {
-                    return true;
-                }
-
-                if (context.mouseButton == 0)
-                {
-                    if (Window.isCtrlPressed()) UIReplaysEditorUtils.offerAdjacent(this.getContext(), pair.a, pair.b, (bone) -> this.pickForm(pair.a, bone));
-                    else if (Window.isShiftPressed()) UIReplaysEditorUtils.offerHierarchy(this.getContext(), pair.a, pair.b, (bone) -> this.pickForm(pair.a, bone));
-                    else this.pickForm(pair.a, pair.b);
-
-                    return true;
-                }
-                else if (context.mouseButton == 1)
-                {
-                    if (Window.isCtrlPressed())
-                    {
-                        UIReplaysEditorUtils.offerAdjacent(this.getContext(), pair.a, pair.b, (bone) -> UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, pair.a, bone, true));
-
-                        return true;
-                    }
-                    else if (Window.isShiftPressed())
-                    {
-                        UIReplaysEditorUtils.offerHierarchy(this.getContext(), pair.a, pair.b, (bone) -> UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, pair.a, bone, true));
-
-                        return true;
-                    }
-                    else
-                    {
-                        UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, pair.a, pair.b, true);
-
-                        return true;
-                    }
-                }
+                    this.pickFormBone(form, bone, insert);
+                });
             }
         }
 
         return false;
     }
 
+    public boolean startGizmo(UIContext context, int stencilIndex)
+    {
+        UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor);
+        GizmoDrag drag = this.buildGizmoDrag(transform, context.getTransition());
+
+        return Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
+    }
+
     public void pickForm(Form form, String bone)
     {
-        UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, false);
+        this.pickFormBone(form, bone, false);
+    }
+
+    private void pickFormBone(Form form, String bone, boolean insert)
+    {
+        UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.editor, form, bone, insert);
+    }
+
+    public GizmoDrag buildGizmoDrag(UIPropTransform transform, float transition)
+    {
+        if (transform == null || transform.getTransform() == null)
+        {
+            return null;
+        }
+
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.editor.renderer.camera, this.editor.renderer.area);
+
+        if (drag != null)
+        {
+            float tick = this.editor.getSamplingTick();
+
+            drag.setGlobalAxes(this.editor.renderer.getSceneAxes());
+
+            drag.setJacobian(GizmoDrag.computeTranslateJacobian(
+                transform.getTransform(),
+                () ->
+                {
+                    this.editor.applyStateForSampling(tick);
+
+                    Matrix4f origin = this.getOrigin(transition);
+
+                    return origin == null ? new Vector3f() : this.editor.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
+                }
+            ));
+            drag.setRotateAxes(GizmoDrag.computeRotateAxes(
+                transform.getTransform(),
+                () ->
+                {
+                    this.editor.applyStateForSampling(tick);
+
+                    Matrix4f origin = this.getOriginMatrix(transition);
+
+                    return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.editor.renderer.toSceneMatrix(origin));
+                }
+            ));
+
+            this.editor.applyStateForSampling(tick);
+
+            drag.setFrameAxes(
+                this.editor.renderer.toSceneMatrix(this.getOriginMatrix(transition)),
+                this.editor.renderer.toSceneMatrix(this.getParentOriginMatrix(transition))
+            );
+
+            this.editor.applyStateForSampling(tick);
+        }
+
+        return drag;
     }
 
     public Matrix4f getOrigin(float transition)
+    {
+        return this.getOriginInternal(transition, false);
+    }
+
+    public TransformSpace getGizmoSpace()
+    {
+        return this.keyframeEditor == null ? TransformSpace.LOCAL : this.keyframeEditor.getBoneSpace();
+    }
+
+    public Matrix4f getOriginMatrix(float transition)
+    {
+        return this.getOriginInternal(transition, true);
+    }
+
+    public Matrix4f getParentOriginMatrix(float transition)
+    {
+        return this.getOriginFlavour(transition, TransformSpace.PARENT.placesOnOwnFrame());
+    }
+
+    private Matrix4f getOriginInternal(float transition, boolean forceMatrix)
     {
         if (this.keyframeEditor == null)
         {
             return Matrices.EMPTY_4F;
         }
 
-        Pair<String, Boolean> bone = this.keyframeEditor.getBone();
+        Pair<String, TransformSpace> bone = this.keyframeEditor.getBone();
+
+        if (bone == null)
+        {
+            return Matrices.EMPTY_4F;
+        }
+
+        return this.getOriginFlavour(transition, forceMatrix || bone.b.placesOnOwnFrame());
+    }
+
+    private Matrix4f getOriginFlavour(float transition, boolean ownFrame)
+    {
+        if (this.keyframeEditor == null)
+        {
+            return Matrices.EMPTY_4F;
+        }
+
+        Pair<String, TransformSpace> bone = this.keyframeEditor.getBone();
 
         if (bone == null)
         {
@@ -342,7 +418,14 @@ public class UIAnimationStateEditor extends UIElement
 
         Form root = FormUtils.getRoot(this.editor.form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition);
-        Matrix4f matrix = bone.b ? map.get(bone.a).origin() : map.get(bone.a).matrix();
+        MatrixCacheEntry entry = map.get(bone.a);
+
+        if (entry == null)
+        {
+            return Matrices.EMPTY_4F;
+        }
+
+        Matrix4f matrix = ownFrame ? entry.matrix() : entry.origin();
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
     }
@@ -350,6 +433,21 @@ public class UIAnimationStateEditor extends UIElement
     @Override
     public void render(UIContext context)
     {
+        if (this.keyframeEditor != null)
+        {
+            UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor);
+
+            if (transform != null)
+            {
+                transform.hotkeyDrag(() ->
+                {
+                    UIContext current = this.getContext();
+
+                    return this.buildGizmoDrag(transform, current == null ? 0F : current.getTransition());
+                });
+            }
+        }
+
         super.render(context);
     }
 }

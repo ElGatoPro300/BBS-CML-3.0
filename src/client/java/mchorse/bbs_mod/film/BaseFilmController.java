@@ -16,9 +16,11 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -159,8 +161,8 @@ public abstract class BaseFilmController
 
         if (UIBaseMenu.renderAxes)
         {
-            if (context.bone != null) renderAxes(context.bone, context.local, context.map, form, entity, transition, stack);
-            if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, context.map, form, entity, transition, stack);
+            if (context.bone != null) renderAxes(context.bone, context.local, context.space, context.map, form, entity, transition, stack, context.view);
+            if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, TransformSpace.LOCAL, context.map, form, entity, transition, stack, context.view);
         }
 
         stack.pop();
@@ -188,21 +190,33 @@ public abstract class BaseFilmController
         RenderSystem.enableDepthTest();
     }
 
-    private static void renderAxes(String bone, boolean local, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack)
+    private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
     {
         String mapKey = bone != null && bone.contains(PerLimbService.POSE_BONES) ? bone.replace(PerLimbService.POSE_BONES, "") : bone;
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
-        Matrix4f matrix = local ? map.get(mapKey).matrix() : map.get(mapKey).origin();
+        MatrixCacheEntry entry = map.get(mapKey);
+        Matrix4f matrix = entry == null ? null : (local ? entry.matrix() : entry.origin());
 
         if (matrix != null)
         {
             stack.push();
-            MatrixStackUtils.multiply(stack, matrix);
 
             if (stencilMap == null)
             {
-                Gizmo.INSTANCE.render(stack);
+                /* Vanilla keeps the camera view outside this stack. Capture the full view before orienting the gizmo. */
+                Matrix4f placement = stack.peek().getPositionMatrix();
+
+                RenderSystem.getModelViewMatrix().mul(placement, placement);
+            }
+
+            MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
+
+            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, Matrices.EMPTY_3F);
+
+            if (stencilMap == null)
+            {
+                Gizmo.INSTANCE.captureVisual(stack);
             }
             else
             {
@@ -646,6 +660,7 @@ public abstract class BaseFilmController
     public void render(WorldRenderContext context)
     {
         RenderSystem.enableDepthTest();
+        Gizmo.INSTANCE.forgetPlacement();
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {

@@ -40,7 +40,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDo
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -707,6 +706,11 @@ public class UIReplaysEditor extends UIElement {
             return false;
         }
 
+        if (this.filmPanel.getController().picking.mouseClicked(context))
+        {
+            return true;
+        }
+
         StencilFormFramebuffer stencil = this.filmPanel.getController().getStencil();
 
         if (stencil.hasPicked()) {
@@ -715,15 +719,6 @@ public class UIReplaysEditor extends UIElement {
             if (pair != null && context.mouseButton < 2) {
                 if (!this.isVisible()) {
                     this.filmPanel.showPanel(this);
-                }
-
-                if (Gizmo.INSTANCE.start(
-                        stencil.getIndex(),
-                        context.mouseX,
-                        context.mouseY,
-                        UIReplaysEditorUtils.getEditableTransform(this.keyframeEditor)
-                )) {
-                    return true;
                 }
 
                 if (context.mouseButton == 0) {
