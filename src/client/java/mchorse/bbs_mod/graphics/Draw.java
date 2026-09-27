@@ -336,13 +336,13 @@ public class Draw
                 float x3 = (float) Math.cos(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
                 float z3 = (float) Math.sin(2 * Math.PI * (j + 1) * constS) * (float) Math.sin(Math.PI * i * constR);
 
-                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a);
-                builder.vertex(mat, x1 * radius, y1 * radius, z1 * radius).color(r, g, b, a);
-                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a);
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a).next();
+                builder.vertex(mat, x1 * radius, y1 * radius, z1 * radius).color(r, g, b, a).next();
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a).next();
 
-                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a);
-                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a);
-                builder.vertex(mat, x3 * radius, y3 * radius, z3 * radius).color(r, g, b, a);
+                builder.vertex(mat, x0 * radius, y0 * radius, z0 * radius).color(r, g, b, a).next();
+                builder.vertex(mat, x2 * radius, y2 * radius, z2 * radius).color(r, g, b, a).next();
+                builder.vertex(mat, x3 * radius, y3 * radius, z3 * radius).color(r, g, b, a).next();
             }
         }
     }
