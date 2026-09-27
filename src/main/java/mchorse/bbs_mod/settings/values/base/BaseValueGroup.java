@@ -13,6 +13,29 @@ public abstract class BaseValueGroup extends BaseValue
 
     public abstract List<BaseValue> getAll();
 
+    @Override
+    public void reset()
+    {
+        for (BaseValue child : this.getAll())
+        {
+            child.reset();
+        }
+    }
+
+    @Override
+    public boolean isDefault()
+    {
+        for (BaseValue child : this.getAll())
+        {
+            if (!child.isDefault())
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     public abstract BaseValue get(String key);
 
     public BaseValue getRecursively(DataPath path)

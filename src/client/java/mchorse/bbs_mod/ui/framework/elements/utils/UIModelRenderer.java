@@ -79,6 +79,16 @@ public abstract class UIModelRenderer extends UIElement
         this.transform = transform;
     }
 
+    public Matrix3f getSceneAxes()
+    {
+        return MatrixStackUtils.stripScale(this.transform).get3x3(new Matrix3f());
+    }
+
+    public Matrix4f toSceneMatrix(Matrix4f matrix)
+    {
+        return matrix == null ? null : new Matrix4f(this.transform).mul(matrix);
+    }
+
     public void setRotation(float yaw, float pitch)
     {
         this.camera.rotation.y = MathUtils.toRad(yaw);

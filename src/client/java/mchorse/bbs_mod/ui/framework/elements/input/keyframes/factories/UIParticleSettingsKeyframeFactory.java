@@ -15,7 +15,7 @@ public class UIParticleSettingsKeyframeFactory extends UIKeyframeFactory<Particl
     {
         super(keyframe, editor);
 
-        this.settings = new UIParticleSettings();
+        this.settings = new UIParticleSettingsEditor(this);
         this.settings.setSettings(keyframe.getValue());
 
         this.scroll.add(this.settings);

@@ -70,7 +70,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
     {
         boolean shading = this.form.shading.get();
 
-        if (BBSRendering.isIrisShadersEnabled())
+        if (BBSRendering.isIrisWorldShadersEnabled())
         {
             shading = true;
         }

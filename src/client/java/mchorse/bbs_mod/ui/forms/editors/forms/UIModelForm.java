@@ -1,17 +1,15 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
-import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIActionsFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIModelFormPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIModelIKFormPanel;
+import mchorse.bbs_mod.ui.forms.editors.panels.UIModelPhysicsFormPanel;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
-import mchorse.bbs_mod.utils.StringUtils;
-
-import org.joml.Matrix4f;
 
 public class UIModelForm extends UIForm<ModelForm>
 {
@@ -20,9 +18,12 @@ public class UIModelForm extends UIForm<ModelForm>
     public UIModelForm()
     {
         this.modelPanel = new UIModelFormPanel(this);
+        this.modelPanel.poseEditor.transform.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.modelPanel.poseEditor.transform));
         this.defaultPanel = this.modelPanel;
 
         this.registerPanel(this.defaultPanel, UIKeys.FORMS_EDITORS_MODEL_POSE, Icons.POSE);
+        this.registerPanel(new UIModelIKFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_IK, Icons.IK);
+        this.registerPanel(new UIModelPhysicsFormPanel(this), UIKeys.FORMS_EDITORS_MODEL_PHYSICS_TITLE, Icons.PHYSICS);
         this.registerPanel(new UIActionsFormPanel(this), UIKeys.FORMS_EDITORS_ACTIONS_TITLE, Icons.MORE);
         this.registerDefaultPanels();
 
@@ -38,17 +39,14 @@ public class UIModelForm extends UIForm<ModelForm>
     }
 
     @Override
-    public UIPropTransform getEditableTransform()
+    public UIPoseEditor getPoseEditor()
     {
-        return this.modelPanel.poseEditor.transform;
+        return this.modelPanel.poseEditor;
     }
 
     @Override
-    public Matrix4f getOrigin(float transition)
+    public UIPropTransform getEditableTransform()
     {
-        String path = FormUtils.getPath(this.form);
-        UIPoseEditor poseEditor = this.modelPanel.poseEditor;
-
-        return this.getOrigin(transition, StringUtils.combinePaths(path, poseEditor.groups.getCurrentFirst()), poseEditor.transform.isLocal());
+        return this.modelPanel.poseEditor.transform;
     }
 }

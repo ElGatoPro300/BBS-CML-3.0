@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.replays;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -80,12 +81,17 @@ public class UIReplaysListPanel extends UIElement
     @Override
     public void render(UIContext context)
     {
-        int panelBg = BBSSettings.surfaceDark();
-        int barBg = BBSSettings.surfaceLight();
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceDark());
+        }
 
-        this.area.render(context.batcher, panelBg);
         this.updateButtonsState();
-        context.batcher.box(this.bar.area.x, this.bar.area.y, this.bar.area.ex(), this.bar.area.ey(), barBg);
+        context.batcher.box(this.bar.area.x, this.bar.area.y, this.bar.area.ex(), this.bar.area.ey(), BBSSettings.surfaceLight());
         super.render(context);
     }
 }

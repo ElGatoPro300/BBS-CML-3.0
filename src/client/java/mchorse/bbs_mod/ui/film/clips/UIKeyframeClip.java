@@ -8,11 +8,10 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
-import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -26,6 +25,7 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
     public UIButton edit;
     public UIKeyframeEditor keyframes;
     public UIToggle additive;
+    public UISection keyframeSection;
 
     public UIKeyframeClip(KeyframeClip clip, IUIClipsDelegate editor)
     {
@@ -42,7 +42,14 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
             this.clip.additive.set(b.getValue());
         });
 
-        this.panels.add(this.additive);
+        if (this.envelopesSection != null)
+        {
+            this.envelopesSection.fields.add(this.additive);
+        }
+        else
+        {
+            this.panels.add(this.additive);
+        }
     }
 
     @Override
@@ -72,7 +79,8 @@ public class UIKeyframeClip extends UIClip<KeyframeClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.column(UIClip.label(UIKeys.CAMERA_PANELS_KEYFRAMES), this.edit).marginTop(UIConstants.SECTION_GAP));
+        this.keyframeSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.edit);
+        this.panels.add(this.keyframeSection);
     }
 
     @Override

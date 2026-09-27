@@ -5,6 +5,7 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.MolangHelper;
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelSimpleVAO;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -28,6 +30,7 @@ public class BOBJModel implements IModel
 
     private BOBJModelVAO vao;
     private boolean simple;
+    private Set<Integer> deformingBones;
 
     public BOBJModel(BOBJArmature armature, BOBJLoader.CompiledData meshData, boolean simple)
     {
@@ -39,6 +42,30 @@ public class BOBJModel implements IModel
     public BOBJArmature getArmature()
     {
         return this.armature;
+    }
+
+    public boolean boneDeformsMesh(int boneIndex)
+    {
+        if (this.deformingBones == null)
+        {
+            this.deformingBones = new HashSet<>();
+
+            if (this.meshData != null && this.meshData.boneIndexData != null)
+            {
+                int[] indices = this.meshData.boneIndexData;
+                float[] weights = this.meshData.weightData;
+
+                for (int i = 0; i < indices.length; i++)
+                {
+                    if (indices[i] >= 0 && (weights == null || weights[i] > 0F))
+                    {
+                        this.deformingBones.add(indices[i]);
+                    }
+                }
+            }
+        }
+
+        return this.deformingBones.contains(boneIndex);
     }
 
     public BOBJLoader.CompiledData getMeshData()
@@ -122,8 +149,7 @@ public class BOBJModel implements IModel
             // TODO: bone.color.copy(transform.color);
             bone.transform.translate.add(transform.translate);
             bone.transform.scale.add(transform.scale).sub(1, 1, 1);
-            bone.transform.rotate.add(transform.rotate);
-            bone.transform.rotate2.add(transform.rotate2);
+            bone.transform.addRotation(transform);
         }
     }
 
@@ -186,6 +212,18 @@ public class BOBJModel implements IModel
     public Collection<BOBJBone> getAllBOBJBones()
     {
         return Collections.unmodifiableList(this.armature.orderedBones);
+    }
+
+    @Override
+    public RigBone getBone(String name)
+    {
+        return this.armature != null ? this.armature.bones.get(name) : null;
+    }
+
+    @Override
+    public boolean isFacingFlipped()
+    {
+        return true;
     }
 
     @Override

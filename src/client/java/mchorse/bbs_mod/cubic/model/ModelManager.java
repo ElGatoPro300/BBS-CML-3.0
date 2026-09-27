@@ -29,9 +29,12 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 public class ModelManager implements IWatchDogListener
 {
+    private static final List<Supplier<IModelLoader>> EXTRA_LOADERS = new ArrayList<>();
+
     public static final String MODELS_PREFIX = "models/";
 
     public final Map<String, ModelInstance> models = new HashMap<>();
@@ -40,6 +43,14 @@ public class ModelManager implements IWatchDogListener
     public final MolangParser parser;
 
     private ModelLoader loader = new ModelLoader(this);
+
+    public static void registerLoader(Supplier<IModelLoader> factory)
+    {
+        if (factory != null)
+        {
+            EXTRA_LOADERS.add(factory);
+        }
+    }
 
     public ModelManager(AssetProvider provider)
     {
@@ -58,6 +69,16 @@ public class ModelManager implements IWatchDogListener
         this.loaders.add(new CubicModelLoader());
         this.loaders.add(new GeoCubicModelLoader());
         this.loaders.add(new VoxModelLoader());
+
+        for (Supplier<IModelLoader> factory : EXTRA_LOADERS)
+        {
+            IModelLoader extraLoader = factory.get();
+
+            if (extraLoader != null)
+            {
+                this.loaders.add(extraLoader);
+            }
+        }
     }
 
     /**

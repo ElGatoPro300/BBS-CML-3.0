@@ -37,6 +37,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     static
     {
         CATEGORY_ICONS.put("appearance", Icons.GEAR);
+        CATEGORY_ICONS.put("gizmos", Icons.ALL_DIRECTIONS);
         CATEGORY_ICONS.put("tutorials", Icons.HELP);
         CATEGORY_ICONS.put("background", Icons.IMAGE);
         CATEGORY_ICONS.put("chroma_sky", Icons.GLOBE);

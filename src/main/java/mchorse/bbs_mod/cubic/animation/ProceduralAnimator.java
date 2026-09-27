@@ -160,7 +160,7 @@ public class ProceduralAnimator implements IAnimator
                     if (target.isUsingRiptide())
                     {
                         group.current.rotate.x = -90.0F - pitch;
-                        group.current.rotate2.y = age * -75.0F;
+                        group.current.rotate.y = age * -75.0F;
                     }
 
                     if (target.isFallFlying())
@@ -301,7 +301,7 @@ public class ProceduralAnimator implements IAnimator
                     if (target.isUsingRiptide())
                     {
                         bone.transform.rotate.x = MathUtils.toRad(-90.0F - pitch);
-                        bone.transform.rotate2.y = MathUtils.toRad(age * -75.0F);
+                        bone.transform.rotate.y = MathUtils.toRad(age * -75.0F);
                     }
 
                     if (target.isFallFlying())

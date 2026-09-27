@@ -227,6 +227,12 @@ public class UIMenuBar extends UIElement
     {
         menu.action(new UISubmenu(Icons.ADD, UIKeys.MENU_NEW, this::newMenu));
         this.row(menu, Icons.FOLDER, UIKeys.MENU_OPEN, this.dashboard::openAsset);
+
+        if (this.dashboard.getPanels().panel instanceof UIDataDashboardPanel<?> panel && panel.getData() != null)
+        {
+            this.row(menu, Icons.SAVED, UIKeys.GENERAL_SAVE, panel::save);
+        }
+
         menu.action(new UISubmenu(Icons.TIME, UIKeys.MENU_RECENT, this::recentMenu));
         this.row(menu, Icons.SETTINGS, UIKeys.CONFIG_TITLE, this.dashboard::openSettings);
     }
@@ -240,8 +246,8 @@ public class UIMenuBar extends UIElement
     {
         menu.action(new UIMenuAction(icon, label, () ->
         {
-            runnable.run();
             this.closeMenus();
+            runnable.run();
         }));
     }
 
@@ -302,10 +308,43 @@ public class UIMenuBar extends UIElement
     }
 
     private void toolsMenu(ContextMenuManager menu)
-    {}
+    {
+        this.film((film) ->
+        {
+            if (film.getData() != null)
+            {
+                this.appendActions(menu, film::fillToolsMenu);
+                this.row(menu, BBSSettings.editorLoop.get() ? Icons.CHECKMARK : Icons.NONE,
+                    UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get()));
+            }
+        });
+    }
+
+    private void appendActions(ContextMenuManager menu, Consumer<ContextMenuManager> builder)
+    {
+        ContextMenuManager actions = new ContextMenuManager();
+
+        builder.accept(actions);
+
+        for (ContextAction action : actions.actions)
+        {
+            this.row(menu, action.icon, action.label, action.runnable);
+        }
+    }
 
     private void windowMenu(ContextMenuManager menu)
     {
+        this.film((film) ->
+        {
+            if (film.getData() != null)
+            {
+                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_PANELS,
+                    (submenu) -> this.appendActions(submenu, film::fillPanelsMenu)));
+                menu.action(new UISubmenu(Icons.LAYOUT, UIKeys.FILM_WORKSPACE_LAYOUT,
+                    (submenu) -> this.appendActions(submenu, film::fillLayoutMenu)));
+            }
+        });
+
         this.row(menu, Icons.VISIBLE, UIKeys.DASHBOARD_CONTEXT_TOGGLE_VISIBILITY, this.dashboard::toggleInterface);
         this.row(menu, Icons.WRENCH, UIKeys.UTILITY_TITLE, this.dashboard::openUtilityPanel);
     }

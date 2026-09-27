@@ -1,28 +1,27 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.GizmoInteraction;
+import mchorse.bbs_mod.ui.utils.GizmoViewport;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -34,7 +33,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.function.Supplier;
 
-public class UIPickableFormRenderer extends UIFormRenderer
+public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewport
 {
     public UIFormEditor formEditor;
 
@@ -42,6 +41,8 @@ public class UIPickableFormRenderer extends UIFormRenderer
 
     private StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private StencilMap stencilMap = new StencilMap();
+
+    private final GizmoInteraction gizmo = new GizmoInteraction(this);
 
     private IEntity target;
     private Supplier<Boolean> renderForm;
@@ -102,6 +103,52 @@ public class UIPickableFormRenderer extends UIFormRenderer
     }
 
     @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        if (this.gizmo.mouseReleased(context))
+        {
+            return true;
+        }
+
+        return super.subMouseReleased(context);
+    }
+
+    public GizmoInteraction getGizmoInteraction()
+    {
+        return this.gizmo;
+    }
+
+    @Override
+    public StencilFormFramebuffer getGizmoStencil()
+    {
+        return this.stencil;
+    }
+
+    @Override
+    public Matrix4f getGizmoProjection()
+    {
+        return this.camera.projection;
+    }
+
+    @Override
+    public Area getGizmoArea()
+    {
+        return this.area;
+    }
+
+    @Override
+    public boolean startGizmo(UIContext context, int stencilIndex)
+    {
+        return this.formEditor.startGizmo(context, stencilIndex);
+    }
+
+    @Override
+    public void pickGizmoForm(UIContext context, Form form, String bone)
+    {
+        this.formEditor.pickFormFromRenderer(new Pair<>(form, bone));
+    }
+
+    @Override
     protected void renderUserModel(UIContext context)
     {
         if (this.form == null)
@@ -125,6 +172,8 @@ public class UIPickableFormRenderer extends UIFormRenderer
                 this.renderFormHitbox(context);
             }
         }
+
+        Gizmo.INSTANCE.setViewportHeight(this.area.h);
 
         this.renderAxes(context);
 
@@ -150,11 +199,16 @@ public class UIPickableFormRenderer extends UIFormRenderer
             }
 
             this.stencil.bindForPick();
-            Gizmo.INSTANCE.renderStencil(context.batcher.getContext().getMatrices(), this.stencilMap);
+            Gizmo.INSTANCE.reorientForSpace(stack, this.formEditor.getGizmoSpace(), this.camera.view, this.getSceneAxes());
+
+            if (!UIBaseMenu.isHideGizmoHeld())
+            {
+                Gizmo.INSTANCE.renderStencil(context.batcher.getContext().getMatrices());
+            }
 
             stack.pop();
 
-            this.stencil.pickGUI(context, this.area);
+            this.stencil.pickGUI(context, this.area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
             this.stencil.unbind(this.stencilMap);
 
             BBSRendering.clearTextureUnit0();
@@ -166,6 +220,8 @@ public class UIPickableFormRenderer extends UIFormRenderer
         {
             this.stencil.clearPicking();
         }
+
+        this.gizmo.update(context);
     }
 
     private void renderAxes(UIContext context)
@@ -180,8 +236,9 @@ public class UIPickableFormRenderer extends UIFormRenderer
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
         }
 
-        /* Draw axes */
-        if (UIBaseMenu.renderAxes)
+        Gizmo.INSTANCE.reorientForSpace(stack, this.formEditor.getGizmoSpace(), this.camera.view, this.getSceneAxes());
+
+        if (UIBaseMenu.shouldRenderAxes())
         {
             RenderSystem.disableDepthTest();
             Gizmo.INSTANCE.render(stack);
@@ -221,27 +278,17 @@ public class UIPickableFormRenderer extends UIFormRenderer
     {
         super.render(context);
 
+        this.gizmo.renderSphereHighlight(context);
+        this.gizmo.renderReadout(context);
+
         if (!this.stencil.hasPicked())
         {
             return;
         }
 
-        int index = this.stencil.getIndex();
-        Texture texture = this.stencil.getFramebuffer().getMainTexture();
         Pair<Form, String> pair = this.stencil.getPicked();
-        int w = texture.width;
-        int h = texture.height;
 
-        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
-        GlUniform target = previewProgram.getUniform("Target");
-
-        if (target != null)
-        {
-            target.set(index);
-        }
-
-        RenderSystem.enableBlend();
-        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, this.area.x, this.area.y, this.area.w, this.area.h, 0, h, w, 0, w, h);
+        this.stencil.renderPreview(context, this.area);
 
         if (pair != null && pair.a != null)
         {

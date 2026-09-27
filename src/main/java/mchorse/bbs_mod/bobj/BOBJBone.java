@@ -1,16 +1,20 @@
 package mchorse.bbs_mod.bobj;
 
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
-public class BOBJBone
+public class BOBJBone implements RigBone
 {
     /* Meta information */
     public int index;
     public String name;
     public String parent;
     public BOBJBone parentBone;
+    public boolean visible = true;
 
     /* Transformations */
     public final Transform transform = new Transform();
@@ -38,6 +42,9 @@ public class BOBJBone
      */
     public Matrix4f relBoneMat = new Matrix4f();
 
+    public Quaternionf orient;
+    public Vector3f offset;
+
     public BOBJBone(int index, String name, String parent, Matrix4f boneMat)
     {
         this.index = index;
@@ -57,6 +64,11 @@ public class BOBJBone
 
         this.mat.set(mat);
         mat.mul(this.invBoneMat);
+
+        if (this.offset != null)
+        {
+            mat.translateLocal(this.offset.x, this.offset.y, this.offset.z);
+        }
 
         return mat;
     }
@@ -84,19 +96,101 @@ public class BOBJBone
         this.mat.translate(this.transform.translate);
         this.originMat.translate(this.transform.translate);
 
-        if (this.transform.rotate.z != 0F) this.mat.rotateZ(this.transform.rotate.z);
-        if (this.transform.rotate.y != 0F) this.mat.rotateY(this.transform.rotate.y);
-        if (this.transform.rotate.x != 0F) this.mat.rotateX(this.transform.rotate.x);
-
-        if (this.transform.rotate2.z != 0F) this.mat.rotateZ(this.transform.rotate2.z);
-        if (this.transform.rotate2.y != 0F) this.mat.rotateY(this.transform.rotate2.y);
-        if (this.transform.rotate2.x != 0F) this.mat.rotateX(this.transform.rotate2.x);
+        if (this.orient != null)
+        {
+            this.mat.rotate(this.orient);
+        }
+        else
+        {
+            this.mat.rotate(this.transform.createRotation());
+        }
 
         this.mat.scale(this.transform.scale);
     }
 
+    @Override
+    public String getBoneName()
+    {
+        return this.name;
+    }
+
+    @Override
+    public RigBone getParentBone()
+    {
+        return this.parentBone;
+    }
+
+    @Override
+    public Transform getBoneTransform()
+    {
+        return this.transform;
+    }
+
+    @Override
+    public Vector3f getRestTranslation()
+    {
+        return this.boneMat.getTranslation(new Vector3f());
+    }
+
+    @Override
+    public boolean isRotationInDegrees()
+    {
+        return false;
+    }
+
+    @Override
+    public Quaternionf evaluatedRotation()
+    {
+        if (this.orient != null)
+        {
+            return new Quaternionf(this.orient);
+        }
+
+        return this.transform.createRotation();
+    }
+
+    @Override
+    public Quaternionf getOrient()
+    {
+        return this.orient;
+    }
+
+    @Override
+    public void setOrient(Quaternionf orient)
+    {
+        this.orient = orient;
+    }
+
+    @Override
+    public Vector3f getOffset()
+    {
+        return this.offset;
+    }
+
+    @Override
+    public void setOffset(Vector3f offset)
+    {
+        this.offset = offset;
+    }
+
+    @Override
+    public void composeOrient(Quaternionf delta)
+    {
+        if (this.orient == null)
+        {
+            this.orient = this.transform.createRotation();
+        }
+        else
+        {
+            this.orient.mul(delta);
+        }
+    }
+
     public void reset()
     {
+        this.visible = true;
         this.transform.identity();
+        this.orient = null;
+        this.offset = null;
     }
 }

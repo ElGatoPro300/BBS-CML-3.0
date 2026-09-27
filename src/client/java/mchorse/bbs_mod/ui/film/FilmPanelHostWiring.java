@@ -289,12 +289,6 @@ final class FilmPanelHostWiring
         }
 
         @Override
-        public boolean isMainPanelActive()
-        {
-            return this.panel.tabVisibility.isMainPanelActive();
-        }
-
-        @Override
         public boolean isEditAreaPanelActive()
         {
             return this.panel.tabVisibility.isEditAreaPanelActive();
@@ -311,17 +305,6 @@ final class FilmPanelHostWiring
             }
         }
 
-        @Override
-        public void openFilmOptionsMenu()
-        {
-            this.panel.getContext().replaceContextMenu(this.panel.ensureShellActions()::fillFilmContextMenu);
-        }
-
-        @Override
-        public void refreshEditPanelOffsets()
-        {
-            this.panel.refreshEditPanelOffsets();
-        }
     }
 
     private static final class KeybindsHost implements FilmKeybindRegistrar.Host
@@ -564,21 +547,9 @@ final class FilmPanelHostWiring
         }
 
         @Override
-        public UIElement iconBar()
-        {
-            return this.panel.iconBar;
-        }
-
-        @Override
         public void updateMainEditorVisibility(boolean hasFilm)
         {
             this.panel.editorModes.updateMainEditorVisibility(hasFilm);
-        }
-
-        @Override
-        public String mainPanelId()
-        {
-            return UIFilmPanel.PANEL_MAIN_ID;
         }
 
         @Override

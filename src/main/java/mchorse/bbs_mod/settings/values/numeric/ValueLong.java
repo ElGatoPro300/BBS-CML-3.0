@@ -40,6 +40,12 @@ public class ValueLong extends BaseValueNumber<Long>
     }
 
     @Override
+    public void setNumber(Double number)
+    {
+        this.set(number.longValue());
+    }
+
+    @Override
     public String toString()
     {
         return Long.toString(this.value);

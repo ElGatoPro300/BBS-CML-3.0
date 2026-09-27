@@ -24,6 +24,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.UIDataTabs;
@@ -41,6 +42,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -73,6 +75,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     public UIFilmSelectionPanel selectionPanel;
 
+    private FilmWorkspace workspace;
     public UIElement main;
     public UIElement editArea;
     public UIFilmRecorder recorder;
@@ -85,13 +88,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIReplaysEditor replayEditor;
     public UIClipsPanel actionEditor;
 
-    /* Icon bar buttons (owned by editorModes; aliased for existing call sites) */
-    public UIIcon openFilmMenu;
-    public UIIcon openCameraEditor;
-    public UIIcon openReplayEditor;
-    public UIIcon openActionEditor;
-    public UIIcon lockLayoutButton;
-    public UIIcon layoutPresetsButton;
+    private FilmLayoutController layoutController;
 
     FilmEditorModeController editorModes;
     private FilmLifecycleController lifecycle;
@@ -122,8 +119,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_EDIT_AREA_ID = "editArea";
     static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
-    /** Top offset (px) for parameters panels when layout is unlocked (space for drag icon). Used for lock button size too. */
-    public static final int EDIT_PANEL_TOP_OFFSET_PX = 20;
     final FilmDockLayout dock;
 
     /**
@@ -151,7 +146,15 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             @Override
             public void render(UIContext context)
             {
-                this.area.render(context.batcher, BBSSettings.surfaceLight());
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceLight());
+                }
+
                 super.render(context);
             }
         };
@@ -170,9 +173,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         });
 
         this.replayEditor = new UIReplaysEditor(this);
-        this.replayEditor.full(this.main).setVisible(false);
+        this.replayEditor.setVisible(false);
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
-        this.actionEditor.full(this.main).setVisible(false);
+        this.actionEditor.setVisible(false);
 
         this.panelById.put(PANEL_REPLAYS_LIST_ID, this.replayEditor.replaysList);
         this.panelById.put(PANEL_REPLAY_PROPS_ID, this.replayEditor.replayProperties);
@@ -181,19 +184,14 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.tickLogic = new FilmEditorTickLogic(FilmPanelHostWiring.tickLogic(this));
         this.tabVisibility = new FilmTabVisibilityCoordinator(FilmPanelHostWiring.tabVisibility(this));
         this.editorModes = new FilmEditorModeController(FilmPanelHostWiring.editorModes(this));
-        this.openFilmMenu = this.editorModes.openFilmMenu;
-        this.openCameraEditor = this.editorModes.openCameraEditor;
-        this.openReplayEditor = this.editorModes.openReplayEditor;
-        this.openActionEditor = this.editorModes.openActionEditor;
-        this.lockLayoutButton = this.editorModes.lockLayoutButton;
-        this.layoutPresetsButton = this.editorModes.layoutPresetsButton;
-        this.editorModes.attach(this.iconBar, this);
+        this.layoutController = new FilmLayoutController(this);
 
-        /* Setup elements */
-        this.editor.add(this.main, new UIRenderable((ctx) -> this.editorModes.renderLoopIcon(ctx, this.iconBar.area)), new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.workspace = new FilmWorkspace(this);
+        this.workspace.full(this.editor);
+        this.workspace.mount();
+        this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight));
         this.dock.installDragHandles();
-        this.main.add(this.editArea, this.cameraEditor, this.replayEditor, this.actionEditor, this.preview, this.replayEditor.replaysList, this.replayEditor.replayProperties);
-        this.add(this.controller, new UIRenderable((ctx) -> this.editorModes.renderMenuDivider(ctx)));
+        this.add(this.controller);
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
         this.secretPlay = new UIElement();
@@ -260,19 +258,40 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public boolean isLayoutLocked()
     {
-        /* Default locked until FilmEditorModeController is constructed (replay editor ctor). */
-        return this.editorModes == null || this.editorModes.isLayoutLocked();
+        return this.layoutController == null || this.layoutController.isLocked();
     }
 
-    /** Top offset (px) for parameters panels; 0 when layout locked. */
+    /** Dock headers already reserve space for panel controls. */
     public int getEditPanelTopOffsetPx()
     {
-        if (this.editorModes == null)
-        {
-            return 0;
-        }
+        return 0;
+    }
 
-        return this.editorModes.getEditPanelTopOffsetPx();
+    @Override
+    protected boolean hasSidebar()
+    {
+        return false;
+    }
+
+    @Override
+    protected void openDataManager()
+    {
+        this.dashboard.openAsset();
+    }
+
+    public void fillToolsMenu(ContextMenuManager menu)
+    {
+        this.ensureShellActions().fillFilmContextMenu(menu);
+    }
+
+    public void fillPanelsMenu(ContextMenuManager menu)
+    {
+        this.layoutController.fillPanelsMenu(menu);
+    }
+
+    public void fillLayoutMenu(ContextMenuManager menu)
+    {
+        this.layoutController.fillLayoutMenu(menu);
     }
 
     @Override
@@ -318,13 +337,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.tabVisibility.updateTabVisibility();
     }
 
-    void refreshEditPanelOffsets()
-    {
-        this.cameraEditor.refreshEditPanelOffset();
-        this.actionEditor.refreshEditPanelOffset();
-        this.replayEditor.refreshEditPanelOffset();
-    }
-
     @Override
     public Icon getDockPanelIcon(String panelId)
     {
@@ -335,14 +347,28 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
             case PANEL_MAIN_ID: return Icons.FILM;
+            case "replayTimeline": return Icons.SCENE;
+            case "actionTimeline": return Icons.ACTION;
             default: return Icons.FILE;
         }
     }
 
     @Override
+    public IKey getDockPanelLabel(String panelId)
+    {
+        return FilmWorkspace.label(panelId);
+    }
+
+    @Override
+    public void onDockPanelActivated(String panelId)
+    {
+        this.editorModes.focusPanel(panelId);
+    }
+
+    @Override
     public UIElement getDockParent()
     {
-        return this.editor;
+        return this.workspace;
     }
 
     @Override
@@ -384,7 +410,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
     {
-        return FilmDockRequiredPanels.ensure(root);
+        return this.layoutController.ensurePanels(root);
     }
 
     @Override
@@ -396,6 +422,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void onSplitterDragEnd()
     {
+        this.setLayoutRoot(this.getLayoutRoot());
         this.applyPreviewSizeToBBS();
     }
 
@@ -466,7 +493,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         FilmPreviewSizing.applyPreviewSizeToBBS(
             this.recorder.isExporting(),
-            this.cameraEditor.isVisible(),
+            this.getPanelIndex() == 0,
             this.preview.area.w,
             this.preview.area.h);
     }
@@ -649,7 +676,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.undoHandler = null;
         }
 
-        this.editorModes.setModeIconsEnabled(data != null);
         this.duplicateFilm.setEnabled(data != null);
 
         this.actionEditor.setClips(null);
@@ -761,7 +787,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.renderBackground(context);
 
-        this.editorModes.renderModeHighlights(context.batcher);
     }
 
     /**
