@@ -9,6 +9,7 @@ import mchorse.bbs_mod.morphing.Morph;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.shape.VoxelShape;
@@ -17,12 +18,13 @@ import net.minecraft.world.World;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.jetbrains.annotations.Nullable;
 
-import java.util.ArrayList;
 import java.util.List;
 
 @Mixin(Entity.class)
@@ -31,7 +33,24 @@ public class EntityMixin
     @Inject(method = "getEyeHeight(Lnet/minecraft/entity/EntityPose;Lnet/minecraft/entity/EntityDimensions;)F", at = @At("HEAD"), cancellable = true)
     public void getEyeHeight(EntityPose pose, EntityDimensions dimensions, CallbackInfoReturnable<Float> info)
     {
-        if (this instanceof IEntityFormProvider provider)
+        if (this instanceof IMorphProvider provider)
+        {
+            Morph morph = provider.getMorph();
+
+            if (morph != null)
+            {
+                Form form = morph.getForm();
+
+                if (form != null && form.hitbox.get())
+                {
+                    PlayerEntity player = (PlayerEntity) (Object) this;
+                    float height = form.hitboxHeight.get() * (player.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
+
+                    info.setReturnValue(form.hitboxEyeHeight.get() * height);
+                }
+            }
+        }
+        else if (this instanceof IEntityFormProvider provider)
         {
             Form form = provider.getForm();
 
@@ -50,9 +69,9 @@ public class EntityMixin
     {
         if ((Object) this instanceof IMorphProvider provider)
         {
-            Morph morph = provider.getMorph();
+            Form form = provider.getMorph().getForm();
 
-            if (morph != null && morph.getForm() != null && morph.getForm().hitbox.get())
+            if (form != null && form.hitbox.get())
             {
                 info.setReturnValue(true);
             }
@@ -73,9 +92,9 @@ public class EntityMixin
     {
         if ((Object) this instanceof IMorphProvider provider)
         {
-            Morph morph = provider.getMorph();
+            Form form = provider.getMorph().getForm();
 
-            if (morph != null && morph.getForm() != null && morph.getForm().hitbox.get())
+            if (form != null && form.hitbox.get())
             {
                 info.setReturnValue(false);
             }
@@ -92,29 +111,36 @@ public class EntityMixin
     }
 
     /**
-     * Inject solid model/structure hitboxes into every movement collision list.
+     * Inject solid model/structure hitboxes into every movement collision list,
+     * including all step-up passes.
      */
-    @ModifyVariable(
+    @WrapOperation(
         method = "adjustMovementForCollisions(Lnet/minecraft/entity/Entity;Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Box;Lnet/minecraft/world/World;Ljava/util/List;)Lnet/minecraft/util/math/Vec3d;",
-        at = @At("HEAD"),
-        argsOnly = true
+        at = @At(
+            value = "INVOKE",
+            target = "Lnet/minecraft/entity/Entity;adjustMovementForCollisions(Lnet/minecraft/util/math/Vec3d;Lnet/minecraft/util/math/Box;Ljava/util/List;)Lnet/minecraft/util/math/Vec3d;"
+        )
     )
-    private static List<VoxelShape> bbs$appendSolidHitboxes(
-        List<VoxelShape> collisions,
-        @Nullable Entity entity,
+    private static Vec3d bbs$appendSolidHitboxes(
         Vec3d movement,
-        Box movingEntityBoundingBox,
-        World world)
+        Box entityBoundingBox,
+        List<VoxelShape> collisions,
+        Operation<Vec3d> original,
+        @Nullable Entity entity,
+        Vec3d originalMovement,
+        Box originalBox,
+        World world,
+        List<VoxelShape> regularCollisions)
     {
-        if (entity == null || world == null || movingEntityBoundingBox == null || collisions == null)
+        if (entity == null || world == null || entityBoundingBox == null)
         {
-            return collisions;
+            return original.call(movement, entityBoundingBox, collisions);
         }
 
-        List<VoxelShape> mutable = new ArrayList<>(collisions);
+        List<VoxelShape> mutable = ModelBlockSolidCollisions.wrapMutable(collisions);
 
-        ModelBlockSolidCollisions.appendShapes(entity, movingEntityBoundingBox, world, mutable);
+        ModelBlockSolidCollisions.appendShapes(entity, entityBoundingBox.stretch(movement), world, mutable);
 
-        return mutable;
+        return original.call(movement, entityBoundingBox, mutable);
     }
 }
