@@ -530,15 +530,14 @@ public class BBSModClient implements ClientModInitializer
                 BBSRendering.renderCoolStuff(context);
             }
 
-            if (BBSSettings.chromaSkyEnabled.get())
+            if (BBSRendering.isChromaSkyEnabled())
             {
                 float d = BBSSettings.chromaSkyBillboard.get();
 
                 if (d > 0)
                 {
                     MatrixStack stack = context.matrixStack();
-                    Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
-                    Color color = Colors.COLOR.set(fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get());
+                    Color color = Colors.COLOR.set(BBSRendering.getChromaSkyColor());
 
                     stack.push();
 
