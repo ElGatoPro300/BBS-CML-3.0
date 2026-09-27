@@ -11,7 +11,6 @@ import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.registry.Registries;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Box;
@@ -324,7 +323,7 @@ public final class StructureCollisionData
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                    return NbtIo.readCompressed(stream);
                 }
             }
             catch (Exception ignored)
@@ -338,14 +337,14 @@ public final class StructureCollisionData
         {
             if (file != null && file.exists())
             {
-                return NbtIo.readCompressed(file.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+                return NbtIo.readCompressed(file);
             }
 
             try (InputStream stream = BBSMod.getProvider().getAsset(link))
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                    return NbtIo.readCompressed(stream);
                 }
             }
         }
@@ -363,7 +362,7 @@ public final class StructureCollisionData
         {
             try
             {
-                return NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+                return NbtIo.readCompressed(worldFile);
             }
             catch (Exception ignored)
             {}

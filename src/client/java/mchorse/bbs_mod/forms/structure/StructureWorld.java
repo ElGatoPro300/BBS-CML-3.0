@@ -27,7 +27,6 @@ import net.minecraft.world.chunk.ChunkManager;
 import net.minecraft.world.entity.EntityLookup;
 import net.minecraft.world.event.GameEvent;
 import net.minecraft.world.tick.QueryableTickScheduler;
-import net.minecraft.world.tick.TickManager;
 
 import com.mojang.logging.LogUtils;
 
@@ -133,12 +132,6 @@ public class StructureWorld extends World
     public QueryableTickScheduler<Fluid> getFluidTickScheduler()
     {
         return this.delegate.getFluidTickScheduler();
-    }
-
-    @Override
-    public TickManager getTickManager()
-    {
-        return this.delegate.getTickManager();
     }
 
     @Override

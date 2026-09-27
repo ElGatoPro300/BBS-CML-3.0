@@ -7,7 +7,6 @@ import mchorse.bbs_mod.utils.StructureSaver;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.WorldSavePath;
 
@@ -227,7 +226,7 @@ public class StructureManager
                     return null;
                 }
 
-                NbtCompound nbt = NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                NbtCompound nbt = NbtIo.readCompressed(stream);
 
                 return StructureRenderData.parse(id, nbt);
             }
@@ -246,7 +245,7 @@ public class StructureManager
 
             if (Files.isRegularFile(file))
             {
-                NbtCompound nbt = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+                NbtCompound nbt = NbtIo.readCompressed(file.toFile());
 
                 return StructureRenderData.parse(id, nbt);
             }
@@ -258,7 +257,7 @@ public class StructureManager
 
         if (worldFile != null && worldFile.exists())
         {
-            NbtCompound nbt = NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+            NbtCompound nbt = NbtIo.readCompressed(worldFile);
 
             return StructureRenderData.parse(id, nbt);
         }
