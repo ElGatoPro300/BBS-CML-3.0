@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.Fog;
+import net.minecraft.client.render.FogShape;
 import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
@@ -18,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
@@ -27,8 +34,16 @@ public class WorldRendererMixin
     @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
     {
-        if (BBSRendering.isChromaSkyEnabled())
+        if (BBSSettings.chromaSkyEnabled.get())
         {
+            Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
+            int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
+            Color color = Color.rgba(argb);
+
+            GL11.glClearColor(color.r, color.g, color.b, 1F);
+            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
+            RenderSystem.setShaderFog(new Fog(0F, Float.MAX_VALUE, FogShape.SPHERE, color.r, color.g, color.b, 1F));
+
             info.cancel();
         }
     }
@@ -36,7 +51,7 @@ public class WorldRendererMixin
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
-        if (BBSRendering.shouldHideChromaTerrain())
+        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
         {
             BBSRendering.onRenderChunkLayer(positionMatrix);
 

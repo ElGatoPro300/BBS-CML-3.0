@@ -699,30 +699,6 @@ public class BBSRendering
         return null;
     }
 
-    /* Chroma Sky */
-
-    public static boolean isChromaSkyEnabled()
-    {
-        return BBSSettings.chromaSkyEnabled.get() || getChromaSkyColorArgb() != null;
-    }
-
-    public static int getChromaSkyColor()
-    {
-        Integer fromCurve = getChromaSkyColorArgb();
-
-        return fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
-    }
-
-    public static boolean isChromaSkyTerrain()
-    {
-        return BBSSettings.chromaSkyTerrain.get();
-    }
-
-    public static boolean shouldHideChromaTerrain()
-    {
-        return isChromaSkyEnabled() && !isChromaSkyTerrain();
-    }
-
     public static Integer getChromaSkyColorArgb()
     {
         if (!MinecraftClient.getInstance().isOnThread())
