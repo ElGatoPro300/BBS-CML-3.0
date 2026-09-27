@@ -8,6 +8,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 
 import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
@@ -102,6 +103,7 @@ public class ModelBlockEntity extends BlockEntity
         this.entity.update();
         this.entity.setWorld(world);
         this.properties.update(this.entity);
+        ModelBlockSolidCollisions.updateRegistration(this);
     }
 
     @Nullable
@@ -137,6 +139,7 @@ public class ModelBlockEntity extends BlockEntity
         if (baseType instanceof MapType mapType)
         {
             this.properties.fromData(mapType);
+            ModelBlockSolidCollisions.updateRegistration(this);
         }
     }
 
@@ -149,5 +152,13 @@ public class ModelBlockEntity extends BlockEntity
 
         world.updateListeners(pos, blockState, blockState, Block.NOTIFY_LISTENERS);
         world.markDirty(pos);
+        ModelBlockSolidCollisions.updateRegistration(this);
+    }
+
+    @Override
+    public void markRemoved()
+    {
+        ModelBlockSolidCollisions.unregister(this);
+        super.markRemoved();
     }
 }

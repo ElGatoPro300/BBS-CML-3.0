@@ -11,6 +11,7 @@
         "ItemStackMixin",
         "WorldMixin",
         "LivingEntityMixin",
+        "EntityMixin",
         "ServerPlayerEntityMixin",
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor"

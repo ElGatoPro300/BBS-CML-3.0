@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.forms.ItemForm;
 import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -57,6 +58,7 @@ public class ExtraFormSection extends FormSection
         LabelForm label = new LabelForm();
         ExtrudedForm extruded = new ExtrudedForm();
         BlockForm block = new BlockForm();
+        StructureForm structure = new StructureForm();
         ItemForm item = new ItemForm();
         VanillaParticleForm vanillaParticle = new VanillaParticleForm();
         TrailForm trail = new TrailForm();
@@ -72,6 +74,7 @@ public class ExtraFormSection extends FormSection
         extra.addForm(label);
         extra.addForm(extruded);
         extra.addForm(block);
+        extra.addForm(structure);
         extra.addForm(item);
         extra.addForm(vanillaParticle);
         extra.addForm(trail);
