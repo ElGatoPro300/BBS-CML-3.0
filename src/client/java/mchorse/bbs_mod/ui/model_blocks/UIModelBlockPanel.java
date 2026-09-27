@@ -69,8 +69,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import java.util.HashSet;
 import java.util.List;
@@ -685,7 +685,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.stencil.apply();
 
         MatrixStackUtils.cacheMatrices();
-        RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
 
         MatrixStack worldStack = renderContext.matrixStack();
 
