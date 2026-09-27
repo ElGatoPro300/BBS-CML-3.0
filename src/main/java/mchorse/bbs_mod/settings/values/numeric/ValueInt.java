@@ -66,6 +66,12 @@ public class ValueInt extends BaseValueNumber<Integer>
     }
 
     @Override
+    public void setNumber(Double number)
+    {
+        this.set(number.intValue());
+    }
+
+    @Override
     public String toString()
     {
         if (this.subtype == Subtype.COLOR || this.subtype == Subtype.COLOR_ALPHA)

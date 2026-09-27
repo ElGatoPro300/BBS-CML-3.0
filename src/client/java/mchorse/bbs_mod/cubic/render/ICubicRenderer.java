@@ -13,6 +13,14 @@ import org.joml.Vector3f;
 
 public interface ICubicRenderer
 {
+    public static void offsetGroup(MatrixStack stack, ModelGroup group)
+    {
+        if (group.offset != null)
+        {
+            stack.translate(group.offset.x, group.offset.y, group.offset.z);
+        }
+    }
+
     public static void translateGroup(MatrixStack stack, ModelGroup group)
     {
         Vector3f translate = group.current.translate;
@@ -30,6 +38,12 @@ public interface ICubicRenderer
 
     public static void rotateGroup(MatrixStack stack, ModelGroup group)
     {
+        if (group.orient != null)
+        {
+            stack.multiply(group.orient);
+            return;
+        }
+
         if (group.current.rotate.z != 0F) stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.toRad(group.current.rotate.z)));
         if (group.current.rotate.y != 0F) stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.toRad(group.current.rotate.y)));
         if (group.current.rotate.x != 0F) stack.multiply(RotationAxis.POSITIVE_X.rotation(MathUtils.toRad(group.current.rotate.x)));
@@ -51,6 +65,7 @@ public interface ICubicRenderer
 
     public default void applyGroupTransformations(MatrixStack stack, ModelGroup group)
     {
+        offsetGroup(stack, group);
         translateGroup(stack, group);
         moveToGroupPivot(stack, group);
         rotateGroup(stack, group);

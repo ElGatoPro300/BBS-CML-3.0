@@ -31,6 +31,16 @@ public interface IModel
 
     public Collection<BOBJBone> getAllBOBJBones();
 
+    public default RigBone getBone(String name)
+    {
+        return null;
+    }
+
+    public default boolean isFacingFlipped()
+    {
+        return false;
+    }
+
     public Collection<String> getAdjacentGroups(String groupName);
 
     public Collection<String> getHierarchyGroups(String groupName);

@@ -9,8 +9,10 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
+import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -22,6 +24,8 @@ import java.util.HashSet;
 
 public class BBSSettings {
 
+	public static ValueIKDebug ikDebug;
+	public static ValuePhysicsDebug physicsDebug;
 	public static ValueBoolean welcomeShown;
 	public static ValueColors favoriteColors;
 	public static ValueColors recentColors;
@@ -362,6 +366,8 @@ public class BBSSettings {
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
 
 		builder.category("gizmos");
+		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
+		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
 		gizmos = builder.getBoolean("gizmos", true);
 		axesScale = builder.getFloat("axes_scale", 2F, 0F, 10F);
 		axesThickness = builder.getFloat("axes_thickness", 0.35F, 0.25F, 3F);

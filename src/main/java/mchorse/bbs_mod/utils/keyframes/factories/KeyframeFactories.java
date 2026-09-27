@@ -27,6 +27,9 @@ public class KeyframeFactories
     public static final BlockStateKeyframeFactory BLOCK_STATE = new BlockStateKeyframeFactory();
     public static final ItemStackKeyframeFactory ITEM_STACK = new ItemStackKeyframeFactory();
     public static final ActionsConfigKeyframeFactory ACTIONS_CONFIG = new ActionsConfigKeyframeFactory();
+    public static final IKKeyframeFactory IK = new IKKeyframeFactory();
+    public static final PhysicsKeyframeFactory PHYSICS = new PhysicsKeyframeFactory();
+    public static final WindKeyframeFactory WIND = new WindKeyframeFactory();
     public static final ShapeKeysKeyframeFactory SHAPE_KEYS = new ShapeKeysKeyframeFactory();
     public static final ParticleSettingsKeyframeFactory PARTICLE_SETTINGS = new ParticleSettingsKeyframeFactory();
 
@@ -45,6 +48,9 @@ public class KeyframeFactories
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);
+        FACTORIES.put("ik", IK);
+        FACTORIES.put("physics", PHYSICS);
+        FACTORIES.put("wind", WIND);
         FACTORIES.put("boolean", BOOLEAN);
         FACTORIES.put("string", STRING);
         FACTORIES.put("float", FLOAT);

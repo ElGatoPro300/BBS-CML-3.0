@@ -40,6 +40,12 @@ public class ValueFloat extends BaseValueNumber<Float>
     }
 
     @Override
+    public void setNumber(Double number)
+    {
+        this.set(number.floatValue());
+    }
+
+    @Override
     public String toString()
     {
         return Float.toString(this.value);

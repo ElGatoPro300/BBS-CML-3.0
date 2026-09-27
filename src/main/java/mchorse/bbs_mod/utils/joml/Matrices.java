@@ -293,4 +293,73 @@ public class Matrices
     {
         return toQuaternionZYXRadians(rotate.x, rotate.y, rotate.z);
     }
+
+    private static Quaternionf unmirrorX(Matrix3f rotationMirrored)
+    {
+        Matrix3f mirror = new Matrix3f().scaling(-1F, 1F, 1F);
+        Matrix3f rot = new Matrix3f(mirror).mul(rotationMirrored).mul(mirror);
+
+        return new Quaternionf().setFromNormalized(rot);
+    }
+
+    public static Quaternionf fromToMirroredX(Vector3f restDirLocal, Vector3f desiredDirLocal)
+    {
+        Vector3f restM = new Vector3f(restDirLocal);
+        Vector3f desM = new Vector3f(desiredDirLocal);
+
+        restM.x = -restM.x;
+        desM.x = -desM.x;
+
+        restM.normalize();
+        desM.normalize();
+
+        Quaternionf qMir = new Quaternionf().rotationTo(restM, desM);
+
+        return unmirrorX(new Matrix3f().set(qMir));
+    }
+
+    public static Quaternionf orientMirroredX(Vector3f restDir, Vector3f restNormal, Vector3f toDir, Vector3f toNormal)
+    {
+        Matrix3f rest = mirroredFrame(restDir, restNormal);
+        Matrix3f to = mirroredFrame(toDir, toNormal);
+
+        return unmirrorX(to.mul(rest.transpose()));
+    }
+
+    private static Matrix3f mirroredFrame(Vector3f dir, Vector3f normal)
+    {
+        Vector3f u = new Vector3f(-dir.x, dir.y, dir.z).normalize();
+        Vector3f w = new Vector3f(u).cross(-normal.x, normal.y, normal.z);
+
+        if (w.lengthSquared() < 1.0e-12f)
+        {
+            Vector3f ref = Math.abs(u.x) < 0.9F ? new Vector3f(1F, 0F, 0F) : new Vector3f(0F, 1F, 0F);
+
+            w.set(u).cross(ref);
+        }
+
+        w.normalize();
+
+        Vector3f v = new Vector3f(w).cross(u);
+        Matrix3f m = new Matrix3f();
+
+        m.m00 = u.x; m.m01 = u.y; m.m02 = u.z;
+        m.m10 = v.x; m.m11 = v.y; m.m12 = v.z;
+        m.m20 = w.x; m.m21 = w.y; m.m22 = w.z;
+
+        return m;
+    }
+
+    public static Quaternionf twistAbout(Quaternionf q, Vector3f axis)
+    {
+        float dot = q.x * axis.x + q.y * axis.y + q.z * axis.z;
+        Quaternionf twist = new Quaternionf(axis.x * dot, axis.y * dot, axis.z * dot, q.w);
+
+        if (twist.lengthSquared() < 1.0e-12f)
+        {
+            return new Quaternionf();
+        }
+
+        return twist.normalize();
+    }
 }

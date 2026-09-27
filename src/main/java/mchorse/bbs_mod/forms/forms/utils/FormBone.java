@@ -1,0 +1,126 @@
+package mchorse.bbs_mod.forms.forms.utils;
+
+import mchorse.bbs_mod.cubic.ik.IKControl;
+import mchorse.bbs_mod.cubic.ik.JointDoF;
+import mchorse.bbs_mod.cubic.physics.PhysicsControl;
+import mchorse.bbs_mod.settings.values.core.ValueBoneIK;
+import mchorse.bbs_mod.settings.values.core.ValueBonePhysics;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueJointDoF;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+
+/**
+ * One bone of a model form, as a group of the bone's own properties.
+ */
+public class FormBone extends ValueGroup
+{
+    /* The IK chain this bone is the tip of. The addresses and modes are the chain's structure;
+     * the animatable scalars (weight, softness, pole angle, enabled) live in ik. */
+    public final ValueString ikTarget = new ValueString("ik_target", "");
+    public final ValueString ikPoleTarget = new ValueString("ik_pole_target", "");
+    public final ValueInt ikChainLength = new ValueInt("ik_chain_length", 0);
+    public final ValueBoolean ikTipRotation = new ValueBoolean("ik_tip_rotation", false);
+    public final ValueBoolean ikStretch = new ValueBoolean("ik_stretch", false);
+    public final ValueBoolean ikSquash = new ValueBoolean("ik_squash", false);
+    public final ValueBoolean ikClassic = new ValueBoolean("ik_classic", false);
+    public final ValueBoneIK ik = new ValueBoneIK("ik", new IKControl());
+
+    /** The bone's joint freedom for any IK chain that solves through it (locks, limits, stiffness). */
+    public final ValueJointDoF joint = new ValueJointDoF("joint", new JointDoF());
+
+    /* The physics chain this bone is the root of (physicsEnd names the chain's last bone
+     * down the hierarchy). The addresses and the simulation's configuration are static; the
+     * animatable scalars (weight, gravity, damping, stiffness, enabled) live in physics. */
+    public final ValueString physicsEnd = new ValueString("physics_end", "");
+    public final ValueString physicsTargetBone = new ValueString("physics_target_bone", "");
+    public final ValueInt physicsIterations = new ValueInt("physics_iterations", 4);
+    public final ValueBoolean physicsCollisions = new ValueBoolean("physics_collisions", false);
+    public final ValueFloat physicsRadius = new ValueFloat("physics_radius", 0.1F);
+    public final ValueBoolean physicsRelativeGravity = new ValueBoolean("physics_relative_gravity", false);
+    public final ValueFloat physicsGravityRotateX = new ValueFloat("physics_gravity_rotate_x", 0F);
+    public final ValueFloat physicsGravityRotateY = new ValueFloat("physics_gravity_rotate_y", 0F);
+    public final ValueFloat physicsGravityRotateZ = new ValueFloat("physics_gravity_rotate_z", 0F);
+    public final ValueBonePhysics physics = new ValueBonePhysics("physics", new PhysicsControl());
+
+    public FormBone(String id)
+    {
+        super(id);
+
+        this.ikTarget.invisible();
+        this.ikPoleTarget.invisible();
+        this.ikChainLength.invisible();
+        this.ikTipRotation.invisible();
+        this.ikStretch.invisible();
+        this.ikSquash.invisible();
+        this.ikClassic.invisible();
+        this.ik.invisible();
+        this.joint.invisible();
+        this.physicsEnd.invisible();
+        this.physicsTargetBone.invisible();
+        this.physicsIterations.invisible();
+        this.physicsCollisions.invisible();
+        this.physicsRadius.invisible();
+        this.physicsRelativeGravity.invisible();
+        this.physicsGravityRotateX.invisible();
+        this.physicsGravityRotateY.invisible();
+        this.physicsGravityRotateZ.invisible();
+        this.physics.invisible();
+
+        this.add(this.ikTarget);
+        this.add(this.ikPoleTarget);
+        this.add(this.ikChainLength);
+        this.add(this.ikTipRotation);
+        this.add(this.ikStretch);
+        this.add(this.ikSquash);
+        this.add(this.ikClassic);
+        this.add(this.ik);
+        this.add(this.joint);
+        this.add(this.physicsEnd);
+        this.add(this.physicsTargetBone);
+        this.add(this.physicsIterations);
+        this.add(this.physicsCollisions);
+        this.add(this.physicsRadius);
+        this.add(this.physicsRelativeGravity);
+        this.add(this.physicsGravityRotateX);
+        this.add(this.physicsGravityRotateY);
+        this.add(this.physicsGravityRotateZ);
+        this.add(this.physics);
+    }
+
+    public boolean hasPhysicsChain()
+    {
+        return !this.physicsEnd.get().isEmpty();
+    }
+
+    public boolean hasChain()
+    {
+        return !this.ikTarget.get().isEmpty();
+    }
+
+    @Override
+    public boolean isDefault()
+    {
+        return !this.hasChain()
+            && this.ikPoleTarget.get().isEmpty()
+            && this.ikChainLength.get() == 0
+            && !this.ikTipRotation.get()
+            && !this.ikStretch.get()
+            && !this.ikSquash.get()
+            && !this.ikClassic.get()
+            && this.ik.get().isDefault()
+            && this.joint.get().isFree()
+            && !this.hasPhysicsChain()
+            && this.physicsTargetBone.get().isEmpty()
+            && this.physicsIterations.get() == 4
+            && !this.physicsCollisions.get()
+            && this.physicsRadius.get() == 0.1F
+            && !this.physicsRelativeGravity.get()
+            && this.physicsGravityRotateX.get() == 0F
+            && this.physicsGravityRotateY.get() == 0F
+            && this.physicsGravityRotateZ.get() == 0F
+            && this.physics.get().isDefault();
+    }
+}
