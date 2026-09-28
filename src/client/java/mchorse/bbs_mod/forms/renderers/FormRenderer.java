@@ -145,6 +145,11 @@ public abstract class FormRenderer <T extends Form>
         if (origin)
         {
             stack.translate(transform.translate.x, transform.translate.y, transform.translate.z);
+
+            if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)
+            {
+                stack.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
+            }
         }
         else
         {
@@ -177,6 +182,7 @@ public abstract class FormRenderer <T extends Form>
         transform.translate.add(overlay.translate);
         transform.scale.add(overlay.scale).sub(1, 1, 1);
         transform.addRotation(overlay);
+        transform.pivot.add(overlay.pivot);
     }
 
     protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)

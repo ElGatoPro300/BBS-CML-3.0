@@ -272,6 +272,13 @@ public class UIPoseEditor extends UIElement
         }
 
         @Override
+        public void setP(Axis axis, double x, double y, double z)
+        {
+            super.setP(axis, x, y, z);
+            UIPoseEditor.this.syncPoseTransformToSelection();
+        }
+
+        @Override
         protected void applyRotationMode(boolean quaternion)
         {
             super.applyRotationMode(quaternion);

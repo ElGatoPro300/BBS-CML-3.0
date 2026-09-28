@@ -77,8 +77,19 @@ public class MatrixStackUtils
     public static void applyTransform(MatrixStack stack, Transform transform)
     {
         stack.translate(transform.translate.x, transform.translate.y, transform.translate.z);
+
+        if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)
+        {
+            stack.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
+        }
+
         stack.multiply(transform.createRotation());
         scaleStack(stack, transform.scale.x, transform.scale.y, transform.scale.z);
+
+        if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)
+        {
+            stack.translate(-transform.pivot.x, -transform.pivot.y, -transform.pivot.z);
+        }
     }
 
     public static void multiply(MatrixStack stack, Matrix4f matrix)

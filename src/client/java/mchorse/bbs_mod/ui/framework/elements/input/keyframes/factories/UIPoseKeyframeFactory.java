@@ -272,6 +272,29 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         }
 
         @Override
+        public void pastePivot(Vector3d pivot)
+        {
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) -> poseT.pivot.set(pivot));
+            this.refillTransform();
+        }
+
+        @Override
+        public void setP(Axis axis, double x, double y, double z)
+        {
+            Transform transform = this.getTransform();
+            float dx = (float) (x - (transform != null ? transform.pivot.x : 0F));
+            float dy = (float) (y - (transform != null ? transform.pivot.y : 0F));
+            float dz = (float) (z - (transform != null ? transform.pivot.z : 0F));
+
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
+            {
+                poseT.pivot.x += dx;
+                poseT.pivot.y += dy;
+                poseT.pivot.z += dz;
+            });
+        }
+
+        @Override
         public void setT(Axis axis, double x, double y, double z)
         {
             Transform transform = this.getTransform();

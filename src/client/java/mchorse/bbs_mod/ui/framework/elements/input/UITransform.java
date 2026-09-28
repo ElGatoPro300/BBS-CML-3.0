@@ -35,13 +35,18 @@ public abstract class UITransform extends UIElement
     public UITrackpad rx;
     public UITrackpad ry;
     public UITrackpad rz;
+    public UITrackpad px;
+    public UITrackpad py;
+    public UITrackpad pz;
 
     protected UIIcon iconT;
     protected UIIcon iconS;
     protected UIIcon iconR;
+    protected UIIcon iconP;
 
     protected UIElement scaleRow;
     protected UIElement rotateRow;
+    protected UIElement pivotRow;
 
     private boolean uniformDrag;
     private boolean uniformScale;
@@ -94,26 +99,40 @@ public abstract class UITransform extends UIElement
         this.rz.tooltip(raw.format(UIKeys.TRANSFORMS_ROTATE, UIKeys.GENERAL_Z));
         this.rz.textbox.setColor(Colors.BLUE);
 
+        this.px = new UITrackpad((value) -> this.internalSetP(value, Axis.X)).block().onlyNumbers();
+        this.px.tooltip(raw.format(UIKeys.TRANSFORMS_PIVOT, UIKeys.GENERAL_X));
+        this.px.textbox.setColor(Colors.RED);
+        this.py = new UITrackpad((value) -> this.internalSetP(value, Axis.Y)).block().onlyNumbers();
+        this.py.tooltip(raw.format(UIKeys.TRANSFORMS_PIVOT, UIKeys.GENERAL_Y));
+        this.py.textbox.setColor(Colors.GREEN);
+        this.pz = new UITrackpad((value) -> this.internalSetP(value, Axis.Z)).block().onlyNumbers();
+        this.pz.tooltip(raw.format(UIKeys.TRANSFORMS_PIVOT, UIKeys.GENERAL_Z));
+        this.pz.textbox.setColor(Colors.BLUE);
+
         this.w(1F).column(2).stretch().vertical();
 
         this.iconT = new UIIcon(Icons.ALL_DIRECTIONS, null);
         this.iconS = new UIIcon(Icons.SCALE, (b) -> this.toggleUniformScale());
         this.iconS.tooltip(UIKeys.TRANSFORMS_UNIFORM_SCALE);
         this.iconR = new UIIcon(Icons.REFRESH, null);
+        this.iconP = new UIIcon(Icons.SPHERE, null);
 
         this.iconT.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
         this.iconS.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
         this.iconR.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
+        this.iconP.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
 
-        this.iconT.disabledColor = this.iconS.disabledColor = this.iconR.disabledColor = Colors.WHITE;
-        this.iconT.hoverColor = this.iconS.hoverColor = this.iconR.hoverColor = Colors.WHITE;
+        this.iconT.disabledColor = this.iconS.disabledColor = this.iconR.disabledColor = this.iconP.disabledColor = Colors.WHITE;
+        this.iconT.hoverColor = this.iconS.hoverColor = this.iconR.hoverColor = this.iconP.hoverColor = Colors.WHITE;
 
         this.iconT.setEnabled(false);
         this.iconR.setEnabled(false);
+        this.iconP.setEnabled(false);
 
         this.add(UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconT, this.tx, this.ty, this.tz));
         this.add(this.scaleRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconS, this.sx, this.sy, this.sz));
         this.add(this.rotateRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconR, this.rx, this.ry, this.rz));
+        this.add(this.pivotRow = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, this.iconP, this.px, this.py, this.pz));
 
         this.context((menu) ->
         {
@@ -149,6 +168,10 @@ public abstract class UITransform extends UIElement
                 pastes.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_PASTE_TRANSLATION, () -> this.pasteTranslation(this.getVector(innerList, 0)));
                 pastes.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_PASTE_SCALE, () -> this.pasteScale(this.getVector(innerList, 3)));
                 pastes.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_PASTE_ROTATION, () -> this.pasteRotation(this.getVector(innerList, 6)));
+                if (innerList.size() >= 12)
+                {
+                    pastes.action(Icons.SPHERE, UIKeys.TRANSFORMS_CONTEXT_PASTE_PIVOT, () -> this.pastePivot(this.getVector(innerList, 9)));
+                }
             }
 
             /* Resets */
@@ -157,6 +180,7 @@ public abstract class UITransform extends UIElement
             resets.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_RESET_TRANSLATION, this::resetTranslation);
             resets.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_RESET_SCALE, this::resetScale);
             resets.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_RESET_ROTATION, this::resetRotation);
+            resets.action(Icons.SPHERE, UIKeys.TRANSFORMS_CONTEXT_RESET_PIVOT, this::resetPivot);
 
             /* Inverts */
             UITabbedContextMenu.Tab inverts = tabbedMenu.tab(UIKeys.TRANSFORMS_CONTEXT_INVERTS_OPTIONS, Icons.REFRESH);
@@ -164,13 +188,14 @@ public abstract class UITransform extends UIElement
             inverts.action(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_CONTEXT_INVERT_TRANSLATION, this::invertTranslation);
             inverts.action(Icons.MAXIMIZE, UIKeys.TRANSFORMS_CONTEXT_INVERT_SCALE, this::invertScale);
             inverts.action(Icons.REFRESH, UIKeys.TRANSFORMS_CONTEXT_INVERT_ROTATION, this::invertRotation);
+            inverts.action(Icons.SPHERE, UIKeys.TRANSFORMS_CONTEXT_INVERT_PIVOT, this::invertPivot);
 
             tabbedMenu.setupTabs();
 
             menu.custom(tabbedMenu);
         });
 
-        this.w(190).h(3 * UIConstants.CONTROL_HEIGHT);
+        this.w(190).h(4 * UIConstants.CONTROL_HEIGHT);
 
         this.keys().register(Keys.COPY, this::copyTransformations).inside().label(UIKeys.TRANSFORMS_CONTEXT_COPY);
         this.keys().register(Keys.PASTE, () ->
@@ -244,6 +269,12 @@ public abstract class UITransform extends UIElement
         this.setR(null, x, y, z);
     }
 
+    public void fillSetP(double x, double y, double z)
+    {
+        this.fillP(x, y, z);
+        this.setP(null, x, y, z);
+    }
+
     public void fillT(double x, double y, double z)
     {
         this.tx.setValue(x);
@@ -263,6 +294,13 @@ public abstract class UITransform extends UIElement
         this.rx.setValue(x);
         this.ry.setValue(y);
         this.rz.setValue(z);
+    }
+
+    public void fillP(double x, double y, double z)
+    {
+        this.px.setValue(x);
+        this.py.setValue(y);
+        this.pz.setValue(z);
     }
 
     protected void internalSetT(double x, Axis axis)
@@ -322,11 +360,29 @@ public abstract class UITransform extends UIElement
         }
     }
 
+    protected void internalSetP(double x, Axis axis)
+    {
+        try
+        {
+            this.setP(axis,
+                axis == Axis.X ? x : this.px.value,
+                axis == Axis.Y ? x : this.py.value,
+                axis == Axis.Z ? x : this.pz.value
+            );
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+        }
+    }
+
     public abstract void setT(Axis axis, double x, double y, double z);
 
     public abstract void setS(Axis axis, double x, double y, double z);
 
     public abstract void setR(Axis axis, double x, double y, double z);
+
+    public abstract void setP(Axis axis, double x, double y, double z);
 
     public void setRQuat(Quaternionf quat)
     {}
@@ -344,6 +400,9 @@ public abstract class UITransform extends UIElement
         list.addDouble(this.rx.value);
         list.addDouble(this.ry.value);
         list.addDouble(this.rz.value);
+        list.addDouble(this.px.value);
+        list.addDouble(this.py.value);
+        list.addDouble(this.pz.value);
 
         Window.setClipboard(list);
     }
@@ -353,6 +412,11 @@ public abstract class UITransform extends UIElement
         this.pasteTranslation(this.getVector(list, 0));
         this.pasteScale(this.getVector(list, 3));
         this.pasteRotation(this.getVector(list, 6));
+
+        if (list.size() >= 12)
+        {
+            this.pastePivot(this.getVector(list, 9));
+        }
     }
 
     public void pasteTranslation(Vector3d translation)
@@ -368,6 +432,11 @@ public abstract class UITransform extends UIElement
     public void pasteRotation(Vector3d rotation)
     {
         this.fillSetR(rotation.x, rotation.y, rotation.z);
+    }
+
+    public void pastePivot(Vector3d pivot)
+    {
+        this.fillSetP(pivot.x, pivot.y, pivot.z);
     }
 
     private Vector3d getVector(ListType list, int offset)
@@ -403,6 +472,7 @@ public abstract class UITransform extends UIElement
         this.fillSetT(0, 0, 0);
         this.fillSetS(1, 1, 1);
         this.fillSetR(0, 0, 0);
+        this.fillSetP(0, 0, 0);
     }
 
     public void resetTranslation()
@@ -420,11 +490,17 @@ public abstract class UITransform extends UIElement
         this.fillSetR(0, 0, 0);
     }
 
+    public void resetPivot()
+    {
+        this.fillSetP(0, 0, 0);
+    }
+
     public void invert()
     {
         this.fillSetT(-this.tx.value, -this.ty.value, -this.tz.value);
         this.fillSetS(-this.sx.value, -this.sy.value, -this.sz.value);
         this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
+        this.fillSetP(-this.px.value, -this.py.value, -this.pz.value);
     }
 
     public void invertTranslation()
@@ -440,6 +516,11 @@ public abstract class UITransform extends UIElement
     public void invertRotation()
     {
         this.fillSetR(-this.rx.value, -this.ry.value, -this.rz.value);
+    }
+
+    public void invertPivot()
+    {
+        this.fillSetP(-this.px.value, -this.py.value, -this.pz.value);
     }
 
     @Override
@@ -478,7 +559,8 @@ public abstract class UITransform extends UIElement
     {
         return this.tx.isDragging() || this.ty.isDragging() || this.tz.isDragging()
             || this.sx.isDragging() || this.sy.isDragging() || this.sz.isDragging()
-            || this.rx.isDragging() || this.ry.isDragging() || this.rz.isDragging();
+            || this.rx.isDragging() || this.ry.isDragging() || this.rz.isDragging()
+            || this.px.isDragging() || this.py.isDragging() || this.pz.isDragging();
     }
 
     protected Transform getEditedTransform()
