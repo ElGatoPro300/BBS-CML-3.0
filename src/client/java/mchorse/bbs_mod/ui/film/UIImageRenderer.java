@@ -2,11 +2,13 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.video.VideoPlayer;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
@@ -59,6 +61,8 @@ public class UIImageRenderer
         RenderSystem.enableBlend();
         RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
 
+        BBSModClient.getVideos().startFrame();
+
         for (ImageOverlay overlay : images)
         {
             if (overlay.texture == null || overlay.color.a <= 0F || overlay.opacity <= 0F)
@@ -79,7 +83,18 @@ public class UIImageRenderer
             float x = width * overlay.windowX + overlay.x;
             float y = height * overlay.windowY + overlay.y;
 
-            Texture texture = BBSModClient.getTextures().getTexture(overlay.texture);
+            Texture texture;
+
+            if (overlay instanceof VideoOverlay video)
+            {
+                VideoPlayer player = BBSModClient.getVideos().getPlayer(video, video.video);
+
+                texture = player != null ? player.getFrame(video.seconds) : null;
+            }
+            else
+            {
+                texture = BBSModClient.getTextures().getTexture(overlay.texture);
+            }
 
             if (texture == null)
             {

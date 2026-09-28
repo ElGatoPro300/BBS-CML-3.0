@@ -211,6 +211,10 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_TICK = L10n.lang("bbs.ui.camera.panels.tick");
     public static final IKey CAMERA_PANELS_TITLE = L10n.lang("bbs.ui.camera.panels.title");
     public static final IKey CAMERA_PANELS_TITLE_TOOLTIP = L10n.lang("bbs.ui.camera.panels.title_tooltip");
+    public static final IKey CAMERA_PANELS_VIDEO_EXTEND_DURATION = L10n.lang("bbs.ui.camera.panels.video.extend_duration");
+    public static final IKey CAMERA_PANELS_VIDEO_GLOBAL = L10n.lang("bbs.ui.camera.panels.video.global");
+    public static final IKey CAMERA_PANELS_VIDEO_LOOP = L10n.lang("bbs.ui.camera.panels.video.loop");
+    public static final IKey CAMERA_PANELS_VIDEO_PICK = L10n.lang("bbs.ui.camera.panels.video.pick_video");
     public static final IKey CAMERA_PANELS_YAW = L10n.lang("bbs.ui.camera.panels.yaw");
     public static final IKey CAMERA_TIMELINE_CANT_FIT_NOTIFICATION = L10n.lang("bbs.ui.camera.timeline.cant_fit-notification");
     public static final IKey CAMERA_TIMELINE_CLIPS_TABS_ANCHOR = L10n.lang("bbs.ui.camera.clips.tabs.anchor");
