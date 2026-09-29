@@ -23,6 +23,7 @@ import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.VideoRecorder;
@@ -319,7 +320,8 @@ public class BBSRendering
                 /* When a world preview panel is open, the UI draws the preview texture in its block; do not
                  * blit our framebuffer to the full window or the preview would stretch to full screen. */
                 UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
-                boolean previewPanelShowing = currentMenu instanceof UIDashboard dashboard
+                boolean previewPanelShowing = currentMenu instanceof UIModelBlockEditorMenu
+                    || currentMenu instanceof UIDashboard dashboard
                     && (dashboard.getPanels().panel instanceof UIFilmPanel
                         || dashboard.getPanels().panel instanceof UIMorphingPanel);
                 if (!previewPanelShowing)
