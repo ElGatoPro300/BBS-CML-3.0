@@ -15,7 +15,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * Slide 3: Community resources, shortcuts hint, and the main Start action.
+ * Slide 4: Community resources, shortcuts hint, and the main Start action.
  */
 public class UIWelcomeLinksSlide extends UIElement
 {

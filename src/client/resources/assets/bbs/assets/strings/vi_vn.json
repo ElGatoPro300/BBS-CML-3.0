@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Bắt đầu",
     "bbs.ui.welcome.subtitle_community": "Hướng dẫn, wiki và cộng đồng",
     "bbs.ui.welcome.subtitle_ffmpeg": "Nếu không có, BBS không thể lưu video",
+    "bbs.ui.welcome.subtitle_language": "Chọn ngôn ngữ giao diện ưa thích của bạn",
     "bbs.ui.welcome.subtitle_look": "Tùy chỉnh giao diện theo ý muốn của bạn",
     "bbs.ui.welcome.title": "Lần đầu dùng BBS CML 3.0?",
     "bbs.ui.welcome.tutorials": "Hướng dẫn",

@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "开始",
     "bbs.ui.welcome.subtitle_community": "教程、Wiki 与社区",
     "bbs.ui.welcome.subtitle_ffmpeg": "没有它 BBS 无法保存视频",
+    "bbs.ui.welcome.subtitle_language": "选择你的首选界面语言",
     "bbs.ui.welcome.subtitle_look": "按你喜欢的方式定制外观",
     "bbs.ui.welcome.title": "第一次使用 BBS CML 3.0？",
     "bbs.ui.welcome.tutorials": "教程",

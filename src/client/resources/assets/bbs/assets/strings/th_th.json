@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "เริ่มต้น",
     "bbs.ui.welcome.subtitle_community": "บทเรียน วิกิ และชุมชน",
     "bbs.ui.welcome.subtitle_ffmpeg": "หากไม่มี BBS จะไม่สามารถบันทึกวิดีโอได้",
+    "bbs.ui.welcome.subtitle_language": "เลือกภาษาของอินเทอร์เฟซที่คุณต้องการ",
     "bbs.ui.welcome.subtitle_look": "ปรับแต่งรูปลักษณ์ตามที่คุณต้องการ",
     "bbs.ui.welcome.title": "ครั้งแรกใน BBS CML 3.0 หรือไม่?",
     "bbs.ui.welcome.tutorials": "บทเรียน",

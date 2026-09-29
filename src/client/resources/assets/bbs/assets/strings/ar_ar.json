@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "ابدأ",
     "bbs.ui.welcome.subtitle_community": "الدروس التعليمية، الويكي والمجتمع",
     "bbs.ui.welcome.subtitle_ffmpeg": "بدونه لا يمكن لـ BBS حفظ الفيديو",
+    "bbs.ui.welcome.subtitle_language": "اختر لغة الواجهة المفضلة لديك",
     "bbs.ui.welcome.subtitle_look": "خصصه ليكون بالشكل الذي تفضله",
     "bbs.ui.welcome.title": "أول مرة في BBS CML 3.0؟",
     "bbs.ui.welcome.tutorials": "دروس تعليمية",

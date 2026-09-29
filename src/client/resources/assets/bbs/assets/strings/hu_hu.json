@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Indítás",
     "bbs.ui.welcome.subtitle_community": "Oktatóanyagok, a wiki és a közösség",
     "bbs.ui.welcome.subtitle_ffmpeg": "Enélkül a BBS nem tud videót menteni",
+    "bbs.ui.welcome.subtitle_language": "Válaszd ki a kívánt kezelőfelület nyelvét",
     "bbs.ui.welcome.subtitle_look": "Szabd testre a neked tetsző módon",
     "bbs.ui.welcome.title": "Először használod a BBS CML 3.0-t?",
     "bbs.ui.welcome.tutorials": "Oktatóanyagok",

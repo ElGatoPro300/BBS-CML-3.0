@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Mulai",
     "bbs.ui.welcome.subtitle_community": "Tutorial, wiki, dan komunitas",
     "bbs.ui.welcome.subtitle_ffmpeg": "Tanpanya BBS tidak dapat menyimpan video",
+    "bbs.ui.welcome.subtitle_language": "Pilih bahasa antarmuka yang Anda inginkan",
     "bbs.ui.welcome.subtitle_look": "Sesuaikan tampilan sesuai keinginan Anda",
     "bbs.ui.welcome.title": "Pertama kali di BBS CML 3.0?",
     "bbs.ui.welcome.tutorials": "Tutorial",

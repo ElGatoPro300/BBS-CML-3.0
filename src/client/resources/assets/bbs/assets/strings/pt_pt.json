@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Começar",
     "bbs.ui.welcome.subtitle_community": "Tutoriais, a wiki e a comunidade",
     "bbs.ui.welcome.subtitle_ffmpeg": "Sem ele o BBS não pode guardar vídeos",
+    "bbs.ui.welcome.subtitle_language": "Escolha o idioma de interface preferido",
     "bbs.ui.welcome.subtitle_look": "Personaliza com a aparência que desejares",
     "bbs.ui.welcome.title": "Primeira vez no BBS CML 3.0?",
     "bbs.ui.welcome.tutorials": "Tutoriais",

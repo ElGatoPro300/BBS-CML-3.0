@@ -1380,6 +1380,7 @@ public class UIKeys
     public static final IKey WELCOME_START = L10n.lang("bbs.ui.welcome.start");
     public static final IKey WELCOME_SUBTITLE_COMMUNITY = L10n.lang("bbs.ui.welcome.subtitle_community");
     public static final IKey WELCOME_SUBTITLE_FFMPEG = L10n.lang("bbs.ui.welcome.subtitle_ffmpeg");
+    public static final IKey WELCOME_SUBTITLE_LANGUAGE = L10n.lang("bbs.ui.welcome.subtitle_language");
     public static final IKey WELCOME_SUBTITLE_LOOK = L10n.lang("bbs.ui.welcome.subtitle_look");
     public static final IKey WELCOME_TITLE = L10n.lang("bbs.ui.welcome.title");
     public static final IKey WELCOME_TUTORIALS = L10n.lang("bbs.ui.welcome.tutorials");

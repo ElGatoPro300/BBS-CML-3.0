@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Starten",
     "bbs.ui.welcome.subtitle_community": "Tutorials, das Wiki und die Community",
     "bbs.ui.welcome.subtitle_ffmpeg": "Ohne FFmpeg kann BBS keine Videos speichern",
+    "bbs.ui.welcome.subtitle_language": "Wähle deine bevorzugte Oberflächensprache",
     "bbs.ui.welcome.subtitle_look": "Passe das Aussehen nach deinen Wünschen an",
     "bbs.ui.welcome.title": "Zum ersten Mal in BBS CML 3.0?",
     "bbs.ui.welcome.tutorials": "Tutorials",

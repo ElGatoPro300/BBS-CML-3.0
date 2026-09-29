@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Почати",
     "bbs.ui.welcome.subtitle_community": "Посібники, вікі та спільнота",
     "bbs.ui.welcome.subtitle_ffmpeg": "Без нього BBS не може зберігати відео",
+    "bbs.ui.welcome.subtitle_language": "Оберіть бажану мову інтерфейсу",
     "bbs.ui.welcome.subtitle_look": "Налаштуйте вигляд на свій смак",
     "bbs.ui.welcome.title": "Уперше в BBS CML 3.0?",
     "bbs.ui.welcome.tutorials": "Посібники",

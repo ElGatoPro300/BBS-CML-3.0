@@ -1681,6 +1681,7 @@
     "bbs.ui.welcome.start": "Başla",
     "bbs.ui.welcome.subtitle_community": "Eğitimler, wiki ve topluluk",
     "bbs.ui.welcome.subtitle_ffmpeg": "FFmpeg olmadan BBS video kaydedemez",
+    "bbs.ui.welcome.subtitle_language": "Tercih ettiğiniz arayüz dilini seçin",
     "bbs.ui.welcome.subtitle_look": "İstediğin gibi kişiselleştir",
     "bbs.ui.welcome.title": "BBS CML 3.0'a ilk gelişin mi?",
     "bbs.ui.welcome.tutorials": "Eğitimler",
