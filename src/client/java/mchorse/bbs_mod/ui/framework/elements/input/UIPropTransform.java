@@ -64,7 +64,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
 
     private final TransformGesture gesture = new TransformGesture(this);
 
-    private int rows = 4;
+    private int rows = 5;
     private boolean uniformScaleSync = true;
 
     public UIPropTransform()
@@ -99,7 +99,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.prepend(this.spaceRow);
         this.applyRows();
 
-        for (UITrackpad field : new UITrackpad[]{this.tx, this.ty, this.tz, this.sx, this.sy, this.sz, this.rx, this.ry, this.rz, this.qw, this.qx, this.qy, this.qz})
+        for (UITrackpad field : new UITrackpad[]{this.tx, this.ty, this.tz, this.sx, this.sy, this.sz, this.rx, this.ry, this.rz, this.px, this.py, this.pz, this.qw, this.qx, this.qy, this.qz})
         {
             field.getEvents().register(UITrackpadDragEndEvent.class, (e) -> this.endGesture());
         }
@@ -182,6 +182,15 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public UIPropTransform noScale()
     {
         this.scaleRow.setVisible(false);
+        this.rows -= 1;
+        this.applyRows();
+
+        return this;
+    }
+
+    public UIPropTransform noPivot()
+    {
+        this.pivotRow.setVisible(false);
         this.rows -= 1;
         this.applyRows();
 
@@ -284,6 +293,11 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public void setRotationVisible(boolean visible)
     {
         this.setRowVisible(this.rotateRow, visible);
+    }
+
+    public void setPivotVisible(boolean visible)
+    {
+        this.setRowVisible(this.pivotRow, visible);
     }
 
     public TransformSpace getSpace()
@@ -446,6 +460,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
             this.fillT(0, 0, 0);
             this.fillS(1, 1, 1);
             this.fillR(0, 0, 0);
+            this.fillP(0, 0, 0);
 
             return;
         }
@@ -465,6 +480,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
 
         this.fillT(transform.translate.x, transform.translate.y, transform.translate.z);
         this.fillS(transform.scale.x, transform.scale.y, transform.scale.z);
+        this.fillP(transform.pivot.x, transform.pivot.y, transform.pivot.z);
 
         if (transform.rotationMode == Transform.RotationMode.QUATERNION)
         {
@@ -621,6 +637,19 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.preCallback();
         this.transform.quat.set(quat);
         this.transform.rotationMode = Transform.RotationMode.QUATERNION;
+        this.postCallback();
+    }
+
+    @Override
+    public void setP(Axis axis, double x, double y, double z)
+    {
+        if (this.transform == null)
+        {
+            return;
+        }
+
+        this.preCallback();
+        this.transform.pivot.set((float) x, (float) y, (float) z);
         this.postCallback();
     }
 

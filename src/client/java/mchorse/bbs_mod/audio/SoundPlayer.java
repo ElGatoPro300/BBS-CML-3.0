@@ -12,6 +12,8 @@ public class SoundPlayer
     private int source;
     private SoundBuffer buffer;
     private boolean unique;
+    private Object owner;
+    private long lastUsed = System.currentTimeMillis();
 
     public SoundPlayer(SoundBuffer buffer)
     {
@@ -29,6 +31,28 @@ public class SoundPlayer
         this.unique = true;
 
         return this;
+    }
+
+    public SoundPlayer owner(Object owner)
+    {
+        this.owner = owner;
+
+        return this;
+    }
+
+    public Object getOwner()
+    {
+        return this.owner;
+    }
+
+    public void refresh()
+    {
+        this.lastUsed = System.currentTimeMillis();
+    }
+
+    public long getLastUsed()
+    {
+        return this.lastUsed;
     }
 
     public int getSource()

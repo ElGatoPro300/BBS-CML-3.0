@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -76,6 +77,11 @@ public final class ModelFormDrawPipeline
         }
 
         model.render(newStack, program, color, light, overlay, stencilMap, this.form.shapeKeys.get());
+
+        if (stencilMap == null)
+        {
+            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get());
+        }
 
         if (stencilMap == null && this.form != null && model.model != null)
         {

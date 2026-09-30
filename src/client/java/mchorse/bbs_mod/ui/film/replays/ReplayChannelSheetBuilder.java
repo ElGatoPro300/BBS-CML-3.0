@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -32,17 +33,17 @@ public final class ReplayChannelSheetBuilder
     {
         public final List<UIKeyframeSheet> sheets;
         public final Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs;
-        public final Map<UIKeyframeSheet, Integer> poseTabDepths;
+        public final Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas;
 
         private Result(
             List<UIKeyframeSheet> sheets,
             Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs,
-            Map<UIKeyframeSheet, Integer> poseTabDepths
+            Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas
         )
         {
             this.sheets = sheets;
             this.poseTabs = poseTabs;
-            this.poseTabDepths = poseTabDepths;
+            this.poseTabMetas = poseTabMetas;
         }
     }
 
@@ -50,7 +51,7 @@ public final class ReplayChannelSheetBuilder
     {
         List<UIKeyframeSheet> sheets = new ArrayList<>();
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
-        Map<UIKeyframeSheet, Integer> poseTabDepths = new HashMap<>();
+        Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
 
         if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.PLAYER)
         {
@@ -92,7 +93,7 @@ public final class ReplayChannelSheetBuilder
                 {
                     if (lastForm != null)
                     {
-                        flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabDepths);
+                        flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
                     }
 
                     lastForm = form;
@@ -111,10 +112,10 @@ public final class ReplayChannelSheetBuilder
 
         if (lastForm != null)
         {
-            flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabDepths);
+            flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
         }
 
-        return new Result(sheets, poseTabs, poseTabDepths);
+        return new Result(sheets, poseTabs, poseTabMetas);
     }
 
     public static Set<String> collectFilterKeys(List<UIKeyframeSheet> sheets)
@@ -172,7 +173,7 @@ public final class ReplayChannelSheetBuilder
         UIReplaysEditor.ReplayCategory category,
         Replay replay,
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs,
-        Map<UIKeyframeSheet, Integer> poseTabDepths
+        Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas
     )
     {
         String path = FormUtils.getPath(form);
@@ -195,13 +196,13 @@ public final class ReplayChannelSheetBuilder
             && form instanceof ModelForm modelForm)
         {
             List<UIKeyframeSheet> boneSheets = new ArrayList<>();
-            Map<String, Integer> depthBySheetId = new HashMap<>();
-            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, replay.properties, boneSheets, depthBySheetId);
+            Map<String, TreeGuides.Meta> metaBySheetId = new HashMap<>();
+            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, replay.properties, boneSheets, metaBySheetId);
 
             for (UIKeyframeSheet boneSheet : boneSheets)
             {
-                Integer depth = depthBySheetId.get(boneSheet.id);
-                poseTabDepths.put(boneSheet, depth == null ? 0 : depth);
+                TreeGuides.Meta meta = metaBySheetId.get(boneSheet.id);
+                poseTabMetas.put(boneSheet, meta == null ? TreeGuides.Meta.ROOT : meta);
             }
 
             if (poseSheet != null && !boneSheets.isEmpty())

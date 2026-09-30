@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.RenderLayer;
@@ -22,5 +23,6 @@ public class RenderLayerMixin
     public void onDraw(BufferBuilder buffer, VertexSorter sorter, CallbackInfo info)
     {
         CustomVertexConsumerProvider.drawLayer((RenderLayer) (Object) this);
+        ModelOutlineRenderer.get().captureLayer(buffer);
     }
 }

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelOutlineOptions;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -37,6 +38,8 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
 
     public UISection shapeKeysSection;
     public UIShapeKeys shapeKeys;
+
+    private final UIModelOutlineOptions outlineOptions;
 
     public UIModelFormPanel(UIForm editor)
     {
@@ -97,10 +100,12 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         /* Section 4: Shape Keys */
         this.shapeKeys = new UIShapeKeys();
         this.shapeKeysSection = new UISection(UIKeys.SHAPE_KEYS_TITLE, this.shapeKeys);
+        this.outlineOptions = new UIModelOutlineOptions();
 
         this.options.add(
             this.modelSection,
             this.colorSection.marginTop(4),
+            new UISection(UIKeys.MODEL_OUTLINE_TITLE, this.outlineOptions).marginTop(4),
             this.poseSection.marginTop(4)
         );
     }
@@ -114,6 +119,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public void startEdit(ModelForm form)
     {
         super.startEdit(form);
+        this.outlineOptions.setForm(form);
 
         ModelInstance model = ModelFormRenderer.getModel(this.form);
 

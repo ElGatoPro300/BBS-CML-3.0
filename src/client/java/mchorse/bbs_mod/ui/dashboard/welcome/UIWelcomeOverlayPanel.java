@@ -52,6 +52,10 @@ public class UIWelcomeOverlayPanel extends UIElement
         this.slideContainer.relative(this).xy(0.5F, 0.5F).w(340).h(190).anchor(0.5F, 0.5F);
 
         /* Register slides with full relative sizing */
+        UIElement languageSlide = new UIWelcomeLanguageSlide();
+        languageSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(languageSlide);
+
         UIElement themeSlide = new UIWelcomeThemeSlide();
         themeSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(themeSlide);
@@ -74,9 +78,13 @@ public class UIWelcomeOverlayPanel extends UIElement
         this.nextArrow.relative(this).x(0.5F, 200).y(0.5F, 0).wh(24, 24).anchor(0.5F, 0.5F);
 
         /* Pagination dots container placed below the card */
+        int dotSize = 12;
+        int dotMargin = 6;
+        int dotsW = this.slides.size() * dotSize + (this.slides.size() - 1) * dotMargin;
+
         this.dotsContainer = new UIElement();
-        this.dotsContainer.relative(this).x(0.5F).y(0.5F, 115).w(60).h(16).anchor(0.5F, 0.5F);
-        this.dotsContainer.row(6);
+        this.dotsContainer.relative(this).x(0.5F).y(0.5F, 115).w(dotsW).h(16).anchor(0.5F, 0.5F);
+        this.dotsContainer.row(dotMargin);
 
         for (int i = 0; i < this.slides.size(); i++)
         {
@@ -249,7 +257,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
             this.index = index;
             this.onClick = onClick;
-            this.wh(10, 10);
+            this.wh(12, 12);
         }
 
         @Override

@@ -1,0 +1,17 @@
+bool outlineInside(ivec2 pixel, ivec2 size)
+{
+    return all(greaterThanEqual(pixel, ivec2(0))) && all(lessThan(pixel, size));
+}
+
+/* Both mask and copied scene depth use depth24. Allow rounding, not separation in the scene. */
+const float OUTLINE_DEPTH_EPSILON = 2.0 / 16777215.0;
+
+bool outlineSourceVisible(float modelDepth, float sceneDepthAtSample)
+{
+    return modelDepth <= sceneDepthAtSample + OUTLINE_DEPTH_EPSILON;
+}
+
+bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
+{
+    return modelDepth <= sceneDepthAtPixel + OUTLINE_DEPTH_EPSILON;
+}
