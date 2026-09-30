@@ -22,8 +22,6 @@ import mchorse.bbs_mod.utils.clips.Clips;
 
 import org.joml.Vector2i;
 
-import org.lwjgl.glfw.GLFW;
-
 import java.io.File;
 import java.util.List;
 
@@ -31,13 +29,15 @@ public class UIFilmRecorder extends UIElement
 {
     public UIFilmPanel editor;
 
-    private UIExit exit = new UIExit(this);
+    private UIExportMovieOverlay exportOverlay = new UIExportMovieOverlay(this);
+    private int start;
     private int end;
 
     public boolean resetReplays = true;
 
     private boolean preparing;
     private long startRecordingAtMs;
+    private long recordingStartTimeMs;
     private File pendingAudioFile;
     private int pendingTextureId;
     private int pendingWidth;
@@ -61,6 +61,46 @@ public class UIFilmRecorder extends UIElement
     public boolean isExporting()
     {
         return this.preparing || this.isRecording();
+    }
+
+    public int getStart()
+    {
+        return this.start;
+    }
+
+    public int getEnd()
+    {
+        return this.end;
+    }
+
+    public int getPendingTextureId()
+    {
+        return this.pendingTextureId;
+    }
+
+    public int getPendingWidth()
+    {
+        return this.pendingWidth;
+    }
+
+    public int getPendingHeight()
+    {
+        return this.pendingHeight;
+    }
+
+    public boolean isPreparing()
+    {
+        return this.preparing;
+    }
+
+    public long getStartRecordingAtMs()
+    {
+        return this.startRecordingAtMs;
+    }
+
+    public long getRecordingStartTimeMs()
+    {
+        return this.recordingStartTimeMs;
     }
 
     private UIContext getUIContext()
@@ -104,9 +144,10 @@ public class UIFilmRecorder extends UIElement
         int max = this.editor.cameraEditor.clips.loopMax;
         boolean looping = BBSSettings.editorLoop.get();
 
+        this.start = looping && min != max ? Math.min(min, max) : 0;
         this.end = looping && min != max ? Math.max(min, max) : duration;
 
-        this.editor.setCursor(looping ? Math.min(min, max) : 0);
+        this.editor.setCursor(this.start);
         this.editor.notifyServer(ActionState.RESTART);
 
         if (this.resetReplays)
@@ -115,8 +156,11 @@ public class UIFilmRecorder extends UIElement
         }
 
         context.menu.main.setEnabled(false);
+        context.menu.main.setVisible(false);
         context.menu.overlay.add(this);
-        context.menu.getRoot().add(this.exit);
+        this.exportOverlay.full(context.menu.overlay);
+        context.menu.overlay.add(this.exportOverlay);
+        context.menu.overlay.resize();
 
         File audioFile = null;
 
@@ -184,6 +228,7 @@ public class UIFilmRecorder extends UIElement
             return;
         }
 
+        this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
         if (!this.isRunning())
@@ -196,10 +241,11 @@ public class UIFilmRecorder extends UIElement
     {
         UIContext context = this.getUIContext();
 
-        context.render.postRunnable(this.exit::removeFromParent);
+        context.render.postRunnable(this.exportOverlay::removeFromParent);
 
         this.preparing = false;
         this.startRecordingAtMs = 0L;
+        this.recordingStartTimeMs = 0L;
 
         if (this.getRecorder().isRecording())
         {
@@ -224,6 +270,7 @@ public class UIFilmRecorder extends UIElement
             this.editor.togglePlayback();
         }
 
+        context.menu.main.setVisible(true);
         context.menu.main.setEnabled(true);
         context.render.postRunnable(this::removeFromParent);
     }
@@ -265,29 +312,6 @@ public class UIFilmRecorder extends UIElement
         if (!this.isRunning() || ticks >= this.end)
         {
             this.stop();
-        }
-    }
-
-    public static class UIExit extends UIElement
-    {
-        private UIFilmRecorder recorder;
-
-        public UIExit(UIFilmRecorder recorder)
-        {
-            this.recorder = recorder;
-        }
-
-        @Override
-        protected boolean subKeyPressed(UIContext context)
-        {
-            if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
-            {
-                this.recorder.stop();
-
-                return true;
-            }
-
-            return super.subKeyPressed(context);
         }
     }
 }
