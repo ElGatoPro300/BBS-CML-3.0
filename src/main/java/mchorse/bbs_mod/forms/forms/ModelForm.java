@@ -13,6 +13,7 @@ import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueWindControl;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
@@ -35,6 +36,12 @@ public class ModelForm extends Form implements IPosedForm
     public final ValueBoolean boneTracks = new ValueBoolean("bone_tracks", true);
     public final ValueBones bones = new ValueBones("bones");
     public final ValueWindControl wind = new ValueWindControl("wind", new WindControl());
+    public final ValueBoolean outline = new ValueBoolean("outline", false);
+    public final ValueColor outlineColor = new ValueColor("outline_color", Color.white());
+    public final ValueFloat outlineThickness = new ValueFloat("outline_thickness", 2F, 0F, 16F);
+    public final ValueBoolean outlineRainbow = new ValueBoolean("outline_rainbow", false);
+    public final ValueFloat outlineRainbowSpeed = new ValueFloat("outline_rainbow_speed", 1F, 0F, 10F);
+    public final ValueFloat outlineRainbowScale = new ValueFloat("outline_rainbow_scale", 1F, 0.1F, 10F);
 
     public final List<ValuePose> additionalOverlays = new ArrayList<>();
 
@@ -69,6 +76,12 @@ public class ModelForm extends Form implements IPosedForm
         this.add(this.boneTracks);
         this.add(this.bones);
         this.add(this.wind);
+        this.add(this.outline);
+        this.add(this.outlineColor);
+        this.add(this.outlineThickness);
+        this.add(this.outlineRainbow);
+        this.add(this.outlineRainbowSpeed);
+        this.add(this.outlineRainbowScale);
     }
 
     @Override

@@ -601,6 +601,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
     public static final IKey FORMS_EDITORS_MODEL_COLORS = L10n.lang("bbs.ui.forms.editors.model.colors");
+    public static final IKey MODEL_OUTLINE_TITLE = L10n.lang("bbs.ui.forms.editors.model.outline.title");
+    public static final IKey MODEL_OUTLINE_ENABLED = L10n.lang("bbs.ui.forms.editors.model.outline.enabled");
+    public static final IKey MODEL_OUTLINE_COLOR = L10n.lang("bbs.ui.forms.editors.model.outline.color");
+    public static final IKey MODEL_OUTLINE_THICKNESS = L10n.lang("bbs.ui.forms.editors.model.outline.thickness");
+    public static final IKey MODEL_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.model.outline.rainbow");
+    public static final IKey MODEL_OUTLINE_SPEED = L10n.lang("bbs.ui.forms.editors.model.outline.speed");
+    public static final IKey MODEL_OUTLINE_SCALE = L10n.lang("bbs.ui.forms.editors.model.outline.scale");
     public static final IKey FORMS_EDITORS_MODEL_IK = L10n.lang("bbs.ui.forms.editors.model.ik");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES = L10n.lang("bbs.ui.forms.editors.model.ik.bones");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.bones_tooltip");

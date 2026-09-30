@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -397,6 +398,19 @@ public class BBSRendering
         renderingWorld = false;
     }
 
+    /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
+    public static void onWorldGeometryComplete()
+    {
+        ModelOutlineRenderer.get().finishWorld();
+
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+
+        if (recorder.isRecording() && canRender)
+        {
+            recorder.recordFrame();
+        }
+    }
+
     public static void onRenderBeforeScreen()
     {
         Texture texture = getTexture();
@@ -728,6 +742,11 @@ public class BBSRendering
         {
             render.run();
         }
+    }
+
+    public static boolean isRenderingOffscreen()
+    {
+        return iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)
