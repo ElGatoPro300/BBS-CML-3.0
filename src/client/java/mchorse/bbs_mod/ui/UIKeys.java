@@ -1368,6 +1368,9 @@ public class UIKeys
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_EXPORT = L10n.lang("bbs.config.editor.preview_size_mode.export");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_CUSTOM = L10n.lang("bbs.config.editor.preview_size_mode.custom");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_AUTO = L10n.lang("bbs.config.editor.preview_size_mode.auto");
+    public static final IKey CONFIG_EDITOR_DISPLAY_TIME_TICKS = L10n.lang("bbs.config.editor.display_time.ticks");
+    public static final IKey CONFIG_EDITOR_DISPLAY_TIME_SECONDS = L10n.lang("bbs.config.editor.display_time.seconds");
+    public static final IKey CONFIG_EDITOR_DISPLAY_TIME_FRAMES = L10n.lang("bbs.config.editor.display_time.frames");
     public static final IKey VIDEO_SETTINGS_FRAME_RATE = L10n.lang("bbs.ui.video_settings.frame_rate");
     public static final IKey VIDEO_SETTINGS_HEIGHT = L10n.lang("bbs.ui.video_settings.height");
     public static final IKey VIDEO_SETTINGS_HELD_FRAMES = L10n.lang("bbs.ui.video_settings.held_frames");
