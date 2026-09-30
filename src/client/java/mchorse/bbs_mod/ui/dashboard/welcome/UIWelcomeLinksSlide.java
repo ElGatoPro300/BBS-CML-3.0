@@ -24,12 +24,14 @@ public class UIWelcomeLinksSlide extends UIElement
     private UIElement linksList;
     private UIButton startButton;
     private final Runnable onStart;
+    private final Runnable onReplayIntro;
 
-    public UIWelcomeLinksSlide(Runnable onStart)
+    public UIWelcomeLinksSlide(Runnable onStart, Runnable onReplayIntro)
     {
         super();
 
         this.onStart = onStart;
+        this.onReplayIntro = onReplayIntro;
 
         this.title = UI.label(UIKeys.WELCOME_TITLE).labelAnchor(0.5F, 0.5F);
         this.subtitle = UI.label(UIKeys.WELCOME_SUBTITLE_COMMUNITY).labelAnchor(0.5F, 0.5F);
@@ -37,6 +39,11 @@ public class UIWelcomeLinksSlide extends UIElement
 
         this.linksList = new UIElement();
         this.linksList.column(3).vertical().stretch();
+
+        if (this.onReplayIntro != null)
+        {
+            this.linksList.add(new LinkButton(Icons.PLAY, UIKeys.WELCOME_REPLAY_INTRO, this.onReplayIntro));
+        }
 
         this.linksList.add(
             new LinkButton(Icons.YOUTUBE, UIKeys.WELCOME_TUTORIALS, () -> UIUtils.openWebLink("https://www.youtube.com/@BBSCML")),
@@ -52,10 +59,10 @@ public class UIWelcomeLinksSlide extends UIElement
             }
         });
 
-        this.title.relative(this).x(0.5F).y(12).w(1F).h(18).anchor(0.5F, 0F);
-        this.subtitle.relative(this).x(0.5F).y(32).w(1F).h(14).anchor(0.5F, 0F);
-        this.linksList.relative(this).x(0.5F).y(52).w(180).h(66).anchor(0.5F, 0F);
-        this.startButton.relative(this).x(0.5F).y(146).w(200).h(24).anchor(0.5F, 0F);
+        this.title.relative(this).x(0.5F).y(8).w(1F).h(16).anchor(0.5F, 0F);
+        this.subtitle.relative(this).x(0.5F).y(25).w(1F).h(13).anchor(0.5F, 0F);
+        this.linksList.relative(this).x(0.5F).y(42).w(190).h(88).anchor(0.5F, 0F);
+        this.startButton.relative(this).x(0.5F).y(152).w(200).h(24).anchor(0.5F, 0F);
 
         this.add(this.title, this.subtitle, this.linksList, this.startButton);
     }
@@ -66,7 +73,7 @@ public class UIWelcomeLinksSlide extends UIElement
         FontRenderer font = context.batcher.getFont();
         String hint = UIKeys.WELCOME_KEYBINDS_HINT.get();
         int cx = this.area.mx();
-        int hintY = this.area.y + 126;
+        int hintY = this.area.y + 134;
 
         context.batcher.text(hint, cx - font.getWidth(hint) / 2, hintY, 0x888899, true);
 

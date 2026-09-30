@@ -39,6 +39,32 @@ public class SoundManager implements IWatchDogListener
         return this.sounds;
     }
 
+    public SoundPlayer getPlayer(Object owner)
+    {
+        for (SoundPlayer player : this.sounds)
+        {
+            if (player.getOwner() == owner || (owner != null && owner.equals(player.getOwner())))
+            {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
+    public SoundPlayer getPlayer(Link link)
+    {
+        for (SoundPlayer player : this.sounds)
+        {
+            if (player.getBuffer() != null && player.getBuffer().getId().equals(link))
+            {
+                return player;
+            }
+        }
+
+        return null;
+    }
+
     /**
      * Load a sound buffer (optionally include a waveform).
      */
