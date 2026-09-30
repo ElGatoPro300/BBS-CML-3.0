@@ -1,4 +1,4 @@
-package mchorse.bbs_mod.forms.renderers.outline;
+package mchorse.bbs_mod.graphics;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferRenderer;
@@ -16,12 +16,12 @@ import org.lwjgl.opengl.GL30;
 
 import java.nio.ByteBuffer;
 
-/** Restores both Minecraft's cached state and the GL bindings touched by an outline pass. */
-final class OutlineRenderState implements AutoCloseable
+/** Restores Minecraft's cached state and GL bindings after a scoped offscreen pass. */
+public final class RenderPassState implements AutoCloseable
 {
-    final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-    final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-    final int[] viewport = new int[4];
+    public final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+    public final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+    public final int[] viewport = new int[4];
     private final int[] scissorBox = new int[4];
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int[] textures = new int[5];
@@ -32,6 +32,8 @@ final class OutlineRenderState implements AutoCloseable
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
     private final boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+    private final boolean srgb = GL11.glIsEnabled(GL30.GL_FRAMEBUFFER_SRGB);
+    private final boolean dither = GL11.glIsEnabled(GL11.GL_DITHER);
     private final boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
     private final int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
     private final int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
@@ -59,7 +61,7 @@ final class OutlineRenderState implements AutoCloseable
         }
     }
 
-    OutlineRenderState()
+    public RenderPassState()
     {
         GL11.glGetIntegerv(GL11.GL_VIEWPORT, this.viewport);
         GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, this.scissorBox);
@@ -81,7 +83,7 @@ final class OutlineRenderState implements AutoCloseable
         RenderSystem.activeTexture(this.activeTexture);
     }
 
-    void prepareMask(int width, int height)
+    public void prepareMask(int width, int height)
     {
         RenderSystem.viewport(0, 0, width, height);
         RenderSystem.enableDepthTest();
@@ -100,6 +102,11 @@ final class OutlineRenderState implements AutoCloseable
 
     @Override
     public void close()
+    {
+        this.restore();
+    }
+
+    public void restore()
     {
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
@@ -130,6 +137,8 @@ final class OutlineRenderState implements AutoCloseable
         }
         setCapability(GL11.GL_STENCIL_TEST, this.stencil);
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
+        setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
+        setCapability(GL11.GL_DITHER, this.dither);
         RenderSystem.depthFunc(this.depthFunc);
         RenderSystem.depthMask(this.depthMask);
         RenderSystem.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
@@ -153,7 +162,7 @@ final class OutlineRenderState implements AutoCloseable
         GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
     }
 
-    void restoreViewport()
+    public void restoreViewport()
     {
         RenderSystem.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
