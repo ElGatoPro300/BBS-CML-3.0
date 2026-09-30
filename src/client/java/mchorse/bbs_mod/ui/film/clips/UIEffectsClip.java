@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Label;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clips;
@@ -451,7 +452,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
 
         List<UIKeyframeSheet> allSheets = new ArrayList<>();
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = new HashMap<>();
-        Map<UIKeyframeSheet, Integer> poseTabDepths = new HashMap<>();
+        Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = new HashMap<>();
         String lastCategory = null;
 
         for (String category : categories)
@@ -483,7 +484,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
                     UIKeyframeSheet childSheet = this.createKeyframeSheet(childChannel, false);
 
                     childSheets.add(childSheet);
-                    poseTabDepths.put(childSheet, 1);
+                    poseTabMetas.put(childSheet, new TreeGuides.Meta(1, 0, i == catChannels.size() - 1));
                 }
 
                 poseTabs.put(primarySheet, childSheets);
@@ -496,7 +497,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             this.keyframes.view.addSheet(sheet);
         }
 
-        this.keyframes.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabDepths, this.expandedGroupIds);
+        this.keyframes.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, this.expandedGroupIds);
     }
 
     @Override
