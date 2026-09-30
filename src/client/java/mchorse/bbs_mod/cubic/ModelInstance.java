@@ -307,15 +307,15 @@ public class ModelInstance implements IModelInstance
                 Matrix4f origin = new Matrix4f(renderer.origins.get(group.index));
 
                 matrix.translate(
-                    group.initial.translate.x / 16,
-                    group.initial.translate.y / 16,
-                    group.initial.translate.z / 16
+                    group.current.pivot.x / 16,
+                    group.current.pivot.y / 16,
+                    group.current.pivot.z / 16
                 );
                 matrix.rotateY(MathUtils.PI);
                 origin.translate(
-                    group.initial.translate.x / 16,
-                    group.initial.translate.y / 16,
-                    group.initial.translate.z / 16
+                    group.current.pivot.x / 16,
+                    group.current.pivot.y / 16,
+                    group.current.pivot.z / 16
                 );
                 origin.rotateY(MathUtils.PI);
                 bones.put(group.id, matrix, origin);

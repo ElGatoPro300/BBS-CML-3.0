@@ -135,7 +135,8 @@ public class BBSSettings {
 	public static ValueBoolean recordingSwipeDamage;
 	public static ValueBoolean editorReplayTabs;
 	public static ValueBoolean recordingOverlays;
-	public static ValueInt recordingPoseTransformOverlays;
+	public static ValueInt recordingTransformOverlays;
+	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 
 	public static ValueBoolean renderAllModelBlocks;
@@ -464,7 +465,8 @@ public class BBSSettings {
 		recordingSwipeDamage = builder.getBoolean("swipe_damage", false);
 		recordingOverlays = builder.getBoolean("overlays", true);
 		editorReplayTabs = builder.getBoolean("replay_tabs", true);
-		recordingPoseTransformOverlays = builder.getInt("pose_transform_overlays", 0, 0, 42);
+		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
+		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 
 		builder.category("model_blocks");

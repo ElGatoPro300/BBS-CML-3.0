@@ -16,7 +16,7 @@ import java.nio.file.Path;
 import java.util.Optional;
 
 /**
- * Slide 2: FFmpeg encoder verification, path status and file finder.
+ * Slide 3: FFmpeg encoder verification, path status and file finder.
  */
 public class UIWelcomeFFmpegSlide extends UIElement
 {

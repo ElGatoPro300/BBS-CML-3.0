@@ -1,0 +1,296 @@
+package mchorse.bbs_mod.ui.model_blocks;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.UIScreen;
+import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoInteraction;
+import mchorse.bbs_mod.ui.utils.GizmoViewport;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemStack;
+
+import org.joml.Matrix3f;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
+
+import org.lwjgl.opengl.GL11;
+
+/** Captures the item adapter's placement and hosts the shared gizmo in that coordinate frame. */
+public final class ItemEditorGizmo implements GizmoViewport
+{
+    private final UIItemEditorPreview preview;
+    private final Camera camera = new Camera();
+    private final Matrix4f parent = new Matrix4f();
+    private final Area cornerArea = new Area();
+    private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
+    private final GizmoInteraction interaction = new GizmoInteraction(this);
+    private UIPropTransform editor;
+    private boolean captured;
+    private boolean corner;
+
+    public static void capture(ItemStack stack, ModelTransformationMode mode, Transform transform, MatrixStack matrices)
+    {
+        if (!BBSRendering.isIrisShadowPass() && UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu menu)
+        {
+            menu.captureItemGizmo(stack, mode, transform, matrices);
+        }
+    }
+
+    public ItemEditorGizmo(UIItemEditorPreview preview)
+    {
+        this.preview = preview;
+    }
+
+    public void select(UIPropTransform editor)
+    {
+        this.interaction.stop();
+        this.editor = editor;
+        this.captured = false;
+        this.stencil.clearPicking();
+
+        if (editor != null)
+        {
+            editor.hotkeyDrag(this::buildDrag);
+        }
+    }
+
+    public void beginFrame()
+    {
+        this.captured = false;
+    }
+
+    public void capture(Transform transform, MatrixStack matrices, boolean inventory, boolean firstPerson, UIContext context)
+    {
+        if (this.editor == null || this.editor.getTransform() != transform)
+        {
+            return;
+        }
+
+        this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
+        this.camera.position.set(0D, 0D, 0D);
+        this.camera.view.identity();
+        this.camera.projection.set(RenderSystem.getProjectionMatrix());
+        this.corner = firstPerson;
+
+        if (inventory)
+        {
+            Area area = this.preview.getViewport();
+            Matrix4f crop = new Matrix4f().translation(
+                (context.menu.width - 2F * area.x - area.w) / area.w,
+                (2F * area.y + area.h - context.menu.height) / area.h, 0F);
+
+            crop.scale(context.menu.width / (float) area.w, context.menu.height / (float) area.h, 1F);
+            crop.mul(this.camera.projection, this.camera.projection);
+            this.normalizeInventoryFrame();
+        }
+        else if (this.corner)
+        {
+            /* A separate, fixed interaction frame keeps the hand pivot on screen. */
+            this.parent.set(MatrixStackUtils.stripScale(this.parent)).setTranslation(0F, 0F, -5F);
+            this.camera.projection.setOrtho(-2F, 2F, -2F, 2F, 0.1F, 100F);
+        }
+
+        this.captured = true;
+    }
+
+    private void normalizeInventoryFrame()
+    {
+        /* GUI Y points down and its eye is not at the item. Convert both matrices together
+         * so screen pixels stay identical while rotation uses a conventional camera frame. */
+        Matrix4f up = new Matrix4f().scaling(1F, -1F, 1F);
+
+        up.mul(this.parent, this.parent);
+        this.camera.projection.mul(up);
+
+        Matrix4f eye = new Matrix4f().translation(-this.parent.m30(), -this.parent.m31(), -this.parent.m32() - 1000F);
+
+        eye.mul(this.parent, this.parent);
+        this.camera.projection.mul(eye.invert());
+    }
+
+    private Matrix4f placement()
+    {
+        Matrix4f placement = new Matrix4f(this.parent).mul(this.editor.getTransform().createMatrix());
+
+        if (this.corner)
+        {
+            placement.setTranslation(0F, 0F, -5F);
+        }
+
+        return placement;
+    }
+
+    public void render(UIContext context)
+    {
+        if (!this.captured || this.editor == null || !UIBaseMenu.shouldRenderAxes())
+        {
+            this.stencil.clearPicking();
+
+            return;
+        }
+
+        Area area = this.getGizmoArea();
+        MatrixStack matrices = new MatrixStack();
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+        int[] viewport = UIUtils.currentViewport();
+        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+        if (this.corner)
+        {
+            area.render(context.batcher, 0x880C0D12);
+        }
+
+        MatrixStackUtils.multiply(matrices, this.placement());
+        Gizmo.INSTANCE.reorientForSpace(matrices, this.editor.getSpace(), this.camera.view, new Matrix3f());
+        Gizmo.INSTANCE.setViewportHeight(this.corner ? area.h * (4F / 3F) : area.h);
+        context.batcher.flush();
+        RenderSystem.getModelViewStack().push();
+        RenderSystem.getModelViewStack().loadIdentity();
+        RenderSystem.applyModelViewMatrix();
+
+        try
+        {
+            RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorter.BY_Z);
+            context.batcher.clip(area, context);
+            UIUtils.viewportArea(area);
+            RenderSystem.disableDepthTest();
+            Gizmo.INSTANCE.render(matrices);
+            context.batcher.unclip(context);
+
+            if (area.isInside(context))
+            {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+                this.stencil.setup(Link.bbs("item_editor_gizmo"));
+                this.stencil.resizeGUI(area.w, area.h);
+                this.stencil.apply();
+                Gizmo.INSTANCE.renderStencil(matrices);
+                this.stencil.pickGUI(context, area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
+                this.stencil.unbind();
+            }
+            else
+            {
+                this.stencil.clearPicking();
+            }
+        }
+        finally
+        {
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
+            UIUtils.restoreViewport(viewport);
+            RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+            RenderSystem.getModelViewStack().pop();
+            RenderSystem.applyModelViewMatrix();
+            if (scissor)
+            {
+                GL11.glEnable(GL11.GL_SCISSOR_TEST);
+            }
+            else
+            {
+                GL11.glDisable(GL11.GL_SCISSOR_TEST);
+            }
+
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        }
+
+        this.interaction.update(context);
+        this.interaction.renderSphereHighlight(context);
+        this.interaction.renderReadout(context);
+    }
+
+    public boolean mouseClicked(UIContext context)
+    {
+        return this.captured && this.getGizmoArea().isInside(context) && this.interaction.mouseClicked(context);
+    }
+
+    public boolean mouseReleased(UIContext context)
+    {
+        return this.interaction.mouseReleased(context);
+    }
+
+    public void stop()
+    {
+        this.interaction.stop();
+        this.stencil.clearPicking();
+        this.captured = false;
+    }
+
+    public GizmoDrag buildDrag()
+    {
+        if (!this.captured || this.editor == null)
+        {
+            return null;
+        }
+
+        Transform transform = this.editor.getTransform();
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.camera, this.getGizmoArea());
+
+        if (drag != null)
+        {
+            drag.setJacobian(GizmoDrag.computeTranslateJacobian(transform,
+                () -> new Matrix4f(this.parent).mul(transform.createMatrix()).getTranslation(new Vector3f())));
+            drag.setRotateAxes(GizmoDrag.computeRotateAxes(transform,
+                () -> MatrixStackUtils.stripScale(new Matrix4f(this.parent).mul(transform.createMatrix()))));
+            drag.setFrameAxes(new Matrix4f(this.parent).mul(transform.createMatrix()), this.parent);
+        }
+
+        return drag;
+    }
+
+    @Override
+    public StencilFormFramebuffer getGizmoStencil()
+    {
+        return this.stencil;
+    }
+
+    @Override
+    public Matrix4f getGizmoProjection()
+    {
+        return this.camera.projection;
+    }
+
+    @Override
+    public Area getGizmoArea()
+    {
+        if (this.corner)
+        {
+            Area view = this.preview.getViewport();
+            int size = Math.max(1, Math.min(140, Math.min(view.w, view.h) - 20));
+
+            this.cornerArea.set(view.ex() - size - 10, view.y + 10, size, size);
+
+            return this.cornerArea;
+        }
+
+        return this.preview.getViewport();
+    }
+
+    @Override
+    public boolean startGizmo(UIContext context, int stencilIndex)
+    {
+        GizmoDrag drag = this.buildDrag();
+
+        return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.editor, drag);
+    }
+
+    @Override
+    public void pickGizmoForm(UIContext context, Form form, String bone)
+    {}
+}

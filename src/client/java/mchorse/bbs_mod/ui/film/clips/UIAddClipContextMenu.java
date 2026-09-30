@@ -69,12 +69,11 @@ public class UIAddClipContextMenu extends UITabbedContextMenu
             icons.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_CAMERA, Icons.CAMERA);
 
             buckets.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_RESOURCE,
-                List.of(Link.bbs("curve"), Link.bbs("audio"), Link.bbs("video"), Link.bbs("shake"), Link.bbs("translate"), Link.bbs("angle")));
+                List.of(Link.bbs("curve"), Link.bbs("audio"), Link.bbs("shake"), Link.bbs("translate"), Link.bbs("angle")));
             icons.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_RESOURCE, Icons.FOLDER);
 
             buckets.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_SCREEN,
-                List.of(Link.bbs("subtitle"), Link.bbs("hotbar"), Link.bbs("image"), Link.bbs("color"), Link.bbs("cinematic"),
-                    Link.bbs("vignette"), Link.bbs("letterbox"), Link.bbs("grain"), Link.bbs("screen_node"), Link.bbs("boss_bar"), Link.bbs("eye")));
+                List.of(Link.bbs("effects"), Link.bbs("image"), Link.bbs("video"), Link.bbs("subtitle"), Link.bbs("boss_bar"), Link.bbs("hotbar")));
             icons.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_SCREEN, Icons.CONSOLE);
 
             buckets.put(UIKeys.CAMERA_TIMELINE_CLIPS_TABS_ANCHOR,

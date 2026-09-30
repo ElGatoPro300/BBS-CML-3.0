@@ -1,0 +1,61 @@
+#version 150
+
+#moj_import <bbs:outline_visibility.glsl>
+
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+uniform sampler2D Sampler2;
+uniform int Radius;
+in vec2 uv;
+out vec4 fragColor;
+
+float silhouetteSupport(ivec2 pixel, ivec2 size, float id)
+{
+    if (id == 0.0) return 0.0;
+
+    /* Do not magnify isolated raster fragments into circles. Keep diagonal thin features. */
+    for (int y = -1; y <= 1; y++)
+    {
+        for (int x = -1; x <= 1; x++)
+        {
+            if (x == 0 && y == 0) continue;
+            ivec2 neighbor = pixel + ivec2(x, y);
+
+            if (outlineInside(neighbor, size) && texelFetch(Sampler0, neighbor, 0).x == id)
+            {
+                return 1.0;
+            }
+        }
+    }
+
+    return 0.0;
+}
+
+void main()
+{
+    ivec2 size = textureSize(Sampler0, 0);
+    ivec2 pixel = ivec2(uv * vec2(size));
+    float occupied = 0.0;
+    float different = 0.0;
+    float selfId = texelFetch(Sampler0, pixel, 0).x;
+
+    for (int x = -Radius; x <= Radius; x++)
+    {
+        ivec2 samplePixel = pixel + ivec2(x, 0);
+
+        if (outlineInside(samplePixel, size)
+            && texelFetch(Sampler0, samplePixel, 0).x > 0.0
+            && outlineSourceVisible(texelFetch(Sampler1, samplePixel, 0).r, texelFetch(Sampler2, samplePixel, 0).r))
+        {
+            occupied = 1.0;
+            if (texelFetch(Sampler0, samplePixel, 0).x != selfId)
+            {
+                different = 1.0;
+                break;
+            }
+        }
+    }
+
+    /* Store support at this pixel, independently of the horizontally expanded occupancy. */
+    fragColor = vec4(occupied, different, silhouetteSupport(pixel, size, selfId), 1.0);
+}
