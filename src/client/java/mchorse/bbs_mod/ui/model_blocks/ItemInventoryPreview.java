@@ -13,7 +13,7 @@ public final class ItemInventoryPreview
 {
     public static final int WIDTH = 176;
     public static final int HEIGHT = 166;
-    private static final Identifier BACKGROUND = Identifier.ofVanilla("textures/gui/container/inventory.png");
+    private static final Identifier BACKGROUND = new Identifier("textures/gui/container/inventory.png");
 
     private ItemInventoryPreview()
     {}

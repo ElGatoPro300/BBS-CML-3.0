@@ -6,11 +6,12 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -190,7 +191,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         private static float finite(float value, float fallback, float min, float max)
         {
-            return Float.isFinite(value) ? Math.clamp(value, min, max) : fallback;
+            return Float.isFinite(value) ? MathUtils.clamp(value, min, max) : fallback;
         }
 
         private Group(OutlineView view, ModelForm form, boolean offscreen)

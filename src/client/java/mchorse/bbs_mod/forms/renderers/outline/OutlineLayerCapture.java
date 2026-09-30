@@ -3,9 +3,10 @@ package mchorse.bbs_mod.forms.renderers.outline;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormatElement;
+import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -21,12 +22,12 @@ final class OutlineLayerCapture implements AutoCloseable
     private int vao;
     private int vertices;
 
-    void draw(BuiltBuffer buffer, ShaderProgram shader)
+    void draw(BufferBuilder.BuiltBuffer buffer, ShaderProgram shader)
     {
-        BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
+        BufferBuilder.DrawParameters parameters = buffer.getParameters();
         VertexFormat format = parameters.format();
 
-        if (!format.has(VertexFormatElement.POSITION) || !format.has(VertexFormatElement.UV_0))
+        if (!format.getElements().contains(VertexFormats.POSITION_ELEMENT) || !format.getElements().contains(VertexFormats.TEXTURE_ELEMENT))
         {
             return;
         }
@@ -39,13 +40,13 @@ final class OutlineLayerCapture implements AutoCloseable
 
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertices);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.getBuffer(), GL15.GL_STREAM_DRAW);
-        this.attribute(format, VertexFormatElement.POSITION, 0, 3, GL11.GL_FLOAT, false);
-        this.attribute(format, VertexFormatElement.UV_0, 2, 2, GL11.GL_FLOAT, false);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.getVertexBuffer(), GL15.GL_STREAM_DRAW);
+        this.attribute(format, VertexFormats.POSITION_ELEMENT, 0, 3, GL11.GL_FLOAT, false);
+        this.attribute(format, VertexFormats.TEXTURE_ELEMENT, 2, 2, GL11.GL_FLOAT, false);
 
-        if (format.has(VertexFormatElement.COLOR))
+        if (format.getElements().contains(VertexFormats.COLOR_ELEMENT))
         {
-            this.attribute(format, VertexFormatElement.COLOR, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
+            this.attribute(format, VertexFormats.COLOR_ELEMENT, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
         }
         else
         {
@@ -70,8 +71,22 @@ final class OutlineLayerCapture implements AutoCloseable
 
     private void attribute(VertexFormat format, VertexFormatElement element, int index, int count, int type, boolean normalized)
     {
+        int elementIndex = format.getElements().indexOf(element);
+
+        if (elementIndex < 0)
+        {
+            return;
+        }
+
+        int offset = 0;
+
+        for (int i = 0; i < elementIndex; i++)
+        {
+            offset += format.getElements().get(i).getByteLength();
+        }
+
         GL20.glEnableVertexAttribArray(index);
-        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSizeByte(), format.getOffset(element));
+        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSizeByte(), offset);
     }
 
     @Override

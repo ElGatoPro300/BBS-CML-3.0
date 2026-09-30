@@ -162,7 +162,8 @@ public final class ItemEditorGizmo implements GizmoViewport
         Gizmo.INSTANCE.reorientForSpace(matrices, this.editor.getSpace(), this.camera.view, new Matrix3f());
         Gizmo.INSTANCE.setViewportHeight(this.corner ? area.h * (4F / 3F) : area.h);
         context.batcher.flush();
-        RenderSystem.getModelViewStack().pushMatrix().identity();
+        RenderSystem.getModelViewStack().push();
+        RenderSystem.getModelViewStack().loadIdentity();
         RenderSystem.applyModelViewMatrix();
 
         try
@@ -194,7 +195,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
             UIUtils.restoreViewport(viewport);
             RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
-            RenderSystem.getModelViewStack().popMatrix();
+            RenderSystem.getModelViewStack().pop();
             RenderSystem.applyModelViewMatrix();
             if (scissor)
             {
