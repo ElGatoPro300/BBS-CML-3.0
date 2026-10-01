@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
@@ -135,7 +136,7 @@ public class UIExportMovieOverlay extends UIElement
 
         /* 4. Progress calculations */
         int totalFrames = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
-        int currentFrame = Math.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalFrames);
+        int currentFrame = MathUtils.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalFrames);
         float progress = currentFrame / (float) totalFrames;
         float percent = progress * 100F;
 
@@ -179,7 +180,7 @@ public class UIExportMovieOverlay extends UIElement
         context.batcher.box(barX, barY, barX + barW, barY + barH, 0x77000000);
         context.batcher.outline(barX, barY, barX + barW, barY + barH, 0x33ffffff);
 
-        int fillW = (int) (barW * Math.clamp(progress, 0F, 1F));
+        int fillW = (int) (barW * MathUtils.clamp(progress, 0F, 1F));
 
         if (fillW > 0)
         {
