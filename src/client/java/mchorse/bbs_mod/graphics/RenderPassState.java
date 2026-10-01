@@ -144,7 +144,10 @@ public final class RenderPassState implements AutoCloseable
         RenderSystem.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
         RenderSystem.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
-        RenderSystem.setShader(() -> this.shader);
+        if (this.shader != null)
+        {
+            RenderSystem.setShader(this.shader);
+        }
 
         for (int i = 0; i < this.textures.length; i++)
         {

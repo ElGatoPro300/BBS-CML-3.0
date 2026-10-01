@@ -39,7 +39,7 @@ public final class ColorMaskShaderTransformer
                     && member.hasAncestor(unit.getOneMainDefinitionBody())).toList();
 
             if (candidates.size() != 1
-                || !(candidates.getFirst().getInitializer() instanceof ExpressionInitializer initializer)
+                || !(candidates.get(0).getInitializer() instanceof ExpressionInitializer initializer)
                 || !(initializer.getExpression() instanceof FunctionCallExpression call)
                 || call.getFunctionName() == null || !call.getFunctionName().getName().equals("texture")
                 || call.getParameters().size() != 2
@@ -59,7 +59,7 @@ public final class ColorMaskShaderTransformer
             List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
                 .filter(sample -> sample.getFunctionName() != null && sample.getFunctionName().getName().equals("textureGrad")
                     && sample.getParameters().size() == 4
-                    && sample.getParameters().getFirst() instanceof ReferenceExpression reference
+                    && sample.getParameters().get(0) instanceof ReferenceExpression reference
                     && reference.getIdentifier().getName().equals("tex")
                     && sample.getParent() instanceof AssignmentExpression assignment
                     && assignment.getLeft() instanceof ReferenceExpression destination

@@ -102,7 +102,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 RenderSystem.disableCull();
             }
-            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys);
+            model.render(stack, BBSShaders.OUTLINE_MASK_KEY, color, light, overlay, null, keys);
         });
     }
 

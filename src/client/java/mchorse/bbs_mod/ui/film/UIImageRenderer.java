@@ -14,7 +14,6 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
@@ -22,14 +21,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Supplier;
 
 public class UIImageRenderer
 {
@@ -47,6 +45,7 @@ public class UIImageRenderer
         int width = fb.textureWidth;
         int height = fb.textureHeight;
 
+        ProjectionType oldType = RenderSystem.getProjectionType();
         Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         width /= 2;
@@ -55,7 +54,7 @@ public class UIImageRenderer
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
         Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
 
-        RenderSystem.setProjectionMatrix(ortho, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.disableCull();
         RenderSystem.enableBlend();
@@ -142,8 +141,6 @@ public class UIImageRenderer
                 }
             }
 
-            Supplier<ShaderProgram> supplier = program != null ? () -> program : GameRenderer::getPositionTexColorProgram;
-
             if (overlay.blendMode != 0)
             {
                 batcher.flush();
@@ -177,7 +174,14 @@ public class UIImageRenderer
                 }
             }
 
-            batcher.texturedBox(supplier, texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
+            if (program != null)
+            {
+                batcher.texturedBox(program, texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
+            }
+            else
+            {
+                batcher.texturedBox(texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
+            }
 
             if (overlay.blendMode != 0)
             {
@@ -190,7 +194,7 @@ public class UIImageRenderer
             stack.pop();
         }
 
-        RenderSystem.setProjectionMatrix(cache, VertexSorter.BY_Z);
+        RenderSystem.setProjectionMatrix(cache, oldType);
         RenderSystem.enableCull();
     }
 

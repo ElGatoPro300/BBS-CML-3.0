@@ -20,16 +20,16 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.systems.VertexSorter;
 
 import org.lwjgl.opengl.GL11;
 
@@ -163,11 +163,10 @@ public final class ItemEditorGizmo implements GizmoViewport
         Gizmo.INSTANCE.setViewportHeight(this.corner ? area.h * (4F / 3F) : area.h);
         context.batcher.flush();
         RenderSystem.getModelViewStack().pushMatrix().identity();
-        RenderSystem.applyModelViewMatrix();
 
         try
         {
-            RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(this.camera.projection, ProjectionType.PERSPECTIVE);
             context.batcher.clip(area, context);
             UIUtils.viewportArea(area);
             RenderSystem.disableDepthTest();
@@ -193,9 +192,8 @@ public final class ItemEditorGizmo implements GizmoViewport
         {
             MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
             UIUtils.restoreViewport(viewport);
-            RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
+            RenderSystem.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().popMatrix();
-            RenderSystem.applyModelViewMatrix();
             if (scissor)
             {
                 GL11.glEnable(GL11.GL_SCISSOR_TEST);

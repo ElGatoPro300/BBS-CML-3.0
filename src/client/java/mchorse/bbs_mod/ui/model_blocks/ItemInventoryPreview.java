@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.model_blocks;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
@@ -20,7 +21,7 @@ public final class ItemInventoryPreview
 
     public static void background(DrawContext draw)
     {
-        draw.drawTexture(BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
+        draw.drawTexture(RenderLayer::getGuiTextured, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
         draw.draw();
     }
 

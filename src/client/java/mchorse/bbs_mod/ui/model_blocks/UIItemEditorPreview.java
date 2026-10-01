@@ -137,7 +137,7 @@ public class UIItemEditorPreview extends UIElement
             RenderSystem.enableDepthTest();
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(true);
-            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT, false);
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT);
             DiffuseLighting.enableGuiDepthLighting();
             ItemInventoryPreview.items(draw, this.stack);
         }

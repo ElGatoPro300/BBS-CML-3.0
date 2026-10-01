@@ -88,7 +88,7 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
 
                 matrices.push();
                 matrices.translate(0.5F, 0F, 0.5F);
-                ItemEditorGizmo.capture(stack, mode, transform, matrices);
+                ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
                 RenderSystem.enableDepthTest();
@@ -114,7 +114,7 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
             return this.map.get(stack);
         }
 
-        Item item = new Item(GunProperties.get(stack));
+        Item item = new Item(GunProperties.get(stack), stack);
 
         this.map.put(stack, item);
 
@@ -141,12 +141,14 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
     public static class Item
     {
         public GunProperties properties;
+        public ItemStack stack;
         public IEntity formEntity;
         public int expiration = 20;
 
-        public Item(GunProperties properties)
+        public Item(GunProperties properties, ItemStack stack)
         {
             this.properties = properties;
+            this.stack = stack;
             this.formEntity = new StubEntity(MinecraftClient.getInstance().world);
         }
     }

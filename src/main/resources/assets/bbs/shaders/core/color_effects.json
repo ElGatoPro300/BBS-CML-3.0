@@ -1,6 +1,6 @@
 {
-    "vertex": "outline_screen",
-    "fragment": "color_effects",
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/color_effects",
     "attributes": ["Position", "UV0"],
     "samplers": [{ "name": "Sampler0" }],
     "uniforms": [
