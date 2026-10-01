@@ -16,6 +16,7 @@ import java.util.Optional;
 public class BBSShaders
 {
     private static ShaderProgram model;
+    private static ShaderProgram colorEffects;
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
@@ -37,6 +38,7 @@ public class BBSShaders
     public static void setup()
     {
         if (model != null) model.close();
+        if (colorEffects != null) colorEffects.close();
         if (multiLink != null) multiLink.close();
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
@@ -55,6 +57,7 @@ public class BBSShaders
             ResourceFactory factory = new ProxyResourceFactory(MinecraftClient.getInstance().getResourceManager());
 
             model = new ShaderProgram(factory, "model", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            colorEffects = new ShaderProgram(factory, "color_effects", VertexFormats.POSITION_TEXTURE);
             multiLink = new ShaderProgram(factory, "multilink", VertexFormats.POSITION_TEXTURE_COLOR);
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
@@ -77,6 +80,11 @@ public class BBSShaders
     public static ShaderProgram getModel()
     {
         return model;
+    }
+
+    public static ShaderProgram getColorEffects()
+    {
+        return colorEffects;
     }
 
     public static ShaderProgram getOutlineMask()

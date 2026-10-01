@@ -452,13 +452,19 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterClientSettingsEvent());
 
         BBSSettings.language.postCallback((v, f) -> reloadLanguage(getLanguageKey()));
-        BBSSettings.editorSeconds.postCallback((v, f) ->
+        BBSSettings.editorDisplayTime.postCallback((v, f) ->
         {
             if (dashboard != null && dashboard.getPanels().panel instanceof UIFilmPanel panel)
             {
                 panel.fillData();
             }
         });
+
+        BBSSettings.editorDisplayTime.modes(
+            UIKeys.CONFIG_EDITOR_DISPLAY_TIME_TICKS,
+            UIKeys.CONFIG_EDITOR_DISPLAY_TIME_SECONDS,
+            UIKeys.CONFIG_EDITOR_DISPLAY_TIME_FRAMES
+        );
 
         BBSSettings.tooltipStyle.modes(
             UIKeys.ENGINE_TOOLTIP_STYLE_LIGHT,

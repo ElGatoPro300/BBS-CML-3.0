@@ -83,7 +83,26 @@ public class UISection extends UIElement
             return 0;
         }
 
-        return Math.max(0, this.fields.resizer().getH());
+        int h = this.fields.resizer().getH();
+
+        if (h <= 0)
+        {
+            int sum = 0;
+
+            for (IUIElement child : this.fields.getChildren())
+            {
+                if (child instanceof UIElement uie)
+                {
+                    int ch = uie.resizer() != null ? uie.resizer().getH() : uie.area.h;
+
+                    sum += (ch <= 0 ? 20 : ch) + UIConstants.MARGIN;
+                }
+            }
+
+            return Math.max(0, sum - UIConstants.MARGIN);
+        }
+
+        return h;
     }
 
     public int getTargetHeight()
@@ -251,7 +270,7 @@ public class UISection extends UIElement
 
         context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), headerBg);
 
-        Icon chevron = this.animation.getProgress() > 0.5F ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT;
+        Icon chevron = this.animation.getProgress() > 0.5F ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW;
         int ix = bar.x + 4;
         int iy = bar.my() - chevron.h / 2;
 

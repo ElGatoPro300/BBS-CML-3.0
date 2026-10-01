@@ -23,16 +23,30 @@ public class FramebufferPool
 
     private final Set<Framebuffer> idle = new LinkedHashSet<>();
     private final Set<Framebuffer> active = new HashSet<>();
+    private final boolean depth;
     private long idleBytes;
 
-    private static long getBytes(Framebuffer framebuffer)
+    public FramebufferPool()
+    {
+        this(true);
+    }
+
+    public FramebufferPool(boolean depth)
+    {
+        this.depth = depth;
+    }
+
+    private long getBytes(Framebuffer framebuffer)
     {
         Texture texture = framebuffer.getMainTexture();
 
-        return (long) texture.width * texture.height * 8L;
+        long pixels = (long) texture.width * texture.height;
+
+        /* Include a full mip chain conservatively once the texture has allocated one. */
+        return pixels * ((texture.isMipmap() ? 8L : 4L) + (this.depth ? 4L : 0L));
     }
 
-    private static Framebuffer create(int width, int height)
+    private Framebuffer create(int width, int height)
     {
         int previousDraw = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
         int previousRead = GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
@@ -47,12 +61,15 @@ public class FramebufferPool
             texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
             texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
 
-            Renderbuffer renderbuffer = new Renderbuffer();
-
-            renderbuffer.resize(width, height);
-
             framebuffer.deleteTextures().attach(texture, GL30.GL_COLOR_ATTACHMENT0);
-            framebuffer.attach(renderbuffer);
+
+            if (this.depth)
+            {
+                Renderbuffer renderbuffer = new Renderbuffer();
+
+                renderbuffer.resize(width, height);
+                framebuffer.attach(renderbuffer);
+            }
 
             return framebuffer;
         }
@@ -81,14 +98,14 @@ public class FramebufferPool
             if (texture.width == width && texture.height == height)
             {
                 iterator.remove();
-                this.idleBytes -= getBytes(framebuffer);
+                this.idleBytes -= this.getBytes(framebuffer);
                 this.active.add(framebuffer);
 
                 return framebuffer;
             }
         }
 
-        Framebuffer framebuffer = create(width, height);
+        Framebuffer framebuffer = this.create(width, height);
 
         this.active.add(framebuffer);
 
@@ -103,7 +120,7 @@ public class FramebufferPool
         }
 
         this.idle.add(framebuffer);
-        this.idleBytes += getBytes(framebuffer);
+        this.idleBytes += this.getBytes(framebuffer);
 
         Iterator<Framebuffer> iterator = this.idle.iterator();
 
@@ -112,7 +129,7 @@ public class FramebufferPool
             Framebuffer oldest = iterator.next();
 
             iterator.remove();
-            this.idleBytes -= getBytes(oldest);
+            this.idleBytes -= this.getBytes(oldest);
             oldest.delete();
         }
     }
