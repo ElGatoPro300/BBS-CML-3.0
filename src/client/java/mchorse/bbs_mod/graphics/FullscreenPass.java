@@ -15,14 +15,15 @@ public final class FullscreenPass
     public static void draw(ShaderProgram shader)
     {
         RenderSystem.setShader(() -> shader);
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tessellator.getInstance().getBuffer();
+        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
 
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, -1F, 0F).texture(1F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, 1F, 0F).texture(0F, 1F);
+        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
+        builder.vertex(1F, -1F, 0F).texture(1F, 0F).next();
+        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
+        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
+        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
+        builder.vertex(-1F, 1F, 0F).texture(0F, 1F).next();
         BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 
