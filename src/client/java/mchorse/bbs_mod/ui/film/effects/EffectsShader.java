@@ -7,7 +7,7 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -601,7 +601,7 @@ public class EffectsShader
             tempTex.setWrap(GL12.GL_CLAMP_TO_EDGE);
         }
 
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, 0);
+        fb.beginRead();
         tempTex.bind();
 
         if (tempTex.width != fbW || tempTex.height != fbH)
@@ -611,7 +611,7 @@ public class EffectsShader
 
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, fbW, fbH);
         tempTex.unbind();
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+        fb.beginWrite(false);
 
         GL20.glUseProgram(program);
 
@@ -676,9 +676,9 @@ public class EffectsShader
         GL20.glUniform1f(uHeatSpeed, values != null && values.containsKey(EffectsClip.HEAT_SPEED) ? values.get(EffectsClip.HEAT_SPEED).floatValue() : 1F);
         GL20.glUniform1f(uHeatScale, values != null && values.containsKey(EffectsClip.HEAT_SCALE) ? values.get(EffectsClip.HEAT_SCALE).floatValue() : 10F);
 
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableCull();
-        GlStateManager._disableBlend();
+        RenderSystem.disableDepthTest();
+        RenderSystem.disableCull();
+        RenderSystem.disableBlend();
 
         GL30.glBindVertexArray(vao);
         GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
@@ -687,7 +687,7 @@ public class EffectsShader
         GL20.glUseProgram(0);
         tempTex.unbind();
 
-        GlStateManager._enableBlend();
+        RenderSystem.enableBlend();
 
         return true;
     }

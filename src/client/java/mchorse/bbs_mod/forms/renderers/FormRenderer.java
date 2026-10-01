@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -19,18 +18,21 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
-import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
 import java.util.List;
@@ -59,7 +61,10 @@ public abstract class FormRenderer <T extends Form>
         context.batcher.flush();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        BBSRendering.setupGuiEntityDiffuseLighting();
+        Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
+        Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
+
+        RenderSystem.setupLevelDiffuseLighting(lightA, lightB);
 
         try
         {
@@ -200,14 +205,12 @@ public abstract class FormRenderer <T extends Form>
         transform.pivot.add(overlay.pivot);
     }
 
-    protected RenderPipeline getPipeline(FormRenderingContext context, RenderPipeline normal, RenderPipeline picking, ShaderProgram pickingProgram)
+    protected ShaderProgramKey getShader(FormRenderingContext context, ShaderProgramKey normal, ShaderProgramKey picking)
     {
         if (context.isPicking())
         {
-            if (pickingProgram != null)
-            {
-                this.setupTarget(context, pickingProgram);
-            }
+            ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(picking);
+            this.setupTarget(context, program);
 
             return picking;
         }
@@ -217,17 +220,13 @@ public abstract class FormRenderer <T extends Form>
 
     protected void setupTarget(FormRenderingContext context, ShaderProgram program)
     {
-        if (program != null && program.getGlRef() > 0)
-        {
-            BBSShaders.withProgram(program, prog ->
-            {
-                int location = GL20.glGetUniformLocation(prog.getGlRef(), "Target");
+        GlUniform target = program.getUniform("Target");
 
-                if (location >= 0)
-                {
-                    GL20.glUniform1i(location, context.getPickingIndex());
-                }
-            });
+        if (target != null)
+        {
+            int pickingIndex = context.getPickingIndex();
+
+            target.set(pickingIndex);
         }
     }
 

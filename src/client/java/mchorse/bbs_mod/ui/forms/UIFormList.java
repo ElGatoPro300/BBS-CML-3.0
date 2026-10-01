@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.forms;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormCategories;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -24,6 +23,8 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.minecraft.client.render.DiffuseLighting;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -337,8 +338,10 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        BBSRendering.setupGuiEntityDiffuseLighting();
+        DiffuseLighting.method_34742();
 
         super.render(context);
+
+        DiffuseLighting.disableGuiDepthLighting();
     }
 }

@@ -16,21 +16,19 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.model.LoadedEntityModels;
 import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
 
-import org.joml.Vector3fc;
-
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
-import java.util.function.Consumer;
 
 public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Item>
 {
@@ -62,11 +60,7 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
     }
 
     @Override
-    public void collectVertices(Consumer<Vector3fc> consumer)
-    {}
-
-    @Override
-    public void render(Item item, ItemDisplayContext mode, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int glintColor)
+    public void render(Item item, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
     {
         if (item != null)
         {
@@ -97,11 +91,11 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
                 ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                GlStateManager._enableDepthTest();
+                RenderSystem.enableDepthTest();
                 FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false))
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false))
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-                GlStateManager._disableDepthTest();
+                RenderSystem.disableDepthTest();
 
                 matrices.pop();
             }
@@ -132,7 +126,7 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
         public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakeContext context)
+        public SpecialModelRenderer<?> bake(LoadedEntityModels models)
         {
             return BBSModClient.getGunItemRenderer();
         }

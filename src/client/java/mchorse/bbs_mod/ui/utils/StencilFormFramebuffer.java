@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.Renderbuffer;
@@ -11,6 +12,11 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -66,13 +72,27 @@ public class StencilFormFramebuffer
     public void renderPreview(UIContext context, Area area, int index)
     {
         Texture texture = this.getFramebuffer().getMainTexture();
+        ShaderProgram program = BBSShaders.getPickerPreviewProgram();
+        GlUniform target = program.getUniform("Target");
 
-        if (texture != null && texture.isValid())
+        if (target != null)
         {
-            int color = BBSSettings.stencilHighlightColor != null ? BBSSettings.stencilHighlightColor.get() : Colors.ACTIVE;
-
-            context.batcher.drawPickerPreview(texture, index, color, area.x, area.y, area.w, area.h);
+            target.set(index);
         }
+
+        GlUniform highlight = program.getUniform("HighlightColor");
+
+        if (highlight != null)
+        {
+            int color = BBSSettings.stencilHighlightColor.get();
+
+            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+        }
+
+        RenderSystem.enableBlend();
+        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE,
+            area.x, area.y, area.w, area.h,
+            0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
     public int getIndex()

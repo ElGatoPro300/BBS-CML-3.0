@@ -5,7 +5,6 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -16,8 +15,12 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -28,9 +31,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -50,7 +52,6 @@ public abstract class UIModelRenderer extends UIElement
     protected int dragging;
 
     public Camera camera = new Camera();
-    public MatrixStack stack = new MatrixStack();
 
     public Vector3f pos = new Vector3f();
     public Factor distance = new Factor(0, 0, 100, (x) -> Math.pow(x, 2) / 100D);
@@ -225,27 +226,36 @@ public abstract class UIModelRenderer extends UIElement
         context.batcher.flush();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
         this.setupPosition();
         int[] previousViewport = UIUtils.currentViewport();
         this.setupViewport(context);
 
+        MatrixStack stack = context.render.batcher.getContext().getMatrices();
+
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
+        RenderSystem.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
         InverseView.set(new Matrix3f(this.camera.view).invert());
 
         /* Rendering begins... */
-        this.stack.push();
-        MatrixStackUtils.multiply(this.stack, this.camera.view);
-        this.stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
-        MatrixStackUtils.multiply(this.stack, this.transform);
+        stack.push();
+        MatrixStackUtils.multiply(stack, this.camera.view);
+        stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
+        MatrixStackUtils.multiply(stack, this.transform);
 
-        BBSRendering.setupGuiEntityDiffuseLighting();
+        Vector3f a = new Vector3f(0F, 0.85F, -1F).normalize();
+        Vector3f b = new Vector3f(0F, 0.85F, 1F).normalize();
+        Matrix3f lightMatrix = new Matrix3f(this.camera.view);
+
+        lightMatrix.transform(a);
+        lightMatrix.transform(b);
+
+        RenderSystem.setupLevelDiffuseLighting(a, b);
 
         if (this.grid)
         {
@@ -254,7 +264,9 @@ public abstract class UIModelRenderer extends UIElement
 
         this.renderUserModel(context);
 
-        this.stack.pop();
+        DiffuseLighting.disableGuiDepthLighting();
+
+        stack.pop();
 
         /* Return back to orthographic projection */
         UIUtils.restoreViewport(previousViewport);
@@ -330,9 +342,9 @@ public abstract class UIModelRenderer extends UIElement
 
     protected void setupViewport(UIContext context)
     {
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
         MinecraftClient mc = MinecraftClient.getInstance();
@@ -346,7 +358,7 @@ public abstract class UIModelRenderer extends UIElement
         int vw = (int) (this.area.w * rx);
         int vh = (int) (this.area.h * ry);
 
-        GlStateManager._viewport((int) (vx * size), (int) (vy * size), (int) (vw * size), (int) (vh * size));
+        RenderSystem.viewport((int) (vx * size), (int) (vy * size), (int) (vw * size), (int) (vh * size));
         this.camera.updatePerspectiveProjection(vw, vh);
         this.camera.updateView();
     }
@@ -362,8 +374,9 @@ public abstract class UIModelRenderer extends UIElement
      */
     protected void renderGrid(UIContext context)
     {
-        Matrix4f matrix4f = this.stack.peek().getPositionMatrix();
+        Matrix4f matrix4f = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
 
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
 
         for (int x = 0; x <= 10; x ++)
@@ -394,6 +407,6 @@ public abstract class UIModelRenderer extends UIElement
             }
         }
 
-        Draw.flushLines(builder);
+        BufferRenderer.drawWithGlobalProgram(builder.end());
     }
 }

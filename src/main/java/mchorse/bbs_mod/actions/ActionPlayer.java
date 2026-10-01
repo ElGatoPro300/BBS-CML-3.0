@@ -167,7 +167,7 @@ public class ActionPlayer
         float yawBody = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
         float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
 
-        Vec3d pos = actor.getEntityPos();
+        Vec3d pos = actor.getPos();
 
         if (ticking)
         {
@@ -215,7 +215,7 @@ public class ActionPlayer
 
         actor.setVelocity(vx, vy, vz);
 
-        actor.fallDistance = replay.keyframes.fall.interpolate(tick);
+        actor.fallDistance = replay.keyframes.fall.interpolate(tick).floatValue();
     }
 
     public boolean tick()

@@ -39,7 +39,7 @@ public class ModelBlockGizmoDrag
         Transform transform = uiTransform.getTransform();
         MinecraftClient mc = MinecraftClient.getInstance();
         net.minecraft.client.render.Camera mcCamera = mc.gameRenderer.getCamera();
-        Vec3d camPos = mcCamera.getCameraPos();
+        Vec3d camPos = mcCamera.getPos();
 
         Camera camera = new Camera();
 

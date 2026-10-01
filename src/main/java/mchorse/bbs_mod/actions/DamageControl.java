@@ -50,7 +50,7 @@ public class DamageControl
 
     public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
     {
-        this.addBlock(pos, state, entity == null ? null : entity.createNbtWithIdentifyingData(this.world.getRegistryManager()));
+        this.addBlock(pos, state, entity == null ? null : entity.createNbtWithId(this.world.getRegistryManager()));
     }
 
     public void addEntity(Entity entity)

@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.render.EntityPreviewRenderHelper;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
@@ -15,11 +14,14 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -31,17 +33,16 @@ import net.minecraft.entity.SpawnReason;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.ReadView;
-import net.minecraft.util.ErrorReporter;
 import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.brigadier.StringReader;
 
 import org.lwjgl.opengl.GL11;
 
@@ -173,7 +174,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         try
         {
-            compound = StringNbtReader.readCompound(nbt);
+            compound = (new StringNbtReader(new StringReader(nbt))).parseCompound();
         }
         catch (Exception e)
         {}
@@ -183,13 +184,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         if (this.entity == null && this.form.isPlayer())
         {
             this.entity = new OtherClientPlayerEntity(MinecraftClient.getInstance().world, slim ? SLIM : WIDE);
+            this.entity.getDataTracker().set(PlayerUtils.ProtectedAccess.getModelParts(), (byte) 0b1111111);
         }
 
         if (this.entity != null)
         {
             compound.putString("id", id);
-            ReadView readView = NbtReadView.create(ErrorReporter.EMPTY, this.entity.getRegistryManager(), compound);
-            this.entity.readData(readView);
+            this.entity.readNbt(compound);
             this.entity.noClip = true;
         }
     }
@@ -203,7 +204,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
         if (this.entity != null)
         {
-            MatrixStack stack = new MatrixStack();
+            MatrixStack stack = context.batcher.getContext().getMatrices();
 
             stack.push();
 
@@ -239,17 +240,19 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
-            BBSRendering.setupGuiEntityDiffuseLighting();
+            Vector3f light0 = new Vector3f(0.85F, 0.85F, -1F).normalize();
+            Vector3f light1 = new Vector3f(-0.85F, 0.85F, 1F).normalize();
+            RenderSystem.setupLevelDiffuseLighting(light0, light1);
 
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
             BBSRendering.prepareVanillaEntityLighting();
 
             try
             {
                 consumers.setUI(true);
-                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition());
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), stack, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE);
                 consumers.draw();
                 consumers.setUI(false);
             }
@@ -258,14 +261,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 CustomVertexConsumerProvider.clearRunnables();
             }
 
-            BBSRendering.restoreGuiRenderState();
+            DiffuseLighting.disableGuiDepthLighting();
             BBSRendering.clearTextureUnit0();
 
             stack.pop();
 
             /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -288,6 +291,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     {
                         this.bindTexture();
                         this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                        RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
 
                         first.bool = true;
                     }
@@ -308,9 +312,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 });
             }
 
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
             if (!context.isPicking())
             {
@@ -338,7 +342,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 try
                 {
-                    EntityPreviewRenderHelper.renderEntity(this.entity, context.stack, context.getTransition());
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, context.getTransition(), context.stack, consumers, light);
                 }
                 finally
                 {
@@ -355,7 +359,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 BBSRendering.clearTextureUnit0();
             }
 
-            GlStateManager._enableDepthTest();
+            RenderSystem.enableDepthTest();
         }
     }
 
@@ -368,13 +372,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         {
             this.entity.tick();
 
-            this.entity.lastPitch = this.prevPitch;
-            this.entity.lastYaw = 0F;
+            this.entity.prevPitch = this.prevPitch;
+            this.entity.prevYaw = 0F;
 
             if (this.entity instanceof LivingEntity livingEntity)
             {
-                livingEntity.lastHeadYaw = this.prevYawHead;
-                livingEntity.lastBodyYaw = 0F;
+                livingEntity.prevHeadYaw = this.prevYawHead;
+                livingEntity.prevBodyYaw = 0F;
 
                 /* Limb swing is so ugly */
                 if (livingEntity.limbAnimator instanceof LimbAnimatorAccessor a && entity.getLimbAnimator() instanceof LimbAnimatorAccessor b)

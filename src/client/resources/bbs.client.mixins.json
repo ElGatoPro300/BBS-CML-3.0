@@ -6,6 +6,7 @@
         "CameraMixin",
         "GameRendererMixin",
         "MouseMixin",
+        "EntityRendererDispatcherInvoker",
         "PlayerEntityRendererMixin",
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
@@ -41,9 +42,7 @@
         "WorldMixin",
         "LivingEntityRendererInvoker",
         "EntityRenderDispatcherMixin",
-        "SpecialModelTypesAccessor",
-        "iris.IrisPipelinesAccessor",
-        "EntityRenderStateMixin"
+        "SpecialModelTypesAccessor"
     ],
     "injectors": {
         "defaultRequire": 1

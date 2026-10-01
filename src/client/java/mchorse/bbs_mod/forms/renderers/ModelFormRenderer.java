@@ -30,7 +30,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
@@ -43,7 +43,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-import java.util.function.Supplier;
 
 /**
  * Model form orchestrator: animation / pose / bone matrices; UI and world draws live in collaborators.
@@ -253,8 +252,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         model.fillStencilMap(context.stencilMap, this.form);
-        ModelIKDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
-        ModelPhysicsDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
+        ModelIKDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
+        ModelPhysicsDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
     }
 
     @Override
@@ -482,18 +481,9 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         @Override
-        public Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader)
+        public ShaderProgramKey resolveWorldShader(FormRenderingContext context, ShaderProgramKey mainShader)
         {
-            if (context.isPicking())
-            {
-                ShaderProgram pickerProgram = BBSShaders.getPickerModelsProgram();
-
-                ModelFormRenderer.this.setupTarget(context, pickerProgram);
-
-                return () -> pickerProgram;
-            }
-
-            return mainShader;
+            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders.PICKER_MODELS_KEY);
         }
     }
 }

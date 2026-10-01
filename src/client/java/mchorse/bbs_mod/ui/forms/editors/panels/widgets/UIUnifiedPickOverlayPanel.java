@@ -24,6 +24,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.BlockItem;
@@ -38,6 +39,8 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.state.property.Property;
 import net.minecraft.text.Text;
 import net.minecraft.util.Identifier;
+
+import com.mojang.brigadier.StringReader;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -268,7 +271,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
             try
             {
-                NbtCompound nbt = StringNbtReader.readCompound(v.toString());
+                NbtCompound nbt = new StringNbtReader(new StringReader(v.toString())).parseCompound();
                 ItemStack parsed = ItemStack.CODEC.parse(NbtOps.INSTANCE, nbt).result().orElse(ItemStack.EMPTY);
 
                 this.acceptItem(parsed);
@@ -571,12 +574,15 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
                 if (!stack.isEmpty())
                 {
+                    MatrixStack matrices = context.batcher.getContext().getMatrices();
                     CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
+                    matrices.push();
                     consumers.setUI(true);
                     context.batcher.getContext().drawItem(stack, x + 2, y + 2);
                     context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, x + 2, y + 2);
                     consumers.setUI(false);
+                    matrices.pop();
                 }
 
             }
@@ -626,12 +632,15 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
             if (!stack.isEmpty())
             {
+                MatrixStack matrices = context.batcher.getContext().getMatrices();
                 CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
+                matrices.push();
                 consumers.setUI(true);
                 context.batcher.getContext().drawItem(stack, iconLeft + 1, iconTop + 1);
                 context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
                 consumers.setUI(false);
+                matrices.pop();
             }
 
             int textX = iconLeft + LIST_ICON_SLOT + LIST_ICON_GAP;

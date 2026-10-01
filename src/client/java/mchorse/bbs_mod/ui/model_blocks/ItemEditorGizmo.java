@@ -19,20 +19,19 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.ModelTransformationMode;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /** Captures the item adapter's placement and hosts the shared gizmo in that coordinate frame. */
 public final class ItemEditorGizmo implements GizmoViewport
@@ -47,7 +46,7 @@ public final class ItemEditorGizmo implements GizmoViewport
     private boolean captured;
     private boolean corner;
 
-    public static void capture(ItemStack stack, ItemDisplayContext mode, Transform transform, MatrixStack matrices)
+    public static void capture(ItemStack stack, ModelTransformationMode mode, Transform transform, MatrixStack matrices)
     {
         if (!BBSRendering.isIrisShadowPass() && UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu menu)
         {
@@ -88,7 +87,7 @@ public final class ItemEditorGizmo implements GizmoViewport
         this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
         this.camera.position.set(0D, 0D, 0D);
         this.camera.view.identity();
-        this.camera.projection.set(BBSRendering.getProjectionMatrix());
+        this.camera.projection.set(RenderSystem.getProjectionMatrix());
         this.corner = firstPerson;
 
         if (inventory)
@@ -150,7 +149,7 @@ public final class ItemEditorGizmo implements GizmoViewport
 
         Area area = this.getGizmoArea();
         MatrixStack matrices = new MatrixStack();
-        Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
+        Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
         int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
@@ -167,10 +166,10 @@ public final class ItemEditorGizmo implements GizmoViewport
 
         try
         {
-            BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.PERSPECTIVE);
+            RenderSystem.setProjectionMatrix(this.camera.projection, ProjectionType.PERSPECTIVE);
             context.batcher.clip(area, context);
             UIUtils.viewportArea(area);
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
             Gizmo.INSTANCE.render(matrices);
             context.batcher.unclip(context);
 
@@ -191,9 +190,9 @@ public final class ItemEditorGizmo implements GizmoViewport
         }
         finally
         {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
             UIUtils.restoreViewport(viewport);
-            BBSRendering.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
+            RenderSystem.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().popMatrix();
             if (scissor)
             {
@@ -204,8 +203,8 @@ public final class ItemEditorGizmo implements GizmoViewport
                 GL11.glDisable(GL11.GL_SCISSOR_TEST);
             }
 
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
         }
 
         this.interaction.update(context);

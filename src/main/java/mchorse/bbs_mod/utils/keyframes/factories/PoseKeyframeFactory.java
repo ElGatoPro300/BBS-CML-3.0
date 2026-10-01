@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.utils.keyframes.factories;
 
 import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
@@ -32,7 +31,7 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
     @Override
     public BaseType toData(Pose value)
     {
-        return value == null ? new MapType() : value.toData();
+        return value.toData();
     }
 
     @Override
@@ -44,7 +43,7 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
     @Override
     public Pose copy(Pose value)
     {
-        return value == null ? new Pose() : value.copy();
+        return value.copy();
     }
 
     @Override

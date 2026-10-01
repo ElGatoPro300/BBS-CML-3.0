@@ -1,8 +1,8 @@
-#version 330
-
-#moj_import <minecraft:dynamictransforms.glsl>
+#version 150
 
 uniform sampler2D Sampler0;
+
+uniform vec4 ColorModulator;
 uniform int Target;
 
 in vec2 texCoord0;

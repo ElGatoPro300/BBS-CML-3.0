@@ -47,10 +47,8 @@ public class GunItem extends Item
             return ActionResult.SUCCESS;
         }
 
-        if (!world.isClient())
+        if (!world.isClient)
         {
-            ServerWorld serverWorld = (ServerWorld) world;
-
             /* Shoot projectiles */
             int projectiles = Math.max(properties.projectiles, 1);
 
@@ -69,9 +67,9 @@ public class GunItem extends Item
                 world.spawnEntity(projectile);
             }
 
-            if (!properties.cmdFiring.isEmpty())
+            if (!properties.cmdFiring.isEmpty() && world instanceof ServerWorld serverWorld)
             {
-                serverWorld.getServer().getCommandManager().parseAndExecute(owner.getCommandSource(serverWorld), properties.cmdFiring);
+                owner.getServer().getCommandManager().executeWithPrefix(owner.getCommandSource(serverWorld), properties.cmdFiring);
             }
         }
 

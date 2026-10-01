@@ -8,14 +8,17 @@ import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -23,8 +26,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -62,11 +64,12 @@ public final class ModelIKDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         stack.push();
 
@@ -91,8 +94,8 @@ public final class ModelIKDebug
 
         stack.pop();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelIKCache.Compiled compiled)
@@ -101,12 +104,8 @@ public final class ModelIKDebug
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
         {
+            wanted.add(chain.target());
             wanted.addAll(chain.chainRootToEffector());
-
-            if (chain.target() != null && !chain.target().isEmpty())
-            {
-                wanted.add(chain.target());
-            }
 
             if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
             {
@@ -114,23 +113,30 @@ public final class ModelIKDebug
             }
         }
 
-        Map<String, PivotFrame> out = new HashMap<>();
+        Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
+        ModelPivotFrames.collect(model, wanted, frames, null, true);
 
-        ModelPivotFrames.collect(model, wanted, out);
-
-        return out;
+        return frames;
     }
 
-    public static void renderPicking(MatrixStack stack, StencilMap stencilMap, IModel model, ModelForm form, Form parent)
+    public static void renderStencil(MatrixStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         ValueIKDebug config = BBSSettings.ikDebug;
 
-        if (config == null || !config.enabled.get() || model == null || form == null || stencilMap == null)
+        if (config == null)
         {
             return;
         }
 
-        ModelIKCache.Compiled compiled = ModelIKCache.compile(model, form);
+        boolean targets = config.target.visible.get();
+        boolean poles = config.pole.visible.get();
+
+        if (!config.enabled.get() || (!targets && !poles) || model == null || modelForm == null || stencilMap == null)
+        {
+            return;
+        }
+
+        ModelIKCache.Compiled compiled = ModelIKCache.compile(model, modelForm);
 
         if (compiled == null || compiled.chains() == null || compiled.chains().isEmpty())
         {
@@ -141,10 +147,11 @@ public final class ModelIKDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         stack.push();
 
@@ -158,24 +165,24 @@ public final class ModelIKDebug
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
         {
-            FormBone bone = form.bones.getBone(chain.tip());
+            FormBone bone = modelForm.bones.getBone(chain.tip());
 
             if (bone == null || !bone.ik.get().enabled)
             {
                 continue;
             }
 
-            if (chain.target() != null && !chain.target().isEmpty())
+            if (targets)
             {
-                Vector3f target = position(frames, chain.target());
+                Vector3f goal = position(frames, chain.target());
 
-                if (target != null)
+                if (goal != null)
                 {
-                    pickMarker(builder, stack, stencilMap, form, config.target, target, unit, chain.target());
+                    pickMarker(builder, stack, stencilMap, form, config.target, goal, unit, chain.target());
                 }
             }
 
-            if (chain.poleTarget() != null && !chain.poleTarget().isEmpty())
+            if (poles && chain.poleTarget() != null && !chain.poleTarget().isEmpty())
             {
                 Vector3f pole = position(frames, chain.poleTarget());
 
@@ -186,12 +193,17 @@ public final class ModelIKDebug
             }
         }
 
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        BuiltBuffer builtBuffer = builder.endNullable();
+
+        if (builtBuffer != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(builtBuffer);
+        }
 
         stack.pop();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, MatrixStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)
@@ -203,51 +215,46 @@ public final class ModelIKDebug
         stencilMap.addPicking(form, bone);
     }
 
-    private static List<Vector3f> chainPoints(Map<String, PivotFrame> frames, ModelIKCache.CompiledChain chain)
-    {
-        List<String> bones = chain.chainRootToEffector();
-        List<Vector3f> pts = new ArrayList<>(bones.size());
-
-        for (String id : bones)
-        {
-            Vector3f p = position(frames, id);
-
-            if (p != null)
-            {
-                pts.add(p);
-            }
-        }
-
-        return pts;
-    }
-
-    private static Vector3f position(Map<String, PivotFrame> frames, String id)
-    {
-        PivotFrame f = frames.get(id);
-
-        return f == null ? null : f.position();
-    }
-
     private static void drawChain(MatrixStack stack, Map<String, PivotFrame> frames, ModelIKCache.CompiledChain chain, String selectedTip, ValueIKDebug config, float unit)
     {
-        List<Vector3f> pts = chainPoints(frames, chain);
+        List<String> ids = chain.chainRootToEffector();
+        int n = ids.size();
 
-        if (pts.size() < 2)
+        if (n < 2)
         {
             return;
         }
 
+        List<Vector3f> pts = new ArrayList<>(n);
+
+        for (int i = 0; i < n; i++)
+        {
+            Vector3f p = position(frames, ids.get(i));
+
+            if (p == null)
+            {
+                return;
+            }
+
+            pts.add(p);
+        }
+
+        Vector3f target = position(frames, chain.target());
+
+        if (target == null)
+        {
+            return;
+        }
+
+        Vector3f pole = chain.poleTarget() == null || chain.poleTarget().isEmpty() ? null : position(frames, chain.poleTarget());
+        Vector3f tip = pts.get(n - 1);
+
         boolean sel = selectedTip == null || selectedTip.isEmpty() || chain.tip().equals(selectedTip);
         float a = (sel ? 1F : 0.4F) * config.opacity.get();
 
-        Vector3f tip = pts.get(pts.size() - 1);
-        Vector3f target = chain.target() == null ? null : position(frames, chain.target());
-        Vector3f pole = chain.poleTarget() == null ? null : position(frames, chain.poleTarget());
-
-        int n = pts.size();
-        boolean joints = config.joints.visible.get() && n > 2;
+        boolean joints = config.joints.visible.get();
         boolean tipDot = config.tip.visible.get();
-        boolean targetDot = target != null && config.target.visible.get();
+        boolean targetDot = config.target.visible.get();
         boolean poleDot = pole != null && config.pole.visible.get();
 
         boolean anyLine = config.lines.visible.get() || targetDot || poleDot;
@@ -263,7 +270,12 @@ public final class ModelIKDebug
             BufferBuilder lines = Tessellator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, VertexFormats.POSITION_COLOR);
             emitLines(lines, matrix, 0F, dash, pts, target, pole, a, config);
 
-            Draw.flushLines(lines);
+            BuiltBuffer built = lines.endNullable();
+
+            if (built != null)
+            {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
 
         if (!anyDot && !boxes)
@@ -305,7 +317,12 @@ public final class ModelIKDebug
             DebugOverlay.marker(dots, stack, config.pole.shape.get(), pole, unit * config.pole.size.get(), DebugOverlay.rgb(config.pole.color.get()), a);
         }
 
-        Draw.flush(dots, Draw.getPositionColorLayer());
+        BuiltBuffer builtDots = dots.endNullable();
+
+        if (builtDots != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(builtDots);
+        }
     }
 
     private static void emitLines(BufferBuilder builder, Matrix4f matrix, float thickness, float dash, List<Vector3f> pts, Vector3f target, Vector3f pole, float a, ValueIKDebug config)
@@ -321,16 +338,21 @@ public final class ModelIKDebug
             }
         }
 
-        if (target != null && config.target.visible.get())
+        if (config.target.visible.get())
         {
-            DebugOverlay.segment(builder, matrix, thickness, true, dash, pts.get(pts.size() - 1), target, DebugOverlay.rgb(config.target.color.get()), 0.55F * a);
+            DebugOverlay.segment(builder, matrix, thickness, true, dash, pts.get(pts.size() - 1), target, DebugOverlay.rgb(config.target.color.get()), 0.4F * a);
         }
 
         if (pole != null && config.pole.visible.get())
         {
-            Vector3f mid = pts.get(pts.size() / 2);
-
-            DebugOverlay.segment(builder, matrix, thickness, true, dash, mid, pole, DebugOverlay.rgb(config.pole.color.get()), 0.55F * a);
+            DebugOverlay.segment(builder, matrix, thickness, true, dash, pts.get(1), pole, DebugOverlay.rgb(config.pole.color.get()), 0.4F * a);
         }
+    }
+
+    private static Vector3f position(Map<String, PivotFrame> frames, String bone)
+    {
+        PivotFrame frame = frames.get(bone);
+
+        return frame == null ? null : new Vector3f(frame.position());
     }
 }

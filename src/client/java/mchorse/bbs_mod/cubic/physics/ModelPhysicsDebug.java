@@ -8,23 +8,26 @@ import mchorse.bbs_mod.cubic.render.ModelPivotFrames;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
-import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.settings.values.ui.ValueDebugElement;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
+import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -64,11 +67,12 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         stack.push();
 
@@ -105,8 +109,8 @@ public final class ModelPhysicsDebug
 
         stack.pop();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelPhysicsCache.Compiled compiled)
@@ -123,23 +127,17 @@ public final class ModelPhysicsDebug
             }
         }
 
-        Map<String, PivotFrame> out = new HashMap<>();
+        Map<String, PivotFrame> frames = new HashMap<>(wanted.size() * 2);
+        ModelPivotFrames.collect(model, wanted, frames);
 
-        ModelPivotFrames.collect(model, wanted, out);
-
-        return out;
+        return frames;
     }
 
-    public static void renderPicking(MatrixStack stack, StencilMap stencilMap, IModel model, Form form, Form parent)
+    public static void renderStencil(MatrixStack stack, IModel model, ModelForm modelForm, StencilMap stencilMap, Form form)
     {
         ValuePhysicsDebug config = BBSSettings.physicsDebug;
 
-        if (config == null || !config.enabled.get() || model == null || form == null || stencilMap == null)
-        {
-            return;
-        }
-
-        if (!(form instanceof ModelForm modelForm))
+        if (config == null || !config.enabled.get() || !config.attach.visible.get() || model == null || modelForm == null || stencilMap == null)
         {
             return;
         }
@@ -155,10 +153,11 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
         }
 
-        GlStateManager._disableCull();
+        RenderSystem.disableCull();
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         stack.push();
 
@@ -193,12 +192,17 @@ public final class ModelPhysicsDebug
             }
         }
 
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
 
         stack.pop();
 
-        GlStateManager._enableCull();
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableCull();
+        RenderSystem.enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, MatrixStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)
@@ -214,39 +218,50 @@ public final class ModelPhysicsDebug
     private static List<Vector3f> chainPoints(IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain)
     {
         List<String> ids = chain.chainRootToEnd();
-        List<Vector3f> pts = new ArrayList<>(ids.size());
+        int n = ids.size();
 
-        for (String id : ids)
+        if (n < 1)
         {
-            Vector3f p = position(frames, id);
-
-            if (p != null)
-            {
-                pts.add(p);
-            }
+            return null;
         }
 
+        List<Vector3f> pts = new ArrayList<>(n + 1);
+
+        for (int i = 0; i < n; i++)
+        {
+            Vector3f p = position(frames, ids.get(i));
+
+            if (p == null)
+            {
+                return null;
+            }
+
+            pts.add(p);
+        }
+
+        Vector3f tip = tipPosition(model, ids, frames, chain.restLengths());
+
+        if (tip == null)
+        {
+            return null;
+        }
+
+        pts.add(tip);
+
         return pts;
-    }
-
-    private static Vector3f position(Map<String, PivotFrame> frames, String id)
-    {
-        PivotFrame f = frames.get(id);
-
-        return f == null ? null : f.position();
     }
 
     private static void drawChain(MatrixStack stack, IModel model, Map<String, PivotFrame> frames, ModelPhysicsCache.CompiledChain chain, String selectedRoot, ValuePhysicsDebug config, float unit)
     {
         List<Vector3f> pts = chainPoints(model, frames, chain);
 
-        if (pts.size() < 2)
+        if (pts == null)
         {
             return;
         }
 
-        Vector3f target = (chain.targetBone() == null || chain.targetBone().isEmpty()) ? null : position(frames, chain.targetBone());
         Vector3f tip = pts.get(pts.size() - 1);
+        Vector3f target = chain.targetBone() == null || chain.targetBone().isEmpty() ? null : position(frames, chain.targetBone());
 
         boolean sel = selectedRoot == null || selectedRoot.isEmpty() || chain.attach().equals(selectedRoot);
         float a = (sel ? 1F : 0.4F) * config.opacity.get();
@@ -270,7 +285,12 @@ public final class ModelPhysicsDebug
 
             emitLines(lines, matrix, 0F, dash, pts, target, a, config);
 
-            Draw.flushLines(lines);
+            BuiltBuffer built = lines.endNullable();
+
+            if (built != null)
+            {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
 
         if (!anyDot && !boxes)
@@ -312,7 +332,12 @@ public final class ModelPhysicsDebug
             DebugOverlay.marker(dots, stack, config.attach.shape.get(), target, unit * config.attach.size.get(), DebugOverlay.rgb(config.attach.color.get()), a);
         }
 
-        Draw.flush(dots, Draw.getPositionColorLayer());
+        BuiltBuffer built = dots.endNullable();
+
+        if (built != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
     }
 
     private static void emitLines(BufferBuilder builder, Matrix4f matrix, float thickness, float dash, List<Vector3f> pts, Vector3f target, float a, ValuePhysicsDebug config)
@@ -373,7 +398,12 @@ public final class ModelPhysicsDebug
             tips.add(end);
         }
 
-        Draw.flushLines(lines);
+        BuiltBuffer builtLines = lines.endNullable();
+
+        if (builtLines != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(builtLines);
+        }
 
         BufferBuilder dots = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
@@ -382,6 +412,49 @@ public final class ModelPhysicsDebug
             DebugOverlay.marker(dots, stack, ValueDebugElement.SHAPE_SPHERE, end, unit * 0.05F, color, a);
         }
 
-        Draw.flush(dots, Draw.getPositionColorLayer());
+        BuiltBuffer builtDots = dots.endNullable();
+
+        if (builtDots != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(builtDots);
+        }
+    }
+
+    private static Vector3f tipPosition(IModel model, List<String> ids, Map<String, PivotFrame> frames, float[] lengths)
+    {
+        int n = ids.size();
+        PivotFrame frame = frames.get(ids.get(n - 1));
+
+        if (frame == null || lengths == null || lengths.length < n)
+        {
+            return null;
+        }
+
+        Vector3f dir = tipRestDirection(model, ids);
+
+        if (dir == null || dir.lengthSquared() < EPS * EPS)
+        {
+            return null;
+        }
+
+        Quaternionf rotation = new Quaternionf(frame.worldRotation());
+
+        rotation.transform(dir.normalize()).mul(lengths[n - 1]);
+
+        return new Vector3f(frame.position()).add(dir);
+    }
+
+    private static Vector3f position(Map<String, PivotFrame> frames, String bone)
+    {
+        PivotFrame frame = frames.get(bone);
+
+        return frame == null ? null : new Vector3f(frame.position());
+    }
+
+    private static Vector3f tipRestDirection(IModel model, List<String> ids)
+    {
+        PhysicsRig rig = PhysicsRig.of(model);
+
+        return rig == null ? null : rig.tipRestDirectionLocal(ids);
     }
 }

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.utils.StructureSaver;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.nbt.NbtList;
@@ -147,27 +148,27 @@ public final class StructureCollisionData
     {
         NbtCompound root = readStructureNbt(path);
 
-        if (root == null || !root.contains("blocks"))
+        if (root == null || !root.contains("blocks", NbtElement.LIST_TYPE))
         {
             return empty();
         }
 
-        NbtList sizeList = root.getListOrEmpty("size");
+        NbtList sizeList = root.getList("size", NbtElement.INT_TYPE);
         Vec3i size = sizeList.size() >= 3
-            ? new Vec3i(sizeList.getInt(0).orElse(0), sizeList.getInt(1).orElse(0), sizeList.getInt(2).orElse(0))
+            ? new Vec3i(sizeList.getInt(0), sizeList.getInt(1), sizeList.getInt(2))
             : new Vec3i(1, 1, 1);
 
         NbtList paletteNbt;
 
-        if (root.contains("palette"))
+        if (root.contains("palette", NbtElement.LIST_TYPE))
         {
-            paletteNbt = root.getListOrEmpty("palette");
+            paletteNbt = root.getList("palette", NbtElement.COMPOUND_TYPE);
         }
-        else if (root.contains("palettes"))
+        else if (root.contains("palettes", NbtElement.LIST_TYPE))
         {
-            NbtList palettes = root.getListOrEmpty("palettes");
+            NbtList palettes = root.getList("palettes", NbtElement.LIST_TYPE);
 
-            paletteNbt = palettes.isEmpty() ? new NbtList() : palettes.getList(0).orElseGet(NbtList::new);
+            paletteNbt = palettes.isEmpty() ? new NbtList() : palettes.getList(0);
         }
         else
         {
@@ -178,19 +179,19 @@ public final class StructureCollisionData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i).orElseGet(NbtCompound::new));
+            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
         }
 
         Set<Long> fullCubes = new HashSet<>();
         List<BlockPos> partialPos = new ArrayList<>();
         List<BlockState> partialStates = new ArrayList<>();
-        NbtList blocks = root.getListOrEmpty("blocks");
+        NbtList blocks = root.getList("blocks", NbtElement.COMPOUND_TYPE);
         boolean hasAny = false;
 
         for (int i = 0; i < blocks.size(); i++)
         {
-            NbtCompound entry = blocks.getCompound(i).orElseGet(NbtCompound::new);
-            int stateIndex = entry.getInt("state").orElse(0);
+            NbtCompound entry = blocks.getCompound(i);
+            int stateIndex = entry.getInt("state");
 
             if (stateIndex < 0 || stateIndex >= palette.length)
             {
@@ -204,14 +205,14 @@ public final class StructureCollisionData
                 continue;
             }
 
-            NbtList posList = entry.getListOrEmpty("pos");
+            NbtList posList = entry.getList("pos", NbtElement.INT_TYPE);
 
             if (posList.size() < 3)
             {
                 continue;
             }
 
-            BlockPos pos = new BlockPos(posList.getInt(0).orElse(0), posList.getInt(1).orElse(0), posList.getInt(2).orElse(0));
+            BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
 
             hasAny = true;
 

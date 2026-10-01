@@ -7,7 +7,7 @@ import mchorse.bbs_mod.morphing.Morph;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.PlayerEntityRenderer;
 import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
@@ -41,18 +41,18 @@ public class PlayerEntityRendererMixin
     }
 
     @Inject(method = "renderRightArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderRightArm(MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
+    public void onRenderRightArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
     {
-        this.renderArm(matrices, light, Hand.MAIN_HAND, info);
+        this.renderArm(matrices, vertexConsumers, light, Hand.MAIN_HAND, info);
     }
 
     @Inject(method = "renderLeftArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderLeftArm(MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
+    public void onRenderLeftArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
     {
-        this.renderArm(matrices, light, Hand.OFF_HAND, info);
+        this.renderArm(matrices, vertexConsumers, light, Hand.OFF_HAND, info);
     }
 
-    private void renderArm(MatrixStack matrices, int light, Hand hand, CallbackInfo info)
+    private void renderArm(MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, Hand hand, CallbackInfo info)
     {
         AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
 

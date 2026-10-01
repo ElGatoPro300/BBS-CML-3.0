@@ -11,11 +11,10 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
-import net.minecraft.storage.NbtWriteView;
 import net.minecraft.text.Text;
-import net.minecraft.util.ErrorReporter;
 import net.minecraft.util.Identifier;
 
+import com.mojang.brigadier.StringReader;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
 import java.util.Objects;
@@ -46,9 +45,7 @@ public class EntitySelector implements IMapSerializable
 
         if (this.nbt != null)
         {
-            NbtWriteView writeView = NbtWriteView.create(ErrorReporter.EMPTY, mcEntity.getRegistryManager());
-            mcEntity.saveSelfData(writeView);
-            NbtCompound entityCompound = writeView.getNbt();
+            NbtCompound entityCompound = mcEntity.writeNbt(new NbtCompound());
 
             if (!this.compare(this.nbt, entityCompound))
             {
@@ -99,7 +96,7 @@ public class EntitySelector implements IMapSerializable
         {
             try
             {
-                this.nbt = StringNbtReader.readCompound(data.getString("nbt"));
+                this.nbt = (new StringNbtReader(new StringReader(data.getString("nbt")))).parseCompound();
             }
             catch (CommandSyntaxException e)
             {

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -11,7 +10,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -58,22 +57,22 @@ public class UIEffectsRenderer
         }
 
         ProjectionType oldType = RenderSystem.getProjectionType();
-        Matrix4f cache = new Matrix4f(BBSRendering.getProjectionMatrix());
+        Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
         Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
 
-        BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
 
         colorTintPass.render(batcher, width, height, values, colorValues);
         eyeMaskPass.render(batcher, width, height, values, colorValues);
         letterboxPass.render(batcher, width, height, values, colorValues);
 
-        BBSRendering.setProjectionMatrix(cache, oldType);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
-        GlStateManager._enableCull();
+        RenderSystem.setProjectionMatrix(cache, oldType);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.enableCull();
     }
 }

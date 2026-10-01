@@ -35,7 +35,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.Mouse;
@@ -43,7 +43,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.world.World;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -380,7 +380,7 @@ public class UIFilmController extends UIElement
                 return true;
             }
 
-            InputUtil.Key utilKey = InputUtil.Type.KEYSYM.createFromCode(context.getKeyCode());
+            InputUtil.Key utilKey = InputUtil.fromKeyCode(context.getKeyCode(), context.getScanCode());
 
             if (this.actorControl.canControlWithKeyboard(utilKey))
             {
@@ -558,7 +558,7 @@ public class UIFilmController extends UIElement
     {
         this.picking.setWorldRenderContext(context);
 
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
 
         if (this.editorController != null)
         {
@@ -568,7 +568,7 @@ public class UIFilmController extends UIElement
 
             if (povMode != UIFilmController.CAMERA_MODE_CAMERA && BBSSettings.recordingCameraPreview.get())
             {
-                Recorder.renderCameraPreview(this.panel.getRunner().getPosition(), MinecraftClient.getInstance().gameRenderer.getCamera(), context.matrices());
+                Recorder.renderCameraPreview(this.panel.getRunner().getPosition(), context.camera(), context.matrixStack());
             }
         }
 
@@ -578,7 +578,7 @@ public class UIFilmController extends UIElement
 
         this.actorControl.handleControlMouse(x, y);
 
-        GlStateManager._disableDepthTest();
+        RenderSystem.disableDepthTest();
     }
 
     public Pair<String, TransformSpace> getBone()

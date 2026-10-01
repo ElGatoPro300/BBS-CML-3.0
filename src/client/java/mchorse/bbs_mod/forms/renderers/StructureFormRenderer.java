@@ -19,11 +19,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.block.entity.BlockEntityRenderManager;
-import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
-import net.minecraft.client.render.command.ModelCommandRenderer;
-import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
-import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
@@ -33,7 +29,7 @@ import net.minecraft.world.World;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -51,10 +47,6 @@ import java.util.Set;
  */
 public class StructureFormRenderer extends FormRenderer<StructureForm>
 {
-    private static final CameraRenderState CAMERA_RENDER_STATE = new CameraRenderState();
-    private static final OrderedRenderCommandQueueImpl COMMAND_QUEUE = new OrderedRenderCommandQueueImpl();
-    private static final ModelCommandRenderer MODEL_RENDERER = new ModelCommandRenderer();
-
     private static int blockEntityDepth;
 
     private String lastStructure;
@@ -206,14 +198,12 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
 
         World targetWorld = this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world;
-        BlockEntityRenderManager dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
+        BlockEntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
 
         if (this.form.tintBlockEntities.get() && tint != null)
         {
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         }
-
-        COMMAND_QUEUE.clear();
 
         for (BlockEntity blockEntity : this.blockEntities)
         {
@@ -234,12 +224,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             try
             {
-                BlockEntityRenderState state = dispatcher.getRenderState(blockEntity, 0F, null);
-
-                if (state != null)
-                {
-                    dispatcher.render(state, matrices, COMMAND_QUEUE, CAMERA_RENDER_STATE);
-                }
+                dispatcher.render(blockEntity, 0F, matrices, consumers);
             }
             catch (Exception ex)
             {
@@ -248,8 +233,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
             matrices.pop();
         }
-
-        MODEL_RENDERER.render(COMMAND_QUEUE.getBatchingQueue(0), consumers, null, null);
 
         if (this.form.tintBlockEntities.get() && tint != null)
         {
@@ -269,8 +252,10 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         this.ensureBaked();
 
+        context.batcher.getContext().draw();
+
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack matrices = new MatrixStack();
+        MatrixStack matrices = context.batcher.getContext().getMatrices();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
@@ -335,6 +320,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
                     this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
                 });
 
                 light = 0;
@@ -361,6 +347,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         context.stack.pop();
 
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
     }
 }

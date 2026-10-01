@@ -17,9 +17,7 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-
-import net.minecraft.client.MinecraftClient;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -44,7 +42,7 @@ final class FilmGizmoDrag
         this.entity = host.currentEntity();
         this.form = this.entity == null ? null : this.entity.getForm();
         this.bone = host.getBone();
-        this.transition = host.isPlaying() ? MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false) : 0F;
+        this.transition = host.isPlaying() ? renderContext.tickCounter().getTickDelta(false) : 0F;
         this.tick = this.replay == null ? 0F : this.replay.getTick(host.panel().getCursor()) + this.transition;
     }
 
@@ -128,10 +126,10 @@ final class FilmGizmoDrag
 
     private Matrix4f entityMatrix()
     {
-        net.minecraft.client.render.Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        double x = camera.getCameraPos().x;
-        double y = camera.getCameraPos().y;
-        double z = camera.getCameraPos().z;
+        net.minecraft.client.render.Camera camera = this.renderContext.camera();
+        double x = camera.getPos().x;
+        double y = camera.getPos().y;
+        double z = camera.getPos().z;
 
         if (this.replay.relative.get())
         {

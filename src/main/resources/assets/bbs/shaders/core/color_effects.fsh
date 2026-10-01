@@ -1,4 +1,4 @@
-#version 330
+#version 150
 
 #moj_import <bbs:bbs_color_adjustments.glsl>
 

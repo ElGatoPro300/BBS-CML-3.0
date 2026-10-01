@@ -1,4 +1,4 @@
-#version 330
+#version 150
 
 #moj_import <bbs:outline_visibility.glsl>
 
@@ -34,6 +34,7 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
 
     depth = texelFetch(Sampler2, samplePixel, 0).r;
 
+    /* Reject hidden source pixels as well as expansion onto a foreground surface. */
     if (!outlineHaloVisible(depth, sceneDepth)
         || !outlineSourceVisible(depth, texelFetch(Sampler3, samplePixel, 0).r)) return 0.0;
 
@@ -47,6 +48,7 @@ void main()
     float selfId = texelFetch(Sampler1, pixel, 0).x;
     bool nearSilhouette = false;
 
+    /* Cheap separable rejection keeps the exact circular search off empty screen regions. */
     for (int y = -Radius; y <= Radius; y++)
     {
         ivec2 samplePixel = pixel + ivec2(0, y);
@@ -79,6 +81,7 @@ void main()
             float edge = candidateCoverage(samplePixel, pixel, size, selfId, sceneDepth, candidate, depth);
             if (edge <= 0.0) continue;
 
+            /* Select the frontmost root independently of its edge's antialiasing coverage. */
             if (depth < bestDepth || (depth == bestDepth && candidate.x < selectedStyle.x))
             {
                 bestDepth = depth;
@@ -90,6 +93,7 @@ void main()
 
     if (selectedStyle.x == 0.0) discard;
 
+    /* Union all visible contributions from that root; a sloping surface must not punch holes. */
     for (int y = -Radius; y <= Radius; y++)
     {
         for (int x = -Radius; x <= Radius; x++)
