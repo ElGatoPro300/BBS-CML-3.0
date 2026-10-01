@@ -16,8 +16,13 @@ import java.util.List;
 public class BBSShaders
 {
     public static final ShaderProgramKey MODEL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/model"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey COLOR_EFFECTS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/color_effects"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
     public static final ShaderProgramKey MULTILINK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/multilink"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey SUBTITLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/subtitles"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey IMAGE_OVERLAY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/image_overlay"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_mask"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_HORIZONTAL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_horizontal"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_COMPOSITE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_composite"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
 
     public static final ShaderProgramKey PICKER_PREVIEW_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_preview"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
     public static final ShaderProgramKey PICKER_BILLBOARD_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
@@ -28,8 +33,13 @@ public class BBSShaders
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
     private static ShaderProgram model;
+    private static ShaderProgram colorEffects;
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
+    private static ShaderProgram imageOverlay;
+    private static ShaderProgram outlineMask;
+    private static ShaderProgram outlineHorizontal;
+    private static ShaderProgram outlineComposite;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -45,8 +55,13 @@ public class BBSShaders
     public static void setup()
     {
         if (model != null) model.close();
+        if (colorEffects != null) colorEffects.close();
         if (multiLink != null) multiLink.close();
         if (subtitles != null) subtitles.close();
+        if (imageOverlay != null) imageOverlay.close();
+        if (outlineMask != null) outlineMask.close();
+        if (outlineHorizontal != null) outlineHorizontal.close();
+        if (outlineComposite != null) outlineComposite.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -57,8 +72,13 @@ public class BBSShaders
         ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
         model = loader.getOrCreateProgram(MODEL_KEY);
+        colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
         multiLink = loader.getOrCreateProgram(MULTILINK_KEY);
         subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
+        imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
+        outlineMask = loader.getOrCreateProgram(OUTLINE_MASK_KEY);
+        outlineHorizontal = loader.getOrCreateProgram(OUTLINE_HORIZONTAL_KEY);
+        outlineComposite = loader.getOrCreateProgram(OUTLINE_COMPOSITE_KEY);
 
         pickerPreview = loader.getOrCreateProgram(PICKER_PREVIEW_KEY);
         pickerBillboard = loader.getOrCreateProgram(PICKER_BILLBOARD_KEY);
@@ -82,6 +102,11 @@ public class BBSShaders
         return model;
     }
 
+    public static ShaderProgram getColorEffects()
+    {
+        return colorEffects;
+    }
+
     public static ShaderProgram getMultilinkProgram()
     {
         return multiLink;
@@ -90,6 +115,26 @@ public class BBSShaders
     public static ShaderProgram getSubtitlesProgram()
     {
         return subtitles;
+    }
+
+    public static ShaderProgram getImageOverlayProgram()
+    {
+        return imageOverlay;
+    }
+
+    public static ShaderProgram getOutlineMask()
+    {
+        return outlineMask;
+    }
+
+    public static ShaderProgram getOutlineHorizontal()
+    {
+        return outlineHorizontal;
+    }
+
+    public static ShaderProgram getOutlineComposite()
+    {
+        return outlineComposite;
     }
 
     public static ShaderProgram getPickerPreviewProgram()

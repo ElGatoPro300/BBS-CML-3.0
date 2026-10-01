@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -258,7 +259,7 @@ public class UIBoneTreeList extends UIStringList
                 this.list.add(node.id);
             }
 
-            int childLines = childGuideLines(lines, depth, last);
+            int childLines = TreeGuides.childLines(lines, depth, last);
 
             this.emit(node.children, depth + 1, childLines, fill);
         }
@@ -299,7 +300,7 @@ public class UIBoneTreeList extends UIStringList
 
         if (meta != null)
         {
-            this.renderTreeGuides(context, x, y, depth, meta.lines, meta.last, x + this.rowContentX(element));
+            TreeGuides.render(context.batcher, x, y, h, depth, meta.lines, meta.last, x + this.rowContentX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
         }
 
         String label = meta == null
@@ -316,40 +317,6 @@ public class UIBoneTreeList extends UIStringList
         }
 
         context.batcher.textShadow(label, textX, y + (h - context.batcher.getFont().getHeight()) / 2, color);
-    }
-
-    protected void renderTreeGuides(UIContext context, int x, int y, int depth, int lines, boolean last, int textX)
-    {
-        if (depth <= 0)
-        {
-            return;
-        }
-
-        int h = this.scroll.scrollItemSize;
-        int mid = y + h / 2;
-
-        for (int level = 0; level < depth - 1; level++)
-        {
-            if ((lines & (1 << level)) != 0)
-            {
-                int lx = this.guideX(x, level);
-                context.batcher.box(lx, y, lx + 1, y + h, GUIDE_COLOR);
-            }
-        }
-
-        int lx = this.guideX(x, depth - 1);
-        context.batcher.box(lx, y, lx + 1, last ? mid + 1 : y + h, GUIDE_COLOR);
-        context.batcher.box(lx + 1, mid, textX - 2, mid + 1, GUIDE_COLOR);
-    }
-
-    protected int guideX(int x, int level)
-    {
-        return x + ROW_PADDING + level * INDENT + 2;
-    }
-
-    public static int childGuideLines(int lines, int depth, boolean last)
-    {
-        return !last && depth > 0 ? lines | (1 << (depth - 1)) : lines;
     }
 
     private int renderMarkers(UIContext context, String element, int x, int y, int h)

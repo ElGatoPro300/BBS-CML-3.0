@@ -1,6 +1,8 @@
 #version 150
 
 #moj_import <fog.glsl>
+#moj_import <bbs:bbs_color_adjustments.glsl>
+#moj_import <bbs:bbs_color_mask.glsl>
 
 uniform sampler2D Sampler0;
 uniform vec4 ColorModulator;
@@ -19,7 +21,7 @@ out vec4 fragColor;
 
 void main()
 {
-    vec4 color = texture(Sampler0, texCoord0);
+    vec4 color = bbsApplyColorMask(texture(Sampler0, texCoord0));
 
     if (color.a < 0.1)
     {

@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.effects.color.ui.UIColorEffectsEditor;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelOutlineOptions;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -29,11 +32,15 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public UIButton pickModel;
     public UIButton pick;
 
-    public UISection colorSection;
-    public UIColor color;
-
     public UISection poseSection;
     public UIModelPoseEditor poseEditor;
+
+    public UISection colorSection;
+    public UIColor color;
+    public UIColorEffectsEditor colorEffects;
+
+    public UISection outlineSection;
+    public UIModelOutlineOptions outlineOptions;
 
     public UISection shapeKeysSection;
     public UIShapeKeys shapeKeys;
@@ -85,23 +92,29 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         UIElement modelContent = UI.column(5, 0, this.pickModel, this.pick);
         this.modelSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_TITLE, modelContent);
 
-        /* Section 2: Colors & Lighting */
-        this.color = new UIColor((c) -> this.form.color.set(new Color().set(c))).withAlpha();
-        this.color.direction(Direction.LEFT);
-        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
-
-        /* Section 3: Pose Editor */
+        /* Section 2: Pose Editor */
         this.poseEditor = new UIModelPoseEditor();
         this.poseSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor);
 
-        /* Section 4: Shape Keys */
+        /* Section 3: Colors & Lighting */
+        this.color = new UIColor((c) -> this.form.color.set(new Color().set(c))).withAlpha();
+        this.color.direction(Direction.LEFT);
+        this.colorEffects = new UIColorEffectsEditor(value -> this.form.colorEffects.set(value));
+        this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
+
+        /* Section 4: Outline */
+        this.outlineOptions = new UIModelOutlineOptions();
+        this.outlineSection = new UISection(UIKeys.MODEL_OUTLINE_TITLE, this.outlineOptions);
+
+        /* Section 5: Shape Keys */
         this.shapeKeys = new UIShapeKeys();
         this.shapeKeysSection = new UISection(UIKeys.SHAPE_KEYS_TITLE, this.shapeKeys);
 
         this.options.add(
             this.modelSection,
+            this.poseSection.marginTop(4),
             this.colorSection.marginTop(4),
-            this.poseSection.marginTop(4)
+            this.outlineSection.marginTop(4)
         );
     }
 
@@ -114,6 +127,14 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public void startEdit(ModelForm form)
     {
         super.startEdit(form);
+        this.outlineOptions.setForm(form);
+        this.colorEffects.setValue(form.colorEffects.get());
+        this.colorEffects.removeFromParent();
+
+        if (BBSSettings.modelColorEffectsEnabled.get())
+        {
+            this.colorSection.addFields(this.colorEffects);
+        }
 
         ModelInstance model = ModelFormRenderer.getModel(this.form);
 

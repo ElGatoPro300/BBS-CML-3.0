@@ -6,9 +6,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
+import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -16,10 +18,13 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
+import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.VideoRecorder;
@@ -320,7 +325,8 @@ public class BBSRendering
                 /* When a world preview panel is open, the UI draws the preview texture in its block; do not
                  * blit our framebuffer to the full window or the preview would stretch to full screen. */
                 UIBaseMenu currentMenu = UIScreen.getCurrentMenu();
-                boolean previewPanelShowing = currentMenu instanceof UIDashboard dashboard
+                boolean previewPanelShowing = currentMenu instanceof UIModelBlockEditorMenu
+                    || currentMenu instanceof UIDashboard dashboard
                     && (dashboard.getPanels().panel instanceof UIFilmPanel
                         || dashboard.getPanels().panel instanceof UIMorphingPanel);
                 if (!previewPanelShowing)
@@ -374,6 +380,8 @@ public class BBSRendering
             Batcher2D batcher = new Batcher2D(drawContext);
 
             UISubtitleRenderer.renderSubtitles(batcher.getContext().getMatrices(), batcher, SubtitleClip.getSubtitles(controller.getContext()));
+            UIImageRenderer.renderImages(batcher.getContext().getMatrices(), batcher, ImageClip.getImages(controller.getContext()));
+            UIEffectsRenderer.renderEffects(batcher.getContext().getMatrices(), batcher, controller.getContext());
         }
 
         if (!customSize)
@@ -390,10 +398,25 @@ public class BBSRendering
             if (dashboard.getPanels().panel instanceof UIFilmPanel panel)
             {
                 UISubtitleRenderer.renderSubtitles(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, SubtitleClip.getSubtitles(panel.getRunner().getContext()));
+                UIImageRenderer.renderImages(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, ImageClip.getImages(panel.getRunner().getContext()));
+                UIEffectsRenderer.renderEffects(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext());
             }
         }
 
         renderingWorld = false;
+    }
+
+    /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
+    public static void onWorldGeometryComplete()
+    {
+        ModelOutlineRenderer.get().finishWorld();
+
+        VideoRecorder recorder = BBSModClient.getVideoRecorder();
+
+        if (recorder.isRecording() && canRender)
+        {
+            recorder.recordFrame();
+        }
     }
 
     public static void onRenderBeforeScreen()
@@ -765,6 +788,11 @@ public class BBSRendering
         {
             render.run();
         }
+    }
+
+    public static boolean isRenderingOffscreen()
+    {
+        return iris && IrisUtils.isRenderingOffscreen();
     }
 
     public static void setMainBound(boolean bound)

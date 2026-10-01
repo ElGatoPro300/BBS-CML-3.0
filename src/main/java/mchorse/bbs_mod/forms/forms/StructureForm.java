@@ -15,7 +15,7 @@ import mchorse.bbs_mod.utils.colors.Color;
  */
 public class StructureForm extends Form
 {
-    public final ValueString structure = new ValueString("structure", "");
+    public final ValueString structure = new ValueString("structure", "assets:tree");
     public final ValueString biome = new ValueString("biome", "minecraft:plains");
     public final ValueColor color = new ValueColor("color", Color.white());
     public final ValueBoolean emitLight = new ValueBoolean("emit_light", false);
@@ -55,7 +55,9 @@ public class StructureForm extends Form
         }
 
         int slash = Math.max(id.lastIndexOf('/'), id.lastIndexOf('\\'));
-        String name = slash >= 0 ? id.substring(slash + 1) : id;
+        int colon = id.lastIndexOf(':');
+        int sep = Math.max(slash, colon);
+        String name = sep >= 0 ? id.substring(sep + 1) : id;
 
         return name.toLowerCase().endsWith(".nbt") ? name.substring(0, name.length() - 4) : name;
     }

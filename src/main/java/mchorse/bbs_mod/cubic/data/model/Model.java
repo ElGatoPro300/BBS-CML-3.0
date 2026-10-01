@@ -105,6 +105,7 @@ public class Model implements IMapSerializable, IModel
             poseTransform.copy(group.current);
             poseTransform.translate.sub(group.initial.translate);
             poseTransform.rotate.sub(group.initial.rotate);
+            poseTransform.pivot.sub(group.initial.pivot);
 
             poseTransform.rotate.x = MathUtils.toRad(poseTransform.rotate.x);
             poseTransform.rotate.y = MathUtils.toRad(poseTransform.rotate.y);
@@ -150,6 +151,8 @@ public class Model implements IMapSerializable, IModel
             group.color.copy(transform.color);
             group.current.translate.add(transform.translate);
             group.current.scale.add(transform.scale).sub(1, 1, 1);
+            group.current.translate.add(transform.pivot);
+            group.current.pivot.add(transform.pivot);
             group.current.rotate.add(
                 (float) Math.toDegrees(transform.rotate.x),
                 (float) Math.toDegrees(transform.rotate.y),

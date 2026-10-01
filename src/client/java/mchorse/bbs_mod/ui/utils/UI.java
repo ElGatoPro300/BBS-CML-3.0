@@ -28,7 +28,7 @@ public class UI
     {
         UIElement element = new UIElement();
 
-        element.row(margin).padding(padding).height(height);
+        element.row(margin).padding(padding).height(height <= 0 ? 20 : height);
         element.add(elements);
 
         return element;
@@ -53,7 +53,7 @@ public class UI
     {
         UIElement element = new UIElement();
 
-        element.column(margin).vertical().stretch().padding(padding).height(height);
+        element.column(margin).vertical().stretch().padding(padding).height(height <= 0 ? 20 : height);
         element.add(elements);
 
         return element;

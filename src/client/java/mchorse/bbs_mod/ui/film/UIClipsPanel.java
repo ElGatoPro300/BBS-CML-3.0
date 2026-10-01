@@ -291,6 +291,13 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     {
         DataPath path = property.getRelativePath(this.getClip());
 
+        if (path == null)
+        {
+            consumer.accept(property);
+
+            return;
+        }
+
         for (Clip clip : this.clips.getClipsFromSelection())
         {
             BaseValue value = clip.getRecursively(path);

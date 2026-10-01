@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.dashboard.welcome;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.audio.SoundPlayer;
 import mchorse.bbs_mod.ui.dashboard.panels.UIOceanBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -42,7 +44,14 @@ public class UIWelcomeOverlayPanel extends UIElement
     private boolean isClosed;
     private long closeStartTime;
 
+    private UIWelcomeCinematicIntro intro;
+
     public UIWelcomeOverlayPanel()
+    {
+        this(true);
+    }
+
+    public UIWelcomeOverlayPanel(boolean playIntro)
     {
         super();
 
@@ -52,6 +61,10 @@ public class UIWelcomeOverlayPanel extends UIElement
         this.slideContainer.relative(this).xy(0.5F, 0.5F).w(340).h(190).anchor(0.5F, 0.5F);
 
         /* Register slides with full relative sizing */
+        UIElement languageSlide = new UIWelcomeLanguageSlide();
+        languageSlide.relative(this.slideContainer).wh(1F, 1F);
+        this.slides.add(languageSlide);
+
         UIElement themeSlide = new UIWelcomeThemeSlide();
         themeSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(themeSlide);
@@ -60,7 +73,7 @@ public class UIWelcomeOverlayPanel extends UIElement
         ffmpegSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(ffmpegSlide);
 
-        UIElement linksSlide = new UIWelcomeLinksSlide(this::startClosingAnimation);
+        UIElement linksSlide = new UIWelcomeLinksSlide(this::startClosingAnimation, this::playIntro);
         linksSlide.relative(this.slideContainer).wh(1F, 1F);
         this.slides.add(linksSlide);
 
@@ -74,9 +87,13 @@ public class UIWelcomeOverlayPanel extends UIElement
         this.nextArrow.relative(this).x(0.5F, 200).y(0.5F, 0).wh(24, 24).anchor(0.5F, 0.5F);
 
         /* Pagination dots container placed below the card */
+        int dotSize = 12;
+        int dotMargin = 6;
+        int dotsW = this.slides.size() * dotSize + (this.slides.size() - 1) * dotMargin;
+
         this.dotsContainer = new UIElement();
-        this.dotsContainer.relative(this).x(0.5F).y(0.5F, 115).w(60).h(16).anchor(0.5F, 0.5F);
-        this.dotsContainer.row(6);
+        this.dotsContainer.relative(this).x(0.5F).y(0.5F, 115).w(dotsW).h(16).anchor(0.5F, 0.5F);
+        this.dotsContainer.row(dotMargin);
 
         for (int i = 0; i < this.slides.size(); i++)
         {
@@ -86,6 +103,18 @@ public class UIWelcomeOverlayPanel extends UIElement
 
         this.add(this.slideContainer, this.prevArrow, this.nextArrow, this.dotsContainer);
         this.updateNavigationState();
+
+        if (playIntro)
+        {
+            this.playIntro();
+        }
+    }
+
+    public void playIntro()
+    {
+        this.intro = new UIWelcomeCinematicIntro(null);
+        this.intro.full(this);
+        this.intro.start();
     }
 
     public void prevSlide()
@@ -130,12 +159,32 @@ public class UIWelcomeOverlayPanel extends UIElement
     @Override
     protected IUIElement childrenMouseClicked(UIContext context)
     {
+        if (this.intro != null && !this.intro.isFinished())
+        {
+            this.intro.skip();
+
+            return this;
+        }
+
         if (this.isClosing)
         {
             return this;
         }
 
         return super.childrenMouseClicked(context);
+    }
+
+    @Override
+    protected IUIElement childrenKeyPressed(UIContext context)
+    {
+        if (this.intro != null && !this.intro.isFinished())
+        {
+            this.intro.skip();
+
+            return this;
+        }
+
+        return super.childrenKeyPressed(context);
     }
 
     public void startClosingAnimation()
@@ -156,7 +205,13 @@ public class UIWelcomeOverlayPanel extends UIElement
         float energy = 1.0F;
         float particleEnergy = 1.0F;
 
-        if (this.isClosing)
+        if (this.intro != null && !this.intro.isFinished())
+        {
+            float reveal = this.intro.getRevealProgress();
+            energy = reveal;
+            particleEnergy = reveal;
+        }
+        else if (this.isClosing)
         {
             float elapsed = (System.currentTimeMillis() - this.closeStartTime) / 1000F;
             float progress = Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC));
@@ -168,12 +223,21 @@ public class UIWelcomeOverlayPanel extends UIElement
             float cardProgress = Math.min(1.0F, progress / 0.45F);
             particleEnergy = 1.0F - cardProgress * cardProgress * (3.0F - 2.0F * cardProgress);
 
+            /* Fade out intro audio smoothly in exact unison with the closing atmosphere */
+            SoundPlayer player = BBSModClient.getSounds().getPlayer("bbs:welcome_intro");
+
+            if (player != null)
+            {
+                player.setVolume(Math.max(0.0F, energy));
+            }
+
             if (progress >= 1.0F)
             {
                 if (!this.isClosed)
                 {
                     this.isClosed = true;
                     BBSSettings.welcomeShown.set(true);
+                    BBSModClient.getSounds().stopOwned("bbs:welcome_intro");
                     this.setVisible(false);
                     context.defer(this::removeFromParent);
                 }
@@ -182,11 +246,56 @@ public class UIWelcomeOverlayPanel extends UIElement
             }
         }
 
+        /* 0. Solid opaque black backing quad: prevents underlying BBS dashboard from leaking through */
+        int baseAlpha = this.isClosing ? (int) (0xFF * energy) : 0xFF;
+
+        if (baseAlpha > 0)
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), (baseAlpha << 24) | 0x000000);
+        }
+
         /* 1. Render atmospheric underwater god rays background with current energy and particle energy */
         this.background.render(context, this.area, energy, particleEnergy);
 
         /* 2. Render welcome card and controls with smooth scale, slide down, and fade */
-        if (this.isClosing)
+        if (this.intro != null && !this.intro.isFinished())
+        {
+            float reveal = this.intro.getRevealProgress();
+
+            if (reveal > 0.01F)
+            {
+                float cardAlpha = reveal;
+                float dy = (1.0F - reveal) * 16.0F;
+
+                MatrixStack matrices = context.batcher.getContext().getMatrices();
+                matrices.push();
+                matrices.translate(0F, dy, 0F);
+
+                RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, cardAlpha);
+
+                int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
+                context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
+                    this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
+                context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
+                    this.slideContainer.area.ex(), this.slideContainer.area.ey(),
+                    ((int) (0x24 * cardAlpha) << 24) | 0x44aaff);
+
+                super.render(context);
+
+                matrices.pop();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+            }
+
+            this.intro.area.copy(this.area);
+            this.intro.render(context);
+
+            if (this.intro.isFinished())
+            {
+                this.intro = null;
+            }
+        }
+        else if (this.isClosing)
         {
             float elapsed = (System.currentTimeMillis() - this.closeStartTime) / 1000F;
             float progress = Math.min(1.0F, Math.max(0.0F, elapsed / CLOSE_DURATION_SEC));
@@ -249,7 +358,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
             this.index = index;
             this.onClick = onClick;
-            this.wh(10, 10);
+            this.wh(12, 12);
         }
 
         @Override

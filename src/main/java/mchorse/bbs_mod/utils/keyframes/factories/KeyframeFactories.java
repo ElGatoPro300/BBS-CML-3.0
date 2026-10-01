@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.utils.keyframes.factories;
 
+import mchorse.bbs_mod.effects.color.ColorEffectsKeyframeFactory;
+
 import org.joml.Vector3f;
 
 import java.util.HashMap;
@@ -10,6 +12,7 @@ public class KeyframeFactories
     public static final Map<String, IKeyframeFactory> FACTORIES = new HashMap<>();
 
     public static final ColorKeyframeFactory COLOR = new ColorKeyframeFactory();
+    public static final ColorEffectsKeyframeFactory COLOR_EFFECTS = new ColorEffectsKeyframeFactory();
     public static final TransformKeyframeFactory TRANSFORM = new TransformKeyframeFactory();
     public static final PoseTransformKeyframeFactory POSE_TRANSFORM = new PoseTransformKeyframeFactory();
     public static final PoseKeyframeFactory POSE = new PoseKeyframeFactory();
@@ -45,6 +48,7 @@ public class KeyframeFactories
     public static void setup()
     {
         FACTORIES.put("color", COLOR);
+        FACTORIES.put("color_effects", COLOR_EFFECTS);
         FACTORIES.put("transform", TRANSFORM);
         FACTORIES.put("pose_transform", POSE_TRANSFORM);
         FACTORIES.put("pose", POSE);

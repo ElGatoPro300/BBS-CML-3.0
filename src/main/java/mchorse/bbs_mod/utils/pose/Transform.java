@@ -35,11 +35,14 @@ public class Transform implements IMapSerializable
     /** The rotation when {@link #rotationMode} is {@link RotationMode#QUATERNION}; identity otherwise. */
     public final Quaternionf quat = new Quaternionf();
 
+    public final Vector3f pivot = new Vector3f();
+
     public void lerp(Transform transform, float a)
     {
         this.translate.lerp(transform.translate, a);
         this.scale.lerp(transform.scale, a);
         this.lerpRotation(transform, a);
+        this.pivot.lerp(transform.pivot, a);
     }
 
     /**
@@ -62,6 +65,7 @@ public class Transform implements IMapSerializable
     {
         this.lerp(this.translate, preA.translate, a.translate, b.translate, postB.translate, interp, x);
         this.lerp(this.scale, preA.scale, a.scale, b.scale, postB.scale, interp, x);
+        this.lerp(this.pivot, preA.pivot, a.pivot, b.pivot, postB.pivot, interp, x);
 
         if (a.rotationMode == RotationMode.QUATERNION || b.rotationMode == RotationMode.QUATERNION)
         {
@@ -86,6 +90,7 @@ public class Transform implements IMapSerializable
     {
         this.autoLerp(this.translate, preA.translate, a.translate, b.translate, postB.translate, pt, at, bt, qt, clamped, x);
         this.autoLerp(this.scale, preA.scale, a.scale, b.scale, postB.scale, pt, at, bt, qt, clamped, x);
+        this.autoLerp(this.pivot, preA.pivot, a.pivot, b.pivot, postB.pivot, pt, at, bt, qt, clamped, x);
 
         if (a.rotationMode == RotationMode.QUATERNION || b.rotationMode == RotationMode.QUATERNION)
         {
@@ -149,6 +154,7 @@ public class Transform implements IMapSerializable
         this.translate.add(transform.translate);
         this.scale.mul(transform.scale);
         this.addRotation(transform);
+        this.pivot.add(transform.pivot);
     }
 
     public void addRotation(Transform transform)
@@ -171,6 +177,7 @@ public class Transform implements IMapSerializable
         this.rotate.set(0, 0, 0);
         this.quat.identity();
         this.rotationMode = RotationMode.EULER;
+        this.pivot.set(0, 0, 0);
     }
 
     public void resetRotation()
@@ -182,6 +189,7 @@ public class Transform implements IMapSerializable
     public void mirrorX()
     {
         this.translate.mul(-1F, 1F, 1F);
+        this.pivot.mul(-1F, 1F, 1F);
 
         if (this.rotationMode == RotationMode.QUATERNION)
         {
@@ -251,8 +259,19 @@ public class Transform implements IMapSerializable
     public Matrix4f setupMatrix(Matrix4f matrix)
     {
         matrix.translate(this.translate);
+
+        if (this.pivot.x != 0F || this.pivot.y != 0F || this.pivot.z != 0F)
+        {
+            matrix.translate(this.pivot);
+        }
+
         matrix.rotate(this.createRotation());
         matrix.scale(this.scale);
+
+        if (this.pivot.x != 0F || this.pivot.y != 0F || this.pivot.z != 0F)
+        {
+            matrix.translate(-this.pivot.x, -this.pivot.y, -this.pivot.z);
+        }
 
         return matrix;
     }
@@ -316,7 +335,8 @@ public class Transform implements IMapSerializable
 
             if (this.rotationMode != transform.rotationMode
                 || !this.translate.equals(transform.translate)
-                || !this.scale.equals(transform.scale))
+                || !this.scale.equals(transform.scale)
+                || !this.pivot.equals(transform.pivot))
             {
                 return false;
             }
@@ -336,6 +356,7 @@ public class Transform implements IMapSerializable
         hash = 31 * hash + this.scale.hashCode();
         hash = 31 * hash + this.rotate.hashCode();
         hash = 31 * hash + this.quat.hashCode();
+        hash = 31 * hash + this.pivot.hashCode();
         hash = 31 * hash + this.rotationMode.ordinal();
 
         return hash;
@@ -357,6 +378,7 @@ public class Transform implements IMapSerializable
         this.rotate.set(transform.rotate);
         this.quat.set(transform.quat);
         this.rotationMode = transform.rotationMode;
+        this.pivot.set(transform.pivot);
     }
 
     public boolean isDefault()
@@ -394,6 +416,11 @@ public class Transform implements IMapSerializable
             {
                 data.put("r", DataStorageUtils.vector3fToData(this.rotate));
             }
+
+            if (this.pivot.x != 0F || this.pivot.y != 0F || this.pivot.z != 0F)
+            {
+                data.put("p", DataStorageUtils.vector3fToData(this.pivot));
+            }
         }
     }
 
@@ -404,6 +431,11 @@ public class Transform implements IMapSerializable
 
         this.translate.set(DataStorageUtils.vector3fFromData(data.getList("t")));
         this.scale.set(DataStorageUtils.vector3fFromData(data.getList("s"), DEFAULT_SCALE));
+
+        if (data.has("p"))
+        {
+            this.pivot.set(DataStorageUtils.vector3fFromData(data.getList("p")));
+        }
 
         if (data.has("q"))
         {
