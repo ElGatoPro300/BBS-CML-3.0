@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -98,7 +100,7 @@ public class UIEnvelope extends UIElement
         });
         this.channel.view.single().duration(() -> this.panel.clip.duration.get());
 
-        this.column().vertical().stretch();
+        this.column(UIConstants.MARGIN).vertical().stretch().height(20);
     }
 
     private void toggleKeyframes(boolean toggled)
@@ -120,7 +122,18 @@ public class UIEnvelope extends UIElement
 
         if (this.hasParent())
         {
-            this.getParent().getParent().resize();
+            UIElement p = this.getParent();
+
+            while (p != null)
+            {
+                if (p instanceof UISection section)
+                {
+                    section.resizeClipPanels();
+                    break;
+                }
+
+                p = p.getParent();
+            }
 
             if (toggled)
             {

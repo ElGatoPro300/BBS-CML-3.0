@@ -2,13 +2,10 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.graphics.FullscreenPass;
+import mchorse.bbs_mod.graphics.RenderPassState;
 
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -23,20 +20,6 @@ final class OutlineView implements AutoCloseable
     private boolean populated;
     private int groups;
     private float radius;
-
-    private static void drawQuad(ShaderProgram shader)
-    {
-        RenderSystem.setShader(() -> shader);
-        BufferBuilder builder = Tessellator.getInstance().getBuffer();
-        builder.begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
-        builder.vertex(1F, -1F, 0F).texture(1F, 0F).next();
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F).next();
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F).next();
-        builder.vertex(-1F, 1F, 0F).texture(0F, 1F).next();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-    }
 
     int addGroup(float thickness)
     {
@@ -56,7 +39,7 @@ final class OutlineView implements AutoCloseable
     {
         BBSRendering.renderOffscreen(() ->
         {
-            try (OutlineRenderState state = new OutlineRenderState())
+            try (RenderPassState state = new RenderPassState())
             {
                 if (state.viewport[2] <= 0 || state.viewport[3] <= 0)
                 {
@@ -106,7 +89,7 @@ final class OutlineView implements AutoCloseable
 
     private void composite(float seconds)
     {
-        try (OutlineRenderState state = new OutlineRenderState())
+        try (RenderPassState state = new RenderPassState())
         {
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
             RenderSystem.disableScissor();
@@ -123,7 +106,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
-            drawQuad(horizontal);
+            FullscreenPass.draw(horizontal);
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
@@ -138,7 +121,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
             composite.getUniform("Radius").set((int) Math.ceil(this.radius));
             composite.getUniform("Seconds").set(seconds);
-            drawQuad(composite);
+            FullscreenPass.draw(composite);
         }
     }
 
