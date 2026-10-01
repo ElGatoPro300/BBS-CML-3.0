@@ -260,10 +260,21 @@ codec, version-1 compatibility, version-2 persistence and composite interpolatio
 A separate client under `build/color-mask-run` uses a copy of the configured pack
 and settings. A render-thread probe compiles and links the real opaque/translucent
 Complementary entity sources with active mask uniforms. This alone is not visual
-acceptance. World comparison captures, when generated, are stored under
-`build/color-mask-world`; the original run directory and user world are untouched.
+acceptance. World comparisons were also run: two instances of `player/alex`, one
+neutral and one with a soft torso-band mask. Captures in `build/color-mask-world`
+show localized grading and isolation of the neighboring actor with Iris ON/OFF.
+The same comparison was repeated through the CPU mesh path, temporarily bypassing
+VAOs in the isolated test client; captures are in `build/color-mask-ui-smoke`.
+CPU normals are already transformed, so the native masked pass starts NormalMat
+at identity; VAO draws replace it with their own matrix as usual.
 
-Before removing the experimental gate, verify CPU/shape-key and BOBJ parity,
+The shared editor was opened in-client and checked for preservation of mask data
+while editing a negative brightness value. A UI capture and the check report are
+in `build/color-mask-ui-smoke`. The original run directory and user world were
+not modified. The configured pack reports existing unknown-variable warnings
+(`BIOME_PALE_GARDEN`, `endFlashIntensity`); this is not a clean-pack validation claim.
+
+Before removing the experimental gate, verify animated shape-key and BOBJ parity,
 preview/arms, keyframe authoring and undo, PBR/parallax variants, transparency,
 outlines, shadow/picking bypass, reloads and performance across multiple actors.
 Do not claim universal shader-pack compatibility from these checks.

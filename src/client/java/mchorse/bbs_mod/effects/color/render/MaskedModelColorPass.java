@@ -8,6 +8,7 @@ import mchorse.bbs_mod.effects.color.ColorEffects;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -37,6 +38,12 @@ public final class MaskedModelColorPass
 
         ShaderProgram shader = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
             ? program.get() : BBSShaders.getModel();
+
+        if (shader == BBSShaders.getModel())
+        {
+            /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
+            shader.getUniform("NormalMat").set(new Matrix3f());
+        }
 
         if (!ColorMaskUniformScope.supports(shader.getGlRef()))
         {
