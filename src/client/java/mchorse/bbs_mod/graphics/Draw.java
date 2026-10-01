@@ -132,7 +132,7 @@ public class Draw
 
         if (built != null)
         {
-            layer.draw(built);
+            ImmediateDraw.draw(built, layer.getRenderPipeline());
         }
     }
 

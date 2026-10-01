@@ -4,6 +4,9 @@
     "compatibilityLevel": "JAVA_21",
     "client": [
         "CameraMixin",
+        "GlGpuBufferAccessor",
+        "GlCommandEncoderAccessor",
+        "GameRendererAccessor",
         "GameRendererMixin",
         "MouseMixin",
         "PlayerEntityRendererMixin",

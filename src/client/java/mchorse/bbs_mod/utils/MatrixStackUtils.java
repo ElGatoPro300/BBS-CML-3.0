@@ -12,18 +12,22 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
 
 public class MatrixStackUtils
 {
     private static Matrix3f normal = new Matrix3f();
     private static Matrix3f billboardView = new Matrix3f();
 
-    private static Matrix4f oldProjection = new Matrix4f();
-    private static Matrix4f oldMV = new Matrix4f();
-    private static Matrix3f oldInverse = new Matrix3f();
-    private static ProjectionType oldProjectionType = ProjectionType.ORTHOGRAPHIC;
+    private static final Deque<MatrixSnapshot> snapshots = new ArrayDeque<>();
+
+    private record MatrixSnapshot(GpuBufferSlice projection, ProjectionType type, Matrix3f inverse)
+    {}
 
     public static void scaleStack(MatrixStack stack, float x, float y, float z)
     {
@@ -53,10 +57,7 @@ public class MatrixStackUtils
     public static void cacheMatrices()
     {
         /* Cache the global stuff */
-        oldProjection.set(BBSRendering.getProjectionMatrix());
-        oldProjectionType = RenderSystem.getProjectionType();
-        oldMV.set(BBSRendering.getModelViewMatrix());
-        oldInverse.set(InverseView.get());
+        snapshots.push(new MatrixSnapshot(RenderSystem.getProjectionMatrixBuffer(), RenderSystem.getProjectionType(), new Matrix3f(InverseView.get())));
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
 
@@ -67,8 +68,9 @@ public class MatrixStackUtils
     public static void restoreMatrices()
     {
         /* Return back to projection */
-        BBSRendering.setProjectionMatrix(oldProjection, oldProjectionType);
-        InverseView.set(oldInverse);
+        MatrixSnapshot snapshot = snapshots.pop();
+        RenderSystem.setProjectionMatrix(snapshot.projection(), snapshot.type());
+        InverseView.set(snapshot.inverse());
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
 

@@ -1,6 +1,11 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
+
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -15,6 +20,10 @@ import java.nio.ByteBuffer;
 /** Restores Minecraft's cached state and GL bindings after a scoped offscreen pass. */
 public final class RenderPassState implements AutoCloseable
 {
+    private final GpuBufferSlice projection = RenderSystem.getProjectionMatrixBuffer();
+    private final ProjectionType projectionType = RenderSystem.getProjectionType();
+    private final GpuBufferSlice lights = RenderSystem.getShaderLights();
+    private final GpuBufferSlice fog = RenderSystem.getShaderFog();
     public final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
     public final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
     public final int[] viewport = new int[4];
@@ -102,8 +111,15 @@ public final class RenderPassState implements AutoCloseable
 
     public void restore()
     {
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
+        RenderSystem.setShaderLights(this.lights);
+        RenderSystem.setShaderFog(this.fog);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        /* The command encoder also caches the last program independently of GlStateManager. */
+        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) RenderSystem.getDevice().createCommandEncoder();
+        encoder.bbs$setCurrentProgram(null);
+        encoder.bbs$setCurrentPipeline(null);
         this.restoreViewport();
         if (this.depth)
         {
@@ -149,7 +165,10 @@ public final class RenderPassState implements AutoCloseable
         GlStateManager._glUseProgram(this.program);
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
-        GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
+        if (this.vao != 0)
+        {
+            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
+        }
     }
 
     public void restoreViewport()

@@ -13,6 +13,9 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -44,7 +47,7 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.gl.WindowFramebuffer;
 import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.RawProjectionMatrix;
+import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
@@ -53,6 +56,8 @@ import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
@@ -420,17 +425,19 @@ public class BBSRendering
 
     public static void onRenderBeforeScreen()
     {
-        int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
-        int lastTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        Texture texture = getTexture();
-
-        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        GlStateManager._bindTexture(texture.id);
-        texture.setSize(framebuffer.textureWidth, framebuffer.textureHeight);
-        GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
-        GlStateManager._bindTexture(lastTexture);
-        GlStateManager._activeTexture(activeTexture);
-
+        try (RenderPassState state = new RenderPassState())
+        {
+            Framebuffer source = toggleFramebuffer ? framebuffer : MinecraftClient.getInstance().getFramebuffer();
+            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(source);
+            Texture texture = getTexture();
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            texture.bind();
+            if (texture.width != source.textureWidth || texture.height != source.textureHeight)
+            {
+                texture.setSize(source.textureWidth, source.textureHeight);
+            }
+            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.textureWidth, source.textureHeight);
+        }
         toggleFramebuffer(false);
 
         if (pendingExportResolutionAction != null)
@@ -516,22 +523,26 @@ public class BBSRendering
 
     public static void renderCoolStuff(WorldRenderContext worldRenderContext)
     {
-        if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+        try (WorldRenderScope scope = new WorldRenderScope())
         {
-            /* Minecraft 1.21.4 and Iris shadow passes already install the view in
-             * RenderSystem's model-view stack. Match the identity stack used for
-             * vanilla entities so buffered geometry and VAOs apply it only once. */
-            impl.setMatrixStack(new MatrixStack());
+            if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+            {
+                /* Minecraft 1.21.4 and Iris shadow passes already install the view in
+                 * RenderSystem's model-view stack. Match the identity stack used for
+                 * vanilla entities so buffered geometry and VAOs apply it only once. */
+                impl.setMatrixStack(new MatrixStack());
+            }
+
+            InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+
+            if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+            {
+                screen.renderInWorld(worldRenderContext);
+            }
+
+            BBSModClient.getFilms().render(worldRenderContext);
+
         }
-
-        InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
-
-        if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
-        {
-            screen.renderInWorld(worldRenderContext);
-        }
-
-        BBSModClient.getFilms().render(worldRenderContext);
     }
 
     public static boolean isOptifinePresent()
@@ -748,28 +759,19 @@ public class BBSRendering
         return (b) -> new RecolorVertexConsumer(b, color);
     }
 
-    private static RawProjectionMatrix rawProjectionMatrix;
-
     public static void setProjectionMatrix(Matrix4f matrix, ProjectionType projectionType)
     {
         if (matrix != null)
         {
-            if (rawProjectionMatrix == null)
-            {
-                rawProjectionMatrix = new RawProjectionMatrix("bbs_custom_projection");
-            }
-            RenderSystem.setProjectionMatrix(rawProjectionMatrix.set(matrix), projectionType);
+            /* Each nested viewport needs its own immutable slice until the frame completes. */
+            RenderSystem.setProjectionMatrix(RenderSystem.getDynamicUniforms().write(matrix,
+                new Vector4f(1F), new Vector3f(), new Matrix4f()), projectionType);
         }
     }
 
     public static Matrix4f getProjectionMatrix()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        if (mc != null && mc.gameRenderer != null && mc.options != null && mc.options.getFov() != null)
-        {
-            return mc.gameRenderer.getBasicProjectionMatrix(mc.options.getFov().getValue().floatValue());
-        }
-        return new Matrix4f();
+        return ShaderDrawScope.readProjection();
     }
 
     public static Matrix4f getModelViewMatrix()
@@ -785,6 +787,7 @@ public class BBSRendering
 
     public static void setupGuiEntityDiffuseLighting()
     {
+        MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
     }
 
 
@@ -795,6 +798,7 @@ public class BBSRendering
 
     public static void prepareVanillaEntityLighting()
     {
+        MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
     }
 
     public static boolean isIrisWorldShadersEnabled()

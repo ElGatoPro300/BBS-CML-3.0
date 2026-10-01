@@ -6,6 +6,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import org.joml.Matrix3x2fc;
+
 import java.util.Random;
 
 /**
@@ -150,14 +152,15 @@ public class UIHomeBackground
     private void renderBaseAndNebula(UIContext context, Area area, int primaryColor)
     {
         GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
 
         /* Base obsidian fill */
-        pushQuad(mesh, area.x, area.y, area.w, area.h, BACKDROP, BACKDROP, BACKDROP, BACKDROP);
+        pushQuad(mesh, mat, area.x, area.y, area.w, area.h, BACKDROP, BACKDROP, BACKDROP, BACKDROP);
 
         /* Top and bottom subtle vignettes */
         int vignetteH = Math.min(140, area.h / 3);
-        pushQuadPoints(mesh, area.x, area.y, area.ex(), area.y + vignetteH, 0x48000000, 0x48000000, 0, 0);
-        pushQuadPoints(mesh, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x5a000000, 0x5a000000);
+        pushQuadPoints(mesh, mat, area.x, area.y, area.ex(), area.y + vignetteH, 0x48000000, 0x48000000, 0, 0);
+        pushQuadPoints(mesh, mat, area.x, area.ey() - vignetteH, area.ex(), area.ey(), 0, 0, 0x5a000000, 0x5a000000);
 
         context.batcher.drawQuadMesh(mesh);
     }
@@ -168,9 +171,10 @@ public class UIHomeBackground
     private void renderAuroraRibbons(UIContext context, Area area, int primaryColor, float timeSec)
     {
         GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
 
         /* Ribbon 1: Celestial Back Veil (slower, softer, ethereal, higher elevation) */
-        this.pushRibbonVertices(mesh, area, primaryColor,
+        this.pushRibbonVertices(mesh, mat, area, primaryColor,
             timeSec * 0.35F,
             area.my() - (int) (area.h * 0.10F),
             this.parallaxX * 16F,
@@ -183,7 +187,7 @@ public class UIHomeBackground
             0.45F, 34, 18, false);
 
         /* Ribbon 2: Vibrant Mid Curtains (vertical ray shimmer, dynamic undulation) */
-        this.pushRibbonVertices(mesh, area, primaryColor,
+        this.pushRibbonVertices(mesh, mat, area, primaryColor,
             timeSec * 0.65F + 1.2F,
             area.my() + (int) (area.h * 0.02F),
             this.parallaxX * 28F,
@@ -196,7 +200,7 @@ public class UIHomeBackground
             1.0F, 65, 26, true);
 
         /* Ribbon 3: Luminous Foreground Stream (energetic wave peaks, responsive parallax) */
-        this.pushRibbonVertices(mesh, area, primaryColor,
+        this.pushRibbonVertices(mesh, mat, area, primaryColor,
             timeSec * 0.95F + 2.8F,
             area.my() + (int) (area.h * 0.12F),
             this.parallaxX * 42F,
@@ -214,7 +218,7 @@ public class UIHomeBackground
     /**
      * Pushes vertex quads for a ribbon directly into the batched vertex buffer.
      */
-    private void pushRibbonVertices(GuiQuadMesh mesh, Area area, int primaryColor,
+    private void pushRibbonVertices(GuiQuadMesh mesh, Matrix3x2fc mat, Area area, int primaryColor,
         float phase, int centerY, float parallaxOffsetX, float parallaxOffsetY,
         int waveAmp, int upReach, int downReach, int glowReach,
         float freq1, float freq2, float brightnessScale, int peakAlpha, int glowAlpha,
@@ -231,8 +235,8 @@ public class UIHomeBackground
         int ribbonGlowColor = ((int) (glowAlpha * brightnessScale) << 24) | primaryColor;
 
         /* Ambient haze quads */
-        pushQuadPoints(mesh, area.x, adjustedCenterY - glowReach, area.ex(), adjustedCenterY, 0, 0, ribbonGlowColor, ribbonGlowColor);
-        pushQuadPoints(mesh, area.x, adjustedCenterY, area.ex(), adjustedCenterY + glowReach, ribbonGlowColor, ribbonGlowColor, 0, 0);
+        pushQuadPoints(mesh, mat, area.x, adjustedCenterY - glowReach, area.ex(), adjustedCenterY, 0, 0, ribbonGlowColor, ribbonGlowColor);
+        pushQuadPoints(mesh, mat, area.x, adjustedCenterY, area.ex(), adjustedCenterY + glowReach, ribbonGlowColor, ribbonGlowColor, 0, 0);
 
         int leftAlpha = this.sampleRibbonAlpha(startX, area, startX, totalWidth, phase, parallaxOffsetX, freq1, freq2, peakAlpha, brightnessScale, rayShimmer, invAreaW);
 
@@ -256,9 +260,9 @@ public class UIHomeBackground
                 int coreY = adjustedCenterY + (int) (wave * waveAmp);
 
                 /* Top curtain (fades upwards to 0) */
-                pushQuadPoints(mesh, x1, coreY - upReach, x2, coreY, 0, 0, leftColor, rightColor);
+                pushQuadPoints(mesh, mat, x1, coreY - upReach, x2, coreY, 0, 0, leftColor, rightColor);
                 /* Bottom skirt (fades downwards to 0) */
-                pushQuadPoints(mesh, x1, coreY, x2, coreY + downReach, leftColor, rightColor, 0, 0);
+                pushQuadPoints(mesh, mat, x1, coreY, x2, coreY + downReach, leftColor, rightColor, 0, 0);
             }
 
             leftAlpha = rightAlpha;
@@ -299,6 +303,7 @@ public class UIHomeBackground
     private void renderStardust(UIContext context, Area area, int primaryColor, float timeSec)
     {
         GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
 
         float wrapPad = 24F;
         float minX = area.x - wrapPad;
@@ -340,10 +345,10 @@ public class UIHomeBackground
             if (sz > 1.8F)
             {
                 int haloColor = ((alphaInt / 3) << 24) | primaryColor;
-                pushQuad(mesh, x - 1, y - 1, sz + 2, sz + 2, haloColor, haloColor, haloColor, haloColor);
+                pushQuad(mesh, mat, x - 1, y - 1, sz + 2, sz + 2, haloColor, haloColor, haloColor, haloColor);
             }
 
-            pushQuad(mesh, x, y, sz, sz, moteColor, moteColor, moteColor, moteColor);
+            pushQuad(mesh, mat, x, y, sz, sz, moteColor, moteColor, moteColor, moteColor);
         }
 
         context.batcher.drawQuadMesh(mesh);
@@ -362,8 +367,9 @@ public class UIHomeBackground
 
         int haloColor = (0x1c << 24) | primaryColor;
         GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
 
-        pushSmoothRadialGlow(mesh, context.mouseX, context.mouseY, 80F, haloColor);
+        pushSmoothRadialGlow(mesh, mat, context.mouseX, context.mouseY, 80F, haloColor);
 
         context.batcher.drawQuadMesh(mesh);
     }
@@ -422,26 +428,26 @@ public class UIHomeBackground
         return Math.min(255, Math.max(0, (int) (maxAlpha * val)));
     }
 
-    private static void pushQuad(GuiQuadMesh mesh, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
+    private static void pushQuad(GuiQuadMesh mesh, Matrix3x2fc mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(x, y, 0).color(cTopLeft);
-        mesh.vertex(x, y + h, 0).color(cBotLeft);
-        mesh.vertex(x + w, y + h, 0).color(cBotRight);
-        mesh.vertex(x + w, y, 0).color(cTopRight);
+        mesh.vertex(mat, x, y).color(cTopLeft);
+        mesh.vertex(mat, x, y + h).color(cBotLeft);
+        mesh.vertex(mat, x + w, y + h).color(cBotRight);
+        mesh.vertex(mat, x + w, y).color(cTopRight);
     }
 
-    private static void pushQuadPoints(GuiQuadMesh mesh, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
+    private static void pushQuadPoints(GuiQuadMesh mesh, Matrix3x2fc mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(x1, y1, 0).color(cTopLeft);
-        mesh.vertex(x1, y2, 0).color(cBotLeft);
-        mesh.vertex(x2, y2, 0).color(cBotRight);
-        mesh.vertex(x2, y1, 0).color(cTopRight);
+        mesh.vertex(mat, x1, y1).color(cTopLeft);
+        mesh.vertex(mat, x1, y2).color(cBotLeft);
+        mesh.vertex(mat, x2, y2).color(cBotRight);
+        mesh.vertex(mat, x2, y1).color(cTopRight);
     }
 
     /**
      * Emits a smooth radial quad mesh using precomputed static weights (zero runtime sqrt calls).
      */
-    private static void pushSmoothRadialGlow(GuiQuadMesh mesh, float cx, float cy, float radius, int centerColor)
+    private static void pushSmoothRadialGlow(GuiQuadMesh mesh, Matrix3x2fc mat, float cx, float cy, float radius, int centerColor)
     {
         int maxAlpha = centerColor >>> 24;
         int rgb = centerColor & 0x00ffffff;
@@ -470,7 +476,7 @@ public class UIHomeBackground
                     int cBL = ((int) (maxAlpha * wBL) << 24) | rgb;
                     int cBR = ((int) (maxAlpha * wBR) << 24) | rgb;
 
-                    pushQuad(mesh, x1, y1, step, step, cTL, cTR, cBL, cBR);
+                    pushQuad(mesh, mat, x1, y1, step, step, cTL, cTR, cBL, cBR);
                 }
             }
         }
@@ -511,10 +517,11 @@ public class UIHomeBackground
             }
 
             GuiQuadMesh mesh = new GuiQuadMesh();
+            Matrix3x2fc mat = context.batcher.getContext().getMatrices();
 
             /* 1. Pure dark obsidian base ground (dominant dark tone, 100% opaque) */
             int baseColor = Colors.A100 | 0x111218;
-            pushQuad(mesh, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
+            pushQuad(mesh, mat, area.x, area.y, area.w, area.h, baseColor, baseColor, baseColor, baseColor);
 
             long now = System.currentTimeMillis();
             float timeSec = (now % 10000000L) / 1000F;
@@ -530,7 +537,7 @@ public class UIHomeBackground
             int cTRWash = (0x02 << 24) | primaryColor;
             int cBLWash = (0x02 << 24) | primaryColor;
             int cBRWash = (0x05 << 24) | primaryColor;
-            pushQuad(mesh, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
+            pushQuad(mesh, mat, area.x, area.y, area.w, area.h, cTLWash, cTRWash, cBLWash, cBRWash);
 
             /* 3. Smooth high-definition 2D organic noise field with interactive cursor lighting */
             int hBands = isBar ? Math.min(48, Math.max(16, area.w / 14)) : Math.min(48, Math.max(20, area.w / 14));
@@ -552,7 +559,7 @@ public class UIHomeBackground
                 for (int c = 0; c <= hBands; c++)
                 {
                     float x = (c == hBands) ? area.ex() : (area.x + bandW * c);
-                    this.gridAlpha[r][c] = sample2DAuroraFast(x, y, context.mouseX, context.mouseY, invW, invH, timeSec, peakAlpha);
+                    this.gridAlpha[r][c] = sample2DAuroraFast(context.globalX((int) x), context.globalY((int) y), context.mouseX(), context.mouseY(), invW, invH, timeSec, peakAlpha);
                 }
             }
 
@@ -581,7 +588,7 @@ public class UIHomeBackground
                         int cBotLeft = (leftBotAlpha << 24) | primaryColor;
                         int cBotRight = (rightBotAlpha << 24) | primaryColor;
 
-                        pushQuad(mesh, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
+                        pushQuad(mesh, mat, x1, y1, actualW, actualH, cTopLeft, cTopRight, cBotLeft, cBotRight);
                     }
                 }
             }
@@ -589,7 +596,7 @@ public class UIHomeBackground
             /* 4. Top specular hairline on window panels only */
             if (!isBar)
             {
-                pushQuad(mesh, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
+                pushQuad(mesh, mat, area.x, area.y, area.w, 1, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor, (0x12 << 24) | primaryColor);
             }
 
             context.batcher.drawQuadMesh(mesh);

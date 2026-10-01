@@ -5,8 +5,10 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.PickerPreviewRenderState;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
@@ -24,6 +26,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.fog.FogRenderer;
 import net.minecraft.client.texture.TextureSetup;
 import net.minecraft.util.Identifier;
 
@@ -31,6 +34,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -767,5 +771,26 @@ public class Batcher2D
 
     public void flush()
     {
+        this.context.drawDeferredElements();
+        MinecraftClient client = MinecraftClient.getInstance();
+        GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;
+        try (RenderPassState state = new RenderPassState())
+        {
+            renderer.bbs$getGuiRenderer().render(renderer.bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+        }
+        /* DrawContext scissors are deferred; immediate form meshes need the same clip now. */
+        ScreenRect clip = this.context.scissorStack.peekLast();
+        if (clip == null)
+        {
+            GlStateManager._disableScissorTest();
+        }
+        else
+        {
+            double scale = client.getWindow().getScaleFactor();
+            GlStateManager._enableScissorTest();
+            GlStateManager._scissorBox((int) (clip.getLeft() * scale),
+                client.getWindow().getFramebufferHeight() - (int) (clip.getBottom() * scale),
+                (int) (clip.width() * scale), (int) (clip.height() * scale));
+        }
     }
 }

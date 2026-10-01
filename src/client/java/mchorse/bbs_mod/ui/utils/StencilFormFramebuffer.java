@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -11,6 +12,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL11;
@@ -27,6 +30,7 @@ public class StencilFormFramebuffer
     private static Framebuffer activePickTarget;
 
     private Framebuffer framebuffer;
+    private RenderPassState previousState;
 
     private int index;
     private Map<Integer, Pair<Form, String>> indexMap = new HashMap<>();
@@ -143,7 +147,13 @@ public class StencilFormFramebuffer
 
     public void apply()
     {
+        if (this.previousState == null)
+        {
+            this.previousState = new RenderPassState();
+        }
         activePickTarget = this.framebuffer;
+        GlStateManager._disableBlend();
+        GlStateManager._disableScissorTest();
         this.framebuffer.applyClear();
     }
 
@@ -304,7 +314,11 @@ public class StencilFormFramebuffer
     public void unbind()
     {
         activePickTarget = null;
-        this.framebuffer.unbind();
+        if (this.previousState != null)
+        {
+            this.previousState.close();
+            this.previousState = null;
+        }
     }
 
     public void clearPicking()

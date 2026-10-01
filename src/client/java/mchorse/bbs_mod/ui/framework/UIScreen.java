@@ -2,14 +2,18 @@ package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.importers.ImporterContext;
 import mchorse.bbs_mod.importers.Importers;
 import mchorse.bbs_mod.importers.types.IImporter;
+import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.FFMpegUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
@@ -20,7 +24,13 @@ import net.minecraft.client.gui.render.state.GuiRenderState;
 import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.input.CharInput;
 import net.minecraft.client.input.KeyInput;
+import net.minecraft.client.render.fog.FogRenderer;
 import net.minecraft.text.Text;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -203,8 +213,22 @@ public class UIScreen extends Screen implements IFileDropListener
 
         this.context.batcher.setContext(context);
         this.menu.context.setTransition(this.client.getRenderTickCounter().getTickProgress(false));
-        this.menu.renderMenu(this.context, mouseX, mouseY);
-        this.menu.context.render.executeRunnables();
+        try (RenderPassState state = new RenderPassState())
+        {
+            MatrixStackUtils.cacheMatrices();
+            try
+            {
+                Framebuffer.bindMinecraft(this.client.getFramebuffer());
+                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                RenderSystem.setShaderFog(((GameRendererAccessor) this.client.gameRenderer).bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+                this.menu.renderMenu(this.context, mouseX, mouseY);
+                this.menu.context.render.executeRunnables();
+            }
+            finally
+            {
+                MatrixStackUtils.restoreMatrices();
+            }
+        }
     }
 
     @Override

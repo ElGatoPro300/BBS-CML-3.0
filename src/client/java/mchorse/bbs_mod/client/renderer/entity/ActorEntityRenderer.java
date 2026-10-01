@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
@@ -65,26 +66,30 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     public void render(ActorEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, CameraRenderState cameraRenderState)
     {
-        matrices.push();
-
-        this.setupTransforms(state, matrices);
-
-        GlStateManager._enableBlend();
-        GlStateManager._enableDepthTest();
-
-        if (state.form != null)
+        try (WorldRenderScope scope = new WorldRenderScope())
         {
-            FormUtilsClient.render(state.form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? WorldRenderer.getLightmapCoordinates(MinecraftClient.getInstance().world, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
-                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            matrices.push();
+
+            this.setupTransforms(state, matrices);
+
+            GlStateManager._enableBlend();
+            GlStateManager._enableDepthTest();
+
+            if (state.form != null)
+            {
+                FormUtilsClient.render(state.form, new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? WorldRenderer.getLightmapCoordinates(MinecraftClient.getInstance().world, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+            }
+
+            GlStateManager._disableDepthTest();
+            GlStateManager._disableBlend();
+
+            matrices.pop();
+
+            super.render(state, matrices, renderCommandQueue, cameraRenderState);
+
         }
-
-        GlStateManager._disableDepthTest();
-        GlStateManager._disableBlend();
-
-        matrices.pop();
-
-        super.render(state, matrices, renderCommandQueue, cameraRenderState);
     }
 
     protected void setupTransforms(ActorEntityRenderState state, MatrixStack matrices)
