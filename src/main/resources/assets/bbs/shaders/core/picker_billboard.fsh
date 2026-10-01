@@ -1,7 +1,6 @@
-#version 150
+#version 330
 
 uniform sampler2D Sampler0;
-
 uniform int Target;
 
 in vec4 vertexColor;

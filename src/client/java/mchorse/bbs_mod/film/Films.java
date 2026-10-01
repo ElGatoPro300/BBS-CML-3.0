@@ -25,6 +25,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -295,7 +297,7 @@ public class Films
 
     public void render(WorldRenderContext context)
     {
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         for (BaseFilmController controller : this.controllers)
         {
@@ -307,7 +309,7 @@ public class Films
             this.recorder.render(context);
         }
 
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
     }
 
     public void renderHud(Batcher2D batcher2D, float tickDelta)

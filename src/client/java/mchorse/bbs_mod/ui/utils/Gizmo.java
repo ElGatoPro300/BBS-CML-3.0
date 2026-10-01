@@ -348,9 +348,9 @@ public class Gizmo
                 Math.round(area.h * scaleY)
             );
 
-            GlStateManager.disableDepthTest();
+            GlStateManager._disableDepthTest();
             this.rings.drawSphere(this.lastSphereMatrix, projection);
-            GlStateManager.enableDepthTest();
+            GlStateManager._enableDepthTest();
 
             this.sphereHighlight.unbind();
 
@@ -532,9 +532,9 @@ public class Gizmo
         MatrixStack stack = new MatrixStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
         this.drawGizmo(stack);
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
         MatrixStackUtils.restoreMatrices();
@@ -569,7 +569,7 @@ public class Gizmo
 
     private void drawOccludedGizmo(MatrixStack stack)
     {
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
         GL11.glDepthMask(true);
 
         GL11.glDepthRange(1D, 1D);
@@ -581,7 +581,7 @@ public class Gizmo
         GL11.glColorMask(true, true, true, true);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
 
-        GlStateManager.enableBlend();
+        GlStateManager._enableBlend();
         this.drawAxes(stack);
 
         GL11.glDepthMask(false);
@@ -771,7 +771,7 @@ public class Gizmo
 
     public void renderStencilInterface(UIContext context, Matrix4f projection, Area area)
     {
-        if (GlStateManager.isIrisShadowPass() || !this.hasLastRenderMatrix
+        if (BBSRendering.isIrisShadowPass() || !this.hasLastRenderMatrix
             || context == null || projection == null || area == null || !BBSSettings.gizmos.get())
         {
             return;
@@ -1071,7 +1071,7 @@ public class Gizmo
     private void drawStencilHandles(MatrixStack stack)
     {
         Layout layout = new Layout();
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
 
         if (layout.showRotate)
         {
@@ -1113,7 +1113,7 @@ public class Gizmo
             Draw.flush(builder, Draw.getPositionColorLayer());
         }
 
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
     }
 
     public static enum Element

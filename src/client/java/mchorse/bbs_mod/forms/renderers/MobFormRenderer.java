@@ -41,6 +41,7 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -240,10 +241,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             BBSRendering.setupGuiEntityDiffuseLighting();
 
-            GlStateManager.enableDepthTest();
-            GlStateManager.depthMask(true);
-            GlStateManager.depthFunc(GL11.GL_LEQUAL);
-            GlStateManager.prepareVanillaEntityLighting();
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            BBSRendering.prepareVanillaEntityLighting();
 
             try
             {
@@ -257,14 +258,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 CustomVertexConsumerProvider.clearRunnables();
             }
 
-            GlStateManager.restoreGuiRenderState();
-            GlStateManager.clearTextureUnit0();
+            BBSRendering.restoreGuiRenderState();
+            BBSRendering.clearTextureUnit0();
 
             stack.pop();
 
             /* Entity UI fills depth; clear so later 2D UI in the same cell is not buried. */
             GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-            GlStateManager.depthFunc(GL11.GL_ALWAYS);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -307,9 +308,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 });
             }
 
-            GlStateManager.enableDepthTest();
-            GlStateManager.depthMask(true);
-            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
 
             if (!context.isPicking())
             {
@@ -354,7 +355,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 BBSRendering.clearTextureUnit0();
             }
 
-            GlStateManager.enableDepthTest();
+            GlStateManager._enableDepthTest();
         }
     }
 

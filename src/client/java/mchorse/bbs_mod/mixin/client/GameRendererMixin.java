@@ -8,6 +8,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
@@ -41,7 +42,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
         this.bbs$modelOutlines.close();
     }
 
-    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderHand(Lnet/minecraft/client/render/Camera;FLorg/joml/Matrix4f;)V"))
+    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FZLorg/joml/Matrix4f;)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         BBSRendering.onWorldGeometryComplete();
@@ -119,5 +120,16 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void onWorldRenderEnd(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
         BBSRendering.onWorldRenderEnd();
+    }
+
+     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;render(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 0)
+    private void onBeforeHudRendering(RenderTickCounter tickCounter, boolean tick, CallbackInfo info)
+    {
+        ICameraController current = BBSModClient.getCameraController().getCurrent();
+
+        if (MinecraftClient.getInstance().options.hudHidden && current == null)
+        {
+            BBSRendering.onRenderBeforeScreen();
+        }
     }
 }

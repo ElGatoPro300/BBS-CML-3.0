@@ -2,9 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
-import mchorse.bbs_mod.client.render.BufferRenderer;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -235,7 +236,7 @@ public abstract class UIModelRenderer extends UIElement
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();
 
-        GlStateManager.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
+        BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
         InverseView.set(new Matrix3f(this.camera.view).invert());
 
         /* Rendering begins... */
@@ -244,7 +245,7 @@ public abstract class UIModelRenderer extends UIElement
         this.stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
         MatrixStackUtils.multiply(this.stack, this.transform);
 
-        GlStateManager.setupMatchingWorldDiffuseLighting();
+        BBSRendering.setupGuiEntityDiffuseLighting();
 
         if (this.grid)
         {
@@ -259,7 +260,7 @@ public abstract class UIModelRenderer extends UIElement
         UIUtils.restoreViewport(previousViewport);
         MatrixStackUtils.restoreMatrices();
 
-        GlStateManager.restoreGuiRenderState();
+        BBSRendering.restoreGuiRenderState();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
         this.processInputs(context);
@@ -393,6 +394,6 @@ public abstract class UIModelRenderer extends UIElement
             }
         }
 
-        BufferRenderer.drawWithGlobalProgram(builder.endNullable());
+        Draw.flushLines(builder);
     }
 }

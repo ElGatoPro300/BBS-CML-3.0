@@ -4,7 +4,7 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -66,9 +66,9 @@ final class OutlineTargets implements AutoCloseable
     void clear()
     {
         this.mask.bind();
-        RenderSystem.disableScissor();
-        RenderSystem.colorMask(true, true, true, true);
-        RenderSystem.depthMask(true);
+        GlStateManager._disableScissorTest();
+        GlStateManager._colorMask(true, true, true, true);
+        GlStateManager._depthMask(true);
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_COLOR, 1, new float[] {0F, 0F, 0F, 0F});
         GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -77,8 +77,8 @@ final class OutlineTargets implements AutoCloseable
     void copySceneDepth(int framebuffer, int x, int y)
     {
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.bindTexture(this.sceneDepth.id);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(this.sceneDepth.id);
         /* Copying depth avoids the identical-format restriction of depth blits (Iris / UI). */
         GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, x, y, this.width, this.height);
     }

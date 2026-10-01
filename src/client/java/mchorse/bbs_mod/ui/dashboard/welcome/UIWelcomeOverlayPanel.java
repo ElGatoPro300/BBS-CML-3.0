@@ -265,12 +265,9 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cardAlpha = reveal;
                 float dy = (1.0F - reveal) * 16.0F;
 
-                MatrixStack matrices = context.batcher.getContext().getMatrices();
-                matrices.push();
-                matrices.translate(0F, dy, 0F);
-
-                RenderSystem.enableBlend();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, cardAlpha);
+                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+                matrices.pushMatrix();
+                matrices.translate(0F, dy);
 
                 int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
                 context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
@@ -281,8 +278,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
                 super.render(context);
 
-                matrices.pop();
-                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
+                matrices.popMatrix();
             }
 
             this.intro.area.copy(this.area);

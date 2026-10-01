@@ -18,6 +18,8 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
     public ItemFormRenderer(ItemForm form)
@@ -75,7 +77,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             }
             else
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager.enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
             }
 
             Color set = this.form.color.get();
@@ -95,6 +97,6 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         context.stack.pop();
 
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
     }
 }

@@ -42,7 +42,6 @@
         "LivingEntityRendererInvoker",
         "EntityRenderDispatcherMixin",
         "SpecialModelTypesAccessor",
-        "SkyRenderingMixin",
         "iris.IrisPipelinesAccessor",
         "EntityRenderStateMixin"
     ],

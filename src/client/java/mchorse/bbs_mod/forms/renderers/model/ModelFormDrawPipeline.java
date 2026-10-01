@@ -130,7 +130,7 @@ public final class ModelFormDrawPipeline
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
             stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager.enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
 
             try
             {
@@ -144,8 +144,8 @@ public final class ModelFormDrawPipeline
 
             stack.pop();
 
-            GlStateManager.enableBlend();
-            GlStateManager.enableDepthTest();
+            GlStateManager._enableBlend();
+            GlStateManager._enableDepthTest();
         }
     }
 
@@ -173,7 +173,7 @@ public final class ModelFormDrawPipeline
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager.enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
 
                 try
                 {
@@ -200,7 +200,7 @@ public final class ModelFormDrawPipeline
 
                 stack.pop();
 
-                GlStateManager.enableDepthTest();
+                GlStateManager._enableDepthTest();
             }
         }
     }

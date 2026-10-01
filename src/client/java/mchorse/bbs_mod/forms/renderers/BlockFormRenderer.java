@@ -17,6 +17,8 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
     public BlockFormRenderer(BlockForm form)
@@ -76,7 +78,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             }
             else
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager.enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
             }
 
             Color set = this.form.color.get();
@@ -96,6 +98,6 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         context.stack.pop();
 
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
     }
 }

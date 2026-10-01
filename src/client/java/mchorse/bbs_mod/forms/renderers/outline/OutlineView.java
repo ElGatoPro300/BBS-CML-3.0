@@ -7,10 +7,11 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 
 import net.minecraft.client.gl.ShaderProgram;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /** A frame's mask, visibility filter and final composition, independent of model traversal. */
@@ -61,8 +62,8 @@ final class OutlineView implements AutoCloseable
 
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
-                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-                GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                GlStateManager._bindTexture(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
                 geometry.run();
             }
         });
@@ -92,36 +93,70 @@ final class OutlineView implements AutoCloseable
         try (RenderPassState state = new RenderPassState())
         {
             this.targets.copySceneDepth(state.draw, state.viewport[0], state.viewport[1]);
-            RenderSystem.disableScissor();
-            RenderSystem.disableDepthTest();
-            RenderSystem.depthMask(false);
-            RenderSystem.disableBlend();
-            RenderSystem.disableCull();
-            RenderSystem.colorMask(true, true, true, true);
+            GlStateManager._disableScissorTest();
+            GlStateManager._disableDepthTest();
+            GlStateManager._depthMask(false);
+            GlStateManager._disableBlend();
+            GlStateManager._disableCull();
+            GlStateManager._colorMask(true, true, true, true);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
             this.targets.horizontal.apply();
 
             ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
-            RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(1).id);
-            RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
-            RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
-            horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
-            FullscreenPass.draw(horizontal);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+            GlStateManager._bindTexture(this.targets.mask.textures.get(2).id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+            GlStateManager._bindTexture(this.targets.sceneDepth.id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            if (horizontal != null && horizontal.getGlRef() > 0)
+            {
+                BBSShaders.withProgram(horizontal, prog ->
+                {
+                    int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
+                    if (radiusLoc != -1)
+                    {
+                        GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
+                    }
+                });
+            }
+            FullscreenPass.draw(BBSShaders.getOutlineHorizontalLayer());
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
-            RenderSystem.enableBlend();
-            RenderSystem.defaultBlendFunc();
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             ShaderProgram composite = BBSShaders.getOutlineComposite();
-            RenderSystem.setShaderTexture(0, this.targets.mask.textures.get(0).id);
-            RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(1).id);
-            RenderSystem.setShaderTexture(2, this.targets.mask.textures.get(2).id);
-            RenderSystem.setShaderTexture(3, this.targets.sceneDepth.id);
-            RenderSystem.setShaderTexture(4, this.targets.horizontal.getMainTexture().id);
-            composite.getUniform("Radius").set((int) Math.ceil(this.radius));
-            composite.getUniform("Seconds").set(seconds);
-            FullscreenPass.draw(composite);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            GlStateManager._bindTexture(this.targets.mask.textures.get(0).id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE1);
+            GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE2);
+            GlStateManager._bindTexture(this.targets.mask.textures.get(2).id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE3);
+            GlStateManager._bindTexture(this.targets.sceneDepth.id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE4);
+            GlStateManager._bindTexture(this.targets.horizontal.getMainTexture().id);
+            GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+            if (composite != null && composite.getGlRef() > 0)
+            {
+                BBSShaders.withProgram(composite, prog ->
+                {
+                    int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
+                    if (radiusLoc != -1)
+                    {
+                        GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
+                    }
+                    int secondsLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Seconds");
+                    if (secondsLoc != -1)
+                    {
+                        GL20.glUniform1f(secondsLoc, seconds);
+                    }
+                });
+            }
+            FullscreenPass.draw(BBSShaders.getOutlineCompositeLayer());
         }
     }
 

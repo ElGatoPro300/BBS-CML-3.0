@@ -22,6 +22,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity, GunProjectileEntityRenderer.GunProjectileRenderState>
 {
     public GunProjectileEntityRenderer(EntityRendererFactory.Context ctx)
@@ -81,7 +83,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
             MatrixStackUtils.applyTransform(matrices, properties.projectileTransform);
         }
 
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         if (state.form != null)
         {
@@ -90,7 +92,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
         }
 
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
 
         matrices.pop();
 

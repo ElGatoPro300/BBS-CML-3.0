@@ -69,6 +69,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 
 import java.util.HashSet;
@@ -757,7 +758,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         for (ModelBlockEntity entity : this.modelBlocks.getList())
         {
@@ -798,7 +799,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             stack.pop();
         }
 
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
     }
 
     private ModelBlockEntity getClosestObject(Vector3d finalPosition, Vector3f mouseDirection)

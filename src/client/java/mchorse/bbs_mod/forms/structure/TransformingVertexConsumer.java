@@ -4,6 +4,7 @@ import net.minecraft.client.render.VertexConsumer;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
@@ -52,9 +53,23 @@ public class TransformingVertexConsumer implements VertexConsumer
     }
 
     @Override
+    public VertexConsumer vertex(Matrix4fc matrix, float x, float y, float z)
+    {
+        return this.delegate.vertex(matrix, x + this.offsetX, y + this.offsetY, z + this.offsetZ);
+    }
+
+    @Override
     public VertexConsumer color(int red, int green, int blue, int alpha)
     {
         this.delegate.color(red, green, blue, alpha);
+
+        return this;
+    }
+
+    @Override
+    public VertexConsumer color(int argb)
+    {
+        this.delegate.color(argb);
 
         return this;
     }
@@ -89,6 +104,14 @@ public class TransformingVertexConsumer implements VertexConsumer
         this.normal.set(x, y, z);
         this.normalMatrix.transform(this.normal);
         this.delegate.normal(this.normal.x, this.normal.y, this.normal.z);
+
+        return this;
+    }
+
+    @Override
+    public VertexConsumer lineWidth(float width)
+    {
+        this.delegate.lineWidth(width);
 
         return this;
     }

@@ -23,6 +23,8 @@ import net.minecraft.entity.EntityPose;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {
     public static ArmorRenderer armorRenderer;
@@ -67,8 +69,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
         this.setupTransforms(state, matrices);
 
-        GlStateManager.enableBlend();
-        GlStateManager.enableDepthTest();
+        GlStateManager._enableBlend();
+        GlStateManager._enableDepthTest();
 
         if (state.form != null)
         {
@@ -77,8 +79,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
         }
 
-        GlStateManager.disableDepthTest();
-        GlStateManager.disableBlend();
+        GlStateManager._disableDepthTest();
+        GlStateManager._disableBlend();
 
         matrices.pop();
 

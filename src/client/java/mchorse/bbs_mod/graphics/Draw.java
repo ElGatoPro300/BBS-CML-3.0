@@ -21,6 +21,7 @@ import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
@@ -113,6 +114,11 @@ public class Draw
         }
 
         return positionColorLinesLayer;
+    }
+
+    public static void flush(BufferBuilder builder)
+    {
+        flush(builder, getPositionColorLayer());
     }
 
     public static void flushLines(BufferBuilder builder)
@@ -296,7 +302,7 @@ public class Draw
         fillBox(builder, stack, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, 0, 0, 1);
         fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1, 1, 1);
 
-        GlStateManager.disableDepthTest();
+        GlStateManager._disableDepthTest();
 
         flush(builder, getPositionColorLayer());
     }

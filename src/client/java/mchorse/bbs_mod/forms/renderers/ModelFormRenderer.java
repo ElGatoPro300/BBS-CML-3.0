@@ -253,8 +253,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         }
 
         model.fillStencilMap(context.stencilMap, this.form);
-        ModelIKDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
-        ModelPhysicsDebug.renderStencil(context.stack, model.model, this.form, context.stencilMap, this.form);
+        ModelIKDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
+        ModelPhysicsDebug.renderPicking(context.stack, context.stencilMap, model.model, this.form, this.form);
     }
 
     @Override
@@ -484,7 +484,16 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         @Override
         public Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader)
         {
-            return ModelFormRenderer.this.getShader(context, mainShader, BBSShaders::getPickerModelsProgram);
+            if (context.isPicking())
+            {
+                ShaderProgram pickerProgram = BBSShaders.getPickerModelsProgram();
+
+                ModelFormRenderer.this.setupTarget(context, pickerProgram);
+
+                return () -> pickerProgram;
+            }
+
+            return mainShader;
         }
     }
 }

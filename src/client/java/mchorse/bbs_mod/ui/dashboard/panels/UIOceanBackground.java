@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
-import mchorse.bbs_mod.client.render.BufferRenderer;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -331,8 +331,7 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            GlStateManager.enableBlend();
-            BufferRenderer.drawWithGlobalProgram(built);
+            Draw.getPositionColorNoDepthLayer().draw(built);
             context.batcher.flush();
         }
     }
@@ -489,8 +488,7 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            GlStateManager.enableBlend();
-            BufferRenderer.drawWithGlobalProgram(built);
+            Draw.getPositionColorNoDepthLayer().draw(built);
             context.batcher.flush();
         }
     }
@@ -579,8 +577,7 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            GlStateManager.enableBlend();
-            BufferRenderer.drawWithGlobalProgram(built);
+            Draw.getPositionColorNoDepthLayer().draw(built);
             context.batcher.flush();
         }
     }

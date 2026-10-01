@@ -27,6 +27,8 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+
 import org.lwjgl.opengl.GL11;
 
 import java.util.function.Supplier;
@@ -100,9 +102,9 @@ public final class ModelFormUiPreview
             stack.scale(scale, scale, scale);
 
             BBSModClient.getTextures().bindTexture(texture);
-            GlStateManager.enableDepthTest();
-            GlStateManager.depthMask(true);
-            GlStateManager.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
 
             Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
@@ -124,7 +126,7 @@ public final class ModelFormUiPreview
             }
             stack.pop();
 
-            GlStateManager.depthFunc(GL11.GL_ALWAYS);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

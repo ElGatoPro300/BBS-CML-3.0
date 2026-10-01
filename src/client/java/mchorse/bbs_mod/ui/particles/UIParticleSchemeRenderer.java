@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.particles;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.render.BufferRenderer;
+import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
@@ -13,8 +13,8 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -86,7 +86,10 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         GlStateManager._enableBlend();
         GlStateManager._enableDepthTest();
-        this.emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, BBSRendering::getParticleProgram, stack, OverlayTexture.DEFAULT_UV, context.getTransition());
+        boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
+        VertexFormat format = shadersEnabled ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
+        RenderLayer layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
+        this.emitter.render(format, layer, stack, OverlayTexture.DEFAULT_UV, context.getTransition());
         GlStateManager._disableDepthTest();
         GlStateManager._disableBlend();
 
@@ -128,11 +131,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         builder.vertex(matrix, this.vector.x, this.vector.y, this.vector.z).color(0, 1, 0, alpha);
 
         GlStateManager._disableCull();
-        BuiltBuffer built = builder.endNullable();
-        if (built != null)
-        {
-            BufferRenderer.drawWithGlobalProgram(built);
-        }
+        Draw.flush(builder);
         GlStateManager._enableCull();
     }
 

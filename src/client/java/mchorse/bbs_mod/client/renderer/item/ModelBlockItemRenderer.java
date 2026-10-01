@@ -14,24 +14,27 @@ import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import net.minecraft.block.entity.BlockEntityType;
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.LoadedEntityModels;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.component.DataComponentTypes;
-import net.minecraft.component.type.NbtComponent;
+import net.minecraft.entity.TypedEntityData;
+import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Vector3fc;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.Consumer;
 
 public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockItemRenderer.Item>
 {
@@ -63,7 +66,11 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     }
 
     @Override
-    public void render(Item item, ModelTransformationMode mode, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay, boolean glint)
+    public void collectVertices(Consumer<Vector3fc> consumer)
+    {}
+
+    @Override
+    public void render(Item item, ItemDisplayContext mode, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int glintColor)
     {
         if (item != null)
         {
@@ -81,11 +88,11 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
                 ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                RenderSystem.enableDepthTest();
+                GlStateManager._enableDepthTest();
                 FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(false))
+                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false))
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-                RenderSystem.disableDepthTest();
+                GlStateManager._disableDepthTest();
 
                 matrices.pop();
             }
@@ -109,9 +116,9 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
         this.map.put(stack, item);
 
-        NbtComponent nbtComponent = stack.get(DataComponentTypes.BLOCK_ENTITY_DATA);
+        TypedEntityData<BlockEntityType<?>> entityData = stack.get(DataComponentTypes.BLOCK_ENTITY_DATA);
 
-        if (nbtComponent == null)
+        if (entityData == null)
         {
             return item;
         }
@@ -120,7 +127,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
         if (world != null)
         {
-            entity.readNbt(nbtComponent.getNbt(), world.getRegistryManager());
+            entityData.applyToBlockEntity(entity, world.getRegistryManager());
         }
 
         return item;
@@ -131,7 +138,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
         public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(LoadedEntityModels models)
+        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakeContext context)
         {
             return BBSModClient.getModelBlockItemRenderer();
         }
