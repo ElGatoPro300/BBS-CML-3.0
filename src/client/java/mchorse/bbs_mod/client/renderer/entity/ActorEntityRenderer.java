@@ -10,18 +10,18 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
-import net.minecraft.client.render.entity.model.ArmorEntityModel;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelLayers;
 import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {
@@ -32,9 +32,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         super(ctx);
 
         armorRenderer = new ArmorRenderer(
-            new ArmorEntityModel(ctx.getPart(EntityModelLayers.PLAYER_INNER_ARMOR)),
-            new ArmorEntityModel(ctx.getPart(EntityModelLayers.PLAYER_OUTER_ARMOR)),
-            ctx.getModelManager()
+            new BipedEntityModel<>(ctx.getPart(EntityModelLayers.ARMOR_STAND_EQUIPMENT.legs())),
+            new BipedEntityModel<>(ctx.getPart(EntityModelLayers.ARMOR_STAND_EQUIPMENT.chest()))
         );
 
         this.shadowRadius = 0.5F;
@@ -52,8 +51,8 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         super.updateRenderState(livingEntity, state, tickDelta);
 
         state.form = livingEntity.getForm();
-        state.entity = livingEntity.getEntity();
-        state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
+        state.entity = livingEntity.getWrappingEntity();
+        state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.lastBodyYaw, livingEntity.bodyYaw);
         state.deathTime = livingEntity.deathTime;
         state.pose = livingEntity.getPose();
         state.overlay = OverlayTexture.DEFAULT_UV;
@@ -62,28 +61,28 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     }
 
     @Override
-    public void render(ActorEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    public void render(ActorEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, CameraRenderState cameraRenderState)
     {
         matrices.push();
 
         this.setupTransforms(state, matrices);
 
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
+        GlStateManager.enableBlend();
+        GlStateManager.enableDepthTest();
 
         if (state.form != null)
         {
             FormUtilsClient.render(state.form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, state.entity, matrices, light, state.overlay, state.tickDelta)
+                .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? WorldRenderer.getLightmapCoordinates(MinecraftClient.getInstance().world, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
         }
 
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
+        GlStateManager.disableDepthTest();
+        GlStateManager.disableBlend();
 
         matrices.pop();
 
-        super.render(state, matrices, vertexConsumers, light);
+        super.render(state, matrices, renderCommandQueue, cameraRenderState);
     }
 
     protected void setupTransforms(ActorEntityRenderState state, MatrixStack matrices)

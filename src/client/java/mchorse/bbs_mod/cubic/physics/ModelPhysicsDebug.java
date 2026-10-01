@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.physics;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.render.BufferRenderer;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.DebugOverlay;
@@ -13,12 +14,9 @@ import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -27,7 +25,7 @@ import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -67,12 +65,11 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            RenderSystem.disableDepthTest();
+            GlStateManager.disableDepthTest();
         }
 
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        GlStateManager.disableCull();
+        GlStateManager.enableBlend();
 
         stack.push();
 
@@ -109,8 +106,8 @@ public final class ModelPhysicsDebug
 
         stack.pop();
 
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlStateManager.enableCull();
+        GlStateManager.enableDepthTest();
     }
 
     private static Map<String, PivotFrame> collectFrames(IModel model, ModelPhysicsCache.Compiled compiled)
@@ -153,11 +150,10 @@ public final class ModelPhysicsDebug
 
         if (config.xray.get())
         {
-            RenderSystem.disableDepthTest();
+            GlStateManager.disableDepthTest();
         }
 
-        RenderSystem.disableCull();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        GlStateManager.disableCull();
 
         stack.push();
 
@@ -201,8 +197,8 @@ public final class ModelPhysicsDebug
 
         stack.pop();
 
-        RenderSystem.enableCull();
-        RenderSystem.enableDepthTest();
+        GlStateManager.enableCull();
+        GlStateManager.enableDepthTest();
     }
 
     private static void pickMarker(BufferBuilder builder, MatrixStack stack, StencilMap stencilMap, Form form, ValueDebugElement element, Vector3f p, float unit, String bone)

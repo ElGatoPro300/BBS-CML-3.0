@@ -52,15 +52,13 @@ import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 
 import org.joml.Matrix4f;
 import org.joml.Vector2i;
 import org.joml.Vector3d;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collection;
 import java.util.LinkedHashMap;
@@ -838,8 +836,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         if (!BBSRendering.isIrisShadowPass())
         {
-            this.lastProjection.set(RenderSystem.getProjectionMatrix());
-            this.lastView.set(context.positionMatrix());
+            this.lastProjection.set(BBSRendering.getProjectionMatrix());
+            this.lastView.set(context.matrices() != null ? context.matrices().peek().getPositionMatrix() : BBSRendering.getModelViewMatrix());
         }
 
         this.controller.renderFrame(context);

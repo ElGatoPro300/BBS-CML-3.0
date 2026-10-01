@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import net.minecraft.block.entity.SignBlockEntity;
+import net.minecraft.command.permission.PermissionPredicate;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.passive.AbstractHorseEntity;
@@ -44,9 +45,9 @@ public class SuperFakePlayer extends ServerPlayerEntity
     }
 
     @Override
-    public int getPermissionLevel()
+    public PermissionPredicate getPermissions()
     {
-        return 2;
+        return PermissionPredicate.ALL;
     }
 
     @Override
@@ -83,7 +84,7 @@ public class SuperFakePlayer extends ServerPlayerEntity
     {}
 
     @Override
-    public boolean startRiding(Entity entity, boolean force)
+    public boolean startRiding(Entity entity, boolean force, boolean shouldCancelInteract)
     {
         return false;
     }

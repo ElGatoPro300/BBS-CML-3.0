@@ -1,20 +1,19 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
+import mchorse.bbs_mod.client.render.BufferRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 
+import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -268,12 +267,24 @@ public class UIOceanBackground
         this.parallaxY += (targetY - this.parallaxY) * smoothFactor;
     }
 
+    private static Matrix4f getPositionMatrix(UIContext context)
+    {
+        Matrix3x2fc m = context.batcher.getContext().getMatrices();
+
+        return new Matrix4f(
+            m.m00(), m.m01(), 0F, 0F,
+            m.m10(), m.m11(), 0F, 0F,
+            0F,      0F,      1F, 0F,
+            m.m20(), m.m21(), 0F, 1F
+        );
+    }
+
     /**
      * Renders seamless, continuous abyssal depth gradients, sun bloom pool, and wave caustics in 1 draw call.
      */
     private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f mat = getPositionMatrix(context);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         int midY = area.y + (int) (area.h * 0.48F);
@@ -320,10 +331,9 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            GlStateManager.enableBlend();
             BufferRenderer.drawWithGlobalProgram(built);
-            context.batcher.getContext().draw();
+            context.batcher.flush();
         }
     }
 
@@ -385,7 +395,7 @@ public class UIOceanBackground
      */
     private void renderCurvedGodRays(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f mat = getPositionMatrix(context);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         for (int i = 0; i < RAY_COUNT; i++)
@@ -479,10 +489,9 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            GlStateManager.enableBlend();
             BufferRenderer.drawWithGlobalProgram(built);
-            context.batcher.getContext().draw();
+            context.batcher.flush();
         }
     }
 
@@ -496,7 +505,7 @@ public class UIOceanBackground
             return;
         }
 
-        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix4f mat = getPositionMatrix(context);
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         float wrapPad = 25F;
@@ -570,10 +579,9 @@ public class UIOceanBackground
 
         if (built != null)
         {
-            RenderSystem.enableBlend();
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            GlStateManager.enableBlend();
             BufferRenderer.drawWithGlobalProgram(built);
-            context.batcher.getContext().draw();
+            context.batcher.flush();
         }
     }
 

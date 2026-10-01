@@ -23,8 +23,6 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 public class MorphRenderer
 {
     private static boolean hidePlayerForFilm;
@@ -59,9 +57,9 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                RenderSystem.enableDepthTest();
+                GlStateManager.enableDepthTest();
 
-                float bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
+                float bodyYaw = Lerps.lerp(player.lastBodyYaw, player.bodyYaw, g);
                 int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
 
                 matrixStack.push();
@@ -73,7 +71,7 @@ public class MorphRenderer
 
                 matrixStack.pop();
 
-                RenderSystem.disableDepthTest();
+                GlStateManager.disableDepthTest();
             }
 
             return true;
@@ -114,9 +112,9 @@ public class MorphRenderer
 
         if (form != null)
         {
-            RenderSystem.enableDepthTest();
+            GlStateManager.enableDepthTest();
 
-            float bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
+            float bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
 
             matrixStack.push();
             matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
@@ -127,7 +125,7 @@ public class MorphRenderer
 
             matrixStack.pop();
 
-            RenderSystem.disableDepthTest();
+            GlStateManager.disableDepthTest();
 
             return true;
         }

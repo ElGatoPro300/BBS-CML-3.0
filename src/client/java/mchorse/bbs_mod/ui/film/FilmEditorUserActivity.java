@@ -8,7 +8,6 @@ import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.Vec3d;
 
 import org.joml.Vector3d;
@@ -113,7 +112,7 @@ public final class FilmEditorUserActivity
             return;
         }
 
-        Vec3d pos = player.getPos();
+        Vec3d pos = player.getEntityPos();
         Vector3d cameraPos = camera.position;
         double distance = cameraPos.distance(pos.x, pos.y, pos.z);
         int value = mc.options.getViewDistance().getValue();
@@ -173,7 +172,7 @@ public final class FilmEditorUserActivity
 
         for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
         {
-            if (key != GLFW.GLFW_KEY_UNKNOWN && InputUtil.isKeyPressed(handle, key))
+            if (key != GLFW.GLFW_KEY_UNKNOWN && GLFW.glfwGetKey(handle, key) == GLFW.GLFW_PRESS)
             {
                 return true;
             }

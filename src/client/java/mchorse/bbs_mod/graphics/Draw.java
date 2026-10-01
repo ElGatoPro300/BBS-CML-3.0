@@ -1,25 +1,135 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Angle;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class Draw
 {
+    private static final float[] SCRATCH_COS_U = new float[128];
+    private static final float[] SCRATCH_SIN_U = new float[128];
+    private static final float[] SCRATCH_COS_V = new float[128];
+    private static final float[] SCRATCH_SIN_V = new float[128];
+
+    private static final BlendFunction BLEND = BlendFunction.TRANSLUCENT;
+
+    private static final RenderPipeline POSITION_COLOR_TRIS = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/draw_position_color"))
+            .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.TRIANGLES)
+            .withBlend(BLEND)
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(true)
+            .withCull(false)
+            .build()
+    );
+
+    private static final RenderPipeline POSITION_COLOR_TRIS_NO_DEPTH = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/draw_position_color_no_depth"))
+            .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.TRIANGLES)
+            .withBlend(BLEND)
+            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withDepthWrite(false)
+            .withCull(false)
+            .build()
+    );
+
+    private static final RenderPipeline POSITION_COLOR_LINES = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.POSITION_COLOR_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/draw_position_color_lines"))
+            .withVertexFormat(VertexFormats.POSITION_COLOR, VertexFormat.DrawMode.DEBUG_LINES)
+            .withBlend(BLEND)
+            .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
+            .withDepthWrite(true)
+            .withCull(false)
+            .build()
+    );
+
+    private static RenderLayer positionColorLayer;
+    private static RenderLayer positionColorNoDepthLayer;
+    private static RenderLayer positionColorLinesLayer;
+
+    static
+    {
+        if (BBSRendering.isIrisLoaded())
+        {
+            IrisFormPipelines.registerColor(POSITION_COLOR_TRIS);
+            IrisFormPipelines.registerColor(POSITION_COLOR_TRIS_NO_DEPTH);
+            IrisFormPipelines.registerColor(POSITION_COLOR_LINES);
+        }
+    }
+
+    public static RenderLayer getPositionColorLayer()
+    {
+        if (positionColorLayer == null)
+        {
+            positionColorLayer = RenderLayer.of(BBSMod.MOD_ID + "_draw_position_color",
+                RenderSetup.builder(POSITION_COLOR_TRIS).translucent().build());
+        }
+
+        return positionColorLayer;
+    }
+
+    public static RenderLayer getPositionColorNoDepthLayer()
+    {
+        if (positionColorNoDepthLayer == null)
+        {
+            positionColorNoDepthLayer = RenderLayer.of(BBSMod.MOD_ID + "_draw_position_color_no_depth",
+                RenderSetup.builder(POSITION_COLOR_TRIS_NO_DEPTH).translucent().build());
+        }
+
+        return positionColorNoDepthLayer;
+    }
+
+    public static RenderLayer getPositionColorLinesLayer()
+    {
+        if (positionColorLinesLayer == null)
+        {
+            positionColorLinesLayer = RenderLayer.of(BBSMod.MOD_ID + "_draw_position_color_lines",
+                RenderSetup.builder(POSITION_COLOR_LINES).translucent().build());
+        }
+
+        return positionColorLinesLayer;
+    }
+
+    public static void flushLines(BufferBuilder builder)
+    {
+        flush(builder, getPositionColorLinesLayer());
+    }
+
+    public static void flush(BufferBuilder builder, RenderLayer layer)
+    {
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            layer.draw(built);
+        }
+    }
+
     public static void renderBox(MatrixStack stack, double x, double y, double z, double w, double h, double d)
     {
         renderBox(stack, x, y, z, w, h, d, 1, 1, 1);
@@ -38,8 +148,6 @@ public class Draw
         float fh = (float) h;
         float fd = (float) d;
         float t = 1 / 96F + (float) (Math.sqrt(w * w + h + h + d + d) / 2000);
-
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
@@ -61,7 +169,7 @@ public class Draw
         fillBox(builder, stack, -t, -t, -t, t, t, t + fd, r, g, b, a);
         fillBox(builder, stack, -t + fw, -t, -t, t + fw, t, t + fd, r, g, b, a);
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        flush(builder, getPositionColorLayer());
 
         stack.pop();
     }
@@ -188,10 +296,9 @@ public class Draw
         fillBox(builder, stack, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, 0, 0, 1);
         fillBox(builder, stack, -axisOffset, -axisOffset, -axisOffset, axisOffset, axisOffset, axisOffset, 1, 1, 1);
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        RenderSystem.disableDepthTest();
+        GlStateManager.disableDepthTest();
 
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        flush(builder, getPositionColorLayer());
     }
 
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)

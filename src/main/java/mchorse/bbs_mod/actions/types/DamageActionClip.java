@@ -32,8 +32,10 @@ public class DamageActionClip extends ActionClip
 
         this.applyPositionRotation(player, replay, tick);
 
-        if (actor != null && player.getWorld() instanceof ServerWorld serverWorld)
+        if (actor != null)
         {
+            ServerWorld serverWorld = player.getEntityWorld();
+
             actor.damage(serverWorld, serverWorld.getDamageSources().mobAttack(player), damage);
         }
     }

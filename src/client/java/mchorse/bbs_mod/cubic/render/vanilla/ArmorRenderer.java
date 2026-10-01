@@ -5,14 +5,14 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.model.BakedModelManager;
 import net.minecraft.client.texture.Sprite;
 import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
@@ -24,6 +24,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.equipment.EquipmentAsset;
 import net.minecraft.item.equipment.trim.ArmorTrim;
 import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.Atlases;
 import net.minecraft.util.Identifier;
 
 import com.google.common.collect.Maps;
@@ -33,15 +34,15 @@ import java.util.Map;
 public class ArmorRenderer
 {
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
-    private final BipedEntityModel innerModel;
-    private final BipedEntityModel outerModel;
+    private final BipedEntityModel<?> innerModel;
+    private final BipedEntityModel<?> outerModel;
     private final SpriteAtlasTexture armorTrimsAtlas;
 
-    public ArmorRenderer(BipedEntityModel innerModel, BipedEntityModel outerModel, BakedModelManager bakery)
+    public ArmorRenderer(BipedEntityModel<?> innerModel, BipedEntityModel<?> outerModel)
     {
         this.innerModel = innerModel;
         this.outerModel = outerModel;
-        this.armorTrimsAtlas = bakery.getAtlas(TexturedRenderLayers.ARMOR_TRIMS_ATLAS_TEXTURE);
+        this.armorTrimsAtlas = MinecraftClient.getInstance().getAtlasManager().getAtlasTexture(Atlases.ARMOR_TRIMS);
     }
 
     public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
@@ -52,14 +53,12 @@ public class ArmorRenderer
         if (equippable != null && equippable.slot() == armorSlot)
         {
             boolean innerModel = this.usesInnerModel(armorSlot);
-            BipedEntityModel bipedModel = this.getModel(armorSlot);
+            BipedEntityModel<?> bipedModel = this.getModel(armorSlot);
             ModelPart part = this.getPart(bipedModel, type);
 
             bipedModel.setVisible(true);
 
-            part.pivotX = part.pivotY = part.pivotZ = 0F;
-            part.pitch = part.yaw = part.roll = 0F;
-            part.xScale = part.yScale = part.zScale = 1F;
+            part.resetTransform();
 
             String materialName = equippable.assetId().map(k -> k.getValue().getPath()).orElse("unknown");
 
@@ -92,7 +91,7 @@ public class ArmorRenderer
         }
     }
 
-    private ModelPart getPart(BipedEntityModel bipedModel, ArmorType type)
+    private ModelPart getPart(BipedEntityModel<?> bipedModel, ArmorType type)
     {
         switch (type)
         {
@@ -121,7 +120,7 @@ public class ArmorRenderer
 
     private void renderArmorParts(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, String materialName, boolean secondTextureLayer, float red, float green, float blue, String overlay)
     {
-        VertexConsumer base = vertexConsumers.getBuffer(RenderLayer.getArmorCutoutNoCull(this.getArmorTexture(materialName, secondTextureLayer, overlay)));
+        VertexConsumer base = vertexConsumers.getBuffer(RenderLayers.armorCutoutNoCull(this.getArmorTexture(materialName, secondTextureLayer, overlay)));
         VertexConsumer vertexConsumer = new RecolorVertexConsumer(base, new Color(red, green, blue, 1F));
 
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
@@ -129,20 +128,8 @@ public class ArmorRenderer
 
     private void renderTrim(ModelPart part, RegistryKey<EquipmentAsset> assetKey, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
     {
-        Identifier patternId = trim.pattern().value().assetId();
-        String materialName = trim.material().value().assetName();
         String layer = leggings ? "humanoid_leggings" : "humanoid";
-
-        if (assetKey != null)
-        {
-            String materialOverride = trim.material().value().overrideArmorAssets().get(assetKey);
-            if (materialOverride != null)
-            {
-                materialName = materialOverride;
-            }
-        }
-
-        Identifier spriteId = Identifier.of(patternId.getNamespace(), "trims/entity/" + layer + "/" + patternId.getPath() + "_" + materialName);
+        Identifier spriteId = trim.getTextureId(layer, assetKey);
         Sprite sprite = this.armorTrimsAtlas.getSprite(spriteId);
         VertexConsumer vertexConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.pattern().value().decal())));
 
@@ -160,10 +147,10 @@ public class ArmorRenderer
 
     private void renderGlint(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
-        part.render(matrices, vertexConsumers.getBuffer(RenderLayer.getArmorEntityGlint()), light, OverlayTexture.DEFAULT_UV);
+        part.render(matrices, vertexConsumers.getBuffer(RenderLayers.armorEntityGlint()), light, OverlayTexture.DEFAULT_UV);
     }
 
-    private BipedEntityModel getModel(EquipmentSlot slot)
+    private BipedEntityModel<?> getModel(EquipmentSlot slot)
     {
         return this.usesInnerModel(slot) ? this.innerModel : this.outerModel;
     }

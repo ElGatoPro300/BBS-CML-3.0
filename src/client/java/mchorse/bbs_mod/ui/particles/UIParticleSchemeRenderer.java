@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.particles;
 
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.BufferRenderer;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.particles.ParticleScheme;
@@ -10,20 +12,19 @@ import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
+import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
 {
@@ -77,19 +78,17 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         this.emitter.setupCameraProperties(this.camera);
         this.emitter.rotation.identity();
 
-        MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-
-        MatrixStack stack = context.batcher.getContext().getMatrices();
+        MatrixStack stack = new MatrixStack();
 
         stack.push();
         stack.loadIdentity();
         stack.multiplyPositionMatrix(new Matrix4f(InverseView.get()).invert());
 
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        this.emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, ShaderProgramKeys.PARTICLE, stack, OverlayTexture.DEFAULT_UV, context.getTransition());
-        RenderSystem.disableDepthTest();
-        RenderSystem.disableBlend();
+        GlStateManager._enableBlend();
+        GlStateManager._enableDepthTest();
+        this.emitter.render(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, BBSRendering::getParticleProgram, stack, OverlayTexture.DEFAULT_UV, context.getTransition());
+        GlStateManager._disableDepthTest();
+        GlStateManager._disableBlend();
 
         stack.pop();
 
@@ -103,7 +102,13 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
     private void renderPlane(UIContext context, float a, float b, float c, float d)
     {
-        Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix3x2fc m = context.batcher.getContext().getMatrices();
+        Matrix4f matrix = new Matrix4f(
+            m.m00(), m.m01(), 0F, 0F,
+            m.m10(), m.m11(), 0F, 0F,
+            0F,      0F,      1F, 0F,
+            m.m20(), m.m21(), 0F, 1F
+        );
         final float alpha = 0.5F;
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
@@ -122,10 +127,13 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         this.calculate(1, 1, a, b, c, d);
         builder.vertex(matrix, this.vector.x, this.vector.y, this.vector.z).color(0, 1, 0, alpha);
 
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        RenderSystem.disableCull();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        RenderSystem.enableCull();
+        GlStateManager._disableCull();
+        BuiltBuffer built = builder.endNullable();
+        if (built != null)
+        {
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
+        GlStateManager._enableCull();
     }
 
     private void calculate(float i, float j, float a, float b, float c, float d)
@@ -159,7 +167,8 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
 
         if (UIBaseMenu.renderAxes)
         {
-            Draw.coolerAxes(context.batcher.getContext().getMatrices(), 1F, 0.01F, 1.01F, 0.02F);
+            MatrixStack stack = new MatrixStack();
+            Draw.coolerAxes(stack, 1F, 0.01F, 1.01F, 0.02F);
         }
     }
 }

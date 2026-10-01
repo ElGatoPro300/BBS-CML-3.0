@@ -6,8 +6,8 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.screen.Screen;
 import net.minecraft.client.util.InputUtil;
+import net.minecraft.util.Util;
 
 import org.lwjgl.glfw.GLFW;
 import org.lwjgl.system.MemoryUtil;
@@ -48,22 +48,29 @@ public class Window
 
     public static boolean isCtrlPressed()
     {
-        return Screen.hasControlDown();
+        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+
+        return InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_CONTROL)
+            || (Util.getOperatingSystem() == Util.OperatingSystem.OSX && (InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SUPER) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SUPER)));
     }
 
     public static boolean isShiftPressed()
     {
-        return Screen.hasShiftDown();
+        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+
+        return InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
     }
 
     public static boolean isAltPressed()
     {
-        return Screen.hasAltDown();
+        net.minecraft.client.util.Window window = MinecraftClient.getInstance().getWindow();
+
+        return InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_LEFT_ALT) || InputUtil.isKeyPressed(window, GLFW.GLFW_KEY_RIGHT_ALT);
     }
 
     public static boolean isKeyPressed(int key)
     {
-        return InputUtil.isKeyPressed(getWindow(), key);
+        return InputUtil.isKeyPressed(MinecraftClient.getInstance().getWindow(), key);
     }
 
     public static String getClipboard()
