@@ -44,8 +44,8 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.Perspective;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.item.ItemDisplayContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ModelTransformationMode;
 
 import java.util.HashMap;
 import java.util.List;
@@ -117,7 +117,7 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         this.uiOrbitCamera.orbit = orbit;
         this.uiOrbitCamera.setViewport(this.preview::getViewport);
         this.orbitCameraController = new OrbitCameraController(this.uiOrbitCamera.orbit);
-        this.orbitCameraController.camera.position.set(player.getPos().x, player.getPos().y + 1D, player.getPos().z);
+        this.orbitCameraController.camera.position.set(player.getX(), player.getY() + 1D, player.getZ());
         this.orbitCameraController.camera.rotation.set(0, MathUtils.toRad(player.bodyYaw), 0);
 
         if (this.gunProperties != null)
@@ -148,12 +148,12 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         return this.gunProperties;
     }
 
-    public void captureItemGizmo(ItemStack stack, ModelTransformationMode mode, Transform transform, MatrixStack matrices)
+    public void captureItemGizmo(ItemStack stack, ItemDisplayContext mode, Transform transform, MatrixStack matrices)
     {
         boolean inventory = this.currentSection == this.sectionInventory;
         boolean thirdPerson = this.currentSection == this.sectionTp;
-        boolean matchingMode = inventory ? mode == ModelTransformationMode.GUI
-            : thirdPerson ? mode == ModelTransformationMode.THIRD_PERSON_RIGHT_HAND || mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND
+        boolean matchingMode = inventory ? mode == ItemDisplayContext.GUI
+            : thirdPerson ? mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
             : mode.isFirstPerson();
 
         if (matchingMode && this.preview.isEditedStack(stack) && this.main.getChildren(UIFormPalette.class).isEmpty())

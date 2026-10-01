@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -37,7 +38,7 @@ public class MatrixStackUtils
 
         position.getScale(scale);
 
-        RenderSystem.getModelViewMatrix().get3x3(billboardView);
+        BBSRendering.getModelViewMatrix().get3x3(billboardView);
         billboardView.invert();
 
         position.m00(billboardView.m00()).m01(billboardView.m01()).m02(billboardView.m02());
@@ -52,9 +53,9 @@ public class MatrixStackUtils
     public static void cacheMatrices()
     {
         /* Cache the global stuff */
-        oldProjection.set(RenderSystem.getProjectionMatrix());
+        oldProjection.set(BBSRendering.getProjectionMatrix());
         oldProjectionType = RenderSystem.getProjectionType();
-        oldMV.set(RenderSystem.getModelViewMatrix());
+        oldMV.set(BBSRendering.getModelViewMatrix());
         oldInverse.set(InverseView.get());
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
@@ -66,7 +67,7 @@ public class MatrixStackUtils
     public static void restoreMatrices()
     {
         /* Return back to projection */
-        RenderSystem.setProjectionMatrix(oldProjection, oldProjectionType);
+        BBSRendering.setProjectionMatrix(oldProjection, oldProjectionType);
         InverseView.set(oldInverse);
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();

@@ -14,7 +14,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
-import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
@@ -94,15 +93,12 @@ public class UIBlockStateEditor extends UIElement
 
         if (!stack.isEmpty())
         {
-            MatrixStack matrices = context.batcher.getContext().getMatrices();
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            matrices.push();
             consumers.setUI(true);
             context.batcher.getContext().drawItem(stack, this.area.mx() - 8, this.area.my() - 8);
             context.batcher.getContext().drawStackOverlay(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
-            matrices.pop();
         }
 
         super.render(context);

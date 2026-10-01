@@ -33,7 +33,7 @@ public class WindowMixin
     private int scaledHeight;
 
     @Shadow
-    private double scaleFactor;
+    private int scaleFactor;
 
     @Inject(method = "getWidth", at = @At("HEAD"), cancellable = true)
     public void onGetWidth(CallbackInfoReturnable<Integer> info)

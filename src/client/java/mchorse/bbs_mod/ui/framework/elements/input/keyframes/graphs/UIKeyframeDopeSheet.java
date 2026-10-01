@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -25,16 +26,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.VertexConsumer;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
+import org.joml.Matrix3x2fc;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -59,7 +53,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private Scroll dopeSheet;
     private double trackHeight;
 
-    public static IKeyframeShapeRenderer renderShape(Keyframe frame, UIContext context, BufferBuilder builder, Matrix4f matrix, int x, int y, int offset, int c)
+    public static IKeyframeShapeRenderer renderShape(Keyframe frame, UIContext context, VertexConsumer builder, Matrix3x2fc matrix, int x, int y, int offset, int c)
     {
         KeyframeShape keyframeShape = frame.getShape();
         IKeyframeShapeRenderer shape = KeyframeShapeRenderers.SHAPES.get(keyframeShape);
@@ -898,7 +892,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.updateScrollSize();
 
         Area area = this.keyframes.graphArea;
-        Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix3x2fc matrix = context.batcher.getContext().getMatrices();
 
         context.batcher.clip(area, context);
         this.renderElements(context, matrix, area, this.elements, 0, this.getDopeSheetY());
@@ -1025,7 +1019,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
     }
 
-    private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
+    private int renderElements(UIContext context, Matrix3x2fc matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)
     {
         for (UIKeyframeElement element : elements)
         {
@@ -1052,7 +1046,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return y;
     }
 
-    private void renderGroup(UIContext context, Matrix4f matrix, Area area, UIKeyframeGroup group, int offset, int y)
+    private void renderGroup(UIContext context, Matrix3x2fc matrix, Area area, UIKeyframeGroup group, int offset, int y)
     {
         if (y + this.trackHeight < area.y || y > area.ey())
         {
@@ -1064,16 +1058,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int cc = Colors.setA(group.color, hover ? 1F : 0.45F);
 
         /* Render track bars (horizontal lines) */
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        GuiQuadMesh builder = new GuiQuadMesh();
 
         context.batcher.fillRect(builder, matrix, area.x, my - 1, area.w, 2, cc, cc, cc, cc);
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        context.batcher.drawQuadMesh(builder);
     }
 
-    private void renderSheet(UIContext context, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
+    private void renderSheet(UIContext context, Matrix3x2fc matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
     {
         if (!this.isVisible(sheet))
         {
@@ -1094,7 +1086,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
         /* Render track bars (horizontal lines) */
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        GuiQuadMesh builder = new GuiQuadMesh();
 
         context.batcher.fillRect(builder, matrix, area.x, my - trackWidth / 2, area.w, trackWidth, cc, cc, cc, cc);
 
@@ -1186,9 +1178,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, 2, mc);
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        context.batcher.drawQuadMesh(builder);
     }
 
     private boolean isPoseTabArrowHit(UIContext context, int y, int labelWidth)

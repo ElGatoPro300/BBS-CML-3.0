@@ -4,7 +4,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.render.VertexConsumer;
 
-import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
 /**
  * Multiplies incoming vertex colors by a form tint.
@@ -48,7 +48,7 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(Matrix4f matrix, float x, float y, float z)
+    public VertexConsumer vertex(Matrix4fc matrix, float x, float y, float z)
     {
         return this.consumer.vertex(matrix, x, y, z);
     }
@@ -62,6 +62,17 @@ public class RecolorVertexConsumer implements VertexConsumer
         alpha = (int) (this.color.a * alpha);
 
         return this.consumer.color(red, green, blue, alpha);
+    }
+
+    @Override
+    public VertexConsumer color(int argb)
+    {
+        int a = (argb >> 24) & 0xFF;
+        int r = (argb >> 16) & 0xFF;
+        int g = (argb >> 8) & 0xFF;
+        int b = argb & 0xFF;
+
+        return this.color(r, g, b, a);
     }
 
     @Override
@@ -88,4 +99,9 @@ public class RecolorVertexConsumer implements VertexConsumer
         return this.consumer.normal(x, y, z);
     }
 
+    @Override
+    public VertexConsumer lineWidth(float width)
+    {
+        return this.consumer.lineWidth(width);
+    }
 }

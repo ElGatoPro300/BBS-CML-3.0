@@ -1,7 +1,8 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
 
 uniform sampler2D Sampler0;
-uniform vec4 ColorModulator;
 uniform int BlendMode;
 
 in vec2 texCoord0;
@@ -24,22 +25,18 @@ void main()
 
     if (BlendMode == 0)
     {
-        /* 0: Normal — standard un-premultiplied color for standard alpha blending */
         fragColor = vec4(baseRgb, alpha);
     }
     else if (BlendMode == 1)
     {
-        /* 1: Multiply — lerp between 1.0 (no change) and baseRgb (multiply) */
         fragColor = vec4(mix(vec3(1.0), baseRgb, alpha), alpha);
     }
     else if (BlendMode == 7 || BlendMode == 8)
     {
-        /* 7: Overlay & 8: Color Dodge */
         fragColor = vec4(baseRgb * sqrt(alpha), alpha);
     }
     else
     {
-        /* 2: Screen, 3: Add, 4: Saturation, 5: Incrustation, 6: Exclusion */
         fragColor = vec4(baseRgb * alpha, alpha);
     }
 }

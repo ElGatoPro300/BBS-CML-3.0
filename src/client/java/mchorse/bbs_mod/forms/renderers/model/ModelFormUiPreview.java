@@ -20,17 +20,18 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.function.Supplier;
 
 /**
  * Model form draw path for dashboard / form-list UI previews.
@@ -76,7 +77,7 @@ public final class ModelFormUiPreview
 
         if (animator != null && model != null)
         {
-            MatrixStack stack = context.batcher.getContext().getMatrices();
+            MatrixStack stack = new MatrixStack();
 
             stack.push();
 
@@ -101,13 +102,13 @@ public final class ModelFormUiPreview
             stack.scale(scale, scale, scale);
 
             BBSModClient.getTextures().bindTexture(texture);
-            RenderSystem.enableDepthTest();
-            RenderSystem.depthMask(true);
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
 
-            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
-                : BBSShaders.MODEL_KEY;
+            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? BBSRendering::getEntityTranslucentProgram
+                : BBSShaders::getModel;
 
             try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(form, true, false))
             {
@@ -125,7 +126,7 @@ public final class ModelFormUiPreview
             }
             stack.pop();
 
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
     }
 }

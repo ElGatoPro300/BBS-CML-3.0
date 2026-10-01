@@ -15,6 +15,7 @@ import net.minecraft.structure.StructureTemplate;
 import net.minecraft.util.math.BlockPos;
 
 import java.io.File;
+import java.util.List;
 
 /**
  * StructureSaver
@@ -41,7 +42,7 @@ public class StructureSaver
             StructureTemplate template = new StructureTemplate();
             NbtCompound nbt = new NbtCompound();
 
-            template.saveFromWorld(world, min(from, to), size(from, to), true, Blocks.STRUCTURE_VOID);
+            template.saveFromWorld(world, min(from, to), size(from, to), true, List.of(Blocks.STRUCTURE_VOID));
             template.writeNbt(nbt);
 
             NbtHelper.putDataVersion(nbt);

@@ -27,13 +27,12 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.client.gl.ShaderProgramKeys;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL13;
+import org.lwjgl.opengl.GL20;
 
 /**
  * Multi-skin canvas editor with modern glass styling and layer controls.
@@ -297,23 +296,36 @@ public class UIMultiLinkEditor extends UICanvasEditor
                 Area area = this.calculate(-this.w / 2 + child.shiftX, -this.h / 2 + child.shiftY, -this.w / 2 + child.shiftX + ww, -this.h / 2 + child.shiftY + hh);
                 boolean needsMultLinkShader = child.pixelate > 1 || child.erase;
 
-                ShaderProgramKey shader = ShaderProgramKeys.POSITION_TEX_COLOR;
-
                 if (needsMultLinkShader)
                 {
-                    shader = BBSShaders.MULTILINK_KEY;
+                    ShaderProgram program = BBSShaders.getMultiLink();
+                    if (program != null && program.getGlRef() > 0)
+                    {
+                        BBSShaders.withProgram(program, prog ->
+                        {
+                            int sizeLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Size");
+                            if (sizeLoc != -1)
+                            {
+                                GL20.glUniform2f(sizeLoc, (float) ow, (float) oh);
+                            }
+                            int filtersLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Filters");
+                            if (filtersLoc != -1)
+                            {
+                                GL20.glUniform4f(filtersLoc, (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                            }
+                        });
+                    }
 
-                    ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(shader);
-                    GlUniform size = program.getUniform("Size");
-                    GlUniform filters = program.getUniform("Filters");
+                    GlStateManager._activeTexture(GL13.GL_TEXTURE3);
+                    GlStateManager._bindTexture(context.render.getTextures().getTexture(Icons.ATLAS).id);
+                    GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 
-                    if (size != null) size.set((float) ow, (float) oh);
-                    if (filters != null) filters.set((float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
+                    context.batcher.texturedBox(() -> BBSShaders.multiLinkPipeline, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
                 }
-
-                RenderSystem.setShaderTexture(3, context.render.getTextures().getTexture(Icons.ATLAS).id);
-
-                context.batcher.texturedBox(shader, texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
+                else
+                {
+                    context.batcher.texturedBox(texture.id, child.color, area.x, area.y, area.w, area.h, 0, 0, texture.width, texture.height, texture.width, texture.height);
+                }
 
                 if (child == this.picker.currentFiltered)
                 {

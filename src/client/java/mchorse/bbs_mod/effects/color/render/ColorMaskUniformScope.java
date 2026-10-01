@@ -23,7 +23,8 @@ public final class ColorMaskUniformScope implements AutoCloseable
 
     public static boolean supports(int program)
     {
-        return GL20.glGetUniformLocation(program, "bbsColorMaskEnabled") >= 0
+        return program > 0
+            && GL20.glGetUniformLocation(program, "bbsColorMaskEnabled") >= 0
             && GL20.glGetUniformLocation(program, "bbsColorMaskFromView") >= 0
             && GL20.glGetUniformLocation(program, "bbsColorAdjustments") >= 0
             && GL20.glGetUniformLocation(program, "bbsColorMaskShape") >= 0;
@@ -36,10 +37,20 @@ public final class ColorMaskUniformScope implements AutoCloseable
         this.adjustments = GL20.glGetUniformLocation(program, "bbsColorAdjustments");
         this.transform = GL20.glGetUniformLocation(program, "bbsColorMaskFromView");
         this.shape = GL20.glGetUniformLocation(program, "bbsColorMaskShape");
-        this.previousEnabled = GL20.glGetUniformi(program, this.enabled);
-        GL20.glGetUniformfv(program, this.adjustments, this.previousAdjustments);
-        GL20.glGetUniformfv(program, this.transform, this.previousTransform);
-        GL20.glGetUniformfv(program, this.shape, this.previousShape);
+
+        this.previousEnabled = this.enabled >= 0 ? GL20.glGetUniformi(program, this.enabled) : 0;
+        if (this.adjustments >= 0)
+        {
+            GL20.glGetUniformfv(program, this.adjustments, this.previousAdjustments);
+        }
+        if (this.transform >= 0)
+        {
+            GL20.glGetUniformfv(program, this.transform, this.previousTransform);
+        }
+        if (this.shape >= 0)
+        {
+            GL20.glGetUniformfv(program, this.shape, this.previousShape);
+        }
 
         SpatialColorMask mask = effects.mask();
         boolean valid = mask.size().x() > 0F && mask.size().y() > 0F && mask.size().z() > 0F
@@ -62,10 +73,22 @@ public final class ColorMaskUniformScope implements AutoCloseable
         try
         {
             GL20.glUseProgram(this.program);
-            GL20.glUniform1i(this.enabled, 1);
-            GL20.glUniform4f(this.adjustments, effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
-            GL20.glUniformMatrix4fv(this.transform, false, (valid ? fromView : new Matrix4f()).get(new float[16]));
-            GL20.glUniform3f(this.shape, mask.shape() == SpatialColorMask.Shape.BOX ? 0F : 1F, mask.softness(), valid ? 1F : 0F);
+            if (this.enabled >= 0)
+            {
+                GL20.glUniform1i(this.enabled, 1);
+            }
+            if (this.adjustments >= 0)
+            {
+                GL20.glUniform4f(this.adjustments, effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
+            }
+            if (this.transform >= 0)
+            {
+                GL20.glUniformMatrix4fv(this.transform, false, (valid ? fromView : new Matrix4f()).get(new float[16]));
+            }
+            if (this.shape >= 0)
+            {
+                GL20.glUniform3f(this.shape, mask.shape() == SpatialColorMask.Shape.BOX ? 0F : 1F, mask.softness(), valid ? 1F : 0F);
+            }
         }
         finally
         {
@@ -81,10 +104,22 @@ public final class ColorMaskUniformScope implements AutoCloseable
         try
         {
             GL20.glUseProgram(this.program);
-            GL20.glUniform1i(this.enabled, this.previousEnabled);
-            GL20.glUniform4fv(this.adjustments, this.previousAdjustments);
-            GL20.glUniformMatrix4fv(this.transform, false, this.previousTransform);
-            GL20.glUniform3fv(this.shape, this.previousShape);
+            if (this.enabled >= 0)
+            {
+                GL20.glUniform1i(this.enabled, this.previousEnabled);
+            }
+            if (this.adjustments >= 0)
+            {
+                GL20.glUniform4fv(this.adjustments, this.previousAdjustments);
+            }
+            if (this.transform >= 0)
+            {
+                GL20.glUniformMatrix4fv(this.transform, false, this.previousTransform);
+            }
+            if (this.shape >= 0)
+            {
+                GL20.glUniform3fv(this.shape, this.previousShape);
+            }
         }
         finally
         {
