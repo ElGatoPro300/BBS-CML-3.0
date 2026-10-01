@@ -13,7 +13,7 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
- * Slide 1: Welcome title & theme color configuration with primary/secondary gradient pickers and quick presets.
+ * Slide 2: Theme color configuration with primary/secondary gradient pickers and quick presets.
  */
 public class UIWelcomeThemeSlide extends UIElement
 {

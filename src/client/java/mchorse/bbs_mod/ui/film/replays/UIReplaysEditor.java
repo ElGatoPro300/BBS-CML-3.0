@@ -42,6 +42,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -455,7 +456,7 @@ public class UIReplaysEditor extends UIElement {
         ReplayChannelSheetBuilder.Result built = ReplayChannelSheetBuilder.build(this.replay, this.category, tabsEnabled);
         List<UIKeyframeSheet> sheets = built.sheets;
         Map<UIKeyframeSheet, List<UIKeyframeSheet>> poseTabs = built.poseTabs;
-        Map<UIKeyframeSheet, Integer> poseTabDepths = built.poseTabDepths;
+        Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas = built.poseTabMetas;
 
         this.keys.clear();
         this.keys.addAll(ReplayChannelSheetBuilder.collectFilterKeys(sheets));
@@ -611,7 +612,7 @@ public class UIReplaysEditor extends UIElement {
                 this.replay == null ? "" : this.replay.getId(),
                 Collections.emptySet()
             );
-            this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabDepths, expandedPoseIds);
+            this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
 
             this.add(this.keyframeEditor);
             /* Icon bar on top so it overlays the track names column (left labelWidth pixels) */

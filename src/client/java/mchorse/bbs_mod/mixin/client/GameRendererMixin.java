@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
 
 import net.minecraft.client.render.Camera;
@@ -14,6 +15,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -22,8 +24,28 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.joml.Matrix4f;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin
+public class GameRendererMixin implements ModelOutlineRenderer.Host
 {
+    @Unique
+    private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
+
+    @Override
+    public ModelOutlineRenderer bbs$getModelOutlines()
+    {
+        return this.bbs$modelOutlines;
+    }
+
+    @Inject(method = "close", at = @At("HEAD"))
+    private void bbs$closeOutlines(CallbackInfo info)
+    {
+        this.bbs$modelOutlines.close();
+    }
+
+    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderHand(Lnet/minecraft/client/render/Camera;FLorg/joml/Matrix4f;)V"))
+    private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
+    {
+        BBSRendering.onWorldGeometryComplete();
+    }
     /**
      * This injection cancels bobbing when camera controller takes over
      */
@@ -89,6 +111,7 @@ public class GameRendererMixin
     @Inject(at = @At("HEAD"), method = "renderWorld")
     private void onWorldRenderBegin(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
     {
+        this.bbs$modelOutlines.beginWorld();
         BBSRendering.onWorldRenderBegin();
     }
 

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -77,6 +78,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
                 matrices.push();
                 matrices.translate(0.5F, 0F, 0.5F);
+                ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
                 RenderSystem.enableDepthTest();
@@ -103,7 +105,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
         }
 
         ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ORIGIN, BBSMod.MODEL_BLOCK.getDefaultState());
-        Item item = new Item(entity);
+        Item item = new Item(entity, stack);
 
         this.map.put(stack, item);
 
@@ -144,12 +146,14 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     public static class Item
     {
         public ModelBlockEntity entity;
+        public ItemStack stack;
         public IEntity formEntity;
         public int expiration = 20;
 
-        public Item(ModelBlockEntity entity)
+        public Item(ModelBlockEntity entity, ItemStack stack)
         {
             this.entity = entity;
+            this.stack = stack;
             this.formEntity = new StubEntity(MinecraftClient.getInstance().world);
         }
     }

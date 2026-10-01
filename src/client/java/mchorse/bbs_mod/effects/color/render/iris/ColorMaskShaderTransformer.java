@@ -1,0 +1,108 @@
+package mchorse.bbs_mod.effects.color.render.iris;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Stream;
+
+import io.github.douira.glsl_transformer.ast.node.declaration.DeclarationMember;
+import io.github.douira.glsl_transformer.ast.node.expression.ReferenceExpression;
+import io.github.douira.glsl_transformer.ast.node.expression.binary.AssignmentExpression;
+import io.github.douira.glsl_transformer.ast.node.expression.unary.FunctionCallExpression;
+import io.github.douira.glsl_transformer.ast.node.type.initializer.ExpressionInitializer;
+import io.github.douira.glsl_transformer.ast.print.ASTPrinter;
+import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
+import io.github.douira.glsl_transformer.ast.transform.SingleASTTransformer;
+
+/** Recognizes Complementary's initial entity albedo declaration, never arbitrary texture reads. */
+public final class ColorMaskShaderTransformer
+{
+    public record Sources(String vertex, String fragment)
+    {}
+
+    public static Sources transform(String vertex, String fragment) throws IOException
+    {
+        SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
+        String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_color_mask.glsl");
+
+        fragmentParser.setTransformation((unit, root) ->
+        {
+            if (root.identifierIndex.has("bbsColorMaskEnabled"))
+            {
+                throw new IllegalArgumentException("Color mask namespace already present");
+            }
+
+            List<DeclarationMember> candidates = root.nodeIndex.getStream(DeclarationMember.class)
+                .filter(member -> member.getName().getName().equals("color")
+                    && member.hasAncestor(unit.getOneMainDefinitionBody())).toList();
+
+            if (candidates.size() != 1
+                || !(candidates.get(0).getInitializer() instanceof ExpressionInitializer initializer)
+                || !(initializer.getExpression() instanceof FunctionCallExpression call)
+                || call.getFunctionName() == null || !call.getFunctionName().getName().equals("texture")
+                || call.getParameters().size() != 2
+                || !(call.getParameters().get(0) instanceof ReferenceExpression sampler)
+                || !sampler.getIdentifier().getName().equals("tex")
+                || !(call.getParameters().get(1) instanceof ReferenceExpression uv)
+                || !uv.getIdentifier().getName().equals("texCoord"))
+            {
+                throw new IllegalArgumentException("Unrecognized entity albedo expression");
+            }
+
+            String original = ASTPrinter.printSimple(call);
+
+            root.replaceExpressions(fragmentParser, Stream.of(call), "bbsApplyColorMask(" + original + ")");
+
+            /* POM can replace albedo in GetCustomMaterials; preserve its gradient sampling. */
+            List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
+                .filter(sample -> sample.getFunctionName() != null && sample.getFunctionName().getName().equals("textureGrad")
+                    && sample.getParameters().size() == 4
+                    && sample.getParameters().get(0) instanceof ReferenceExpression reference
+                    && reference.getIdentifier().getName().equals("tex")
+                    && sample.getParent() instanceof AssignmentExpression assignment
+                    && assignment.getLeft() instanceof ReferenceExpression destination
+                    && destination.getIdentifier().getName().equals("color")).toList();
+
+            for (FunctionCallExpression sample : parallax)
+            {
+                root.replaceExpressions(fragmentParser, Stream.of(sample), "bbsApplyColorMask(" + ASTPrinter.printSimple(sample) + ")");
+            }
+            unit.injectNodes(ASTInjectionPoint.BEFORE_DECLARATIONS,
+                new ArrayList<>(fragmentParser.parseTranslationUnit(root, helpers).getChildren()));
+        });
+
+        String patchedFragment = fragmentParser.transform(fragment);
+        SingleASTTransformer<?> vertexParser = new SingleASTTransformer<>();
+
+        vertexParser.setTransformation((unit, root) ->
+        {
+            if (!root.identifierIndex.has("iris_ModelViewMat") || !root.identifierIndex.has("iris_Position"))
+            {
+                throw new IllegalArgumentException("Unrecognized entity coordinate contract");
+            }
+
+            unit.parseAndInjectNode(vertexParser, ASTInjectionPoint.BEFORE_DECLARATIONS, "out vec3 bbsColorViewPosition;");
+            unit.prependMainFunctionBody(vertexParser, "bbsColorViewPosition = (iris_ModelViewMat * vec4(iris_Position, 1.0)).xyz;");
+        });
+
+        return new Sources(vertexParser.transform(vertex), patchedFragment);
+    }
+
+    private static String read(String file) throws IOException
+    {
+        try (InputStream stream = ColorMaskShaderTransformer.class.getResourceAsStream("/assets/bbs/shaders/include/" + file))
+        {
+            if (stream == null)
+            {
+                throw new IOException("Missing color shader include: " + file);
+            }
+
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+        }
+    }
+
+    private ColorMaskShaderTransformer()
+    {}
+}

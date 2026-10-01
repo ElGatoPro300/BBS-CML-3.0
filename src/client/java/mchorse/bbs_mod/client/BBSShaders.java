@@ -2,32 +2,50 @@ package mchorse.bbs_mod.client;
 
 import mchorse.bbs_mod.BBSMod;
 
-import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Defines;
+import net.minecraft.client.gl.ShaderLoader;
 import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.UniformType;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.util.Identifier;
-
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.List;
 
 public class BBSShaders
 {
-    public static final List<Runnable> LOADERS = new ArrayList<>();
+    public static final ShaderProgramKey MODEL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/model"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey COLOR_EFFECTS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/color_effects"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey MULTILINK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/multilink"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey SUBTITLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/subtitles"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey IMAGE_OVERLAY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/image_overlay"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_MASK_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_mask"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_HORIZONTAL_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_horizontal"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey OUTLINE_COMPOSITE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/outline_composite"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
 
-    public static RenderPipeline modelPipeline;
-    public static RenderPipeline multiLinkPipeline;
-    public static RenderPipeline subtitlesPipeline;
+    public static final ShaderProgramKey PICKER_PREVIEW_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_preview"), VertexFormats.POSITION_TEXTURE_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey PICKER_BILLBOARD_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey PICKER_BILLBOARD_NO_SHADING_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard_no_shading"), VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, Defines.EMPTY);
+    public static final ShaderProgramKey PICKER_PARTICLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_particles"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
+    public static final ShaderProgramKey PICKER_MODELS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_models"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
 
-    public static RenderPipeline pickerBillboardPipeline;
-    public static RenderPipeline pickerBillboardNoShadingPipeline;
-    public static RenderPipeline pickerParticlesPipeline;
-    public static RenderPipeline pickerModelsPipeline;
+    private static final List<Runnable> LOADERS = new ArrayList<>();
+
+    private static ShaderProgram model;
+    private static ShaderProgram colorEffects;
+    private static ShaderProgram multiLink;
+    private static ShaderProgram subtitles;
+    private static ShaderProgram imageOverlay;
+    private static ShaderProgram outlineMask;
+    private static ShaderProgram outlineHorizontal;
+    private static ShaderProgram outlineComposite;
+
+    private static ShaderProgram pickerPreview;
+    private static ShaderProgram pickerBillboard;
+    private static ShaderProgram pickerBillboardNoShading;
+    private static ShaderProgram pickerParticles;
+    private static ShaderProgram pickerModels;
 
     static
     {
@@ -36,70 +54,37 @@ public class BBSShaders
 
     public static void setup()
     {
-        modelPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/model"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
-            .withSampler("Sampler0")
-            .withSampler("Sampler1")
-            .withSampler("Sampler2")
-            .withSampler("Sampler3")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
-            .build());
+        if (model != null) model.close();
+        if (colorEffects != null) colorEffects.close();
+        if (multiLink != null) multiLink.close();
+        if (subtitles != null) subtitles.close();
+        if (imageOverlay != null) imageOverlay.close();
+        if (outlineMask != null) outlineMask.close();
+        if (outlineHorizontal != null) outlineHorizontal.close();
+        if (outlineComposite != null) outlineComposite.close();
 
-        multiLinkPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/multilink"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/multilink"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/multilink"))
-            .withSampler("Sampler0")
-            .withSampler("Sampler3")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS)
-            .build());
+        if (pickerPreview != null) pickerPreview.close();
+        if (pickerBillboard != null) pickerBillboard.close();
+        if (pickerBillboardNoShading != null) pickerBillboardNoShading.close();
+        if (pickerParticles != null) pickerParticles.close();
+        if (pickerModels != null) pickerModels.close();
 
-        subtitlesPipeline = RenderPipelines.register(RenderPipeline.builder()
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/subtitles"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/subtitles"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/subtitles"))
-            .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR, VertexFormat.DrawMode.QUADS)
-            .withUniform("SubtitleParameters", UniformType.UNIFORM_BUFFER)
-            .withBlend(BlendFunction.TRANSLUCENT)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
-            .withDepthWrite(false)
-            .withCull(false)
-            .build());
+        ShaderLoader loader = MinecraftClient.getInstance().getShaderLoader();
 
-        pickerBillboardPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/picker_billboard"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
-            .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
-            .build());
+        model = loader.getOrCreateProgram(MODEL_KEY);
+        colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
+        multiLink = loader.getOrCreateProgram(MULTILINK_KEY);
+        subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
+        imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
+        outlineMask = loader.getOrCreateProgram(OUTLINE_MASK_KEY);
+        outlineHorizontal = loader.getOrCreateProgram(OUTLINE_HORIZONTAL_KEY);
+        outlineComposite = loader.getOrCreateProgram(OUTLINE_COMPOSITE_KEY);
 
-        pickerBillboardNoShadingPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/picker_billboard_no_shading"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard_no_shading"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard_no_shading"))
-            .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_LIGHT_COLOR, VertexFormat.DrawMode.QUADS)
-            .build());
-
-        pickerParticlesPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/picker_particles"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_particles"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_particles"))
-            .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, VertexFormat.DrawMode.QUADS)
-            .build());
-
-        pickerModelsPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/picker_models"))
-            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_models"))
-            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_models"))
-            .withSampler("Sampler0")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
-            .build());
+        pickerPreview = loader.getOrCreateProgram(PICKER_PREVIEW_KEY);
+        pickerBillboard = loader.getOrCreateProgram(PICKER_BILLBOARD_KEY);
+        pickerBillboardNoShading = loader.getOrCreateProgram(PICKER_BILLBOARD_NO_SHADING_KEY);
+        pickerParticles = loader.getOrCreateProgram(PICKER_PARTICLES_KEY);
+        pickerModels = loader.getOrCreateProgram(PICKER_MODELS_KEY);
 
         for (Runnable runnable : LOADERS)
         {
@@ -114,48 +99,66 @@ public class BBSShaders
 
     public static ShaderProgram getModel()
     {
-        ShaderProgram program = BBSRendering.getProgram(modelPipeline);
-
-        if (program == null || program == ShaderProgram.INVALID)
-        {
-            return BBSRendering.getEntityTranslucentProgram();
-        }
-
-        return program;
+        return model;
     }
 
-    public static ShaderProgram getModelProgram()
+    public static ShaderProgram getColorEffects()
     {
-        return getModel();
+        return colorEffects;
     }
 
     public static ShaderProgram getMultilinkProgram()
     {
-        return BBSRendering.getProgram(multiLinkPipeline);
+        return multiLink;
     }
 
     public static ShaderProgram getSubtitlesProgram()
     {
-        return BBSRendering.getProgram(subtitlesPipeline);
+        return subtitles;
+    }
+
+    public static ShaderProgram getImageOverlayProgram()
+    {
+        return imageOverlay;
+    }
+
+    public static ShaderProgram getOutlineMask()
+    {
+        return outlineMask;
+    }
+
+    public static ShaderProgram getOutlineHorizontal()
+    {
+        return outlineHorizontal;
+    }
+
+    public static ShaderProgram getOutlineComposite()
+    {
+        return outlineComposite;
+    }
+
+    public static ShaderProgram getPickerPreviewProgram()
+    {
+        return pickerPreview;
     }
 
     public static ShaderProgram getPickerBillboardProgram()
     {
-        return BBSRendering.getProgram(pickerBillboardPipeline);
+        return pickerBillboard;
     }
 
     public static ShaderProgram getPickerBillboardNoShadingProgram()
     {
-        return BBSRendering.getProgram(pickerBillboardNoShadingPipeline);
+        return pickerBillboardNoShading;
     }
 
     public static ShaderProgram getPickerParticlesProgram()
     {
-        return BBSRendering.getProgram(pickerParticlesPipeline);
+        return pickerParticles;
     }
 
     public static ShaderProgram getPickerModelsProgram()
     {
-        return BBSRendering.getProgram(pickerModelsPipeline);
+        return pickerModels;
     }
 }

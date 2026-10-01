@@ -30,6 +30,7 @@
         "iris.CustomUniformsBuilderMixin",
         "iris.CustomUniformsAccessor",
         "iris.JcppProcessorMixin",
+        "iris.ColorMaskTransformMixin",
         "iris.ShaderPackMixin",
         "iris.IrisMixin",
         "iris.HandRendererMixin",

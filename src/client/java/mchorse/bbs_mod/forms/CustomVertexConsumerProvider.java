@@ -71,6 +71,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         this.ui = ui;
     }
 
+    public boolean isUI()
+    {
+        return this.ui;
+    }
+
     @Override
     public VertexConsumer getBuffer(RenderLayer renderLayer)
     {

@@ -1,0 +1,122 @@
+#version 150
+
+#moj_import <bbs:outline_visibility.glsl>
+
+uniform sampler2D Sampler0;
+uniform sampler2D Sampler1;
+uniform sampler2D Sampler2;
+uniform sampler2D Sampler3;
+uniform sampler2D Sampler4;
+uniform int Radius;
+uniform float Seconds;
+in vec2 uv;
+out vec4 fragColor;
+
+vec3 rainbow(float hue)
+{
+    vec3 channels = abs(fract(hue + vec3(0.0, 2.0 / 3.0, 1.0 / 3.0)) * 6.0 - 3.0);
+    return clamp(channels - 1.0, 0.0, 1.0);
+}
+
+float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId, float sceneDepth, out vec4 style, out float depth)
+{
+    style = vec4(0.0);
+    depth = 1.0;
+
+    if (!outlineInside(samplePixel, size)) return 0.0;
+
+    style = texelFetch(Sampler1, samplePixel, 0);
+    if (style.x == 0.0 || style.x == selfId) return 0.0;
+    if (texelFetch(Sampler4, samplePixel, 0).b < 0.5) return 0.0;
+
+    float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
+    if (coverage <= 0.0) return 0.0;
+
+    depth = texelFetch(Sampler2, samplePixel, 0).r;
+
+    /* Reject hidden source pixels as well as expansion onto a foreground surface. */
+    if (!outlineHaloVisible(depth, sceneDepth)
+        || !outlineSourceVisible(depth, texelFetch(Sampler3, samplePixel, 0).r)) return 0.0;
+
+    return coverage;
+}
+
+void main()
+{
+    ivec2 size = textureSize(Sampler1, 0);
+    ivec2 pixel = ivec2(uv * vec2(size));
+    float selfId = texelFetch(Sampler1, pixel, 0).x;
+    bool nearSilhouette = false;
+
+    /* Cheap separable rejection keeps the exact circular search off empty screen regions. */
+    for (int y = -Radius; y <= Radius; y++)
+    {
+        ivec2 samplePixel = pixel + ivec2(0, y);
+
+        if (!outlineInside(samplePixel, size)) continue;
+        vec2 row = texelFetch(Sampler4, samplePixel, 0).rg;
+
+        if (row.r > 0.5 && (row.g > 0.5 || texelFetch(Sampler1, samplePixel, 0).x != selfId))
+        {
+            nearSilhouette = true;
+            break;
+        }
+    }
+
+    if (!nearSilhouette) discard;
+
+    float sceneDepth = texelFetch(Sampler3, pixel, 0).r;
+    float bestDepth = 2.0;
+    float coverage = 0.0;
+    vec4 selectedColor = vec4(0.0);
+    vec4 selectedStyle = vec4(0.0);
+
+    for (int y = -Radius; y <= Radius; y++)
+    {
+        for (int x = -Radius; x <= Radius; x++)
+        {
+            ivec2 samplePixel = pixel + ivec2(x, y);
+            vec4 candidate;
+            float depth;
+            float edge = candidateCoverage(samplePixel, pixel, size, selfId, sceneDepth, candidate, depth);
+            if (edge <= 0.0) continue;
+
+            /* Select the frontmost root independently of its edge's antialiasing coverage. */
+            if (depth < bestDepth || (depth == bestDepth && candidate.x < selectedStyle.x))
+            {
+                bestDepth = depth;
+                selectedStyle = candidate;
+                selectedColor = texelFetch(Sampler0, samplePixel, 0);
+            }
+        }
+    }
+
+    if (selectedStyle.x == 0.0) discard;
+
+    /* Union all visible contributions from that root; a sloping surface must not punch holes. */
+    for (int y = -Radius; y <= Radius; y++)
+    {
+        for (int x = -Radius; x <= Radius; x++)
+        {
+            vec4 candidate;
+            float depth;
+            float edge = candidateCoverage(pixel + ivec2(x, y), pixel, size, selfId, sceneDepth, candidate, depth);
+
+            if (candidate.x == selectedStyle.x)
+            {
+                coverage = max(coverage, edge);
+            }
+        }
+    }
+
+    if (coverage <= 0.0) discard;
+
+    if (selectedStyle.z >= 0.0)
+    {
+        float aspect = float(size.x) / float(size.y);
+        float hue = (uv.x * aspect + uv.y) * selectedStyle.w - Seconds * selectedStyle.z * 0.25;
+        selectedColor.rgb = rainbow(hue);
+    }
+
+    fragColor = vec4(selectedColor.rgb, selectedColor.a * coverage);
+}
