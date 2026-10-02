@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -16,7 +19,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.mixin.client.EntityRendererDispatcherInvoker;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -27,11 +30,14 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRenderer;
 import net.minecraft.client.render.block.entity.BlockEntityRendererFactory;
-import net.minecraft.client.render.entity.state.EntityRenderState;
+import net.minecraft.client.render.command.ModelCommandRenderer;
+import net.minecraft.client.render.command.OrderedRenderCommandQueue;
+import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.client.world.ClientWorld;
 import net.minecraft.util.math.BlockPos;
@@ -40,9 +46,9 @@ import net.minecraft.util.math.Vec3d;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
 
-public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity>
+public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockEntity, ModelBlockEntityRenderState>
 {
     private static ActorEntity entity;
 
@@ -55,7 +61,12 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     {
         ClientWorld world = MinecraftClient.getInstance().world;
 
-        if (entity == null || entity.getWorld() != world)
+        if (world == null)
+        {
+            return;
+        }
+
+        if (entity == null || entity.getEntityWorld() != world)
         {
             entity = new ActorEntity(BBSMod.ACTOR_ENTITY, world);
         }
@@ -64,25 +75,24 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         entity.lastRenderX = x;
         entity.lastRenderY = y;
         entity.lastRenderZ = z;
-        entity.prevX = x;
-        entity.prevY = y;
-        entity.prevZ = z;
 
-        double distance = MinecraftClient.getInstance().getEntityRenderDispatcher().getSquaredDistanceToCamera(x, y, z);
+        if (BBSRendering.isIrisShadowPass() || radius <= 0F || opacity <= 0F)
+        {
+            return;
+        }
 
-        opacity = (float) ((1D - distance / 256D) * opacity);
-
+        ActorEntityRenderer renderer = (ActorEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+        ActorEntityRenderer.ActorEntityRenderState state = renderer.createShadowState(entity, radius, opacity, tickDelta);
         matrices.push();
-        matrices.translate(tx, ty, tz);
-
-        EntityRenderState state = new EntityRenderState();
-        state.x = x;
-        state.y = y;
-        state.z = z;
-
-        EntityRendererDispatcherInvoker.bbs$renderShadow(matrices, provider, state, opacity, tickDelta, entity.getWorld(), radius);
-
-        matrices.pop();
+        try
+        {
+            matrices.translate(tx, ty, tz);
+            FormRenderCommands.get().render(queue -> queue.submitShadowPieces(matrices, state.shadowRadius, state.shadowPieces));
+        }
+        finally
+        {
+            matrices.pop();
+        }
     }
 
     private static float getHeadYaw(float constraint, float yawDelta, float travel)
@@ -106,84 +116,114 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     {}
 
     @Override
-    public boolean rendersOutsideBoundingBox(ModelBlockEntity blockEntity)
+    public ModelBlockEntityRenderState createRenderState()
     {
-        return blockEntity.getProperties().isGlobal();
+        return new ModelBlockEntityRenderState();
     }
 
     @Override
-    public void render(ModelBlockEntity entity, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, int overlay)
+    public void updateRenderState(ModelBlockEntity blockEntity, ModelBlockEntityRenderState state, float tickProgress, Vec3d cameraPos, ModelCommandRenderer.CrumblingOverlayCommand crumblingOverlay)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        ModelProperties properties = entity.getProperties();
-        Transform transform = properties.getTransform();
-        BlockPos pos = entity.getPos();
+        BlockEntityRenderer.super.updateRenderState(blockEntity, state, tickProgress, cameraPos, crumblingOverlay);
+        state.entity = blockEntity;
+        state.tickDelta = tickProgress;
+        ModelProperties properties = blockEntity.getProperties();
+        state.form = properties.getForm();
+        state.transform = properties.getTransform();
+        state.lookAt = properties.isLookAt();
+        state.shadow = properties.isShadow();
+    }
 
-        matrices.push();
-        matrices.translate(0.5F, 0F, 0.5F);
+    @Override
+    public boolean rendersOutsideBoundingBox()
+    {
+        return true;
+    }
 
-        if (properties.getForm() != null && this.canRender(entity))
+    @Override
+    public void render(ModelBlockEntityRenderState state, MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, CameraRenderState cameraRenderState)
+    {
+        try (WorldRenderScope scope = new WorldRenderScope())
         {
+            if (state.entity == null)
+            {
+                return;
+            }
+
+            ModelBlockEntity entity = state.entity;
+            float tickDelta = state.tickDelta;
+            MinecraftClient mc = MinecraftClient.getInstance();
+            ModelProperties properties = entity.getProperties();
+            Transform transform = properties.getTransform();
+            BlockPos pos = entity.getPos();
+
             matrices.push();
+            matrices.translate(0.5F, 0F, 0.5F);
 
-            Transform applied = transform;
-
-            if (properties.isLookAt())
-            {
-                applied = this.applyLookingAnimation(mc, entity, properties, tickDelta);
-            }
-            else
-            {
-                IEntity iEntity = entity.getEntity();
-
-                entity.resetLookYaw();
-                iEntity.setHeadYaw(0F);
-                iEntity.setPrevHeadYaw(0F);
-                iEntity.setPitch(0F);
-                iEntity.setPrevPitch(0F);
-            }
-
-            MatrixStackUtils.applyTransform(matrices, applied);
-
-            int lightAbove = WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos.add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
-            Camera camera = mc.gameRenderer.getCamera();
-
-            RenderSystem.enableDepthTest();
-            FormUtilsClient.render(properties.getForm(), new FormRenderingContext()
-                .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, overlay, tickDelta)
-                .camera(camera));
-            RenderSystem.disableDepthTest();
-
-            if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
+            if (properties.getForm() != null && this.canRender(entity))
             {
                 matrices.push();
-                MatrixStackUtils.scaleBack(matrices);
-                Draw.coolerAxes(matrices, 0.5F, 0.01F, 0.51F, 0.02F);
+
+                Transform applied = transform;
+
+                if (properties.isLookAt())
+                {
+                    applied = this.applyLookingAnimation(mc, entity, properties, tickDelta);
+                }
+                else
+                {
+                    IEntity iEntity = entity.getEntity();
+
+                    entity.resetLookYaw();
+                    iEntity.setHeadYaw(0F);
+                    iEntity.setPrevHeadYaw(0F);
+                    iEntity.setPitch(0F);
+                    iEntity.setPrevPitch(0F);
+                }
+
+                MatrixStackUtils.applyTransform(matrices, applied);
+
+                int lightAbove = WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos.add((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
+                Camera camera = mc.gameRenderer.getCamera();
+
+                GlStateManager._enableDepthTest();
+                FormUtilsClient.render(properties.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, OverlayTexture.DEFAULT_UV, tickDelta)
+                    .camera(camera));
+                GlStateManager._disableDepthTest();
+
+                if (this.canRenderAxes(entity) && UIBaseMenu.renderAxes && !BBSSettings.gizmos.get())
+                {
+                    matrices.push();
+                    MatrixStackUtils.scaleBack(matrices);
+                    Draw.coolerAxes(matrices, 0.5F, 0.01F, 0.51F, 0.02F);
+                    matrices.pop();
+                }
+
                 matrices.pop();
             }
 
+            GlStateManager._disableDepthTest();
+
+            if (mc.getDebugHud().shouldShowDebugHud())
+            {
+                Draw.renderBox(matrices, -0.5D, 0, -0.5D, 1, 1, 1, 0, 0.5F, 1F, 0.5F);
+            }
+
             matrices.pop();
-        }
 
-        RenderSystem.disableDepthTest();
+            if (properties.isShadow())
+            {
+                float tx = 0.5F + transform.translate.x;
+                float ty = transform.translate.y;
+                float tz = 0.5F + transform.translate.z;
+                double x = pos.getX() + tx;
+                double y = pos.getY() + ty;
+                double z = pos.getZ() + tz;
 
-        if (mc.getDebugHud().shouldShowDebugHud())
-        {
-            Draw.renderBox(matrices, -0.5D, 0, -0.5D, 1, 1, 1, 0, 0.5F, 1F, 0.5F);
-        }
+                renderShadow(FormUtilsClient.getProvider(), matrices, tickDelta, x, y, z, tx, ty, tz);
+            }
 
-        matrices.pop();
-
-        if (properties.isShadow())
-        {
-            float tx = 0.5F + transform.translate.x;
-            float ty = transform.translate.y;
-            float tz = 0.5F + transform.translate.z;
-            double x = pos.getX() + tx;
-            double y = pos.getY() + ty;
-            double z = pos.getZ() + tz;
-
-            renderShadow(vertexConsumers, matrices, tickDelta, x, y, z, tx, ty, tz);
         }
     }
 
@@ -193,7 +233,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         Camera camera = mc.gameRenderer.getCamera();
         Vec3d position = !mc.options.getPerspective().isFirstPerson() && mc.player != null
             ? mc.player.getCameraPosVec(tickDelta)
-            : camera.getPos();
+            : camera.getCameraPos();
 
         BlockPos pos = entity.getPos();
         double x = pos.getX() + 0.5D + transform.translate.x;

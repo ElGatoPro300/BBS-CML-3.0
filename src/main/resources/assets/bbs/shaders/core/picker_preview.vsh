@@ -1,14 +1,16 @@
-#version 150
+#version 330
+
+#moj_import <minecraft:dynamictransforms.glsl>
+#moj_import <minecraft:projection.glsl>
 
 in vec3 Position;
 in vec2 UV0;
 in vec4 Color;
-
-uniform mat4 ModelViewMat;
-uniform mat4 ProjMat;
+in ivec2 UV1;
 
 out vec2 texCoord0;
 out vec4 vertexColor;
+flat out int selectedIndex;
 
 void main()
 {
@@ -16,4 +18,5 @@ void main()
 
     texCoord0 = UV0;
     vertexColor = Color;
+    selectedIndex = (UV1.x & 65535) | ((UV1.y & 65535) << 16);
 }

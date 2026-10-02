@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.ui.model_blocks;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.gui.screen.ingame.InventoryScreen;
-import net.minecraft.client.render.RenderLayer;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
@@ -21,8 +21,7 @@ public final class ItemInventoryPreview
 
     public static void background(DrawContext draw)
     {
-        draw.drawTexture(RenderLayer::getGuiTextured, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
-        draw.draw();
+        draw.drawTexture(RenderPipelines.GUI_TEXTURED, BACKGROUND, 0, 0, 0F, 0F, WIDTH, HEIGHT, 256, 256);
     }
 
     public static void items(DrawContext draw, ItemStack edited)
@@ -56,7 +55,9 @@ public final class ItemInventoryPreview
 
         draw.drawItem(client.player.getOffHandStack(), 77, 62);
         int x = 7 + inventory.selectedSlot * 18;
-        draw.drawBorder(x, 141, 18, 18, 0xFF55AAFF);
-        draw.draw();
+        draw.fill(x, 141, x + 18, 142, 0xFF55AAFF);
+        draw.fill(x, 141 + 17, x + 18, 141 + 18, 0xFF55AAFF);
+        draw.fill(x, 142, x + 1, 141 + 17, 0xFF55AAFF);
+        draw.fill(x + 17, 142, x + 18, 141 + 17, 0xFF55AAFF);
     }
 }

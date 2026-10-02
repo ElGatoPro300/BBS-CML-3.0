@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs;
 
+import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.line.LineBuilder;
 import mchorse.bbs_mod.graphics.line.SolidColorLineRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -16,17 +17,10 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
-import net.minecraft.client.gl.ShaderProgramKeys;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.render.VertexConsumer;
 
-import org.joml.Matrix4f;
+import org.joml.Matrix3x2fc;
 import org.joml.Vector3f;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.List;
 
@@ -104,18 +98,16 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
 
         /* Render track bars (horizontal lines) */
-        Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        Matrix3x2fc matrix = context.batcher.getContext().getMatrices();
         
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
+        GuiQuadMesh builder = new GuiQuadMesh();
 
         for (int axis = 0; axis < 3; axis++)
         {
             this.renderGraphPoints(context, builder, matrix, axis);
         }
         
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        context.batcher.drawQuadMesh(builder);
     }
 
     private void renderGraphLine(UIContext context, int axis, KeyframeSegment segment)
@@ -215,7 +207,7 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
         }
     }
 
-    private void renderGraphPoints(UIContext context, BufferBuilder builder, Matrix4f matrix, int axis)
+    private void renderGraphPoints(UIContext context, VertexConsumer builder, Matrix3x2fc matrix, int axis)
     {
         List<Keyframe> keyframes = this.sheet.channel.getKeyframes();
 

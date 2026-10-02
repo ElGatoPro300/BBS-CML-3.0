@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -12,17 +13,15 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.font.TextRenderer;
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
 
@@ -83,7 +82,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         MatrixStackUtils.scaleStack(context.stack, scale, -scale, scale);
 
-        RenderSystem.disableCull();
+        GlStateManager._disableCull();
 
         try
         {
@@ -92,7 +91,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
                     this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
                 });
 
                 light = 0;
@@ -112,8 +110,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             CustomVertexConsumerProvider.clearRunnables();
         }
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.enableCull();
+        GlStateManager._enableDepthTest();
+        GlStateManager._enableCull();
 
         context.stack.pop();
     }
@@ -163,7 +161,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             light
         );
 
-        RenderSystem.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         consumers.draw();
 
@@ -262,7 +260,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         consumers.draw();
 
-        RenderSystem.enableDepthTest();
+        GlStateManager._enableDepthTest();
 
         this.renderShadow(context, x, y, w, h);
     }
@@ -293,10 +291,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             color.r, color.g, color.b, color.a
         );
 
-        RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
-        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        Draw.flush(builder, Draw.getPositionColorLayer());
         context.stack.pop();
     }
 }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -11,8 +12,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -24,35 +27,31 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgramKey;
-import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.BufferRenderer;
-import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.RenderSetup;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL14;
 import org.lwjgl.opengl.GL30;
-import org.lwjgl.system.MemoryStack;
 
-import java.nio.IntBuffer;
 import java.util.Map;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
@@ -78,10 +77,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
         else
         {
-            MatrixStack stack = context.batcher.getContext().getMatrices();
+            MatrixStack stack = new MatrixStack();
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
             stack.push();
 
             this.applyTransforms(uiMatrix, context.getTransition());
@@ -95,7 +94,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 .inUI());
 
             stack.pop();
-            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
     }
 
@@ -117,104 +116,49 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
-        int x;
-        int y;
-        int width;
-        int height;
-
-        try (MemoryStack stack = MemoryStack.stackPush())
+        try (RenderPassState state = new RenderPassState())
         {
-            IntBuffer viewport = stack.mallocInt(4);
-
-            GL30.glGetIntegerv(GL30.GL_VIEWPORT, viewport);
-
-            x = viewport.get(0);
-            y = viewport.get(1);
-            width = viewport.get(2);
-            height = viewport.get(3);
+            BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
+            RenderSystem.getModelViewStack().pushMatrix().identity();
+            context.stack.push();
+            int light = context.light;
+            int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
+            try
+            {
+                context.stack.peek().getPositionMatrix().identity();
+                context.stack.peek().getNormalMatrix().identity();
+                context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+                framebuffer.apply();
+                GlStateManager._disableScissorTest();
+                RenderSystem.disableScissorForRenderTypeDraws();
+                GlStateManager._colorMask(true, true, true, true);
+                GlStateManager._depthMask(true);
+                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+                GL11.glCullFace(GL11.GL_FRONT);
+                GlStateManager._enableBlend();
+                GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
+                BBSRendering.renderOffscreen(() -> super.renderBodyParts(context));
+            }
+            finally
+            {
+                GL11.glCullFace(cullFace);
+                context.light = light;
+                context.stack.pop();
+                RenderSystem.getModelViewStack().popMatrix();
+            }
         }
-
-        int prevDraw = GL30.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
-        int prevRead = GL30.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
-        boolean scissorEnabled = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-        int[] scissorBox = new int[4];
-        float[] clearColor = new float[4];
-
-        GL11.glGetIntegerv(GL11.GL_SCISSOR_BOX, scissorBox);
-        GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, clearColor);
-
-        Vector3f light0 = RenderSystem.shaderLightDirections[0];
-        Vector3f light1 = RenderSystem.shaderLightDirections[1];
-        Matrix4f projectionMatrix = new Matrix4f(RenderSystem.getProjectionMatrix());
-        int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
-
-        GL30.glCullFace(GL30.GL_FRONT);
-        RenderSystem.setShaderLights(new Vector3f(0F, 0F, 1F), new Vector3f(0F, 0F, -1F));
-        RenderSystem.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
-        RenderSystem.getModelViewStack().pushMatrix();
-        RenderSystem.getModelViewStack().identity();
-
-        framebuffer.apply();
-        RenderSystem.disableScissor();
-
-        RenderSystem.clearColor(0F, 0F, 0F, 0F);
-        framebuffer.clear();
-
-        context.stack.push();
-        context.stack.peek().getPositionMatrix().identity();
-        context.stack.peek().getNormalMatrix().identity();
-
-        int light = context.light;
-
-        context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
-
-        GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-        GL11.glEnable(GL11.GL_BLEND);
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-
-        try
-        {
-            BBSRendering.renderOffscreen(() -> super.renderBodyParts(context));
-        }
-        finally
-        {
-            RenderSystem.clearColor(clearColor[0], clearColor[1], clearColor[2], clearColor[3]);
-            context.light = light;
-        }
-
-        context.stack.pop();
-
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDraw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevRead);
-
-        RenderSystem.viewport(x, y, width, height);
-
-        if (scissorEnabled)
-        {
-            RenderSystem.enableScissor(scissorBox[0], scissorBox[1], scissorBox[2], scissorBox[3]);
-        }
-        else
-        {
-            RenderSystem.disableScissor();
-        }
-
-        RenderSystem.setShaderLights(light0, light1);
-        RenderSystem.getModelViewStack().popMatrix();
-        RenderSystem.setProjectionMatrix(projectionMatrix, ProjectionType.ORTHOGRAPHIC);
-        GL11.glCullFace(cullFace);
 
         boolean shading = !context.isPicking();
         VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
-        ShaderProgramKey shader = this.getShader(context,
-            shading ? ShaderProgramKeys.RENDERTYPE_ENTITY_TRANSLUCENT : ShaderProgramKeys.POSITION_TEX_COLOR,
-            shading ? BBSShaders.PICKER_BILLBOARD_KEY : BBSShaders.PICKER_BILLBOARD_NO_SHADING_KEY
-        );
+        RenderPipeline pipeline = context.isPicking()
+            ? (shading ? BBSShaders.pickerBillboardPipeline : BBSShaders.pickerBillboardNoShadingPipeline)
+            : BBSShaders.modelPipeline;
 
-        this.renderModel(framebuffer.getMainTexture(), format, shader, context.stack, context.overlay, context.light, context.color, context.getTransition());
+        this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay, context.light, context.color, context.getTransition());
     }
 
-    private void renderModel(Texture texture, VertexFormat format, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
+    private void renderModel(Texture texture, VertexFormat format, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
     {
         float w = texture.width;
         float h = texture.height;
@@ -245,10 +189,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         quad.p3.set(TLx, BRy, 0);
         quad.p4.set(BRx, BRy, 0);
 
-        this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition);
+        this.renderQuad(format, texture, pipeline, matrices, overlay, light, overlayColor, transition);
     }
 
-    private void renderQuad(VertexFormat format, Texture texture, ShaderProgramKey shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
+    private void renderQuad(VertexFormat format, Texture texture, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
     {
         Color color = Color.white();
         Matrix4f matrix = matrices.peek().getPositionMatrix();
@@ -256,15 +200,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
         color.mul(overlayColor);
 
-        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
-
-        gameRenderer.getLightmapTextureManager().enable();
-        gameRenderer.getOverlayTexture().setupOverlayColor();
-
-        RenderSystem.activeTexture(GL13.GL_TEXTURE0);
-        RenderSystem.bindTexture(texture.id);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
-        RenderSystem.setShader(shader);
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
 
@@ -286,12 +224,8 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         this.fill(format, builder, matrix, quad.p4.x, quad.p4.y, color, uvQuad.p4.x, uvQuad.p4.y, overlay, light, entry, -1F);
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, entry, -1F);
 
-        RenderSystem.defaultBlendFunc();
-        RenderSystem.enableBlend();
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-
-        gameRenderer.getLightmapTextureManager().disable();
-        gameRenderer.getOverlayTexture().teardownOverlayColor();
+        RenderLayer layer = RenderLayer.of(BBSMod.MOD_ID + "_framebuffer", RenderSetup.builder(pipeline).translucent().build());
+        Draw.flush(builder, layer);
     }
 
     private VertexConsumer fill(VertexFormat format, VertexConsumer consumer, Matrix4f matrix, float x, float y, Color color, float u, float v, int overlay, int light, MatrixStack.Entry entry, float nz)

@@ -2,7 +2,12 @@ package mchorse.bbs_mod.bridge;
 
 import net.minecraft.entity.Entity;
 
-public interface IEntityRenderState {
+public interface IEntityRenderState
+{
     void bbs$setEntity(Entity entity);
     Entity bbs$getEntity();
+
+    void bbs$setTickDelta(float tickDelta);
+
+    float bbs$getTickDelta();
 }

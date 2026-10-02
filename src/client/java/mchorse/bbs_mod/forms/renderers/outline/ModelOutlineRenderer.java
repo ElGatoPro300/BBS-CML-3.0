@@ -13,7 +13,9 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.util.math.MatrixStack;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL20;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -96,13 +98,13 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             if (model.culling)
             {
-                RenderSystem.enableCull();
+                GlStateManager._enableCull();
             }
             else
             {
-                RenderSystem.disableCull();
+                GlStateManager._disableCull();
             }
-            model.render(stack, BBSShaders.OUTLINE_MASK_KEY, color, light, overlay, null, keys);
+            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys);
         });
     }
 
@@ -204,11 +206,24 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.id = view.addGroup(this.thickness);
         }
 
-
         private void uniforms(ShaderProgram shader)
         {
-            shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a);
-            shader.getUniform("OutlineStyle").set((float) this.id, this.thickness, this.speed, this.scale);
+            if (shader != null && shader.getGlRef() > 0)
+            {
+                BBSShaders.withProgram(shader, prog ->
+                {
+                    int colorLoc = GL20.glGetUniformLocation(prog.getGlRef(), "OutlineColor");
+                    if (colorLoc != -1)
+                    {
+                        GL20.glUniform4f(colorLoc, this.color.r, this.color.g, this.color.b, this.color.a);
+                    }
+                    int styleLoc = GL20.glGetUniformLocation(prog.getGlRef(), "OutlineStyle");
+                    if (styleLoc != -1)
+                    {
+                        GL20.glUniform4f(styleLoc, (float) this.id, this.thickness, this.speed, this.scale);
+                    }
+                });
+            }
         }
     }
 }

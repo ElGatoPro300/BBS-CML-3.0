@@ -4,9 +4,11 @@
     "compatibilityLevel": "JAVA_21",
     "client": [
         "CameraMixin",
+        "GlGpuBufferAccessor",
+        "GlCommandEncoderAccessor",
+        "GameRendererAccessor",
         "GameRendererMixin",
         "MouseMixin",
-        "EntityRendererDispatcherInvoker",
         "PlayerEntityRendererMixin",
         "RenderTickCounterMixin",
         "IntegratedServerMixin",
@@ -17,10 +19,12 @@
         "LivingEntityUpdateMixin",
         "LivingEntityRendererMixin",
         "iris.SystemTimeUniformsTimerMixin",
+        "iris.ShadowRendererMixin",
         "InGameHudMixin",
         "KeyboardMixin",
         "ResourceReloadLoggerMixin",
         "RenderLayerMixin",
+        "ImmediateVertexConsumerMixin",
         "ClientWorldPropertiesMixin",
         "sodium.ColorAttributeMixin",
         "iris.EntityVertexMixin",
@@ -42,7 +46,9 @@
         "WorldMixin",
         "LivingEntityRendererInvoker",
         "EntityRenderDispatcherMixin",
-        "SpecialModelTypesAccessor"
+        "SpecialModelTypesAccessor",
+        "iris.IrisPipelinesAccessor",
+        "EntityRenderStateMixin"
     ],
     "injectors": {
         "defaultRequire": 1

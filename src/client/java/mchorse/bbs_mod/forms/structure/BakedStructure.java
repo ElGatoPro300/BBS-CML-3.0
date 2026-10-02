@@ -10,22 +10,21 @@ import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry
 import net.minecraft.block.BlockRenderType;
 import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.BlockRenderLayer;
+import net.minecraft.client.render.BlockRenderLayers;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexFormat;
-import net.minecraft.client.render.VertexFormatElement;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.render.block.BlockRenderManager;
-import net.minecraft.client.render.model.BakedModel;
 import net.minecraft.client.render.model.BakedQuad;
+import net.minecraft.client.render.model.BlockModelPart;
+import net.minecraft.client.render.model.BlockStateModel;
 import net.minecraft.client.texture.Sprite;
-import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.util.math.BlockPos;
@@ -36,6 +35,9 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
+
+import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.vertex.VertexFormatElement;
 
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
@@ -53,7 +55,7 @@ import java.util.Set;
  */
 public class BakedStructure
 {
-    public static final RenderLayer OVERLAY_LAYER = RenderLayer.getEntityCutoutNoCull(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE, false);
+    public static final RenderLayer OVERLAY_LAYER = TexturedRenderLayers.getEntityCutout();
 
     private static final Direction[] DIRECTIONS = Direction.values();
     private static int globalGeneration;
@@ -63,7 +65,7 @@ public class BakedStructure
     private final StructureRenderWorld world;
     private final int generation;
 
-    private record BakedLayer(RenderLayer layer, ByteBuffer data, int vertexCount)
+    private record BakedLayer(BlockRenderLayer layer, ByteBuffer data, int vertexCount)
     {}
 
     private BakedStructure(StructureRenderWorld world)
@@ -96,9 +98,9 @@ public class BakedStructure
             result.collectSprites(manager, world, e.getKey(), e.getValue(), random);
         }
 
-        for (RenderLayer layer : RenderLayer.getBlockLayers())
+        for (BlockRenderLayer layer : BlockRenderLayer.values())
         {
-            BufferBuilder builder = beginBuffer(layer.getDrawMode(), layer.getVertexFormat());
+            BufferBuilder builder = beginBuffer(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR_TEXTURE_LIGHT_NORMAL);
 
             for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
             {
@@ -106,17 +108,19 @@ public class BakedStructure
                 BlockState state = e.getValue();
                 FluidState fluid = state.getFluidState();
 
-                if (renderFluid && !fluid.isEmpty() && RenderLayers.getFluidLayer(fluid) == layer)
+                if (renderFluid && !fluid.isEmpty() && BlockRenderLayers.getFluidLayer(fluid) == layer)
                 {
                     fluidConsumer.target(builder, pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
                     manager.renderFluid(pos, world, fluidConsumer, state, fluid);
                 }
 
-                if (state.getRenderType() == BlockRenderType.MODEL && RenderLayers.getBlockLayer(state) == layer)
+                if (state.getRenderType() == BlockRenderType.MODEL && BlockRenderLayers.getBlockLayer(state) == layer)
                 {
                     matrices.push();
                     matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-                    manager.renderBlock(state, pos, world, matrices, builder, true, random);
+                    BlockStateModel model = manager.getModel(state);
+                    random.setSeed(state.getRenderingSeed(pos));
+                    manager.renderBlock(state, pos, world, matrices, builder, true, model.getParts(random));
                     matrices.pop();
                 }
             }
@@ -131,7 +135,7 @@ public class BakedStructure
             ByteBuffer copy = baked.data();
             int vertexCount = baked.vertexCount();
 
-            if (!isTranslucent(layer))
+            if (!layer.isTranslucent())
             {
                 forceOpaque(copy, vertexCount);
             }
@@ -146,21 +150,24 @@ public class BakedStructure
     {
         if (state.getRenderType() == BlockRenderType.MODEL)
         {
-            BakedModel model = manager.getModel(state);
+            BlockStateModel model = manager.getModel(state);
 
             random.setSeed(state.getRenderingSeed(pos));
 
-            for (Direction direction : DIRECTIONS)
+            for (BlockModelPart part : model.getParts(random))
             {
-                for (BakedQuad quad : model.getQuads(state, direction, random))
+                for (Direction direction : DIRECTIONS)
                 {
-                    this.sprites.add(quad.getSprite());
+                    for (BakedQuad quad : part.getQuads(direction))
+                    {
+                        this.sprites.add(quad.sprite());
+                    }
                 }
-            }
 
-            for (BakedQuad quad : model.getQuads(state, null, random))
-            {
-                this.sprites.add(quad.getSprite());
+                for (BakedQuad quad : part.getQuads(null))
+                {
+                    this.sprites.add(quad.sprite());
+                }
             }
         }
 
@@ -191,21 +198,16 @@ public class BakedStructure
         }
     }
 
-    private static boolean isTranslucent(RenderLayer layer)
-    {
-        return layer == RenderLayer.getTranslucent() || layer == RenderLayer.getTripwire();
-    }
-
     public static boolean usesEntityLayers()
     {
         return BBSRendering.isIrisShadersEnabled();
     }
 
-    private static RenderLayer getEntityLayer(RenderLayer blockLayer)
+    private static RenderLayer getEntityLayer(BlockRenderLayer blockLayer)
     {
-        if (isTranslucent(blockLayer))
+        if (blockLayer.isTranslucent())
         {
-            return TexturedRenderLayers.getItemEntityTranslucentCull();
+            return TexturedRenderLayers.getItemTranslucentCull();
         }
 
         return TexturedRenderLayers.getEntityCutout();
@@ -234,13 +236,13 @@ public class BakedStructure
             {
                 target = getEntityLayer(baked.layer());
             }
-            else if (isTranslucent(baked.layer()))
+            else if (baked.layer().isTranslucent())
             {
-                target = TexturedRenderLayers.getItemEntityTranslucentCull();
+                target = TexturedRenderLayers.getItemTranslucentCull();
             }
             else
             {
-                target = baked.layer();
+                target = TexturedRenderLayers.getEntityCutout();
             }
 
             replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking);
@@ -337,7 +339,7 @@ public class BakedStructure
 
     private static ByteBuffer normalize(ByteBuffer source, VertexFormat format, int count)
     {
-        int stride = format.getVertexSizeByte();
+        int stride = format.getVertexSize();
         int base = source.position();
         ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
 
@@ -350,8 +352,8 @@ public class BakedStructure
 
         int posOffset = format.getOffset(VertexFormatElement.POSITION);
         int colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        int uvOffset = format.getOffset(VertexFormatElement.UV_0);
-        int lightOffset = format.getOffset(VertexFormatElement.UV_2);
+        int uvOffset = format.getOffset(VertexFormatElement.UV0);
+        int lightOffset = format.getOffset(VertexFormatElement.UV2);
         int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
 
         if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)

@@ -6,10 +6,9 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.Fog;
-import net.minecraft.client.render.FogShape;
 import net.minecraft.client.render.FrameGraphBuilder;
-import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.Frustum;
+import net.minecraft.client.render.SectionRenderState;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.util.math.Vec3d;
 
@@ -18,10 +17,12 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 
-import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 
 import org.lwjgl.opengl.GL11;
 
@@ -31,8 +32,8 @@ public class WorldRendererMixin
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 
-    @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
+    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
         if (BBSSettings.chromaSkyEnabled.get())
         {
@@ -42,34 +43,25 @@ public class WorldRendererMixin
 
             GL11.glClearColor(color.r, color.g, color.b, 1F);
             GL11.glClear(GL11.GL_COLOR_BUFFER_BIT);
-            RenderSystem.setShaderFog(new Fog(0F, Float.MAX_VALUE, FogShape.SPHERE, color.r, color.g, color.b, 1F));
 
             info.cancel();
         }
     }
 
-    @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
-    public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
+    @Inject(method = "renderBlockLayers", at = @At("HEAD"), cancellable = true)
+    public void onRenderBlockLayers(Matrix4fc positionMatrix, double cameraX, double cameraY, double cameraZ, CallbackInfoReturnable<SectionRenderState> info)
     {
         if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
         {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
+            Matrix4f pos = new Matrix4f(positionMatrix);
+            BBSRendering.onRenderChunkLayer(pos);
 
             info.cancel();
-        }
-    }
-
-    @Inject(method = "renderLayer", at = @At("TAIL"))
-    public void onRenderChunkLayer(RenderLayer layer, double x, double y, double z, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
-    {
-        if (layer == RenderLayer.getSolid())
-        {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
         }
     }
 
     @Inject(method = "setupFrustum", at = @At("HEAD"))
-    private void onSetupFrustum(Vec3d pos, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
+    private void onSetupFrustum(Matrix4f positionMatrix, Matrix4f projectionMatrix, Vec3d pos, CallbackInfoReturnable<Frustum> info)
     {
         BBSRendering.camera.set(positionMatrix);
     }

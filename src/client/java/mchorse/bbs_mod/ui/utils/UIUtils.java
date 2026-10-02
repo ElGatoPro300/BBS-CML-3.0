@@ -9,8 +9,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.sound.PositionedSoundInstance;
 import net.minecraft.sound.SoundEvents;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
+import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 import java.io.File;
@@ -112,7 +111,7 @@ public class UIUtils
             return;
         }
 
-        RenderSystem.viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        GL11.glViewport(viewport[0], viewport[1], viewport[2], viewport[3]);
     }
 
     public static int[] viewportArea(Area area)
@@ -125,7 +124,7 @@ public class UIUtils
         int vw = Math.round(area.w * scale);
         int vh = Math.round(area.h * scale);
 
-        RenderSystem.viewport(vx, vy, vw, vh);
+        GL11.glViewport(vx, vy, vw, vh);
 
         return new int[] {vx, vy, vw, vh};
     }
@@ -147,11 +146,11 @@ public class UIUtils
     {
         if (BBSSettings.clickSound.get())
         {
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(BBSMod.CLICK, pitch));
+            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.ui(BBSMod.CLICK, pitch, 1F));
         }
         else
         {
-            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.master(SoundEvents.UI_BUTTON_CLICK, pitch));
+            MinecraftClient.getInstance().getSoundManager().play(PositionedSoundInstance.ui(SoundEvents.UI_BUTTON_CLICK.value(), pitch, 1F));
         }
     }
 }

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.settings.ui.UIVideoSettingsOverlayPanel;
@@ -43,12 +44,10 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
 
-import org.joml.Matrix4fStack;
 import org.joml.Vector2i;
-
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -446,17 +445,14 @@ public class UIFilmPreview extends UIElement
     private void renderCursor(UIContext context)
     {
         net.minecraft.client.render.Camera mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Matrix4fStack stack = RenderSystem.getModelViewStack();
+        MatrixStack stack = new MatrixStack();
 
-        stack.pushMatrix();
-
-        stack.mul(context.batcher.getContext().getMatrices().peek().getPositionMatrix());
-        stack.translate(area.x + 16, area.ey() - 12, 0F);
-        stack.rotate(RotationAxis.NEGATIVE_X.rotationDegrees(mcCamera.getPitch()));
-        stack.rotate(RotationAxis.POSITIVE_Y.rotationDegrees(mcCamera.getYaw()));
+        stack.push();
+        stack.translate(this.area.x + 16, this.area.ey() - 12, 0F);
+        stack.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(mcCamera.getPitch()));
+        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(mcCamera.getYaw()));
         stack.scale(-1F, -1F, -1F);
-        RenderSystem.renderCrosshair(10);
-
-        stack.popMatrix();
+        Draw.coolerAxes(stack, 10F, 0.5F);
+        stack.pop();
     }
 }

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.util.math.Vec3d;
 
@@ -16,7 +17,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public class ServerPlayerEntityMixin
 {
     @Inject(method = "dropItem", at = @At("RETURN"))
-    public void onDropItem(CallbackInfoReturnable<ItemEntity> info)
+    public void onDropItem(ItemStack stack, boolean throwRandomly, boolean retainOwnership, CallbackInfoReturnable<ItemEntity> info)
     {
         ItemEntity entity = info.getReturnValue();
 
@@ -27,7 +28,7 @@ public class ServerPlayerEntityMixin
             {
                 ItemDropActionClip actionClip = new ItemDropActionClip();
                 Vec3d velocity = entity.getVelocity();
-                Vec3d pos = entity.getPos();
+                Vec3d pos = entity.getEntityPos();
 
                 actionClip.velocityX.set((float) velocity.x);
                 actionClip.velocityY.set((float) velocity.y);

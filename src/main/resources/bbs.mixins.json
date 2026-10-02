@@ -14,6 +14,8 @@
         "ServerPlayerEntityMixin",
         "LimbAnimatorAccessor",
         "LevelPropertiesAccessor",
+        "EntityAccessor",
+        "LivingEntityAccessor",
         "EntityMixin"
     ],
     "injectors": {

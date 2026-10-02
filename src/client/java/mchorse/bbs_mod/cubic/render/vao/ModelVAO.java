@@ -3,8 +3,9 @@ package mchorse.bbs_mod.cubic.render.vao;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
-import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
+
+import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL30;
 
