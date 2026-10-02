@@ -13,7 +13,9 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.joml.Matrix3x2fStack;
+import net.minecraft.client.util.math.MatrixStack;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -265,9 +267,12 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cardAlpha = reveal;
                 float dy = (1.0F - reveal) * 16.0F;
 
-                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
-                matrices.pushMatrix();
-                matrices.translate(0F, dy);
+                MatrixStack matrices = context.batcher.getContext().getMatrices();
+                matrices.push();
+                matrices.translate(0F, dy, 0F);
+
+                RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, cardAlpha);
 
                 int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
                 context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
@@ -278,7 +283,8 @@ public class UIWelcomeOverlayPanel extends UIElement
 
                 super.render(context);
 
-                matrices.popMatrix();
+                matrices.pop();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
 
             this.intro.area.copy(this.area);
@@ -304,11 +310,14 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float cx = this.slideContainer.area.mx();
                 float cy = this.slideContainer.area.my();
 
-                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
-                matrices.pushMatrix();
-                matrices.translate(cx, cy);
-                matrices.scale(scale, scale);
-                matrices.translate(-cx, -cy + dy);
+                MatrixStack matrices = context.batcher.getContext().getMatrices();
+                matrices.push();
+                matrices.translate(cx, cy, 0F);
+                matrices.scale(scale, scale, 1.0F);
+                matrices.translate(-cx, -cy + dy, 0F);
+
+                RenderSystem.enableBlend();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, Math.max(0.0F, cardAlpha));
 
                 int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
                 context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
@@ -319,7 +328,8 @@ public class UIWelcomeOverlayPanel extends UIElement
 
                 super.render(context);
 
-                matrices.popMatrix();
+                matrices.pop();
+                RenderSystem.setShaderColor(1.0F, 1.0F, 1.0F, 1.0F);
             }
         }
         else

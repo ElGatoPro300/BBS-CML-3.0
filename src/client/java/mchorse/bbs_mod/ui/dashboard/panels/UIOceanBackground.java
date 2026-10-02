@@ -1,11 +1,20 @@
 package mchorse.bbs_mod.ui.dashboard.panels;
 
-import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.joml.Matrix3x2fc;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
+import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
+import net.minecraft.client.render.VertexFormats;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Arrays;
 import java.util.Random;
@@ -264,8 +273,8 @@ public class UIOceanBackground
      */
     private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         int midY = area.y + (int) (area.h * 0.48F);
 
@@ -275,8 +284,8 @@ public class UIOceanBackground
         int abyssBottom = (alpha << 24) | (ABYSS_BOTTOM & Colors.RGB);
 
         /* 1. Continuous vertical abyssal background without sharp slope breaks */
-        pushQuadPoints(mesh, mat, area.x, area.y, area.ex(), midY, surfaceBlue, surfaceBlue, abyssMid, abyssMid);
-        pushQuadPoints(mesh, mat, area.x, midY, area.ex(), area.ey(), abyssMid, abyssMid, abyssBottom, abyssBottom);
+        pushQuadPoints(builder, mat, area.x, area.y, area.ex(), midY, surfaceBlue, surfaceBlue, abyssMid, abyssMid);
+        pushQuadPoints(builder, mat, area.x, midY, area.ex(), area.ey(), abyssMid, abyssMid, abyssBottom, abyssBottom);
 
         /* 2. Top-right surface sun bloom pool (sunlight source guiding the rays) */
         float shimmer = 0.88F + 0.12F * (float) Math.sin(timeSec * 1.2D);
@@ -290,7 +299,7 @@ public class UIOceanBackground
 
         /* Left half ambient surface light */
         pushQuadSkewed(
-            mesh, mat,
+            builder, mat,
             area.x, area.y, midX, area.y,
             area.x, area.y + sunH * 0.6F, midX, area.y + sunH * 0.85F,
             sunDimColor, sunMidColor, 0, 0
@@ -298,22 +307,30 @@ public class UIOceanBackground
 
         /* Right half sun aperture hotspot */
         pushQuadSkewed(
-            mesh, mat,
+            builder, mat,
             midX, area.y, area.ex(), area.y,
             midX, area.y + sunH * 0.85F, area.ex(), area.y + sunH,
             sunMidColor, sunPeakColor, 0, 0
         );
 
         /* 3. Surface wave caustics ribbons (fade to 0 at bottom) */
-        this.pushSurfaceCausticRibbons(mesh, mat, area, energy, timeSec);
+        this.pushSurfaceCausticRibbons(builder, mat, area, energy, timeSec);
 
-        context.batcher.drawQuadMesh(mesh);
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            BufferRenderer.drawWithGlobalProgram(built);
+            context.batcher.getContext().draw();
+        }
     }
 
     /**
      * Generates flowing wave caustics ribbons near the surface that smoothly decay to 0.
      */
-    private void pushSurfaceCausticRibbons(GuiQuadMesh mesh, Matrix3x2fc mat, Area area, float energy, float timeSec)
+    private void pushSurfaceCausticRibbons(BufferBuilder builder, Matrix4f mat, Area area, float energy, float timeSec)
     {
         float causticH = Math.min(100F, area.h * 0.20F);
         float stepX = (float) area.w / SURFACE_WAVE_SUBDIVS;
@@ -357,7 +374,7 @@ public class UIOceanBackground
                 float yBot1 = area.y + causticH + wave1;
                 float yBot2 = area.y + causticH + wave2;
 
-                pushQuadSkewed(mesh, mat, x1, yTop1, x2, yTop2, x1, yBot1, x2, yBot2, c1, c2, 0, 0);
+                pushQuadSkewed(builder, mat, x1, yTop1, x2, yTop2, x1, yBot1, x2, yBot2, c1, c2, 0, 0);
             }
         }
     }
@@ -368,8 +385,8 @@ public class UIOceanBackground
      */
     private void renderCurvedGodRays(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         for (int i = 0; i < RAY_COUNT; i++)
         {
@@ -438,17 +455,17 @@ public class UIOceanBackground
                 float cX1 = curCenterX - curWidth * 0.5F;
                 float cX2 = curCenterX + curWidth * 0.5F;
 
-                pushQuadSkewed(mesh, mat, pX1, prevY, pX2, prevY, cX1, curY, cX2, curY, prevCoreColor, prevCoreColor, curCoreColor, curCoreColor);
+                pushQuadSkewed(builder, mat, pX1, prevY, pX2, prevY, cX1, curY, cX2, curY, prevCoreColor, prevCoreColor, curCoreColor, curCoreColor);
 
                 /* 2. Soft left outer plume */
                 float pOutL = pX1 - prevWidth * plumeRatio;
                 float cOutL = cX1 - curWidth * plumeRatio;
-                pushQuadSkewed(mesh, mat, pOutL, prevY, pX1, prevY, cOutL, curY, cX1, curY, 0, prevPlumeColor, 0, curPlumeColor);
+                pushQuadSkewed(builder, mat, pOutL, prevY, pX1, prevY, cOutL, curY, cX1, curY, 0, prevPlumeColor, 0, curPlumeColor);
 
                 /* 3. Soft right outer plume */
                 float pOutR = pX2 + prevWidth * plumeRatio;
                 float cOutR = cX2 + curWidth * plumeRatio;
-                pushQuadSkewed(mesh, mat, pOutR, prevY, pX2, prevY, cOutR, curY, cX2, curY, prevPlumeColor, 0, curPlumeColor, 0);
+                pushQuadSkewed(builder, mat, pOutR, prevY, pX2, prevY, cOutR, curY, cX2, curY, prevPlumeColor, 0, curPlumeColor, 0);
 
                 prevY = curY;
                 prevCenterX = curCenterX;
@@ -458,7 +475,15 @@ public class UIOceanBackground
             }
         }
 
-        context.batcher.drawQuadMesh(mesh);
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            BufferRenderer.drawWithGlobalProgram(built);
+            context.batcher.getContext().draw();
+        }
     }
 
     /**
@@ -471,8 +496,8 @@ public class UIOceanBackground
             return;
         }
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
-        GuiQuadMesh mesh = new GuiQuadMesh();
+        Matrix4f mat = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
         float wrapPad = 25F;
         float minX = area.x - wrapPad;
@@ -522,10 +547,10 @@ public class UIOceanBackground
             if (sz > 1.8F)
             {
                 int haloColor = ((alphaInt / 3) << 24) | 0x38d4f8;
-                pushQuad(mesh, mat, x - 1.2F, y - 1.2F, sz + 2.4F, sz + 2.4F, haloColor, haloColor, haloColor, haloColor);
+                pushQuad(builder, mat, x - 1.2F, y - 1.2F, sz + 2.4F, sz + 2.4F, haloColor, haloColor, haloColor, haloColor);
             }
 
-            pushQuad(mesh, mat, x, y, sz, sz, bubbleColor, bubbleColor, bubbleColor, bubbleColor);
+            pushQuad(builder, mat, x, y, sz, sz, bubbleColor, bubbleColor, bubbleColor, bubbleColor);
         }
 
         /* 2. Interactive Water Ripple Halo under Cursor */
@@ -537,38 +562,46 @@ public class UIOceanBackground
             if (haloAlpha > 0)
             {
                 int haloColor = (haloAlpha << 24) | 0x5ee2ff;
-                pushSmoothRadialGlow(mesh, mat, context.mouseX, context.mouseY, 85F, haloColor);
+                pushSmoothRadialGlow(builder, mat, context.mouseX, context.mouseY, 85F, haloColor);
             }
         }
 
-        context.batcher.drawQuadMesh(mesh);
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+            BufferRenderer.drawWithGlobalProgram(built);
+            context.batcher.getContext().draw();
+        }
     }
 
-    private static void pushQuad(GuiQuadMesh mesh, Matrix3x2fc mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
+    private static void pushQuad(BufferBuilder builder, Matrix4f mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x, y).color(cTopLeft);
-        mesh.vertex(mat, x, y + h).color(cBotLeft);
-        mesh.vertex(mat, x + w, y + h).color(cBotRight);
-        mesh.vertex(mat, x + w, y).color(cTopRight);
+        builder.vertex(mat, x, y, 0).color(cTopLeft);
+        builder.vertex(mat, x, y + h, 0).color(cBotLeft);
+        builder.vertex(mat, x + w, y + h, 0).color(cBotRight);
+        builder.vertex(mat, x + w, y, 0).color(cTopRight);
     }
 
-    private static void pushQuadPoints(GuiQuadMesh mesh, Matrix3x2fc mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
+    private static void pushQuadPoints(BufferBuilder builder, Matrix4f mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x1, y1).color(cTopLeft);
-        mesh.vertex(mat, x1, y2).color(cBotLeft);
-        mesh.vertex(mat, x2, y2).color(cBotRight);
-        mesh.vertex(mat, x2, y1).color(cTopRight);
+        builder.vertex(mat, x1, y1, 0).color(cTopLeft);
+        builder.vertex(mat, x1, y2, 0).color(cBotLeft);
+        builder.vertex(mat, x2, y2, 0).color(cBotRight);
+        builder.vertex(mat, x2, y1, 0).color(cTopRight);
     }
 
-    private static void pushQuadSkewed(GuiQuadMesh mesh, Matrix3x2fc mat, float xTL, float yTL, float xTR, float yTR, float xBL, float yBL, float xBR, float yBR, int cTL, int cTR, int cBL, int cBR)
+    private static void pushQuadSkewed(BufferBuilder builder, Matrix4f mat, float xTL, float yTL, float xTR, float yTR, float xBL, float yBL, float xBR, float yBR, int cTL, int cTR, int cBL, int cBR)
     {
-        mesh.vertex(mat, xTL, yTL).color(cTL);
-        mesh.vertex(mat, xBL, yBL).color(cBL);
-        mesh.vertex(mat, xBR, yBR).color(cBR);
-        mesh.vertex(mat, xTR, yTR).color(cTR);
+        builder.vertex(mat, xTL, yTL, 0).color(cTL);
+        builder.vertex(mat, xBL, yBL, 0).color(cBL);
+        builder.vertex(mat, xBR, yBR, 0).color(cBR);
+        builder.vertex(mat, xTR, yTR, 0).color(cTR);
     }
 
-    private static void pushSmoothRadialGlow(GuiQuadMesh mesh, Matrix3x2fc mat, float cx, float cy, float radius, int centerColor)
+    private static void pushSmoothRadialGlow(BufferBuilder builder, Matrix4f mat, float cx, float cy, float radius, int centerColor)
     {
         int maxAlpha = centerColor >>> 24;
         int rgb = centerColor & 0x00ffffff;
@@ -597,7 +630,7 @@ public class UIOceanBackground
                     int cBL = ((int) (maxAlpha * wBL) << 24) | rgb;
                     int cBR = ((int) (maxAlpha * wBR) << 24) | rgb;
 
-                    pushQuad(mesh, mat, x1, y1, step, step, cTL, cTR, cBL, cBR);
+                    pushQuad(builder, mat, x1, y1, step, step, cTL, cTR, cBL, cBR);
                 }
             }
         }

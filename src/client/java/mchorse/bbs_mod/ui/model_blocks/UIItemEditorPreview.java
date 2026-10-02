@@ -11,11 +11,11 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.item.ItemStack;
 
-import org.joml.Matrix3x2fStack;
-
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -112,7 +112,7 @@ public class UIItemEditorPreview extends UIElement
         }
 
         DrawContext draw = context.batcher.getContext();
-        Matrix3x2fStack matrices = draw.getMatrices();
+        MatrixStack matrices = draw.getMatrices();
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = Math.min((this.viewport.w - 24) / (float) ItemInventoryPreview.WIDTH,
             (this.viewport.h - 24) / (float) ItemInventoryPreview.HEIGHT);
@@ -124,37 +124,39 @@ public class UIItemEditorPreview extends UIElement
         boolean previousDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
         boolean previousUI = consumers.isUI();
 
-        matrices.pushMatrix();
+        matrices.push();
 
         try
         {
             matrices.translate(this.viewport.mx() - ItemInventoryPreview.WIDTH * scale / 2F,
-                this.viewport.my() - ItemInventoryPreview.HEIGHT * scale / 2F);
-            matrices.scale(scale, scale);
+                this.viewport.my() - ItemInventoryPreview.HEIGHT * scale / 2F, 0F);
+            matrices.scale(scale, scale, 1F);
             ItemInventoryPreview.background(draw);
             /* UI layers use GL_ALWAYS. Keep real depth throughout the model and its attachments. */
             consumers.setUI(false);
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
-            GlStateManager._depthMask(true);
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+            RenderSystem.depthMask(true);
+            RenderSystem.clear(GL11.GL_DEPTH_BUFFER_BIT);
+            DiffuseLighting.enableGuiDepthLighting();
             ItemInventoryPreview.items(draw, this.stack);
         }
         finally
         {
             consumers.setUI(previousUI);
-            matrices.popMatrix();
+            DiffuseLighting.disableGuiDepthLighting();
+            matrices.pop();
             context.batcher.unclip(context);
-            GlStateManager._depthMask(previousDepthMask);
-            GlStateManager._depthFunc(previousDepthFunction);
+            RenderSystem.depthMask(previousDepthMask);
+            RenderSystem.depthFunc(previousDepthFunction);
 
             if (previousDepthTest)
             {
-                GlStateManager._enableDepthTest();
+                RenderSystem.enableDepthTest();
             }
             else
             {
-                GlStateManager._disableDepthTest();
+                RenderSystem.disableDepthTest();
             }
         }
     }

@@ -24,7 +24,7 @@ public class ColorMaskTransformMixin
 {
     @Inject(method = "patchVanilla", at = @At("RETURN"), cancellable = true, remap = false)
     private static void patchColorMask(String name, String vertex, String geometry, String tessControl,
-        String tessEval, String fragment, AlphaTest alphaTest, boolean lines, boolean chunkOffset, boolean isShadow,
+        String tessEval, String fragment, AlphaTest alphaTest, boolean lines, boolean chunkOffset,
         ShaderAttributeInputs inputs, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textures,
         CallbackInfoReturnable<Map<PatchShaderType, String>> info)
     {

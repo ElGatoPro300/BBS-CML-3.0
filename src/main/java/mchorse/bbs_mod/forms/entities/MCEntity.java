@@ -42,7 +42,7 @@ public class MCEntity implements IEntity
     @Override
     public World getWorld()
     {
-        return this.mcEntity.getEntityWorld();
+        return this.mcEntity.getWorld();
     }
 
     @Override
@@ -166,7 +166,7 @@ public class MCEntity implements IEntity
     @Override
     public float getFallDistance()
     {
-        return (float) this.mcEntity.fallDistance;
+        return this.mcEntity.fallDistance;
     }
 
     @Override
@@ -204,13 +204,13 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevX()
     {
-        return this.mcEntity.lastRenderX;
+        return this.mcEntity.prevX;
     }
 
     @Override
     public void setPrevX(double x)
     {
-        this.mcEntity.lastRenderX = x;
+        this.mcEntity.prevX = x;
     }
 
     @Override
@@ -222,13 +222,13 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevY()
     {
-        return this.mcEntity.lastRenderY;
+        return this.mcEntity.prevY;
     }
 
     @Override
     public void setPrevY(double y)
     {
-        this.mcEntity.lastRenderY = y;
+        this.mcEntity.prevY = y;
     }
 
     @Override
@@ -240,13 +240,13 @@ public class MCEntity implements IEntity
     @Override
     public double getPrevZ()
     {
-        return this.mcEntity.lastRenderZ;
+        return this.mcEntity.prevZ;
     }
 
     @Override
     public void setPrevZ(double z)
     {
-        this.mcEntity.lastRenderZ = z;
+        this.mcEntity.prevZ = z;
     }
 
     @Override
@@ -282,7 +282,7 @@ public class MCEntity implements IEntity
     @Override
     public float getPrevYaw()
     {
-        return this.mcEntity.lastYaw;
+        return this.mcEntity.prevYaw;
     }
 
     @Override
@@ -294,7 +294,7 @@ public class MCEntity implements IEntity
     @Override
     public void setPrevYaw(float prevYaw)
     {
-        this.mcEntity.lastYaw = prevYaw;
+        this.mcEntity.prevYaw = prevYaw;
     }
 
     @Override
@@ -313,10 +313,10 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.lastHeadYaw;
+            return living.prevHeadYaw;
         }
 
-        return this.mcEntity.lastYaw;
+        return this.mcEntity.prevYaw;
     }
 
     @Override
@@ -330,7 +330,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.lastHeadYaw = prevHeadYaw;
+            living.prevHeadYaw = prevHeadYaw;
         }
     }
 
@@ -343,7 +343,7 @@ public class MCEntity implements IEntity
     @Override
     public float getPrevPitch()
     {
-        return this.mcEntity.lastPitch;
+        return this.mcEntity.prevPitch;
     }
 
     @Override
@@ -355,7 +355,7 @@ public class MCEntity implements IEntity
     @Override
     public void setPrevPitch(float prevPitch)
     {
-        this.mcEntity.lastPitch = prevPitch;
+        this.mcEntity.prevPitch = prevPitch;
     }
 
     @Override
@@ -374,7 +374,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.lastBodyYaw;
+            return living.prevBodyYaw;
         }
 
         return this.getPrevHeadYaw();
@@ -397,7 +397,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.lastBodyYaw = prevBodyYaw;
+            living.prevBodyYaw = prevBodyYaw;
         }
     }
 
@@ -459,7 +459,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.limbAnimator.getAnimationProgress(tickDelta);
+            return living.limbAnimator.getPos(tickDelta);
         }
 
         return 0F;
@@ -470,7 +470,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.limbAnimator.getAmplitude(tickDelta);
+            return living.limbAnimator.getSpeed(tickDelta);
         }
 
         return 0F;
@@ -515,10 +515,6 @@ public class MCEntity implements IEntity
 
         return false;
     }
-
-    @Override
-    public void setFallFlying(boolean fallFlying)
-    {}
 
     @Override
     public Vec3d getRotationVec(float transition)

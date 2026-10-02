@@ -5,7 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.joml.Matrix3x2fStack;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 
 import java.util.Map;
 
@@ -49,23 +50,23 @@ public class EyeMaskPass
         }
 
         boolean transformed = rotation != 0F || zoom != 1F || offsetX != 0F || offsetY != 0F;
-        Matrix3x2fStack stack = batcher.getContext().getMatrices();
+        MatrixStack stack = batcher.getContext().getMatrices();
 
         if (transformed)
         {
-            stack.pushMatrix();
-            stack.translate(offsetX * screenW, offsetY * screenH);
-            stack.translate(screenW / 2F, screenH / 2F);
-            stack.rotate(MathUtils.toRad(rotation));
-            stack.scale(zoom <= 0F ? 1F : zoom, zoom <= 0F ? 1F : zoom);
-            stack.translate(-screenW / 2F, -screenH / 2F);
+            stack.push();
+            stack.translate(offsetX * screenW, offsetY * screenH, 0F);
+            stack.translate(screenW / 2F, screenH / 2F, 0F);
+            stack.multiply(RotationAxis.POSITIVE_Z.rotation(MathUtils.toRad(rotation)));
+            stack.scale(zoom <= 0F ? 1F : zoom, zoom <= 0F ? 1F : zoom, 1F);
+            stack.translate(-screenW / 2F, -screenH / 2F, 0F);
         }
 
         renderMask(batcher, screenW, screenH, open, widthFactor, smoothness, color);
 
         if (transformed)
         {
-            stack.popMatrix();
+            stack.pop();
         }
     }
 

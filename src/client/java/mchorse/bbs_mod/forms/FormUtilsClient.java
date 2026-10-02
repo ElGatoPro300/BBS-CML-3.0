@@ -33,7 +33,6 @@ import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.model.ModelBaker;
 import net.minecraft.client.util.BufferAllocator;
@@ -79,18 +78,18 @@ public class FormUtilsClient
             assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
             assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
             assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getItemTranslucentCull());
+            assignAllocator(layers, TexturedRenderLayers.getItemEntityTranslucentCull());
             assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
             assignAllocator(layers, TexturedRenderLayers.getBeds());
             assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
             assignAllocator(layers, TexturedRenderLayers.getSign());
             assignAllocator(layers, TexturedRenderLayers.getHangingSign());
             assignAllocator(layers, TexturedRenderLayers.getChest());
-            assignAllocator(layers, RenderLayers.armorEntityGlint());
-            assignAllocator(layers, RenderLayers.glint());
-            assignAllocator(layers, RenderLayers.glintTranslucent());
-            assignAllocator(layers, RenderLayers.entityGlint());
-            assignAllocator(layers, RenderLayers.waterMask());
+            assignAllocator(layers, RenderLayer.getArmorEntityGlint());
+            assignAllocator(layers, RenderLayer.getGlint());
+            assignAllocator(layers, RenderLayer.getGlintTranslucent());
+            assignAllocator(layers, RenderLayer.getEntityGlint());
+            assignAllocator(layers, RenderLayer.getWaterMask());
 
             for (RenderLayer layer : ModelBaker.BLOCK_DESTRUCTION_RENDER_LAYERS)
             {

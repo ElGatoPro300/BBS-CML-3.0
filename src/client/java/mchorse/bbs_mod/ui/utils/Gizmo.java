@@ -3,8 +3,8 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -20,8 +20,13 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -32,13 +37,11 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 import java.util.EnumSet;
 import java.util.function.Supplier;
@@ -319,9 +322,9 @@ public class Gizmo
 
         Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
 
-        if (texture.width != pw || texture.height != ph)
+        if (texture.width < pw || texture.height < ph)
         {
-            this.sphereHighlight.resize(pw, ph);
+            this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
         }
 
         boolean moved = !this.maskValid
@@ -334,19 +337,35 @@ public class Gizmo
         {
             context.batcher.flush();
 
-            try (RenderPassState state = new RenderPassState())
+            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+
+            if (scissor)
             {
                 GlStateManager._disableScissorTest();
-                RenderSystem.disableScissorForRenderTypeDraws();
-                this.sphereHighlight.getFramebuffer().apply();
-                GlStateManager._colorMask(true, true, true, true);
-                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-                GL11.glViewport(
-                    Math.round(-(rectX - area.x) * scaleX),
-                    Math.round(-(area.ey() - rectY - rh) * scaleY),
-                    Math.round(area.w * scaleX), Math.round(area.h * scaleY));
-                GlStateManager._disableDepthTest();
-                this.rings.drawSphere(this.lastSphereMatrix, projection);
+            }
+
+            this.sphereHighlight.getFramebuffer().bind();
+            this.sphereHighlight.getFramebuffer().clear();
+
+            GL11.glViewport(
+                Math.round(-(rectX - area.x) * scaleX),
+                Math.round(-(area.ey() - rectY - rh) * scaleY),
+                Math.round(area.w * scaleX),
+                Math.round(area.h * scaleY)
+            );
+
+            RenderSystem.disableDepthTest();
+            RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
+            this.rings.drawSphere(this.lastSphereMatrix, projection);
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.enableDepthTest();
+
+            this.sphereHighlight.unbind();
+            mc.getFramebuffer().beginWrite(true);
+
+            if (scissor)
+            {
+                GlStateManager._enableScissorTest();
             }
 
             this.lastMaskMatrix.set(this.lastSphereMatrix);
@@ -358,12 +377,25 @@ public class Gizmo
             this.maskValid = true;
         }
 
-        if (texture != null && texture.isValid())
-        {
-            int color = BBSSettings.stencilHighlightColor != null ? BBSSettings.stencilHighlightColor.get() : Colors.ACTIVE;
+        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
+        GlUniform target = previewProgram.getUniform("Target");
 
-            context.batcher.drawPickerPreview(texture, STENCIL_TRACKBALL, color, rectX, rectY, rw, rh);
+        if (target != null)
+        {
+            target.set(STENCIL_TRACKBALL);
         }
+
+        GlUniform highlight = previewProgram.getUniform("HighlightColor");
+
+        if (highlight != null)
+        {
+            int color = BBSSettings.stencilHighlightColor.get();
+
+            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+        }
+
+        RenderSystem.enableBlend();
+        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE, rectX, rectY, rw, rh, 0, ph, pw, 0, texture.width, texture.height);
     }
 
     public boolean start(int index, int mouseX, int mouseY, UIPropTransform transform)
@@ -515,21 +547,21 @@ public class Gizmo
         context.batcher.flush();
 
         MatrixStackUtils.cacheMatrices();
-        BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
 
         UIUtils.viewportArea(area);
 
         MatrixStack stack = new MatrixStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
-        GlStateManager._disableDepthTest();
+        RenderSystem.disableDepthTest();
         this.drawGizmo(stack);
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
 
-        GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
         MatrixStackUtils.restoreMatrices();
 
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
     }
 
     private void drawGizmo(MatrixStack stack)
@@ -559,32 +591,38 @@ public class Gizmo
 
     private void drawOccludedGizmo(MatrixStack stack)
     {
-        GlStateManager._enableDepthTest();
-        GL11.glDepthMask(true);
+        float opacity = BBSSettings.gizmoOpacity.get();
+
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
 
         GL11.glDepthRange(1D, 1D);
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
-        GL11.glColorMask(false, false, false, false);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.colorMask(false, false, false, false);
         this.drawAxes(stack);
 
         GL11.glDepthRange(0D, 1D);
-        GL11.glColorMask(true, true, true, true);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        RenderSystem.colorMask(true, true, true, true);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
-        GlStateManager._enableBlend();
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
         this.drawAxes(stack);
 
-        GL11.glDepthMask(false);
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
+        RenderSystem.depthMask(false);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
         GizmoPie.draw(stack, this.currentGesture, this.ringDragGesture());
-        GL11.glDepthMask(true);
+        RenderSystem.depthMask(true);
 
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
     }
 
     private float getDistanceScale(MatrixStack stack)
     {
-        return GizmoSize.getScale(stack.peek().getPositionMatrix(), BBSRendering.getProjectionMatrix(), this.viewportHeight);
+        return GizmoSize.getScale(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), this.viewportHeight);
     }
 
     private void drawInfiniteLine(MatrixStack stack)
@@ -621,9 +659,10 @@ public class Gizmo
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.BLUE);
         }
 
-        GL11.glDepthFunc(GL11.GL_ALWAYS);
-        Draw.flush(builder, Draw.getPositionColorLayer());
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        BufferRenderer.drawWithGlobalProgram(builder.end());
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
 
         stack.pop();
     }
@@ -772,7 +811,7 @@ public class Gizmo
         this.setViewportHeight(area.h);
 
         MatrixStackUtils.cacheMatrices();
-        BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
 
         UIUtils.viewportArea(area);
 
@@ -781,7 +820,7 @@ public class Gizmo
 
         this.drawStencilAxes(stack);
 
-        GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
         MatrixStackUtils.restoreMatrices();
     }
 
@@ -1054,14 +1093,17 @@ public class Gizmo
 
         if (building && builder != null)
         {
-            Draw.flush(builder, Draw.getPositionColorLayer());
+            RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+
+            BufferRenderer.drawWithGlobalProgram(builder.end());
         }
     }
 
     private void drawStencilHandles(MatrixStack stack)
     {
         Layout layout = new Layout();
-        GlStateManager._disableDepthTest();
+        RenderSystem.disableDepthTest();
 
         if (layout.showRotate)
         {
@@ -1100,10 +1142,12 @@ public class Gizmo
                 }
             });
 
-            Draw.flush(builder, Draw.getPositionColorLayer());
+            RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
+
+            BufferRenderer.drawWithGlobalProgram(builder.end());
         }
 
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
     }
 
     public static enum Element

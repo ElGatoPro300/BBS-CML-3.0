@@ -12,11 +12,10 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.ItemPickupAnimationS2CPacket;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
 import net.minecraft.util.Arm;
 import net.minecraft.util.math.Box;
 import net.minecraft.world.World;
@@ -47,7 +46,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         super(entityType, world);
     }
 
-    public MCEntity getWrappingEntity()
+    public MCEntity getEntity()
     {
         return this.entity;
     }
@@ -71,7 +70,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         this.form = form;
 
-        if (!this.getEntityWorld().isClient())
+        if (!this.getWorld().isClient())
         {
             if (lastForm != null) lastForm.onDemorph(this);
             if (form != null) form.onMorph(this);
@@ -91,11 +90,13 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         return distance < (d * 256D) * (d * 256D);
     }
 
+    @Override
     public Iterable<ItemStack> getHandItems()
     {
         return List.of(this.getEquippedStack(EquipmentSlot.MAINHAND), this.getEquippedStack(EquipmentSlot.OFFHAND));
     }
 
+    @Override
     public Iterable<ItemStack> getArmorItems()
     {
         return List.of(this.getEquippedStack(EquipmentSlot.FEET), this.getEquippedStack(EquipmentSlot.LEGS), this.getEquippedStack(EquipmentSlot.CHEST), this.getEquippedStack(EquipmentSlot.HEAD));
@@ -131,14 +132,14 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             this.form.update(this.entity);
         }
 
-        if (this.getEntityWorld().isClient())
+        if (this.getWorld().isClient)
         {
             return;
         }
 
         /* Pickup items */
         Box box = this.getBoundingBox().expand(1D, 0.5D, 1D);
-        List<Entity> list = this.getEntityWorld().getOtherEntities(this, box);
+        List<Entity> list = this.getWorld().getOtherEntities(this, box);
 
         for (Entity entity : list)
         {
@@ -149,7 +150,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
                 if (!entity.isRemoved() && !itemEntity.cannotPickup())
                 {
-                    ((ServerWorld) this.getEntityWorld()).getChunkManager().sendToOtherNearbyPlayers(entity, new ItemPickupAnimationS2CPacket(entity.getId(), this.getId(), i));
+                    ((ServerWorld) this.getWorld()).getChunkManager().sendToOtherNearbyPlayers(entity, new ItemPickupAnimationS2CPacket(entity.getId(), this.getId(), i));
                     entity.discard();
                 }
             }
@@ -176,19 +177,19 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public void readCustomData(ReadView view)
+    public void readCustomDataFromNbt(NbtCompound nbt)
     {
-        super.readCustomData(view);
+        super.readCustomDataFromNbt(nbt);
 
-        this.despawn = view.getBoolean("despawn", false);
+        this.despawn = nbt.getBoolean("despawn");
     }
 
     @Override
-    public void writeCustomData(WriteView view)
+    public void writeCustomDataToNbt(NbtCompound nbt)
     {
-        super.writeCustomData(view);
+        super.writeCustomDataToNbt(nbt);
 
-        view.putBoolean("despawn", true);
+        nbt.putBoolean("despawn", true);
     }
 
     protected int getPermissionLevel()

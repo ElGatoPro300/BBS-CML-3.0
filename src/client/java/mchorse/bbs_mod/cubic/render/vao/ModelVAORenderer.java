@@ -1,89 +1,66 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.InverseView;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import org.lwjgl.opengl.GL20;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import org.lwjgl.opengl.GL30;
 
 public class ModelVAORenderer
 {
     public static void render(ShaderProgram shader, IModelVAO modelVAO, MatrixStack stack, float r, float g, float b, float a, int light, int overlay)
     {
-        if (shader == null || shader == ShaderProgram.INVALID || modelVAO == null)
-        {
-            return;
-        }
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
-        {
-            setupUniforms(stack, shader);
-            modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
-        }
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
+
+        setupUniforms(stack, shader);
+
+        shader.bind();
+        modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
+
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
+
+        shader.unbind();
+
+        GL30.glBindVertexArray(currentVAO);
+        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)
     {
-        if (shader == null)
+        GlUniform normalUniform = shader.getUniform("NormalMat");
+
+        if (normalUniform != null)
         {
-            return;
+            normalUniform.set(stack.peek().getNormalMatrix());
         }
 
-        int glRef = shader.getGlRef();
+        GlUniform viewRotationUniform = shader.getUniform("ViewRotationMat");
 
-        int normalLoc = GL20.glGetUniformLocation(glRef, "NormalMat");
-
-        if (normalLoc >= 0)
+        if (viewRotationUniform != null)
         {
-            float[] buffer = new float[9];
-
-            stack.peek().getNormalMatrix().get(buffer);
-            GL30.glUniformMatrix3fv(normalLoc, false, buffer);
+            viewRotationUniform.set(InverseView.get());
         }
 
-        int viewRotLoc = GL20.glGetUniformLocation(glRef, "ViewRotationMat");
+        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
 
-        if (viewRotLoc >= 0)
+        shader.initializeUniforms(VertexFormat.DrawMode.TRIANGLES, modelView, RenderSystem.getProjectionMatrix(), MinecraftClient.getInstance().getWindow());
+
+        if (shader.colorModulator != null)
         {
-            float[] buffer = new float[9];
-
-            InverseView.get().get(buffer);
-            GL30.glUniformMatrix3fv(viewRotLoc, false, buffer);
+            shader.colorModulator.set(1F, 1F, 1F, 1F);
         }
 
-        int modelViewLoc = GL20.glGetUniformLocation(glRef, "ModelViewMat");
-
-        if (modelViewLoc >= 0)
-        {
-            Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
-            float[] buffer = new float[16];
-
-            modelView.get(buffer);
-            GL20.glUniformMatrix4fv(modelViewLoc, false, buffer);
-        }
-
-        int projLoc = GL20.glGetUniformLocation(glRef, "ProjMat");
-
-        if (projLoc >= 0)
-        {
-            float[] buffer = new float[16];
-
-            BBSRendering.getProjectionMatrix().get(buffer);
-            GL20.glUniformMatrix4fv(projLoc, false, buffer);
-        }
-
-        int colorModLoc = GL20.glGetUniformLocation(glRef, "ColorModulator");
-
-        if (colorModLoc >= 0)
-        {
-            GL20.glUniform4f(colorModLoc, 1F, 1F, 1F, 1F);
-        }
     }
 }

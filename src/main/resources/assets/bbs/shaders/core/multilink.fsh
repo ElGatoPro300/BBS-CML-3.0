@@ -1,10 +1,9 @@
-#version 330
-
-#moj_import <minecraft:dynamictransforms.glsl>
+#version 150
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler3;
 
+uniform vec4 ColorModulator;
 uniform vec2 Size;
 uniform vec4 Filters;
 

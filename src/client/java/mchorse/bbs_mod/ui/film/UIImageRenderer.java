@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.film;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -13,6 +12,7 @@ import mchorse.bbs_mod.video.VideoPlayer;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -20,12 +20,11 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
 import java.util.List;
@@ -47,7 +46,7 @@ public class UIImageRenderer
         int height = fb.textureHeight;
 
         ProjectionType oldType = RenderSystem.getProjectionType();
-        Matrix4f cache = new Matrix4f(BBSRendering.getProjectionMatrix());
+        Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
 
         width /= 2;
         height /= 2;
@@ -55,11 +54,11 @@ public class UIImageRenderer
         float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
         Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
 
-        BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
+        RenderSystem.depthFunc(GL11.GL_ALWAYS);
+        RenderSystem.disableCull();
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
 
         BBSModClient.getVideos().startFrame();
 
@@ -130,18 +129,16 @@ public class UIImageRenderer
 
             texture.setFilterMipmap(overlay.linear, overlay.mipmap);
 
-            ShaderProgram program = BBSShaders.getImageOverlay();
+            ShaderProgram program = BBSShaders.getImageOverlayProgram();
 
-            if (program != null && program.getGlRef() > 0)
+            if (program != null)
             {
-                BBSShaders.withProgram(program, prog ->
+                GlUniform blendModeUniform = program.getUniform("BlendMode");
+
+                if (blendModeUniform != null)
                 {
-                    int blendModeLoc = GL20.glGetUniformLocation(prog.getGlRef(), "BlendMode");
-                    if (blendModeLoc != -1)
-                    {
-                        GL20.glUniform1i(blendModeLoc, overlay.blendMode);
-                    }
-                });
+                    blendModeUniform.set(overlay.blendMode);
+                }
             }
 
             if (overlay.blendMode != 0)
@@ -151,35 +148,35 @@ public class UIImageRenderer
                 switch (overlay.blendMode)
                 {
                     case 1: /* Multiply */
-                        GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_DST_COLOR, GL11.GL_ZERO);
+                        RenderSystem.blendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
                         break;
                     case 2: /* Screen */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
+                        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
                         break;
                     case 3: /* Add / Linear Dodge */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
+                        RenderSystem.blendFunc(GL11.GL_ONE, GL11.GL_ONE);
                         break;
                     case 4: /* Saturation */
-                        GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                        RenderSystem.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                         break;
                     case 5: /* Incrustation (Silhouette Luma) */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
+                        RenderSystem.blendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
                         break;
                     case 6: /* Exclusion */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                        RenderSystem.blendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
                         break;
                     case 7: /* Overlay */
-                        GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR, GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
+                        RenderSystem.blendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
                         break;
                     case 8: /* Color Dodge */
-                        GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_SRC_COLOR, GL11.GL_ONE);
+                        RenderSystem.blendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
                         break;
                 }
             }
 
             if (program != null)
             {
-                batcher.texturedBox(() -> BBSShaders.imageOverlayPipeline, texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
+                batcher.texturedBox(program, texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
             }
             else
             {
@@ -189,7 +186,7 @@ public class UIImageRenderer
             if (overlay.blendMode != 0)
             {
                 batcher.flush();
-                GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
             }
 
             texture.setFilterMipmap(false, false);
@@ -197,8 +194,8 @@ public class UIImageRenderer
             stack.pop();
         }
 
-        BBSRendering.setProjectionMatrix(cache, oldType);
-        GlStateManager._enableCull();
+        RenderSystem.setProjectionMatrix(cache, oldType);
+        RenderSystem.enableCull();
     }
 
     public static void renderImage(MatrixStack stack, Batcher2D batcher, ImageOverlay overlay)

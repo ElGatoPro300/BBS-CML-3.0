@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.structure;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.Blocks;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.NbtHelper;
 import net.minecraft.nbt.NbtList;
 import net.minecraft.registry.Registries;
@@ -81,37 +82,37 @@ public class StructureRenderData
 
     public static StructureRenderData parse(String id, NbtCompound root)
     {
-        NbtList sizeList = root.getListOrEmpty("size");
-        Vec3i size = new Vec3i(sizeList.getInt(0, 0), sizeList.getInt(1, 0), sizeList.getInt(2, 0));
+        NbtList sizeList = root.getList("size", NbtElement.INT_TYPE);
+        Vec3i size = new Vec3i(sizeList.getInt(0), sizeList.getInt(1), sizeList.getInt(2));
 
         NbtList paletteNbt;
 
-        if (root.contains("palette"))
+        if (root.contains("palette", NbtElement.LIST_TYPE))
         {
-            paletteNbt = root.getListOrEmpty("palette");
+            paletteNbt = root.getList("palette", NbtElement.COMPOUND_TYPE);
         }
         else
         {
-            NbtList palettes = root.getListOrEmpty("palettes");
+            NbtList palettes = root.getList("palettes", NbtElement.LIST_TYPE);
 
-            paletteNbt = !palettes.isEmpty() && palettes.get(0) instanceof NbtList list ? list : new NbtList();
+            paletteNbt = palettes.isEmpty() ? new NbtList() : palettes.getList(0);
         }
 
         BlockState[] palette = new BlockState[paletteNbt.size()];
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompoundOrEmpty(i));
+            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i));
         }
 
         Map<BlockPos, BlockState> blocks = new LinkedHashMap<>();
         Map<BlockPos, NbtCompound> blockEntities = new LinkedHashMap<>();
-        NbtList blocksNbt = root.getListOrEmpty("blocks");
+        NbtList blocksNbt = root.getList("blocks", NbtElement.COMPOUND_TYPE);
 
         for (int i = 0; i < blocksNbt.size(); i++)
         {
-            NbtCompound block = blocksNbt.getCompoundOrEmpty(i);
-            int stateIndex = block.getInt("state", -1);
+            NbtCompound block = blocksNbt.getCompound(i);
+            int stateIndex = block.getInt("state");
 
             if (stateIndex < 0 || stateIndex >= palette.length)
             {
@@ -125,14 +126,14 @@ public class StructureRenderData
                 continue;
             }
 
-            NbtList posList = block.getListOrEmpty("pos");
-            BlockPos pos = new BlockPos(posList.getInt(0, 0), posList.getInt(1, 0), posList.getInt(2, 0));
+            NbtList posList = block.getList("pos", NbtElement.INT_TYPE);
+            BlockPos pos = new BlockPos(posList.getInt(0), posList.getInt(1), posList.getInt(2));
 
             blocks.put(pos, state);
 
-            if (block.contains("nbt"))
+            if (block.contains("nbt", NbtElement.COMPOUND_TYPE))
             {
-                blockEntities.put(pos, block.getCompoundOrEmpty("nbt"));
+                blockEntities.put(pos, block.getCompound("nbt"));
             }
         }
 

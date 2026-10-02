@@ -1,10 +1,9 @@
 package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.BufferRenderer;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
@@ -20,26 +19,16 @@ import java.nio.ByteBuffer;
 /** Restores Minecraft's cached state and GL bindings after a scoped offscreen pass. */
 public final class RenderPassState implements AutoCloseable
 {
-    private final GpuBufferSlice projection = RenderSystem.getProjectionMatrixBuffer();
-    private final ProjectionType projectionType = RenderSystem.getProjectionType();
-    private final GpuBufferSlice lights = RenderSystem.getShaderLights();
-    private final GpuBufferSlice fog = RenderSystem.getShaderFog();
     public final int draw = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
     public final int read = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
     public final int[] viewport = new int[4];
     private final int[] scissorBox = new int[4];
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int[] textures = new int[5];
+    private final int[] samplers = new int[5];
     private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().isEnabled();
-    private final int[] layerScissorBox = {
-        RenderSystem.getScissorStateForRenderTypeDraws().getX(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getY(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getWidth(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getHeight()
-    };
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
     private final boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
@@ -57,6 +46,7 @@ public final class RenderPassState implements AutoCloseable
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
     private final int elementBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
+    private final ShaderProgram shader = RenderSystem.getShader();
     private final boolean[] colorMask = new boolean[4];
 
     private static void setCapability(int capability, boolean enabled)
@@ -85,119 +75,108 @@ public final class RenderPassState implements AutoCloseable
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            this.samplers[i] = RenderSystem.getShaderTexture(i);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0 + i);
             this.textures[i] = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         }
 
-        GlStateManager._activeTexture(this.activeTexture);
+        RenderSystem.activeTexture(this.activeTexture);
     }
 
     public void prepareMask(int width, int height)
     {
-        GlStateManager._viewport(0, 0, width, height);
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
-        GlStateManager._depthMask(true);
-        GlStateManager._disableBlend();
-        GlStateManager._colorMask(true, true, true, true);
+        RenderSystem.viewport(0, 0, width, height);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
         if (this.scissor)
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
+            RenderSystem.enableScissor(this.scissorBox[0] - this.viewport[0], this.scissorBox[1] - this.viewport[1], this.scissorBox[2], this.scissorBox[3]);
         }
     }
 
     @Override
     public void close()
     {
-        if (this.layerScissor)
-        {
-            RenderSystem.enableScissorForRenderTypeDraws(this.layerScissorBox[0], this.layerScissorBox[1], this.layerScissorBox[2], this.layerScissorBox[3]);
-        }
-        else
-        {
-            RenderSystem.disableScissorForRenderTypeDraws();
-        }
         this.restore();
     }
 
     public void restore()
     {
-        RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
-        RenderSystem.setShaderLights(this.lights);
-        RenderSystem.setShaderFog(this.fog);
-        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
-        /* The command encoder also caches the last program independently of GlStateManager. */
-        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) RenderSystem.getDevice().createCommandEncoder();
-        encoder.bbs$setCurrentProgram(null);
-        encoder.bbs$setCurrentPipeline(null);
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         this.restoreViewport();
         if (this.depth)
         {
-            GlStateManager._enableDepthTest();
+            RenderSystem.enableDepthTest();
         }
         else
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
         }
         if (this.blend)
         {
-            GlStateManager._enableBlend();
+            RenderSystem.enableBlend();
         }
         else
         {
-            GlStateManager._disableBlend();
+            RenderSystem.disableBlend();
         }
         if (this.cull)
         {
-            GlStateManager._enableCull();
+            RenderSystem.enableCull();
         }
         else
         {
-            GlStateManager._disableCull();
+            RenderSystem.disableCull();
         }
         setCapability(GL11.GL_STENCIL_TEST, this.stencil);
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
         setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
         setCapability(GL11.GL_DITHER, this.dither);
-        GlStateManager._depthFunc(this.depthFunc);
-        GlStateManager._depthMask(this.depthMask);
-        GlStateManager._colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
-        GlStateManager._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
+        RenderSystem.depthFunc(this.depthFunc);
+        RenderSystem.depthMask(this.depthMask);
+        RenderSystem.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
+        RenderSystem.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
+        if (this.shader != null)
+        {
+            RenderSystem.setShader(this.shader);
+        }
 
         for (int i = 0; i < this.textures.length; i++)
         {
-            GlStateManager._activeTexture(GL13.GL_TEXTURE0 + i);
+            RenderSystem.setShaderTexture(i, this.samplers[i]);
+            RenderSystem.activeTexture(GL13.GL_TEXTURE0 + i);
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, this.textures[i]);
             GlStateManager._bindTexture(this.textures[i]);
         }
 
-        GlStateManager._activeTexture(this.activeTexture);
+        RenderSystem.activeTexture(this.activeTexture);
         GlStateManager._glUseProgram(this.program);
+        BufferRenderer.resetCurrentVertexBuffer();
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
-        if (this.vao != 0)
-        {
-            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
-        }
+        GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
     }
 
     public void restoreViewport()
     {
-        GlStateManager._viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
+        RenderSystem.viewport(this.viewport[0], this.viewport[1], this.viewport[2], this.viewport[3]);
 
         if (this.scissor)
         {
-            GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
+            RenderSystem.enableScissor(this.scissorBox[0], this.scissorBox[1], this.scissorBox[2], this.scissorBox[3]);
         }
         else
         {
-            GlStateManager._disableScissorTest();
+            RenderSystem.disableScissor();
         }
     }
+
 }

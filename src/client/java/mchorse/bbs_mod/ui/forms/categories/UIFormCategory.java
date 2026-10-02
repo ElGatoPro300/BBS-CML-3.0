@@ -32,7 +32,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.PlayerListEntry;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 
@@ -119,7 +119,7 @@ public class UIFormCategory extends UIElement
                 {
                     MapType data = FormUtils.toData(this.selected);
                     DataStringifier stringifier = new DataStringifier();
-                    String name = MinecraftClient.getInstance().player.getGameProfile().name();
+                    String name = MinecraftClient.getInstance().player.getGameProfile().getName();
 
                     stringifier.jsonLike();
                     stringifier.indent = "";
@@ -137,14 +137,14 @@ public class UIFormCategory extends UIElement
                         {
                             for (PlayerListEntry entry : playerList)
                             {
-                                if (entry.getProfile().id().equals(MinecraftClient.getInstance().player.getGameProfile().id()))
+                                if (entry.getProfile().getId().equals(MinecraftClient.getInstance().player.getGameProfile().getId()))
                                 {
                                     continue;
                                 }
 
-                                newMenu.action(Icons.ARROW_RIGHT, IKey.constant(entry.getProfile().name()), () ->
+                                newMenu.action(Icons.ARROW_RIGHT, IKey.constant(entry.getProfile().getName()), () ->
                                 {
-                                    ClientNetwork.sendSharedForm(this.selected, entry.getProfile().id());
+                                    ClientNetwork.sendSharedForm(this.selected, entry.getProfile().getId());
                                 });
                             }
                         });
@@ -348,7 +348,7 @@ public class UIFormCategory extends UIElement
                         String badgeStr = "+" + overflow;
 
                         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-                        GlStateManager._depthFunc(GL11.GL_ALWAYS);
+                        RenderSystem.depthFunc(GL11.GL_ALWAYS);
                         context.batcher.box(cx, cy, cx + cellW, cy + cellH, 0xbb0f1016);
                         context.batcher.textCard(badgeStr, cx + cellW / 2 - font.getWidth(badgeStr) / 2, cy + cellH / 2 - font.getHeight() / 2, Colors.WHITE, 0);
                     }

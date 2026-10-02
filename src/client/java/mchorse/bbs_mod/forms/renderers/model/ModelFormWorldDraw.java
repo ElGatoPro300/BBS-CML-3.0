@@ -12,23 +12,21 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
+import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 import net.minecraft.util.math.RotationAxis;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-
-import java.util.function.Supplier;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 /**
  * Model form draw path for world / first-person arm rendering.
@@ -51,7 +49,7 @@ public final class ModelFormWorldDraw
 
         ModelFormDrawPipeline getDrawPipeline();
 
-        Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
+        ShaderProgramKey resolveWorldShader(FormRenderingContext context, ShaderProgramKey mainShader);
     }
 
     private final Host host;
@@ -87,10 +85,10 @@ public final class ModelFormWorldDraw
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? BBSRendering::getEntityTranslucentProgram
-                : BBSShaders::getModel;
-            Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
+            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
+                : BBSShaders.MODEL_KEY;
+            ShaderProgramKey shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());
         }
@@ -98,7 +96,6 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
     {
-        this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
         IAnimator animator = this.host.getAnimator();
 
@@ -144,17 +141,14 @@ public final class ModelFormWorldDraw
 
             BBSModClient.getTextures().bindTexture(texture);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
-                ? BBSRendering::getEntityTranslucentProgram
-                : BBSShaders::getModel;
+            ShaderProgramKey mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+                ? ShaderProgramKeys.RENDERTYPE_ITEM_ENTITY_TRANSLUCENT_CULL
+                : BBSShaders.MODEL_KEY;
 
-            GlStateManager._enableDepthTest();
-            GlStateManager._enableBlend();
+            RenderSystem.enableDepthTest();
+            RenderSystem.enableBlend();
 
-            try (WorldRenderScope scope = new WorldRenderScope())
-            {
-                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
-            }
+            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
 
             for (ModelGroup group : model.getModel().getAllGroups())
             {

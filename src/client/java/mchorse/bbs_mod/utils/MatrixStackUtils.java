@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.utils;
 
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -12,22 +11,18 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import java.util.ArrayDeque;
-import java.util.Deque;
 
 public class MatrixStackUtils
 {
     private static Matrix3f normal = new Matrix3f();
     private static Matrix3f billboardView = new Matrix3f();
 
-    private static final Deque<MatrixSnapshot> snapshots = new ArrayDeque<>();
-
-    private record MatrixSnapshot(GpuBufferSlice projection, ProjectionType type, Matrix3f inverse)
-    {}
+    private static Matrix4f oldProjection = new Matrix4f();
+    private static Matrix4f oldMV = new Matrix4f();
+    private static Matrix3f oldInverse = new Matrix3f();
+    private static ProjectionType oldProjectionType = ProjectionType.ORTHOGRAPHIC;
 
     public static void scaleStack(MatrixStack stack, float x, float y, float z)
     {
@@ -42,7 +37,7 @@ public class MatrixStackUtils
 
         position.getScale(scale);
 
-        BBSRendering.getModelViewMatrix().get3x3(billboardView);
+        RenderSystem.getModelViewMatrix().get3x3(billboardView);
         billboardView.invert();
 
         position.m00(billboardView.m00()).m01(billboardView.m01()).m02(billboardView.m02());
@@ -57,7 +52,10 @@ public class MatrixStackUtils
     public static void cacheMatrices()
     {
         /* Cache the global stuff */
-        snapshots.push(new MatrixSnapshot(RenderSystem.getProjectionMatrixBuffer(), RenderSystem.getProjectionType(), new Matrix3f(InverseView.get())));
+        oldProjection.set(RenderSystem.getProjectionMatrix());
+        oldProjectionType = RenderSystem.getProjectionType();
+        oldMV.set(RenderSystem.getModelViewMatrix());
+        oldInverse.set(InverseView.get());
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
 
@@ -68,9 +66,8 @@ public class MatrixStackUtils
     public static void restoreMatrices()
     {
         /* Return back to projection */
-        MatrixSnapshot snapshot = snapshots.pop();
-        RenderSystem.setProjectionMatrix(snapshot.projection(), snapshot.type());
-        InverseView.set(snapshot.inverse());
+        RenderSystem.setProjectionMatrix(oldProjection, oldProjectionType);
+        InverseView.set(oldInverse);
 
         Matrix4fStack renderStack = RenderSystem.getModelViewStack();
 

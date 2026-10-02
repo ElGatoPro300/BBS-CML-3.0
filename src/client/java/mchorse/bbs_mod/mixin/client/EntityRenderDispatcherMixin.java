@@ -1,18 +1,14 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.bridge.IEntityRenderState;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
-import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.EntityRenderManager;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.EntityRenderDispatcher;
 import net.minecraft.client.render.entity.EntityRenderer;
+import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.state.EntityRenderState;
 import net.minecraft.client.render.entity.state.LivingEntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.LivingEntity;
@@ -22,53 +18,49 @@ import org.spongepowered.asm.mixin.injection.At;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 
-@Mixin(EntityRenderManager.class)
+@Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
     @WrapOperation(
-        method = "render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/render/state/CameraRenderState;DDDLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;)V",
+        method = "render(Lnet/minecraft/entity/Entity;DDDFLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/EntityRenderer;)V",
         at = @At(
             value = "INVOKE",
-            target = "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V"
+            target = "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V"
         )
     )
-    private void wrapRender(
-        EntityRenderer renderer, EntityRenderState state,
-        MatrixStack matrices, OrderedRenderCommandQueue queue, CameraRenderState cameraState,
-        Operation<Void> original
-    )
-    {
-        Entity entity = state instanceof IEntityRenderState accessor ? accessor.bbs$getEntity() : null;
-
-        if (entity instanceof LivingEntity livingEntity && state instanceof LivingEntityRenderState livingState)
+    private <E extends Entity, S extends EntityRenderState> void wrapRender(
+        EntityRenderer<E, S> renderer, S state,
+        MatrixStack matrices, VertexConsumerProvider vcp, int light,
+        Operation<Void> original,
+        @Local(argsOnly = true) E entity,
+        @Local(argsOnly = true, ordinal = 0) float tickDelta
+    ) {
+        if (entity instanceof AbstractClientPlayerEntity player)
         {
-            float whiteOverlayProgress = 0F;
+            if (MorphRenderer.renderPlayer(player, 0F, tickDelta, matrices, vcp, light))
+            {
+                return;
+            }
+        }
+        else if (entity instanceof LivingEntity livingEntity && state instanceof LivingEntityRenderState livingState)
+        {
+            float whiteOverlayProgress = 0;
 
             if (renderer instanceof LivingEntityRendererInvoker invoker)
             {
                 whiteOverlayProgress = invoker.bbs$getAnimationCounter(livingState);
             }
 
-            int u = OverlayTexture.getU(whiteOverlayProgress);
-            int v = OverlayTexture.getV(livingEntity.hurtTime > 0 || livingEntity.deathTime > 0);
-            int o = u | (v << 16);
-            CustomVertexConsumerProvider vcp = FormUtilsClient.getProvider();
-            int light = livingState.light;
-            float tickDelta = ((IEntityRenderState) state).bbs$getTickDelta();
+            int o = LivingEntityRenderer.getOverlay(livingState, whiteOverlayProgress);
 
-            if (livingEntity instanceof AbstractClientPlayerEntity player
-                && MorphRenderer.renderPlayer(player, 0F, tickDelta, matrices, vcp, light))
-            {
-                return;
-            }
-
-            if (MorphRenderer.renderLivingEntity(livingEntity, 0F, tickDelta, matrices, vcp, light, o))
+            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.yawDegrees, tickDelta, matrices, vcp, light, o))
             {
                 return;
             }
         }
 
-        original.call(renderer, state, matrices, queue, cameraState);
+        original.call(renderer, state, matrices, vcp, light);
     }
 }

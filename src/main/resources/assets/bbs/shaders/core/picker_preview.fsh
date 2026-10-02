@@ -1,25 +1,41 @@
-#version 330
-
-#moj_import <minecraft:dynamictransforms.glsl>
+#version 150
 
 uniform sampler2D Sampler0;
 
+uniform vec4 ColorModulator;
+uniform int Target;
+
 in vec2 texCoord0;
 in vec4 vertexColor;
-flat in int selectedIndex;
 
 out vec4 fragColor;
 
 void main()
 {
-    vec4 sampleColor = texture(Sampler0, texCoord0);
-    ivec3 encoded = ivec3(round(sampleColor.rgb * 255.0));
-    int index = encoded.r | (encoded.g << 8) | (encoded.b << 16);
+    vec4 color = texture(Sampler0, texCoord0) * vertexColor;
 
-    if (sampleColor.a < 1.0 || selectedIndex <= 0 || index != selectedIndex)
+    if (color.a < 1.0)
     {
         discard;
     }
 
-    fragColor = vec4(vertexColor.rgb, vertexColor.a * 0.5) * ColorModulator;
+    int totalIndex = int(color.r * 255.0) | (int(color.g * 255.0) << 8) | (int(color.b * 255.0) << 16);
+
+    if (totalIndex == Target)
+    {
+        if (Target >= 7)
+        {
+            color = vec4(0.0, 0.5, 1.0, 0.5);
+        }
+        else
+        {
+            color = vec4(1.0, 1.0, 1.0, 0.5);
+        }
+    }
+    else
+    {
+        discard;
+    }
+
+    fragColor = color * ColorModulator;
 }

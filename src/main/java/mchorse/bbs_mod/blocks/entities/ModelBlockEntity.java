@@ -18,8 +18,6 @@ import net.minecraft.network.listener.ClientPlayPacketListener;
 import net.minecraft.network.packet.Packet;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.registry.RegistryWrapper.WrapperLookup;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
@@ -119,30 +117,23 @@ public class ModelBlockEntity extends BlockEntity
     @Override
     public NbtCompound toInitialChunkDataNbt(WrapperLookup registryLookup)
     {
-        return this.createNbt(registryLookup);
+        return this.createNbtWithId(registryLookup);
     }
 
     @Override
-    protected void writeData(WriteView view)
+    protected void writeNbt(NbtCompound nbt, WrapperLookup registryLookup)
     {
-        super.writeData(view);
+        super.writeNbt(nbt, registryLookup);
 
         MapType data = this.properties.toData();
-        NbtCompound nbt = new NbtCompound();
 
         DataStorageUtils.writeToNbtCompound(nbt, "Properties", data);
-
-        view.put("Properties", NbtCompound.CODEC, nbt.getCompoundOrEmpty("Properties"));
     }
 
     @Override
-    public void readData(ReadView view)
+    public void readNbt(NbtCompound nbt, WrapperLookup registryLookup)
     {
-        super.readData(view);
-
-        NbtCompound nbt = new NbtCompound();
-
-        view.read("Properties", NbtCompound.CODEC).ifPresent((compound) -> nbt.put("Properties", compound));
+        super.readNbt(nbt, registryLookup);
 
         BaseType baseType = DataStorageUtils.readFromNbtCompound(nbt, "Properties");
 

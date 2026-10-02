@@ -3,7 +3,6 @@ package mchorse.bbs_mod.cubic.render.vao;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -15,9 +14,9 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
@@ -51,9 +50,9 @@ public class BOBJModelVAO
     }
 
     /**
-     * Initiate buffers. This method is responsible for allocating
-     * buffers for the data to be passed to VBOs and also generating the
-     * VBOs themselves.
+     * Initiate buffers. This method is responsible for allocating 
+     * buffers for the data to be passed to VBOs and also generating the 
+     * VBOs themselves. 
      */
     private void initBuffers()
     {
@@ -100,7 +99,7 @@ public class BOBJModelVAO
     }
 
     /**
-     * Clean up resources which were used by this
+     * Clean up resources which were used by this  
      */
     public void delete()
     {
@@ -115,8 +114,8 @@ public class BOBJModelVAO
     }
 
     /**
-     * Update this mesh. This method is responsible for applying
-     * matrix transformations to vertices and normals according to its
+     * Update this mesh. This method is responsible for applying 
+     * matrix transformations to vertices and normals according to its 
      * bone owners and these bone influences.
      */
     public void updateMesh(StencilMap stencilMap)
@@ -227,36 +226,39 @@ public class BOBJModelVAO
         GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
         GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
 
-        try (ShaderDrawScope scope = new ShaderDrawScope(shader,
-            new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
-        {
-            ModelVAORenderer.setupUniforms(stack, shader);
+        int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
 
-            GlStateManager._glUseProgram(shader.getGlRef());
+        ModelVAORenderer.setupUniforms(stack, shader);
 
-            GlStateManager._activeTexture(GL30.GL_TEXTURE0);
-            GlStateManager._bindTexture(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
+        shader.bind();
 
-            GL30.glBindVertexArray(this.vao);
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
 
-            GL30.glEnableVertexAttribArray(Attributes.POSITION);
-            GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
-            GL30.glEnableVertexAttribArray(Attributes.NORMAL);
+        GL30.glBindVertexArray(this.vao);
 
-            if (stencilMap != null) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
-            if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
-            if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+        GL30.glEnableVertexAttribArray(Attributes.POSITION);
+        GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
+        GL30.glEnableVertexAttribArray(Attributes.NORMAL);
 
-            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+        if (stencilMap != null) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
+        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-            GL30.glDisableVertexAttribArray(Attributes.POSITION);
-            GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
-            GL30.glDisableVertexAttribArray(Attributes.NORMAL);
+        GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
 
-            if (stencilMap != null) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
-            if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
-            if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
-        }
+        GL30.glDisableVertexAttribArray(Attributes.POSITION);
+        GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
+        GL30.glDisableVertexAttribArray(Attributes.NORMAL);
 
+        if (stencilMap != null) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
+        if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
+        if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
+
+        shader.unbind();
+
+        GL30.glBindVertexArray(currentVAO);
+        GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
     }
 }

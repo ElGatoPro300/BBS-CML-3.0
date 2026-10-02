@@ -45,6 +45,8 @@ public class KeyboardInputMixin
             boolean sprint = false;
 
             input.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
+            input.movementForward = getMovementMultiplier(forward, backward);
+            input.movementSideways = getMovementMultiplier(left, right);
         }
     }
 }

@@ -54,7 +54,7 @@ import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
@@ -69,8 +69,8 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.HashSet;
 import java.util.List;
@@ -126,7 +126,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         {
             MinecraftClient mc = MinecraftClient.getInstance();
             Camera camera = mc.gameRenderer.getCamera();
-            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getCameraPos(), RayTracing.fromVector3f(this.mouseDirection), 512F);
+            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getPos(), RayTracing.fromVector3f(this.mouseDirection), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
@@ -685,9 +685,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.stencil.apply();
 
         MatrixStackUtils.cacheMatrices();
-        BBSRendering.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
+        RenderSystem.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
 
-        MatrixStack worldStack = renderContext.matrices();
+        MatrixStack worldStack = renderContext.matrixStack();
 
         Gizmo.INSTANCE.setViewportHeight(viewport.h);
         worldStack.push();
@@ -696,8 +696,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         BlockPos blockPos = this.modelBlock.getPos();
         Transform transform = this.modelBlock.getProperties().getTransform();
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Vec3d pos = camera.getCameraPos();
+        Camera camera = renderContext.camera();
+        Vec3d pos = camera.getPos();
 
         worldStack.push();
         worldStack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
@@ -717,6 +717,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
         this.stencil.unbind(this.stencilMap);
+
+        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
     }
 
     private void ensureStencilFramebuffer()
@@ -741,15 +743,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         Gizmo.INSTANCE.forgetPlacement();
 
         this.worldRenderContext = context;
-        this.lastProjection.set(BBSRendering.getProjectionMatrix());
-        this.lastView.set(BBSRendering.getModelViewMatrix());
-        if (context.matrices() != null)
-        {
-            this.lastView.mul(context.matrices().peek().getPositionMatrix());
-        }
+        this.lastProjection.set(RenderSystem.getProjectionMatrix());
+        this.lastView.set(context.positionMatrix());
 
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Vec3d pos = camera.getCameraPos();
+        Camera camera = context.camera();
+        Vec3d pos = camera.getPos();
 
         MinecraftClient mc = MinecraftClient.getInstance();
         double x = mc.mouse.getX();
@@ -762,7 +760,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
 
         for (ModelBlockEntity entity : this.modelBlocks.getList())
         {
@@ -770,19 +768,19 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
             if (!this.isEditing(entity))
             {
-                context.matrices().push();
-                context.matrices().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
+                context.matrixStack().push();
+                context.matrixStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
 
                 if (this.hovered == entity || entity == this.modelBlock)
                 {
-                    Draw.renderBox(context.matrices(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
+                    Draw.renderBox(context.matrixStack(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
                 }
                 else
                 {
-                    Draw.renderBox(context.matrices(), 0D, 0D, 0D, 1D, 1D, 1D);
+                    Draw.renderBox(context.matrixStack(), 0D, 0D, 0D, 1D, 1D, 1D);
                 }
 
-                context.matrices().pop();
+                context.matrixStack().pop();
             }
         }
 
@@ -790,12 +788,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         {
             BlockPos blockPos = this.modelBlock.getPos();
             Transform transform = this.modelBlock.getProperties().getTransform();
-            MatrixStack stack = context.matrices();
+            MatrixStack stack = context.matrixStack();
 
             Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
             stack.push();
-            stack.loadIdentity();
-            MatrixStackUtils.multiply(stack, this.lastView);
             stack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
                             blockPos.getY() + transform.translate.y - pos.y,
                             blockPos.getZ() + 0.5D + transform.translate.z - pos.z);
@@ -805,7 +801,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             stack.pop();
         }
 
-        GlStateManager._disableDepthTest();
+        RenderSystem.disableDepthTest();
     }
 
     private ModelBlockEntity getClosestObject(Vector3d finalPosition, Vector3f mouseDirection)

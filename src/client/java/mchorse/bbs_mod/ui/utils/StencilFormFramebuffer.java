@@ -2,9 +2,9 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
-import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
@@ -13,7 +13,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import net.minecraft.client.gl.GlUniform;
+import net.minecraft.client.gl.ShaderProgram;
+
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
@@ -31,7 +33,6 @@ public class StencilFormFramebuffer
     private static Framebuffer activePickTarget;
 
     private Framebuffer framebuffer;
-    private RenderPassState previousState;
 
     private int index;
     private Map<Integer, Pair<Form, String>> indexMap = new HashMap<>();
@@ -40,7 +41,7 @@ public class StencilFormFramebuffer
     {
         if (activePickTarget != null)
         {
-            activePickTarget.apply();
+            activePickTarget.bind();
         }
     }
 
@@ -71,13 +72,27 @@ public class StencilFormFramebuffer
     public void renderPreview(UIContext context, Area area, int index)
     {
         Texture texture = this.getFramebuffer().getMainTexture();
+        ShaderProgram program = BBSShaders.getPickerPreviewProgram();
+        GlUniform target = program.getUniform("Target");
 
-        if (texture != null && texture.isValid())
+        if (target != null)
         {
-            int color = BBSSettings.stencilHighlightColor != null ? BBSSettings.stencilHighlightColor.get() : Colors.ACTIVE;
-
-            context.batcher.drawPickerPreview(texture, index, color, area.x, area.y, area.w, area.h);
+            target.set(index);
         }
+
+        GlUniform highlight = program.getUniform("HighlightColor");
+
+        if (highlight != null)
+        {
+            int color = BBSSettings.stencilHighlightColor.get();
+
+            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+        }
+
+        RenderSystem.enableBlend();
+        context.batcher.texturedBox(BBSShaders::getPickerPreviewProgram, texture.id, Colors.WHITE,
+            area.x, area.y, area.w, area.h,
+            0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
     public int getIndex()
@@ -113,25 +128,22 @@ public class StencilFormFramebuffer
             return;
         }
 
-        try (RenderPassState state = new RenderPassState())
+        this.framebuffer = BBSModClient.getFramebuffers().getFramebuffer(id, (framebuffer) ->
         {
-            this.framebuffer = BBSModClient.getFramebuffers().getFramebuffer(id, (framebuffer) ->
-            {
-                Texture texture = new Texture();
+            Texture texture = new Texture();
 
-                texture.setSize(2, 2);
-                texture.setFilter(GL11.GL_NEAREST);
-                texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+            texture.setSize(2, 2);
+            texture.setFilter(GL11.GL_NEAREST);
+            texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
 
-                Renderbuffer renderbuffer = new Renderbuffer();
+            Renderbuffer renderbuffer = new Renderbuffer();
 
-                renderbuffer.resize(2, 2);
+            renderbuffer.resize(2, 2);
 
-                framebuffer.deleteTextures().attach(texture, GL30.GL_COLOR_ATTACHMENT0);
-                framebuffer.attach(renderbuffer);
-                framebuffer.unbind();
-            });
-        }
+            framebuffer.deleteTextures().attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.attach(renderbuffer);
+            framebuffer.unbind();
+        });
     }
 
     public void resizeGUI(int w, int h)
@@ -145,28 +157,14 @@ public class StencilFormFramebuffer
     {
         if (this.framebuffer != null)
         {
-            try (RenderPassState state = new RenderPassState())
-            {
-                this.framebuffer.resize(w, h);
-            }
+            this.framebuffer.resize(w, h);
         }
     }
 
     public void apply()
     {
-        if (this.previousState == null)
-        {
-            this.previousState = new RenderPassState();
-        }
         activePickTarget = this.framebuffer;
-        GlStateManager._disableBlend();
-        GlStateManager._disableScissorTest();
-        RenderSystem.disableScissorForRenderTypeDraws();
-        GlStateManager._colorMask(true, true, true, true);
-        GlStateManager._depthMask(true);
-        this.framebuffer.apply();
-        GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-        GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+        this.framebuffer.applyClear();
     }
 
     public void bindForPick()
@@ -174,7 +172,7 @@ public class StencilFormFramebuffer
         if (this.framebuffer != null)
         {
             activePickTarget = this.framebuffer;
-            this.framebuffer.apply();
+            this.framebuffer.bind();
         }
     }
 
@@ -239,7 +237,6 @@ public class StencilFormFramebuffer
             return;
         }
 
-        this.bindForPick();
         Texture texture = this.framebuffer.getMainTexture();
         int x0 = Math.max(0, x - radius);
         int y0 = Math.max(0, y - radius);
@@ -327,11 +324,7 @@ public class StencilFormFramebuffer
     public void unbind()
     {
         activePickTarget = null;
-        if (this.previousState != null)
-        {
-            this.previousState.close();
-            this.previousState = null;
-        }
+        this.framebuffer.unbind();
     }
 
     public void clearPicking()

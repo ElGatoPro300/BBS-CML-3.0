@@ -1,14 +1,18 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.GlUsage;
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKeys;
+import net.minecraft.client.gl.VertexBuffer;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -18,9 +22,7 @@ import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
  * The round parts of the gizmo: rotation rings, camera-facing view ring, and inner sphere.
@@ -34,63 +36,133 @@ public class GizmoRings
 
     private static final MatrixStack IDENTITY = new MatrixStack();
 
+    private VertexBuffer ringVbo;
+    private VertexBuffer sphereVbo;
+
+    private float lastScale = -1F;
+    private float lastThickness = -1F;
+
+    private final ArcSlot[] arcSlots = {new ArcSlot(), new ArcSlot(), new ArcSlot()};
     private final Vector2f arcScratch = new Vector2f();
+
+    private static class ArcSlot
+    {
+        VertexBuffer vbo;
+        float radius = -1F;
+        float thickness;
+        float start;
+        float sweep;
+    }
+
+    private void update()
+    {
+        float scale = BBSSettings.axesScale.get();
+        float thickness = BBSSettings.axesThickness.get();
+
+        if (this.ringVbo == null || scale != this.lastScale || thickness != this.lastThickness)
+        {
+            if (this.ringVbo != null)
+            {
+                this.ringVbo.close();
+                this.sphereVbo.close();
+            }
+
+            this.ringVbo = new VertexBuffer(GlUsage.STATIC_WRITE);
+            this.sphereVbo = new VertexBuffer(GlUsage.STATIC_WRITE);
+
+            float radius = 0.22F * scale;
+            float thicknessRing = 0.02F * scale * thickness;
+
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            Draw.arc3D(builder, new MatrixStack(), Axis.Y, radius, thicknessRing, 1F, 1F, 1F, 0F, 360F);
+            this.ringVbo.bind();
+            this.ringVbo.upload(builder.end());
+
+            builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            Draw.sphere(builder, new MatrixStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
+            this.sphereVbo.bind();
+            this.sphereVbo.upload(builder.end());
+
+            VertexBuffer.unbind();
+
+            this.lastScale = scale;
+            this.lastThickness = thickness;
+        }
+    }
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection)
     {
-        float scale = BBSSettings.axesScale.get();
-        float radius = 0.22F * scale;
+        this.update();
 
-        MatrixStack stack = new MatrixStack();
-
-        stack.peek().getPositionMatrix().set(modelView);
-
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-
-        Draw.sphere(builder, stack, radius, 24, 24, Gizmo.STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
-        try (RenderPassState state = new RenderPassState())
-        {
-            BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
-            RenderSystem.getModelViewStack().pushMatrix().identity();
-            try
-            {
-                Draw.flush(builder, Draw.getPositionColorLayer());
-            }
-            finally
-            {
-                RenderSystem.getModelViewStack().popMatrix();
-            }
-        }
+        this.sphereVbo.bind();
+        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
+        this.sphereVbo.draw(modelView, projection, program);
+        VertexBuffer.unbind();
     }
 
     public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
     {
+        this.update();
+
         Vector2f arc = this.arcScratch;
 
         this.visibleArc(stack, axis, arc);
 
-        MatrixStack newStack = new MatrixStack();
+        ArcSlot slot = this.arcSlots[axis.ordinal()];
 
-        newStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        if (slot.vbo == null
+            || Float.compare(slot.radius, radius) != 0
+            || Float.compare(slot.thickness, thickness) != 0
+            || Float.compare(slot.start, arc.x) != 0
+            || Float.compare(slot.sweep, arc.y) != 0)
+        {
+            if (slot.vbo == null)
+            {
+                slot.vbo = new VertexBuffer(GlUsage.DYNAMIC_WRITE);
+            }
+
+            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, arc.x, arc.y,
+                64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F);
+            slot.vbo.bind();
+            slot.vbo.upload(builder.end());
+            VertexBuffer.unbind();
+
+            slot.radius = radius;
+            slot.thickness = thickness;
+            slot.start = arc.x;
+            slot.sweep = arc.y;
+        }
+
+        Matrix4f matrix = new Matrix4f(stack.peek().getPositionMatrix());
 
         if (axis == Axis.X)
         {
-            newStack.peek().getPositionMatrix().rotateZ(MathUtils.PI / 2F);
+            matrix.rotateZ(MathUtils.PI / 2F);
         }
         else if (axis == Axis.Z)
         {
-            newStack.peek().getPositionMatrix().rotateX(MathUtils.PI / 2F);
+            matrix.rotateX(MathUtils.PI / 2F);
         }
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        float[] shaderColor = RenderSystem.getShaderColor();
+        float pr = shaderColor[0];
+        float pg = shaderColor[1];
+        float pb = shaderColor[2];
+        float pa = shaderColor[3];
 
-        Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
-            64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        RenderSystem.setShaderColor(r, g, b, pa);
+        slot.vbo.bind();
+        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
+        slot.vbo.draw(matrix, RenderSystem.getProjectionMatrix(), program);
+        VertexBuffer.unbind();
+        RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
 
     public void drawBillboard(MatrixStack stack, float r, float g, float b, float a)
     {
+        this.update();
+
         stack.push();
 
         Matrix4f matrix = stack.peek().getPositionMatrix();
@@ -110,13 +182,12 @@ public class GizmoRings
 
         stack.scale(VIEW_RING_SCALE, VIEW_RING_SCALE, VIEW_RING_SCALE);
 
-        float scale = BBSSettings.axesScale.get();
-        float thicknessRing = 0.02F * scale * BBSSettings.axesThickness.get();
-
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-
-        Draw.arc3D(builder, stack, Axis.Y, 0.22F * scale, thicknessRing, r, g, b, 0F, 360F);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        RenderSystem.setShaderColor(r, g, b, a);
+        this.ringVbo.bind();
+        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
+        this.ringVbo.draw(stack.peek().getPositionMatrix(), RenderSystem.getProjectionMatrix(), program);
+        VertexBuffer.unbind();
+        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
 
         stack.pop();
     }

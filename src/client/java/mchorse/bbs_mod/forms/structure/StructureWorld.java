@@ -14,7 +14,6 @@ import net.minecraft.fluid.Fluid;
 import net.minecraft.fluid.FluidState;
 import net.minecraft.item.FuelRegistry;
 import net.minecraft.item.map.MapState;
-import net.minecraft.particle.BlockParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.recipe.BrewingRecipeRegistry;
 import net.minecraft.recipe.RecipeManager;
@@ -23,17 +22,13 @@ import net.minecraft.resource.featuretoggle.FeatureSet;
 import net.minecraft.scoreboard.Scoreboard;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.collection.WeightedPool;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 import net.minecraft.world.MutableWorldProperties;
 import net.minecraft.world.World;
-import net.minecraft.world.WorldProperties;
-import net.minecraft.world.attribute.WorldEnvironmentAttributeAccess;
 import net.minecraft.world.biome.Biome;
-import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.ChunkManager;
 import net.minecraft.world.entity.EntityLookup;
 import net.minecraft.world.event.GameEvent;
@@ -228,6 +223,16 @@ public class StructureWorld extends World
     }
 
     @Override
+    public void putMapState(MapIdComponent id, MapState state)
+    {}
+
+    @Override
+    public MapIdComponent increaseAndGetMapId()
+    {
+        return new MapIdComponent(0);
+    }
+
+    @Override
     public BrewingRecipeRegistry getBrewingRecipeRegistry()
     {
         return this.delegate.getBrewingRecipeRegistry();
@@ -240,24 +245,6 @@ public class StructureWorld extends World
     }
 
     @Override
-    public WorldEnvironmentAttributeAccess getEnvironmentAttributes()
-    {
-        return this.delegate.getEnvironmentAttributes();
-    }
-
-    @Override
-    public void setSpawnPoint(WorldProperties.SpawnPoint spawnPoint)
-    {
-        this.delegate.setSpawnPoint(spawnPoint);
-    }
-
-    @Override
-    public WorldProperties.SpawnPoint getSpawnPoint()
-    {
-        return this.delegate.getSpawnPoint();
-    }
-
-    @Override
     public void updateListeners(BlockPos pos, BlockState oldState, BlockState newState, int flags)
     {}
 
@@ -266,15 +253,15 @@ public class StructureWorld extends World
     {}
 
     @Override
-    public void playSound(@Nullable Entity source, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
+    public void playSound(@Nullable PlayerEntity except, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
     {}
 
     @Override
-    public void playSoundFromEntity(@Nullable Entity source, Entity entity, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
+    public void playSoundFromEntity(@Nullable PlayerEntity except, Entity entity, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed)
     {}
 
     @Override
-    public void syncWorldEvent(@Nullable Entity source, int eventId, BlockPos pos, int data)
+    public void syncWorldEvent(@Nullable PlayerEntity player, int eventId, BlockPos pos, int data)
     {}
 
     @Override
@@ -294,15 +281,8 @@ public class StructureWorld extends World
         World.ExplosionSourceType explosionSourceType,
         ParticleEffect smallParticle,
         ParticleEffect largeParticle,
-        WeightedPool<BlockParticleEffect> blockParticles,
         RegistryEntry<SoundEvent> soundEvent)
     {}
-
-    @Override
-    public WorldBorder getWorldBorder()
-    {
-        return this.delegate.getWorldBorder();
-    }
 
     @Override
     public String asString()

@@ -234,6 +234,11 @@ public class ClientNetwork
     private static void handleCheatsPermissionPacket(MinecraftClient client, PacketByteBuf buf)
     {
         boolean cheats = buf.readBoolean();
+
+        client.execute(() ->
+        {
+            client.player.setClientPermissionLevel(cheats ? 4 : 0);
+        });
     }
 
     private static void handleShareFormPacket(MinecraftClient client, PacketByteBuf buf)

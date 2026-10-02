@@ -21,13 +21,15 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.platform.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.function.Supplier;
 
@@ -157,7 +159,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         this.formEditor.preFormRender(context, this.form);
 
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.target == null ? this.entity : this.target, this.stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(FormRenderType.PREVIEW, this.target == null ? this.entity : this.target, context.batcher.getContext().getMatrices(), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
             .camera(this.camera)
             .modelRenderer();
 
@@ -187,7 +189,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             this.stencil.bindForPick();
 
             Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-            MatrixStack stack = this.stack;
+            MatrixStack stack = context.render.batcher.getContext().getMatrices();
 
             stack.push();
 
@@ -201,7 +203,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
             if (!UIBaseMenu.isHideGizmoHeld())
             {
-                Gizmo.INSTANCE.renderStencil(stack);
+                Gizmo.INSTANCE.renderStencil(context.batcher.getContext().getMatrices());
             }
 
             stack.pop();
@@ -210,6 +212,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             this.stencil.unbind(this.stencilMap);
 
             BBSRendering.clearTextureUnit0();
+            MinecraftClient.getInstance().getFramebuffer().beginWrite(false);
 
             GlStateManager._enableScissorTest();
         }
@@ -224,7 +227,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     private void renderAxes(UIContext context)
     {
         Matrix4f matrix = this.formEditor.getOrigin(context.getTransition());
-        MatrixStack stack = this.stack;
+        MatrixStack stack = context.render.batcher.getContext().getMatrices();
 
         stack.push();
 
@@ -237,9 +240,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         if (UIBaseMenu.shouldRenderAxes())
         {
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
             Gizmo.INSTANCE.render(stack);
-            GlStateManager._enableDepthTest();
+            RenderSystem.enableDepthTest();
         }
 
         stack.pop();
@@ -253,10 +256,10 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         /* Draw look vector */
         final float thickness = 0.01F;
-        Draw.renderBox(this.stack, -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
+        Draw.renderBox(context.batcher.getContext().getMatrices(), -thickness, -thickness + eyeHeight, -thickness, thickness, thickness, 2F, 1F, 0F, 0F);
 
         /* Draw hitbox */
-        Draw.renderBox(this.stack, -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
+        Draw.renderBox(context.batcher.getContext().getMatrices(), -hitboxW / 2, 0, -hitboxW / 2, hitboxW, hitboxH, hitboxW);
     }
 
     @Override

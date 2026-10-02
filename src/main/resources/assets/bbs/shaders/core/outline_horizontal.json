@@ -1,0 +1,29 @@
+{
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/outline_horizontal",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        },
+        {
+            "name": "Sampler1"
+        },
+        {
+            "name": "Sampler2"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Radius",
+            "type": "int",
+            "count": 1,
+            "values": [
+                2
+            ]
+        }
+    ]
+}

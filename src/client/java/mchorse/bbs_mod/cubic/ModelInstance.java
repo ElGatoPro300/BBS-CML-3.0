@@ -1,9 +1,6 @@
 package mchorse.bbs_mod.cubic;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.bobj.BOBJBone;
-import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -24,8 +21,6 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
-import mchorse.bbs_mod.graphics.Draw;
-import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -36,10 +31,11 @@ import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
+import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.Tessellator;
+import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.math.RotationAxis;
@@ -47,13 +43,12 @@ import net.minecraft.util.math.RotationAxis;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 public class ModelInstance implements IModelInstance
 {
@@ -342,14 +337,9 @@ public class ModelInstance implements IModelInstance
         }
     }
 
-    public void render(MatrixStack stack, Supplier<ShaderProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
+    public void render(MatrixStack stack, ShaderProgramKey programKey, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
-        ShaderProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
-
-        if (program == null || program == ShaderProgram.INVALID)
-        {
-            return;
-        }
+        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(programKey);
 
         if (this.model instanceof Model model)
         {
@@ -362,26 +352,15 @@ public class ModelInstance implements IModelInstance
 
             if (isVao)
             {
-                if (!BBSRendering.isIrisShadersEnabled())
-                {
-                    try (ShaderDrawScope scope = new ShaderDrawScope(program,
-                        new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
-                    {
-                        ((CubicVAORenderer) renderProcessor).setDrawScope(scope);
-                        CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
-                    }
-                }
-                else
-                {
-                    CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
-                }
+                CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
             }
             else
             {
+                RenderSystem.setShader(programKey);
+
                 BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
-                RenderLayer layer = RenderLayer.of(BBSMod.MOD_ID + "_model", RenderSetup.builder(BBSShaders.modelPipeline).translucent().build());
-                Draw.flush(builder, layer);
+                BufferRenderer.drawWithGlobalProgram(builder.end());
             }
         }
         else if (this.model instanceof BOBJModel model)

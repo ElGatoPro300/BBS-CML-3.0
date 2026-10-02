@@ -184,19 +184,9 @@ public interface IEntity
 
     public boolean isFallFlying();
 
-    public void setFallFlying(boolean fallFlying);
-
     public Vec3d getRotationVec(float transition);
 
     public Vec3d lerpVelocity(float transition);
 
     public boolean isUsingRiptide();
-
-    public default void setRotationOverride(float pitch, float prevPitch, float headYaw, float prevHeadYaw, float bodyYaw, float prevBodyYaw, float yaw, float prevYaw)
-    {
-    }
-
-    public default void clearRotationOverride()
-    {
-    }
 }

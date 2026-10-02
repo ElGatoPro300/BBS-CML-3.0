@@ -2,13 +2,9 @@ package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
-import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
-import mchorse.bbs_mod.morphing.IMorphProvider;
 
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityDimensions;
-import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.server.network.ServerPlayerEntity;
@@ -57,28 +53,9 @@ public class LivingEntityMixin
         }
     }
 
-    @Inject(method = "getBaseDimensions", at = @At("RETURN"), cancellable = true)
-    public void onGetBaseDimensions(EntityPose pose, CallbackInfoReturnable<EntityDimensions> info)
+    /* @Inject(method = "swingHand(Lnet/minecraft/util/Hand;Z)V", at = @At("HEAD"), cancellable = true)
+    public void onSwingHand(Hand hand, boolean fromServerPlayer, CallbackInfo info)
     {
-        if (this instanceof IMorphProvider provider)
-        {
-            Form form = provider.getMorph().getForm();
-
-            if (form != null && form.hitbox.get())
-            {
-                LivingEntity entity = (LivingEntity) (Object) this;
-                EntityDimensions dimensions = info.getReturnValue();
-                float height = form.hitboxHeight.get() * (entity.isSneaking() ? form.hitboxSneakMultiplier.get() : 1F);
-                /* 1.21+ stores eye height on EntityDimensions; Camera/F3+B use standingEyeHeight
-                 * from dimensions.eyeHeight(), not Entity.getEyeHeight(pose). fixed/changing()
-                 * only bake the default (~0.85 * height), so form.hitboxEyeHeight must be applied. */
-                float eyeHeight = form.hitboxEyeHeight.get() * height;
-                EntityDimensions shaped = dimensions.fixed()
-                    ? EntityDimensions.fixed(form.hitboxWidth.get(), height)
-                    : EntityDimensions.changing(form.hitboxWidth.get(), height);
-
-                info.setReturnValue(shaped.withEyeHeight(eyeHeight));
-            }
-        }
-    }
+        info.cancel();
+    } */
 }

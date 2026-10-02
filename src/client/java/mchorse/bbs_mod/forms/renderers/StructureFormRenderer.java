@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
-import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
@@ -20,9 +19,7 @@ import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.block.entity.BlockEntityRenderManager;
-import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.util.math.BlockPos;
@@ -32,7 +29,7 @@ import net.minecraft.world.World;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -50,7 +47,6 @@ import java.util.Set;
  */
 public class StructureFormRenderer extends FormRenderer<StructureForm>
 {
-
     private static int blockEntityDepth;
 
     private String lastStructure;
@@ -202,49 +198,41 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         }
 
         World targetWorld = this.structureWorld != null ? this.structureWorld : MinecraftClient.getInstance().world;
-        BlockEntityRenderManager dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
+        BlockEntityRenderDispatcher dispatcher = MinecraftClient.getInstance().getBlockEntityRenderDispatcher();
 
         if (this.form.tintBlockEntities.get() && tint != null)
         {
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         }
 
-        FormRenderCommands.get().render(queue ->
+        for (BlockEntity blockEntity : this.blockEntities)
         {
-            for (BlockEntity blockEntity : this.blockEntities)
+            BlockPos pos = blockEntity.getPos();
+
+            if (this.erroredBlockEntities.contains(pos))
             {
-                BlockPos pos = blockEntity.getPos();
-
-                if (this.erroredBlockEntities.contains(pos))
-                {
-                    continue;
-                }
-
-                if (targetWorld != null)
-                {
-                    blockEntity.setWorld(targetWorld);
-                }
-
-                matrices.push();
-                matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-
-                try
-                {
-                    BlockEntityRenderState state = dispatcher.getRenderState(blockEntity, 0F, null);
-
-                    if (state != null)
-                    {
-                        dispatcher.render(state, matrices, queue, new CameraRenderState());
-                    }
-                }
-                catch (Exception ex)
-                {
-                    this.erroredBlockEntities.add(pos);
-                }
-
-                matrices.pop();
+                continue;
             }
-        });
+
+            if (targetWorld != null)
+            {
+                blockEntity.setWorld(targetWorld);
+            }
+
+            matrices.push();
+            matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+
+            try
+            {
+                dispatcher.render(blockEntity, 0F, matrices, consumers);
+            }
+            catch (Exception ex)
+            {
+                this.erroredBlockEntities.add(pos);
+            }
+
+            matrices.pop();
+        }
 
         if (this.form.tintBlockEntities.get() && tint != null)
         {
@@ -264,8 +252,10 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         this.ensureBaked();
 
+        context.batcher.getContext().draw();
+
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack matrices = new MatrixStack();
+        MatrixStack matrices = context.batcher.getContext().getMatrices();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
@@ -287,8 +277,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         int tint = set.getARGBColor();
 
         consumers.setUI(true);
-        this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, tint);
-        this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
+        this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
+        this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
         consumers.draw();
         consumers.setUI(false);
 
@@ -330,6 +320,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
                 CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
                 {
                     this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                    RenderSystem.setShader(BBSShaders.PICKER_MODELS_KEY);
                 });
 
                 light = 0;
@@ -356,6 +347,6 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
         context.stack.pop();
 
-        GlStateManager._enableDepthTest();
+        RenderSystem.enableDepthTest();
     }
 }

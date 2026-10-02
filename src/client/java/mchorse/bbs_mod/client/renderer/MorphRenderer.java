@@ -5,7 +5,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
-import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.selectors.ISelectorOwnerProvider;
 import mchorse.bbs_mod.selectors.SelectorOwner;
@@ -24,7 +23,7 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 public class MorphRenderer
 {
@@ -60,26 +59,21 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                try (WorldRenderScope scope = new WorldRenderScope())
-                {
-                    GlStateManager._enableDepthTest();
+                RenderSystem.enableDepthTest();
 
-                    float bodyYaw = Lerps.lerp(player.lastBodyYaw, player.bodyYaw, g);
-                    int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
+                float bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
+                int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
 
-                    matrixStack.push();
-                    try
-                    {
-                        matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
-                        FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                            .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
-                            .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-                    }
-                    finally
-                    {
-                        matrixStack.pop();
-                    }
-                }
+                matrixStack.push();
+                matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
+
+                FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+
+                matrixStack.pop();
+
+                RenderSystem.disableDepthTest();
             }
 
             return true;
@@ -120,9 +114,9 @@ public class MorphRenderer
 
         if (form != null)
         {
-            GlStateManager._enableDepthTest();
+            RenderSystem.enableDepthTest();
 
-            float bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
+            float bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
 
             matrixStack.push();
             matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
@@ -133,7 +127,7 @@ public class MorphRenderer
 
             matrixStack.pop();
 
-            GlStateManager._disableDepthTest();
+            RenderSystem.disableDepthTest();
 
             return true;
         }

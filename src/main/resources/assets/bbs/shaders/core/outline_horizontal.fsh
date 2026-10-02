@@ -1,4 +1,4 @@
-#version 330
+#version 150
 
 #moj_import <bbs:outline_visibility.glsl>
 
@@ -13,6 +13,7 @@ float silhouetteSupport(ivec2 pixel, ivec2 size, float id)
 {
     if (id == 0.0) return 0.0;
 
+    /* Do not magnify isolated raster fragments into circles. Keep diagonal thin features. */
     for (int y = -1; y <= 1; y++)
     {
         for (int x = -1; x <= 1; x++)
@@ -55,5 +56,6 @@ void main()
         }
     }
 
+    /* Store support at this pixel, independently of the horizontally expanded occupancy. */
     fragColor = vec4(occupied, different, silhouetteSupport(pixel, size, selfId), 1.0);
 }
