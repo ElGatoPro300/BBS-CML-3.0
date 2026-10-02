@@ -10,8 +10,10 @@ import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -60,6 +62,7 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
@@ -413,7 +416,11 @@ public class BBSRendering
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
     public static void onWorldGeometryComplete()
     {
-        ModelOutlineRenderer.get().finishWorld();
+        try (RenderPassState state = new RenderPassState())
+        {
+            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
+            ModelOutlineRenderer.get().finishWorld();
+        }
 
         VideoRecorder recorder = BBSModClient.getVideoRecorder();
 
@@ -787,13 +794,42 @@ public class BBSRendering
 
     public static void setupGuiEntityDiffuseLighting()
     {
-        MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.ENTITY_IN_UI);
+        FormLighting.get().thumbnail();
     }
 
 
     public static ShaderProgram getEntityTranslucentProgram()
     {
+        if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingOffscreen())
+        {
+            ShaderProgram shader = IrisUtils.getEntityProgram();
+            if (shader != null)
+            {
+                return shader;
+            }
+        }
         return BBSShaders.getModel();
+    }
+
+    public static ShaderProgram getImmediateProgram(RenderPipeline pipeline)
+    {
+        if (isIrisWorldShadersEnabled() && !isRenderingOffscreen())
+        {
+            String path = pipeline.getLocation().getPath();
+            if (pipeline == BBSShaders.modelPipeline || path.equals("pipeline/particle_shaders"))
+            {
+                return getEntityTranslucentProgram();
+            }
+            if (path.equals("pipeline/trail"))
+            {
+                ShaderProgram shader = IrisUtils.getTexturedProgram();
+                if (shader != null)
+                {
+                    return shader;
+                }
+            }
+        }
+        return BBSShaders.getProgram(pipeline);
     }
 
     public static void prepareVanillaEntityLighting()
@@ -808,19 +844,22 @@ public class BBSRendering
 
     public static void renderOffscreen(Runnable render)
     {
-        if (iris)
+        FormRenderCommands.get().renderOffscreen(() ->
         {
-            IrisUtils.renderOffscreen(render);
-        }
-        else
-        {
-            render.run();
-        }
+            if (iris)
+            {
+                IrisUtils.renderOffscreen(render);
+            }
+            else
+            {
+                render.run();
+            }
+        });
     }
 
     public static boolean isRenderingOffscreen()
     {
-        return iris && IrisUtils.isRenderingOffscreen();
+        return FormRenderCommands.get().isOffscreen();
     }
 
     public static void setMainBound(boolean bound)

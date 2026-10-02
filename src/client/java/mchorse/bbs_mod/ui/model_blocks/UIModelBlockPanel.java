@@ -742,7 +742,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         this.worldRenderContext = context;
         this.lastProjection.set(BBSRendering.getProjectionMatrix());
-        this.lastView.set(context.matrices() != null ? context.matrices().peek().getPositionMatrix() : BBSRendering.getModelViewMatrix());
+        this.lastView.set(BBSRendering.getModelViewMatrix());
+        if (context.matrices() != null)
+        {
+            this.lastView.mul(context.matrices().peek().getPositionMatrix());
+        }
 
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         Vec3d pos = camera.getCameraPos();
@@ -790,6 +794,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
             Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
             stack.push();
+            stack.loadIdentity();
+            MatrixStackUtils.multiply(stack, this.lastView);
             stack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
                             blockPos.getY() + transform.translate.y - pos.y,
                             blockPos.getZ() + 0.5D + transform.translate.z - pos.z);

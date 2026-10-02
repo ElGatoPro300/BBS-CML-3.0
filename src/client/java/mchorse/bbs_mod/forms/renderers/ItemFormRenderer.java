@@ -48,7 +48,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, MinecraftClient.getInstance().world, null, true);
+        ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, MinecraftClient.getInstance().world, null, true);
         consumers.draw();
         consumers.setUI(false);
         consumers.setSubstitute(null);

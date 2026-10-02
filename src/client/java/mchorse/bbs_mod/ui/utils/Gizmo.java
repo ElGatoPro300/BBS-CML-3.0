@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -33,9 +34,11 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.util.EnumSet;
 import java.util.function.Supplier;
@@ -316,9 +319,9 @@ public class Gizmo
 
         Texture texture = this.sphereHighlight.getFramebuffer().getMainTexture();
 
-        if (texture.width < pw || texture.height < ph)
+        if (texture.width != pw || texture.height != ph)
         {
-            this.sphereHighlight.resize(Math.max(texture.width, pw), Math.max(texture.height, ph));
+            this.sphereHighlight.resize(pw, ph);
         }
 
         boolean moved = !this.maskValid
@@ -331,32 +334,19 @@ public class Gizmo
         {
             context.batcher.flush();
 
-            boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
-
-            if (scissor)
+            try (RenderPassState state = new RenderPassState())
             {
                 GlStateManager._disableScissorTest();
-            }
-
-            this.sphereHighlight.getFramebuffer().bind();
-            this.sphereHighlight.getFramebuffer().clear();
-
-            GL11.glViewport(
-                Math.round(-(rectX - area.x) * scaleX),
-                Math.round(-(area.ey() - rectY - rh) * scaleY),
-                Math.round(area.w * scaleX),
-                Math.round(area.h * scaleY)
-            );
-
-            GlStateManager._disableDepthTest();
-            this.rings.drawSphere(this.lastSphereMatrix, projection);
-            GlStateManager._enableDepthTest();
-
-            this.sphereHighlight.unbind();
-
-            if (scissor)
-            {
-                GlStateManager._enableScissorTest();
+                RenderSystem.disableScissorForRenderTypeDraws();
+                this.sphereHighlight.getFramebuffer().apply();
+                GlStateManager._colorMask(true, true, true, true);
+                GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
+                GL11.glViewport(
+                    Math.round(-(rectX - area.x) * scaleX),
+                    Math.round(-(area.ey() - rectY - rh) * scaleY),
+                    Math.round(area.w * scaleX), Math.round(area.h * scaleY));
+                GlStateManager._disableDepthTest();
+                this.rings.drawSphere(this.lastSphereMatrix, projection);
             }
 
             this.lastMaskMatrix.set(this.lastSphereMatrix);

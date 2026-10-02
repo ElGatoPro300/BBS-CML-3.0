@@ -4,12 +4,10 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
-import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.renderers.FormRenderType;
-import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.ui.model_blocks.ItemEditorGizmo;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -28,7 +26,6 @@ import net.minecraft.world.World;
 
 import org.joml.Vector3fc;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
@@ -67,7 +64,9 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
 
     @Override
     public void collectVertices(Consumer<Vector3fc> consumer)
-    {}
+    {
+        FormRenderCommands.collectItemBounds(consumer);
+    }
 
     @Override
     public void render(Item item, ItemDisplayContext mode, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int glintColor)
@@ -88,11 +87,8 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
                 ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
-                GlStateManager._enableDepthTest();
-                FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), item.formEntity, matrices, light, overlay, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false))
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-                GlStateManager._disableDepthTest();
+                FormRenderCommands.submitForm(queue, form, item.formEntity, mode, matrices, light, overlay,
+                    MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
 
                 matrices.pop();
             }

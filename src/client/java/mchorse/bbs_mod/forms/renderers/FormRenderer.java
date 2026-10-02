@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -25,9 +26,11 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 
+import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -59,14 +62,25 @@ public abstract class FormRenderer <T extends Form>
         context.batcher.flush();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        BBSRendering.setupGuiEntityDiffuseLighting();
+        context.batcher.getContext().enableScissor(x1, y1, x2, y2);
+        context.batcher.applyScissor();
+        Matrix3x2f gui = context.batcher.getContext().getMatrices();
+        RenderSystem.getModelViewStack().pushMatrix();
+        RenderSystem.getModelViewStack().mul(new Matrix4f(
+            gui.m00(), gui.m01(), 0F, 0F,
+            gui.m10(), gui.m11(), 0F, 0F,
+            0F, 0F, 1F, 0F,
+            gui.m20(), gui.m21(), 0F, 1F));
 
-        try
+        try (RenderPassState state = new RenderPassState())
         {
+            BBSRendering.setupGuiEntityDiffuseLighting();
             this.renderInUI(context, x1, y1, x2, y2);
         }
         finally
         {
+            RenderSystem.getModelViewStack().popMatrix();
+            context.batcher.getContext().disableScissor();
             BBSRendering.restoreGuiRenderState();
         }
 

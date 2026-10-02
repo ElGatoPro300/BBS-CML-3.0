@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -245,7 +246,7 @@ public abstract class UIModelRenderer extends UIElement
         this.stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
         MatrixStackUtils.multiply(this.stack, this.transform);
 
-        BBSRendering.setupGuiEntityDiffuseLighting();
+        FormLighting.get().editor(this.camera.view);
 
         if (this.grid)
         {

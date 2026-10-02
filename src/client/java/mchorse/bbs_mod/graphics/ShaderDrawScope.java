@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
@@ -33,6 +35,8 @@ import java.util.List;
 /** Binds the engine's uniform blocks for retained BBS meshes without changing the render target. */
 public final class ShaderDrawScope implements AutoCloseable
 {
+    private final ShaderProgram shader;
+    private final boolean irisProgram;
     private final RenderPassState state = new RenderPassState();
     private final List<Binding> bindings = new ArrayList<>();
     private final int uniformBuffer = GL11.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
@@ -69,6 +73,7 @@ public final class ShaderDrawScope implements AutoCloseable
 
     public ShaderDrawScope(ShaderProgram shader, Matrix4f modelView, boolean lightingTextures)
     {
+        this.shader = shader;
         GlStateManager._glUseProgram(shader.getGlRef());
         this.bind(shader, "Projection", RenderSystem.getProjectionMatrixBuffer());
         this.bind(shader, "Fog", RenderSystem.getShaderFog());
@@ -96,6 +101,7 @@ public final class ShaderDrawScope implements AutoCloseable
             this.bindTexture(2, client.gameRenderer.getLightmapTextureManager().getGlTextureView());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
     }
 
     private void bindTexture(int unit, GpuTextureView view)
@@ -104,6 +110,16 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
             GlStateManager._bindTexture(texture.getGlId());
+        }
+    }
+
+    public void updateModelView(Matrix4f modelView)
+    {
+        if (this.shader.getUniform("DynamicTransforms") instanceof GlUniform.UniformBuffer block)
+        {
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().write(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f());
+            GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, block.blockBinding(),
+                ((GlGpuBufferAccessor) slice.buffer()).bbs$getId(), slice.offset(), slice.length());
         }
     }
 
@@ -121,6 +137,10 @@ public final class ShaderDrawScope implements AutoCloseable
     @Override
     public void close()
     {
+        if (this.irisProgram)
+        {
+            IrisUtils.clearProgram(this.shader);
+        }
         for (Binding binding : this.bindings)
         {
             if (binding.buffer() == 0 || binding.length() == 0)

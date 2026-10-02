@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
@@ -21,8 +22,6 @@ import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.block.entity.BlockEntityRenderManager;
 import net.minecraft.client.render.block.entity.state.BlockEntityRenderState;
-import net.minecraft.client.render.command.ModelCommandRenderer;
-import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
 import net.minecraft.client.render.state.CameraRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.nbt.NbtCompound;
@@ -51,9 +50,6 @@ import java.util.Set;
  */
 public class StructureFormRenderer extends FormRenderer<StructureForm>
 {
-    private static final CameraRenderState CAMERA_RENDER_STATE = new CameraRenderState();
-    private static final OrderedRenderCommandQueueImpl COMMAND_QUEUE = new OrderedRenderCommandQueueImpl();
-    private static final ModelCommandRenderer MODEL_RENDERER = new ModelCommandRenderer();
 
     private static int blockEntityDepth;
 
@@ -213,43 +209,42 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
         }
 
-        COMMAND_QUEUE.clear();
-
-        for (BlockEntity blockEntity : this.blockEntities)
+        FormRenderCommands.get().render(queue ->
         {
-            BlockPos pos = blockEntity.getPos();
-
-            if (this.erroredBlockEntities.contains(pos))
+            for (BlockEntity blockEntity : this.blockEntities)
             {
-                continue;
-            }
+                BlockPos pos = blockEntity.getPos();
 
-            if (targetWorld != null)
-            {
-                blockEntity.setWorld(targetWorld);
-            }
-
-            matrices.push();
-            matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-
-            try
-            {
-                BlockEntityRenderState state = dispatcher.getRenderState(blockEntity, 0F, null);
-
-                if (state != null)
+                if (this.erroredBlockEntities.contains(pos))
                 {
-                    dispatcher.render(state, matrices, COMMAND_QUEUE, CAMERA_RENDER_STATE);
+                    continue;
                 }
-            }
-            catch (Exception ex)
-            {
-                this.erroredBlockEntities.add(pos);
-            }
 
-            matrices.pop();
-        }
+                if (targetWorld != null)
+                {
+                    blockEntity.setWorld(targetWorld);
+                }
 
-        MODEL_RENDERER.render(COMMAND_QUEUE.getBatchingQueue(0), consumers, null, null);
+                matrices.push();
+                matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+
+                try
+                {
+                    BlockEntityRenderState state = dispatcher.getRenderState(blockEntity, 0F, null);
+
+                    if (state != null)
+                    {
+                        dispatcher.render(state, matrices, queue, new CameraRenderState());
+                    }
+                }
+                catch (Exception ex)
+                {
+                    this.erroredBlockEntities.add(pos);
+                }
+
+                matrices.pop();
+            }
+        });
 
         if (this.form.tintBlockEntities.get() && tint != null)
         {
@@ -292,8 +287,8 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         int tint = set.getARGBColor();
 
         consumers.setUI(true);
-        this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
-        this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
+        this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, tint);
+        this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
         consumers.draw();
         consumers.setUI(false);
 

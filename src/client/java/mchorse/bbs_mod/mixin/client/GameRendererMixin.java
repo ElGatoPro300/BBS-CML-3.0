@@ -5,7 +5,9 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.items.GunZoom;
 
 import net.minecraft.client.MinecraftClient;
@@ -25,10 +27,33 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import org.joml.Matrix4f;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelOutlineRenderer.Host
+public class GameRendererMixin implements ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host
 {
     @Unique
+    private final FormRenderCommands bbs$formCommands = new FormRenderCommands();
+
+    @Override
+    public FormRenderCommands bbs$getFormCommands()
+    {
+        return this.bbs$formCommands;
+    }
+    @Unique
     private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
+
+    @Unique
+    private final FormLighting bbs$formLighting = new FormLighting();
+
+    @Override
+    public FormLighting bbs$getFormLighting()
+    {
+        return this.bbs$formLighting;
+    }
+
+    @Inject(method = "render", at = @At("RETURN"))
+    private void bbs$endLightingFrame(CallbackInfo info)
+    {
+        this.bbs$formLighting.endFrame();
+    }
 
     @Override
     public ModelOutlineRenderer bbs$getModelOutlines()
@@ -40,9 +65,11 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void bbs$closeOutlines(CallbackInfo info)
     {
         this.bbs$modelOutlines.close();
+        this.bbs$formLighting.close();
+        this.bbs$formCommands.close();
     }
 
-    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;renderHand(FZLorg/joml/Matrix4f;)V"))
+    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         BBSRendering.onWorldGeometryComplete();

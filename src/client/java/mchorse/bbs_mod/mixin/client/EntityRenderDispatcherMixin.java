@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.renderer.MorphRenderer;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 
+import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
 import net.minecraft.client.render.entity.EntityRenderManager;
@@ -30,8 +31,7 @@ public class EntityRenderDispatcherMixin
         at = @At(
             value = "INVOKE",
             target = "Lnet/minecraft/client/render/entity/EntityRenderer;render(Lnet/minecraft/client/render/entity/state/EntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/render/state/CameraRenderState;)V"
-        ),
-        require = 0
+        )
     )
     private void wrapRender(
         EntityRenderer renderer, EntityRenderState state,
@@ -55,7 +55,13 @@ public class EntityRenderDispatcherMixin
             int o = u | (v << 16);
             CustomVertexConsumerProvider vcp = FormUtilsClient.getProvider();
             int light = livingState.light;
-            float tickDelta = 0F;
+            float tickDelta = ((IEntityRenderState) state).bbs$getTickDelta();
+
+            if (livingEntity instanceof AbstractClientPlayerEntity player
+                && MorphRenderer.renderPlayer(player, 0F, tickDelta, matrices, vcp, light))
+            {
+                return;
+            }
 
             if (MorphRenderer.renderLivingEntity(livingEntity, 0F, tickDelta, matrices, vcp, light, o))
             {

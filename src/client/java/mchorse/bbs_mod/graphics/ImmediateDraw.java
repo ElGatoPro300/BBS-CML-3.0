@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
-import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
@@ -27,7 +27,7 @@ public final class ImmediateDraw
 {
     public static void draw(BuiltBuffer buffer, RenderPipeline pipeline)
     {
-        ShaderProgram shader = BBSShaders.getProgram(pipeline);
+        ShaderProgram shader = BBSRendering.getImmediateProgram(pipeline);
         try (buffer)
         {
             if (shader == null || shader == ShaderProgram.INVALID)
@@ -36,6 +36,11 @@ public final class ImmediateDraw
             }
             try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(RenderSystem.getModelViewMatrix()), buffer.getDrawParameters().format().getElements().contains(VertexFormatElement.UV2)))
             {
+                int normal = GL20.glGetUniformLocation(shader.getGlRef(), "NormalMat");
+                if (normal >= 0)
+                {
+                    GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
+                }
                 if (pipeline.getBlendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
                 {
                     BlendFunction blend = pipeline.getBlendFunction().get();

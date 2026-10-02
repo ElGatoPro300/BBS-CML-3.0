@@ -760,6 +760,11 @@ public class Batcher2D
 
         TextureSetup setup = TextureSetup.of(texture, RenderSystem.getSamplerCache().get(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
+        /* The old shader ignored this RGB-only default and displayed blue. */
+        if (highlightColor == 0xddddff)
+        {
+            highlightColor = 0xff0080ff;
+        }
         PickerPreviewRenderState state = new PickerPreviewRenderState(setup, this.context.getMatrices(),
             x, y, w, h, index, highlightColor, this.context.scissorStack.peekLast());
 
@@ -778,19 +783,29 @@ public class Batcher2D
         {
             renderer.bbs$getGuiRenderer().render(renderer.bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
         }
+        this.applyScissor();
+    }
+
+    public void applyScissor()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
         /* DrawContext scissors are deferred; immediate form meshes need the same clip now. */
         ScreenRect clip = this.context.scissorStack.peekLast();
         if (clip == null)
         {
             GlStateManager._disableScissorTest();
+            RenderSystem.disableScissorForRenderTypeDraws();
         }
         else
         {
             double scale = client.getWindow().getScaleFactor();
+            int x = (int) (clip.getLeft() * scale);
+            int y = client.getWindow().getFramebufferHeight() - (int) (clip.getBottom() * scale);
+            int width = (int) (clip.width() * scale);
+            int height = (int) (clip.height() * scale);
             GlStateManager._enableScissorTest();
-            GlStateManager._scissorBox((int) (clip.getLeft() * scale),
-                client.getWindow().getFramebufferHeight() - (int) (clip.getBottom() * scale),
-                (int) (clip.width() * scale), (int) (clip.height() * scale));
+            GlStateManager._scissorBox(x, y, width, height);
+            RenderSystem.enableScissorForRenderTypeDraws(x, y, width, height);
         }
     }
 }

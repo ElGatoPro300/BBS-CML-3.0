@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -16,6 +18,8 @@ import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
@@ -43,8 +47,20 @@ public class GizmoRings
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        Draw.sphere(builder, stack, radius, 24, 24, 1F, 1F, 1F, 1F);
-        Draw.flush(builder, Draw.getPositionColorLayer());
+        Draw.sphere(builder, stack, radius, 24, 24, Gizmo.STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
+        try (RenderPassState state = new RenderPassState())
+        {
+            BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
+            RenderSystem.getModelViewStack().pushMatrix().identity();
+            try
+            {
+                Draw.flush(builder, Draw.getPositionColorLayer());
+            }
+            finally
+            {
+                RenderSystem.getModelViewStack().popMatrix();
+            }
+        }
     }
 
     public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)

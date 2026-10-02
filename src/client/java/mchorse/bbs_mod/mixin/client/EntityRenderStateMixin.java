@@ -14,6 +14,21 @@ public class EntityRenderStateMixin implements IEntityRenderState
     @Unique
     private Entity bbs$entity;
 
+    @Unique
+    private float bbs$tickDelta;
+
+    @Override
+    public void bbs$setTickDelta(float tickDelta)
+    {
+        this.bbs$tickDelta = tickDelta;
+    }
+
+    @Override
+    public float bbs$getTickDelta()
+    {
+        return this.bbs$tickDelta;
+    }
+
     @Override
     public void bbs$setEntity(Entity entity)
     {

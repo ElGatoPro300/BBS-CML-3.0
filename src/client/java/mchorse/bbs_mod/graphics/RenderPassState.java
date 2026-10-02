@@ -33,6 +33,13 @@ public final class RenderPassState implements AutoCloseable
     private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().isEnabled();
+    private final int[] layerScissorBox = {
+        RenderSystem.getScissorStateForRenderTypeDraws().getX(),
+        RenderSystem.getScissorStateForRenderTypeDraws().getY(),
+        RenderSystem.getScissorStateForRenderTypeDraws().getWidth(),
+        RenderSystem.getScissorStateForRenderTypeDraws().getHeight()
+    };
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
     private final boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
@@ -106,6 +113,14 @@ public final class RenderPassState implements AutoCloseable
     @Override
     public void close()
     {
+        if (this.layerScissor)
+        {
+            RenderSystem.enableScissorForRenderTypeDraws(this.layerScissorBox[0], this.layerScissorBox[1], this.layerScissorBox[2], this.layerScissorBox[3]);
+        }
+        else
+        {
+            RenderSystem.disableScissorForRenderTypeDraws();
+        }
         this.restore();
     }
 

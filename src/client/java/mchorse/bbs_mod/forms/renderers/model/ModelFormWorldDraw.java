@@ -12,6 +12,7 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -97,6 +98,7 @@ public final class ModelFormWorldDraw
 
     public boolean renderArm(MatrixStack matrices, int light, AbstractClientPlayerEntity player, Hand hand)
     {
+        this.host.ensureAnimator(0F);
         ModelInstance model = this.host.getModel();
         IAnimator animator = this.host.getAnimator();
 
@@ -149,7 +151,10 @@ public final class ModelFormWorldDraw
             GlStateManager._enableDepthTest();
             GlStateManager._enableBlend();
 
-            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
+            try (WorldRenderScope scope = new WorldRenderScope())
+            {
+                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, matrices, model, light, OverlayTexture.DEFAULT_UV, color, false, null, 0F);
+            }
 
             for (ModelGroup group : model.getModel().getAllGroups())
             {

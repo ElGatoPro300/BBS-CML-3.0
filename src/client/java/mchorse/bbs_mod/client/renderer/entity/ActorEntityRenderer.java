@@ -48,6 +48,28 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         return new ActorEntityRenderState();
     }
 
+    public ActorEntityRenderState createShadowState(ActorEntity entity, float radius, float opacity, float tickDelta)
+    {
+        ActorEntityRenderState state = this.createRenderState();
+        this.updateRenderState(entity, state, tickDelta);
+        state.customShadowRadius = radius;
+        state.customShadowOpacity = opacity;
+        this.updateShadow(entity, state);
+        return state;
+    }
+
+    @Override
+    protected float getShadowRadius(ActorEntityRenderState state)
+    {
+        return state.customShadowRadius >= 0F ? state.customShadowRadius : super.getShadowRadius(state);
+    }
+
+    @Override
+    protected float getShadowOpacity(ActorEntityRenderState state)
+    {
+        return state.customShadowOpacity;
+    }
+
     @Override
     public void updateRenderState(ActorEntity livingEntity, ActorEntityRenderState state, float tickDelta)
     {
@@ -117,5 +139,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         public int overlay;
         public float tickDelta;
         public boolean visible;
+        public float customShadowRadius = -1F;
+        public float customShadowOpacity = 1F;
     }
 }

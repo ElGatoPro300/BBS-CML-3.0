@@ -54,18 +54,18 @@ public record PickerPreviewRenderState(
             index,
             highlightColor,
             scissorArea,
-            computeBounds(x, y, width, height, scissorArea)
+            computeBounds(matrices, x, y, width, height, scissorArea)
         );
     }
 
-    private static @Nullable ScreenRect computeBounds(int x, int y, int w, int h, @Nullable ScreenRect scissor)
+    private static @Nullable ScreenRect computeBounds(Matrix3x2fStack matrices, int x, int y, int w, int h, @Nullable ScreenRect scissor)
     {
         if (w <= 0 || h <= 0)
         {
             return null;
         }
 
-        ScreenRect rect = new ScreenRect(x, y, w, h);
+        ScreenRect rect = new ScreenRect(x, y, w, h).transformEachVertex(matrices);
 
         return scissor != null ? scissor.intersection(rect) : rect;
     }
@@ -84,9 +84,9 @@ public record PickerPreviewRenderState(
         float x2 = this.x + this.width;
         float y2 = this.y + this.height;
 
-        vertices.vertex(this.matrix, x1, y2, 0F).texture(0F, 1F).color(this.highlightColor);
-        vertices.vertex(this.matrix, x2, y2, 0F).texture(1F, 1F).color(this.highlightColor);
-        vertices.vertex(this.matrix, x2, y1, 0F).texture(1F, 0F).color(this.highlightColor);
-        vertices.vertex(this.matrix, x1, y1, 0F).texture(0F, 0F).color(this.highlightColor);
+        vertices.vertex(this.matrix, x1, y2, 0F).texture(0F, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x2, y2, 0F).texture(1F, 0F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x2, y1, 0F).texture(1F, 1F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
+        vertices.vertex(this.matrix, x1, y1, 0F).texture(0F, 1F).color(this.highlightColor).overlay(this.index & 65535, this.index >>> 16);
     }
 }

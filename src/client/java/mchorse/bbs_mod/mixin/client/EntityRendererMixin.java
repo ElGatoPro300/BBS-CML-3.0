@@ -34,6 +34,7 @@ public class EntityRendererMixin
         if (state instanceof IEntityRenderState accessor)
         {
             accessor.bbs$setEntity(entity);
+            accessor.bbs$setTickDelta(tickDelta);
         }
     }
 }

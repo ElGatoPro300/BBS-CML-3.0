@@ -12,6 +12,7 @@ in vec3 Normal;
 
 out vec4 vertexColor;
 out vec2 texCoord0;
+flat out int boneIndex;
 
 void main()
 {
@@ -19,4 +20,5 @@ void main()
 
     vertexColor = Color;
     texCoord0 = UV0;
+    boneIndex = UV2.x;
 }

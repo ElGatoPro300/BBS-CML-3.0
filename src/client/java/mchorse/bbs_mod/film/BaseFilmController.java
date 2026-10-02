@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FilmEvents;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -179,7 +180,7 @@ public abstract class BaseFilmController
             stack.pop();
         }
 
-        if (!relative && !context.nameTag.isEmpty() && context.map == null)
+        if (!relative && !context.nameTag.isEmpty() && context.map == null && !BBSRendering.isIrisShadowPass())
         {
             stack.push();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
@@ -665,6 +666,13 @@ public abstract class BaseFilmController
         GlStateManager._enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
 
+        this.renderShadowCasters(context);
+        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
+    }
+
+    public void renderShadowCasters(WorldRenderContext context)
+    {
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -679,7 +687,6 @@ public abstract class BaseFilmController
             this.renderEntity(context, replay, entity);
         }
 
-        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)

@@ -837,7 +837,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (!BBSRendering.isIrisShadowPass())
         {
             this.lastProjection.set(BBSRendering.getProjectionMatrix());
-            this.lastView.set(context.matrices() != null ? context.matrices().peek().getPositionMatrix() : BBSRendering.getModelViewMatrix());
+            this.lastView.set(BBSRendering.getModelViewMatrix());
+            if (context.matrices() != null)
+            {
+                this.lastView.mul(context.matrices().peek().getPositionMatrix());
+            }
         }
 
         this.controller.renderFrame(context);

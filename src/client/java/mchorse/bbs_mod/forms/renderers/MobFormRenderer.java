@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -20,6 +21,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.OtherClientPlayerEntity;
+import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
 import net.minecraft.client.util.math.MatrixStack;
@@ -239,17 +241,16 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 }
             });
 
-            BBSRendering.setupGuiEntityDiffuseLighting();
+            FormLighting.get().entity();
 
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
-            BBSRendering.prepareVanillaEntityLighting();
 
             try
             {
                 consumers.setUI(true);
-                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition());
+                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
                 consumers.draw();
                 consumers.setUI(false);
             }
@@ -338,7 +339,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 try
                 {
-                    EntityPreviewRenderHelper.renderEntity(this.entity, context.stack, context.getTransition());
+                    EntityPreviewRenderHelper.renderEntity(this.entity, context.stack, context.getTransition(), context.light);
                 }
                 finally
                 {

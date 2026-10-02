@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -73,21 +76,23 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         entity.lastRenderY = y;
         entity.lastRenderZ = z;
 
-        double distance = MinecraftClient.getInstance().getEntityRenderDispatcher().getSquaredDistanceToCamera(entity);
-
-        opacity = (float) ((1D - distance / 256D) * opacity);
-
-        if (opacity <= 0F)
+        if (BBSRendering.isIrisShadowPass() || radius <= 0F || opacity <= 0F)
         {
             return;
         }
 
+        ActorEntityRenderer renderer = (ActorEntityRenderer) MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity);
+        ActorEntityRenderer.ActorEntityRenderState state = renderer.createShadowState(entity, radius, opacity, tickDelta);
         matrices.push();
-        matrices.translate(tx, ty, tz);
-
-        /* Shadow rendering in 1.21.11 is managed via shadow pieces/layers */
-
-        matrices.pop();
+        try
+        {
+            matrices.translate(tx, ty, tz);
+            FormRenderCommands.get().render(queue -> queue.submitShadowPieces(matrices, state.shadowRadius, state.shadowPieces));
+        }
+        finally
+        {
+            matrices.pop();
+        }
     }
 
     private static float getHeadYaw(float constraint, float yawDelta, float travel)

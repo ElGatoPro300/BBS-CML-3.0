@@ -68,8 +68,6 @@ public final class ModelFormUiPreview
 
     public void render(UIContext context, int x1, int y1, int x2, int y2)
     {
-        context.batcher.flush();
-
         this.host.ensureAnimator(context.getTransition());
 
         ModelInstance model = this.host.getModel();

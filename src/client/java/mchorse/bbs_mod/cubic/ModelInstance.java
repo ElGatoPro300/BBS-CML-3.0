@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -344,6 +346,11 @@ public class ModelInstance implements IModelInstance
     {
         ShaderProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
+        if (program == null || program == ShaderProgram.INVALID)
+        {
+            return;
+        }
+
         if (this.model instanceof Model model)
         {
             boolean isVao = this.isVAORendered();
@@ -355,7 +362,19 @@ public class ModelInstance implements IModelInstance
 
             if (isVao)
             {
-                CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                if (!BBSRendering.isIrisShadersEnabled())
+                {
+                    try (ShaderDrawScope scope = new ShaderDrawScope(program,
+                        new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
+                    {
+                        ((CubicVAORenderer) renderProcessor).setDrawScope(scope);
+                        CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                    }
+                }
+                else
+                {
+                    CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                }
             }
             else
             {

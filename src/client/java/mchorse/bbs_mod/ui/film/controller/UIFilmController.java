@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -556,6 +557,15 @@ public class UIFilmController extends UIElement
 
     public void renderFrame(WorldRenderContext context)
     {
+        if (BBSRendering.isIrisShadowPass())
+        {
+            if (this.editorController != null)
+            {
+                this.editorController.renderShadowCasters(context);
+            }
+            return;
+        }
+
         this.picking.setWorldRenderContext(context);
 
         GlStateManager._enableDepthTest();

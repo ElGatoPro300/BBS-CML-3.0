@@ -7,13 +7,20 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 
+import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gl.ShaderProgram;
+
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
+import net.irisshaders.iris.pipeline.IrisPipelines;
+import net.irisshaders.iris.pipeline.IrisRenderingPipeline;
 import net.irisshaders.iris.pipeline.ShaderRenderingPipeline;
 import net.irisshaders.iris.pipeline.WorldRenderingPipeline;
+import net.irisshaders.iris.pipeline.programs.IrisProgram;
+import net.irisshaders.iris.pipeline.programs.ShaderKey;
 import net.irisshaders.iris.shaderpack.LanguageMap;
 import net.irisshaders.iris.shaderpack.ShaderPack;
 import net.irisshaders.iris.shaderpack.option.menu.OptionMenuContainer;
@@ -29,6 +36,10 @@ import net.irisshaders.iris.uniforms.custom.cached.IntCachedUniform;
 import net.irisshaders.iris.vertices.NormI8;
 import net.irisshaders.iris.vertices.NormalHelper;
 import net.irisshaders.iris.vertices.views.TriView;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import joptsimple.internal.Strings;
 
@@ -173,6 +184,50 @@ public class IrisUtils
             }
 
             textureSet.add(texture);
+        }
+    }
+
+    public static ShaderProgram getEntityProgram()
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+        if (pipeline instanceof IrisRenderingPipeline shaders)
+        {
+            ShaderKey key = IrisPipelines.getPipeline(shaders, RenderPipelines.ENTITY_TRANSLUCENT);
+            return key == null ? null : shaders.getShaderMap().getShader(key);
+        }
+        return null;
+    }
+
+    public static boolean setupProgram(ShaderProgram shader, Matrix4f modelView)
+    {
+        if (!(shader instanceof IrisProgram program))
+        {
+            return false;
+        }
+        RenderSystem.getModelViewStack().pushMatrix();
+        try
+        {
+            RenderSystem.getModelViewStack().set(modelView);
+            program.iris$setupState(null);
+        }
+        finally
+        {
+            RenderSystem.getModelViewStack().popMatrix();
+        }
+        return true;
+    }
+
+    public static ShaderProgram getTexturedProgram()
+    {
+        WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
+        return pipeline instanceof IrisRenderingPipeline shaders ? shaders.getShaderMap().getShader(ShaderKey.TEXTURED) : null;
+    }
+
+    public static void clearProgram(ShaderProgram shader)
+    {
+        if (shader instanceof IrisProgram program)
+        {
+            program.iris$clearState();
         }
     }
 
