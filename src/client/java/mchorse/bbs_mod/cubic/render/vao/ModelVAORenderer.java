@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.graphics.InverseView;
+
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -55,9 +57,11 @@ public class ModelVAORenderer
             normalUniform.set(stack.peek().getNormalMatrix());
         }
 
-        if (shader.viewRotationMat != null)
+        GlUniform viewRotationUniform = shader.getUniform("ViewRotationMat");
+
+        if (viewRotationUniform != null)
         {
-            shader.viewRotationMat.set(RenderSystem.getInverseViewRotationMatrix());
+            viewRotationUniform.set(InverseView.get());
         }
 
         if (shader.fogStart != null)

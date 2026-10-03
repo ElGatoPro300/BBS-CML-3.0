@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -25,7 +26,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKey
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UITransformKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
+import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -36,6 +39,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -85,7 +89,12 @@ public class UIReplaysEditorUtils
         addBoneTrackSheets(modelForm, properties, out, null);
     }
 
-    public static void addBoneTrackSheets(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out, Map<String, Integer> depthBySheetId)
+    public static void addBoneTrackSheets(
+        ModelForm modelForm,
+        FormProperties properties,
+        List<UIKeyframeSheet> out,
+        Map<String, TreeGuides.Meta> metaBySheetId
+    )
     {
         if (!modelForm.boneTracks.get())
         {
@@ -100,16 +109,55 @@ public class UIReplaysEditorUtils
         }
 
         IModel iModel = model.model;
-        List<String> bones = iModel.getGroupKeysInHierarchyOrder();
+        List<BoneNode> rootNodes = buildBoneNodes(iModel, iModel.getRootGroupKeys(), model.disabledBones);
         Map<String, Integer> parentToColor = new HashMap<>();
         int[] hueIndex = {0};
 
+        emitBoneSheets(rootNodes, 1, 0, modelForm, iModel, properties, parentToColor, hueIndex, out, metaBySheetId);
+    }
+
+    private static List<BoneNode> buildBoneNodes(IModel model, Collection<String> bones, Collection<String> disabledBones)
+    {
+        List<BoneNode> nodes = new ArrayList<>();
+
         for (String bone : bones)
         {
-            if (model.disabledBones.contains(bone))
+            List<BoneNode> children = buildBoneNodes(model, model.getDirectChildrenKeys(bone), disabledBones);
+
+            if (disabledBones == null || !disabledBones.contains(bone))
             {
-                continue;
+                BoneNode node = new BoneNode(bone);
+
+                node.children.addAll(children);
+                nodes.add(node);
             }
+            else
+            {
+                nodes.addAll(children);
+            }
+        }
+
+        return nodes;
+    }
+
+    private static void emitBoneSheets(
+        List<BoneNode> nodes,
+        int depth,
+        int lines,
+        ModelForm modelForm,
+        IModel iModel,
+        FormProperties properties,
+        Map<String, Integer> parentToColor,
+        int[] hueIndex,
+        List<UIKeyframeSheet> out,
+        Map<String, TreeGuides.Meta> metaBySheetId
+    )
+    {
+        for (int i = 0; i < nodes.size(); i++)
+        {
+            BoneNode node = nodes.get(i);
+            boolean last = i == nodes.size() - 1;
+            String bone = node.id;
 
             String parent = iModel.getParentGroupKey(bone);
             int color = parentToColor.computeIfAbsent(parent, (p) ->
@@ -124,29 +172,37 @@ public class UIReplaysEditorUtils
 
             out.add(new UIKeyframeSheet(boneKey, IKey.constant(title), color, false, channel, transform, true));
 
-            if (depthBySheetId != null)
+            if (metaBySheetId != null)
             {
-                depthBySheetId.put(boneKey, getBoneDepth(iModel, bone));
+                metaBySheetId.put(boneKey, new TreeGuides.Meta(depth, lines, last));
             }
+
+            int childLines = TreeGuides.childLines(lines, depth, last);
+
+            emitBoneSheets(
+                node.children,
+                depth + 1,
+                childLines,
+                modelForm,
+                iModel,
+                properties,
+                parentToColor,
+                hueIndex,
+                out,
+                metaBySheetId
+            );
         }
     }
 
-    private static int getBoneDepth(IModel model, String bone)
+    private static class BoneNode
     {
-        int depth = 0;
-        String current = bone;
+        public final String id;
+        public final List<BoneNode> children = new ArrayList<>();
 
-        while (current != null && !current.isEmpty())
+        public BoneNode(String id)
         {
-            current = model.getParentGroupKey(current);
-
-            if (current != null && !current.isEmpty())
-            {
-                depth++;
-            }
+            this.id = id;
         }
-
-        return Math.max(0, depth);
     }
 
     public static UIPropTransform getEditableTransform(UIKeyframeEditor editor)
@@ -585,5 +641,32 @@ public class UIReplaysEditorUtils
                 menu.autoKeys();
             });
         }
+    }
+
+    public interface FormPicker
+    {
+        void pick(Form form, String bone, boolean insert);
+    }
+
+    public static boolean pickFormWithOffers(UIContext context, Pair<Form, String> pair, FormPicker picker)
+    {
+        boolean select = context.mouseButton == 0 || (context.mouseButton == 2 && Window.isCtrlPressed());
+        boolean insert = context.mouseButton == 1;
+
+        if (!select && !insert)
+        {
+            return false;
+        }
+
+        if (Window.isShiftPressed())
+        {
+            offerHierarchy(context, pair.a, pair.b, (bone) -> picker.pick(pair.a, bone, insert));
+        }
+        else
+        {
+            picker.pick(pair.a, pair.b, insert);
+        }
+
+        return true;
     }
 }

@@ -2,11 +2,11 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UICRUDOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.overlay.UIDataOverlayPanel;
@@ -53,7 +53,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
          * the keybinds are processed afterwards. */
         UIElement savePlease = new UIElement().noCulling();
 
-        savePlease.keys().register(Keys.SAVE, this.saveIcon::clickItself).active(() -> this.data != null);
+        savePlease.keys().register(Keys.SAVE, this::save).active(() -> this.data != null);
         savePlease.keys().register(Keys.OPEN_NEW_TAB, this::addTab).active(this::areTabsEnabled);
         this.add(savePlease);
     }
@@ -151,7 +151,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
         int tabsHeight = UIDataTabs.TABS_HEIGHT_PX;
 
         this.iconBar.relative(this).x(1F, -20).y(tabsHeight).w(20).h(1F, -tabsHeight).column(0).stretch();
-        this.editor.relative(this).y(tabsHeight).wTo(this.iconBar.area).h(1F, -tabsHeight);
+        this.editor.relative(this).y(tabsHeight).w(1F, this.hasSidebar() ? -20 : 0).h(1F, -tabsHeight);
     }
 
     public boolean areTabsEnabled()
@@ -761,7 +761,7 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
     @Override
     public void render(UIContext context)
     {
-        if (this.data == null)
+        if (this.data == null && this.hasSidebar())
         {
             double ticks = context.getTickTransition() % 15D;
             double factor = Math.abs(ticks / 15D * 2 - 1F);

@@ -1,0 +1,190 @@
+package mchorse.bbs_mod.ui.utils.animation;
+
+import java.util.function.Consumer;
+
+/**
+ * Controller for framerate-independent UI transitions and tween animations.
+ */
+public class UIAnimation
+{
+    private float duration = 200F;
+    private Easing easing = Easing.HERMITE;
+
+    private float progress = 0F;
+    private boolean forward = false;
+    private long lastTime = 0L;
+
+    private Consumer<Float> updateCallback;
+    private Consumer<Boolean> finishCallback;
+
+    public UIAnimation()
+    {}
+
+    public UIAnimation(float durationMs)
+    {
+        this.duration = durationMs;
+    }
+
+    public UIAnimation(float durationMs, Easing easing)
+    {
+        this.duration = durationMs;
+        this.easing = easing == null ? Easing.LINEAR : easing;
+    }
+
+    public UIAnimation(float durationMs, Easing easing, float initialProgress)
+    {
+        this(durationMs, easing);
+        this.set(initialProgress);
+    }
+
+    /* Configuration */
+
+    public UIAnimation duration(float durationMs)
+    {
+        this.duration = Math.max(1F, durationMs);
+
+        return this;
+    }
+
+    public UIAnimation easing(Easing easing)
+    {
+        this.easing = easing == null ? Easing.LINEAR : easing;
+
+        return this;
+    }
+
+    public UIAnimation onUpdate(Consumer<Float> callback)
+    {
+        this.updateCallback = callback;
+
+        return this;
+    }
+
+    public UIAnimation onFinish(Consumer<Boolean> callback)
+    {
+        this.finishCallback = callback;
+
+        return this;
+    }
+
+    /* Control methods */
+
+    public UIAnimation set(float value)
+    {
+        this.progress = Math.max(0F, Math.min(1F, value));
+        this.forward = this.progress > 0F;
+        this.lastTime = 0L;
+
+        return this;
+    }
+
+    public void forward()
+    {
+        this.setForward(true);
+    }
+
+    public void backward()
+    {
+        this.setForward(false);
+    }
+
+    public void toggle()
+    {
+        this.setForward(!this.forward);
+    }
+
+    public void setForward(boolean forward)
+    {
+        if (this.forward != forward)
+        {
+            this.forward = forward;
+            this.lastTime = System.currentTimeMillis();
+        }
+    }
+
+    /* Update & evaluation */
+
+    /**
+     * Updates the animation state using delta time since last frame and returns the eased value.
+     */
+    public float update()
+    {
+        long now = System.currentTimeMillis();
+        float dt = this.lastTime == 0L ? 0.016F : Math.min(0.1F, (now - this.lastTime) / this.duration);
+        this.lastTime = now;
+
+        boolean wasAnimating = this.isAnimating();
+
+        if (this.forward)
+        {
+            if (this.progress < 1F)
+            {
+                this.progress = Math.min(1F, this.progress + dt);
+            }
+        }
+        else
+        {
+            if (this.progress > 0F)
+            {
+                this.progress = Math.max(0F, this.progress - dt);
+            }
+        }
+
+        float value = this.getValue();
+
+        if (this.updateCallback != null && wasAnimating)
+        {
+            this.updateCallback.accept(value);
+        }
+
+        if (wasAnimating && this.isFinished() && this.finishCallback != null)
+        {
+            this.finishCallback.accept(this.forward);
+        }
+
+        return value;
+    }
+
+    /**
+     * Gets the eased value between 0.0 and 1.0.
+     */
+    public float getValue()
+    {
+        return this.easing.ease(this.progress);
+    }
+
+    /**
+     * Gets the raw linear progress between 0.0 and 1.0.
+     */
+    public float getProgress()
+    {
+        return this.progress;
+    }
+
+    /* State queries */
+
+    public boolean isForward()
+    {
+        return this.forward;
+    }
+
+    public boolean isAnimating()
+    {
+        return this.forward ? this.progress < 1F : this.progress > 0F;
+    }
+
+    public boolean isFinished()
+    {
+        return this.forward ? this.progress >= 1F : this.progress <= 0F;
+    }
+
+    public boolean isOpened()
+    {
+        return this.progress >= 1F;
+    }
+
+    public boolean isClosed()
+    {
+        return this.progress <= 0F;
+    }
+}

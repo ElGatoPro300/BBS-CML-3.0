@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.clips.UIAddClipContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -141,20 +142,11 @@ public class ClipTimelineActions
             return;
         }
 
-        context.replaceContextMenu((add) ->
-        {
-            add.autoKeys(UIKeys.CAMERA_TIMELINE_KEYS_CLIPS);
-
-            for (Link type : this.host.getFactory().getKeys())
-            {
-                IKey typeKey = UIKeys.CAMERA_TIMELINE_CONTEXT_ADD_CLIP_TYPE.format(UIKeys.C_CLIP.get(type));
-                ClipFactoryData data = this.host.getFactory().getData(type);
-
-                add.action(data.icon, typeKey, data.color, () -> this.addClip(type, preview.x, preview.y, preview.z));
-            }
-
-            add.onClose((m) -> this.host.setAddPreview(null));
-        });
+        context.replaceContextMenu(new UIAddClipContextMenu(
+            this.host.getFactory(),
+            (type) -> this.addClip(type, preview.x, preview.y, preview.z),
+            () -> this.host.setAddPreview(null)
+        ));
 
         this.host.setAddPreview(preview);
     }

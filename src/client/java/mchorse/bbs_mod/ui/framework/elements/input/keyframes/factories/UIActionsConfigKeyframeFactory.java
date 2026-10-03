@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -20,15 +21,20 @@ public class UIActionsConfigKeyframeFactory extends UIKeyframeFactory<ActionsCon
     {
         super(keyframe, editor);
 
-        ModelForm form = (ModelForm) FormUtils.getForm(editor.getGraph().getSheet(keyframe).property);
-        ModelFormRenderer renderer = (ModelFormRenderer) FormUtilsClient.getRenderer(form);
+        UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
+        ModelForm form = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof ModelForm modelForm ? modelForm : null;
+        ModelFormRenderer renderer = form != null && FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer r ? r : null;
 
         this.actionsEditor = new UIActionsConfigEditor(() ->
         {
             this.keyframe.preNotify();
         }, () ->
         {
-            renderer.resetAnimator();
+            if (renderer != null)
+            {
+                renderer.resetAnimator();
+            }
+
             this.keyframe.postNotify();
         });
         this.actionsEditor.setConfigs(keyframe.getValue(), form);

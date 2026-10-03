@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -13,10 +14,14 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.item.ItemStack;
+import net.minecraft.particle.BlockStateParticleEffect;
+import net.minecraft.particle.ItemStackParticleEffect;
 import net.minecraft.particle.ParticleEffect;
 import net.minecraft.particle.ParticleType;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.Registries;
+import net.minecraft.util.Identifier;
 import net.minecraft.world.World;
 
 import org.joml.Matrix3f;
@@ -25,7 +30,6 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
-import com.mojang.brigadier.StringReader;
 
 public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleForm> implements ITickable
 {
@@ -65,8 +69,9 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         super.render3D(context);
 
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Matrix4f matrix = new Matrix4f(RenderSystem.getInverseViewRotationMatrix());
+        Matrix4f matrix = new Matrix4f(InverseView.get());
 
+        matrix.mul(RenderSystem.getModelViewMatrix());
         matrix.mul(context.stack.peek().getPositionMatrix());
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
@@ -74,7 +79,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         translation.add(camera.getPos().x, camera.getPos().y, camera.getPos().z);
         context.stack.push();
         context.stack.loadIdentity();
-        context.stack.multiplyPositionMatrix(new Matrix4f(RenderSystem.getInverseViewRotationMatrix()).invert());
+        context.stack.multiplyPositionMatrix(new Matrix4f(InverseView.get()).invert());
 
         this.pos.set(translation);
         this.vel.set(0F, 0F, 1F);
@@ -101,14 +106,25 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
                 Matrix3f m = Matrices.TEMP_3F;
                 Vector3f v = Vectors.TEMP_3F;
                 ParticleSettings settings = this.form.settings.get();
-                ParticleType type = Registries.PARTICLE_TYPE.get(settings.particle);
+                ParticleType<?> type = Registries.PARTICLE_TYPE.get(settings.particle);
                 ParticleEffect effect = ParticleTypes.FLAME;
 
                 try
                 {
-                    if (type != null)
+                    String args = settings.arguments == null ? "" : settings.arguments.trim();
+                    boolean bareId = !args.isEmpty() && args.charAt(0) != '{';
+
+                    if (bareId && type == ParticleTypes.BLOCK)
                     {
-                        effect = type.getParametersFactory().read(type, new StringReader(" " + settings.arguments));
+                        effect = new BlockStateParticleEffect(ParticleTypes.BLOCK, Registries.BLOCK.get(Identifier.of(args)).getDefaultState());
+                    }
+                    else if (bareId && type == ParticleTypes.ITEM)
+                    {
+                        effect = new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(Registries.ITEM.get(Identifier.of(args))));
+                    }
+                    else if (type instanceof ParticleEffect particleEffect)
+                    {
+                        effect = particleEffect;
                     }
                 }
                 catch (Exception e)

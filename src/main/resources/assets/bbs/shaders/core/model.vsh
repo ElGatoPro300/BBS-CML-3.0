@@ -22,6 +22,7 @@ uniform int FogShape;
 uniform vec3 Light0_Direction;
 uniform vec3 Light1_Direction;
 
+out vec3 bbsColorViewPosition;
 out float vertexDistance;
 out vec4 vertexColor;
 out vec4 lightMapColor;
@@ -31,9 +32,10 @@ out vec4 normal;
 
 void main()
 {
+    bbsColorViewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
 
-    vertexDistance = fog_distance(ModelViewMat, IViewRotMat * Position, FogShape);
+    vertexDistance = fog_distance(Position, FogShape);
     vec3 fixNormal = normalize(NormalMat * Normal);
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
     lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);

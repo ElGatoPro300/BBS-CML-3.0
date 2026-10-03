@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.camera.utils.TimeUtils;
+import mchorse.bbs_mod.effects.color.ui.UIColorEffectsKeyframeFactory;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -13,12 +14,14 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -32,6 +35,7 @@ import java.util.Map;
 public abstract class UIKeyframeFactory <T> extends UIElement
 {
     private static final Map<IKeyframeFactory, IUIKeyframeFactoryFactory> FACTORIES = new HashMap<>();
+    private static final Map<String, IUIKeyframeFactoryFactory> PROPERTIES = new HashMap<>();
     private static final Map<IKeyframeFactory, Integer> SCROLLS = new HashMap<>();
 
     public UIScrollView scroll;
@@ -45,11 +49,12 @@ public abstract class UIKeyframeFactory <T> extends UIElement
     protected Keyframe<T> keyframe;
     protected UIKeyframes editor;
 
-    static
+    public static void setup()
     {
         register(KeyframeFactories.ANCHOR, UIAnchorKeyframeFactory::new);
         register(KeyframeFactories.BOOLEAN, UIBooleanKeyframeFactory::new);
         register(KeyframeFactories.COLOR, UIColorKeyframeFactory::new);
+        register(KeyframeFactories.COLOR_EFFECTS, UIColorEffectsKeyframeFactory::new);
         register(KeyframeFactories.FLOAT, UIFloatKeyframeFactory::new);
         register(KeyframeFactories.DOUBLE, UIDoubleKeyframeFactory::new);
         register(KeyframeFactories.INTEGER, UIIntegerKeyframeFactory::new);
@@ -73,6 +78,11 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         FACTORIES.put(clazz, factory);
     }
 
+    public static <T> void registerProperty(String property, IUIKeyframeFactoryFactory<T> factory)
+    {
+        PROPERTIES.put(property, factory);
+    }
+
     public static void saveScroll(UIKeyframeFactory editor)
     {
         if (editor != null)
@@ -83,7 +93,13 @@ public abstract class UIKeyframeFactory <T> extends UIElement
 
     public static <T> UIKeyframeFactory createPanel(Keyframe<T> keyframe, UIKeyframes editor)
     {
-        IUIKeyframeFactoryFactory<T> factory = FACTORIES.get(keyframe.getFactory());
+        IUIKeyframeFactoryFactory<T> factory = getPropertyFactory(keyframe, editor);
+
+        if (factory == null)
+        {
+            factory = FACTORIES.get(keyframe.getFactory());
+        }
+
         UIKeyframeFactory uiEditor = factory == null ? null : factory.create(keyframe, editor);
 
         if (uiEditor != null)
@@ -92,6 +108,19 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         }
 
         return uiEditor;
+    }
+
+    private static <T> IUIKeyframeFactoryFactory<T> getPropertyFactory(Keyframe<T> keyframe, UIKeyframes editor)
+    {
+        IUIKeyframeGraph graph = editor == null ? null : editor.getGraph();
+        UIKeyframeSheet sheet = graph == null ? null : graph.getSheet(keyframe);
+
+        if (sheet == null || sheet.property == null || sheet.isBoneTrack)
+        {
+            return null;
+        }
+
+        return PROPERTIES.get(StringUtils.fileName(sheet.channel.getId()));
     }
 
     public UIKeyframeFactory(Keyframe<T> keyframe, UIKeyframes editor)

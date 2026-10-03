@@ -53,7 +53,7 @@ public class UIValueMap
 
     private static Map<Class<? extends BaseValue>, IUIValueFactory<? extends BaseValue>> factories = new HashMap<>();
 
-    static
+    public static void setup()
     {
         register(ValueBoolean.class, (value, ui) ->
         {

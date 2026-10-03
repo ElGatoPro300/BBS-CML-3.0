@@ -5,15 +5,20 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBlockHitResult;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIUseBlockItemActionClip extends UIActionClip<UseBlockItemActionClip>
 {
     public UIBlockHitResult hit;
     public UIToggle hand;
     public UIItemStack itemStack;
+
+    public UISection positionSection;
+    public UISection hitSection;
+    public UISection directionSection;
+    public UISection itemStackSection;
 
     public UIUseBlockItemActionClip(UseBlockItemActionClip clip, IUIClipsDelegate editor)
     {
@@ -35,13 +40,12 @@ public class UIUseBlockItemActionClip extends UIActionClip<UseBlockItemActionCli
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_POSITION).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.hit.x, this.hit.y, this.hit.z));
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_HIT).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.hit.hitX, this.hit.hitY, this.hit.hitZ));
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_DIRECTION).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(this.hit.direction, this.hit.inside, this.hand);
-        this.panels.add(UI.label(UIKeys.ACTIONS_ITEM_STACK).marginTop(UIConstants.SECTION_GAP), this.itemStack);
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.hit.x, this.hit.y, this.hit.z));
+        this.hitSection = new UISection(UIKeys.ACTIONS_BLOCK_HIT, UI.row(this.hit.hitX, this.hit.hitY, this.hit.hitZ));
+        this.directionSection = new UISection(UIKeys.ACTIONS_BLOCK_DIRECTION, this.hit.direction, this.hit.inside, this.hand);
+        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, this.itemStack);
+
+        this.panels.add(this.positionSection, this.hitSection, this.directionSection, this.itemStackSection);
     }
 
     @Override

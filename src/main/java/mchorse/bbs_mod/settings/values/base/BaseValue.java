@@ -125,6 +125,14 @@ public abstract class BaseValue implements IDataSerializable<BaseType>, IValueNo
         this.preCallbacks = this.postCallbacks = null;
     }
 
+    public void reset()
+    {}
+
+    public boolean isDefault()
+    {
+        return true;
+    }
+
     @Override
     public void preNotify(int flag)
     {

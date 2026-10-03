@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.api.client.events.FormRenderEvents;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.ParticleForm;
+import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.renderers.AnchorFormRenderer;
@@ -25,16 +27,15 @@ import mchorse.bbs_mod.forms.renderers.LabelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
+import mchorse.bbs_mod.forms.renderers.StructureFormRenderer;
 import mchorse.bbs_mod.forms.renderers.TrailFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.chunk.BlockBufferBuilderStorage;
 import net.minecraft.client.render.model.ModelLoader;
-import net.minecraft.util.Util;
+import net.minecraft.client.util.BufferAllocator;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
@@ -42,7 +43,7 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.SortedMap;
+import java.util.SequencedMap;
 import java.util.Stack;
 
 public class FormUtilsClient
@@ -53,37 +54,13 @@ public class FormUtilsClient
 
     static
     {
-        BlockBufferBuilderStorage storage = new BlockBufferBuilderStorage();
-        SortedMap sortedMap = Util.make(new Object2ObjectLinkedOpenHashMap(), map -> {
-            map.put(TexturedRenderLayers.getEntitySolid(), storage.get(RenderLayer.getSolid()));
-            map.put(TexturedRenderLayers.getEntityCutout(), storage.get(RenderLayer.getCutout()));
-            map.put(TexturedRenderLayers.getBannerPatterns(), storage.get(RenderLayer.getCutoutMipped()));
-            map.put(TexturedRenderLayers.getEntityTranslucentCull(), storage.get(RenderLayer.getTranslucent()));
-            assignBufferBuilder(map, TexturedRenderLayers.getShieldPatterns());
-            assignBufferBuilder(map, TexturedRenderLayers.getBeds());
-            assignBufferBuilder(map, TexturedRenderLayers.getShulkerBoxes());
-            assignBufferBuilder(map, TexturedRenderLayers.getSign());
-            assignBufferBuilder(map, TexturedRenderLayers.getHangingSign());
-            map.put(TexturedRenderLayers.getChest(), new BufferBuilder(786432));
-            assignBufferBuilder(map, RenderLayer.getArmorGlint());
-            assignBufferBuilder(map, RenderLayer.getArmorEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectGlint());
-            assignBufferBuilder(map, RenderLayer.getGlintTranslucent());
-            assignBufferBuilder(map, RenderLayer.getEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getDirectEntityGlint());
-            assignBufferBuilder(map, RenderLayer.getWaterMask());
-            ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS.forEach(renderLayer -> assignBufferBuilder(map, renderLayer));
-        });
-
-        customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferBuilder(1536), sortedMap);
-
         register(BillboardForm.class, BillboardFormRenderer::new);
         register(ExtrudedForm.class, ExtrudedFormRenderer::new);
         register(LabelForm.class, LabelFormRenderer::new);
         register(ModelForm.class, ModelFormRenderer::new);
         register(ParticleForm.class, ParticleFormRenderer::new);
         register(BlockForm.class, BlockFormRenderer::new);
+        register(StructureForm.class, StructureFormRenderer::new);
         register(ItemForm.class, ItemFormRenderer::new);
         register(AnchorForm.class, AnchorFormRenderer::new);
         register(MobForm.class, MobFormRenderer::new);
@@ -92,14 +69,43 @@ public class FormUtilsClient
         register(FramebufferForm.class, FramebufferFormRenderer::new);
     }
 
-    private static void assignBufferBuilder(Object2ObjectLinkedOpenHashMap<RenderLayer, BufferBuilder> builderStorage, RenderLayer layer)
-    {
-        builderStorage.put(layer, new BufferBuilder(layer.getExpectedBufferSize()));
-    }
-
     public static CustomVertexConsumerProvider getProvider()
     {
+        if (customVertexConsumerProvider == null)
+        {
+            SequencedMap<RenderLayer, BufferAllocator> layers = new Object2ObjectLinkedOpenHashMap<>();
+
+            assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
+            assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
+            assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
+            assignAllocator(layers, TexturedRenderLayers.getEntityTranslucentCull());
+            assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
+            assignAllocator(layers, TexturedRenderLayers.getBeds());
+            assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
+            assignAllocator(layers, TexturedRenderLayers.getSign());
+            assignAllocator(layers, TexturedRenderLayers.getHangingSign());
+            assignAllocator(layers, TexturedRenderLayers.getChest());
+            assignAllocator(layers, RenderLayer.getArmorEntityGlint());
+            assignAllocator(layers, RenderLayer.getGlint());
+            assignAllocator(layers, RenderLayer.getGlintTranslucent());
+            assignAllocator(layers, RenderLayer.getEntityGlint());
+            assignAllocator(layers, RenderLayer.getDirectEntityGlint());
+            assignAllocator(layers, RenderLayer.getWaterMask());
+
+            for (RenderLayer layer : ModelLoader.BLOCK_DESTRUCTION_RENDER_LAYERS)
+            {
+                assignAllocator(layers, layer);
+            }
+
+            customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferAllocator(1536), layers);
+        }
+
         return customVertexConsumerProvider;
+    }
+
+    private static void assignAllocator(SequencedMap<RenderLayer, BufferAllocator> layers, RenderLayer layer)
+    {
+        layers.put(layer, new BufferAllocator(layer.getExpectedBufferSize()));
     }
 
     public static <T extends Form> void register(Class<T> clazz, IFormRendererFactory<T> function)
@@ -124,7 +130,17 @@ public class FormUtilsClient
             return renderer;
         }
 
-        IFormRendererFactory factory = map.get(form.getClass());
+        IFormRendererFactory factory = null;
+
+        for (Class<?> clazz = form.getClass(); clazz != null && clazz != Object.class; clazz = clazz.getSuperclass())
+        {
+            factory = map.get(clazz);
+
+            if (factory != null)
+            {
+                break;
+            }
+        }
 
         if (factory != null)
         {
@@ -156,12 +172,18 @@ public class FormUtilsClient
         {
             currentForm.push(form);
 
+            FormRenderEvents.BEFORE.invoker().onFormRender(form, context);
+
             try
             {
                 renderer.render(context);
             }
             catch (Exception e)
             {}
+
+            /* After the catch, so a listener that pushed something in BEFORE still gets to
+             * pop it when the form's own renderer threw. */
+            FormRenderEvents.AFTER.invoker().onFormRender(form, context);
 
             currentForm.pop();
         }

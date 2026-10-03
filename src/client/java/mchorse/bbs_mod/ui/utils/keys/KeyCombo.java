@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.ui.utils.keys;
 
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -75,6 +78,47 @@ public class KeyCombo
     public int getMainKey()
     {
         return this.keys.isEmpty() ? -1 : this.keys.get(0);
+    }
+
+    public boolean isHeld()
+    {
+        if (this.keys.isEmpty())
+        {
+            return false;
+        }
+
+        for (int key : this.keys)
+        {
+            if (!isKeyDown(key))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    public static boolean isKeyDown(int key)
+    {
+        if (key < 0)
+        {
+            return Window.isMouseButtonPressed(-key);
+        }
+
+        if (key == GLFW.GLFW_KEY_LEFT_SHIFT || key == GLFW.GLFW_KEY_RIGHT_SHIFT)
+        {
+            return Window.isShiftPressed();
+        }
+        else if (key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL)
+        {
+            return Window.isCtrlPressed();
+        }
+        else if (key == GLFW.GLFW_KEY_LEFT_ALT || key == GLFW.GLFW_KEY_RIGHT_ALT)
+        {
+            return Window.isAltPressed();
+        }
+
+        return Window.isKeyPressed(key);
     }
 
     public String getKeyCombo()

@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UISelectionScreen;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.DataPath;

@@ -1,30 +1,44 @@
 package mchorse.bbs_mod.ui.forms.editors.forms;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIFormPanel;
 import mchorse.bbs_mod.ui.forms.editors.panels.UIGeneralFormPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIPanelBase;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.Consumer;
 
 public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>>
 {
+    private static final List<Consumer<UIForm<?>>> EXTENSIONS = new ArrayList<>();
+
     public UIFormEditor editor;
 
     public T form;
@@ -33,18 +47,56 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     private UIPropTransform general;
 
+    public static void registerPanelExtension(Consumer<UIForm<?>> extension)
+    {
+        if (extension != null)
+        {
+            EXTENSIONS.add(Objects.requireNonNull(extension));
+        }
+    }
+
     public UIForm()
     {
         super(Direction.LEFT);
+
+        for (Consumer<UIForm<?>> extension : EXTENSIONS)
+        {
+            extension.accept(this);
+        }
 
         this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, this::cyclePanels);
     }
 
     public UIPropTransform getEditableTransform()
     {
+        UIPoseEditor poseEditor = this.getPoseEditor();
+
+        if (poseEditor != null)
+        {
+            return poseEditor.transform;
+        }
+
         this.setPanel(this.generalPanel);
 
         return this.general;
+    }
+
+    /**
+     * The pose editor this form edits bones through, or null when the form has no skeleton.
+     */
+    public UIPoseEditor getPoseEditor()
+    {
+        return null;
+    }
+
+    /** The path the gizmo sits on: the selected bone, or the form itself when there is none. */
+    protected String bonePath()
+    {
+        UIPoseEditor poseEditor = this.getPoseEditor();
+        String bone = poseEditor == null ? null : poseEditor.groups.getCurrentFirst();
+        String path = FormUtils.getPath(this.form);
+
+        return bone == null || bone.isEmpty() ? path : StringUtils.combinePaths(path, bone);
     }
 
     private void cyclePanels()
@@ -58,16 +110,89 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
     public Matrix4f getOrigin(float transition)
     {
-        return this.getOrigin(transition, FormUtils.getPath(this.form), this.generalPanel != null && this.generalPanel.transform.isLocal());
+        return this.getOrigin(transition, this.bonePath(), this.getGizmoSpace());
     }
 
-    protected Matrix4f getOrigin(float transition, String path, boolean local)
+    /** The space the gizmo should be drawn in (the active panel's transform space). */
+    public TransformSpace getGizmoSpace()
+    {
+        UIPoseEditor poseEditor = this.getPoseEditor();
+
+        if (poseEditor != null)
+        {
+            return poseEditor.transform.getSpace();
+        }
+
+        return this.generalPanel != null ? this.generalPanel.transform.getSpace() : TransformSpace.LOCAL;
+    }
+
+    /**
+     * Always the bone's FULL local matrix (its own rotation included), whatever the
+     * picker says. Required by sampling helpers for axis extraction.
+     */
+    public Matrix4f getOriginMatrix(float transition)
+    {
+        return this.getOrigin(transition, this.bonePath(), TransformSpace.LOCAL);
+    }
+
+    /**
+     * Always the ORIGIN flavour, the frame before the edited thing's own rotation.
+     */
+    public Matrix4f getParentOriginMatrix(float transition)
+    {
+        return this.getOrigin(transition, this.bonePath(), TransformSpace.PARENT);
+    }
+
+    /**
+     * Origin for the body part gizmo mode: the edited form's OWN root frame.
+     */
+    public Matrix4f getBodyPartGizmoOrigin(float transition, TransformSpace space)
+    {
+        return this.getOrigin(transition, FormUtils.getPath(this.form), space);
+    }
+
+    /**
+     * The frame's placement matrix: its own for LOCAL, the origin flavour for every other.
+     */
+    protected Matrix4f getOrigin(float transition, String path, TransformSpace space)
     {
         Form root = FormUtils.getRoot(this.form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition);
-        Matrix4f matrix = local ? map.get(path).matrix() : map.get(path).origin();
+        Matrix4f matrix = space.placesOnOwnFrame() ? map.get(path).matrix() : map.get(path).origin();
 
         return matrix == null ? Matrices.EMPTY_4F : matrix;
+    }
+
+    /**
+     * The bone's evaluated channel rotation (radians).
+     */
+    protected Vector3f getEvaluatedRotation(float transition, String path)
+    {
+        Form root = FormUtils.getRoot(this.form);
+
+        return FormUtilsClient.getRenderer(root).collectMatrices(this.editor.renderer.getTargetEntity(), transition).get(path).evaluatedRotation();
+    }
+
+    /**
+     * The additive euler base under the pose editor's channels for the picked bone.
+     */
+    public Vector3f poseRotationBase(UIPropTransform transform, float transition)
+    {
+        UIPoseEditor poseEditor = this.getPoseEditor();
+
+        if (poseEditor == null || transform != poseEditor.transform || !(this.form instanceof IPosedForm posedForm))
+        {
+            return null;
+        }
+
+        String bone = poseEditor.groups.getCurrentFirst();
+
+        if (bone == null)
+        {
+            return null;
+        }
+
+        return FormUtils.additivePoseRotationBase(posedForm.getPose(), bone, this.getEvaluatedRotation(transition, this.bonePath()));
     }
 
     protected void registerDefaultPanels()
@@ -78,6 +203,7 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
 
         this.generalPanel = panel;
         this.general = panel.transform;
+        this.general.hotkeyDrag(() -> this.editor == null ? null : this.editor.buildHotkeyDrag(this.general));
     }
 
     public void setEditor(UIFormEditor editor)
@@ -116,7 +242,21 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     @Override
     protected void renderBackground(UIContext context, int x, int y, int w, int h)
     {
-        context.batcher.box(x, y, x + w, y + h, Colors.A100);
+        Area area = new Area(x, y, w, h);
+        int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, area);
+        }
+        else
+        {
+            area.render(context.batcher, BBSSettings.surfaceDark());
+        }
+
+        context.batcher.box(x, y, x + w, y + 1, outline);
+        context.batcher.box(x, y, x + 1, y + h, outline);
+        context.batcher.box(x + w - 1, y, x + w, y + h, outline);
     }
 
     @Override

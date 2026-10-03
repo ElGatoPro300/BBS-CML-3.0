@@ -9,6 +9,8 @@ import java.util.Map;
 
 public class StencilMap
 {
+    public static final int OBJECT_OFFSET = Gizmo.STENCIL_MAX + 1;
+
     public int objectIndex;
     public Map<Integer, Pair<Form, String>> indexMap = new HashMap<>();
     public boolean increment = true;
@@ -20,17 +22,15 @@ public class StencilMap
 
     public void setup()
     {
-        this.objectIndex = 7;
+        this.objectIndex = OBJECT_OFFSET;
 
-        /* Reset map and setup pairs for Gizmo's individual axes
-         * and perpendicular planes */
+        /* Reset map and setup pairs for all Gizmo handles */
         this.indexMap.clear();
-        this.indexMap.put(Gizmo.STENCIL_X, new Pair<>(null, "x"));
-        this.indexMap.put(Gizmo.STENCIL_Y, new Pair<>(null, "y"));
-        this.indexMap.put(Gizmo.STENCIL_Z, new Pair<>(null, "z"));
-        this.indexMap.put(Gizmo.STENCIL_XZ, new Pair<>(null, "xz"));
-        this.indexMap.put(Gizmo.STENCIL_XY, new Pair<>(null, "xy"));
-        this.indexMap.put(Gizmo.STENCIL_ZY, new Pair<>(null, "zy"));
+
+        for (Gizmo.Handle handle : Gizmo.Handle.values())
+        {
+            this.indexMap.put(handle.index, new Pair<>(null, handle.name().toLowerCase()));
+        }
     }
 
     public void addPicking(Form form)

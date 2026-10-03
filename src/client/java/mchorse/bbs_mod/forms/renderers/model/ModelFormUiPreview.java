@@ -5,11 +5,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
+import mchorse.bbs_mod.cubic.ik.ModelIKRuntime;
+import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -93,6 +96,8 @@ public final class ModelFormUiPreview
 
             animator.applyActions(null, model, context.getTransition());
             model.model.applyPose(this.host.getPose());
+            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+            ModelPhysicsRuntime.apply(this.host.getPreviewEntity(), model, form, context.getTransition(), uiMatrix);
 
             MatrixStackUtils.multiply(stack, uiMatrix);
             stack.scale(scale, scale, scale);
@@ -104,17 +109,20 @@ public final class ModelFormUiPreview
                 ? GameRenderer::getRenderTypeEntityTranslucentCullProgram
                 : BBSShaders::getModel;
 
-            this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
+            try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(form, true, false))
+            {
+                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
 
-            stack.push();
-            stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+                stack.push();
+                stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
+                stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-            this.host.renderBodyParts(new FormRenderingContext()
-                .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
-                .inUI());
+                this.host.renderBodyParts(new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+                    .inUI());
 
-            stack.pop();
+                stack.pop();
+            }
             stack.pop();
 
             RenderSystem.depthFunc(GL11.GL_ALWAYS);

@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.film;
 
+import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -14,9 +16,11 @@ import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -148,8 +152,8 @@ public abstract class BaseFilmController
 
         if (relative)
         {
-            stack.peek().getPositionMatrix().identity();
-            stack.peek().getNormalMatrix().identity();
+            stack.peek().getPositionMatrix().rotate(context.camera.getRotation());
+            stack.peek().getNormalMatrix().rotate(context.camera.getRotation());
         }
 
         MatrixStackUtils.multiply(stack, target);
@@ -157,8 +161,8 @@ public abstract class BaseFilmController
 
         if (UIBaseMenu.renderAxes)
         {
-            if (context.bone != null) renderAxes(context.bone, context.local, context.map, form, entity, transition, stack);
-            if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, context.map, form, entity, transition, stack);
+            if (context.bone != null) renderAxes(context.bone, context.local, context.space, context.map, form, entity, transition, stack, context.view);
+            if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, TransformSpace.LOCAL, context.map, form, entity, transition, stack, context.view);
         }
 
         stack.pop();
@@ -186,21 +190,33 @@ public abstract class BaseFilmController
         RenderSystem.enableDepthTest();
     }
 
-    private static void renderAxes(String bone, boolean local, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack)
+    private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
     {
         String mapKey = bone != null && bone.contains(PerLimbService.POSE_BONES) ? bone.replace(PerLimbService.POSE_BONES, "") : bone;
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
-        Matrix4f matrix = local ? map.get(mapKey).matrix() : map.get(mapKey).origin();
+        MatrixCacheEntry entry = map.get(mapKey);
+        Matrix4f matrix = entry == null ? null : (local ? entry.matrix() : entry.origin());
 
         if (matrix != null)
         {
             stack.push();
-            MatrixStackUtils.multiply(stack, matrix);
 
             if (stencilMap == null)
             {
-                Gizmo.INSTANCE.render(stack);
+                /* Vanilla keeps the camera view outside this stack. Capture the full view before orienting the gizmo. */
+                Matrix4f placement = stack.peek().getPositionMatrix();
+
+                RenderSystem.getModelViewMatrix().mul(placement, placement);
+            }
+
+            MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
+
+            Gizmo.INSTANCE.reorientForSpace(stack, space, cameraView, Matrices.EMPTY_3F);
+
+            if (stencilMap == null)
+            {
+                Gizmo.INSTANCE.captureVisual(stack);
             }
             else
             {
@@ -328,21 +344,28 @@ public abstract class BaseFilmController
         matrices.push();
         matrices.translate(0F, hitboxH, 0F);
         matrices.multiply(MinecraftClient.getInstance().getEntityRenderDispatcher().getRotation());
-        matrices.scale(-0.025F, -0.025F, 0.025F);
+        matrices.scale(0.025F, -0.025F, 0.025F);
 
         Matrix4f matrix4f = matrices.peek().getPositionMatrix();
         TextRenderer textRenderer = MinecraftClient.getInstance().textRenderer;
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
         float opacity = MinecraftClient.getInstance().options.getTextBackgroundOpacity(0.25F);
         int background = (int) (opacity * 255F) << 24;
         float h = (float) (-textRenderer.getWidth(text) / 2);
 
-        textRenderer.draw(text, h, 0, 0x20ffffff, false, matrix4f, vertexConsumers, sneaking ? TextRenderer.TextLayerType.SEE_THROUGH : TextRenderer.TextLayerType.NORMAL, background, light);
+        RenderSystem.disableCull();
+
+        textRenderer.draw(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? TextRenderer.TextLayerType.SEE_THROUGH : TextRenderer.TextLayerType.NORMAL, background, light);
 
         if (sneaking)
         {
-            textRenderer.draw(text, h, 0, -1, false, matrix4f, vertexConsumers, TextRenderer.TextLayerType.NORMAL, 0, light);
+            textRenderer.draw(text, h, 0, -1, false, matrix4f, consumers, TextRenderer.TextLayerType.NORMAL, 0, light);
         }
+
+        consumers.draw();
+
+        RenderSystem.enableCull();
 
         matrices.pop();
     }
@@ -398,6 +421,8 @@ public abstract class BaseFilmController
 
             i += 1;
         }
+
+        FilmEvents.CREATED.invoker().onFilmCreated(this);
     }
 
     public abstract Map<String, Integer> getActors();
@@ -416,6 +441,8 @@ public abstract class BaseFilmController
 
     protected void updateEntities(int ticks)
     {
+        FilmEvents.TICK_BEFORE.invoker().onFilmTick(this, ticks);
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -469,6 +496,8 @@ public abstract class BaseFilmController
                 }
             }
         }
+
+        FilmEvents.TICK_AFTER.invoker().onFilmTick(this, ticks);
     }
 
     public void updateEndWorld()
@@ -631,6 +660,7 @@ public abstract class BaseFilmController
     public void render(WorldRenderContext context)
     {
         RenderSystem.enableDepthTest();
+        Gizmo.INSTANCE.forgetPlacement();
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
@@ -645,6 +675,8 @@ public abstract class BaseFilmController
 
             this.renderEntity(context, replay, entity);
         }
+
+        FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
     protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
@@ -653,7 +685,7 @@ public abstract class BaseFilmController
         {
             FilmControllerContext filmContext = getFilmControllerContext(context, replay, entity);
 
-            filmContext.transition = getTransition(entity, context.tickDelta());
+            filmContext.transition = getTransition(entity, context.tickCounter().getTickDelta(false));
 
             renderEntity(filmContext);
         }
@@ -669,7 +701,9 @@ public abstract class BaseFilmController
     }
 
     public void shutdown()
-    {}
+    {
+        FilmEvents.SHUTDOWN.invoker().onFilmShutdown(this);
+    }
 
     public static enum UpdateMode
     {

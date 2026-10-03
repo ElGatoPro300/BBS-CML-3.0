@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -25,6 +26,9 @@ import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.Hand;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.Collections;
 import java.util.List;
@@ -51,6 +55,11 @@ public abstract class FormRenderer <T extends Form>
 
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
     {
+        Vector3f lightA = new Vector3f(0F, 1F, -0.2F).normalize();
+        Vector3f lightB = new Vector3f(-0.85F, 0.85F, 1F).normalize();
+
+        RenderSystem.setupLevelDiffuseLighting(lightA, lightB);
+        
         this.renderInUI(context, x1, y1, x2, y2);
 
         FontRenderer font = context.batcher.getFont();
@@ -114,14 +123,17 @@ public abstract class FormRenderer <T extends Form>
         u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
         context.light = u | v << 16;
 
-        this.render3D(context);
-
-        if (isPicking)
+        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
         {
-            this.updateStencilMap(context);
-        }
+            this.render3D(context);
 
-        this.renderBodyParts(context);
+            if (isPicking)
+            {
+                this.updateStencilMap(context);
+            }
+
+            this.renderBodyParts(context);
+        }
 
         context.stack.pop();
 
@@ -137,6 +149,11 @@ public abstract class FormRenderer <T extends Form>
         if (origin)
         {
             stack.translate(transform.translate.x, transform.translate.y, transform.translate.z);
+
+            if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)
+            {
+                stack.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
+            }
         }
         else
         {
@@ -168,8 +185,8 @@ public abstract class FormRenderer <T extends Form>
     {
         transform.translate.add(overlay.translate);
         transform.scale.add(overlay.scale).sub(1, 1, 1);
-        transform.rotate.add(overlay.rotate);
-        transform.rotate2.add(overlay.rotate2);
+        transform.addRotation(overlay);
+        transform.pivot.add(overlay.pivot);
     }
 
     protected Supplier<ShaderProgram> getShader(FormRenderingContext context, Supplier<ShaderProgram> normal, Supplier<ShaderProgram> picking)

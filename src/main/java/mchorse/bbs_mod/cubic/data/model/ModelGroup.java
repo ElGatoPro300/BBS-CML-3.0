@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.data.model;
 
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -8,10 +9,13 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.List;
 
-public class ModelGroup implements IMapSerializable
+public class ModelGroup implements IMapSerializable, RigBone
 {
     public final String id;
     public Model owner;
@@ -27,9 +31,88 @@ public class ModelGroup implements IMapSerializable
     public Transform initial = new Transform();
     public Transform current = new Transform();
 
+    public Quaternionf orient;
+    public Vector3f offset;
+
     public ModelGroup(String id)
     {
         this.id = id;
+    }
+
+    @Override
+    public String getBoneName()
+    {
+        return this.id;
+    }
+
+    @Override
+    public RigBone getParentBone()
+    {
+        return this.parent;
+    }
+
+    @Override
+    public Transform getBoneTransform()
+    {
+        return this.current;
+    }
+
+    @Override
+    public Vector3f getRestTranslation()
+    {
+        return this.initial.translate;
+    }
+
+    @Override
+    public Quaternionf evaluatedRotation()
+    {
+        if (this.orient != null)
+        {
+            return new Quaternionf(this.orient);
+        }
+
+        return this.current.createRotation();
+    }
+
+    @Override
+    public void composeOrient(Quaternionf delta)
+    {
+        if (this.orient == null)
+        {
+            this.orient = this.evaluatedRotation();
+        }
+
+        this.orient.mul(delta);
+    }
+
+    @Override
+    public Quaternionf getOrient()
+    {
+        return this.orient;
+    }
+
+    @Override
+    public void setOrient(Quaternionf orient)
+    {
+        this.orient = orient;
+    }
+
+    @Override
+    public boolean isRotationInDegrees()
+    {
+        return true;
+    }
+
+    @Override
+    public Vector3f getOffset()
+    {
+        return this.offset;
+    }
+
+    @Override
+    public void setOffset(Vector3f offset)
+    {
+        this.offset = offset;
     }
 
     public void reset()
@@ -37,6 +120,8 @@ public class ModelGroup implements IMapSerializable
         this.lighting = 0F;
         this.color.set(1F, 1F, 1F);
         this.current.copy(this.initial);
+        this.orient = null;
+        this.offset = null;
     }
 
     @Override
@@ -45,6 +130,8 @@ public class ModelGroup implements IMapSerializable
         /* Setup initial transformations */
         if (data.has("origin")) this.initial.translate.set(DataStorageUtils.vector3fFromData(data.getList("origin")));
         if (data.has("rotate")) this.initial.rotate.set(DataStorageUtils.vector3fFromData(data.getList("rotate")));
+        if (data.has("pivot")) this.initial.pivot.set(DataStorageUtils.vector3fFromData(data.getList("pivot")));
+        else this.initial.pivot.set(this.initial.translate);
 
         /* Setup cubes and meshes */
         if (data.has("cubes"))
@@ -78,6 +165,7 @@ public class ModelGroup implements IMapSerializable
     {
         data.put("origin", DataStorageUtils.vector3fToData(this.initial.translate));
         data.put("rotate", DataStorageUtils.vector3fToData(this.initial.rotate));
+        data.put("pivot", DataStorageUtils.vector3fToData(this.initial.pivot));
 
         if (!this.cubes.isEmpty())
         {

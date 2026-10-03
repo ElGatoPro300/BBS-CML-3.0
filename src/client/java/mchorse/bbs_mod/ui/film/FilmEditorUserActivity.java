@@ -12,6 +12,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.math.Vec3d;
 
 import org.joml.Vector3d;
+
 import org.lwjgl.glfw.GLFW;
 
 /**

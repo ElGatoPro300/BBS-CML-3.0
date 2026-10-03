@@ -2,8 +2,10 @@ package mchorse.bbs_mod.ui.framework.elements.buttons;
 
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -86,12 +88,24 @@ public class UIIcon extends UIClickable<UIIcon>
         return this;
     }
 
+    private int activeBackground;
+
     public UIIcon activeColor(int color)
     {
         this.activeColor = color;
 
         return this;
     }
+
+    public UIIcon activeBackground(int color)
+    {
+        this.activeBackground = color;
+
+        return this;
+    }
+
+    private BooleanSupplier highlight;
+    private Direction highlightEdge = Direction.BOTTOM;
 
     public UIIcon active(boolean active)
     {
@@ -105,6 +119,19 @@ public class UIIcon extends UIClickable<UIIcon>
         return this.active;
     }
 
+    public UIIcon highlight(BooleanSupplier when, Direction edge)
+    {
+        this.highlight = when;
+        this.highlightEdge = edge;
+
+        return this;
+    }
+
+    public boolean isHighlighted()
+    {
+        return this.highlight != null && this.highlight.getAsBoolean();
+    }
+
     @Override
     protected UIIcon get()
     {
@@ -114,14 +141,24 @@ public class UIIcon extends UIClickable<UIIcon>
     @Override
     protected void renderSkin(UIContext context)
     {
+        if (this.isHighlighted())
+        {
+            context.batcher.highlight(this.area, this.highlightEdge);
+        }
+
         Icon icon = this.getIcon();
         int color;
-        
+
+        if (this.active && this.activeBackground != 0)
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.activeBackground);
+        }
+
         if (this.isEnabled())
         {
             if (this.active)
             {
-                color = this.activeColor;
+                color = this.activeBackground != 0 ? this.iconColor : (Colors.A100 | this.activeColor);
             }
             else
             {

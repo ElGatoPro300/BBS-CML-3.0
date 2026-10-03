@@ -9,23 +9,30 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
+import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.colors.Oklab;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import java.util.HashSet;
 
 public class BBSSettings {
 
+	public static ValueIKDebug ikDebug;
+	public static ValuePhysicsDebug physicsDebug;
+	public static ValueBoolean welcomeShown;
 	public static ValueColors favoriteColors;
 	public static ValueColors recentColors;
 	public static ValueStringKeys disabledSheets;
 	public static ValueLanguage language;
 	public static ValueInt primaryColor;
+	public static ValueInt secondaryColor;
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
@@ -40,12 +47,34 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
+	public static ValueBoolean modelColorEffectsEnabled;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
 	public static ValueBoolean clickSound;
 	public static ValueBoolean gizmos;
+	public static ValueBoolean gizmoKeepScreenSize;
+	public static ValueBoolean gizmoShowTranslate;
+	public static ValueBoolean gizmoShowScale;
+	public static ValueBoolean gizmoShowRotate;
+	public static ValueBoolean gizmoShowViewRotate;
+	public static ValueBoolean gizmoShowSphere;
+	public static ValueBoolean hideInactiveHandles;
+	public static ValueInt stencilHighlightColor;
+	public static ValueInt rotate3dSphereMode;
+	public static ValueInt transformSpace;
+	public static ValueFloat snapTranslate;
+	public static ValueFloat snapRotate;
+	public static ValueFloat snapScale;
+	public static ValueFloat trackballSensitivity;
+	public static ValueFloat gizmoOpacity;
+	public static ValueFloat gizmoPlaneSize;
+	public static ValueInt gizmoHoverTolerance;
+	public static ValueBoolean poseMirrorEdit;
+	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
+	public static ValueBoolean editorResizablePanels;
+	public static ValueBoolean interfaceShadows;
 
 	public static ValueBoolean enableCursorRendering;
 	public static ValueBoolean enableMouseButtonRendering;
@@ -83,7 +112,7 @@ public class BBSSettings {
 	public static ValueBoolean editorRuleOfThirds;
 	public static ValueBoolean editorCenterLines;
 	public static ValueBoolean editorCrosshair;
-	public static ValueBoolean editorSeconds;
+	public static ValueInt editorDisplayTime;
 	public static ValueInt editorPeriodicSave;
 	public static ValueBoolean editorHorizontalFlight;
 	public static ValueBoolean editorOrbitMovementRequiresFlight;
@@ -107,7 +136,8 @@ public class BBSSettings {
 	public static ValueBoolean recordingSwipeDamage;
 	public static ValueBoolean editorReplayTabs;
 	public static ValueBoolean recordingOverlays;
-	public static ValueInt recordingPoseTransformOverlays;
+	public static ValueInt recordingTransformOverlays;
+	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 
 	public static ValueBoolean renderAllModelBlocks;
@@ -154,6 +184,14 @@ public class BBSSettings {
 
 	public static int primaryColor(int alpha) {
 		return primaryColor.get() | alpha;
+	}
+
+	public static int secondaryColor() {
+		return secondaryColor(Colors.A50);
+	}
+
+	public static int secondaryColor(int alpha) {
+		return secondaryColor.get() | alpha;
 	}
 
 	public static boolean isColoredUI() {
@@ -291,7 +329,10 @@ public class BBSSettings {
 
 		builder.category("appearance");
 		builder.register(language = new ValueLanguage("language"));
+		welcomeShown = builder.getBoolean("welcome_shown", false);
+		welcomeShown.invisible();
 		primaryColor = builder.getInt("primary_color", 0xe08820).color();
+		secondaryColor = builder.getInt("secondary_color", 0x7209b7).color();
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 
@@ -313,12 +354,8 @@ public class BBSSettings {
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
 		freezeModels = builder.getBoolean("freeze_models", false);
-		axesScale = builder.getFloat("axes_scale", 1F, 0F, 2F);
-		axesThickness = builder.getFloat("axes_thickness", 1F, 0.25F, 3F);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
-		gizmos = builder.getBoolean("gizmos", true);
-		transformLocalDefault = builder.getBoolean("transform_local_default", false);
 		editorTrackWidth = builder.getInt("track_width", 2, 1, 10);
 		keyframeDefaultShape = builder.getInt("keyframe_default_shape", 0, 0, KeyframeShape.values().length - 1);
 		favoriteColors = new ValueColors("favorite_colors");
@@ -329,6 +366,37 @@ public class BBSSettings {
 		builder.register(recentColors);
 		builder.register(disabledSheets);
 		editorClipAutoName = builder.getBoolean("clip_auto_name", true);
+
+		builder.category("gizmos");
+		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
+		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
+		gizmos = builder.getBoolean("gizmos", true);
+		axesScale = builder.getFloat("axes_scale", 2F, 0F, 10F);
+		axesThickness = builder.getFloat("axes_thickness", 0.35F, 0.25F, 3F);
+		gizmoPlaneSize = builder.getFloat("gizmo_plane_size", 2F, 0.25F, 3F);
+		gizmoOpacity = builder.getFloat("gizmo_opacity", 1F, 0.05F, 1F);
+		gizmoHoverTolerance = builder.getInt("gizmo_hover_tolerance", 4, 0, 40);
+		gizmoKeepScreenSize = builder.getBoolean("gizmo_keep_screen_size", true);
+		gizmoShowTranslate = builder.getBoolean("gizmo_show_translate", true);
+		gizmoShowScale = builder.getBoolean("gizmo_show_scale", true);
+		gizmoShowRotate = builder.getBoolean("gizmo_show_rotate", true);
+		gizmoShowViewRotate = builder.getBoolean("gizmo_show_view_rotate", true);
+		gizmoShowSphere = builder.getBoolean("gizmo_show_sphere", true);
+		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
+		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);
+		trackballSensitivity = builder.getFloat("trackball_sensitivity", 1F, 0.05F, 5F);
+		stencilHighlightColor = builder.getInt("stencil_highlight_color", 0xddddff).colorAlpha();
+		snapTranslate = builder.getFloat("snap_translate", 1F, 0.001F, 100F);
+		snapRotate = builder.getFloat("snap_rotate", 5F, 0.001F, 90F);
+		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
+		transformSpace = builder.getInt("transform_space", 3);
+		transformSpace.invisible();
+		poseMirrorEdit = builder.getBoolean("pose_mirror_edit", false);
+		poseMirrorEdit.invisible();
+		poseAlternateInvert = builder.getBoolean("pose_alternate_invert", false);
+		poseAlternateInvert.invisible();
+		transformLocalDefault = builder.getBoolean("transform_local_default", false);
+		transformLocalDefault.invisible();
 
 		builder.category("tutorials");
 		enableCursorRendering = builder.getBoolean("cursor", false);
@@ -374,12 +442,14 @@ public class BBSSettings {
 		editorRuleOfThirds = builder.getBoolean("rule_of_thirds", false);
 		editorCenterLines = builder.getBoolean("center_lines", false);
 		editorCrosshair = builder.getBoolean("crosshair", false);
-		editorSeconds = builder.getBoolean("seconds", false);
+		editorDisplayTime = builder.getInt("display_time", 0, 0, 2);
 		editorPeriodicSave = builder.getInt("periodic_save", 60, 0, 3600);
 		editorHorizontalFlight = builder.getBoolean("horizontal_flight", false);
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
+		editorResizablePanels = builder.getBoolean("resizable_panels", true);
+		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
@@ -396,8 +466,12 @@ public class BBSSettings {
 		recordingSwipeDamage = builder.getBoolean("swipe_damage", false);
 		recordingOverlays = builder.getBoolean("overlays", true);
 		editorReplayTabs = builder.getBoolean("replay_tabs", true);
-		recordingPoseTransformOverlays = builder.getInt("pose_transform_overlays", 0, 0, 42);
+		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
+		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+
+		builder.category("color_effects");
+		modelColorEffectsEnabled = builder.getBoolean("enabled", false);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
@@ -426,4 +500,95 @@ public class BBSSettings {
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
 	}
+
+	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;
+	private static final float SURFACE_STEP = 0.022F;
+	private static final float DIVIDER_STEP = 0.054F;
+
+	private static final int SURFACE_SUNKEN = 0;
+	private static final int SURFACE_DEEP = 1;
+	private static final int SURFACE_CHROME = 2;
+	private static final int SURFACE_BASE = 3;
+	private static final int SURFACE_RAISED = 4;
+	private static final int SURFACE_DIVIDER = 5;
+
+	private static final float[] SURFACE_OFFSETS = {-SURFACE_STEP * 3F, -SURFACE_STEP * 2F, -SURFACE_STEP, 0F, SURFACE_STEP, DIVIDER_STEP};
+	private static final float LIGHT_SURFACE_LIGHTNESS = 0.5F;
+
+	private static final Oklab SURFACE_OKLAB = new Oklab();
+	private static final int[] SURFACES = new int[SURFACE_OFFSETS.length];
+
+	private static int surfaceSource = -1;
+	private static boolean lightSurfaces;
+	public static boolean lightInputs = false;
+
+	private static void buildSurfaces()
+	{
+		int color = secondaryColor == null ? DEFAULT_SECONDARY_COLOR : secondaryColor.get() & Colors.RGB;
+
+		if (color == surfaceSource)
+		{
+			return;
+		}
+
+		SURFACE_OKLAB.set(color);
+
+		for (int i = 0; i < SURFACES.length; i++)
+		{
+			SURFACES[i] = SURFACE_OKLAB.toRGB(SURFACE_OKLAB.l + SURFACE_OFFSETS[i]);
+		}
+
+		lightSurfaces = SURFACE_OKLAB.l > LIGHT_SURFACE_LIGHTNESS;
+		surfaceSource = color;
+	}
+
+	private static int surface(int level)
+	{
+		buildSurfaces();
+
+		return SURFACES[level];
+	}
+
+	public static boolean lightSurfaces()
+	{
+		buildSurfaces();
+
+		return lightSurfaces;
+	}
+
+	public static int chromeSurface()
+	{
+		return surface(SURFACE_CHROME);
+	}
+
+	public static int baseSurface()
+	{
+		return surface(SURFACE_BASE);
+	}
+
+	public static int raisedSurface()
+	{
+		return surface(SURFACE_RAISED);
+	}
+
+	public static int deepSurface()
+	{
+		return surface(SURFACE_DEEP);
+	}
+
+	public static int sunkenSurface()
+	{
+		return surface(SURFACE_SUNKEN);
+	}
+
+	public static int dividerColor()
+	{
+		return surface(SURFACE_DIVIDER);
+	}
+
+	public static int inputSurface()
+	{
+		return lightInputs ? raisedSurface() : deepSurface();
+	}
+
 }

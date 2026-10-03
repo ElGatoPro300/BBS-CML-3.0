@@ -4,6 +4,7 @@ import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.CubicModelAnimator;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.MolangHelper;
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.data.IMapSerializable;
 import mchorse.bbs_mod.data.types.ListType;
@@ -104,6 +105,7 @@ public class Model implements IMapSerializable, IModel
             poseTransform.copy(group.current);
             poseTransform.translate.sub(group.initial.translate);
             poseTransform.rotate.sub(group.initial.rotate);
+            poseTransform.pivot.sub(group.initial.pivot);
 
             poseTransform.rotate.x = MathUtils.toRad(poseTransform.rotate.x);
             poseTransform.rotate.y = MathUtils.toRad(poseTransform.rotate.y);
@@ -149,15 +151,12 @@ public class Model implements IMapSerializable, IModel
             group.color.copy(transform.color);
             group.current.translate.add(transform.translate);
             group.current.scale.add(transform.scale).sub(1, 1, 1);
+            group.current.translate.add(transform.pivot);
+            group.current.pivot.add(transform.pivot);
             group.current.rotate.add(
                 (float) Math.toDegrees(transform.rotate.x),
                 (float) Math.toDegrees(transform.rotate.y),
                 (float) Math.toDegrees(transform.rotate.z)
-            );
-            group.current.rotate2.add(
-                (float) Math.toDegrees(transform.rotate2.x),
-                (float) Math.toDegrees(transform.rotate2.y),
-                (float) Math.toDegrees(transform.rotate2.z)
             );
         }
     }
@@ -210,6 +209,12 @@ public class Model implements IMapSerializable, IModel
     public Collection<BOBJBone> getAllBOBJBones()
     {
         return Collections.emptyList();
+    }
+
+    @Override
+    public RigBone getBone(String name)
+    {
+        return this.getGroup(name);
     }
 
     @Override

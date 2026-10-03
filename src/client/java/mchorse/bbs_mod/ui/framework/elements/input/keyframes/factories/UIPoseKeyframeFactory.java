@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -13,16 +14,19 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.pose.UIPoseEditor;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import org.joml.Quaternionf;
 import org.joml.Vector3d;
 
 import java.util.ArrayList;
@@ -39,24 +43,42 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         this.poseEditor = new UIPoseFactoryEditor(editor, keyframe);
 
-        UIKeyframeSheet sheet = editor.getGraph().getSheet(keyframe);
+        UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
+        boolean filled = false;
 
-        if (FormUtils.getForm(sheet.property) instanceof ModelForm modelForm)
+        if (sheet != null && sheet.property != null)
         {
-            ModelInstance model = ((ModelFormRenderer) FormUtilsClient.getRenderer(modelForm)).getModel();
+            Form form = FormUtils.getForm(sheet.property);
 
-            if (model != null)
+            if (form instanceof ModelForm modelForm)
             {
-                this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
-                this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.disabledBones);
+                ModelInstance model = ModelFormRenderer.getModel(modelForm);
+
+                if (model != null)
+                {
+                    this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
+                    this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.disabledBones);
+                    filled = true;
+                }
+            }
+            else if (form instanceof MobForm mobForm)
+            {
+                List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
+
+                this.poseEditor.setPose(keyframe.getValue(), "");
+                this.poseEditor.fillGroups(bones, false);
+                filled = true;
             }
         }
-        else if (FormUtils.getForm(sheet.property) instanceof MobForm mobForm)
-        {
-            List<String> bones = FormUtilsClient.getRenderer(mobForm).getBones();
 
+        if (!filled)
+        {
             this.poseEditor.setPose(keyframe.getValue(), "");
-            this.poseEditor.fillGroups(bones, false);
+
+            if (keyframe != null && keyframe.getValue() != null && keyframe.getValue().transforms != null)
+            {
+                this.poseEditor.fillGroups(new ArrayList<>(keyframe.getValue().transforms.keySet()), false);
+            }
         }
 
         this.scroll.add(this.poseEditor);
@@ -69,14 +91,16 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
         if (this.getFlex().getW() > 240)
         {
+            this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
             this.poseEditor.add(UI.row(
                 UI.column(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.transform),
-                UI.column(UI.label(UIKeys.FORMS_EDITOR_BONE), this.poseEditor.groups)
+                this.poseEditor.groupsSearch
             ));
         }
         else
         {
-            this.poseEditor.add(UI.label(UIKeys.FORMS_EDITOR_BONE), this.poseEditor.groups, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.transform);
+            this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
+            this.poseEditor.add(this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.transform);
         }
 
         /* Ew... */
@@ -211,8 +235,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             {
                 poseT.translate.set(0F, 0F, 0F);
                 poseT.scale.set(1F, 1F, 1F);
-                poseT.rotate.set(0F, 0F, 0F);
-                poseT.rotate2.set(0F, 0F, 0F);
+                poseT.resetRotation();
             });
             this.refillTransform();
         }
@@ -234,24 +257,50 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         @Override
         public void pasteRotation(Vector3d rotation)
         {
-            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) -> poseT.rotate.set(Vectors.toRad(rotation)));
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
+            {
+                if (poseT.rotationMode == Transform.RotationMode.QUATERNION)
+                {
+                    poseT.quat.set(Matrices.toQuaternionZYXDegrees((float) rotation.x, (float) rotation.y, (float) rotation.z));
+                }
+                else
+                {
+                    poseT.rotate.set(Vectors.toRad(rotation));
+                }
+            });
             this.refillTransform();
         }
 
         @Override
-        public void pasteRotation2(Vector3d rotation)
+        public void pastePivot(Vector3d pivot)
         {
-            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) -> poseT.rotate2.set(Vectors.toRad(rotation)));
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) -> poseT.pivot.set(pivot));
             this.refillTransform();
+        }
+
+        @Override
+        public void setP(Axis axis, double x, double y, double z)
+        {
+            Transform transform = this.getTransform();
+            float dx = (float) (x - (transform != null ? transform.pivot.x : 0F));
+            float dy = (float) (y - (transform != null ? transform.pivot.y : 0F));
+            float dz = (float) (z - (transform != null ? transform.pivot.z : 0F));
+
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
+            {
+                poseT.pivot.x += dx;
+                poseT.pivot.y += dy;
+                poseT.pivot.z += dz;
+            });
         }
 
         @Override
         public void setT(Axis axis, double x, double y, double z)
         {
             Transform transform = this.getTransform();
-            float dx = (float) (x - transform.translate.x);
-            float dy = (float) (y - transform.translate.y);
-            float dz = (float) (z - transform.translate.z);
+            float dx = (float) (x - (transform != null ? transform.translate.x : 0F));
+            float dy = (float) (y - (transform != null ? transform.translate.y : 0F));
+            float dz = (float) (z - (transform != null ? transform.translate.z : 0F));
 
             UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
             {
@@ -265,9 +314,9 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         public void setS(Axis axis, double x, double y, double z)
         {
             Transform transform = this.getTransform();
-            float dx = (float) (x - transform.scale.x);
-            float dy = (float) (y - transform.scale.y);
-            float dz = (float) (z - transform.scale.z);
+            float dx = (float) (x - (transform != null ? transform.scale.x : 1F));
+            float dy = (float) (y - (transform != null ? transform.scale.y : 1F));
+            float dz = (float) (z - (transform != null ? transform.scale.z : 1F));
 
             UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
             {
@@ -281,9 +330,17 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         public void setR(Axis axis, double x, double y, double z)
         {
             Transform transform = this.getTransform();
-            float dx = MathUtils.toRad((float) x) - transform.rotate.x;
-            float dy = MathUtils.toRad((float) y) - transform.rotate.y;
-            float dz = MathUtils.toRad((float) z) - transform.rotate.z;
+
+            if (transform != null && transform.rotationMode == Transform.RotationMode.QUATERNION)
+            {
+                Quaternionf q = Matrices.toQuaternionZYXDegrees((float) x, (float) y, (float) z);
+                this.setRQuat(q);
+                return;
+            }
+
+            float dx = MathUtils.toRad((float) x) - (transform != null ? transform.rotate.x : 0F);
+            float dy = MathUtils.toRad((float) y) - (transform != null ? transform.rotate.y : 0F);
+            float dz = MathUtils.toRad((float) z) - (transform != null ? transform.rotate.z : 0F);
 
             UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
             {
@@ -294,18 +351,28 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         }
 
         @Override
-        public void setR2(Axis axis, double x, double y, double z)
+        public void setRQuat(Quaternionf quat)
         {
-            Transform transform = this.getTransform();
-            float dx = MathUtils.toRad((float) x) - transform.rotate2.x;
-            float dy = MathUtils.toRad((float) y) - transform.rotate2.y;
-            float dz = MathUtils.toRad((float) z) - transform.rotate2.z;
-
             UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
             {
-                poseT.rotate2.x += dx;
-                poseT.rotate2.y += dy;
-                poseT.rotate2.z += dz;
+                poseT.quat.set(quat);
+                poseT.rotationMode = Transform.RotationMode.QUATERNION;
+            });
+        }
+
+        @Override
+        protected void applyRotationMode(boolean quaternion)
+        {
+            UIPoseFactoryEditor.apply(this.editor.editor, this.editor.keyframe, this.editor.groups.getCurrent(), (poseT) ->
+            {
+                if (quaternion)
+                {
+                    poseT.setModeQuaternion();
+                }
+                else
+                {
+                    poseT.setModeEuler();
+                }
             });
         }
     }

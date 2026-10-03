@@ -28,7 +28,7 @@ public class DamageControl
         this.enable = BBSSettings.damageControl.get();
     }
 
-    public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
+    public void addBlock(BlockPos pos, BlockState state, NbtCompound blockEntity)
     {
         if (!this.enable)
         {
@@ -45,7 +45,12 @@ public class DamageControl
             }
         }
 
-        this.blocks.add(new BlockCapture(new BlockPos(pos), state, entity == null ? null : entity.createNbtWithId()));
+        this.blocks.add(new BlockCapture(new BlockPos(pos), state, blockEntity));
+    }
+
+    public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
+    {
+        this.addBlock(pos, state, entity == null ? null : entity.createNbtWithId(this.world.getRegistryManager()));
     }
 
     public void addEntity(Entity entity)
@@ -66,7 +71,7 @@ public class DamageControl
 
             if (block.blockEntity != null)
             {
-                BlockEntity blockEntity = BlockEntity.createFromNbt(block.pos, block.lastState, block.blockEntity);
+                BlockEntity blockEntity = BlockEntity.createFromNbt(block.pos, block.lastState, block.blockEntity, this.world.getRegistryManager());
 
                 this.world.addBlockEntity(blockEntity);
             }

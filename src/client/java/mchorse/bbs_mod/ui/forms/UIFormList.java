@@ -101,17 +101,17 @@ public class UIFormList extends UIElement
         else
         {
             int topBg = 0xff14141a;
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + TOP_BAR_H, topBg);
+            context.batcher.box(this.bar.area.x, this.bar.area.y, this.bar.area.ex(), this.bar.area.y + TOP_BAR_H, topBg);
         }
 
         int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-        context.batcher.box(this.area.x, this.area.y + TOP_BAR_H - 1, this.area.ex(), this.area.y + TOP_BAR_H, outline);
+        context.batcher.box(this.bar.area.x, this.bar.area.y + TOP_BAR_H - 1, this.bar.area.ex(), this.bar.area.y + TOP_BAR_H, outline);
 
         /* Left side: Selected Morph Name & ID (exact two informations from original UI) */
         FontRenderer font = context.batcher.getFont();
         Form selected = this.getSelected();
-        int leftX = this.area.x + 10;
-        int centerY = this.area.y + TOP_BAR_H / 2;
+        int leftX = this.bar.area.x + 10;
+        int centerY = this.bar.area.y + TOP_BAR_H / 2;
 
         if (selected != null)
         {
@@ -119,8 +119,8 @@ public class UIFormList extends UIElement
             String formId = selected.getFormId();
 
             context.batcher.icon(Icons.POSE, Colors.WHITE, leftX, centerY - 8);
-            context.batcher.textShadow(displayName, leftX + 22, this.area.y + 2, Colors.WHITE);
-            context.batcher.textShadow(formId, leftX + 22, this.area.y + 12, Colors.LIGHTEST_GRAY);
+            context.batcher.textShadow(displayName, leftX + 22, this.bar.area.y + 2, Colors.WHITE);
+            context.batcher.textShadow(formId, leftX + 22, this.bar.area.y + 12, Colors.LIGHTEST_GRAY);
         }
         else
         {
@@ -338,7 +338,7 @@ public class UIFormList extends UIElement
             this.setSelected(selected);
         }
 
-        DiffuseLighting.enableGuiDepthLighting();
+        DiffuseLighting.method_34742();
 
         super.render(context);
 

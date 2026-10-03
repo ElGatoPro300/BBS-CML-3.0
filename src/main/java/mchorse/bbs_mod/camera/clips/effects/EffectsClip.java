@@ -1,0 +1,289 @@
+package mchorse.bbs_mod.camera.clips.effects;
+
+import mchorse.bbs_mod.camera.clips.CameraClip;
+import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.camera.values.ValueChannels;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+public class EffectsClip extends CameraClip
+{
+    /* Chromatic Aberration */
+    public static final String ABERRATION_STRENGTH = "aberration.strength";
+    public static final String ABERRATION_ANGLE = "aberration.angle";
+    public static final String ABERRATION_DIRECTIONAL = "aberration.directional";
+    public static final String ABERRATION_RADIUS = "aberration.radius";
+    public static final String ABERRATION_HARDNESS = "aberration.hardness";
+    public static final String ABERRATION_BALANCE = "aberration.balance";
+    public static final String ABERRATION_SPECTRUM = "aberration.spectrum";
+    public static final String ABERRATION_GREEN = "aberration.green";
+
+    /* Lens Distortion / Fisheye */
+    public static final String LENS_DISTORTION = "lens.distortion";
+    public static final String LENS_RADIUS_X = "lens.radius_x";
+    public static final String LENS_RADIUS_Y = "lens.radius_y";
+    public static final String LENS_HARDNESS = "lens.hardness";
+    public static final String LENS_SHARPEN = "lens.sharpen";
+
+    /* Color Grading */
+    public static final String GRADE_BRIGHTNESS = "grade.brightness";
+    public static final String GRADE_CONTRAST = "grade.contrast";
+    public static final String GRADE_SATURATION = "grade.saturation";
+    public static final String GRADE_HUE = "grade.hue";
+    public static final String GRADE_LIFT = "grade.lift";
+    public static final String GRADE_GAMMA = "grade.gamma";
+    public static final String GRADE_GAIN = "grade.gain";
+
+    /* Vignette */
+    public static final String VIGNETTE_STRENGTH = "vignette.strength";
+    public static final String VIGNETTE_SMOOTHNESS = "vignette.smoothness";
+    public static final String VIGNETTE_COLOR = "vignette.color";
+
+    /* Film Grain */
+    public static final String GRAIN_STRENGTH = "grain.strength";
+    public static final String GRAIN_SIZE = "grain.size";
+
+    /* VHS & Vintage */
+    public static final String VHS_STRENGTH = "vhs.strength";
+    public static final String VINTAGE_STRENGTH = "vintage.strength";
+    public static final String VINTAGE_DUST = "vintage.dust";
+
+    /* Blur, Rain, Heat & Light Leak */
+    public static final String BLUR_RADIAL = "blur.radial";
+    public static final String RAIN_STRENGTH = "rain.strength";
+    public static final String HEAT_STRENGTH = "heat.strength";
+    public static final String HEAT_SPEED = "heat.speed";
+    public static final String HEAT_SCALE = "heat.scale";
+    public static final String LIGHT_LEAK_STRENGTH = "light_leak.strength";
+
+    /* Color Tint Overlay */
+    public static final String COLOR_TINT = "color.tint";
+    public static final String COLOR_OPACITY = "color.opacity";
+
+    /* Letterbox */
+    public static final String LETTERBOX_SIZE = "letterbox.size";
+    public static final String LETTERBOX_COLOR = "letterbox.color";
+    public static final String LETTERBOX_ROTATION = "letterbox.rotation";
+    public static final String LETTERBOX_ZOOM = "letterbox.zoom";
+    public static final String LETTERBOX_OFFSET_X = "letterbox.offset_x";
+    public static final String LETTERBOX_OFFSET_Y = "letterbox.offset_y";
+
+    /* Eye Mask */
+    public static final String EYE_SIZE = "eye.size";
+    public static final String EYE_WIDTH = "eye.width";
+    public static final String EYE_SMOOTHNESS = "eye.smoothness";
+    public static final String EYE_COLOR = "eye.color";
+    public static final String EYE_ROTATION = "eye.rotation";
+    public static final String EYE_ZOOM = "eye.zoom";
+    public static final String EYE_OFFSET_X = "eye.offset_x";
+    public static final String EYE_OFFSET_Y = "eye.offset_y";
+
+    /* Effect Channel Groups */
+    public static final List<String> GROUP_ABERRATION = List.of(
+        ABERRATION_STRENGTH, ABERRATION_ANGLE, ABERRATION_DIRECTIONAL, ABERRATION_RADIUS,
+        ABERRATION_HARDNESS, ABERRATION_BALANCE, ABERRATION_SPECTRUM, ABERRATION_GREEN
+    );
+    public static final List<String> GROUP_LENS = List.of(
+        LENS_DISTORTION, LENS_RADIUS_X, LENS_RADIUS_Y, LENS_HARDNESS, LENS_SHARPEN
+    );
+    public static final List<String> GROUP_GRADE = List.of(
+        GRADE_BRIGHTNESS, GRADE_CONTRAST, GRADE_SATURATION, GRADE_HUE, GRADE_LIFT, GRADE_GAMMA, GRADE_GAIN
+    );
+    public static final List<String> GROUP_VIGNETTE = List.of(
+        VIGNETTE_STRENGTH, VIGNETTE_SMOOTHNESS, VIGNETTE_COLOR
+    );
+    public static final List<String> GROUP_GRAIN = List.of(
+        GRAIN_STRENGTH, GRAIN_SIZE
+    );
+    public static final List<String> GROUP_VHS = List.of(
+        VHS_STRENGTH
+    );
+    public static final List<String> GROUP_VINTAGE = List.of(
+        VINTAGE_STRENGTH, VINTAGE_DUST
+    );
+    public static final List<String> GROUP_BLUR = List.of(
+        BLUR_RADIAL
+    );
+    public static final List<String> GROUP_RAIN = List.of(
+        RAIN_STRENGTH
+    );
+    public static final List<String> GROUP_HEAT = List.of(
+        HEAT_STRENGTH, HEAT_SPEED, HEAT_SCALE
+    );
+    public static final List<String> GROUP_LIGHT_LEAK = List.of(
+        LIGHT_LEAK_STRENGTH
+    );
+    public static final List<String> GROUP_COLOR = List.of(
+        COLOR_TINT, COLOR_OPACITY
+    );
+    public static final List<String> GROUP_LETTERBOX = List.of(
+        LETTERBOX_SIZE, LETTERBOX_COLOR, LETTERBOX_ROTATION, LETTERBOX_ZOOM, LETTERBOX_OFFSET_X, LETTERBOX_OFFSET_Y
+    );
+    public static final List<String> GROUP_EYE = List.of(
+        EYE_SIZE, EYE_WIDTH, EYE_SMOOTHNESS, EYE_COLOR, EYE_ROTATION, EYE_ZOOM, EYE_OFFSET_X, EYE_OFFSET_Y
+    );
+
+    public static final List<String> CATEGORY_ORDER = List.of(
+        "aberration", "lens", "grade", "vignette", "grain", "vhs", "vintage", "blur", "rain", "heat", "light_leak", "color", "letterbox", "eye"
+    );
+
+    public final ValueChannels channels = new ValueChannels("channels");
+
+    public static String getChannelCategory(String id)
+    {
+        if (id == null) return "other";
+        int dot = id.indexOf('.');
+        return dot > 0 ? id.substring(0, dot) : "other";
+    }
+
+    public static List<String> getGroupForCategory(String category)
+    {
+        if (category == null)
+        {
+            return List.of();
+        }
+
+        return switch (category)
+        {
+            case "aberration" -> GROUP_ABERRATION;
+            case "lens" -> GROUP_LENS;
+            case "grade" -> GROUP_GRADE;
+            case "vignette" -> GROUP_VIGNETTE;
+            case "grain" -> GROUP_GRAIN;
+            case "vhs" -> GROUP_VHS;
+            case "vintage" -> GROUP_VINTAGE;
+            case "blur" -> GROUP_BLUR;
+            case "rain" -> GROUP_RAIN;
+            case "heat" -> GROUP_HEAT;
+            case "light_leak" -> GROUP_LIGHT_LEAK;
+            case "color" -> GROUP_COLOR;
+            case "letterbox" -> GROUP_LETTERBOX;
+            case "eye" -> GROUP_EYE;
+            default -> List.of();
+        };
+    }
+
+    public static int getChannelOrderIndex(String id)
+    {
+        String category = getChannelCategory(id);
+        List<String> group = getGroupForCategory(category);
+        int index = group.indexOf(id);
+
+        return index >= 0 ? index : 999;
+    }
+
+    public static int getCategoryOrderIndex(String category)
+    {
+        int index = CATEGORY_ORDER.indexOf(category);
+
+        return index >= 0 ? index : 999;
+    }
+
+    public static boolean isColorChannelId(String id)
+    {
+        return GRADE_LIFT.equals(id)
+            || GRADE_GAMMA.equals(id)
+            || GRADE_GAIN.equals(id)
+            || VIGNETTE_COLOR.equals(id)
+            || COLOR_TINT.equals(id)
+            || LETTERBOX_COLOR.equals(id)
+            || EYE_COLOR.equals(id);
+    }
+
+    public static Map<String, Double> getValues(ClipContext context)
+    {
+        if (context == null || context.clipData == null)
+        {
+            return null;
+        }
+
+        return context.clipData.get("effects_data", HashMap::new);
+    }
+
+    public static Map<String, Integer> getColorValues(ClipContext context)
+    {
+        if (context == null || context.clipData == null)
+        {
+            return null;
+        }
+
+        return context.clipData.get("effects_color_data", HashMap::new);
+    }
+
+    public EffectsClip()
+    {
+        this.add(this.channels);
+    }
+
+    @Override
+    protected void applyClip(ClipContext context, Position position)
+    {
+        Map<String, Double> values = getValues(context);
+
+        if (values != null)
+        {
+            for (KeyframeChannel<Double> channel : this.channels.getChannels())
+            {
+                if (!channel.isEmpty())
+                {
+                    values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition));
+                }
+            }
+        }
+
+        Map<String, Integer> colorValues = getColorValues(context);
+
+        if (colorValues != null)
+        {
+            for (KeyframeChannel<Color> channel : this.channels.getColorChannels())
+            {
+                if (!channel.isEmpty())
+                {
+                    Color color = channel.interpolate(context.relativeTick + context.transition, null);
+
+                    if (color != null)
+                    {
+                        colorValues.put(channel.getId(), color.getARGBColor());
+                    }
+                }
+            }
+        }
+    }
+
+    @Override
+    protected Clip create()
+    {
+        return new EffectsClip();
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        if (data.isMap())
+        {
+            MapType map = data.asMap();
+
+            if (map.has("key") && map.has("channel"))
+            {
+                ValueString key = new ValueString("key", LETTERBOX_SIZE);
+
+                key.fromData(map.get("key"));
+
+                KeyframeChannel<Double> channel = this.channels.addChannel(key.get());
+
+                channel.fromData(map.get("channel"));
+            }
+        }
+
+        super.fromData(data);
+    }
+}

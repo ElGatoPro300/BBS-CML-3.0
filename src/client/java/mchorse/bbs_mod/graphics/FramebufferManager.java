@@ -10,6 +10,29 @@ public class FramebufferManager
 {
     public final Map<Link, Framebuffer> framebuffers = new HashMap<>();
 
+    private FramebufferPool formFramebuffers;
+    private FramebufferPool colorEffectFramebuffers;
+
+    public FramebufferPool getColorEffectFramebuffers()
+    {
+        if (this.colorEffectFramebuffers == null)
+        {
+            this.colorEffectFramebuffers = new FramebufferPool(false);
+        }
+
+        return this.colorEffectFramebuffers;
+    }
+
+    public FramebufferPool getFormFramebuffers()
+    {
+        if (this.formFramebuffers == null)
+        {
+            this.formFramebuffers = new FramebufferPool();
+        }
+
+        return this.formFramebuffers;
+    }
+
     public Framebuffer getFramebuffer(Link key, Consumer<Framebuffer> setup)
     {
         Framebuffer framebuffer = this.framebuffers.get(key);
@@ -34,5 +57,17 @@ public class FramebufferManager
         }
 
         this.framebuffers.clear();
+
+        if (this.colorEffectFramebuffers != null)
+        {
+            this.colorEffectFramebuffers.delete();
+            this.colorEffectFramebuffers = null;
+        }
+
+        if (this.formFramebuffers != null)
+        {
+            this.formFramebuffers.delete();
+            this.formFramebuffers = null;
+        }
     }
 }

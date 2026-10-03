@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -10,6 +11,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -31,9 +34,12 @@ public class FilmControllerContext
 
     public String bone;
     public boolean local;
+    public TransformSpace space = TransformSpace.LOCAL;
 
     public String bone2;
     public boolean local2;
+
+    public Matrix4f view;
 
     public String nameTag = "";
     public boolean relative;
@@ -48,6 +54,10 @@ public class FilmControllerContext
         this.color = Colors.WHITE;
         this.bone = null;
         this.local = false;
+        this.space = TransformSpace.LOCAL;
+        this.bone2 = null;
+        this.local2 = false;
+        this.view = null;
         this.nameTag = "";
         this.relative = false;
     }
@@ -62,7 +72,7 @@ public class FilmControllerContext
         this.camera = context.camera();
         this.stack = context.matrixStack();
         this.consumers = context.consumers();
-        this.transition = context.tickDelta();
+        this.transition = context.tickCounter().getTickDelta(false);
 
         return this;
     }
@@ -121,6 +131,20 @@ public class FilmControllerContext
     {
         this.bone = bone;
         this.local = local;
+
+        return this;
+    }
+
+    public FilmControllerContext space(TransformSpace space)
+    {
+        this.space = space;
+
+        return this;
+    }
+
+    public FilmControllerContext view(Matrix4f view)
+    {
+        this.view = view;
 
         return this;
     }

@@ -1,15 +1,15 @@
 package mchorse.bbs_mod.ui.utils.pose;
 
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 
 import java.util.List;
 import java.util.function.Consumer;
 
 /**
- * Bone list for {@link UIPoseEditor}: supports multi-selection with the default list behavior
- * (Shift = range selection, Ctrl = toggle).
+ * Bone tree list for {@link UIPoseEditor}: supports hierarchy indentation and tree guides,
+ * as well as multi-selection with the default list behavior (Shift = range selection, Ctrl = toggle).
  */
-public class UIPoseBoneStringList extends UIStringList
+public class UIPoseBoneStringList extends UIBoneTreeList
 {
     public UIPoseBoneStringList(Consumer<List<String>> callback)
     {

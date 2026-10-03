@@ -6,29 +6,49 @@ import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.CameraUtils;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.network.ClientNetwork;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.forms.UIToggleEditorEvent;
+import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
-import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.model_blocks.camera.ImmersiveModelBlockCameraController;
+import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoInteraction;
+import mchorse.bbs_mod.ui.utils.GizmoViewport;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.AABB;
+import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -38,34 +58,48 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.Vec3d;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
 
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSupported
+public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSupported, GizmoViewport
 {
     public static boolean toggleRendering;
+    private static float treeWidth = 0.22F;
 
-    public UIScrollView scrollView;
-    public UIElement editor;
+    /* Right sidebar (Container for Outliner and Inspector) */
+    public UIElement rightSidebar;
+    public UIElement outliner;
+    public UIElement outlinerHeader;
+    public UIDraggable outlinerSplitter;
+    public float outlinerSplitRatio = 0.35F;
+
     public UIModelBlockEntityList modelBlocks;
+    public UIScrollView scrollView;
     public UINestedEdit pickEdit;
     public UIToggle enabled;
     public UIToggle shadow;
     public UIToggle global;
     public UIToggle lookAt;
     public UIPropTransform transform;
+
+    public UIIcon teleport;
+    public UIIcon toggleSidebar;
+    public UIElement icons;
 
     private ModelBlockEntity modelBlock;
     private ModelBlockEntity hovered;
@@ -75,6 +109,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     private ImmersiveModelBlockCameraController cameraController;
     private UIElement keyDude;
+
+    private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
+    private final StencilMap stencilMap = new StencilMap();
+    private final GizmoInteraction gizmo = new GizmoInteraction(this);
+    private final Matrix4f lastProjection = new Matrix4f();
+    private final Matrix4f lastView = new Matrix4f();
+    private WorldRenderContext worldRenderContext;
 
     public UIModelBlockPanel(UIDashboard dashboard)
     {
@@ -97,14 +138,73 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             }
         }).active(() -> this.modelBlock != null);
 
+        /* Right sidebar (Container for Outliner and Inspector) */
+        this.rightSidebar = new UIElement();
+        this.rightSidebar.relative(this).x(1F).w(treeWidth).minW(200).h(1F).anchorX(1F);
+
+        /* Outliner zone (Top) */
+        this.outliner = new UIElement();
+        this.outliner.relative(this.rightSidebar).w(1F).h(this.outlinerSplitRatio);
+
+        this.teleport = new UIIcon(Icons.MOVE_TO, (b) -> this.teleport());
+        this.teleport.tooltip(UIKeys.MODEL_BLOCKS_KEYS_TELEPORT, Direction.BOTTOM);
+        this.teleport.setEnabled(false);
+
+        this.outlinerHeader = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
+                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), outline);
+                super.render(context);
+            }
+        };
+        this.outlinerHeader.relative(this.outliner).w(1F).h(20);
+
+        UILabel title = UI.label(UIKeys.MODEL_BLOCKS_TITLE).color(Colors.GRAY);
+        title.relative(this.outlinerHeader).x(6).y(6);
+        this.teleport.relative(this.outlinerHeader).x(1F).y(0).w(20).h(20).anchorX(1F);
+        this.outlinerHeader.add(title, this.teleport);
+
         this.modelBlocks = new UIModelBlockEntityList((l) -> this.fill(l.get(0), false));
         this.modelBlocks.context((menu) ->
         {
             if (this.modelBlock != null) menu.action(UIKeys.MODEL_BLOCKS_KEYS_TELEPORT, this::teleport);
         });
-        this.modelBlocks.background();
-        this.modelBlocks.h(UIStringList.DEFAULT_HEIGHT * 9);
+        this.modelBlocks.relative(this.outliner).y(20).w(1F).h(1F, -20);
+        this.outliner.add(this.outlinerHeader, this.modelBlocks);
 
+        /* Outliner horizontal splitter */
+        this.outlinerSplitter = new UIDraggable((context) ->
+        {
+            int diff = context.mouseY - this.rightSidebar.area.y;
+            float f = diff / (float) this.rightSidebar.area.h;
+
+            this.outlinerSplitRatio = MathUtils.clamp(f, 0.15F, 0.85F);
+            this.updateSidebarSplit();
+        });
+        this.outlinerSplitter.rendering((context) ->
+        {
+            int mx = this.outlinerSplitter.area.mx();
+            int my = this.outlinerSplitter.area.my();
+
+            context.batcher.box(mx - 15, my, mx + 15, my + 1, Colors.A50 | Colors.WHITE);
+        });
+        this.outlinerSplitter.hoverOnly().relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
+
+        /* Inspector zone (Bottom) */
         this.pickEdit = new UINestedEdit((editing) ->
         {
             UIFormPalette palette = UIFormPalette.open(this, editing, this.modelBlock.getProperties().getForm(), (f) ->
@@ -131,7 +231,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             });
             palette.getEvents().register(UIRemovedEvent.class, (e) ->
             {
-                this.scrollView.setVisible(true);
+                this.rightSidebar.setVisible(true);
             });
 
             palette.resize();
@@ -141,7 +241,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
                 this.addCameraController(palette);
             }
 
-            this.scrollView.setVisible(false);
+            this.rightSidebar.setVisible(false);
         });
         this.pickEdit.keybinds();
 
@@ -157,17 +257,99 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.transform = new UIPropTransform();
         this.transform.enableHotkeys();
 
-        this.editor = UI.column(this.pickEdit, this.enabled, this.shadow, this.global, this.lookAt, this.transform);
-
-        this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING, this.modelBlocks, this.editor);
+        this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING,
+            this.pickEdit,
+            UI.label(UIKeys.FORMS_EDITOR_FORM).background().marginTop(UIConstants.SECTION_GAP),
+            this.enabled,
+            this.shadow,
+            this.global,
+            this.lookAt,
+            UI.label(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS).background().marginTop(UIConstants.SECTION_GAP),
+            this.transform
+        );
         this.scrollView.scroll.opposite().cancelScrolling();
-        this.scrollView.relative(this).w(200).h(1F);
+        this.scrollView.relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
+
+        UIRenderable background = new UIRenderable((context) ->
+        {
+            if (this.rightSidebar.isVisible())
+            {
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.rightSidebar.area);
+                }
+                else
+                {
+                    this.rightSidebar.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.ex(), this.rightSidebar.area.y + 1, outline);
+                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.x + 1, this.rightSidebar.area.ey(), outline);
+                int sy = this.outliner.area.ey();
+                context.batcher.box(this.rightSidebar.area.x, sy, this.rightSidebar.area.ex(), sy + 1, outline);
+            }
+        });
+
+        UIDraggable draggable = new UIDraggable((context) ->
+        {
+            int diff = this.area.ex() - context.mouseX;
+            float f = diff / (float) this.area.w;
+
+            treeWidth = MathUtils.clamp(f, 0.15F, 0.55F);
+
+            this.rightSidebar.w(treeWidth).resize();
+            this.resize();
+        });
+        draggable.hoverOnly().rendering((context) -> {});
+        draggable.relative(this.rightSidebar).x(0F).y(0F).w(6).h(1F).anchor(0.5F, 0F);
+
+        this.toggleSidebar = new UIIcon(() -> (this.rightSidebar != null && this.rightSidebar.isVisible()) ? Icons.RIGHTLOAD : Icons.LEFTLOAD, (b) ->
+        {
+            this.rightSidebar.toggleVisible();
+            this.resize();
+        });
+        this.toggleSidebar.tooltip(UIKeys.FORMS_EDITOR_TOGGLE_TREE, Direction.RIGHT);
+
+        this.icons = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+
+                if (BBSSettings.isSurfaceBlur())
+                {
+                    UIHomeBackground.renderAuroraSurface(context, this.area);
+                }
+                else
+                {
+                    this.area.render(context.batcher, BBSSettings.surfaceDark());
+                }
+
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+                super.render(context);
+            }
+        };
+        this.icons.column(0).vertical().stretch().height(20);
+        this.icons.add(this.toggleSidebar);
+        this.icons.relative(this).x(8).y(1F, -8).w(20).h(20).anchorY(1F);
+
+        this.rightSidebar.add(background, this.outliner, this.outlinerSplitter, this.scrollView, draggable);
+        this.add(this.rightSidebar, this.icons);
 
         this.fill(null, false);
 
         this.keys().register(Keys.MODEL_BLOCKS_TELEPORT, this::teleport);
+    }
 
-        this.add(this.scrollView);
+    private void updateSidebarSplit()
+    {
+        this.outliner.h(this.outlinerSplitRatio);
+        this.outlinerSplitter.y(this.outlinerSplitRatio);
+        this.scrollView.y(this.outlinerSplitRatio).h(1F - this.outlinerSplitRatio);
+        this.rightSidebar.resize();
     }
 
     private void teleport()
@@ -311,7 +493,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.fillData();
         }
 
-        this.editor.setVisible(modelBlock != null);
+        this.scrollView.setVisible(modelBlock != null);
+        if (this.teleport != null)
+        {
+            this.teleport.setEnabled(modelBlock != null);
+        }
 
         if (select)
         {
@@ -339,10 +525,67 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
+    public boolean canUseGizmo()
+    {
+        return this.modelBlock != null && UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
+            && !this.isEditing(this.modelBlock);
+    }
+
+    @Override
+    public StencilFormFramebuffer getGizmoStencil()
+    {
+        return this.stencil;
+    }
+
+    @Override
+    public Matrix4f getGizmoProjection()
+    {
+        return this.lastProjection;
+    }
+
+    @Override
+    public Area getGizmoArea()
+    {
+        return this.area;
+    }
+
+    @Override
+    public void pickGizmoForm(UIContext context, Form form, String bone)
+    {}
+
+    @Override
+    public boolean startGizmo(UIContext context, int stencilIndex)
+    {
+        if (this.modelBlock == null || !this.canUseGizmo())
+        {
+            return false;
+        }
+
+        GizmoDrag drag = new ModelBlockGizmoDrag(this).build(this.transform);
+
+        return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.transform, drag);
+    }
+
+    public Matrix4f getLastProjection()
+    {
+        return this.lastProjection;
+    }
+
+    public Matrix4f getLastView()
+    {
+        return this.lastView;
+    }
+
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
         if (super.subMouseClicked(context))
+        {
+            return true;
+        }
+
+        if (this.canUseGizmo() && (this.gizmo.mouseClickedHandle(context)
+            || (!Window.isCtrlPressed() && !Window.isShiftPressed() && this.gizmo.mouseClickedSphere(context))))
         {
             return true;
         }
@@ -353,6 +596,18 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
 
         return false;
+    }
+
+    @Override
+    protected boolean subMouseReleased(UIContext context)
+    {
+        if (context.mouseButton == 0)
+        {
+            this.gizmo.mouseReleased(context);
+            this.gizmo.stop();
+        }
+
+        return super.subMouseReleased(context);
     }
 
     @Override
@@ -367,17 +622,129 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         String label = UIKeys.FILM_CONTROLLER_SPEED.format(this.dashboard.orbit.speed.getValue()).get();
         FontRenderer font = context.batcher.getFont();
         int w = font.getWidth(label);
-        int x = this.area.w - w - 5;
+        int x = (this.rightSidebar.isVisible() ? this.rightSidebar.area.x : this.area.w) - w - 5;
         int y = this.area.ey() - font.getHeight() - 5;
 
         context.batcher.textCard(label, x, y, Colors.WHITE, Colors.A50);
+
+        this.renderPickingPreview(context);
+
         super.render(context);
+    }
+
+    private void renderPickingPreview(UIContext context)
+    {
+        if (this.worldRenderContext == null)
+        {
+            this.stencil.clearPicking();
+            this.gizmo.stop();
+
+            return;
+        }
+
+        if (this.canUseGizmo())
+        {
+            this.renderStencil(this.worldRenderContext, context);
+
+            this.gizmo.renderGizmo(context);
+            this.gizmo.update(context);
+            this.gizmo.renderSphereHighlight(context);
+
+            if (this.stencil.hasPicked())
+            {
+                this.stencil.renderPreview(context, this.getGizmoArea());
+            }
+
+            this.gizmo.renderReadout(context);
+        }
+        else
+        {
+            this.stencil.clearPicking();
+            this.gizmo.stop();
+            Gizmo.INSTANCE.setSphereHovered(false);
+        }
+    }
+
+    private void renderStencil(WorldRenderContext renderContext, UIContext context)
+    {
+        Area viewport = this.getGizmoArea();
+
+        if (!viewport.isInside(context) || this.modelBlock == null)
+        {
+            this.stencil.clearPicking();
+
+            return;
+        }
+
+        this.ensureStencilFramebuffer();
+
+        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
+
+        this.stencilMap.setup();
+        this.stencilMap.setIncrement(false);
+        this.stencil.apply();
+
+        MatrixStackUtils.cacheMatrices();
+        RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
+
+        MatrixStack worldStack = renderContext.matrixStack();
+
+        Gizmo.INSTANCE.setViewportHeight(viewport.h);
+        worldStack.push();
+        worldStack.loadIdentity();
+        MatrixStackUtils.multiply(worldStack, this.lastView);
+
+        BlockPos blockPos = this.modelBlock.getPos();
+        Transform transform = this.modelBlock.getProperties().getTransform();
+        Camera camera = renderContext.camera();
+        Vec3d pos = camera.getPos();
+
+        worldStack.push();
+        worldStack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
+                            blockPos.getY() + transform.translate.y - pos.y,
+                            blockPos.getZ() + 0.5D + transform.translate.z - pos.z);
+        worldStack.multiply(transform.createRotation());
+        Gizmo.INSTANCE.reorientForSpace(worldStack, this.transform.getSpace(), this.lastView, new Matrix3f());
+        Gizmo.INSTANCE.renderStencil(worldStack);
+        worldStack.pop();
+
+        worldStack.pop();
+        MatrixStackUtils.restoreMatrices();
+
+        int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
+        int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
+        int radius = Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
+
+        this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
+        this.stencil.unbind(this.stencilMap);
+
+        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
+    }
+
+    private void ensureStencilFramebuffer()
+    {
+        this.stencil.setup(Link.bbs("stencil_model_block"));
+
+        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
+        int w = BBSRendering.getVideoWidth();
+        int h = BBSRendering.getVideoHeight();
+
+        if (mainTexture.width != w || mainTexture.height != h)
+        {
+            this.stencil.resize(w, h);
+        }
     }
 
     @Override
     public void renderInWorld(WorldRenderContext context)
     {
         super.renderInWorld(context);
+
+        Gizmo.INSTANCE.forgetPlacement();
+
+        this.worldRenderContext = context;
+        this.lastProjection.set(RenderSystem.getProjectionMatrix());
+        this.lastView.set(context.positionMatrix());
 
         Camera camera = context.camera();
         Vec3d pos = camera.getPos();
@@ -387,8 +754,8 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         double y = mc.mouse.getY();
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
-            RenderSystem.getProjectionMatrix(),
-            context.matrixStack().peek().getPositionMatrix(),
+            this.lastProjection,
+            this.lastView,
             (int) x, (int) y, 0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight()
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
@@ -415,6 +782,23 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
                 context.matrixStack().pop();
             }
+        }
+
+        if (this.canUseGizmo())
+        {
+            BlockPos blockPos = this.modelBlock.getPos();
+            Transform transform = this.modelBlock.getProperties().getTransform();
+            MatrixStack stack = context.matrixStack();
+
+            Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
+            stack.push();
+            stack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
+                            blockPos.getY() + transform.translate.y - pos.y,
+                            blockPos.getZ() + 0.5D + transform.translate.z - pos.z);
+            stack.multiply(transform.createRotation());
+            Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
+            Gizmo.INSTANCE.captureVisual(stack);
+            stack.pop();
         }
 
         RenderSystem.disableDepthTest();

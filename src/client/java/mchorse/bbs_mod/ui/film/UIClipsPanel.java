@@ -254,7 +254,8 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     @Override
     public boolean canUseKeybinds()
     {
-        return this.filmPanel.canUseKeybinds();
+        return this.filmPanel.canUseKeybinds()
+            && this.filmPanel.getPanelIndex() == (this == this.filmPanel.cameraEditor ? 0 : 2);
     }
 
     @Override
@@ -289,6 +290,13 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     public <T extends BaseValue> void editMultiple(T property, Consumer<T> consumer)
     {
         DataPath path = property.getRelativePath(this.getClip());
+
+        if (path == null)
+        {
+            consumer.accept(property);
+
+            return;
+        }
 
         for (Clip clip : this.clips.getClipsFromSelection())
         {

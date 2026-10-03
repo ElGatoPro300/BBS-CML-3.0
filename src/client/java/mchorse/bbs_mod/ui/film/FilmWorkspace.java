@@ -1,0 +1,108 @@
+package mchorse.bbs_mod.ui.film;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+
+import java.util.Map;
+
+/** Film content mounting and input focus; geometry belongs to the shared dock. */
+final class FilmWorkspace extends UIElement
+{
+    private final UIFilmPanel film;
+
+    static IKey label(String id)
+    {
+        return switch (id)
+        {
+            case "main" -> UIKeys.FILM_WORKSPACE_CAMERA;
+            case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
+            case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
+            case "preview" -> UIKeys.FILM_WORKSPACE_PREVIEW;
+            case "editArea" -> UIKeys.FILM_WORKSPACE_INSPECTOR;
+            case "replayProps" -> UIKeys.FILM_WORKSPACE_PROPERTIES;
+            case "replaysList" -> UIKeys.FILM_WORKSPACE_ACTORS;
+            default -> UIKeys.FILM_TITLE;
+        };
+    }
+
+    FilmWorkspace(UIFilmPanel film)
+    {
+        this.film = film;
+    }
+
+    void mount()
+    {
+        UIElement replayTimeline = new UIElement();
+        UIElement actionTimeline = new UIElement();
+
+        this.film.panelById.put("replayTimeline", replayTimeline);
+        this.film.panelById.put("actionTimeline", actionTimeline);
+        this.film.replayEditor.full(replayTimeline);
+        this.film.actionEditor.full(actionTimeline);
+        this.add(this.film.main, replayTimeline, actionTimeline, this.film.editArea,
+            this.film.cameraEditor, this.film.replayEditor, this.film.actionEditor,
+            this.film.preview, this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
+    }
+
+    @Override
+    protected IUIElement childrenMouseClicked(UIContext context)
+    {
+        for (Map.Entry<String, UIElement> entry : this.film.panelById.entrySet())
+        {
+            if (entry.getValue().isVisible() && entry.getValue().area.isInside(context))
+            {
+                this.film.editorModes.focusPanel(entry.getKey());
+                break;
+            }
+        }
+
+        return super.childrenMouseClicked(context);
+    }
+
+    @Override
+    protected IUIElement childrenKeyPressed(UIContext context)
+    {
+        int selected = this.film.getPanelIndex();
+
+        for (int i = this.getChildren().size() - 1; i >= 0; i--)
+        {
+            IUIElement child = this.getChildren().get(i);
+
+            if ((child == this.film.cameraEditor && selected != 0)
+                || (child == this.film.replayEditor && selected != 1)
+                || (child == this.film.actionEditor && selected != 2) || !child.isEnabled())
+            {
+                continue;
+            }
+
+            IUIElement handled = child.keyPressed(context);
+
+            if (handled != null)
+            {
+                return handled;
+            }
+        }
+
+        return null;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceDark());
+        }
+
+        super.render(context);
+    }
+}

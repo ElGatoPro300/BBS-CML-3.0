@@ -4,10 +4,10 @@ import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBlockStateEditor;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
 {
@@ -16,6 +16,9 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     public UITrackpad z;
     public UIToggle drop;
     public UIBlockStateEditor blockState;
+
+    public UISection positionSection;
+    public UISection blockStateSection;
 
     public UIPlaceBlockActionClip(PlaceBlockActionClip clip, IUIClipsDelegate editor)
     {
@@ -50,9 +53,10 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     {
         super.registerPanels();
 
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_POSITION).marginTop(UIConstants.SECTION_GAP));
-        this.panels.add(UI.row(this.x, this.y, this.z), this.drop);
-        this.panels.add(UI.label(UIKeys.ACTIONS_BLOCK_STATE).marginTop(UIConstants.SECTION_GAP), this.blockState);
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.x, this.y, this.z), this.drop);
+        this.blockStateSection = new UISection(UIKeys.ACTIONS_BLOCK_STATE, this.blockState);
+
+        this.panels.add(this.positionSection, this.blockStateSection);
     }
 
     @Override

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIPoseTransformKeyframeFactory;
@@ -34,6 +35,7 @@ public class UIKeyframeEditor extends UIElement
 
     private UIElement target;
     private Supplier<Integer> editPanelTopOffsetPx;
+    private Runnable pickListener;
     private boolean timelineVisible = true;
     private boolean propertiesVisible = true;
 
@@ -56,6 +58,13 @@ public class UIKeyframeEditor extends UIElement
         this.target = target;
 
         this.view.resetFlex().full(this).w(1F);
+
+        return this;
+    }
+
+    public UIKeyframeEditor pickListener(Runnable pickListener)
+    {
+        this.pickListener = pickListener;
 
         return this;
     }
@@ -86,24 +95,45 @@ public class UIKeyframeEditor extends UIElement
         {
             this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
 
-            if (this.target != null)
+            if (this.editor != null)
             {
-                int top = this.getEditPanelTopOffsetPx();
-                this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+                if (this.target != null)
+                {
+                    int top = this.getEditPanelTopOffsetPx();
+                    this.editor.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
 
-                this.target.resize();
+                    this.target.add(this.editor);
+                    this.target.resize();
+                }
+                else
+                {
+                    this.editor.relative(this).x(1F, -140).w(140).h(1F);
+                    this.add(this.editor);
+                }
+
+                this.editor.setVisible(this.propertiesVisible);
             }
-            else
+
+            if (this.pickListener != null)
             {
-                this.editor.relative(this).x(1F, -140).w(140).h(1F);
+                this.pickListener.run();
             }
 
-            this.add(this.editor);
-            this.editor.setVisible(this.propertiesVisible);
             this.resize();
         }
 
         this.resize();
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        if (this.editor != null && this.target != null)
+        {
+            this.editor.removeFromParent();
+        }
+
+        super.removeFromParent();
     }
 
     public void setTimelineVisible(boolean visible)
@@ -174,11 +204,11 @@ public class UIKeyframeEditor extends UIElement
         return null;
     }
 
-    public Pair<String, Boolean> getBone()
+    public Pair<String, TransformSpace> getBone()
     {
         UIKeyframeFactory editor = this.editor;
         String bone = null;
-        boolean local = false;
+        TransformSpace space = TransformSpace.LOCAL;
 
         if (editor instanceof UIPoseKeyframeFactory pose)
         {
@@ -193,13 +223,15 @@ public class UIKeyframeEditor extends UIElement
                 {
                     PerLimbService.PoseBonePath path = PerLimbService.parsePoseBonePath(sheet.id);
                     if (path != null)
+                    {
                         bone = path.formPath().isEmpty() ? currentFirst : path.formPath() + "/" + currentFirst;
+                    }
                     else
                     {
                         int i = sheet.id.lastIndexOf('/');
                         bone = i >= 0 ? sheet.id.substring(0, i + 1) + currentFirst : currentFirst;
                     }
-                    local = pose.poseEditor.transform.isLocal();
+                    space = pose.poseEditor.transform.getSpace();
                 }
             }
         }
@@ -216,14 +248,14 @@ public class UIKeyframeEditor extends UIElement
                 if (poseBonePath != null)
                 {
                     bone = poseBonePath.formPath().isEmpty() ? poseBonePath.bone() : poseBonePath.formPath() + "/" + poseBonePath.bone();
-                    local = transform.transform.isLocal();
+                    space = transform.transform.getSpace();
                 }
                 else if (id.startsWith("transform"))
                 {
                     int i = sheet.id.lastIndexOf('/');
 
                     bone = i >= 0 ? sheet.id.substring(0, i) : "";
-                    local = transform.transform.isLocal();
+                    space = transform.transform.getSpace();
                 }
             }
         }
@@ -238,17 +270,37 @@ public class UIKeyframeEditor extends UIElement
                 if (poseBonePath != null)
                 {
                     bone = poseBonePath.formPath().isEmpty() ? poseBonePath.bone() : poseBonePath.formPath() + "/" + poseBonePath.bone();
-                    local = poseTransform.transform.isLocal();
+                    space = poseTransform.transform.getSpace();
                 }
             }
         }
 
         if (bone != null)
         {
-            return new Pair<>(bone, local);
+            return new Pair<>(bone, space);
         }
 
         return null;
+    }
+
+    public TransformSpace getBoneSpace()
+    {
+        UIKeyframeFactory editor = this.editor;
+
+        if (editor instanceof UIPoseKeyframeFactory pose)
+        {
+            return pose.poseEditor.transform.getSpace();
+        }
+        else if (editor instanceof UITransformKeyframeFactory transform)
+        {
+            return transform.transform.getSpace();
+        }
+        else if (editor instanceof UIPoseTransformKeyframeFactory poseTransform)
+        {
+            return poseTransform.transform.getSpace();
+        }
+
+        return TransformSpace.LOCAL;
     }
 
     @Override

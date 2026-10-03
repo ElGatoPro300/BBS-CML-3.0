@@ -4,6 +4,8 @@ import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
@@ -11,7 +13,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -31,6 +32,10 @@ public class UIBillboardFormPanel extends UIFormPanel<BillboardForm>
     public UITrackpad rotation;
 
     public UIToggle shading;
+
+    public UISection billboardSection;
+    public UISection cropSection;
+    public UISection uvSection;
 
     public UIBillboardFormPanel(UIForm editor)
     {
@@ -59,9 +64,20 @@ public class UIBillboardFormPanel extends UIFormPanel<BillboardForm>
 
         this.shading = new UIToggle(UIKeys.FORMS_EDITORS_BILLBOARD_SHADING, false, (b) -> this.form.shading.set(b.getValue()));
 
-        this.options.add(this.pick, this.color, this.billboard, this.linear, this.mipmap);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_BILLBOARD_CROP).marginTop(UIConstants.SECTION_GAP), this.openCrop, this.resizeCrop);
-        this.options.add(UI.label(UIKeys.FORMS_EDITORS_BILLBOARD_UV_SHIFT).marginTop(UIConstants.SECTION_GAP), UI.row(this.offsetX, this.offsetY), this.rotation, this.shading);
+        UIElement billboardContent = UI.column(5, 0, this.pick, this.color, this.billboard, this.linear, this.mipmap);
+        this.billboardSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_TITLE, billboardContent);
+
+        UIElement cropContent = UI.column(5, 0, this.openCrop, this.resizeCrop);
+        this.cropSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_CROP, cropContent);
+
+        UIElement uvContent = UI.column(5, 0, UI.row(this.offsetX, this.offsetY), this.rotation, this.shading);
+        this.uvSection = new UISection(UIKeys.FORMS_EDITORS_BILLBOARD_UV_SHIFT, uvContent);
+
+        this.options.add(
+            this.billboardSection,
+            this.cropSection.marginTop(4),
+            this.uvSection.marginTop(4)
+        );
     }
 
     @Override

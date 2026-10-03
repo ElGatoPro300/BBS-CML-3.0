@@ -31,8 +31,7 @@ import java.util.Set;
 /**
  * Film options context menu, in-editor duplicate, and tab-sync rename/delete helpers.
  *
- * <p>Gear button wiring stays on {@link FilmEditorModeController}; this type owns the menu
- * body and film data helpers.</p>
+ * <p>The menubar mounts these actions; this type owns the menu body and film data helpers.</p>
  */
 public class FilmShellActions
 {

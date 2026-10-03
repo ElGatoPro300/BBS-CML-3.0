@@ -193,4 +193,12 @@ public class RowResizer extends AutomaticResizer
 
         return h + this.padding * 2;
     }
+    public RowResizer scroll()
+    {
+        this.resize = true;
+
+        return this;
+    }
+
+
 }
