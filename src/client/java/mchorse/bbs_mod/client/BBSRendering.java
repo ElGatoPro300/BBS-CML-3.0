@@ -320,7 +320,8 @@ public class BBSRendering
 
             reassignFramebuffer(framebuffer);
 
-            mc.worldRenderer.onResized(w, h);
+            /* Switching targets is not a window resize. resizeExtraFramebuffers already
+             * updates attachments whose dimensions changed, without rebuilding them every frame. */
         }
         else
         {
