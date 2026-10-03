@@ -6,6 +6,7 @@ import mchorse.bbs_mod.ui.film.clips.renderer.IUIClipRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -21,7 +22,7 @@ import java.util.List;
  */
 public class ClipTimelineRenderer
 {
-    private static final Area CLIP_AREA = new Area();
+    private final Area clipArea = new Area();
 
     private final ClipTimelineRenderHost host;
 
@@ -40,12 +41,9 @@ public class ClipTimelineRenderer
 
         context.batcher.box(x, area.y, x + 2, area.ey(), Colors.CURSOR);
 
-        if (x + 2 + width > area.ex())
-        {
-            x -= width + 1;
-        }
+        int labelX = MathUtils.clamp(x + 4, area.x + 3, Math.max(area.x + 3, area.ex() - width - 3));
 
-        context.batcher.textCard(label, x + 4, area.ey() - 2 - font.getHeight(), Colors.WHITE, Colors.setA(Colors.CURSOR, 0.75F), 2);
+        context.batcher.textCard(label, labelX, area.ey() - 3 - font.getHeight(), Colors.WHITE, Colors.setA(Colors.CURSOR, 0.75F), 2);
     }
 
     public void paint(UIContext context)
@@ -66,15 +64,19 @@ public class ClipTimelineRenderer
         for (int i = 0; i < this.host.getLayerCount(); i++)
         {
             int ly = this.host.toLayerY(i);
+            int stripeColor = (i % 2 == 0) ? 0x06ffffff : 0x00000000;
 
-            if (i % 2 != 0)
+            if (stripeColor != 0)
             {
-                batcher.box(leftEdge, ly, area.ex(), ly + h, Colors.A50);
+                batcher.box(leftEdge, ly, area.ex(), ly + h, stripeColor);
             }
+
+            /* Subtle row divider */
+            batcher.box(leftEdge, ly + h - 1, area.ex(), ly + h, 0x0cffffff);
         }
 
         batcher.unclip(context);
-        batcher.clip(area, context);
+        batcher.clip(this.host.getVerticalScroll().area, context);
 
         this.renderTickMarkers(context, area.y, area.h);
 
@@ -88,7 +90,7 @@ public class ClipTimelineRenderer
             Clip clip = clips.get(i);
             IUIClipRenderer renderer = this.host.getClipRenderers().get(clip);
 
-            Area clipArea = this.host.fillClipArea(clip, CLIP_AREA, h);
+            Area clipArea = this.host.fillClipArea(clip, this.clipArea, h);
             boolean selected = this.host.hasSelected(i);
 
             if (!this.host.hasEmbeddedView())
@@ -100,28 +102,31 @@ public class ClipTimelineRenderer
             renderer.renderClip(context, this.host.getClipsElement(), clip, clipArea, selected, this.host.getDelegate().getClip() == clip);
 
             int clipHandle = this.host.getClipHandle(clip, context, h);
-            int color = this.host.getGrabMode() != 0 ? Colors.WHITE : Colors.A50;
+            int color = this.host.getGrabMode() != 0 ? Colors.WHITE : Colors.A75;
 
             if (clipHandle == 1 || (selected && this.host.getGrabMode() == 1))
             {
+                context.batcher.box(clipArea.x, clipArea.y, clipArea.x + 2, clipArea.ey(), Colors.WHITE);
                 context.batcher.icon(Icons.CLIP_HANLDE_LEFT, color, clipArea.x, clipArea.y + 10, 0F, 0.5F);
             }
             else if (clipHandle == 2 || (selected && this.host.getGrabMode() == 2))
             {
+                context.batcher.box(clipArea.ex() - 2, clipArea.y, clipArea.ex(), clipArea.ey(), Colors.WHITE);
                 context.batcher.icon(Icons.CLIP_HANLDE_RIGHT, color, clipArea.ex(), clipArea.y + 10, 1F, 0.5F);
             }
         }
 
         this.renderAddPreview(context, h);
         this.renderLoopingRegion(context, area.y);
+        this.renderSelection(context);
 
         batcher.unclip(context);
         batcher.clip(area, context);
 
         String label = TimeUtils.formatTime(this.host.getDelegate().getCursor()) + "/" + TimeUtils.formatTime(this.host.getClips().calculateDuration());
 
+        TimelineChrome.render(context, area, area, this.host.getScale(), this.host.getScale().getMult() * 2);
         renderCursor(context, label, area, this.host.toGraphX(this.host.getDelegate().getCursor()));
-        this.renderSelection(context);
 
         batcher.unclip(context);
         batcher.clip(this.host.getVerticalScroll().area, context);
@@ -160,15 +165,11 @@ public class ClipTimelineRenderer
         start = MathUtils.clamp(start, 0, max);
         end = MathUtils.clamp(end, mult, max);
 
-        Area area = this.host.getTimelineArea();
-
         for (int j = start; j <= end; j += mult)
         {
             int xx = this.host.toGraphX(j);
-            String value = TimeUtils.formatTime(j);
 
             context.batcher.box(xx, y, xx + 1, y + h, Colors.setA(Colors.WHITE, 0.2F));
-            context.batcher.textShadow(value, xx + 3, area.y + 4, Colors.WHITE);
         }
     }
 

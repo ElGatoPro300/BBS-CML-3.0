@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "攝影機",
     "bbs.ui.film.workspace.channels": "通道",
     "bbs.ui.film.workspace.inspector": "檢查器",
+    "bbs.ui.film.workspace.inspector_empty": "未選擇屬性",
     "bbs.ui.film.workspace.layout": "版面配置",
     "bbs.ui.film.workspace.panels": "面板",
     "bbs.ui.film.workspace.preview": "預覽",

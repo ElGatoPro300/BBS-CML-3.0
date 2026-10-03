@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "מצלמה",
     "bbs.ui.film.workspace.channels": "ערוצים",
     "bbs.ui.film.workspace.inspector": "מפקח",
+    "bbs.ui.film.workspace.inspector_empty": "לא נבחרו מאפיינים",
     "bbs.ui.film.workspace.layout": "פריסה",
     "bbs.ui.film.workspace.panels": "פאנלים",
     "bbs.ui.film.workspace.preview": "תצוגה מקדימה",

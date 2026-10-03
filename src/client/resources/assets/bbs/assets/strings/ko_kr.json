@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "카메라",
     "bbs.ui.film.workspace.channels": "채널",
     "bbs.ui.film.workspace.inspector": "검사기",
+    "bbs.ui.film.workspace.inspector_empty": "선택된 속성 없음",
     "bbs.ui.film.workspace.layout": "레이아웃",
     "bbs.ui.film.workspace.panels": "패널",
     "bbs.ui.film.workspace.preview": "미리 보기",

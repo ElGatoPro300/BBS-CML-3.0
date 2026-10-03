@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanal",
     "bbs.ui.film.workspace.inspector": "Inspektur",
+    "bbs.ui.film.workspace.inspector_empty": "Tidak ada properti yang dipilih",
     "bbs.ui.film.workspace.layout": "Tata letak",
     "bbs.ui.film.workspace.panels": "Panel",
     "bbs.ui.film.workspace.preview": "Pratinjau",

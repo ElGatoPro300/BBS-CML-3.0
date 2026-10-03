@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Máy quay",
     "bbs.ui.film.workspace.channels": "Kênh",
     "bbs.ui.film.workspace.inspector": "Trình kiểm tra",
+    "bbs.ui.film.workspace.inspector_empty": "Chưa chọn thuộc tính",
     "bbs.ui.film.workspace.layout": "Bố cục",
     "bbs.ui.film.workspace.panels": "Bảng",
     "bbs.ui.film.workspace.preview": "Xem trước",

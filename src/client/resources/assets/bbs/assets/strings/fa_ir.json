@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "دوربین",
     "bbs.ui.film.workspace.channels": "کانال ها",
     "bbs.ui.film.workspace.inspector": "بازرس",
+    "bbs.ui.film.workspace.inspector_empty": "هیچ ویژگی انتخاب نشده است",
     "bbs.ui.film.workspace.layout": "طرح بندی",
     "bbs.ui.film.workspace.panels": "پانل ها",
     "bbs.ui.film.workspace.preview": "پیش نمایش",

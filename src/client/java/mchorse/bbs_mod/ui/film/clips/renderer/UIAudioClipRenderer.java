@@ -25,8 +25,13 @@ public class UIAudioClipRenderer extends UIClipRenderer<AudioClip>
             if (player != null)
             {
                 int offset = clip.offset.get();
+                int topColor = Colors.mulRGB(color, 0.70F);
+                int bottomColor = Colors.mulRGB(color, 0.45F);
 
-                context.batcher.box(area.x, area.y, area.ex(), area.ey(), Colors.mulRGB(color, 0.6F));
+                context.batcher.gradientVBox(area.x, area.y, area.ex(), area.ey(), topColor, bottomColor);
+                context.batcher.box(area.x + 1, area.y + 1, area.ex() - 1, area.y + 2, Colors.setA(Colors.WHITE, 0.15F));
+                context.batcher.box(area.x, area.y, area.x + 3, area.ey(), Colors.mulRGB(color, 1.2F) | Colors.A100);
+
                 player.getWaveform().render(context.batcher, Colors.WHITE, area.x, area.y, area.w, area.h, TimeUtils.toSeconds(offset), TimeUtils.toSeconds(offset + clip.duration.get()));
             }
         }

@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Камера",
     "bbs.ui.film.workspace.channels": "Канали",
     "bbs.ui.film.workspace.inspector": "Інспектор",
+    "bbs.ui.film.workspace.inspector_empty": "Властивості не вибрано",
     "bbs.ui.film.workspace.layout": "Розташування",
     "bbs.ui.film.workspace.panels": "Панелі",
     "bbs.ui.film.workspace.preview": "Перегляд",
