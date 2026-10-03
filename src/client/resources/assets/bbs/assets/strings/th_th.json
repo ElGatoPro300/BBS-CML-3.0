@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "กล้อง",
     "bbs.ui.film.workspace.channels": "ช่อง",
     "bbs.ui.film.workspace.inspector": "ตัวตรวจสอบ",
+    "bbs.ui.film.workspace.inspector_empty": "ไม่ได้เลือกคุณสมบัติ",
     "bbs.ui.film.workspace.layout": "เค้าโครง",
     "bbs.ui.film.workspace.panels": "แผง",
     "bbs.ui.film.workspace.preview": "ตัวอย่าง",

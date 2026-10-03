@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanäle",
     "bbs.ui.film.workspace.inspector": "Inspektor",
+    "bbs.ui.film.workspace.inspector_empty": "Keine Eigenschaften ausgewählt",
     "bbs.ui.film.workspace.layout": "Anordnung",
     "bbs.ui.film.workspace.panels": "Bedienfelder",
     "bbs.ui.film.workspace.preview": "Vorschau",

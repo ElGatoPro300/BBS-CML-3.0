@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Csatornák",
     "bbs.ui.film.workspace.inspector": "Vizsgáló",
+    "bbs.ui.film.workspace.inspector_empty": "Nincsenek tulajdonságok kiválasztva",
     "bbs.ui.film.workspace.layout": "Elrendezés",
     "bbs.ui.film.workspace.panels": "Panelek",
     "bbs.ui.film.workspace.preview": "Előnézet",

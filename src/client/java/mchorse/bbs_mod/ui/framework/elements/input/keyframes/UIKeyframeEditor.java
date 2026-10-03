@@ -136,6 +136,17 @@ public class UIKeyframeEditor extends UIElement
         super.removeFromParent();
     }
 
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        if (this.editor != null && this.target != null)
+        {
+            this.editor.setVisible(visible && this.propertiesVisible);
+        }
+    }
+
     public void setTimelineVisible(boolean visible)
     {
         this.timelineVisible = visible;

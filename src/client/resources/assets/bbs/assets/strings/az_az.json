@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanallar",
     "bbs.ui.film.workspace.inspector": "Müfəttiş",
+    "bbs.ui.film.workspace.inspector_empty": "Xüsusiyyətlər seçilməyib",
     "bbs.ui.film.workspace.layout": "Layout",
     "bbs.ui.film.workspace.panels": "Panellər",
     "bbs.ui.film.workspace.preview": "Önizləmə",

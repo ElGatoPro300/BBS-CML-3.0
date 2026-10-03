@@ -811,6 +811,7 @@
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanallar",
     "bbs.ui.film.workspace.inspector": "Denetçi",
+    "bbs.ui.film.workspace.inspector_empty": "Özellik seçilmedi",
     "bbs.ui.film.workspace.layout": "Düzen",
     "bbs.ui.film.workspace.panels": "Paneller",
     "bbs.ui.film.workspace.preview": "Önizleme",
