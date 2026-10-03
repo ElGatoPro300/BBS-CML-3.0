@@ -1,17 +1,17 @@
-# BBS 3.0 modifiers and variables timelines
+# BBS 3.0 — Modifiers and Variables Timelines
 
-This document captures an early conceptual design for two BBS 3.0
-timeline systems to be implemented in this greenfield repository:
+This document defines the design for two BBS 3.0 timeline systems to be
+implemented in this greenfield repository:
 
-* **Modifiers timeline**: a replay-local, keyframe-based overlay system that
-  adds procedural or authored changes on top of already evaluated replay/form
-  keyframes.
-* **Variables timeline**: a set of named numeric tracks, either global to the
-  film or local to the selected replay, that can drive formulas and modifier
-  values from one central place.
+* **Modifiers timeline**: a hybrid system where Forms own modifier slots and
+  static defaults, while each Replay owns the keyframe animation of those
+  modifiers for film playback.
+* **Variables timeline**: named tracks (film-global and replay-local) that can
+  drive formulas and modifier parameters from one central place.
 
 The goal is to preserve the behavior of the existing camera, action, and replay
-timelines while adding a new layer for non-destructive animation control.
+timelines while adding a non-destructive overlay layer for procedural and
+centralized animation control.
 
 ## Design Goals
 
@@ -19,30 +19,35 @@ timelines while adding a new layer for non-destructive animation control.
   keyframes remain the base animation data.
 * Modifiers never rewrite base keyframes during normal playback. They act as an
   additive runtime overlay, similar in spirit to pose overlay tracks.
-* The modifiers timeline is local to the selected replay. Selecting another
-  replay shows that replay's modifier tracks.
+* Forms can define modifier slots and static default values outside the film
+  editor (form editor subsection).
+* Modifier keyframes / timeline animation remain **per replay**.
 * Variables can be either replay-local or film-global.
 * Math formulas should be powerful enough to reproduce Blockbench-style limb
   formulas when used in form/limb modifiers.
-* The system should be generic enough to target any keyframeable/editable value,
+* The system should be generic enough to target Form / Limb / BodyPart values,
   while each modifier type can restrict which targets and components it supports.
-* The document should remain extensible as new modifier ideas are discovered.
+* The modifier system should follow a Registry + Descriptor API pattern (Domain
+  + Client layers) to support addon extensibility, parallel to Forms and Clips.
+* This document should remain extensible as new modifier ideas are discovered.
 
 ## High-Level Evaluation Model
 
 The proposed runtime evaluation order is:
 
-1. Evaluate the existing base timeline data.
+1. Evaluate the existing base timeline data (including form property keyframes).
 2. Evaluate global and local variable tracks for the current film tick.
-3. Evaluate replay-local modifier tracks.
-4. Apply modifier results as an additive overlay.
+3. Resolve each form's modifier stack: form defaults + replay-local keyframes.
+4. Evaluate modifiers bottom-to-top as an additive overlay.
 5. Send the final runtime state to forms, actors, renderers, and export.
 
 ```mermaid
 flowchart LR
     baseTimelines["Base Timelines"] --> baseState["Base Runtime State"]
     variableTracks["Variable Tracks"] --> variableScope["Variable Scope"]
-    baseState --> modifierStack["Modifier Stack"]
+    formDefaults["Form Modifier Defaults"] --> modifierStack["Resolved Modifier Stack"]
+    replayKeys["Replay Modifier Keyframes"] --> modifierStack
+    baseState --> modifierStack
     variableScope --> modifierStack
     modifierStack --> finalState["Final Runtime State"]
     finalState --> renderers["Renderers / Export"]
@@ -51,420 +56,845 @@ flowchart LR
 Modifiers should not mutate the stored keyframes from the existing timelines.
 They should only affect the final evaluated value for the current tick/frame.
 
+---
+
+## Modifier Ownership Model (Hybrid)
+
+### Form owns slots and static defaults
+
+Each `Form` contains a `ModifierStack`: an ordered list of modifier instances
+with static parameter values (defaults). This is editable from a dedicated
+**Modifiers** subsection in the form editor, with or without a film open.
+
+These defaults behave like other form properties: they travel with the form
+asset and can be configured offline.
+
+### Replay owns modifier keyframes
+
+When a form belongs to a replay, the **Modifiers timeline** exposes that form's
+modifier stack for animation. Keyframe tracks that animate modifier parameters
+are stored on the **replay** (same idea as form-property keyframe channels on
+replays today).
+
+```mermaid
+flowchart TD
+    subgraph Form["Form (slots + defaults)"]
+        MS["ModifierStack"]
+        M1["ShakeModifier defaults"]
+        M2["OutlineModifier defaults"]
+        MS --> M1
+        MS --> M2
+    end
+
+    subgraph Replay["Replay (animation context)"]
+        TL["Modifier Timeline"]
+        KF1["Shake parameter keyframes"]
+        KF2["Outline parameter keyframes"]
+        TL --> KF1
+        TL --> KF2
+    end
+
+    M1 -.->|"defaults + exposed params"| KF1
+    M2 -.->|"defaults + exposed params"| KF2
+```
+
+### Two editing surfaces
+
+| Surface | When it is used | What it allows |
+|---|---|---|
+| **Form Editor → Modifiers** | Editing a form directly (no replay required) | Add/remove modifiers, configure scope, set static defaults, reorder stack |
+| **Modifier Timeline** | Inside a film with a replay selected | Animate parameters with keyframes, reorder stack (drag handle / move up-down menu), compact/expanded track display, temporal envelopes |
+
+### Copy / reuse behavior
+
+* Copying a form into another replay copies **modifier slots and static defaults**.
+* The destination replay starts **without** modifier keyframes until the user
+  animates them in that replay's Modifiers timeline.
+* This keeps form portability without forcing shared animation curves across
+  every replay that uses the same form.
+
+### Advantages
+
+* Offline configuration of modifiers as form-level tools.
+* Per-replay independence for animated modifier curves.
+* Consistency with existing BBS patterns (form properties + replay keyframe
+  channels).
+* Timeline remains a view/animation layer, not the sole owner of modifier
+  definitions.
+
+---
+
+## Modifier Targeting (Scope + Selection)
+
+### Supported scopes
+
+Each modifier targets exactly one hierarchy level:
+
+```
+Replay
+ └─ Form (root)                ← scope "Form"
+     ├─ Limb: "head"           ← scope "Limb"
+     ├─ Limb: "left_arm"       ← scope "Limb"
+     ├─ Limb: "right_arm"      ← scope "Limb"
+     └─ BodyPart[0]            ← scope "BodyPart"
+         └─ Form (child)
+             └─ Limb: "wing_L"
+```
+
+**Supported scopes (v1):**
+
+* `FORM`
+* `LIMB`
+* `BODY_PART`
+
+**Not supported as a modifier scope:** Replay/entity root world position.
+
+Replay-root motion stays on existing replay position/rotation tracks. If a user
+needs to remap or override form XYZ via modifiers, use:
+
+* a **Math** modifier on form transform components, and/or
+* a future **Remapper** modifier (inspired by the camera Remapper clip).
+
+### One scope per modifier track
+
+A modifier with scope **Limb** can select **multiple limbs** (e.g. `left_arm` +
+`right_arm`), but it cannot mix Limb with Form in the same track.
+
+> **Rule**: If you want the same effect on the whole Form AND on a specific
+> limb with different parameters, use **two separate modifier tracks**.
+
+### Visual rig mini-tree for selection
+
+Instead of only flat checkboxes, the UI shows a visual outline of the model's
+rig where the user can select and deselect elements:
+
+```
+┌─ Modifier: Shake ──────────────────────────────┐
+│  Scope: [Limb ▾]                                │
+│  ┌─ Rig Selection ──────────────────────────┐   │
+│  │  Mode: [● Whitelist  ○ Blacklist]        │   │
+│  │   root                                   │   │
+│  │    ├─ body                               │   │
+│  │    │   ├─ head             ☐             │   │
+│  │    │   ├─ left_arm         ☑             │   │
+│  │    │   ├─ right_arm        ☑             │   │
+│  │    │   └─ ...                            │   │
+│  │    └─ [Body Parts]                       │   │
+│  │  [Select All] [Clear All] [Invert]       │   │
+│  └──────────────────────────────────────────┘   │
+└─────────────────────────────────────────────────┘
+```
+
+Tree behavior:
+
+* Built dynamically from the model/rig assigned to the form.
+* Only shows interactive checkboxes for elements relevant to the current scope.
+* **Whitelist** (default): only selected elements receive the effect.
+* **Blacklist**: all elements receive the effect except selected ones.
+* Scope **Form**: applies to the whole form root, with an optional
+  "Include child body parts" toggle.
+
+### Target filter data model
+
+```java
+public enum ModifierScope
+{
+    FORM,
+    LIMB,
+    BODY_PART
+}
+
+/**
+ * Domain-pure filter determining which elements within a scope
+ * are affected by the parent modifier.
+ * Serializes via the Value system. No Minecraft imports.
+ */
+public class ModifierTargetFilter extends ValueGroup
+{
+    public final ValueEnum<ModifierScope> scope;
+    public final ValueBoolean useBlacklist;       /* false = whitelist (default) */
+    public final ValueStringList selectedIds;     /* limb names or body part IDs */
+    public final ValueBoolean inheritChildren;    /* Form scope: propagate to child BPs */
+
+    public boolean matches(String elementId)
+    {
+        boolean listed = this.selectedIds.contains(elementId);
+
+        return this.useBlacklist.get() ? !listed : listed;
+    }
+}
+```
+
+### Component selection
+
+Within a chosen scope, modifiers may still select numeric/transform components
+(`x` / `y` / `z`, rotation axes, shape-key value, etc.):
+
+* UI checkboxes generated from the target metadata.
+* Efficient internal representation (flags / stable component IDs).
+
+---
+
 ## Modifiers Timeline
 
 The modifiers timeline is a new timeline panel shown alongside the existing
-timeline group. It should be listed in the future 3.0 window/layout visibility
-system, so users can show or hide it like other editor panels.
+timeline group. It should be listed in the 3.0 window/layout visibility system.
 
-Each replay owns its own modifiers. When a replay is selected, the modifiers
-timeline displays only the modifier tracks belonging to that replay.
+When a replay is selected, the modifiers timeline reads the form's
+`ModifierStack` and shows each modifier as an animatable track backed by
+replay-local keyframe data.
 
-### Track Order And Stack Order
+### Track order and stack order
 
 Modifier tracks are applied in visual stack order:
 
 * Lower tracks are applied first.
 * Higher tracks are applied last.
-* Reordering tracks in the left track list changes the modifier stack order.
+* Reordering tracks updates stack order (see **Track list interactions** below).
 
-This gives users a predictable way to resolve cases where multiple modifiers
-affect the same target.
+### Track list interactions (reorder)
 
-### Additive Overlay Rule
+Users need Blender-like control over stack priority from the Modifiers timeline
+track list (left column / track title area). Reordering must update
+`ModifierStack` order immediately for preview and playback.
 
-The initial rule is that modifiers are additive overlays:
+**Context menu (right-click on a modifier track)**
 
-* Transform modifiers add translation, rotation, scale offsets, shake, or other
-  deltas on top of the base value.
-* Numeric modifiers add or otherwise contribute to the base value according to
-  their modifier semantics.
-* Root values should not be overwritten by default.
-* Stored base keyframes are not edited unless a future explicit bake feature is
-  added.
+Add entries on the track context menu (labels via `IKey` / `UIKeys`, not raw
+strings), for example:
 
-If a future modifier needs non-additive behavior, it should be documented as a
-separate mode and treated carefully. The default mental model should remain:
+| Action | Behavior |
+|---|---|
+| **Move track up** | Swaps this track with the one above (toward the top of the list / later in evaluation). Disabled when the track is already at the top. |
+| **Move track down** | Swaps with the track below (toward the bottom / earlier in evaluation). Disabled when already at the bottom. |
+
+Other standard timeline actions (copy/paste keyframes, remove modifier, etc.)
+remain on the same menu as implemented for other timelines.
+
+**Drag reorder (track header)**
+
+* Each modifier track row exposes a **drag handle** icon at the **far left** of
+  the track title zone, visually consistent with existing timeline toolbar drag
+  grips (`bbs.ui.timeline_toolbar.drag` pattern).
+* Press-drag on the handle reorders the track in the list; release commits the
+  new stack order (same data model as move up/down).
+* Dragging should not steal focus from keyframe editing on the right side of the
+  panel when the gesture starts on the handle only.
+
+**Consistency**
+
+* Context menu moves and drag reorder must produce the same stack indices as
+  reordering in **Form Editor → Modifiers** when both surfaces edit the same
+  stack.
+* Form editor may use a simpler list UI, but stack order semantics stay identical.
+
+### Track header controls (hover icons)
+
+The left **track title** strip for each modifier row has two optional icons,
+shown only while the pointer hovers that track's title area (not the keyframe
+lane on the right):
+
+```
+┌─ Modifiers timeline — track title strip (hover) ─────────────┐
+│  [::] [≡]  ☑ Shake · Limb · …                    (keyframes) │
+│   ^    ^                                                     │
+│ drag  compact/expanded                                       │
+└──────────────────────────────────────────────────────────────┘
+```
+
+| Control | Placement | Interaction |
+|---|---|---|
+| **Drag handle** | Leftmost in the title strip | Reorder stack (see above). |
+| **Compact / expanded mode** | Immediately to the right of the drag handle, still left-aligned before the track title | **Icon button** (not a toggle switch). Clicks cycle or flip between compact and expanded display for that modifier only. |
+
+**Visibility and color**
+
+* Both icons are **hidden by default**.
+* They appear when the cursor hovers the **individual track row** in the
+  left-hand title/name region.
+* Default icon tint: **muted white-gray** (timeline chrome secondary color).
+* On hover over the icon itself: **full white** (primary interactive affordance).
+
+**Compact vs expanded modes**
+
+| Mode | Behavior |
+|---|---|
+| **Compact** (default) | One track / keyframe package holding all animatable parameters of that modifier together |
+| **Expanded** | Parent track with nested child tracks, one per animatable parameter |
+
+The mode icon should reflect the current state (two distinct glyphs or one icon
+with a subtle expanded-state variant — exact art TBD). Behavior matches the
+Image camera clip pattern: single bundled keyframe package vs per-property
+channels.
+
+Expanded-mode parent track:
+
+* Remains the modifier header (enable, reorder, scope summary).
+* Child tracks indent under the parent in the track list.
+* Parent may still expose shared controls (`enabled`, `envelope`) when useful;
+  animatable parameters live on child tracks.
+
+Persistence: compact vs expanded is **per modifier instance** on the replay
+timeline (or form defaults where applicable), stored in modifier/timeline UI
+state without changing evaluation semantics.
+
+### Additive overlay rule
+
+Default mental model:
 
 ```text
 finalValue = baseValue + modifierOverlay
 ```
 
-## Modifier Targets
+* Transform/data modifiers contribute deltas (or documented scale semantics).
+* Root form values are not overwritten by default.
+* Stored base keyframes are not edited unless a future explicit bake feature is
+  added.
+* Non-additive modes, if ever needed, must be explicit per modifier.
 
-Modifiers should be applicable to nearly any value that is editable or
-keyframeable. This includes, but is not limited to:
+### Stack order and modifier interactions (Blender-like)
 
-* Replay/root transforms.
-* Form properties.
-* Pose/limb transform components.
-* Shape key values.
-* Lighting or glow-related values.
-* Other numeric or typed values exposed by forms or replay state.
+The modifiers timeline is intentionally **order-dependent**, similar to Blender's
+modifier stack: moving a track up or down changes the final result when modifiers
+compose or fork the same target.
 
-Because different values support different operations, targets should expose
-metadata. A modifier should be able to ask:
+**Visual ↔ evaluation mapping**
 
-* What type is this target?
-* Which components can be modified?
-* Which modifier types are compatible with this target?
-* What unit or semantic does each component use?
-* Is the target scalar, vector, transform-like, color-like, or custom typed?
+* The track list order is the **stack order**.
+* **Bottom track = applied first** (index 0 in `ModifierStack`).
+* **Top track = applied last** (closest to the final result the user sees).
+* Reordering tracks in the Modifiers timeline (or in the form editor stack list)
+  must change evaluation order 1:1.
 
-A target/component model is preferable to hardcoding special cases into each UI
-panel.
+**Single pass, bottom → top**
 
-### Component Selection
+Evaluation walks the resolved stack **once**, in list order. Each enabled modifier
+calls `evaluate(ModifierContext ctx)` (and, for render-integrated types, may
+also register hooks on `RenderModifierState`). Pipeline category (`DATA` vs
+`RENDER`) describes *what* a modifier writes, not a separate global phase that
+ignores stack position.
 
-Component selection should combine an adaptable UI with an efficient internal
-representation:
+```text
+base state
+  → modifier[0] (bottom)
+  → modifier[1]
+  → …
+  → modifier[n-1] (top)
+  → final numeric state + final render graph / instances
+```
 
-* The UI displays checkboxes generated from the selected target.
-* Internally, the enabled components may be stored as compact flags, masks, or
-  stable component IDs.
+This is required so pairs such as **Shake + Array** vs **Array + Shake** can
+differ visually.
 
-Examples:
+**Same-target DATA stacking**
 
-* Limb translation exposes `x`, `y`, `z`.
-* Limb rotation exposes `x`, `y`, `z`.
-* A shape key exposes `value`.
-* A light property may expose `intensity` or other light-specific components.
+When multiple **DATA** modifiers affect the same scoped target/components:
 
-This is similar in spirit to the current camera shake component mask, but it
-should be generalized for arbitrary target types.
+* They run in stack order; each sees the context produced by modifiers below.
+* Default composition remains **additive** on the shared `deltaBuffer` unless a
+  modifier documents a different mode (for example explicit multiply-scale).
+* Later modifiers may read `getFinalValue()` / prior deltas when evaluating
+  formulas (Math, Sequencer).
+
+**Order-dependent pairs (examples)**
+
+| Stack (bottom → top) | Typical visual outcome |
+|---|---|
+| **Shake → Array** | One shaken transform (or deformed pose) is **duplicated**; copies share the same shake phase/offset unless Array randomizes per instance. |
+| **Array → Shake** | Base pose is duplicated first; **each instance** is shaken independently (different phase/offset per copy when the shake modifier supports instance index). |
+| **Translate → Math** | Math formulas see translation already applied in the context for the tick. |
+| **Outline → Array** | Outline settings apply to the draw that Array then multiplies (silhouette per instance depends on renderer contract). |
+| **Array → Outline** | Instances are built first; outline pass may treat each instance separately (implementation detail of `IModifierRenderer`). |
+
+Concrete modifiers must document:
+
+* Whether they **only append deltas**, **fork instances** (Array), or **configure
+  render passes** (Outline, shaders).
+* Whether they are **instance-aware** (read `instanceIndex` / instance count from
+  context when present).
+* Any **non-commutative** interaction with modifiers above/below (called out in
+  the modifier spec and in UI tooltips where confusing).
+
+**`ModifierContext` evolution**
+
+To support Generate/RENDER modifiers in the middle of the stack, the context is
+not only `baseValues + deltaBuffer`. It also carries **pipeline state** that
+downstream modifiers consume, for example:
+
+* Current transform / pose snapshot for the filtered scope.
+* **Instance list** (count, per-instance transform offsets) after an Array-like
+  modifier.
+* Accumulated **render flags** on `RenderModifierState` (outline, shader params).
+
+A modifier below Array sees one logical target; a modifier above Array may see
+`instanceCount > 1` and evaluate per instance or once for all copies, as
+documented per type.
+
+**UI expectations**
+
+* Reorder via **drag handle**, **move track up/down** context menu, or form
+  editor list must all update evaluation order immediately (Blender-like).
+* Optional future polish: warning icon when two modifiers on the same scope are
+  known to interact strongly (documentation-driven, not hardcoded for every pair).
+
+**Planning new modifiers**
+
+Authoring checklist and feasibility tiers:
+[how-to-modifier.md](how-to-modifier.md). Each new `IModifierType` should
+document stack behavior, pipeline writes, instance awareness, and 2–3
+order-dependent examples before registration. This file stays the architecture
+reference; the how-to is the living implementation guide.
+
+---
+
+## Modifier Categories (Pipeline + UI)
+
+Modifiers use **two independent category axes**.
+
+### Pipeline category (architecture)
+
+Determines how the modifier integrates with evaluation and rendering:
+
+```java
+public enum ModifierPipelineCategory
+{
+    /** Writes numeric deltas into ModifierContext (transform, shake, math, etc.) */
+    DATA,
+
+    /** Produces RenderModifierState consumed by client adapters (outline, array, shaders) */
+    RENDER,
+
+    /** Future catch-all that does not fit cleanly into DATA or RENDER */
+    EXTRA
+}
+```
+
+Rules:
+
+* **DATA** modifiers write additive deltas (or documented numeric ops) through
+  `ModifierContext`.
+* **RENDER** modifiers do **not** use the numeric delta buffer as their primary
+  output. They produce / configure a `RenderModifierState` consumed later by
+  `IModifierRenderer` adapters (OpenGL / Iris / compositing).
+* **EXTRA** is reserved for future cases that need a different integration path.
+
+### UI / functional category (menus)
+
+Determines how modifiers are grouped in the Add Modifier menu (Blender-like
+browse taxonomy):
+
+| UI category | Examples |
+|---|---|
+| **Transform** | Translate, Rotate, Scale, Shake |
+| **Deform** | Twisted, future rig deformers |
+| **Appearance** | Outline, Illusions-as-modifier, future look overlays |
+| **Timing / Value** | Math, Sequencer, Stepped, Remapper |
+| **Generate** | Array and similar duplication tools |
+| **Shaders / Extra** | Custom Shaders and catch-all future tools |
+
+Notes:
+
+* Start with these six UI categories.
+* Add new UI categories only when a real group of modifiers justifies it.
+* Addon descriptors register both `pipelineCategory` and `uiCategory`.
+* Broader Blender-like taxonomies (Edit / Normals / Physics / …) remain a
+  **future taxonomy expansion**, not a v1 requirement.
+
+---
+
+## Modifier API (Registry + Descriptor)
+
+The modifier system follows a Registry + Descriptor pattern parallel to Forms
+and Clips, but split into Domain and Client layers to respect Domain/Adapter
+rules.
+
+### Domain descriptor (version-agnostic)
+
+```java
+/**
+ * Common/domain descriptor. No Minecraft, UI, or OpenGL imports.
+ */
+public interface IModifierType
+{
+    String getId();
+
+    ModifierPipelineCategory getPipelineCategory();
+
+    String getUiCategoryId(); /* transform, deform, appearance, ... */
+
+    Set<ModifierScope> getSupportedScopes();
+
+    Set<TargetType> getSupportedTargetTypes();
+
+    Modifier createInstance();
+}
+```
+
+### Client descriptor / registries (adapter)
+
+```java
+/**
+ * Client-only presentation and editor wiring.
+ */
+public interface IModifierClientDescriptor
+{
+    String getTypeId();
+
+    IKey getDisplayName();
+
+    Icon getIcon();
+
+    UIModifierPanel createEditorPanel(Modifier modifier);
+}
+
+public interface IModifierRenderer
+{
+    void beforeRender(Modifier modifier, RenderModifierState state, RenderContext ctx);
+
+    void afterRender(Modifier modifier, RenderModifierState state, RenderContext ctx);
+}
+```
+
+* `ModifierRegistry` (common): registers `IModifierType`.
+* `ModifierClientRegistry` (client): registers UI descriptors.
+* `ModifierRendererRegistry` (client): maps RENDER modifier ids to renderers.
+
+### Base modifier (domain)
+
+```java
+public abstract class Modifier extends ValueGroup
+{
+    public final ModifierTargetFilter targetFilter;
+    public final ValueBoolean enabled;
+    public final ValueFloat envelope; /* 0..1 intensity multiplier */
+
+    public abstract void evaluate(ModifierContext ctx);
+
+    public abstract String getTypeId();
+}
+```
+
+### Modifier stack (domain, owned by Form)
+
+```java
+public class ModifierStack extends ValueList<Modifier>
+{
+    /** Bottom-to-top evaluation (index 0 applied first). */
+    public void evaluate(ModifierContext ctx) { /* enabled modifiers only */ }
+}
+```
+
+### Modifier context (domain)
+
+```java
+public class ModifierContext
+{
+    private final float filmTick;
+    private final float modifierLocalTime;
+    private final IVariableScope variables;
+    private final float[] baseValues;
+    private final float[] deltaBuffer;
+    private RenderModifierState renderState;
+
+    public void addDelta(int component, float value) { ... }
+
+    public float getFinalValue(int component)
+    {
+        return this.baseValues[component] + this.deltaBuffer[component];
+    }
+
+    public RenderModifierState getRenderState() { return this.renderState; }
+}
+```
+
+### Addon registration example
+
+```java
+/* Common */
+ModifierRegistry.register(new ShakeModifierType());
+ModifierRegistry.register(new OutlineModifierType());
+
+/* Client */
+ModifierClientRegistry.register(new ShakeModifierClientDescriptor());
+ModifierClientRegistry.register(new OutlineModifierClientDescriptor());
+ModifierRendererRegistry.register("outline", new OutlineModifierRenderer());
+```
+
+---
 
 ## Modifier Types
 
-The initial documented catalog should include both core modifiers and future
-modifier concepts.
+The catalog below includes core modifiers and future concepts. Each entry lists
+pipeline + UI categories.
 
 ### Translate Modifier
 
-Adds a positional offset to compatible transform targets.
-
-Typical targets:
-
-* Replay/root position.
-* Form transform.
-* Limb translation.
-* Other vector-like position values.
-
-The UI should expose only the available position components for the selected
-target.
+* Pipeline: **DATA**
+* UI: **Transform**
+* Adds positional offsets to Form / Limb / BodyPart transform targets.
 
 ### Rotate Modifier
 
-Adds a rotational offset to compatible transform targets.
-
-Typical targets:
-
-* Replay/root rotation.
-* Form rotation.
-* Limb rotation.
-* Limb secondary rotation, if supported by the target.
-
-Rotation units and axis conventions should match the target's native animation
-system. For Blockbench-like limb formulas, the modifier should use the same
-semantic conventions as imported `.bbs.json` animation formulas wherever
-possible.
+* Pipeline: **DATA**
+* UI: **Transform**
+* Adds rotational offsets. Units/conventions should match target semantics and
+  Blockbench-compatible formulas where relevant.
 
 ### Scale Modifier
 
-Adds or multiplies scale-like offsets for compatible transform targets.
-
-Scale needs a precise semantic decision in implementation:
-
-* Additive scale delta, for example `baseScale + delta`.
-* Multiplicative factor, for example `baseScale * factor`.
-* Offset-from-identity, for example `baseScale * (1 + amount)`.
-
-The conceptual intent is to behave like a non-destructive scale overlay.
+* Pipeline: **DATA**
+* UI: **Transform**
+* Scale overlay semantics TBD (additive delta vs multiply vs offset-from-identity).
 
 ### Shake Modifier
 
-Adds procedural oscillation/noise to selected components.
-
-Typical controls:
-
-* Amount/intensity.
-* Speed/frequency.
-* Phase/seed.
-* Component selection.
-* Optional falloff or envelope.
-
-This is conceptually similar to the existing camera shake modifier, but it
-should support arbitrary compatible targets instead of only camera components.
+* Pipeline: **DATA**
+* UI: **Transform**
+* Procedural oscillation/noise on selected components (amount, speed, phase,
+  component mask, optional envelope).
 
 ### Math Modifier
 
-Evaluates a formula and applies the result to selected target components.
-
-For form/limb targets, the formula system should be able to reproduce
-Blockbench-style formulas used in imported `.bbs.json` animations. This means
-supporting math functions, Blockbench/MoLang-style queries where appropriate,
-and BBS variable timeline values.
-
-Example variable namespaces:
-
-```text
-bbs.local.arm_wave
-bbs.global.intensity
-```
-
-The Math modifier should be able to read:
-
-* Current base value.
-* Current target component value.
-* Modifier time/progress.
-* Film/replay time.
-* BBS local/global variables.
-* Blockbench-style queries for form/limb contexts.
+* Pipeline: **DATA**
+* UI: **Timing / Value**
+* Evaluates formulas with BBS variables and, for form/limb contexts,
+  Blockbench-style queries.
+* Can be used to drive or remap form transform components (including XYZ) when
+  replay-root targeting is intentionally unsupported.
 
 ### Sequencer Modifier
 
-The Sequencer modifier contains internal keyframe channels generated from the
-selected target and enabled components.
-
-Examples:
-
-* Target is limb translation with X and Z enabled: internal `x` and `z` channels
-  are shown.
-* Target is a shape key: a single `value` channel is shown.
-* Target is a light value: light-specific channels are shown.
-
-The Sequencer result is evaluated at modifier-local time and then added as an
-overlay to the base target value.
-
-This gives users a way to build reusable or nested animation blocks without
-editing the base replay keyframes.
+* Pipeline: **DATA**
+* UI: **Timing / Value**
+* Internal keyframe channels generated from selected target/components.
+* Result contributes as an additive overlay.
 
 ### Stepped Modifier
 
-Applies stepped or quantized transitions to a compatible value.
+* Pipeline: **DATA**
+* UI: **Timing / Value**
+* Quantizes value and/or local time / interpolation (exact mode TBD).
 
-Possible uses:
+### Remapper Modifier (future)
 
-* Step an otherwise smooth value.
-* Create stepped animation like a Blender interpolation/modifier workflow.
-* Quantize motion for stylized animation.
+* Pipeline: **DATA**
+* UI: **Timing / Value**
+* Inspired by the camera Remapper clip: remap/override referenced values over
+  time without inventing a Replay-root scope.
 
-This modifier needs careful semantics because it may modify time, value, or both.
-The first design should specify whether it:
+### Twisted Modifier (future)
 
-* Quantizes the evaluated value.
-* Quantizes the modifier's local time.
-* Remaps interpolation between keyframes.
+* Pipeline: **DATA**
+* UI: **Deform**
+* Progressive rotational influence from a direction/vector, with optional
+  mirror and limb blacklist.
 
-### Twisted Modifier
+### Outline Modifier
 
-The Twisted modifier is a future transform-focused modifier for limbs and/or
-replay/form targets. Conceptually, it applies progressive rotational influence
-from a configured direction or vector.
+* Pipeline: **RENDER**
+* UI: **Appearance**
+* Screen-space silhouette / outline controls (color, thickness, optional
+  rainbow). Emits `RenderModifierState` for client compositing.
 
-Possible controls:
+### Illusions-as-Modifier (future migration candidate)
 
-* Direction/vector.
-* Intensity.
-* Falloff.
-* Affected limb set.
-* Mirror toggle for limbs that support mirrored movement/rotation.
-* Limb blacklist to exclude specific bones from the effect.
+* Pipeline: **RENDER** (likely)
+* UI: **Appearance**
+* Candidate to migrate the current illusions track/property into the modifier
+  stack for consistency.
 
-This modifier is most useful when applied to a group of limbs or a structured
-form rig. It depends on reliable metadata about bone hierarchy, mirror pairs,
-and per-limb transform capabilities.
+### Array Modifier (future)
 
-### Array Modifier
+* Pipeline: **RENDER**
+* UI: **Generate**
+* Visual duplication with configurable offsets (Blender Array-inspired).
+* **Stack-sensitive**: when placed above Shake (or other procedural DATA modifiers),
+  each duplicate should receive independent evaluation; when below Shake, copies
+  share the shaken result from lower in the stack. See *Stack order and modifier
+  interactions*.
 
-The Array modifier is a future visual duplication modifier inspired by Blender's
-array modifier.
+### Custom Shaders Modifier (future research)
 
-It would create visual replicas of selected limbs, forms, or compatible targets
-using configurable offsets.
+* Pipeline: **RENDER**
+* UI: **Shaders / Extra**
+* File-based and/or graph-based custom shaders for forms/limbs; Photon 2 is an
+  inspiration for authoring workflow, not a code dependency.
+* Deferred until the 3.0 render pipeline can support it safely with Iris/Sodium.
 
-Possible controls:
+---
 
-* Count.
-* Translation offset.
-* Rotation offset.
-* Scale offset.
-* Per-copy falloff.
-* Whether copies inherit child limbs/forms.
+## Runtime Evaluation Flow
 
-This should be treated as a visual/runtime effect unless a future bake feature
-is explicitly added.
+```mermaid
+sequenceDiagram
+    participant Base as Base Timeline
+    participant Vars as Variable Tracks
+    participant Form as Form Modifier Defaults
+    participant Replay as Replay Modifier Keyframes
+    participant Stack as Resolved Modifier Stack
+    participant Render as Client Render Adapters
 
-### Custom Shaders Modifier
+    Base->>Base: Evaluate base keyframes
+    Vars->>Vars: Evaluate variable tracks
+    Form->>Stack: Load modifier slots/defaults
+    Replay->>Stack: Overlay replay-local parameter keyframes
 
-The Custom Shaders modifier is a future research feature. It would allow
-specific forms or limbs to use custom shader code, such as portal-like effects,
-texture distortion, geometry distortion, or other stylized material effects.
+    loop Each enabled modifier in stack order (bottom → top)
+        Stack->>Stack: Filter by scope/selection
+        alt DATA modifier
+            Stack->>Stack: evaluate() updates deltaBuffer / context
+        else RENDER / instance modifier
+            Stack->>Stack: evaluate() updates RenderModifierState / instances
+            Stack->>Render: optional beforeRender hooks
+        end
+    end
 
-The design inspiration is Photon 2, which provides in-game VFX editing,
-timeline-controlled effects, shader graphs, post-processing, and animatable
-material data. Photon is useful as a reference for authoring workflows and
-shader-driven effects, but BBS should design its own architecture around the
-form/limb/timeline model.
+    Stack->>Stack: Resolve final numeric values from context
+    Render->>Render: Draw using final state + render graph
+```
 
-Future research should answer:
-
-* Whether custom shaders are file-based, graph-based, or both.
-* How shader parameters are declared and exposed to the UI.
-* How local/global BBS variables are passed into shader uniforms.
-* How this interacts with Iris, Sodium, shadow passes, transparency, and export.
-* Whether custom shaders apply per form, per limb, per material, or per render
-  pass.
-
-This modifier should not be part of the initial implementation until the render
-pipeline can support it safely.
+---
 
 ## Variables Timeline
 
-The variables timeline is a new timeline panel shown alongside the existing
-timeline group. It owns named numeric tracks that can be referenced by
-modifiers, formulas, and selected future systems.
+The variables timeline is a new timeline panel alongside the existing timeline
+group.
 
-Variables are split into two scopes:
+### Scopes
 
-* **Local variables**: stored on the selected replay.
-* **Global variables**: stored on the film and shared by all replays.
+* **Local variables**: stored on the selected replay (`bbs.local.name`).
+* **Global variables**: stored on the film (`bbs.global.name`).
 
-The variables timeline should provide UI icons or toggles for switching between
-local and global variables:
+UI toggles switch between local and global views. When no replay is selected,
+local variables may be hidden/disabled while globals remain available.
 
-* Local mode shows variables for the selected replay.
-* Global mode shows variables shared by the whole film.
-
-When no replay is selected, local variables may be hidden or disabled, while
-global variables remain available.
-
-### Variable Names
-
-Variables should use explicit namespaces:
+### Naming
 
 ```text
 bbs.local.name
 bbs.global.name
 ```
 
-This avoids ambiguous resolution rules and makes formulas easier to understand.
+Rules:
 
-Recommended naming rules:
+* Stable identifiers (no spaces / unsupported characters).
+* UI labels may be prettier than stored IDs.
+* Renaming should update references or warn about broken references.
 
-* Names should be stable identifiers, not localized display names.
-* Names should reject spaces and unsupported characters.
-* UI labels can be prettier than stored IDs.
-* Renaming a variable should update references or warn about broken references.
+### Variable types
 
-### Variable Track Type
+**MVP**
 
-The first version should treat variables as numeric float/double tracks.
+* `float` (primary)
+* `int` (optional companion numeric type)
 
-Each variable track should support:
+**Future**
 
-* Keyframes.
-* Interpolation.
-* Optional color/display metadata.
-* Optional description or tooltip.
-* Local or global scope.
+* `boolean`
+* `texture` / link-like tracks (similar to form texture tracks)
+* other typed tracks as needed
 
-Additional variable types can be researched later, but numeric variables cover
-the most important modifier and formula use cases.
+Until future types land, examples and presets should avoid implying boolean or
+texture variables are already supported.
+
+---
 
 ## Formula Parser Profiles
 
-The formula system should prefer one shared engine with multiple capability
-profiles instead of fully separate parsers.
+Prefer one shared engine with capability profiles.
 
-This avoids duplicating math parsing and function behavior while still allowing
-different systems to restrict what formulas can access.
-
-### Modifier Math Profile
-
-Used by the Math modifier.
+### Modifier Math profile
 
 Allowed:
 
-* `math.*` functions.
-* BBS variables: `bbs.local.*`, `bbs.global.*`.
-* Current value and target component values.
-* Modifier time/progress.
-* Film/replay time.
-* Blockbench/MoLang-style form and limb queries, when the target context
-  supports them.
+* `math.*`
+* `bbs.local.*`, `bbs.global.*`
+* current base/target component values
+* modifier time/progress
+* film/replay time
+* Blockbench/MoLang-style form/limb queries when context supports them
 
-This profile is intended to reproduce formulas from `.bbs.json` animation data
-as closely as possible when applied to compatible form/limb targets.
-
-### Camera Math Clip Profile
-
-Used by the camera Math clip.
+### Camera Math clip profile
 
 Allowed:
 
-* Existing camera math variables.
-* `math.*` functions.
-* Film/global time variables.
-* BBS global variables.
+* existing camera math variables
+* `math.*`
+* film/global time
+* `bbs.global.*`
 
 Not allowed:
 
-* Blockbench form/limb queries such as `q.anim_time` when they only make sense
-  in a form animation context.
+* form/limb-only Blockbench queries such as `q.anim_time`
 
-This keeps camera math powerful without mixing form-specific concepts into
-camera clips.
+---
 
 ## Compatibility
 
-Old films should load without behavior changes.
+* Old films load without behavior changes when modifiers/variables are absent.
+* Empty defaults apply when sections are missing.
+* New serialized blocks (`modifiers`, `variables`, replay modifier keyframe
+  maps) are written only when the user creates data for them.
 
-If a film does not contain modifiers or variables, the runtime should behave as
-if both systems are empty. New serialized blocks such as `modifiers` or
-`variables` should only be written once the user actually creates data for them.
+---
 
-This keeps existing files clean and avoids unnecessary migration noise.
+## Dual Editing Surface — UI Layout (conceptual)
 
-## UI Notes
+```
+Form Editor → Modifiers
+  [+ Add Modifier]
+  1. Shake   enabled  scope=Limb   amount=0.5  speed=2.0
+  2. Outline enabled  scope=Form   thickness=2.0
 
-The 3.0 UI may later redesign timeline tabs to use icon-only tabs for horizontal
-space. That redesign is separate from this feature and should not be required
-for modifiers or variables.
+Modifier Timeline (selected replay)
+  Track list (hover → [::][≡] icons)   Keyframes
+  ☑ [::][≡] Shake                     ◆────◆────◆
+  ☑ [::][≡] Shake (expanded)           ◆────◆────◆
+      └ amount
+      └ speed
+  ☑ [::][≡] Outline                   ◆─────────◆
+  Right-click track → Move up / Move down
+```
 
-For the first conceptual UI:
+Window/layout visibility should include both Modifiers and Variables panels.
+Icon-only timeline tab redesign remains a separate 3.0 UI task.
 
-* Use visible timeline tabs or panels named `Modifiers` and `Variables`.
-* Add them to the same timeline group as the existing timelines.
-* Include both panels in the window/layout visibility menu.
-* The modifiers timeline follows selected replay context.
-* The variables timeline can toggle between local and global scopes.
+---
 
 ## Open Design Questions
 
-The following questions can be answered later without changing the core idea:
+* Per-instance evaluation API on `ModifierContext` (index, count, seed) for
+  Array + procedural modifiers.
+* Exact scale overlay semantics (add / multiply / offset-from-identity).
+* Compact/expanded icon glyphs and whether click toggles vs cycles modes.
+* Whether expanded parent track always binds to `envelope` or `enabled`.
+* Keybind shortcuts for move track up/down (optional; context menu + drag are v1).
+* Remapper modifier details (value remap curve UI, target binding).
+* Whether Illusions migration is a hard goal for modifiers v1 or later.
+* Variable rename propagation UX.
+* Custom shader authoring model (files vs graphs) and Iris interaction.
 
-* Should scale be additive, multiplicative, or offset-from-identity?
-* How should modifier tracks expose grouping, folders, or bulk enable/disable?
-* Should modifiers have envelopes/fade in/out by default?
-* Should there be an explicit future bake command that writes modifier output
-  into real keyframes?
-* How should variable renaming update formulas safely?
-* How should broken formula references be displayed in the UI?
-* How much of Photon-style shader authoring should be file-based versus
-  graph-based?
+---
 
 ## Summary
 
-The modifiers and variables timelines are viable for BBS 3.0 and fit naturally
-with a greenfield architecture. The safest design is a non-destructive runtime
-overlay:
+The Modifiers and Variables systems for BBS 3.0 are a non-destructive runtime
+overlay with a hybrid ownership model:
 
-* Existing timelines produce the base animation.
-* Variables provide centralized numeric control.
-* Modifiers apply replay-local additive changes.
-* Form/limb math can use Blockbench-style formulas.
-* Camera math can use BBS/global variables without importing form-only queries.
+* Forms own modifier slots and static defaults (editable outside the film).
+* Replays own modifier keyframe animation (Modifiers timeline).
+* Scopes are Form / Limb / BodyPart only (no Replay-root scope).
+* Pipeline categories (`DATA` / `RENDER` / `EXTRA`) are separate from UI
+  categories (Transform, Deform, Appearance, Timing/Value, Generate,
+  Shaders/Extra).
+* Domain/client descriptor split enables addon modifiers without breaking
+  Domain/Adapter rules.
+* Variables start as numeric (`float` / optionally `int`) with
+  `bbs.local.*` / `bbs.global.*` namespaces.
+* Compact track mode is the default; expanded mode nests per-parameter tracks,
+  switched via a **hover-only icon** left of the track title (with drag handle).
+* Stack order is Blender-like: drag reorder, context **move up/down**, and form
+  editor list; order-dependent modifier interactions are documented per type.
 
-The result would give users a more procedural, reusable, and centralized way to
-control animation while preserving compatibility with existing timeline
-concepts.
+This keeps the original intent (procedural, reusable, centralized control) while
+remaining compatible with existing timelines and 3.0 architecture rules.
