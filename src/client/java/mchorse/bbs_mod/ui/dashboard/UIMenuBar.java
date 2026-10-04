@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
@@ -97,6 +98,26 @@ public class UIMenuBar extends UIElement
     private UIMenuItem item(IKey label, Consumer<ContextMenuManager> builder)
     {
         return new UIMenuItem(label, builder);
+    }
+
+    @Override
+    public void resize()
+    {
+        this.menuWidth = 0;
+
+        for (IUIElement element : this.items.getChildren())
+        {
+            if (element instanceof UIMenuBrand brand)
+            {
+                brand.updateWidth();
+            }
+            else if (element instanceof UIMenuItem item)
+            {
+                item.updateWidth();
+            }
+        }
+
+        super.resize();
     }
 
     /**
@@ -562,14 +583,27 @@ public class UIMenuBar extends UIElement
         {
             this.label = label;
 
-            this.wh(Batcher2D.getDefaultTextRenderer().getWidth(label.get()) + ITEM_PAD * 2, HEIGHT);
+            this.updateWidth();
+            this.h(HEIGHT);
+        }
+
+        public void updateWidth()
+        {
+            this.w(Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2);
+        }
+
+        @Override
+        public void resize()
+        {
+            this.updateWidth();
+            super.resize();
         }
 
         @Override
         public void render(UIContext context)
         {
             FontRenderer font = context.batcher.getFont();
-            String text = this.label.get();
+            String text = font.limitToWidth(this.label.get(), Math.max(10, this.area.w - 4));
 
             context.batcher.text(text, this.area.mx(font.getWidth(text)), this.area.my(font.getHeight()), Colors.WHITE);
 
@@ -591,7 +625,20 @@ public class UIMenuBar extends UIElement
             this.label = label;
             this.builder = builder;
 
-            this.wh(Batcher2D.getDefaultTextRenderer().getWidth(label.get()) + ITEM_PAD * 2, HEIGHT);
+            this.updateWidth();
+            this.h(HEIGHT);
+        }
+
+        public void updateWidth()
+        {
+            this.w(Batcher2D.getDefaultTextRenderer().getWidth(this.label.get()) + ITEM_PAD * 2);
+        }
+
+        @Override
+        public void resize()
+        {
+            this.updateWidth();
+            super.resize();
         }
 
         @Override
@@ -619,7 +666,7 @@ public class UIMenuBar extends UIElement
         {
             boolean hover = this.area.isInside(context);
             FontRenderer font = context.batcher.getFont();
-            String text = this.label.get();
+            String text = font.limitToWidth(this.label.get(), Math.max(10, this.area.w - 4));
 
             if (hover)
             {

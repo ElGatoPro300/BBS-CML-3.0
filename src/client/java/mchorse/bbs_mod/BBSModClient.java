@@ -1190,5 +1190,16 @@ public class BBSModClient implements ClientModInitializer
     public static void reloadLanguage(String language)
     {
         l10n.reload(language, BBSMod.getProvider());
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc != null && mc.currentScreen instanceof UIScreen screen)
+        {
+            screen.resize(mc, mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+        }
+        else if (dashboard != null)
+        {
+            dashboard.resize();
+        }
     }
 }
