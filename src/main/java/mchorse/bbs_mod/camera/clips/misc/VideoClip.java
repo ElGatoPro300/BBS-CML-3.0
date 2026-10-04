@@ -2,6 +2,7 @@ package mchorse.bbs_mod.camera.clips.misc;
 
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.misc.ValueVector4f;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -16,10 +17,11 @@ import org.joml.Vector4f;
 
 import java.util.function.Predicate;
 
-public class VideoClip extends AudioClip
+public class VideoClip extends AudioClip implements IImageOverlayClip
 {
     public static final Predicate<Clip> NO_VIDEO = (clip) -> !(clip instanceof VideoClip);
 
+    public final ValueString id = new ValueString("id", "");
     public final ValueVector4f crop = new ValueVector4f("crop", new Vector4f(0F, 0F, 0F, 0F));
     public final ValueInt blendMode = new ValueInt("blend_mode", 0);
     public final ValueBoolean uniformSize = new ValueBoolean("uniform_size", true);
@@ -54,9 +56,105 @@ public class VideoClip extends AudioClip
 
     protected final VideoOverlay overlay = new VideoOverlay();
 
+    @Override
+    public ValueString getId()
+    {
+        return this.id;
+    }
+
     public VideoOverlay getOverlay()
     {
         return this.overlay;
+    }
+
+    @Override
+    public ValueBoolean getUniformSize()
+    {
+        return this.uniformSize;
+    }
+
+    @Override
+    public ValueBoolean getUseKeyframes()
+    {
+        return this.useKeyframes;
+    }
+
+    @Override
+    public ValueBoolean getUniformSeeded()
+    {
+        return this.uniformSeeded;
+    }
+
+    @Override
+    public ImageUniform getUniform()
+    {
+        return this.uniform;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelX()
+    {
+        return this.x;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelY()
+    {
+        return this.y;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWidth()
+    {
+        return this.width;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelHeight()
+    {
+        return this.height;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorX()
+    {
+        return this.anchorX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorY()
+    {
+        return this.anchorY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowX()
+    {
+        return this.windowX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowY()
+    {
+        return this.windowY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotation()
+    {
+        return this.rotation;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationX()
+    {
+        return this.rotationX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationY()
+    {
+        return this.rotationY;
     }
 
     public VideoClip()
@@ -86,6 +184,7 @@ public class VideoClip extends AudioClip
             this.rotation
         };
 
+        this.add(this.id);
         this.add(this.crop);
         this.add(this.blendMode);
         this.add(this.uniformSize);

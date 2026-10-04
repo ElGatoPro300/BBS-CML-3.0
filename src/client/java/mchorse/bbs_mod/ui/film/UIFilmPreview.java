@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
+import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -65,6 +66,7 @@ public class UIFilmPreview extends UIElement
 
     private List<AudioClip> clips = new ArrayList<>();
     private UIFilmPanel panel;
+    private UIPlacementGizmo2D placementGizmo;
 
     public UIElement icons;
 
@@ -80,6 +82,7 @@ public class UIFilmPreview extends UIElement
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this.panel = filmPanel;
+        this.placementGizmo = new UIPlacementGizmo2D(this.panel);
 
         this.icons = UI.row(0, 0);
         this.icons.row().resize();
@@ -299,6 +302,11 @@ public class UIFilmPreview extends UIElement
 
         if (area.isInside(context))
         {
+            if (this.placementGizmo.mouseClicked(context, area))
+            {
+                return true;
+            }
+
             return this.panel.replayEditor.clickViewport(context, area);
         }
 
@@ -371,6 +379,7 @@ public class UIFilmPreview extends UIElement
         context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
 
         this.panel.getController().renderHUD(context, area);
+        this.placementGizmo.render(context, area);
 
         if (this.panel.replayEditor.isVisible() && BBSSettings.audioWaveformVisibleInPreview.get())
         {
@@ -470,5 +479,21 @@ public class UIFilmPreview extends UIElement
 
         stack.popMatrix();
         RenderSystem.applyModelViewMatrix();
+    }
+
+    public UIPlacementGizmo2D getPlacementGizmo()
+    {
+        return this.placementGizmo;
+    }
+
+    @Override
+    protected boolean subMouseReleased(UIContext context)
+    {
+        if (this.placementGizmo.mouseReleased(context))
+        {
+            return true;
+        }
+
+        return super.subMouseReleased(context);
     }
 }

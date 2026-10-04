@@ -30,6 +30,8 @@ public class Subtitle
     public boolean imageRight;
     public float imageScale;
 
+    public final OverlayBox box = new OverlayBox();
+
     public void update(String label, int x, int y, float size, float anchorX, float anchorY, int color, boolean textShadow)
     {
         this.label = label;

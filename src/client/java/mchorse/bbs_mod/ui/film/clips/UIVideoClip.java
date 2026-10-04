@@ -13,6 +13,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
@@ -557,8 +558,17 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return;
         }
 
-        double widthPercent = ((double) player.getWidth() / 1920D) * 100D;
-        double heightPercent = ((double) player.getHeight() / 1080D) * 100D;
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        double widthPercent = ((double) player.getWidth() / (double) canvasW) * 100D;
+        double heightPercent = ((double) player.getHeight() / (double) canvasH) * 100D;
 
         this.writeDouble(this.clip.width, this.clip.uniform.width, widthPercent);
         this.writeDouble(this.clip.height, this.clip.uniform.height, heightPercent);
@@ -584,7 +594,16 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return widthVal;
         }
 
-        return widthVal * ((double) player.getHeight() / (double) player.getWidth());
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return widthVal * ((double) canvasW / (double) canvasH) * ((double) player.getHeight() / (double) player.getWidth());
     }
 
     private double computeWidthForHeight(double heightVal, Link link)
@@ -606,7 +625,16 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return heightVal;
         }
 
-        return heightVal * ((double) player.getWidth() / (double) player.getHeight());
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return heightVal * ((double) canvasH / (double) canvasW) * ((double) player.getWidth() / (double) player.getHeight());
     }
 
     private void updateTrackTitles()

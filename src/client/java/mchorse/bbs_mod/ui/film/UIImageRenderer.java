@@ -110,6 +110,9 @@ public class UIImageRenderer
             float drawX = -fw * overlay.anchorX;
             float drawY = -fh * overlay.anchorY;
 
+            /* Record rendered bounds in ortho frame units for 2D placement gizmo */
+            overlay.box.set(x - fw * overlay.anchorX, y - fh * overlay.anchorY, fw, fh, width, height);
+
             stack.push();
             stack.translate(x, y, 0);
 
