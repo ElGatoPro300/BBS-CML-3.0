@@ -25,6 +25,7 @@ import java.util.Map;
 public class FilmDockLayout
 {
     public static final int SPLITTER_HANDLE_PX = 6;
+    private static final int PANEL_HALF_GAP = 1;
     public static final int EDITOR_MIN_SIZE_FOR_PX_HANDLES = 10;
     public static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
 
@@ -101,6 +102,7 @@ public class FilmDockLayout
 
     public void renderDropZoneHighlight(UIContext context)
     {
+        this.renderPanelSeparators(context);
         this.dragController.render(context);
     }
 
@@ -227,6 +229,8 @@ public class FilmDockLayout
 
         this.applyPanelBoundsFromStacks(root, stackInfos);
         this.rebuildDockStackTabs(stackInfos);
+        this.splitterHandleInfos.clear();
+        EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
 
         if (this.host.isLayoutLocked())
         {
@@ -237,9 +241,6 @@ public class FilmDockLayout
         }
         else
         {
-            this.splitterHandleInfos.clear();
-            EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
-
             for (int i = 0; i < splitters.size(); i++)
             {
                 final int index = i;
@@ -384,7 +385,7 @@ public class FilmDockLayout
             }
         }
 
-        EditorLayoutApplier.apply(root, this.host.getDockParent(), this.host.getDockPanels(), topInsets);
+        EditorLayoutApplier.apply(root, this.host.getDockParent(), this.host.getDockPanels(), topInsets, PANEL_HALF_GAP);
     }
 
     boolean hasHeader(DockStackInfo info)
@@ -423,7 +424,8 @@ public class FilmDockLayout
             DockStackTabs tabs = new DockStackTabs(this, this::activateDockStackTab, this.host::getDockPanelIcon, this.host::getDockPanelLabel);
 
             tabs.configure(info);
-            tabs.relative(editor).x(info.x).y(info.y).w(info.w).h(DOCK_STACK_TABS_HEIGHT_PX);
+            EditorLayoutApplier.applyCell(tabs, editor, new float[] {info.x, info.y, info.w, info.h}, 0, PANEL_HALF_GAP);
+            tabs.h(DOCK_STACK_TABS_HEIGHT_PX);
             this.dockStackTabs.add(tabs);
             editor.add(tabs);
         }
@@ -462,7 +464,8 @@ public class FilmDockLayout
             DockStackInfo info = stackedInfos.get(i);
 
             tabs.configure(info);
-            tabs.relative(editor).x(info.x).y(info.y).w(info.w).h(DOCK_STACK_TABS_HEIGHT_PX);
+            EditorLayoutApplier.applyCell(tabs, editor, new float[] {info.x, info.y, info.w, info.h}, 0, PANEL_HALF_GAP);
+            tabs.h(DOCK_STACK_TABS_HEIGHT_PX);
         }
 
         return true;
@@ -546,6 +549,49 @@ public class FilmDockLayout
         return new Vector2i(hx, hy);
     }
 
+    private void renderPanelSeparators(UIContext context)
+    {
+        UIElement editor = this.host.getDockParent();
+
+        context.batcher.clip(editor.area, context);
+
+        for (int i = 0; i < this.splitterHandleInfos.size(); i++)
+        {
+            if (i < this.splitterHandles.size())
+            {
+                UIDraggable handle = this.splitterHandles.get(i);
+
+                if (handle.isDragging() || handle.area.isInside(context))
+                {
+                    continue;
+                }
+            }
+
+            EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(i);
+            int x = editor.area.x + (int) (info.sx * editor.area.w);
+            int y = editor.area.y + (int) (info.sy * editor.area.h);
+            int w = (int) (info.sw * editor.area.w);
+            int h = (int) (info.sh * editor.area.h);
+
+            if (info.horizontal)
+            {
+                int center = editor.area.y + (int) ((info.sy + info.splitter.getRatio() * info.sh) * editor.area.h);
+
+                context.batcher.box(x, center - PANEL_HALF_GAP, x + w, center + PANEL_HALF_GAP, 0xff0e131b);
+                context.batcher.box(x, center, x + w, center + 1, 0xff202731);
+            }
+            else
+            {
+                int center = editor.area.x + (int) ((info.sx + info.splitter.getRatio() * info.sw) * editor.area.w);
+
+                context.batcher.box(center - PANEL_HALF_GAP, y, center + PANEL_HALF_GAP, y + h, 0xff0e131b);
+                context.batcher.box(center, y, center + 1, y + h, 0xff202731);
+            }
+        }
+
+        context.batcher.unclip(context);
+    }
+
     private void renderSplitter(UIContext context, int index)
     {
         if (index < 0 || index >= this.splitterHandles.size() || index >= this.splitterHandleInfos.size())
@@ -556,7 +602,7 @@ public class FilmDockLayout
         UIDraggable splitter = this.splitterHandles.get(index);
         EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
         boolean active = splitter.area.isInside(context) || splitter.isDragging();
-        int lineColor = active ? BBSSettings.primaryColor(Colors.A100) : 0x22ffffff;
+        int lineColor = active ? BBSSettings.primaryColor(Colors.A100) : 0xff202731;
 
         if (active)
         {
@@ -567,13 +613,13 @@ public class FilmDockLayout
         {
             int cy = splitter.area.y + splitter.area.h / 2;
 
-            context.batcher.box(splitter.area.x, cy - 1, splitter.area.ex(), cy + 1, lineColor);
+            context.batcher.box(splitter.area.x, cy, splitter.area.ex(), cy + 1, lineColor);
         }
         else
         {
             int cx = splitter.area.x + splitter.area.w / 2;
 
-            context.batcher.box(cx - 1, splitter.area.y, cx + 1, splitter.area.ey(), lineColor);
+            context.batcher.box(cx, splitter.area.y, cx + 1, splitter.area.ey(), lineColor);
         }
     }
 }

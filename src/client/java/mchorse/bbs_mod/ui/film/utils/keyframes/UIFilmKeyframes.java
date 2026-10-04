@@ -13,6 +13,7 @@ public class UIFilmKeyframes extends UIKeyframes
 {
     public IUIClipsDelegate editor;
     public boolean absolute;
+    private boolean scrubbingRuler;
 
     public UIFilmKeyframes(IUIClipsDelegate delegate, Consumer<Keyframe> callback)
     {
@@ -84,9 +85,47 @@ public class UIFilmKeyframes extends UIKeyframes
     }
 
     @Override
-    protected void renderBackground(UIContext context)
+    protected boolean hasTimelineChrome()
     {
-        super.renderBackground(context);
+        return true;
+    }
+
+    @Override
+    protected boolean subMouseClicked(UIContext context)
+    {
+        if (this.graphArea.isInside(context) && !this.contentArea.isInside(context) && context.mouseButton == 0)
+        {
+            this.scrubbingRuler = true;
+            this.moveNoKeyframes(context);
+
+            return true;
+        }
+
+        return super.subMouseClicked(context);
+    }
+
+    @Override
+    protected boolean subMouseReleased(UIContext context)
+    {
+        this.scrubbingRuler = false;
+
+        return super.subMouseReleased(context);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        if (this.scrubbingRuler)
+        {
+            this.moveNoKeyframes(context);
+        }
+
+        super.render(context);
+    }
+
+    @Override
+    protected void renderForeground(UIContext context)
+    {
 
         if (this.editor != null)
         {
@@ -94,7 +133,7 @@ public class UIFilmKeyframes extends UIKeyframes
             String label = TimeUtils.formatTime(this.getOffset()) + "/" + TimeUtils.formatTime(this.getDuration());
 
             context.batcher.clip(this.graphArea, context);
-            UIClips.renderCursor(context, label, this.area, cx - 1);
+            UIClips.renderCursor(context, label, this.graphArea, cx - 1);
             context.batcher.unclip(context);
         }
     }

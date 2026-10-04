@@ -136,6 +136,28 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     }
 
     @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        if (this.panel != null && this.target != null)
+        {
+            this.panel.setVisible(visible && this.propertiesVisible);
+        }
+    }
+
+    @Override
+    public void removeFromParent()
+    {
+        if (this.panel != null && this.target != null)
+        {
+            this.panel.removeFromParent();
+        }
+
+        super.removeFromParent();
+    }
+
+    @Override
     public void pickClip(Clip clip)
     {
         UIClip.saveScroll(this.panel);
@@ -151,6 +173,7 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
             else
             {
                 this.panel.removeFromParent();
+                this.panel = null;
             }
         }
 
@@ -175,17 +198,19 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
             if (this.target == null)
             {
                 this.panel.relative(this).x(1F, -160).w(160).h(1F);
+                this.add(this.panel);
             }
             else
             {
                 int top = this.filmPanel.getEditPanelTopOffsetPx();
                 this.panel.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+                this.target.add(this.panel);
+                this.target.resize();
             }
 
-            this.add(this.panel);
             this.resize();
             this.panel.fillData();
-            this.panel.setVisible(this.propertiesVisible);
+            this.panel.setVisible(this.propertiesVisible && this.isVisible());
 
             if (this.filmPanel.isFlying())
             {
@@ -212,6 +237,7 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
         }
         int top = this.filmPanel.getEditPanelTopOffsetPx();
         this.panel.relative(this.target).x(0).y(0, top).w(1F).h(1F, -top);
+        this.target.resize();
         this.resize();
     }
 
