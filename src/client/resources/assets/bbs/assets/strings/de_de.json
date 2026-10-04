@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Allgemeine Einstellungen der Erscheinung der Benutzeroberfläche",
     "bbs.config.appearance.tooltip_style": "Quick-Info Stil",
     "bbs.config.appearance.tooltip_style-comment": "Diese Option erlaubt es den Stil der Benutzeroberflächen Quick-Info zu ändern",
+    "bbs.config.appearance.track_lines": "Spurlinien",
+    "bbs.config.appearance.track_lines-comment": "Zeigt farbige horizontale Mittellinien auf jeder Keyframe-Spur im Dope Sheet an.",
     "bbs.config.appearance.track_width": "Keyframe-Spurbreite",
     "bbs.config.appearance.track_width-comment": "Breite der Keyframe-Spur in der Dope-Sheet-Ansicht",
     "bbs.config.appearance.trackpad_increments": "Trackpad Inkremente",

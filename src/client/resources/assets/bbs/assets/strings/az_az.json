@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Görünüşlə bağlı seçimlər",
     "bbs.config.appearance.tooltip_style": "Məlumat qutusu tərzi",
     "bbs.config.appearance.tooltip_style-comment": "Bu seçim interfeysin məlumat qutusu tərzinin dəyişdirilməsinə imkan verir",
+    "bbs.config.appearance.track_lines": "Trek xətləri",
+    "bbs.config.appearance.track_lines-comment": "Dope sheet-dəki hər açar kadr trekində rəngli üfüqi mərkəz xətlərini göstərir.",
     "bbs.config.appearance.track_width": "Əsas kadr treki qalınlığı",
     "bbs.config.appearance.track_width-comment": "Dope hesabatı görünüşündə əsas kadr treki zolağının qalınlığı",
     "bbs.config.appearance.trackpad_increments": "Trackpad artımı",

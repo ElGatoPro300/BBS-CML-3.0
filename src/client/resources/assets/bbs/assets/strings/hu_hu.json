@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "A felhasználói felületek és a keretrendszer megjelenésével kapcsolatos általános beállítások.",
     "bbs.config.appearance.tooltip_style": "Eszköztipp stílus",
     "bbs.config.appearance.tooltip_style-comment": "Eszköztippek stílusának módosítása.",
+    "bbs.config.appearance.track_lines": "Sávvonalak",
+    "bbs.config.appearance.track_lines-comment": "Színes vízszintes középvonalakat jelenít meg minden kulcsképkocka-sávon a dope sheeten.",
     "bbs.config.appearance.track_width": "Kulcsképkocka-sáv vastagsága",
     "bbs.config.appearance.track_width-comment": "A kulcsképkocka-sáv vastagsága a dope sheet nézetben",
     "bbs.config.appearance.trackpad_increments": "Érintőpad lépéseinek mérete",

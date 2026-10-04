@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "خيارات عامة تتعلق بمظهر واجهة المستخدم الرسومية والإطار",
     "bbs.config.appearance.tooltip_style": "نمط تلميح الأدوات",
     "bbs.config.appearance.tooltip_style-comment": "ﻳﺴﻤﺢ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ ﺑﺘﻐﻴﻴﺮ ﻧﻤﻂ ﺗﻠﻤﻴﺢ ﺍﻷﺩﻭﺍﺕ ﻓﻲ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ ﺍﻟﺮﺳﻮﻣﻴﺔ",
+    "bbs.config.appearance.track_lines": "خطوط المسارات",
+    "bbs.config.appearance.track_lines-comment": "يعرض خطوطًا أفقية ملونة على كل مسار إطارات رئيسية في جدول الحركة.",
     "bbs.config.appearance.track_width": "عرض مسار الإطارات المفتاحية",
     "bbs.config.appearance.track_width-comment": "سمك شريط المسار في عرض مخطط الإطارات (Dope Sheet)",
     "bbs.config.appearance.trackpad_increments": "أزرار الزيادة",

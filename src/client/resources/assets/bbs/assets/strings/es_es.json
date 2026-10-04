@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Opciones generales con respecto a la apariencia de las GUI y el marco",
     "bbs.config.appearance.tooltip_style": "Estilo de descripción emergente",
     "bbs.config.appearance.tooltip_style-comment": "Esta opción permite cambiar el estilo de la descripción emergente de la GUI",
+    "bbs.config.appearance.track_lines": "Líneas de pistas",
+    "bbs.config.appearance.track_lines-comment": "Muestra líneas horizontales coloreadas en cada pista de keyframes en el dope sheet.",
     "bbs.config.appearance.track_width": "Grosor de pista de fotogramas clave",
     "bbs.config.appearance.track_width-comment": "El grosor de la franja de pista en la vista de dope sheet",
     "bbs.config.appearance.trackpad_increments": "Incrementos de panel interactivo",

@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Opsi umum mengenai penampilan GUI dan kerangka kerja",
     "bbs.config.appearance.tooltip_style": "Gaya tooltip",
     "bbs.config.appearance.tooltip_style-comment": "Opsi ini memungkinkan untuk mengubah gaya tooltip GUI",
+    "bbs.config.appearance.track_lines": "Garis trek",
+    "bbs.config.appearance.track_lines-comment": "Menampilkan garis tengah horizontal berwarna pada setiap trek keyframe di dope sheet.",
     "bbs.config.appearance.track_width": "Ketebalan trek bingkai utama",
     "bbs.config.appearance.track_width-comment": "Ketebalan strip trek dalam tampilan dope sheet",
     "bbs.config.appearance.trackpad_increments": "Inkrement trackpad",

@@ -1166,6 +1166,26 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
+        /* Horizontal track guide line (modern subtle aesthetic) */
+        if (BBSSettings.editorTrackLines.get())
+        {
+            float lineAlpha = 0.35F;
+
+            if (hover)
+            {
+                lineAlpha = 0.85F;
+            }
+            else if (sheet.selection.hasAny())
+            {
+                lineAlpha = 0.60F;
+            }
+
+            int lineColor = Colors.setA(sheet.color, lineAlpha);
+            int lineH = Math.max(1, trackWidth);
+
+            context.batcher.fillRect(builder, matrix, area.x, my - lineH / 2, area.w, lineH, lineColor, lineColor, lineColor, lineColor);
+        }
+
         /* Render bars indicating same values */
         for (int j = 1; j < keyframes.size(); j++)
         {

@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Options générales concernant l'apparence des interfaces et de l'espace de travail",
     "bbs.config.appearance.tooltip_style": "Style des infosbulles",
     "bbs.config.appearance.tooltip_style-comment": "Cette option autorise a changer le style des infobulles de l'interface",
+    "bbs.config.appearance.track_lines": "Lignes de pistes",
+    "bbs.config.appearance.track_lines-comment": "Affiche des lignes horizontales colorées sur chaque piste de keyframes dans la feuille d'exposition (dope sheet).",
     "bbs.config.appearance.track_width": "Épaisseur de piste d'images clés",
     "bbs.config.appearance.track_width-comment": "Épaisseur de la piste dans la vue dope sheet",
     "bbs.config.appearance.trackpad_increments": "Incréments du pavé tactile",

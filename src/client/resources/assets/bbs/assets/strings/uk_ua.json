@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Загальні параметри зовнішнього вигляду GUI та фреймворк",
     "bbs.config.appearance.tooltip_style": "Стиль підказок",
     "bbs.config.appearance.tooltip_style-comment": "Ця опція дозволяє змінити стиль підказок",
+    "bbs.config.appearance.track_lines": "Лінії доріжок",
+    "bbs.config.appearance.track_lines-comment": "Відображає кольорові горизонтальні лінії на кожній доріжці ключових кадрів у dope sheet.",
     "bbs.config.appearance.track_width": "Товщина доріжки ключових кадрів",
     "bbs.config.appearance.track_width-comment": "Товщина смуги доріжки у вікні dope sheet",
     "bbs.config.appearance.trackpad_increments": "Показ трекпадів",

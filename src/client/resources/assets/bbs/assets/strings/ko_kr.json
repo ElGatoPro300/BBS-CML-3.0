@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "GUI 및 프레임워크의 외형에 대한 일반 옵션",
     "bbs.config.appearance.tooltip_style": "툴팁 스타일",
     "bbs.config.appearance.tooltip_style-comment": "이 옵션으로 GUI 툴팁 스타일을 변경할 수 있습니다",
+    "bbs.config.appearance.track_lines": "트랙 라인",
+    "bbs.config.appearance.track_lines-comment": "도프 시트의 각 키프레임 트랙에 색상 수평 중심선을 표시합니다.",
     "bbs.config.appearance.track_width": "키프레임 트랙 두께",
     "bbs.config.appearance.track_width-comment": "도프 시트 뷰에서 키프레임 트랙의 두께입니다.",
     "bbs.config.appearance.trackpad_increments": "트랙패드 증가",

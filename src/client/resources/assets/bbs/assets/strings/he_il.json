@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "אפשרויות כלליות לגבי המראה של ממשקי המשתמש והמסגרת",
     "bbs.config.appearance.tooltip_style": "סגנון טיפים",
     "bbs.config.appearance.tooltip_style-comment": "אפשרות זו מאפשרת לשנות את סגנון תיאור הכלים של ה-GUI",
+    "bbs.config.appearance.track_lines": "קווי רצועות",
+    "bbs.config.appearance.track_lines-comment": "מציג קווים אופקיים צבעוניים על כל רצועת פריימים מרכזיים בדף התזמון.",
     "bbs.config.appearance.track_width": "עובי מסלול Keyframe",
     "bbs.config.appearance.track_width-comment": "העובי של רצועת רצועת ה-keyframe בתצוגת גיליון הסמים",
     "bbs.config.appearance.trackpad_increments": "משטחי עקיבה",

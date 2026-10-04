@@ -29,6 +29,8 @@
     "bbs.config.appearance.tooltip": "Opções gerais relacionadas com a aparência do GUI e da framework",
     "bbs.config.appearance.tooltip_style": "Aparência das Dicas",
     "bbs.config.appearance.tooltip_style-comment": "Opção que permite alterar a aparência de dicas",
+    "bbs.config.appearance.track_lines": "Linhas de faixas",
+    "bbs.config.appearance.track_lines-comment": "Exibe linhas horizontais coloridas em cada faixa de keyframes na dope sheet.",
     "bbs.config.appearance.track_width": "Espessura da trilha de quadros-chave",
     "bbs.config.appearance.track_width-comment": "A espessura da faixa da trilha na visualização de dope sheet",
     "bbs.config.appearance.trackpad_increments": "Incrementos do Trackpad",
