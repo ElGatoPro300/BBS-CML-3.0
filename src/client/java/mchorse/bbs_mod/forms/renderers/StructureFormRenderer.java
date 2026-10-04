@@ -31,6 +31,7 @@ import net.minecraft.world.World;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Consumer;
 
 /**
  * StructureFormRenderer
@@ -130,6 +132,27 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             0F,
             -size.getZ() / 2F
         );
+    }
+
+    /** Includes the complete template, using the same centering as the world draw. */
+    public boolean collectBounds(Matrix4f matrix, Consumer<Vector3fc> consumer)
+    {
+        this.ensureData();
+        if (this.data == null || this.data.isEmpty())
+        {
+            return false;
+        }
+
+        Vector3f origin = this.getOffset();
+        Vec3i size = this.data.size;
+        for (int corner = 0; corner < 8; corner++)
+        {
+            consumer.accept(new Vector3f(
+                origin.x + ((corner & 1) == 0 ? 0F : size.getX()),
+                origin.y + ((corner & 2) == 0 ? 0F : size.getY()),
+                origin.z + ((corner & 4) == 0 ? 0F : size.getZ())).mulPosition(matrix));
+        }
+        return true;
     }
 
     private void ensureBaked()

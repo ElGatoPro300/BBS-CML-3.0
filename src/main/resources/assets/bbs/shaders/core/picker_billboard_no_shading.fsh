@@ -1,7 +1,7 @@
 #version 330
 
 uniform sampler2D Sampler0;
-uniform int Target;
+flat in int targetIndex;
 
 in vec4 vertexColor;
 in vec2 texCoord0;
@@ -17,7 +17,7 @@ void main()
         discard;
     }
 
-    int totalIndex = Target;
+    int totalIndex = targetIndex;
     float r = float(totalIndex & 0xff) / 255.0;
     float g = float((totalIndex >> 8) & 0xff) / 255.0;
     float b = float((totalIndex >> 16) & 0xff) / 255.0;

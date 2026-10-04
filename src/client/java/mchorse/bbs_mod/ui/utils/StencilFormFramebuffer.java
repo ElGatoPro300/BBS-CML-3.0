@@ -49,6 +49,21 @@ public class StencilFormFramebuffer
         return activePickTarget != null;
     }
 
+    /** Keeps nested vanilla draws inside the current form's picking capture. */
+    public static void withTarget(Framebuffer target, Runnable render)
+    {
+        Framebuffer previous = activePickTarget;
+        activePickTarget = target;
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            activePickTarget = previous;
+        }
+    }
+
     /** Reused readback buffer for the tolerance region pick (grows as needed). */
     private FloatBuffer pickBuffer;
 

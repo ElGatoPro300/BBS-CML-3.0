@@ -21,6 +21,7 @@ public class FormRenderingContext
     public boolean ui;
     public int color;
     public boolean modelRenderer;
+    public boolean captureAlbedo;
 
     public FormRenderingContext()
     {}
@@ -35,6 +36,7 @@ public class FormRenderingContext
         this.transition = transition;
         this.stencilMap = null;
         this.ui = false;
+        this.captureAlbedo = false;
         this.color = 0xffffffff;
 
         return this;

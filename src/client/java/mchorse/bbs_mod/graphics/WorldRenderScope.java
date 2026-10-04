@@ -25,6 +25,18 @@ public final class WorldRenderScope implements AutoCloseable
                 RenderSystem.outputDepthTextureOverride == null ? null : RenderSystem.outputDepthTextureOverride.texture());
             GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
             GlStateManager._viewport(0, 0, color.getWidth(0), color.getHeight(0));
+            if (RenderSystem.getScissorStateForRenderTypeDraws().isEnabled())
+            {
+                GlStateManager._enableScissorTest();
+                GlStateManager._scissorBox(RenderSystem.getScissorStateForRenderTypeDraws().getX(),
+                    RenderSystem.getScissorStateForRenderTypeDraws().getY(),
+                    RenderSystem.getScissorStateForRenderTypeDraws().getWidth(),
+                    RenderSystem.getScissorStateForRenderTypeDraws().getHeight());
+            }
+            else
+            {
+                GlStateManager._disableScissorTest();
+            }
         }
         else if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
         {

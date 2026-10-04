@@ -1,7 +1,7 @@
 #version 330
 
 uniform sampler2D Sampler0;
-uniform int Target;
+flat in int targetIndex;
 
 in vec4 vertexColor;
 in vec2 texCoord0;
@@ -17,10 +17,14 @@ void main()
         discard;
     }
 
-    int totalIndex = Target;
+#ifdef BBS_PICK_TEXTURE
+    fragColor = texture(Sampler0, texCoord0);
+#else
+    int totalIndex = targetIndex;
     float r = float(totalIndex & 0xff) / 255.0;
     float g = float((totalIndex >> 8) & 0xff) / 255.0;
     float b = float((totalIndex >> 16) & 0xff) / 255.0;
 
     fragColor = vec4(r, g, b, 1.0);
+#endif
 }

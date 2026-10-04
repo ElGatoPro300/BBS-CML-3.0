@@ -5,12 +5,20 @@ import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
 
 import net.minecraft.client.render.VertexFormats;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL30;
 
+import java.util.function.Consumer;
+
 public class ModelVAO implements IModelVAO
 {
+    private final Vector3f minimum = new Vector3f();
+    private final Vector3f maximum = new Vector3f();
     private int vao;
     private int vao2;
     private int count;
@@ -30,8 +38,28 @@ public class ModelVAO implements IModelVAO
         GL30.glDeleteVertexArrays(this.vao2);
     }
 
+    public void collectBounds(Matrix4f matrix, Consumer<Vector3fc> consumer)
+    {
+        for (int corner = 0; corner < 8; corner++)
+        {
+            consumer.accept(new Vector3f(
+                (corner & 1) == 0 ? this.minimum.x : this.maximum.x,
+                (corner & 2) == 0 ? this.minimum.y : this.maximum.y,
+                (corner & 4) == 0 ? this.minimum.z : this.maximum.z).mulPosition(matrix));
+        }
+    }
+
     public void upload(ModelVAOData data)
     {
+        this.minimum.set(Float.POSITIVE_INFINITY);
+        this.maximum.set(Float.NEGATIVE_INFINITY);
+        Vector3f point = new Vector3f();
+        for (int i = 0; i < data.vertices().length; i += 3)
+        {
+            point.set(data.vertices()[i], data.vertices()[i + 1], data.vertices()[i + 2]);
+            this.minimum.min(point);
+            this.maximum.max(point);
+        }
         this.vao = GL30.glGenVertexArrays();
         this.vao2 = GL30.glGenVertexArrays();
 

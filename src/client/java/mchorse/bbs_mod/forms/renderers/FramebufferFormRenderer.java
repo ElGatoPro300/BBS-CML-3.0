@@ -3,7 +3,6 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -18,6 +17,7 @@ import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -27,6 +27,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import net.minecraft.client.gl.RenderPipelines;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -36,12 +37,14 @@ import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.Identifier;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -56,6 +59,29 @@ import java.util.Map;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 {
+    private static final RenderPipeline PICK_COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer_pick"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/picker_billboard"))
+            .withShaderDefine("BBS_PICK_TEXTURE")
+            .withSampler("Sampler0")
+            .withCull(false)
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .build());
+
+    private static final RenderPipeline COMPOSITE = RenderPipelines.register(
+        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/framebuffer"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+            .withShaderDefine("BBS_FRAMEBUFFER")
+            .withSampler("Sampler0")
+            .withBlend(BlendFunction.TRANSLUCENT)
+            .withCull(false)
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .build());
+
     private static final Quad quad = new Quad();
     private static final Quad uvQuad = new Quad();
 
@@ -73,7 +99,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             int size = 32;
 
-            context.batcher.icon(Icons.PLAYER, Colors.WHITE, (x1 + x2 - size) / 2F, (y1 + y2 - size) / 2F, size, size);
+            context.batcher.sizedIcon(Icons.PLAYER, Colors.WHITE, (x1 + x2 - size) / 2F, (y1 + y2 - size) / 2F, size, size);
         }
         else
         {
@@ -116,18 +142,25 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
 
     private void renderFramebuffer(FormRenderingContext context, Framebuffer framebuffer)
     {
+        boolean shaderLighting = BBSRendering.isIrisWorldShadersEnabled() && !BBSRendering.isRenderingOffscreen();
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(-1F, 1F, 1F, -1F, -500F, 500F), ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             context.stack.push();
             int light = context.light;
+            boolean captureAlbedo = context.captureAlbedo;
             int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
             try
             {
                 context.stack.peek().getPositionMatrix().identity();
                 context.stack.peek().getNormalMatrix().identity();
-                context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+                /* Iris applies world lighting to the composite; vanilla bakes it into the children. */
+                if (shaderLighting)
+                {
+                    context.light = LightmapTextureManager.MAX_LIGHT_COORDINATE;
+                    context.captureAlbedo = true;
+                }
                 framebuffer.apply();
                 GlStateManager._disableScissorTest();
                 RenderSystem.disableScissorForRenderTypeDraws();
@@ -138,24 +171,35 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 GL11.glCullFace(GL11.GL_FRONT);
                 GlStateManager._enableBlend();
                 GL14.glBlendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
-                BBSRendering.renderOffscreen(() -> super.renderBodyParts(context));
+                BBSRendering.renderOffscreen(() ->
+                {
+                    if (context.isPicking())
+                    {
+                        StencilFormFramebuffer.withTarget(framebuffer, () -> super.renderBodyParts(context));
+                    }
+                    else
+                    {
+                        super.renderBodyParts(context);
+                    }
+                });
             }
             finally
             {
                 GL11.glCullFace(cullFace);
                 context.light = light;
+                context.captureAlbedo = captureAlbedo;
                 context.stack.pop();
                 RenderSystem.getModelViewStack().popMatrix();
             }
         }
 
-        boolean shading = !context.isPicking();
-        VertexFormat format = shading ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR;
+        VertexFormat format = VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL;
         RenderPipeline pipeline = context.isPicking()
-            ? (shading ? BBSShaders.pickerBillboardPipeline : BBSShaders.pickerBillboardNoShadingPipeline)
-            : BBSShaders.modelPipeline;
+            ? PICK_COMPOSITE
+            : COMPOSITE;
 
-        this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay, context.light, context.color, context.getTransition());
+        this.renderModel(framebuffer.getMainTexture(), format, pipeline, context.stack, context.overlay,
+            context.isPicking() ? context.getPickingIndex() : context.light, context.color, context.getTransition());
     }
 
     private void renderModel(Texture texture, VertexFormat format, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)

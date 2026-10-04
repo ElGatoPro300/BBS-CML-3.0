@@ -88,7 +88,13 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
             ? (shading ? BBSShaders.pickerBillboardPipeline : BBSShaders.pickerBillboardNoShadingPipeline)
             : (shading ? BBSShaders.modelPipeline : RenderPipelines.ENTITY_TRANSLUCENT_EMISSIVE);
 
-        this.renderModel(format, pipeline, context.stack, context.overlay, context.light, context.color, context.getTransition());
+        if (context.captureAlbedo && !context.isPicking())
+        {
+            pipeline = BBSShaders.getModelCapturePipeline();
+        }
+
+        int light = context.isPicking() ? context.getPickingIndex() : context.light;
+        this.renderModel(format, pipeline, context.stack, context.overlay, light, context.color, context.getTransition());
     }
 
     private void renderModel(VertexFormat format, RenderPipeline pipeline, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)

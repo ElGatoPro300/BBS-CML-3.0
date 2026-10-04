@@ -76,7 +76,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
         entity.lastRenderY = y;
         entity.lastRenderZ = z;
 
-        if (BBSRendering.isIrisShadowPass() || radius <= 0F || opacity <= 0F)
+        if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen()) || radius <= 0F || opacity <= 0F)
         {
             return;
         }

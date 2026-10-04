@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.cubic;
 
-import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -24,7 +23,7 @@ import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
-import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
@@ -37,8 +36,7 @@ import mchorse.bbs_mod.utils.resources.LinkUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormats;
 import net.minecraft.client.util.math.MatrixStack;
@@ -380,8 +378,19 @@ public class ModelInstance implements IModelInstance
             {
                 BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
-                RenderLayer layer = RenderLayer.of(BBSMod.MOD_ID + "_model", RenderSetup.builder(BBSShaders.modelPipeline).translucent().build());
-                Draw.flush(builder, layer);
+                BuiltBuffer built = builder.endNullable();
+                if (built != null)
+                {
+                    /* Offscreen captures select their own shader; world draws retain Iris routing. */
+                    if (BBSRendering.isRenderingOffscreen())
+                    {
+                        ImmediateDraw.draw(built, BBSShaders.modelPipeline, program);
+                    }
+                    else
+                    {
+                        ImmediateDraw.draw(built, BBSShaders.modelPipeline);
+                    }
+                }
             }
         }
         else if (this.model instanceof BOBJModel model)

@@ -39,6 +39,7 @@ import net.irisshaders.iris.vertices.views.TriView;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import joptsimple.internal.Strings;
@@ -189,10 +190,15 @@ public class IrisUtils
 
     public static ShaderProgram getEntityProgram()
     {
+        return getProgram(RenderPipelines.ENTITY_TRANSLUCENT);
+    }
+
+    public static ShaderProgram getProgram(RenderPipeline renderPipeline)
+    {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
         if (pipeline instanceof IrisRenderingPipeline shaders)
         {
-            ShaderKey key = IrisPipelines.getPipeline(shaders, RenderPipelines.ENTITY_TRANSLUCENT);
+            ShaderKey key = IrisPipelines.getPipeline(shaders, renderPipeline);
             return key == null ? null : shaders.getShaderMap().getShader(key);
         }
         return null;

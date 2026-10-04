@@ -28,6 +28,18 @@ import java.util.function.Consumer;
 
 public class BBSShaders
 {
+    private static final RenderPipeline MODEL_CAPTURE = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
+        .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/model_capture"))
+        .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+        .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/model"))
+        .withShaderDefine("BBS_NO_DIFFUSE")
+        .withBlend(BlendFunction.TRANSLUCENT)
+        .withSampler("Sampler0")
+        .withSampler("Sampler1")
+        .withSampler("Sampler2")
+        .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+        .build());
+
     public static final List<Runnable> LOADERS = new ArrayList<>();
 
     public static RenderPipeline modelPipeline;
@@ -201,6 +213,16 @@ public class BBSShaders
     public static ShaderProgram getModel()
     {
         return getProgram(modelPipeline);
+    }
+
+    public static ShaderProgram getModelCapture()
+    {
+        return getProgram(MODEL_CAPTURE);
+    }
+
+    public static RenderPipeline getModelCapturePipeline()
+    {
+        return MODEL_CAPTURE;
     }
 
     public static ShaderProgram getColorEffects()

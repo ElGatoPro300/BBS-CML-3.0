@@ -218,7 +218,7 @@ public class UITextureInfoPanel extends UIElement
         {
             int cy = this.area.y + (this.area.h - 100) / 2;
 
-            context.batcher.icon(Icons.IMAGE, Colors.GRAY, this.area.mx() - 16, cy, 32, 32);
+            context.batcher.sizedIcon(Icons.IMAGE, Colors.GRAY, this.area.mx() - 16, cy, 32, 32);
             context.batcher.textShadow(UIKeys.TEXTURE_NO_DATA.get(), this.area.mx() - font.getWidth(UIKeys.TEXTURE_NO_DATA.get()) / 2, cy + 38, Colors.GRAY);
             this.controls.setVisible(false);
         }

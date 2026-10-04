@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.renderer.entity;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -61,6 +62,11 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     protected float getShadowRadius(ActorEntityRenderState state)
     {
+        if (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
+        {
+            return 0F;
+        }
+
         return state.customShadowRadius >= 0F ? state.customShadowRadius : super.getShadowRadius(state);
     }
 

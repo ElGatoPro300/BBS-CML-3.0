@@ -70,6 +70,11 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
             ? BBSShaders::getPickerModelsProgram
             : (BBSRendering.useIrisWorldEntityShader(true) ? BBSRendering::getEntityTranslucentProgram : BBSShaders::getModel);
 
+        if (context.captureAlbedo && !context.isPicking())
+        {
+            shader = BBSShaders::getModelCapture;
+        }
+
         this.renderModel(shader, context.stack, context.overlay, context.light, context.color, context.getTransition());
     }
 

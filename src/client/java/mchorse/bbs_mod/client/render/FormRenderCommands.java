@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.render;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -17,6 +18,8 @@ import net.minecraft.item.ItemDisplayContext;
 
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
+
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -63,9 +66,25 @@ public final class FormRenderCommands implements AutoCloseable
             stack.peek().getNormalMatrix().set(entry.getNormalMatrix());
             try (WorldRenderScope scope = new WorldRenderScope())
             {
-                FormUtilsClient.render(form, new FormRenderingContext()
+                Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
                     .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
                     .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                if (mode == ItemDisplayContext.GUI)
+                {
+                    RenderSystem.getModelViewStack().pushMatrix().identity();
+                    try
+                    {
+                        BBSRendering.renderOffscreen(render);
+                    }
+                    finally
+                    {
+                        RenderSystem.getModelViewStack().popMatrix();
+                    }
+                }
+                else
+                {
+                    render.run();
+                }
             }
         });
     }

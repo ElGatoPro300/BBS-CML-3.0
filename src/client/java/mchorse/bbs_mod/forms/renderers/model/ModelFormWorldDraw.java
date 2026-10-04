@@ -90,6 +90,10 @@ public final class ModelFormWorldDraw
             Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
                 : BBSShaders::getModel;
+            if (context.captureAlbedo)
+            {
+                mainShader = BBSShaders::getModelCapture;
+            }
             Supplier<ShaderProgram> shader = this.host.resolveWorldShader(context, mainShader);
 
             this.host.getDrawPipeline().renderModel(context.entity, shader, context.stack, model, context.light, context.overlay, color, false, context.stencilMap, context.getTransition());

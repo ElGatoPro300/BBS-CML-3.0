@@ -27,7 +27,11 @@ public final class ImmediateDraw
 {
     public static void draw(BuiltBuffer buffer, RenderPipeline pipeline)
     {
-        ShaderProgram shader = BBSRendering.getImmediateProgram(pipeline);
+        draw(buffer, pipeline, BBSRendering.getImmediateProgram(pipeline));
+    }
+
+    public static void draw(BuiltBuffer buffer, RenderPipeline pipeline, ShaderProgram shader)
+    {
         try (buffer)
         {
             if (shader == null || shader == ShaderProgram.INVALID)
@@ -64,6 +68,11 @@ public final class ImmediateDraw
                     for (VertexFormatElement element : format.getElements())
                     {
                         int index = GL20.glGetAttribLocation(shader.getGlRef(), format.getElementName(element));
+                        if (index < 0)
+                        {
+                            /* Iris rewrites vanilla attribute names in shader-pack programs. */
+                            index = GL20.glGetAttribLocation(shader.getGlRef(), "iris_" + format.getElementName(element));
+                        }
                         if (index < 0)
                         {
                             continue;

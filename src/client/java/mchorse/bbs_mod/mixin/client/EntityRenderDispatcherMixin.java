@@ -58,12 +58,12 @@ public class EntityRenderDispatcherMixin
             float tickDelta = ((IEntityRenderState) state).bbs$getTickDelta();
 
             if (livingEntity instanceof AbstractClientPlayerEntity player
-                && MorphRenderer.renderPlayer(player, 0F, tickDelta, matrices, vcp, light))
+                && MorphRenderer.renderPlayer(player, livingState, tickDelta, matrices, vcp, light))
             {
                 return;
             }
 
-            if (MorphRenderer.renderLivingEntity(livingEntity, 0F, tickDelta, matrices, vcp, light, o))
+            if (MorphRenderer.renderLivingEntity(livingEntity, livingState.bodyYaw, tickDelta, matrices, vcp, light, o))
             {
                 return;
             }

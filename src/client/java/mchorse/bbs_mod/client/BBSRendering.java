@@ -817,9 +817,17 @@ public class BBSRendering
         if (isIrisWorldShadersEnabled() && !isRenderingOffscreen())
         {
             String path = pipeline.getLocation().getPath();
-            if (pipeline == BBSShaders.modelPipeline || path.equals("pipeline/particle_shaders"))
+            if (pipeline == BBSShaders.modelPipeline || path.equals("pipeline/particle_shaders") || path.equals("pipeline/framebuffer"))
             {
                 return getEntityTranslucentProgram();
+            }
+            if (path.startsWith("pipeline/draw_position_color"))
+            {
+                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                if (shader != null)
+                {
+                    return shader;
+                }
             }
             if (path.equals("pipeline/trail"))
             {

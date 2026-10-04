@@ -61,7 +61,7 @@ public class TextureCellRenderer
         int cx = x + (w - iconSize) / 2;
         int cy = y + (room - iconSize) / 2;
 
-        context.batcher.icon(Icons.FOLDER, hover ? Colors.WHITE : Colors.LIGHTEST_GRAY, cx, cy, iconSize, iconSize);
+        context.batcher.sizedIcon(Icons.FOLDER, hover ? Colors.WHITE : Colors.LIGHTEST_GRAY, cx, cy, iconSize, iconSize);
     }
 
     private static void renderTexture(UIContext context, TextureEntry entry, int x, int y, int w, int h, boolean hover)
@@ -78,7 +78,7 @@ public class TextureCellRenderer
             int cx = x + (w - iconSize) / 2;
             int cy = y + (room - iconSize) / 2;
 
-            batcher.icon(Icons.IMAGE, Colors.GRAY, cx, cy, iconSize, iconSize);
+            batcher.sizedIcon(Icons.IMAGE, Colors.GRAY, cx, cy, iconSize, iconSize);
         }
         else
         {

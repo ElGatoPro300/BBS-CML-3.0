@@ -33,9 +33,20 @@ void main()
     sphericalVertexDistance = fog_spherical_distance(Position);
     cylindricalVertexDistance = fog_cylindrical_distance(Position);
     vec3 fixNormal = normalize(NormalMat * Normal);
+#ifdef BBS_FRAMEBUFFER
+    vertexColor = Color;
+    lightMapColor = vec4(1.0);
+    overlayColor = vec4(0.0, 0.0, 0.0, 1.0);
+#else
+#ifdef BBS_NO_DIFFUSE
+    vertexColor = Color;
+    lightMapColor = vec4(1.0);
+#else
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
     lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
+#endif
     overlayColor = texelFetch(Sampler1, UV1, 0);
+#endif
     texCoord0 = UV0;
     normal = ProjMat * ModelViewMat * vec4(Normal, 0.0);
 }

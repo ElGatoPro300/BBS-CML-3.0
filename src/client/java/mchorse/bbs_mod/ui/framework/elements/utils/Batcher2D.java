@@ -434,6 +434,15 @@ public class Batcher2D
         this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, icon.w, icon.h, icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
     }
 
+    public void sizedIcon(Icon icon, int color, float x, float y, float width, float height)
+    {
+        if (icon.texture != null)
+        {
+            this.texturedBox(BBSModClient.getTextures().getTexture(icon.texture), color, x, y, width, height,
+                icon.x, icon.y, icon.x + icon.w, icon.y + icon.h, icon.textureW, icon.textureH);
+        }
+    }
+
     public void iconArea(Icon icon, float x, float y, float w, float h)
     {
         this.iconArea(icon, Colors.WHITE, x, y, w, h);

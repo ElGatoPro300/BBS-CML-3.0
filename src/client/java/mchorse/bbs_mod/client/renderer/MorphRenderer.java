@@ -14,17 +14,18 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
-import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.state.LivingEntityRenderState;
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 public class MorphRenderer
 {
@@ -44,7 +45,7 @@ public class MorphRenderer
         return hidePlayerForFilm;
     }
 
-    public static boolean renderPlayer(AbstractClientPlayerEntity player, float f, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i)
+    public static boolean renderPlayer(AbstractClientPlayerEntity player, LivingEntityRenderState state, float g, MatrixStack matrixStack, VertexConsumerProvider vertexConsumerProvider, int i)
     {
         if (hidePlayerForFilm)
         {
@@ -64,7 +65,7 @@ public class MorphRenderer
                 {
                     GlStateManager._enableDepthTest();
 
-                    float bodyYaw = Lerps.lerp(player.lastBodyYaw, player.bodyYaw, g);
+                    float bodyYaw = state.bodyYaw;
                     int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(player.hurtTime > 0 || player.deathTime > 0));
 
                     matrixStack.push();
@@ -72,7 +73,8 @@ public class MorphRenderer
                     {
                         matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
                         FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                            .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
+                            .set(FormRenderType.ENTITY, RenderSystem.outputColorTextureOverride == null
+                                ? morph.entity : new InventoryMorphEntity(morph.entity, state), matrixStack, i, overlay, g)
                             .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
                     }
                     finally
@@ -122,7 +124,7 @@ public class MorphRenderer
         {
             GlStateManager._enableDepthTest();
 
-            float bodyYaw = Lerps.lerp(livingEntity.lastBodyYaw, livingEntity.bodyYaw, g);
+            float bodyYaw = f;
 
             matrixStack.push();
             matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
