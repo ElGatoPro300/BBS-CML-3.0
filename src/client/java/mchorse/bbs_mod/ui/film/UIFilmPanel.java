@@ -111,6 +111,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private final FilmEditorUserActivity filmUserActivity = new FilmEditorUserActivity();
 
     UIElement secretPlay;
+    UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean newFilm;
 
@@ -220,6 +221,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
         this.secretPlay = new UIElement();
+        this.fullscreenPlaybackBar = new UIFilmFullscreenPlaybackBar(this);
         FilmKeybindRegistrar.register(FilmPanelHostWiring.keybinds(this));
 
         this.selectionPanel = new UIFilmSelectionPanel(this);
@@ -784,6 +786,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.getContext() != null && this.secretPlay.getParent() == null)
         {
             this.getContext().menu.getRoot().add(this.secretPlay);
+        }
+
+        if (this.getContext() != null && this.fullscreenPlaybackBar.getParent() == null)
+        {
+            this.fullscreenPlaybackBar.attachToRoot();
         }
 
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();
