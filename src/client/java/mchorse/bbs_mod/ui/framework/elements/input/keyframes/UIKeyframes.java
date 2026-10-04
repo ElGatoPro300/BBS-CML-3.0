@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.KeyframeType
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIVector3KeyframeGraph;
+import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
@@ -79,6 +80,7 @@ public class UIKeyframes extends UIElement
     /* Fields */
 
     public final Area graphArea = new Area();
+    public final Area contentArea = new Area();
 
     private final UIKeyframeDopeSheet dopeSheet = new UIKeyframeDopeSheet(this);
     private IUIKeyframeGraph currentGraph = this.dopeSheet;
@@ -958,6 +960,11 @@ public class UIKeyframes extends UIElement
 
         area.setPoints(this.originalX, this.originalY, context.mouseX, context.mouseY, 3);
 
+        if (this.hasTimelineChrome())
+        {
+            this.contentArea.clamp(area);
+        }
+
         return area;
     }
 
@@ -991,6 +998,13 @@ public class UIKeyframes extends UIElement
             this.graphArea.copy(this.area);
         }
 
+        this.contentArea.copy(this.area);
+
+        if (this.hasTimelineChrome())
+        {
+            TimelineChrome.content(this.area, this.contentArea);
+        }
+
         this.currentGraph.resize();
 
         if (!Operation.equals(minValue, maxValue))
@@ -1002,6 +1016,11 @@ public class UIKeyframes extends UIElement
     @Override
     protected boolean subMouseClicked(UIContext context)
     {
+        if (!this.contentArea.isInside(context))
+        {
+            return super.subMouseClicked(context);
+        }
+
         if (this.currentGraph.mouseClicked(context))
         {
             return true;
@@ -1217,6 +1236,7 @@ public class UIKeyframes extends UIElement
 
         context.batcher.clip(this.area, context);
 
+        context.batcher.clip(this.contentArea, context);
         this.renderBackground(context);
         this.currentGraph.render(context);
 
@@ -1226,7 +1246,14 @@ public class UIKeyframes extends UIElement
         }
 
         this.currentGraph.postRender(context);
+        context.batcher.unclip(context);
 
+        if (this.hasTimelineChrome())
+        {
+            TimelineChrome.render(context, this.area, this.graphArea, this.xAxis, this.xAxis.getMult());
+        }
+
+        this.renderForeground(context);
         context.batcher.unclip(context);
 
         /* Draw label resizer on top so it is not covered by the semi-transparent background */
@@ -1323,6 +1350,14 @@ public class UIKeyframes extends UIElement
             }
         }
     }
+
+    protected boolean hasTimelineChrome()
+    {
+        return false;
+    }
+
+    protected void renderForeground(UIContext context)
+    {}
 
     /* Caching state */
 

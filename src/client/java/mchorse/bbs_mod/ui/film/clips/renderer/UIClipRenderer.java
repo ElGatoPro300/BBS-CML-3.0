@@ -93,7 +93,8 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
             context.batcher.iconArea(Icons.DISABLED, color, left, y, (right - left), h);
         }
 
-        context.batcher.outline(left, y, right, y + h, selected ? Colors.WHITE : Colors.A50);
+        int outlineColor = selected ? Colors.WHITE : (current ? Colors.A75 | color : 0x33ffffff);
+        context.batcher.outline(left, y, right, y + h, outlineColor);
 
         if (right - left > 10 && clip.envelope.enabled.get())
         {
@@ -101,7 +102,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         }
 
         FontRenderer font = context.batcher.getFont();
-        String label = font.limitToWidth(clips.getClipDisplayName(clip), right - 6 - left);
+        String label = font.limitToWidth(clips.getClipDisplayName(clip), right - 8 - (left + 7));
 
         boolean alignTop = h >= 28;
         int labelY = alignTop ? y + 3 : y + (h - font.getHeight()) / 2;
@@ -115,13 +116,29 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 
         if (!label.isEmpty())
         {
-            context.batcher.textShadow(label, left + 5, labelY);
+            context.batcher.textShadow(label, left + 7, labelY);
         }
     }
 
     protected void renderBackground(UIContext context, int color, T clip, Area area, boolean selected, boolean current)
     {
-        context.batcher.box(area.x, area.y, area.ex(), area.ey(), color);
+        int x1 = area.x;
+        int y1 = area.y;
+        int x2 = area.ex();
+        int y2 = area.ey();
+
+        int topColor = Colors.mulRGB(color, 1.06F);
+        int bottomColor = Colors.mulRGB(color, 0.72F);
+
+        /* Modern subtle vertical gradient */
+        context.batcher.gradientVBox(x1, y1, x2, y2, topColor, bottomColor);
+
+        /* Subtle top 1px highlight line */
+        context.batcher.box(x1 + 1, y1 + 1, x2 - 1, y1 + 2, Colors.setA(Colors.WHITE, 0.20F));
+
+        /* Vivid accent bar on the left edge */
+        int accentColor = Colors.mulRGB(color, 1.25F) | Colors.A100;
+        context.batcher.box(x1, y1, x1 + 3, y2, accentColor);
     }
 
     /**

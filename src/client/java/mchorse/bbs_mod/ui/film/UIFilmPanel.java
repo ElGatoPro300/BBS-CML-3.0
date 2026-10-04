@@ -36,10 +36,12 @@ import mchorse.bbs_mod.ui.film.controller.UIFilmController;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -107,6 +109,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     private final FilmEditorUserActivity filmUserActivity = new FilmEditorUserActivity();
 
     UIElement secretPlay;
+    UIFilmFullscreenPlaybackBar fullscreenPlaybackBar;
 
     private boolean newFilm;
 
@@ -154,6 +157,29 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 }
 
                 super.render(context);
+
+                boolean hasVisibleChild = false;
+
+                for (IUIElement child : this.getChildren())
+                {
+                    if (child.isVisible())
+                    {
+                        hasVisibleChild = true;
+                        break;
+                    }
+                }
+
+                if (!hasVisibleChild && this.area.w >= 40 && this.area.h >= 40)
+                {
+                    FontRenderer font = context.batcher.getFont();
+                    String msg = UIKeys.FILM_WORKSPACE_INSPECTOR_EMPTY.get();
+                    int tw = font.getWidth(msg);
+                    int cx = this.area.mx();
+                    int cy = this.area.my();
+
+                    context.batcher.icon(Icons.PROPERTIES, Colors.setA(Colors.WHITE, 0.18F), cx, cy - 14, 0.5F, 0.5F);
+                    context.batcher.textShadow(msg, cx - tw / 2, cy + 4, Colors.setA(Colors.WHITE, 0.35F));
+                }
             }
         };
         this.preview = new UIFilmPreview(this);
@@ -193,6 +219,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.overlay.namesList.setFileIcon(Icons.FILM);
 
         this.secretPlay = new UIElement();
+        this.fullscreenPlaybackBar = new UIFilmFullscreenPlaybackBar(this);
         FilmKeybindRegistrar.register(FilmPanelHostWiring.keybinds(this));
 
         this.selectionPanel = new UIFilmSelectionPanel(this);
@@ -493,7 +520,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             this.recorder.isExporting(),
             this.getPanelIndex() == 0,
             this.preview.area.w,
-            this.preview.area.h);
+            this.preview.getViewportHeight());
     }
 
     public void pickClip(Clip clip, UIClipsPanel panel)
@@ -757,6 +784,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         if (this.getContext() != null && this.secretPlay.getParent() == null)
         {
             this.getContext().menu.getRoot().add(this.secretPlay);
+        }
+
+        if (this.getContext() != null && this.fullscreenPlaybackBar.getParent() == null)
+        {
+            this.fullscreenPlaybackBar.attachToRoot();
         }
 
         this.playerToCamera = BBSSettings.editorPlayerFollowsCamera.get();

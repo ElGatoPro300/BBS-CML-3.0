@@ -58,6 +58,8 @@ import java.util.function.Function;
 
 public class UIFilmPreview extends UIElement
 {
+    private static final int TRANSPORT_HEIGHT = 24;
+
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
     private List<AudioClip> clips = new ArrayList<>();
@@ -80,7 +82,7 @@ public class UIFilmPreview extends UIElement
 
         this.icons = UI.row(0, 0);
         this.icons.row().resize();
-        this.icons.relative(this).x(0.5F).y(1F).anchor(0.5F, 1F);
+        this.icons.relative(this).x(0.5F).y(1F, -2).anchor(0.5F, 1F);
 
         /* Preview buttons */
         this.onionSkin = new UIIcon(Icons.ONION_SKIN, (b) -> this.openOnionSkin());
@@ -263,12 +265,17 @@ public class UIFilmPreview extends UIElement
         }
     }
 
+    public int getViewportHeight()
+    {
+        return Math.max(1, this.area.h - TRANSPORT_HEIGHT);
+    }
+
     public Area getViewport()
     {
         int width = BBSRendering.getVideoWidth();
         int height = BBSRendering.getVideoHeight();
         int w = this.area.w;
-        int h = this.area.h;
+        int h = this.getViewportHeight();
 
         Camera camera = new Camera();
 
@@ -279,7 +286,7 @@ public class UIFilmPreview extends UIElement
         Area area = new Area();
 
         area.setSize(size.x, size.y);
-        area.setPos(this.area.mx() - area.w / 2, this.area.my() - area.h / 2);
+        area.setPos(this.area.mx() - area.w / 2, this.area.y + (h - area.h) / 2);
 
         return area;
     }
@@ -395,8 +402,11 @@ public class UIFilmPreview extends UIElement
 
         Area a = this.icons.area;
 
-        /* Render icon bar */
-        context.batcher.gradientVBox(a.x, a.y, a.ex(), a.ey(), 0, Colors.A50);
+        /* Keep transport visually separate from the viewport and adjacent timeline. */
+        int transportY = this.area.y + this.getViewportHeight();
+
+        context.batcher.box(this.area.x, transportY, this.area.ex(), this.area.ey(), 0xff10151e);
+        context.batcher.box(this.area.x, transportY, this.area.ex(), transportY + 1, 0xff202731);
 
         if (this.panel.isFlying()) UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);
         if (this.panel.getController().isControlling()) UIDashboardPanels.renderHighlight(context.batcher, this.control.area);

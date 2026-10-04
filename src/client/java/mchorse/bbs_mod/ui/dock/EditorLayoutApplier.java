@@ -38,6 +38,13 @@ public final class EditorLayoutApplier
     public static void apply(EditorLayoutNode root, UIElement parent, Map<String, ? extends UIElement> panels,
         Map<String, Integer> topInsetPxByPanel)
     {
+        apply(root, parent, panels, topInsetPxByPanel, 0);
+    }
+
+    /** Optional spacing at internal cell edges; outer workspace edges stay flush. */
+    public static void apply(EditorLayoutNode root, UIElement parent, Map<String, ? extends UIElement> panels,
+        Map<String, Integer> topInsetPxByPanel, int halfGap)
+    {
         if (root == null || parent == null || panels == null || panels.isEmpty())
         {
             return;
@@ -46,7 +53,7 @@ public final class EditorLayoutApplier
         Map<String, float[]> cells = new HashMap<>();
 
         root.computeBounds(0F, 0F, 1F, 1F, cells);
-        applyCells(parent, panels, cells, topInsetPxByPanel);
+        applyCells(parent, panels, cells, topInsetPxByPanel, halfGap);
     }
 
     /**
@@ -54,6 +61,12 @@ public final class EditorLayoutApplier
      */
     public static void applyCells(UIElement parent, Map<String, ? extends UIElement> panels,
         Map<String, float[]> cells, Map<String, Integer> topInsetPxByPanel)
+    {
+        applyCells(parent, panels, cells, topInsetPxByPanel, 0);
+    }
+
+    private static void applyCells(UIElement parent, Map<String, ? extends UIElement> panels,
+        Map<String, float[]> cells, Map<String, Integer> topInsetPxByPanel, int halfGap)
     {
         if (parent == null || panels == null || cells == null)
         {
@@ -82,7 +95,18 @@ public final class EditorLayoutApplier
                 }
             }
 
-            panel.relative(parent).x(cell[0]).y(cell[1], top).w(cell[2]).h(cell[3], -top);
+            applyCell(panel, parent, cell, top, halfGap);
         }
+    }
+
+    public static void applyCell(UIElement panel, UIElement parent, float[] cell, int top, int halfGap)
+    {
+        int left = cell[0] > 0.0001F ? halfGap : 0;
+        int right = cell[0] + cell[2] < 0.9999F ? halfGap : 0;
+        int upper = cell[1] > 0.0001F ? halfGap : 0;
+        int lower = cell[1] + cell[3] < 0.9999F ? halfGap : 0;
+
+        panel.relative(parent).x(cell[0], left).y(cell[1], upper + top)
+            .w(cell[2], -left - right).h(cell[3], -upper - lower - top);
     }
 }

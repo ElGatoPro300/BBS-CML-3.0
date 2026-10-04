@@ -33,3 +33,11 @@ See `LICENSE.md` for information about the license.
 - `LICENSE.md` — license
 
 For Modrinth / CurseForge pages of the published CML line, see the 2.2 project listings until 3.0 ships.
+
+## BBS 3.0 concept drafts
+
+| Doc | Topic |
+|-----|--------|
+| [docs/architecture/bbs-3.0-modifiers-and-variables.md](docs/architecture/bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
+| [docs/architecture/bone-remap-pose-keyframes.md](docs/architecture/bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
+| [docs/architecture/master_color_masks_plan.md](docs/architecture/master_color_masks_plan.md) | Color Masks / Color Transforms redesign |

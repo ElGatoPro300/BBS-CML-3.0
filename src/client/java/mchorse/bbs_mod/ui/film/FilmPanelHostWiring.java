@@ -113,6 +113,12 @@ final class FilmPanelHostWiring
         }
 
         @Override
+        public UIFilmFullscreenPlaybackBar fullscreenPlaybackBar()
+        {
+            return this.panel.fullscreenPlaybackBar;
+        }
+
+        @Override
         public UIContext uiContext()
         {
             return this.panel.getContext();
