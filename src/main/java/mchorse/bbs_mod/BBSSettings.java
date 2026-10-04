@@ -41,6 +41,7 @@ public class BBSSettings {
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
+	public static ValueBoolean responsiveInterfaceLayout;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -349,6 +350,7 @@ public class BBSSettings {
 		recentProjects.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
+		responsiveInterfaceLayout = builder.getBoolean("responsive_ui_layout", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);

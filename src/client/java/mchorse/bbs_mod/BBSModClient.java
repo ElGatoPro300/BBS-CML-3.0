@@ -297,11 +297,18 @@ public class BBSModClient implements ClientModInitializer
 
     public static int getGUIScale()
     {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen instanceof UIScreen)
+        {
+            return Math.max(1, (int) client.getWindow().getScaleFactor());
+        }
+
         int scale = BBSSettings.userIntefaceScale.get();
 
         if (scale == 0)
         {
-            return MinecraftClient.getInstance().options.getGuiScale().getValue();
+            return Math.max(1, (int) client.getWindow().getScaleFactor());
         }
 
         return scale;

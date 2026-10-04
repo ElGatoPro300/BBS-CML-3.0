@@ -120,6 +120,27 @@ public class UIMenuBar extends UIElement
         super.resize();
     }
 
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        int total = 0;
+
+        for (UIElement item : this.items.getChildren(UIElement.class))
+        {
+            total += item.getFlex().w.offset;
+        }
+
+        int available = Math.max(1, this.area.w - LEFT);
+
+        for (UIElement item : this.items.getChildren(UIElement.class))
+        {
+            item.getFlex().w.max = BBSSettings.responsiveInterfaceLayout.get() && total > available
+                ? Math.max(1, (int) ((long) item.getFlex().w.offset * available / total)) : 0;
+        }
+    }
+
     /**
      * Hang a submenu off the row that opened it, leaving that row's own menu up. The
      * parent is whatever menu is currently open, which is the one the row lives in.
@@ -624,6 +645,7 @@ public class UIMenuBar extends UIElement
         {
             this.label = label;
             this.builder = builder;
+            this.tooltip(label);
 
             this.updateWidth();
             this.h(HEIGHT);

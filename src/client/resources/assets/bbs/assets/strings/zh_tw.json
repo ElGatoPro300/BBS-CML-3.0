@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "用戶界面（UI）語言",
     "bbs.config.appearance.primary_color": "主要顏色",
     "bbs.config.appearance.primary_color-comment": "GUI 系統中使用的顏色",
+    "bbs.config.appearance.responsive_ui_layout": "自適應介面配置",
+    "bbs.config.appearance.responsive_ui_layout-comment": "保留所選的介面縮放倍率，依可用空間調整面板和視窗配置。",
     "bbs.config.appearance.secondary_color": "次要顏色",
     "bbs.config.appearance.secondary_color-comment": "GUI 系統中用於漸層效果的次要強調顏色",
     "bbs.config.appearance.surface_blur": "模糊效果",

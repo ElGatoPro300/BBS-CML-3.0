@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "Felhasználói felület (UI) nyelve",
     "bbs.config.appearance.primary_color": "Elsődleges szín",
     "bbs.config.appearance.primary_color-comment": "A szín, amelyet a GUI rendszerben mindenhol használnak.",
+    "bbs.config.appearance.responsive_ui_layout": "Alkalmazkodó felületelrendezés",
+    "bbs.config.appearance.responsive_ui_layout-comment": "A paneleket és ablakokat a rendelkezésre álló helyhez igazítja, megőrizve a felület méretezését.",
     "bbs.config.appearance.secondary_color": "Másodlagos szín",
     "bbs.config.appearance.secondary_color-comment": "A GUI rendszerben a színátmenetekhez használt másodlagos kiemelő szín",
     "bbs.config.appearance.surface_blur": "Elmosási effektus (Frosted Glass)",

@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "Язык пользовательского интерфейса",
     "bbs.config.appearance.primary_color": "Основной цвет",
     "bbs.config.appearance.primary_color-comment": "Основной цвет используемый во всём интерфейсе",
+    "bbs.config.appearance.responsive_ui_layout": "Адаптивная компоновка интерфейса",
+    "bbs.config.appearance.responsive_ui_layout-comment": "Подстраивает панели и окна под доступное пространство, сохраняя выбранный масштаб интерфейса.",
     "bbs.config.appearance.secondary_color": "Вторичный цвет",
     "bbs.config.appearance.secondary_color-comment": "Вторичный цвет акцента, используемый для градиентов в интерфейсе",
     "bbs.config.appearance.surface_blur": "Эффект размытия",

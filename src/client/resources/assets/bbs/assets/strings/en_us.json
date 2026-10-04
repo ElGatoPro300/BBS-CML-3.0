@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "User Interface (UI) language",
     "bbs.config.appearance.primary_color": "Primary color",
     "bbs.config.appearance.primary_color-comment": "The color which is used everywhere in the GUI system",
+    "bbs.config.appearance.responsive_ui_layout": "Responsive interface layout",
+    "bbs.config.appearance.responsive_ui_layout-comment": "Fits panels and windows to the available space while preserving your GUI scale.",
     "bbs.config.appearance.secondary_color": "Secondary color",
     "bbs.config.appearance.secondary_color-comment": "The secondary accent color used for gradients in the GUI system",
     "bbs.config.appearance.surface_blur": "Blur effect",

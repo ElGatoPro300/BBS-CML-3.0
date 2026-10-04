@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "Langage de l'Interface Utilisateur (UI)",
     "bbs.config.appearance.primary_color": "Couleur primaire",
     "bbs.config.appearance.primary_color-comment": "Cette couleur est utilisée partout dans l'interface",
+    "bbs.config.appearance.responsive_ui_layout": "Disposition adaptative",
+    "bbs.config.appearance.responsive_ui_layout-comment": "Adapte les panneaux et les fenêtres à l’espace disponible en conservant votre échelle d’interface.",
     "bbs.config.appearance.secondary_color": "Couleur secondaire",
     "bbs.config.appearance.secondary_color-comment": "La couleur secondaire utilisée pour les dégradés dans l'interface",
     "bbs.config.appearance.surface_blur": "Effet de flou",

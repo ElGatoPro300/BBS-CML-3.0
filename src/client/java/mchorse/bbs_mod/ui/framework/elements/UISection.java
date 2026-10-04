@@ -78,6 +78,11 @@ public class UISection extends UIElement
 
     public int getFieldsHeight()
     {
+        if (this.area.w > 0)
+        {
+            this.fields.area.w = Math.max(1, this.area.w - PADDING * 2);
+        }
+
         if (this.fields.getChildren().isEmpty())
         {
             return 0;

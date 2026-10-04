@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "Bahasa Antarmuka Pengguna (UI)",
     "bbs.config.appearance.primary_color": "Warna utama",
     "bbs.config.appearance.primary_color-comment": "Warna aksen utama antarmuka pengguna BBS Studio.",
+    "bbs.config.appearance.responsive_ui_layout": "Tata letak antarmuka adaptif",
+    "bbs.config.appearance.responsive_ui_layout-comment": "Menyesuaikan panel dan jendela dengan ruang yang tersedia tanpa mengubah skala antarmuka.",
     "bbs.config.appearance.secondary_color": "Warna sekunder",
     "bbs.config.appearance.secondary_color-comment": "Warna aksen sekunder yang digunakan untuk gradien pada antarmuka pengguna",
     "bbs.config.appearance.surface_blur": "Efek buram (Frosted Glass)",

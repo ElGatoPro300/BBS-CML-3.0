@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "یوزر انٹرفیس (UI) کی زبان",
     "bbs.config.appearance.primary_color": "بنیادی رنگ",
     "bbs.config.appearance.primary_color-comment": "وہ رنگ جو GUI سسٹم میں ہر جگہ استعمال ہوتا ہے",
+    "bbs.config.appearance.responsive_ui_layout": "انٹرفیس کی موافق ترتیب",
+    "bbs.config.appearance.responsive_ui_layout-comment": "آپ کے منتخب کردہ GUI پیمانے کو برقرار رکھتے ہوئے پینل اور ونڈوز کو دستیاب جگہ کے مطابق بناتا ہے۔",
     "bbs.config.appearance.secondary_color": "ثانوی رنگ",
     "bbs.config.appearance.secondary_color-comment": "وہ ثانوی رنگ جو GUI سسٹم میں گریڈینٹس کے لیے استعمال ہوتا ہے",
     "bbs.config.appearance.surface_blur": "دھندلاپن کا اثر (Frosted Glass)",

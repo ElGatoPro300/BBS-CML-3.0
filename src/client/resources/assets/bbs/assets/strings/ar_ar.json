@@ -19,6 +19,8 @@
     "bbs.config.appearance.language-comment": "(UI) ﻟﻐﺔ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ",
     "bbs.config.appearance.primary_color": "اللون الأساسي",
     "bbs.config.appearance.primary_color-comment": "ﺍﻟﻠﻮﻥ ﺍﻟﻤﺴﺘﺨﺪﻡ ﻓﻲ ﺟﻤﻴﻊ ﺃﻧﺤﺎﺀ ﻧﻈﺎﻡ ﻭﺍﺟﻬﺔ ﺍﻟﻤﺴﺘﺨﺪﻡ ﺍﻟﺮﺳﻮﻣﻴﺔ",
+    "bbs.config.appearance.responsive_ui_layout": "تخطيط واجهة متكيف",
+    "bbs.config.appearance.responsive_ui_layout-comment": "يضبط اللوحات والنوافذ حسب المساحة المتاحة مع الحفاظ على تحجيم الواجهة الذي اخترته.",
     "bbs.config.appearance.secondary_color": "اللون الثانوي",
     "bbs.config.appearance.secondary_color-comment": "اللون الثانوي المستخدم للتدرجات في نظام واجهة المستخدم",
     "bbs.config.appearance.surface_blur": "تأثير الضبابية (Frosted Glass)",

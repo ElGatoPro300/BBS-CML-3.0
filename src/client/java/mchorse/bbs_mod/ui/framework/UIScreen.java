@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
-import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.importers.ImporterContext;
@@ -30,7 +30,8 @@ public class UIScreen extends Screen implements IFileDropListener
     private UIBaseMenu menu;
     private UIRenderingContext context;
 
-    private int lastGuiScale;
+    private final UIScreenScale scale = new UIScreenScale();
+    private boolean responsiveLayout;
 
     public static void open(UIBaseMenu menu)
     {
@@ -70,6 +71,14 @@ public class UIScreen extends Screen implements IFileDropListener
 
     public void update()
     {
+        this.scale.refresh(this.client);
+
+        if (this.responsiveLayout != BBSSettings.responsiveInterfaceLayout.get())
+        {
+            this.responsiveLayout = BBSSettings.responsiveInterfaceLayout.get();
+            this.menu.resize();
+        }
+
         this.menu.update();
     }
 
@@ -99,8 +108,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void removed()
     {
-        MinecraftClient.getInstance().options.getGuiScale().setValue(this.lastGuiScale);
-        MinecraftClient.getInstance().onResolutionChanged();
+        this.scale.close(this.client);
 
         super.removed();
 
@@ -115,10 +123,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void onDisplayed()
     {
-        this.lastGuiScale = MinecraftClient.getInstance().options.getGuiScale().getValue();
-
-        MinecraftClient.getInstance().options.getGuiScale().setValue(BBSModClient.getGUIScale());
-        MinecraftClient.getInstance().onResolutionChanged();
+        this.scale.open(this.client);
 
         super.onDisplayed();
 
@@ -147,9 +152,12 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void resize(MinecraftClient client, int width, int height)
     {
-        super.resize(client, width, height);
+        if (this.scale.refresh(client))
+        {
+            return;
+        }
 
-        this.menu.resize(width, height);
+        super.resize(client, width, height);
     }
 
     @Override
