@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Exibe o anel externo alinhado à câmara",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Se os elementos de eixos para, movimentar, escalar e rotacionar estão habilitados",
+    "bbs.config.gizmos.pose_pre_keyframes": "Fotogramas-chave provisórios de pose",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Selecionar um osso apresenta um fotograma-chave intermitente no fotograma atual. Só é guardado quando a pose é modificada.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Modo de rotação da esfera 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball segue o cursor, Arcball agarra na superfície",
     "bbs.config.gizmos.snap_rotate": "Passo de ajuste de rotação",

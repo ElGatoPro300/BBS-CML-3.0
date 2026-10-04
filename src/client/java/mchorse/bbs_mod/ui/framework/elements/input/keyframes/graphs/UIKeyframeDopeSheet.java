@@ -1257,6 +1257,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             }
         }
 
+        if (this.keyframes.posePending.shows(sheet))
+        {
+            int x = this.keyframes.toGraphX(this.keyframes.posePending.tick());
+            float alpha = 0.35F + 0.55F * (0.5F + 0.5F * (float) Math.sin(context.getTickTransition() * 0.3D));
+            int color = Colors.setA(sheet.color, alpha);
+
+            context.batcher.fillRect(builder, matrix, x - 5, my - 5, 10, 1, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x - 5, my + 4, 10, 1, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x - 5, my - 4, 1, 8, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x + 4, my - 4, 1, 8, color, color, color, color);
+        }
+
         /* Draw keyframe handles (outer) */
         int forcedIndex = 0;
 

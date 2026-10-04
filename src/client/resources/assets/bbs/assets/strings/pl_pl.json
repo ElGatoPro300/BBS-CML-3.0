@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Pokazuje zewnętrzny pierścień skierowany w stronę kamery",
     "bbs.config.gizmos.gizmos": "Gizmo",
     "bbs.config.gizmos.gizmos-comment": "Czy łapanie elementów osi dla przesuwania, skalowania i rotacji jest włączone",
+    "bbs.config.gizmos.pose_pre_keyframes": "Tymczasowe klatki kluczowe pozy",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Wybranie kości wyświetla migającą klatkę kluczową w bieżącej klatce. Jest zapisywana dopiero po zmianie pozy.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Tryb obrotu kuli 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball podąża za kursorem, Arcball chwyta powierzchnię kuli",
     "bbs.config.gizmos.snap_rotate": "Krok przyciągania obrotu",

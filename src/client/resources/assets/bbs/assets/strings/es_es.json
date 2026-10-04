@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Si el gizmo muestra el anillo exterior frontal a la cámara, que gira el objeto según la dirección de la vista",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Si están habilitados los elementos de ejes agarrables para la traslación, escala y rotación",
+    "bbs.config.gizmos.pose_pre_keyframes": "Pre-keyframes de pose",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Al seleccionar un hueso aparece un keyframe parpadeante en el fotograma actual. Solo se guarda al modificar la pose.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Modo de rotación de esfera 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball sigue el movimiento del cursor (gira con la rueda del ratón), Arcball agarra el punto bajo el cursor y rueda alrededor del exterior de la esfera",
     "bbs.config.gizmos.snap_rotate": "Paso de ajuste de rotación",

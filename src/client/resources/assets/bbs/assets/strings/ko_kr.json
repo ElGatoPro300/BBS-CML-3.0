@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "카메라를 향하는 바깥쪽 회전 링 표시 여부",
     "bbs.config.gizmos.gizmos": "기즈모",
     "bbs.config.gizmos.gizmos-comment": "이동, 크기 조절 및 회전을 위한 기즈모 좌표축 요소를 활성화합니다.",
+    "bbs.config.gizmos.pose_pre_keyframes": "임시 포즈 키프레임",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "뼈를 선택하면 현재 프레임에 깜박이는 키프레임이 표시됩니다. 포즈를 수정할 때만 저장됩니다.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D 구체 회전 모드",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "트랙볼은 커서 움직임을 따르고 아크볼은 구체 표면을 잡아 회전합니다",
     "bbs.config.gizmos.snap_rotate": "회전 스냅 단위",

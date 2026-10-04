@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "این که آیا Gizmo حلقه بیرونی رو به دوربین را نشان می‌دهد که جسم را در جهت دید می‌چرخاند",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "آیا عناصر محور قابل گرفتن برای ترجمه، مقیاس و چرخش فعال هستند",
+    "bbs.config.gizmos.pose_pre_keyframes": "فریم‌های کلیدی موقت ژست",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "با انتخاب یک استخوان، فریم کلیدی چشمک‌زن در فریم فعلی نمایش داده می‌شود. فقط پس از تغییر ژست ذخیره می‌شود.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "حالت چرخش کره سه بعدی",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "توپ حرکتی حرکت مکان نما را دنبال می کند (با چرخ ماوس می چرخد)، توپ کمانی نقطه زیر مکان نما را می گیرد و هنگامی که به اطراف بیرون کره کشیده می شود می چرخد.",
     "bbs.config.gizmos.snap_rotate": "مرحله چرخش ضربه محکم و ناگهانی",

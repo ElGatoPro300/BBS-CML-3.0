@@ -70,6 +70,7 @@ public class BBSSettings {
 	public static ValueFloat gizmoOpacity;
 	public static ValueFloat gizmoPlaneSize;
 	public static ValueInt gizmoHoverTolerance;
+	public static ValueBoolean posePreKeyframes;
 	public static ValueBoolean poseMirrorEdit;
 	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
@@ -393,6 +394,7 @@ public class BBSSettings {
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
 		transformSpace = builder.getInt("transform_space", 3);
 		transformSpace.invisible();
+		posePreKeyframes = builder.getBoolean("pose_pre_keyframes", true);
 		poseMirrorEdit = builder.getBoolean("pose_mirror_edit", false);
 		poseMirrorEdit.invisible();
 		poseAlternateInvert = builder.getBoolean("pose_alternate_invert", false);

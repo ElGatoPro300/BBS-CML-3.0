@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "是否顯示朝向相機的最外層旋轉環",
     "bbs.config.gizmos.gizmos": "小工具",
     "bbs.config.gizmos.gizmos-comment": "是否啟用可拖拽的軸操控器用於平移、縮放和旋轉",
+    "bbs.config.gizmos.pose_pre_keyframes": "姿勢預備關鍵影格",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "選取骨骼後，目前影格會顯示閃爍的關鍵影格預覽。僅在修改姿勢後儲存關鍵影格。",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D球體旋轉模式",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "軌跡球跟隨游標移動，弧形球抓取球面進行滾動",
     "bbs.config.gizmos.snap_rotate": "旋轉吸附步長",

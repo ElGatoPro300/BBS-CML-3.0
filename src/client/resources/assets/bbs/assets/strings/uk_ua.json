@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Відображати зовнішнє кільце, спрямоване на камеру",
     "bbs.config.gizmos.gizmos": "Гізмо",
     "bbs.config.gizmos.gizmos-comment": "Чи ввімкнено захват осей для перенесення, масштабування та обертання",
+    "bbs.config.gizmos.pose_pre_keyframes": "Попередні ключові кадри пози",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Після вибору кістки на поточному кадрі з’являється блимаючий ключовий кадр. Він зберігається лише після зміни пози.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Режим обертання 3D-сфери",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Трекбол слідує за курсором, Аркбол захоплює точку поверхні",
     "bbs.config.gizmos.snap_rotate": "Крок прив'язки обертання",

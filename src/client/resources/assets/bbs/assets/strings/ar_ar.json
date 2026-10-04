@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "إظهار الحلقة الخارجية المواجهة للكاميرا",
     "bbs.config.gizmos.gizmos": "أدوات التحويل",
     "bbs.config.gizmos.gizmos-comment": "تفعيل محاور التحريك والتدوير والتحجيم القابلة للسحب.",
+    "bbs.config.gizmos.pose_pre_keyframes": "الإطارات الرئيسية المؤقتة للوضعية",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "يُظهر تحديد عظمة إطارًا رئيسيًا وامضًا عند الإطار الحالي. يُحفظ فقط عند تعديل الوضعية.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "وضع تدوير الكرة 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "تتبع الكرة يتبع حركة المؤشر، وكرة القوس تمسك بسطح الكرة",
     "bbs.config.gizmos.snap_rotate": "خطوة محاذاة التدوير",

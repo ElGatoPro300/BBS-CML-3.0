@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "האם ה-Gizmo מציג את הטבעת החיצונית הפונה למצלמה, אשר מסובבת את האובייקט סביב כיוון התצוגה",
     "bbs.config.gizmos.gizmos": "גיזמוס",
     "bbs.config.gizmos.gizmos-comment": "האם מופעלים רכיבי צירים הניתנים לאחיזה לתרגום, קנה מידה וסיבוב",
+    "bbs.config.gizmos.pose_pre_keyframes": "פריימים מרכזיים זמניים לתנוחה",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "בחירת עצם מציגה פריים מרכזי מהבהב בפריים הנוכחי. הוא נשמר רק לאחר שינוי התנוחה.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "מצב סיבוב כדור תלת מימד",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "כדור עקיבה עוקב אחר תנועת הסמן (גלגול עם גלגל העכבר), כדור קשת תופס את הנקודה שמתחת לסמן ומתגלגל כשהוא נגרר מסביב לחלק החיצוני של הכדור",
     "bbs.config.gizmos.snap_rotate": "שלב הצמדת סיבוב",

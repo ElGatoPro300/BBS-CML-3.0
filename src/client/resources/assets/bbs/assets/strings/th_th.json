@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "แสดงวงแหวนภายนอกที่หันเข้าหากล้อง",
     "bbs.config.gizmos.gizmos": "กิซโม",
     "bbs.config.gizmos.gizmos-comment": "เปิดให้จับแกนเพื่อย้าย ขยาย หรือหมุนได้หรือไม่",
+    "bbs.config.gizmos.pose_pre_keyframes": "คีย์เฟรมท่าทางชั่วคราว",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "เมื่อเลือกกระดูกจะแสดงคีย์เฟรมกะพริบที่เฟรมปัจจุบัน และจะบันทึกเฉพาะเมื่อแก้ไขท่าทางเท่านั้น",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "โหมดการหมุนทรงกลม 3 มิติ",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball ตามการเคลื่อนที่ของเคอร์เซอร์, Arcball ยึดพื้นผิวทรงกลม",
     "bbs.config.gizmos.snap_rotate": "องศาตรึงการหมุน",

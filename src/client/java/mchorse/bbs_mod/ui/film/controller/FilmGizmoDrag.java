@@ -149,6 +149,7 @@ final class FilmGizmoDrag
     private MatrixCacheEntry sampleEntry()
     {
         this.replay.properties.applyProperties(this.form, this.tick);
+        this.host.panel().replayEditor.keyframeEditor.view.posePending.applyPreview(this.replay.properties, this.form);
 
         return FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition).get(this.bone.a);
     }

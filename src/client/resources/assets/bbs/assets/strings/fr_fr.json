@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Affiche l'anneau externe orienté vers la caméra",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Que les éléments d'axes de position, de mise à l'échelle et de rotation soient activés",
+    "bbs.config.gizmos.pose_pre_keyframes": "Images clés provisoires de pose",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Sélectionner un os affiche une image clé clignotante à l’image actuelle. Elle est enregistrée uniquement lorsque la pose est modifiée.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Mode de rotation sphère 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball suit le curseur, Arcball accroche la surface",
     "bbs.config.gizmos.snap_rotate": "Incrément rotation",

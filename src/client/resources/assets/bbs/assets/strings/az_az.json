@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Gizmonun obyekti baxış istiqaməti ətrafında çevirən xarici kameraya baxan halqanın göstərilib-göstərilməməsi",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Tərcümə, miqyas və fırlanma üçün tuta bilən balta elementlərinin aktiv olub-olmaması",
+    "bbs.config.gizmos.pose_pre_keyframes": "Poza üçün ilkin əsas kadrlar",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Sümük seçildikdə cari kadrda yanıb-sönən əsas kadr görünür. Yalnız poza dəyişdirildikdə saxlanılır.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D sferanın fırlanma rejimi",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball kursorun hərəkətini izləyir (siçan təkəri ilə yuvarlanır), arkbol kursorun altındakı nöqtəni tutur və sferanın kənarında sürükləndikdə yuvarlanır.",
     "bbs.config.gizmos.snap_rotate": "Fırlanma addımı",

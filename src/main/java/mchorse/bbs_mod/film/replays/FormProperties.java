@@ -172,6 +172,11 @@ public class FormProperties extends ValueGroup
         }
     }
 
+    public void applyPreviewProperty(Form form, KeyframeChannel channel, float tick)
+    {
+        this.applyProperty(tick, form, channel, 1F);
+    }
+
     private void applyProperty(float tick, Form form, KeyframeChannel value, float blend)
     {
         PerLimbService.PoseBonePath poseBonePath = PerLimbService.parsePoseBonePath(value.getId());

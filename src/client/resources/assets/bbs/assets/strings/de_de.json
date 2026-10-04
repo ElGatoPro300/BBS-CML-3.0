@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Zeigt den äußeren kamerazugewandten Rotationsring an",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Ob greifbare Achsen für Position, Größe und Rotation aktiviert sein sollen",
+    "bbs.config.gizmos.pose_pre_keyframes": "Vorläufige Pose-Keyframes",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Beim Auswählen eines Knochens erscheint am aktuellen Frame ein blinkender Keyframe. Er wird erst bei einer Änderung der Pose gespeichert.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D-Kugel-Rotationsmodus",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball folgt Cursorbewegung, Arcball greift Punkte auf der Oberfläche",
     "bbs.config.gizmos.snap_rotate": "Rotationseinrastung",

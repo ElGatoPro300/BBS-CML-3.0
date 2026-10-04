@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Whether the gizmo shows the outer camera-facing ring, which turns the object around the view direction",
     "bbs.config.gizmos.gizmos": "Gizmos",
     "bbs.config.gizmos.gizmos-comment": "Whether grab-able axes elements for translation, scale and rotation are enabled",
+    "bbs.config.gizmos.pose_pre_keyframes": "Pose pre-keyframes",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Selecting a bone previews a blinking keyframe at the current frame. The keyframe is saved only when the pose changes.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D sphere rotation mode",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball follows cursor motion (roll with the mouse wheel), arcball grabs the point under the cursor and rolls when dragged around the sphere's outside",
     "bbs.config.gizmos.snap_rotate": "Rotation snap step",

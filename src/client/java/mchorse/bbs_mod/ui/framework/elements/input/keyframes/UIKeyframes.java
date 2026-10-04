@@ -56,6 +56,8 @@ public class UIKeyframes extends UIElement
 {
     /* Editing states */
 
+    public final UIPosePendingKeyframe posePending = new UIPosePendingKeyframe(this);
+
     private boolean selecting;
     private boolean navigating;
     private int dragging = -1;
@@ -877,6 +879,7 @@ public class UIKeyframes extends UIElement
 
     public void removeAllSheets()
     {
+        this.posePending.clear();
         this.trackLayout.clear();
         this.dopeSheet.removeAllSheets();
     }
@@ -898,6 +901,7 @@ public class UIKeyframes extends UIElement
 
     public void pickKeyframe(Keyframe keyframe)
     {
+        this.posePending.picked(keyframe);
         this.getGraph().onCallback(keyframe);
 
         if (this.callback != null)
@@ -1237,6 +1241,7 @@ public class UIKeyframes extends UIElement
     @Override
     public void render(UIContext context)
     {
+        this.posePending.validate();
         super.render(context);
 
         this.handleMouse(context);

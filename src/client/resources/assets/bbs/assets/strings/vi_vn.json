@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Hiện vòng xoay ngoài cùng hướng về camera",
     "bbs.config.gizmos.gizmos": "Gizmo",
     "bbs.config.gizmos.gizmos-comment": "Bật/tắt các phần tử trục có thể kéo để di chuyển, tỷ lệ và xoay",
+    "bbs.config.gizmos.pose_pre_keyframes": "Khung hình khóa tư thế tạm thời",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Chọn một xương sẽ hiển thị khung hình khóa nhấp nháy tại khung hình hiện tại. Chỉ lưu khi tư thế được chỉnh sửa.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Chế độ xoay hình cầu 3D",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball theo con trỏ chuột, Arcball nắm bề mặt hình cầu",
     "bbs.config.gizmos.snap_rotate": "Bước căn chỉnh xoay",

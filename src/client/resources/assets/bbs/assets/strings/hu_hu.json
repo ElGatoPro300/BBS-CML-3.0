@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "A kamera felé néző külső forgatógyűrű megjelenítése",
     "bbs.config.gizmos.gizmos": "Gizmók",
     "bbs.config.gizmos.gizmos-comment": "Meghatározza, hogy a mozgatható tengelyelemek (eltolás, méretezés, forgatás) engedélyezve legyenek-e.",
+    "bbs.config.gizmos.pose_pre_keyframes": "Ideiglenes pózkulcsképkockák",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "Egy csont kiválasztásakor villogó kulcsképkocka jelenik meg az aktuális képkockán. Csak a póz módosításakor mentődik.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D gömb forgatási mód",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Trackball követi a kurzort, Arcball a gömb felületét fogja meg",
     "bbs.config.gizmos.snap_rotate": "Forgatás igazítási lépésköz",

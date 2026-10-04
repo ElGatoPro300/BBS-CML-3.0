@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "Отображать ли внешнее кольцо, направленное на камеру",
     "bbs.config.gizmos.gizmos": "Гизмо",
     "bbs.config.gizmos.gizmos-comment": "Определяет если хватабельные оси для перемещния, масштабирования и вращения включены",
+    "bbs.config.gizmos.pose_pre_keyframes": "Предварительные ключевые кадры позы",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "При выборе кости на текущем кадре появляется мигающий ключевой кадр. Он сохраняется только после изменения позы.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Режим вращения 3D-сферы",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "Трекбол следует за курсором, Аркбол захватывает точку и катится по поверхности сферы",
     "bbs.config.gizmos.snap_rotate": "Шаг привязки вращения",

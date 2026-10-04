@@ -179,6 +179,8 @@
     "bbs.config.gizmos.gizmo_show_view_rotate-comment": "کیمرے کی طرف رخ والا بیرونی حلقہ دکھائیں",
     "bbs.config.gizmos.gizmos": "گزمو",
     "bbs.config.gizmos.gizmos-comment": "کیا حرکت، پیمائش اور گردش کے لیے پکڑنے کے قابل محور فعال ہیں",
+    "bbs.config.gizmos.pose_pre_keyframes": "پوز کے عارضی کلیدی فریم",
+    "bbs.config.gizmos.pose_pre_keyframes-comment": "ہڈی منتخب کرنے پر موجودہ فریم میں ایک چمکتا ہوا کلیدی فریم نظر آتا ہے۔ یہ صرف پوز میں تبدیلی کے بعد محفوظ ہوتا ہے۔",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D دائرہ گردش موڈ",
     "bbs.config.gizmos.rotate_3d_sphere_mode-comment": "ٹریک بال کرسر کی حرکت کے ساتھ گھومتا ہے",
     "bbs.config.gizmos.snap_rotate": "گردش اسنیپ قدم",
