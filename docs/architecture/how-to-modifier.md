@@ -1,0 +1,268 @@
+# How to add a new Modifier (prototype)
+
+> **Status:** Living document. The Modifiers API is not fully implemented in 3.0 yet;
+> treat this file as a **planning and authoring checklist**. Update it when the
+> registry, evaluation pipeline, or timeline UI land and reveal new constraints.
+>
+> **Architecture reference (source of truth):**
+> [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
+
+This guide is for **core contributors and addon authors** who want to introduce a
+new modifier type: data model, evaluation behavior, editor UI, and (when needed)
+client rendering hooks.
+
+---
+
+## Before you start
+
+1. Read [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
+   end-to-end (ownership, scopes, stack order, pipeline vs UI categories).
+2. Confirm the feature belongs in the **modifier stack**, not elsewhere:
+
+| Need | Prefer |
+|---|---|
+| One-off camera path / effect for the film | **Clip** ([how-to-clip](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/how-to-clip.md) in 2.2; 3.0 equivalent TBD) |
+| Persistent visual identity of a form asset | **Form property** or form editor field |
+| Procedural overlay on evaluated pose/transform/render, stackable & reorderable | **Modifier** |
+| Film-wide or replay-local scalar driver for formulas | **Variables timeline** (same architecture doc) |
+
+3. Complete a short **feasibility note** (see below) and share it with the team
+   **before** large implementations.
+
+---
+
+## Feasibility and difficulty (required for new proposals)
+
+Every new modifier idea should include an explicit assessment so users and
+maintainers know what they are signing up for. Use this in design threads, issues,
+or PR descriptions.
+
+### Difficulty tiers (indicative)
+
+| Tier | Meaning | Typical effort |
+|---|---|---|
+| **S — Simple** | DATA-only, single scope, additive deltas, no instance fork, standard keyframes | Small; mirrors Translate / Shake-style modifiers |
+| **M — Moderate** | Multiple scopes or component masks, formulas (Math profile), compact/expanded tracks | Medium; extra UI + parser context |
+| **L — Large** | RENDER integration, compositing, Iris/Sodium constraints, per-instance evaluation | Large; adapter-heavy, shader/offscreen passes |
+| **R — Research / deferred** | Depends on unfinished pipeline (custom shaders, deep mesh deform) | Spike first; may be blocked |
+
+Tiers are **not** a promise of schedule; they flag risk and review depth.
+
+### Feasibility checklist (answer in plain language)
+
+Copy this block into your proposal and fill it in:
+
+```markdown
+### Modifier proposal: <Name>
+
+- **Pipeline category:** DATA | RENDER | EXTRA
+- **UI category:** Transform | Deform | Appearance | Timing/Value | Generate | Shaders/Extra
+- **Difficulty tier:** S | M | L | R
+- **Supported scopes:** FORM | LIMB | BODY_PART (list which)
+- **Stack behavior:** What it reads/writes in ModifierContext; order-sensitive pairs (e.g. vs Array)
+- **Instance-aware:** yes/no — if yes, how instance index affects evaluation
+- **Technical risks:** rendering (Iris), performance, export, multiplayer sync, etc.
+- **Blocked on:** (API gaps, ModifierContext fields, renderer hooks — or "none")
+- **MVP vs stretch:** what ships first vs later
+```
+
+### Common limitation patterns
+
+| Situation | Often means |
+|---|---|
+| Needs **world-space** replay root motion | Not a modifier scope in v1; use replay tracks + Math on **FORM** transform |
+| Must **replace** base keyframes silently | Conflicts with overlay model; needs explicit "bake" feature or Remapper-style design |
+| **Duplicates** geometry or draw calls | Likely **RENDER** + instance list in context (Array-like); tier **L** |
+| **Screen-space** effect on final pixels | RENDER + compositing; test with and without Iris |
+| **Deforms mesh** beyond transform deltas | May need deform pipeline or tier **R** (Twisted-class) |
+| **Runs only in editor** | Still evaluate at playback unless `enabled` is false; do not fork a second system |
+| **Addon** needs private GL | Keep GL in `IModifierRenderer`; domain stays pure |
+
+If **Blocked on** is non-empty, say whether the modifier can ship partially (e.g.
+DATA-only first) or should wait.
+
+---
+
+## Authoring contract (document per modifier type)
+
+Each registered `IModifierType` should have a short spec (wiki section, PR, or
+comment in the type class) covering:
+
+1. **Identity:** `getId()`, display name keys, icon.
+2. **Categories:** `ModifierPipelineCategory` + UI category id.
+3. **Scopes and targets:** `getSupportedScopes()`, compatible target types/components.
+4. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
+5. **Composition:** additive delta vs multiply vs render-state only; non-commutative pairs.
+6. **Stack examples:** at least two orderings when behavior changes (e.g. Shake→Array vs Array→Shake).
+7. **Keyframes:** which parameters are animatable; default compact vs expanded behavior.
+8. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
+9. **Compatibility:** old films without this modifier; missing fields → safe defaults.
+
+---
+
+## Implementation outline (expected 3.0 shape)
+
+Exact package names may change as 3.0 lands; layers must not.
+
+### 1. Domain — modifier data + evaluation
+
+```text
+MyModifier extends Modifier (ValueGroup)
+  ├─ targetFilter, enabled, envelope (inherited)
+  ├─ Value* fields for parameters (serialization via Value system)
+  └─ evaluate(ModifierContext ctx)  // no Minecraft / UI imports
+```
+
+```text
+MyModifierType implements IModifierType
+  ├─ getId(), getPipelineCategory(), getUiCategoryId()
+  ├─ getSupportedScopes(), getSupportedTargetTypes()
+  └─ createInstance()
+```
+
+**Rules:**
+
+* No `net.minecraft.*`, Iris, Sodium, or UI imports in domain classes.
+* Use `ModifierContext.addDelta` / documented ops for DATA modifiers.
+* RENDER modifiers update `RenderModifierState` (or context pipeline fields)
+  in **stack order**, not in a separate ignore-order phase.
+
+Register on common: `ModifierRegistry.register(new MyModifierType());`
+
+### 2. Domain — keyframes (when parameters animate)
+
+* Expose animatable parameters through the same keyframe channel model as other
+  replay modifier tracks (details TBD when replay modifier maps exist).
+* Register `IKeyframeFactory` (or successor API) per animatable type if not
+  already covered by generic float factories.
+
+### 3. Client — editor
+
+```text
+MyModifierClientDescriptor implements IModifierClientDescriptor
+  ├─ IKey labels, Icon, createEditorPanel()
+  └─ wires UIMyModifierPanel (scope tree, component masks, formula fields)
+```
+
+* All user-visible strings: `IKey` / `UIKeys` + localization JSON.
+* Reuse rig mini-tree patterns from architecture doc for LIMB/BODY_PART scope.
+
+Register: `ModifierClientRegistry.register(...)`
+
+### 4. Client — rendering (RENDER pipeline only)
+
+```text
+MyModifierRenderer implements IModifierRenderer
+  beforeRender / afterRender using RenderModifierState + RenderContext
+```
+
+Register: `ModifierRendererRegistry.register(typeId, renderer)`
+
+Follow Iris/shadow constraints (see 2.2 [rendering-iris](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/rendering-iris.md) until 3.0 documents its own pass).
+
+### 5. Addons
+
+Mirror Forms/Clips:
+
+* Common: register `IModifierType` from `BBSAddon` (or 3.0 equivalent).
+* Client: register descriptor + optional renderer from `BBSClientAddon`.
+* Do not require mixins for standard modifiers.
+
+---
+
+## Timeline UI expectations (implementers)
+
+When wiring tracks, respect the architecture doc:
+
+* Stack order = track list order (bottom → top evaluation).
+* Reorder: drag handle, context **move track up/down**, form editor list.
+* Per track: hover-only **drag** + **compact/expanded** icons in the title strip.
+* Modifier timeline is per **replay**; form editor holds slots + static defaults.
+
+UI-only work does not change domain `evaluate()` semantics.
+
+---
+
+## Step-by-step checklist (PR-ready)
+
+### Planning
+
+- [ ] Feasibility block filled (tier, risks, blocked-on).
+- [ ] Architecture doc read; scopes and stack examples written.
+- [ ] Searched for existing helpers (`*Utils`, shake/math/outline precedents) — extend, do not duplicate.
+
+### Domain
+
+- [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
+- [ ] `evaluate()` respects `enabled`, `envelope`, `ModifierTargetFilter`.
+- [ ] Stack order documented with 2+ examples if non-commutative.
+- [ ] No forbidden imports in domain.
+
+### Client
+
+- [ ] `UIModifierPanel` (or embedded sub-panel) with `IKey` labels.
+- [ ] Formula fields use correct parser profile (Modifier Math vs camera-only).
+- [ ] Descriptor registered on client.
+
+### Render (if RENDER)
+
+- [ ] Renderer registered; tested shaders on/off.
+- [ ] No mutable static render state; parameters via context/state objects.
+
+### QA
+
+- [ ] `./gradlew runClient` — form editor defaults + film replay keyframes.
+- [ ] Reorder tracks; confirm visual/behavior change when order matters.
+- [ ] Compact and expanded track modes for animatable params.
+- [ ] Old film/replay without modifier: no behavior change.
+- [ ] Export/preview if modifier affects pixels (RENDER).
+
+---
+
+## Reference difficulty notes (catalog sketch)
+
+Use as **starting labels**; revise when implementation proves otherwise.
+
+| Modifier (from architecture doc) | Tier | Notes |
+|---|---|---|
+| Translate / Rotate / Scale | S–M | Scale semantics (add vs multiply) still open |
+| Shake | S–M | Procedural noise; component mask |
+| Math / Sequencer / Stepped | M | Parser context + keyframe channels |
+| Remapper | M | Curve UI; inspired by camera Remapper clip |
+| Outline | L | RENDER compositing |
+| Array | L | Instance list; order vs Shake |
+| Twisted | R | Deform beyond deltas |
+| Custom Shaders | R | Blocked on render pipeline + Iris |
+| Illusions (migration) | L | Migration from legacy track |
+
+---
+
+## Anti-patterns
+
+* Putting Minecraft or OpenGL calls inside `Modifier.evaluate()`.
+* Assuming all modifiers run in a DATA-then-RENDER batch (breaks Blender-like order).
+* Hardcoding English in timeline or panels.
+* Raw fields without `Value` for persistent modifier parameters.
+* New modifier that duplicates a **clip** or **form property** without stack benefit.
+* Skipping feasibility tier — surprises maintainers at review time.
+
+---
+
+## Related
+
+| Doc | Use |
+|---|---|
+| [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Full system design |
+| [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
+| [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | Render-pass constraints |
+| 2.2 [values-and-registration](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/values-and-registration.md) | Value system patterns |
+| 2.2 [ui-localization](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/ui-localization.md) | `IKey` / UIKeys |
+| 2.2 [ADDONS.md](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/ADDONS.md) | Addon registration style (until 3.0 addon doc exists) |
+
+---
+
+## Changelog (doc only)
+
+| Date | Change |
+|---|---|
+| 2026-04-03 | Initial prototype: feasibility tiers, checklist, expected API layers |

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.film.clips.renderer.UIClipRenderers;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.Scroll;
@@ -39,7 +40,7 @@ public class UIClips extends UIElement
     /* Constants */
     public static final IKey KEYS_CATEGORY = UIKeys.CAMERA_EDITOR_KEYS_CLIPS_TITLE;
 
-    private static final int MARGIN = 10;
+    private static final int MARGIN = TimelineChrome.FOOTER_HEIGHT;
     private static final int LAYER_HEIGHT_MIN = 12;
     private static final int LAYER_HEIGHT_MAX = 48;
 
@@ -640,7 +641,7 @@ public class UIClips extends UIElement
     {
         int bottom = this.area.ey() - MARGIN;
 
-        if (mouseY > bottom)
+        if (mouseY < this.vertical.area.y || mouseY >= bottom)
         {
             return -1;
         }
@@ -747,8 +748,7 @@ public class UIClips extends UIElement
     {
         super.afterResizeApplied();
 
-        this.vertical.area.copy(this.area);
-        this.vertical.area.h -= MARGIN;
+        TimelineChrome.content(this.area, this.vertical.area);
     }
 
     public void updateScrollSize()
@@ -836,7 +836,7 @@ public class UIClips extends UIElement
             }
         }
 
-        if (shift && !this.hasEmbeddedView())
+        if (shift && this.vertical.area.isInside(context) && !this.hasEmbeddedView())
         {
             this.selecting = true;
 
@@ -1022,7 +1022,7 @@ public class UIClips extends UIElement
         {
             if (this.drag.canGrab())
             {
-                this.drag.updateDrag(mouseX, mouseY, this.initialX, this.initialY);
+                this.drag.updateDrag(mouseX, MathUtils.clamp(mouseY, this.vertical.area.y, this.vertical.area.ey() - 1), this.initialX, this.initialY);
                 this.lastX = mouseX;
                 this.lastY = mouseY;
             }
@@ -1035,6 +1035,7 @@ public class UIClips extends UIElement
 
     private void captureSelection(Area area)
     {
+        this.vertical.area.clamp(area);
         this.clearSelection();
 
         for (Clip clip : this.clips.get())
@@ -1086,7 +1087,7 @@ public class UIClips extends UIElement
         Area clipArea = this.getClipArea(clip, CLIP_AREA, h);
         int separation = Math.min(clipArea.w / 2, 5);
 
-        if (clipArea.isInside(context))
+        if (this.vertical.area.isInside(context) && clipArea.isInside(context))
         {
             if (Window.isCtrlPressed())
             {
