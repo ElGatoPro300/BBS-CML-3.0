@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dashboard;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
@@ -23,6 +24,8 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.minecraft.world.GameRules;
 
 import java.util.function.Consumer;
 
@@ -84,6 +87,7 @@ public class UIMenuBar extends UIElement
             this.item(UIKeys.MENU_EDIT, this::editMenu),
             this.item(UIKeys.MENU_TOOLS, this::toolsMenu),
             this.item(UIKeys.MENU_WINDOW, this::windowMenu),
+            this.item(UIKeys.MENU_WORLD, this::worldMenu),
             this.item(UIKeys.MENU_HELP, this::helpMenu)
         );
 
@@ -244,7 +248,17 @@ public class UIMenuBar extends UIElement
      */
     private void row(ContextMenuManager menu, Icon icon, IKey label, Runnable runnable)
     {
-        menu.action(new UIMenuAction(icon, label, () ->
+        this.row(menu, icon, false, label, runnable);
+    }
+
+    private void checkRow(ContextMenuManager menu, boolean active, IKey label, Runnable runnable)
+    {
+        this.row(menu, Icons.CHECKMARK, !active, label, runnable);
+    }
+
+    private void row(ContextMenuManager menu, Icon icon, boolean dimmed, IKey label, Runnable runnable)
+    {
+        menu.action(new UIMenuAction(icon, dimmed, label, () ->
         {
             this.closeMenus();
             runnable.run();
@@ -314,7 +328,7 @@ public class UIMenuBar extends UIElement
             if (film.getData() != null)
             {
                 this.appendActions(menu, film::fillToolsMenu);
-                this.row(menu, BBSSettings.editorLoop.get() ? Icons.CHECKMARK : Icons.NONE,
+                this.checkRow(menu, BBSSettings.editorLoop.get(),
                     UIKeys.CAMERA_EDITOR_KEYS_LOOPING_TITLE, () -> BBSSettings.editorLoop.set(!BBSSettings.editorLoop.get()));
             }
         });
@@ -349,6 +363,62 @@ public class UIMenuBar extends UIElement
         this.row(menu, Icons.WRENCH, UIKeys.UTILITY_TITLE, this.dashboard::openUtilityPanel);
     }
 
+    private void worldMenu(ContextMenuManager menu)
+    {
+        menu.action(new UISubmenu(Icons.TIME, UIKeys.WORLD_SECTION_TIME, this::timeMenu));
+        menu.action(new UISubmenu(Icons.SUN, UIKeys.WORLD_SECTION_WEATHER, this::weatherMenu));
+        menu.action(new UISubmenu(Icons.CHICKEN, UIKeys.WORLD_SECTION_MOBS, this::mobsMenu));
+        menu.action(new UISubmenu(Icons.LIGHT, UIKeys.WORLD_SECTION_GAMMA, this::gammaMenu));
+    }
+
+    private void timeMenu(ContextMenuManager menu)
+    {
+        boolean freeze = !WorldControlHelper.readGamerule(GameRules.DO_DAYLIGHT_CYCLE, true);
+        this.checkRow(menu, freeze, UIKeys.WORLD_FREEZE_TIME, () ->
+            WorldControlHelper.setGamerule(GameRules.DO_DAYLIGHT_CYCLE, freeze));
+
+        this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_DAY, () -> WorldControlHelper.setTimeOfDay(1000L));
+        this.row(menu, Icons.SUN, UIKeys.WORLD_TIME_NOON, () -> WorldControlHelper.setTimeOfDay(6000L));
+        this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_NIGHT, () -> WorldControlHelper.setTimeOfDay(13000L));
+        this.row(menu, Icons.MOON, UIKeys.WORLD_TIME_MIDNIGHT, () -> WorldControlHelper.setTimeOfDay(18000L));
+    }
+
+    private void weatherMenu(ContextMenuManager menu)
+    {
+        boolean pause = !WorldControlHelper.readGamerule(GameRules.DO_WEATHER_CYCLE, true);
+        this.checkRow(menu, pause, UIKeys.WORLD_PAUSE_WEATHER, () ->
+            WorldControlHelper.setGamerule(GameRules.DO_WEATHER_CYCLE, pause));
+
+        this.row(menu, Icons.SUN, UIKeys.WORLD_WEATHER_CLEAR, WorldControlHelper::setWeatherClear);
+        this.row(menu, Icons.DROP, UIKeys.WORLD_WEATHER_RAIN, WorldControlHelper::setWeatherRain);
+        this.row(menu, Icons.SNOWFLAKE, UIKeys.WORLD_WEATHER_THUNDER, WorldControlHelper::setWeatherThunder);
+    }
+
+    private void mobsMenu(ContextMenuManager menu)
+    {
+        boolean spawn = WorldControlHelper.readGamerule(GameRules.DO_MOB_SPAWNING, true);
+        this.checkRow(menu, spawn, UIKeys.WORLD_MOB_SPAWN, () ->
+            WorldControlHelper.setGamerule(GameRules.DO_MOB_SPAWNING, !spawn));
+
+        this.row(menu, Icons.TRASH, UIKeys.WORLD_KILL_ALL_MOBS, () -> WorldControlHelper.killAllMobs(null));
+    }
+
+    private void gammaMenu(ContextMenuManager menu)
+    {
+        boolean nightVision = WorldControlHelper.hasNightVision();
+        this.row(menu, Icons.VISIBLE, UIKeys.WORLD_GAMMA_NIGHT_VISION, () ->
+            WorldControlHelper.setNightVision(!nightVision));
+
+        this.row(menu, Icons.LIGHT, UIKeys.WORLD_GAMMA_NORMAL, () -> WorldControlHelper.setGammaPercent(100D));
+        this.row(menu, Icons.SPHERE, UIKeys.WORLD_GAMMA_SEMI, () -> WorldControlHelper.setGammaPercent(750D));
+        this.row(menu, Icons.SUN, UIKeys.WORLD_GAMMA_FULL, () -> WorldControlHelper.setGammaPercent(1500D));
+
+        if (WorldControlHelper.isGammaOverrideEnabled())
+        {
+            this.row(menu, Icons.CLOSE, UIKeys.WORLD_GAMMA_OVERRIDE, WorldControlHelper::clearGammaOverride);
+        }
+    }
+
     private void helpMenu(ContextMenuManager menu)
     {
         this.row(menu, Icons.SPHERE, UIKeys.WELCOME_TITLE, this.dashboard::openWelcomeWizard);
@@ -375,11 +445,18 @@ public class UIMenuBar extends UIElement
     {
         /** Whether pointing at this row drives the submenu, see {@link #hoverRow}. */
         private final boolean hovers;
+        private final boolean dimmed;
 
         public UIMenuAction(Icon icon, IKey label, Runnable runnable)
         {
+            this(icon, false, label, runnable);
+        }
+
+        public UIMenuAction(Icon icon, boolean dimmed, IKey label, Runnable runnable)
+        {
             super(icon, label, runnable);
 
+            this.dimmed = dimmed;
             this.hovers = !UIMenuBar.this.buildingSubmenu;
         }
 
@@ -399,16 +476,22 @@ public class UIMenuBar extends UIElement
 
             this.renderBackground(context, x, y, w, h, hover, selected);
 
-            Texture texture = this.icon == null ? null : BBSModClient.getTextures().getTexture(this.icon.texture);
-
-            if (texture != null)
+            if (this.icon != null && this.icon != Icons.NONE && this.icon.texture != null)
             {
-                context.batcher.texturedBox(texture, Colors.WHITE, x + ICON_X, y + (h - ICON) / 2, ICON, ICON,
-                    this.icon.x, this.icon.y, this.icon.x + this.icon.w, this.icon.y + this.icon.h,
-                    this.icon.textureW, this.icon.textureH);
+                Texture texture = BBSModClient.getTextures().getTexture(this.icon.texture);
+
+                if (texture != null && texture != BBSModClient.getTextures().getError())
+                {
+                    int iconColor = this.dimmed ? Colors.setA(Colors.WHITE, 0.25F) : Colors.WHITE;
+
+                    context.batcher.texturedBox(texture, iconColor, x + ICON_X, y + (h - ICON) / 2, ICON, ICON,
+                        this.icon.x, this.icon.y, this.icon.x + this.icon.w, this.icon.y + this.icon.h,
+                        this.icon.textureW, this.icon.textureH);
+                }
             }
 
-            context.batcher.text(this.label.get(), x + LABEL_X, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
+            int textColor = this.dimmed && !hover ? Colors.setA(Colors.WHITE, 0.75F) : Colors.WHITE;
+            context.batcher.text(this.label.get(), x + LABEL_X, y + (h - font.getHeight()) / 2 + 1, textColor, false);
         }
     }
 
@@ -422,7 +505,7 @@ public class UIMenuBar extends UIElement
 
         public UISubmenu(Icon icon, IKey label, Consumer<ContextMenuManager> builder)
         {
-            super(icon, label, null);
+            super(icon, false, label, null);
 
             this.builder = builder;
             this.runnable = this::open;
