@@ -23,6 +23,7 @@ public class MCEntity implements IEntity
     private Entity mcEntity;
     private PlayerAnimationState recordedAnimation;
     private PlayerAnimationState previousAnimation;
+    private int recordedHurtTimer;
 
     private float prevPrevBodyYaw;
     private Vec3d lastVelocity = Vec3d.ZERO;
@@ -78,6 +79,21 @@ public class MCEntity implements IEntity
     {
         this.previousAnimation = this.recordedAnimation;
         this.recordedAnimation = state;
+    }
+
+    public PlayerAnimationState getRecordedPlayerAnimationState()
+    {
+        return this.recordedAnimation;
+    }
+
+    public PlayerAnimationState getPreviousPlayerAnimationState()
+    {
+        return this.previousAnimation;
+    }
+
+    public void setRecordedHurtTimer(int hurtTimer)
+    {
+        this.recordedHurtTimer = hurtTimer;
     }
 
     @Override
@@ -233,7 +249,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.hurtTime;
+            return Math.max(living.hurtTime, this.recordedHurtTimer);
         }
 
         return 0;

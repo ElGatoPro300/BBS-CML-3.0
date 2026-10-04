@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -479,7 +479,10 @@ public abstract class BaseFilmController
                             actor.setHeadYaw(replay.keyframes.headYaw.interpolate(ticks).floatValue());
                             actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(ticks).floatValue());
                             actor.setPitch(replay.keyframes.pitch.interpolate(ticks).floatValue());
-                            replay.applyClientActions(ticks, new MCEntity(anEntity), this.film);
+                            actor.setSneaking(replay.keyframes.sneaking.interpolate(ticks) > 0);
+                            actor.setSprinting(replay.keyframes.sprinting.interpolate(ticks) > 0);
+                            ActorAnimationAdapter.applyReplay(ticks, replay.keyframes, actor);
+                            replay.applyClientActions(ticks, actor.getEntity(), this.film);
                         }
                         else if (anEntity instanceof PlayerEntity player)
                         {

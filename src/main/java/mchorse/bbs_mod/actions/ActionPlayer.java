@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -180,6 +181,7 @@ public class ActionPlayer
         actor.setPitch(pitch);
         actor.setBodyYaw(yawBody);
         actor.setSneaking(replay.keyframes.sneaking.interpolate(tick) > 0);
+        actor.setSprinting(replay.keyframes.sprinting.interpolate(tick) > 0);
         actor.setOnGround(replay.keyframes.grounded.interpolate(tick) > 0);
         actor.equipStack(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
         actor.equipStack(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));
@@ -216,6 +218,12 @@ public class ActionPlayer
         actor.setVelocity(vx, vy, vz);
 
         actor.fallDistance = replay.keyframes.fall.interpolate(tick).floatValue();
+
+        if (actor instanceof ActorEntity entity)
+        {
+            ActorAnimationAdapter.applyReplay((int) tick, replay.keyframes, entity);
+            entity.syncPlayerAnimation();
+        }
     }
 
     public boolean tick()
@@ -312,7 +320,7 @@ public class ActionPlayer
 
             if (replay != null)
             {
-                this.apply(entry.getValue(), replay, this.tick, false);
+                this.apply(entry.getValue(), replay, tick, false);
             }
         }
 

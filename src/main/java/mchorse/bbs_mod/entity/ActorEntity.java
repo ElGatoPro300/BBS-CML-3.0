@@ -1,16 +1,22 @@
 package mchorse.bbs_mod.entity;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.network.packet.s2c.play.ItemPickupAnimationS2CPacket;
@@ -26,6 +32,14 @@ import java.util.Map;
 
 public class ActorEntity extends LivingEntity implements IEntityFormProvider
 {
+    private static final TrackedData<NbtCompound> ANIMATION = DataTracker.registerData(ActorEntity.class, TrackedDataHandlerRegistry.NBT_COMPOUND);
+
+    private boolean despawn;
+    private MCEntity entity = new MCEntity(this);
+    private Form form;
+
+    private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
+
     public static DefaultAttributeContainer.Builder createActorAttributes()
     {
         return LivingEntity.createLivingAttributes()
@@ -35,12 +49,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             .add(EntityAttributes.GENERIC_LUCK);
     }
 
-    private boolean despawn;
-    private MCEntity entity = new MCEntity(this);
-    private Form form;
-
-    private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
-
     public ActorEntity(EntityType<? extends LivingEntity> entityType, World world)
     {
         super(entityType, world);
@@ -49,6 +57,38 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     public MCEntity getEntity()
     {
         return this.entity;
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder)
+    {
+        super.initDataTracker(builder);
+        builder.add(ANIMATION, new NbtCompound());
+    }
+
+    public void syncPlayerAnimation()
+    {
+        this.updateAnimationPose();
+        this.dataTracker.set(ANIMATION, ActorAnimationAdapter.capture(this.entity));
+    }
+
+    @Override
+    public void onTrackedDataSet(TrackedData<?> data)
+    {
+        super.onTrackedDataSet(data);
+
+        if (ANIMATION.equals(data) && this.getWorld().isClient && this.entity != null)
+        {
+            ActorAnimationAdapter.apply(this.dataTracker.get(ANIMATION), this.entity);
+            this.updateAnimationPose();
+        }
+    }
+
+    public void updateAnimationPose()
+    {
+        PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
+
+        this.setPose(state == null ? (this.isSneaking() ? EntityPose.CROUCHING : EntityPose.STANDING) : PlayerAnimationAdapter.getPose(state));
     }
 
     @Override
@@ -117,7 +157,9 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     @Override
     public Arm getMainArm()
     {
-        return Arm.RIGHT;
+        PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
+
+        return state != null && state.has(PlayerAnimationState.LEFT_HANDED) ? Arm.LEFT : Arm.RIGHT;
     }
 
     @Override

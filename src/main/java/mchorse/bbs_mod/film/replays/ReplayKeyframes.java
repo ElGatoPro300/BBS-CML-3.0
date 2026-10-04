@@ -363,6 +363,11 @@ public class ReplayKeyframes extends ValueGroup
         entity.setEquipmentStack(EquipmentSlot.CHEST, this.armorChest.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.LEGS, this.armorLegs.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.FEET, this.armorFeet.interpolate(tick));
+        this.applyPlayerAnimation(tick, entity);
+    }
+
+    public void applyPlayerAnimation(int tick, IEntity entity)
+    {
         this.playerAnimation.apply(tick, entity);
     }
 
