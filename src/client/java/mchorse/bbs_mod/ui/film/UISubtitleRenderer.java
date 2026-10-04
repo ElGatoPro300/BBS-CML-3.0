@@ -50,6 +50,30 @@ public class UISubtitleRenderer
         });
     }
 
+    public static int getCanvasWidth()
+    {
+        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+
+        if (fb != null && fb.textureWidth > 0)
+        {
+            return fb.textureWidth / 2;
+        }
+
+        return MinecraftClient.getInstance().getWindow().getFramebufferWidth() / 2;
+    }
+
+    public static int getCanvasHeight()
+    {
+        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+
+        if (fb != null && fb.textureHeight > 0)
+        {
+            return fb.textureHeight / 2;
+        }
+
+        return MinecraftClient.getInstance().getWindow().getFramebufferHeight() / 2;
+    }
+
     public static void renderSubtitles(MatrixStack stack, Batcher2D batcher, List<Subtitle> subtitles)
     {
         if (subtitles.isEmpty())
@@ -62,14 +86,11 @@ public class UISubtitleRenderer
         GlUniform textureSize = program.getUniform("TextureSize");
         Supplier<ShaderProgram> supplier = () -> program;
 
-        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-        int width = fb.textureWidth;
-        int height = fb.textureHeight;
+        int width = getCanvasWidth();
+        int height = getCanvasHeight();
 
         Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
-
-        width /= 2;
-        height /= 2;
+        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
 
         Framebuffer framebuffer = getTextFramebuffer();
         Texture texture = framebuffer.getMainTexture();
@@ -171,6 +192,9 @@ public class UISubtitleRenderer
 
                 yy += subtitle.lineHeight;
             }
+
+            /* Record rendered bounds in ortho frame units for the 2D placement gizmo */
+            subtitle.box.set(x - fw * subtitle.anchorX, y - fh * subtitle.anchorY, fw, fh, width, height);
 
             /* Render the texture */
             fb.beginWrite(true);

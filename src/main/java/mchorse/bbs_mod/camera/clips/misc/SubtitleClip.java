@@ -83,6 +83,11 @@ public class SubtitleClip extends CameraClip
         subtitles.add(this.subtitle);
     }
 
+    public Subtitle getSubtitle()
+    {
+        return this.subtitle;
+    }
+
     @Override
     protected Clip create()
     {

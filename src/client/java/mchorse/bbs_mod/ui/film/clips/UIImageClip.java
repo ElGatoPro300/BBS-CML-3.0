@@ -12,6 +12,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
@@ -467,8 +468,17 @@ public class UIImageClip extends UIClip<ImageClip>
             return;
         }
 
-        double widthPercent = ((double) texture.width / 1920D) * 100D;
-        double heightPercent = ((double) texture.height / 1080D) * 100D;
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        double widthPercent = ((double) texture.width / (double) canvasW) * 100D;
+        double heightPercent = ((double) texture.height / (double) canvasH) * 100D;
 
         this.writeDouble(this.clip.width, this.clip.uniform.width, widthPercent);
         this.writeDouble(this.clip.height, this.clip.uniform.height, heightPercent);
@@ -489,7 +499,16 @@ public class UIImageClip extends UIClip<ImageClip>
             return width;
         }
 
-        return width * ((double) texture.height / (double) texture.width);
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return width * ((double) canvasW / (double) canvasH) * ((double) texture.height / (double) texture.width);
     }
 
     private double computeWidthForHeight(double height, Link textureLink)
@@ -506,7 +525,16 @@ public class UIImageClip extends UIClip<ImageClip>
             return height;
         }
 
-        return height * ((double) texture.width / (double) texture.height);
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return height * ((double) canvasH / (double) canvasW) * ((double) texture.width / (double) texture.height);
     }
 
     private void updateTrackTitles()

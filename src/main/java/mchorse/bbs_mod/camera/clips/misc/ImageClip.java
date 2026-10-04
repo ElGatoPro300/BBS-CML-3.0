@@ -21,13 +21,14 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ImageClip extends CameraClip
+public class ImageClip extends CameraClip implements IImageOverlayClip
 {
     public static final double OPACITY_MIN = 0D;
     public static final double OPACITY_MAX = 1D;
 
     private static final Color DEFAULT_COLOR = Color.white();
 
+    public final ValueString id = new ValueString("id", "");
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueVector4f crop = new ValueVector4f("crop", new Vector4f(0F, 0F, 0F, 0F));
     public final ValueInt blendMode = new ValueInt("blend_mode", 0);
@@ -91,6 +92,7 @@ public class ImageClip extends CameraClip
             this.rotation
         };
 
+        this.add(this.id);
         this.add(this.texture);
         this.add(this.crop);
         this.add(this.blendMode);
@@ -173,6 +175,107 @@ public class ImageClip extends CameraClip
 
         this.overlay.renderOrder = context.count;
         images.add(this.overlay);
+    }
+
+    @Override
+    public ValueString getId()
+    {
+        return this.id;
+    }
+
+    public ImageOverlay getOverlay()
+    {
+        return this.overlay;
+    }
+
+    @Override
+    public ValueBoolean getUniformSize()
+    {
+        return this.uniformSize;
+    }
+
+    @Override
+    public ValueBoolean getUseKeyframes()
+    {
+        return this.useKeyframes;
+    }
+
+    @Override
+    public ValueBoolean getUniformSeeded()
+    {
+        return this.uniformSeeded;
+    }
+
+    @Override
+    public ImageUniform getUniform()
+    {
+        return this.uniform;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelX()
+    {
+        return this.x;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelY()
+    {
+        return this.y;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWidth()
+    {
+        return this.width;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelHeight()
+    {
+        return this.height;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorX()
+    {
+        return this.anchorX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorY()
+    {
+        return this.anchorY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowX()
+    {
+        return this.windowX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowY()
+    {
+        return this.windowY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotation()
+    {
+        return this.rotation;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationX()
+    {
+        return this.rotationX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationY()
+    {
+        return this.rotationY;
     }
 
     public void ensureUniformSeeded(float tick)
