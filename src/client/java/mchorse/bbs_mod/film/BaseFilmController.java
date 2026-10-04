@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -157,12 +158,19 @@ public abstract class BaseFilmController
         }
 
         MatrixStackUtils.multiply(stack, target);
-        FormUtilsClient.render(form, formContext);
+        if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
+        {
+            FormUtilsClient.render(form, formContext);
+        }
 
         if (UIBaseMenu.renderAxes)
         {
             if (context.bone != null) renderAxes(context.bone, context.local, context.space, context.map, form, entity, transition, stack, context.view);
             if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, TransformSpace.LOCAL, context.map, form, entity, transition, stack, context.view);
+            if (context.replayGizmo)
+            {
+                ReplayGizmoRenderer.render(stack, context.map, context.view);
+            }
         }
 
         stack.pop();

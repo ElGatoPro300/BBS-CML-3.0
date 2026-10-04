@@ -84,6 +84,7 @@ public class FilmPickingController implements GizmoViewport
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private WorldRenderContext worldRenderContext;
+    private ReplayGizmoTransform replayTransform;
 
     public FilmPickingController(Host host)
     {
@@ -132,6 +133,7 @@ public class FilmPickingController implements GizmoViewport
         {
             this.gizmo.mouseReleased(context);
             this.gizmo.stop();
+            this.clearReplayTransform();
         }
     }
 
@@ -161,10 +163,42 @@ public class FilmPickingController implements GizmoViewport
             return false;
         }
 
+        if (this.host.panel().getController().isReplayGizmoActive())
+        {
+            if (this.host.panel().isRunning())
+            {
+                this.host.panel().togglePlayback();
+            }
+
+            this.clearReplayTransform();
+            this.replayTransform = new ReplayGizmoTransform(this.host);
+            this.replayTransform.setVisible(false);
+            this.host.panel().add(this.replayTransform);
+            GizmoDrag replayDrag = new FilmGizmoDrag(this.host, this.worldRenderContext).buildReplay(this.replayTransform);
+
+            if (replayDrag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.replayTransform, replayDrag))
+            {
+                return true;
+            }
+
+            this.clearReplayTransform();
+
+            return false;
+        }
+
         UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.host.panel().replayEditor.keyframeEditor);
         GizmoDrag drag = new FilmGizmoDrag(this.host, this.worldRenderContext).build(transform);
 
         return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
+    }
+
+    private void clearReplayTransform()
+    {
+        if (this.replayTransform != null)
+        {
+            this.replayTransform.removeFromParent();
+            this.replayTransform = null;
+        }
     }
 
     private boolean canUseGizmo()
@@ -172,12 +206,18 @@ public class FilmPickingController implements GizmoViewport
         return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
             && !this.host.panel().isFlying() && !this.host.actorControl().isControlling()
             && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON
-            && this.host.currentEntity() != null && this.host.getBone() != null;
+            && !this.host.panel().recorder.isRecording() && this.host.currentEntity() != null
+            && (this.host.panel().getController().isReplayGizmoActive() || this.host.getBone() != null);
     }
 
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
+        if (this.host.panel().getController().isReplayGizmoActive())
+        {
+            return;
+        }
+
         UIReplaysEditorUtils.pickFormWithOffers(context, new Pair<>(form, bone),
             (pickedForm, pickedBone, insert) -> UIReplaysEditorUtils.pickForm(
                 this.host.panel().replayEditor.keyframeEditor, this.host.panel(), pickedForm, pickedBone, insert));
@@ -286,6 +326,7 @@ public class FilmPickingController implements GizmoViewport
             else
             {
                 this.gizmo.stop();
+                this.clearReplayTransform();
                 Gizmo.INSTANCE.setSphereHovered(false);
             }
 
@@ -397,6 +438,7 @@ public class FilmPickingController implements GizmoViewport
                 .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
                 .stencil(this.stencilMap)
                 .relative(replay.relative.get())
+                .replayGizmo(this.host.panel().getController().isReplayGizmoActive())
                 .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
                 .space(bone == null ? TransformSpace.LOCAL : bone.b)
                 .view(this.host.panel().lastView));

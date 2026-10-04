@@ -143,6 +143,12 @@ public class FilmEditorController extends BaseFilmController
         if (!(this.controller.getPovMode() == UIFilmController.CAMERA_MODE_FIRST_PERSON && current))
         {
             super.renderEntity(context, replay, entity);
+
+            if (replay.actor.get() && current && this.controller.isReplayGizmoActive())
+            {
+                BaseFilmController.renderEntity(this.getFilmControllerContext(context, replay, entity)
+                    .shadow(false, 0F).nameTag(""));
+            }
         }
 
         boolean isPlaying = this.controller.isPlaying();
@@ -249,6 +255,7 @@ public class FilmEditorController extends BaseFilmController
         return super.getFilmControllerContext(context, replay, entity)
             .transition(this.getTransition(entity, context.tickCounter().getTickDelta(false)))
             .bone(aBone, local)
+            .replayGizmo(this.isCurrent(entity) && this.controller.isReplayGizmoActive())
             .space(bone == null ? TransformSpace.LOCAL : bone.b)
             .view(this.controller.panel.lastView)
             .bone2(aBone2, local2);

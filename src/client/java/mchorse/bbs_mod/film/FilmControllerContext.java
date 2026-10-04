@@ -43,6 +43,7 @@ public class FilmControllerContext
 
     public String nameTag = "";
     public boolean relative;
+    public boolean replayGizmo;
 
     private FilmControllerContext()
     {}
@@ -60,6 +61,7 @@ public class FilmControllerContext
         this.view = null;
         this.nameTag = "";
         this.relative = false;
+        this.replayGizmo = false;
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
@@ -131,6 +133,13 @@ public class FilmControllerContext
     {
         this.bone = bone;
         this.local = local;
+
+        return this;
+    }
+
+    public FilmControllerContext replayGizmo(boolean enabled)
+    {
+        this.replayGizmo = enabled;
 
         return this;
     }

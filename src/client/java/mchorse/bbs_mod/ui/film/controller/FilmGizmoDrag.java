@@ -19,6 +19,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
@@ -84,6 +85,64 @@ final class FilmGizmoDrag
             /* Sampling temporarily changes the edited keyframe, so restore the rendered runtime pose too. */
             this.replay.properties.applyProperties(this.form, this.tick);
             FormUtilsClient.getRenderer(this.form).collectMatrices(this.entity, this.transition);
+        }
+    }
+
+    public GizmoDrag buildReplay(ReplayGizmoTransform transform)
+    {
+        if (this.entity == null || this.replay == null || this.form == null)
+        {
+            return null;
+        }
+
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.host.panel().getCamera(), this.host.panel().preview.getViewport());
+
+        if (drag == null)
+        {
+            return null;
+        }
+
+        double x = this.entity.getX();
+        double y = this.entity.getY();
+        double z = this.entity.getZ();
+        double px = this.entity.getPrevX();
+        double py = this.entity.getPrevY();
+        double pz = this.entity.getPrevZ();
+        Transform value = transform.getTransform();
+
+        try
+        {
+            drag.setJacobian(GizmoDrag.computeTranslateJacobian(value, () ->
+            {
+                double nx = x + value.translate.x;
+                double ny = y + value.translate.y;
+                double nz = z + value.translate.z;
+
+                this.entity.setPosition(nx, ny, nz);
+                this.entity.setPrevX(nx);
+                this.entity.setPrevY(ny);
+                this.entity.setPrevZ(nz);
+
+                return this.entityMatrix().getTranslation(new Vector3f());
+            }));
+            Matrix3f axes = new Matrix3f();
+
+            if (this.replay.relative.get())
+            {
+                axes.rotate(this.renderContext.camera().getRotation());
+            }
+
+            drag.setRotateAxes(axes);
+            drag.setFrameAxes(new Matrix4f(axes), new Matrix4f(axes));
+
+            return drag;
+        }
+        finally
+        {
+            this.entity.setPosition(x, y, z);
+            this.entity.setPrevX(px);
+            this.entity.setPrevY(py);
+            this.entity.setPrevZ(pz);
         }
     }
 
