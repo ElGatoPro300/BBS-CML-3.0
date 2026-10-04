@@ -10,11 +10,11 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
  */
 public interface IImageOverlayClip
 {
-    ValueString getId();
+    ValueString getOverlayId();
 
     default String getIdentifier()
     {
-        ValueString id = this.getId();
+        ValueString id = this.getOverlayId();
 
         return id != null ? id.get() : "";
     }

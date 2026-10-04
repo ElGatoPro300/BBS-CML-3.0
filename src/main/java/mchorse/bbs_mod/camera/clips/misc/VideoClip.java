@@ -57,7 +57,7 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
     protected final VideoOverlay overlay = new VideoOverlay();
 
     @Override
-    public ValueString getId()
+    public ValueString getOverlayId()
     {
         return this.id;
     }
