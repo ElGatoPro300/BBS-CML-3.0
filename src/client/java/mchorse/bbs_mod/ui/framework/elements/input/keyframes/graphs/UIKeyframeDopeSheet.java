@@ -72,7 +72,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     public UIKeyframeDopeSheet(UIKeyframes keyframes)
     {
         this.keyframes = keyframes;
-        this.dopeSheet = new Scroll(this.keyframes.area);
+        this.dopeSheet = new Scroll(this.keyframes.contentArea);
 
         this.setTrackHeight(16);
     }
@@ -94,7 +94,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private void updateScrollSize()
     {
         this.sheetYCache.clear();
-        this.dopeSheet.scrollSize = this.calculateLayout(this.elements, 0) + TOP_MARGIN;
+        this.dopeSheet.scrollSize = this.calculateLayout(this.elements, 0) + this.getTopMargin();
     }
 
     private int calculateLayout(List<UIKeyframeElement> elements, int y)
@@ -194,9 +194,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return this.dopeSheet;
     }
 
+    private int getTopMargin()
+    {
+        return Math.max(0, TOP_MARGIN - (this.keyframes.contentArea.y - this.keyframes.area.y));
+    }
+
     public int getDopeSheetY()
     {
-        return this.keyframes.area.y + TOP_MARGIN - (int) this.dopeSheet.getScroll();
+        return this.keyframes.contentArea.y + this.getTopMargin() - (int) this.dopeSheet.getScroll();
     }
 
     public int getDopeSheetY(int sheet)
@@ -460,6 +465,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public UIKeyframeSheet getSheet(int mouseY)
     {
+        if (mouseY < this.keyframes.contentArea.y || mouseY >= this.keyframes.contentArea.ey())
+        {
+            return null;
+        }
+
         int relY = mouseY - this.getDopeSheetY();
 
         for (Map.Entry<UIKeyframeSheet, Integer> entry : this.sheetYCache.entrySet())
@@ -551,7 +561,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
             double x = keyframe.getTick();
             Integer sheetY = this.sheetYCache.get(sheet);
-            int y = (sheetY == null ? 0 : sheetY) + TOP_MARGIN;
+            int y = (sheetY == null ? 0 : sheetY) + this.getTopMargin();
 
             this.keyframes.getXAxis().shiftIntoMiddle(x);
             this.dopeSheet.scrollTo((int) (y - (this.dopeSheet.area.h - this.trackHeight) / 2));
@@ -574,7 +584,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             return true;
         }
 
-        if (context.mouseButton == 0 && this.keyframes.area.isInside(context))
+        if (context.mouseButton == 0 && this.keyframes.contentArea.isInside(context))
         {
             if (context.mouseX > this.keyframes.area.x + this.keyframes.getLabelWidth())
             {
@@ -953,11 +963,22 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
         int my = y + (int) this.trackHeight / 2;
         int lx = area.x;
+        int th = (int) this.trackHeight;
+        int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
+        int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
+
+        if (laneBg != 0 && !hover)
+        {
+            context.batcher.box(lx, y, lx + w, y + th, laneBg);
+        }
 
         if (hover)
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + (int) this.trackHeight, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
         }
+
+        /* Subtle row divider at bottom */
+        context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
         context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, group.color | Colors.A100);
 
@@ -983,11 +1004,22 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
         int my = y + (int) this.trackHeight / 2;
         int lx = area.x;
+        int th = (int) this.trackHeight;
+        int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
+        int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
+
+        if (laneBg != 0 && !hover)
+        {
+            context.batcher.box(lx, y, lx + w, y + th, laneBg);
+        }
 
         if (hover)
         {
-            context.batcher.gradientHBox(lx, y, lx + w, y + (int) this.trackHeight, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
+            context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
         }
+
+        /* Subtle row divider at bottom */
+        context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
         context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, sheet.color | Colors.A100);
 
@@ -1060,13 +1092,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
 
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
-        int my = y + (int) this.trackHeight / 2;
-        int cc = Colors.setA(group.color, hover ? 1F : 0.45F);
+        int th = (int) this.trackHeight;
 
-        /* Render track bars (horizontal lines) */
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        context.batcher.fillRect(builder, matrix, area.x, my - 1, area.w, 2, cc, cc, cc, cc);
+        /* Lane background: subtle alternating striping + hover highlight */
+        int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
+        int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
+
+        if (hover)
+        {
+            laneBg = Colors.setA(group.color, 0.12F);
+        }
+
+        if ((laneBg & Colors.A100) != 0)
+        {
+            context.batcher.fillRect(builder, matrix, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
+        }
+
+        /* Subtle row divider at bottom of lane */
+        int dividerColor = 0x0cffffff;
+
+        context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
         RenderSystem.enableBlend();
         RenderSystem.setShader(ShaderProgramKeys.POSITION_COLOR);
@@ -1089,21 +1136,54 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
         int my = y + (int) this.trackHeight / 2;
-        int cc = Colors.setA(sheet.color, hover ? 1F : 0.45F);
+        int th = (int) this.trackHeight;
 
         int trackWidth = BBSSettings.editorTrackWidth.get();
 
-        /* Render track bars (horizontal lines) */
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
 
-        context.batcher.fillRect(builder, matrix, area.x, my - trackWidth / 2, area.w, trackWidth, cc, cc, cc, cc);
+        /* Lane background: subtle alternating striping + selection tint + hover tint */
+        int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
+        int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
 
-        if (sheet.separator)
+        if (sheet.selection.hasAny())
         {
-            int c = Colors.setA(sheet.color, 0F);
+            laneBg = Colors.setA(sheet.color, 0.08F);
+        }
 
-            /* Render separator */
-            context.batcher.fillRect(builder, matrix, area.x, y, area.w, (int) this.trackHeight, c | Colors.A25, c | Colors.A25, c, c);
+        if (hover)
+        {
+            laneBg = Colors.setA(sheet.color, 0.14F);
+        }
+
+        if ((laneBg & Colors.A100) != 0)
+        {
+            context.batcher.fillRect(builder, matrix, area.x, y, area.w, th, laneBg, laneBg, laneBg, laneBg);
+        }
+
+        /* Subtle row divider at bottom of lane */
+        int dividerColor = 0x0cffffff;
+
+        context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
+
+        /* Horizontal track guide line (modern subtle aesthetic) */
+        if (BBSSettings.editorTrackLines.get())
+        {
+            float lineAlpha = 0.35F;
+
+            if (hover)
+            {
+                lineAlpha = 0.85F;
+            }
+            else if (sheet.selection.hasAny())
+            {
+                lineAlpha = 0.60F;
+            }
+
+            int lineColor = Colors.setA(sheet.color, lineAlpha);
+            int lineH = Math.max(1, trackWidth);
+
+            context.batcher.fillRect(builder, matrix, area.x, my - lineH / 2, area.w, lineH, lineColor, lineColor, lineColor, lineColor);
         }
 
         /* Render bars indicating same values */
@@ -1111,22 +1191,23 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             Keyframe previous = (Keyframe) keyframes.get(j - 1);
             Keyframe frame = (Keyframe) keyframes.get(j);
-            int c = Colors.YELLOW | Colors.A25;
+            int kc = frame.getColor() != null ? frame.getColor().getRGBColor() : sheet.color;
+            int c = Colors.setA(kc, 0.35F);
             int xx = this.keyframes.toGraphX(previous.getTick());
             int xxx = this.keyframes.toGraphX(frame.getTick());
 
             if (previous.getFactory().compare(previous.getValue(), frame.getValue()))
             {
-                int w = trackWidth + 2;
+                int w = Math.max(3, trackWidth + 1);
 
                 context.batcher.fillRect(builder, matrix, xx, my - w / 2, this.keyframes.toGraphX(frame.getTick()) - xx, w, c, c, c, c);
             }
 
             if (Math.abs(xxx - xx) < 5)
             {
-                c = Colors.YELLOW | Colors.A50;
+                int cc = Colors.setA(kc, 0.60F);
 
-                context.batcher.fillRect(builder, matrix, xx - 2, my + trackWidth / 2 + 4, xxx - xx + 4, 2, c, c, c, c);
+                context.batcher.fillRect(builder, matrix, xx - 2, my + 4, xxx - xx + 4, 2, cc, cc, cc, cc);
             }
         }
 

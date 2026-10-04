@@ -32,13 +32,11 @@ import mchorse.bbs_mod.ui.film.replays.overlays.UIKeyframeSheetFilterOverlayPane
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -46,7 +44,6 @@ import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
-import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.PlayerUtils;
@@ -83,7 +80,6 @@ public class UIReplaysEditor extends UIElement {
     public UIReplayPropertiesPanel replayProperties;
 
     public UIElement iconBar;
-    public Map<ReplayCategory, UIIcon> tabButtons = new HashMap<>();
     private ReplayCategory category = ReplayCategory.PLAYER;
 
     /* Keyframes */
@@ -297,50 +293,8 @@ public class UIReplaysEditor extends UIElement {
         this.replaysList = new UIReplaysListPanel(filmPanel, (l) -> this.setReplay(l.isEmpty() ? null : l.get(0), false, false), this.replayProperties.getFormConsumer());
         this.replayProperties.attachReplayList(this.replaysList.replays);
 
-        this.iconBar = new UIElement();
-        this.iconBar.relative(this).x(0).y(0).h(20).row(0).resize();
-
-        this.iconBar.add(
-                new UIRenderable(context -> {
-                    /* Render background matching track names container */
-                    int labelWidth = this.getLabelWidth();
-                    Area area = this.iconBar.area;
-
-                    context.batcher.box(area.x, area.y, area.x + labelWidth, area.ey(), Colors.A100);
-
-                    /* Render active tab indicator */
-                    UIIcon activeIcon = this.tabButtons.get(this.category);
-
-                    if (activeIcon != null) {
-                        int color = BBSSettings.primaryColor.get();
-                        Area iconArea = activeIcon.area;
-
-                        context.batcher.box(
-                                iconArea.x,
-                                iconArea.ey() - 2,
-                                iconArea.ex(),
-                                iconArea.ey(),
-                                Colors.A100 | color
-                        );
-                        context.batcher.gradientVBox(
-                                iconArea.x,
-                                iconArea.y,
-                                iconArea.ex(),
-                                iconArea.ey() - 2,
-                                color,
-                                Colors.A75 | color
-                        );
-                    }
-                })
-        );
-
-        for (ReplayCategory category : ReplayCategory.values()) {
-            UIIcon button = new UIIcon(category.icon, b -> this.setCategory(category));
-
-            button.tooltip(category.tooltip, Direction.RIGHT);
-            this.iconBar.add(button);
-            this.tabButtons.put(category, button);
-        }
+        this.iconBar = new UIReplayCategoryBar(this::getCategory, this::setCategory);
+        this.iconBar.relative(this).x(0).y(0).w(this.getLabelWidth()).h(20);
 
         this.setCategory(ReplayCategory.PLAYER);
 
@@ -478,6 +432,7 @@ public class UIReplaysEditor extends UIElement {
             /* Update iconBar width to match label width */
             int labelWidth = this.keyframeEditor.view.getLabelWidth();
             this.iconBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.iconBar.resize();
 
             /* Reset */
             if (lastEditor != null) {
@@ -899,6 +854,7 @@ public class UIReplaysEditor extends UIElement {
         if (this.keyframeEditor != null) {
             int labelWidth = this.keyframeEditor.view.getLabelWidth();
             this.iconBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.iconBar.resize();
         }
     }
 

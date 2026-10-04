@@ -41,6 +41,8 @@ public class FilmLifecycleController
 
         UIElement secretPlay();
 
+        UIFilmFullscreenPlaybackBar fullscreenPlaybackBar();
+
         UIContext uiContext();
 
         CameraController cameraController();
@@ -99,6 +101,7 @@ public class FilmLifecycleController
         if (context != null)
         {
             context.menu.getRoot().add(this.host.secretPlay());
+            this.host.fullscreenPlaybackBar().attachToRoot();
         }
     }
 
@@ -117,6 +120,8 @@ public class FilmLifecycleController
 
         this.disableContext();
         this.host.replayEditor().close();
+        this.host.secretPlay().removeFromParent();
+        this.host.fullscreenPlaybackBar().removeFromParent();
         this.notifyServer(ActionState.STOP);
     }
 
@@ -134,6 +139,7 @@ public class FilmLifecycleController
 
         this.disableContext();
         this.host.secretPlay().removeFromParent();
+        this.host.fullscreenPlaybackBar().removeFromParent();
     }
 
     public void disableContext()
