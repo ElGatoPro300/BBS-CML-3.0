@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -57,13 +58,35 @@ public final class ReplayChannelSheetBuilder
         {
             for (String key : ReplayKeyframes.CURATED_CHANNELS)
             {
+                if (tabsEnabled && (key.equals("sneaking") || key.equals("sprinting")))
+                {
+                    continue;
+                }
+
                 BaseValue value = replay.keyframes.get(key);
                 KeyframeChannel channel = (KeyframeChannel) value;
 
                 sheets.add(
-                    new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, channel, null)
+                    new UIKeyframeSheet(ReplayKeyframes.ACTION_CHANNELS.contains(key)
+                        ? ReplayActionTrackLayout.getColor(key) : UIReplaysEditor.getColor(key), false, channel, null)
                         .icon(UIReplaysEditor.getIcon(key))
                 );
+            }
+        }
+
+        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        {
+            for (String key : ReplayKeyframes.ACTION_CHANNELS)
+            {
+                if (!tabsEnabled && ReplayKeyframes.CURATED_CHANNELS.contains(key))
+                {
+                    continue;
+                }
+
+                KeyframeChannel<?> channel = (KeyframeChannel<?>) replay.keyframes.get(key);
+
+                sheets.add(new UIKeyframeSheet(key, L10n.lang("bbs.ui.film.replays.action." + key),
+                    ReplayActionTrackLayout.getColor(key), false, channel, null).icon(UIReplaysEditor.getIcon("actions")));
             }
         }
 

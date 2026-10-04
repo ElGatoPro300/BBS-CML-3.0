@@ -33,6 +33,7 @@ import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
@@ -62,8 +63,10 @@ import net.minecraft.world.World;
 
 import org.joml.Vector3d;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -93,12 +96,21 @@ public class UIReplaysEditor extends UIElement {
     private boolean propertiesVisible = true;
     private Set<String> keys = new LinkedHashSet<>();
     private final Map<String, Set<String>> expandedPoseTabsByReplay = new HashMap<>();
+    private final Map<String, Map<String, Boolean>> collapsedActionGroupsByReplay = new HashMap<>();
+    private List<UIKeyframeElement> trackElements = Collections.emptyList();
+    private Replay trackReplay;
+    private Set<String> trackParentIds = Collections.emptySet();
 
     public enum ReplayCategory {
         PLAYER(
                 Icons.PLAYER,
                 L10n.lang("bbs.ui.film.replays.category.player"),
                 L10n.lang("bbs.ui.film.replays.category.player.tooltip")
+        ),
+        ACTIONS(
+                Icons.CONVERT,
+                L10n.lang("bbs.ui.film.replays.category.actions"),
+                L10n.lang("bbs.ui.film.replays.category.actions.tooltip")
         ),
         MODEL(
                 Icons.BLOCK,
@@ -336,6 +348,8 @@ public class UIReplaysEditor extends UIElement {
     public void setFilm(Film film) {
         this.savePoseTabState(this.replay);
         this.expandedPoseTabsByReplay.clear();
+        this.collapsedActionGroupsByReplay.clear();
+        this.trackReplay = null;
         this.film = film;
         this.filmPanel.getController().orbit.clearReplayStates();
 
@@ -395,6 +409,11 @@ public class UIReplaysEditor extends UIElement {
     }
 
     public void updateChannelsList() {
+        if (this.trackReplay == this.replay)
+        {
+            this.savePoseTabState(this.replay);
+        }
+
         UIKeyframes lastEditor = this.keyframeEditor != null ? this.keyframeEditor.view : null;
 
         if (this.keyframeEditor != null) {
@@ -559,8 +578,21 @@ public class UIReplaysEditor extends UIElement {
                 }
             });
 
-            for (UIKeyframeSheet sheet : sheets) {
-                this.keyframeEditor.view.addSheet(sheet);
+            this.trackElements = tabsEnabled && this.category == ReplayCategory.ACTIONS
+                ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
+                    this.collapsedActionGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()))
+                : new ArrayList<>(sheets);
+            this.trackReplay = this.replay;
+            this.trackParentIds = new HashSet<>();
+
+            for (UIKeyframeSheet parent : poseTabs.keySet())
+            {
+                this.trackParentIds.add(parent.id);
+            }
+
+            for (UIKeyframeElement element : this.trackElements)
+            {
+                this.keyframeEditor.view.addElement(element);
             }
 
             Set<String> expandedPoseIds = this.expandedPoseTabsByReplay.getOrDefault(
@@ -591,7 +623,20 @@ public class UIReplaysEditor extends UIElement {
             return;
         }
 
-        this.expandedPoseTabsByReplay.put(replay.getId(), this.keyframeEditor.view.getDopeSheet().getExpandedPoseTabIds());
+        Set<String> expanded = new HashSet<>(this.expandedPoseTabsByReplay.getOrDefault(replay.getId(), Collections.emptySet()));
+
+        expanded.removeAll(this.trackParentIds);
+        expanded.addAll(this.keyframeEditor.view.getDopeSheet().getExpandedPoseTabIds());
+        this.expandedPoseTabsByReplay.put(replay.getId(), expanded);
+        Map<String, Boolean> collapsed = this.collapsedActionGroupsByReplay.computeIfAbsent(replay.getId(), id -> new HashMap<>());
+
+        for (UIKeyframeElement element : this.trackElements)
+        {
+            if (element instanceof ReplayActionTrackLayout.ActionGroup group)
+            {
+                collapsed.put(group.id, group.collapsed);
+            }
+        }
     }
 
     /**

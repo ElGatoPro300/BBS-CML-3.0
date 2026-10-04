@@ -1,0 +1,95 @@
+package mchorse.bbs_mod.cubic.render.vanilla;
+
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
+
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.network.AbstractClientPlayerEntity;
+import net.minecraft.client.render.OverlayTexture;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.entity.model.ElytraEntityModel;
+import net.minecraft.client.render.item.ItemRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.player.PlayerModelPart;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.Identifier;
+
+/** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
+public final class ElytraRenderer
+{
+    private static final Identifier TEXTURE = Identifier.ofVanilla("textures/entity/elytra.png");
+
+    private final ModelPart root = ElytraEntityModel.getTexturedModelData().createModel();
+    private final ElytraEntityModel<PlayerAnimationEntity> model = new ElytraEntityModel<>(this.root);
+    private PlayerAnimationEntity entity;
+    private int lastAge = Integer.MIN_VALUE;
+
+    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition)
+    {
+        ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
+
+        if (!stack.isOf(Items.ELYTRA) || target.getWorld() == null)
+        {
+            return;
+        }
+
+        if (this.entity == null || this.entity.getWorld() != target.getWorld())
+        {
+            this.entity = new PlayerAnimationEntity(target);
+            this.lastAge = Integer.MIN_VALUE;
+        }
+
+        this.entity.prepare(target);
+
+        if (this.lastAge == Integer.MIN_VALUE || target.getAge() < this.lastAge || target.getAge() > this.lastAge + 1)
+        {
+            this.entity.elytraPitch = 0.2617994F;
+            this.entity.elytraYaw = 0F;
+            this.entity.elytraRoll = -0.2617994F;
+        }
+
+        this.lastAge = target.getAge();
+        /* EntityModel defaults to child rendering, which scales and lowers the wings. */
+        this.model.child = false;
+        this.model.setAngles(this.entity, 0F, 0F, target.getAge() + transition, 0F, 0F);
+        matrices.push();
+
+        try
+        {
+            matrices.translate(0D, 0D, 0.125D);
+            VertexConsumer vertices = ItemRenderer.getArmorGlintConsumer(consumers, RenderLayer.getArmorCutoutNoCull(this.getTexture(target)), stack.hasGlint());
+
+            this.model.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV);
+        }
+        finally
+        {
+            matrices.pop();
+        }
+    }
+
+    private Identifier getTexture(IEntity target)
+    {
+        if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayerEntity player)
+        {
+            Identifier wings = player.getSkinTextures().elytraTexture();
+            Identifier cape = player.getSkinTextures().capeTexture();
+
+            if (wings != null)
+            {
+                return wings;
+            }
+
+            if (cape != null && player.isPartVisible(PlayerModelPart.CAPE))
+            {
+                return cape;
+            }
+        }
+
+        return TEXTURE;
+    }
+}

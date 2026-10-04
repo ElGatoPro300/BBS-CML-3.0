@@ -467,6 +467,13 @@ public class UIFilmController extends UIElement
             return;
         }
 
+        if (category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        {
+            BaseValue.edit(replay.keyframes, keyframes -> keyframes.record(this.getTick(), this.getCurrentEntity(), List.of(ReplayKeyframes.GROUP_ACTIONS)));
+
+            return;
+        }
+
         /* PLAYER */
         if (Window.isCtrlPressed())
         {
