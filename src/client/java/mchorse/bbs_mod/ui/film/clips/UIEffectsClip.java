@@ -497,6 +497,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
             this.keyframes.view.addSheet(sheet);
         }
 
+        this.keyframes.view.organizeTracks();
         this.keyframes.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, this.expandedGroupIds);
     }
 

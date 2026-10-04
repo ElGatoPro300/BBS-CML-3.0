@@ -35,10 +35,12 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
 import mchorse.bbs_mod.ui.utils.Scale;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
@@ -63,7 +65,6 @@ import net.minecraft.world.World;
 
 import org.joml.Vector3d;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -74,7 +75,6 @@ import java.util.Set;
 
 public class UIReplaysEditor extends UIElement {
 
-    private static final Map<String, Integer> COLORS = new HashMap<>();
     private static final Map<String, Icon> ICONS = new HashMap<>();
     private static String lastFilm = "";
     private static int lastReplay;
@@ -96,7 +96,7 @@ public class UIReplaysEditor extends UIElement {
     private boolean propertiesVisible = true;
     private Set<String> keys = new LinkedHashSet<>();
     private final Map<String, Set<String>> expandedPoseTabsByReplay = new HashMap<>();
-    private final Map<String, Map<String, Boolean>> collapsedActionGroupsByReplay = new HashMap<>();
+    private final Map<String, Map<String, Boolean>> collapsedTrackGroupsByReplay = new HashMap<>();
     private List<UIKeyframeElement> trackElements = Collections.emptyList();
     private Replay trackReplay;
     private Set<String> trackParentIds = Collections.emptySet();
@@ -135,58 +135,6 @@ public class UIReplaysEditor extends UIElement {
     }
 
     static {
-        COLORS.put("x", Colors.RED);
-        COLORS.put("y", Colors.GREEN);
-        COLORS.put("z", Colors.BLUE);
-        COLORS.put("vX", Colors.RED);
-        COLORS.put("vY", Colors.GREEN);
-        COLORS.put("vZ", Colors.BLUE);
-        COLORS.put("yaw", Colors.YELLOW);
-        COLORS.put("pitch", Colors.CYAN);
-        COLORS.put("bodyYaw", Colors.MAGENTA);
-
-        COLORS.put("stick_lx", Colors.RED);
-        COLORS.put("stick_ly", Colors.GREEN);
-        COLORS.put("stick_rx", Colors.RED);
-        COLORS.put("stick_ry", Colors.GREEN);
-        COLORS.put("trigger_l", Colors.RED);
-        COLORS.put("trigger_r", Colors.GREEN);
-        COLORS.put("extra1_x", Colors.RED);
-        COLORS.put("extra1_y", Colors.GREEN);
-        COLORS.put("extra2_x", Colors.RED);
-        COLORS.put("extra2_y", Colors.GREEN);
-
-        COLORS.put("visible", Colors.WHITE & Colors.RGB);
-        COLORS.put("pose", Colors.RED);
-        COLORS.put("pose_overlay", Colors.ORANGE);
-        COLORS.put("transform", Colors.GREEN);
-        COLORS.put("transform_overlay", 0xaaff00);
-        COLORS.put("color", Colors.INACTIVE);
-        COLORS.put("lighting", Colors.YELLOW);
-        COLORS.put("shape_keys", Colors.PINK);
-        COLORS.put("actions", Colors.MAGENTA);
-
-        COLORS.put("item_main_hand", Colors.ORANGE);
-        COLORS.put("item_off_hand", Colors.ORANGE);
-        COLORS.put("item_head", Colors.ORANGE);
-        COLORS.put("item_chest", Colors.ORANGE);
-        COLORS.put("item_legs", Colors.ORANGE);
-        COLORS.put("item_feet", Colors.ORANGE);
-
-        COLORS.put("user1", Colors.RED);
-        COLORS.put("user2", Colors.ORANGE);
-        COLORS.put("user3", Colors.GREEN);
-        COLORS.put("user4", Colors.BLUE);
-        COLORS.put("user5", Colors.RED);
-        COLORS.put("user6", Colors.ORANGE);
-
-        COLORS.put("frequency", Colors.RED);
-        COLORS.put("count", Colors.GREEN);
-
-        COLORS.put("settings", Colors.MAGENTA);
-        COLORS.put("offset_x", Colors.RED);
-        COLORS.put("offset_y", Colors.GREEN);
-        COLORS.put("offset_z", Colors.BLUE);
 
         ICONS.put("x", Icons.X);
         ICONS.put("y", Icons.Y);
@@ -227,20 +175,9 @@ public class UIReplaysEditor extends UIElement {
         return ICONS.getOrDefault(topLevel, Icons.NONE);
     }
 
-    public static int getColor(String key) {
-        String topLevel = StringUtils.fileName(key);
-
-        if (topLevel.startsWith("pose_overlay")) {
-            return COLORS.get("pose_overlay");
-        }
-        if (topLevel.startsWith("transform_overlay")) {
-            return COLORS.get("transform_overlay");
-        }
-
-        if (COLORS.containsKey(topLevel)) {
-            return COLORS.get(topLevel);
-        }
-        return Colors.BLUE;
+    public static int getColor(String key)
+    {
+        return KeyframeTrackCatalog.color(key);
     }
 
     public static boolean renderBackground(
@@ -348,7 +285,7 @@ public class UIReplaysEditor extends UIElement {
     public void setFilm(Film film) {
         this.savePoseTabState(this.replay);
         this.expandedPoseTabsByReplay.clear();
-        this.collapsedActionGroupsByReplay.clear();
+        this.collapsedTrackGroupsByReplay.clear();
         this.trackReplay = null;
         this.film = film;
         this.filmPanel.getController().orbit.clearReplayStates();
@@ -580,8 +517,9 @@ public class UIReplaysEditor extends UIElement {
 
             this.trackElements = tabsEnabled && this.category == ReplayCategory.ACTIONS
                 ? ReplayActionTrackLayout.arrange(sheets, poseTabs, poseTabMetas,
-                    this.collapsedActionGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()))
-                : new ArrayList<>(sheets);
+                    this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()))
+                : UIKeyframeTrackLayout.arrange(sheets,
+                    this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()));
             this.trackReplay = this.replay;
             this.trackParentIds = new HashSet<>();
 
@@ -628,7 +566,9 @@ public class UIReplaysEditor extends UIElement {
         expanded.removeAll(this.trackParentIds);
         expanded.addAll(this.keyframeEditor.view.getDopeSheet().getExpandedPoseTabIds());
         this.expandedPoseTabsByReplay.put(replay.getId(), expanded);
-        Map<String, Boolean> collapsed = this.collapsedActionGroupsByReplay.computeIfAbsent(replay.getId(), id -> new HashMap<>());
+        Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.computeIfAbsent(replay.getId(), id -> new HashMap<>());
+
+        UIKeyframeTrackLayout.remember(this.trackElements, collapsed);
 
         for (UIKeyframeElement element : this.trackElements)
         {

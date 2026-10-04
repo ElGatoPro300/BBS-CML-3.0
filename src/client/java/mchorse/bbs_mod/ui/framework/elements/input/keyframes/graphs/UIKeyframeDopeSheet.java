@@ -355,6 +355,20 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         this.updateScrollSize();
     }
 
+    public void replaceElements(List<UIKeyframeElement> elements)
+    {
+        this.elements.clear();
+        this.sheets.clear();
+
+        for (UIKeyframeElement element : elements)
+        {
+            this.elements.add(element);
+            this.flatten(element);
+        }
+
+        this.updateScrollSize();
+    }
+
     @Override
     public void clearSelection()
     {

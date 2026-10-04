@@ -83,6 +83,7 @@ public class UIKeyframes extends UIElement
     public final Area contentArea = new Area();
 
     private final UIKeyframeDopeSheet dopeSheet = new UIKeyframeDopeSheet(this);
+    private final UIKeyframeTrackLayout trackLayout = new UIKeyframeTrackLayout();
     private IUIKeyframeGraph currentGraph = this.dopeSheet;
 
     private final Scale xAxis = new Scale(this.graphArea, ScrollDirection.HORIZONTAL);
@@ -876,7 +877,13 @@ public class UIKeyframes extends UIElement
 
     public void removeAllSheets()
     {
+        this.trackLayout.clear();
         this.dopeSheet.removeAllSheets();
+    }
+
+    public void organizeTracks()
+    {
+        this.dopeSheet.replaceElements(this.trackLayout.organize(new ArrayList<>(this.dopeSheet.getSheets())));
     }
 
     public void addSheet(UIKeyframeSheet sheet)
@@ -1398,6 +1405,7 @@ public class UIKeyframes extends UIElement
 
     public void copyViewport(UIKeyframes lastEditor)
     {
+        this.trackLayout.copyState(lastEditor.trackLayout);
         this.getDopeSheet().setTrackHeight(lastEditor.getDopeSheet().getTrackHeight());
         this.getXAxis().copy(lastEditor.getXAxis());
         this.getDopeSheet().getYAxis().copy(lastEditor.getDopeSheet().getYAxis());

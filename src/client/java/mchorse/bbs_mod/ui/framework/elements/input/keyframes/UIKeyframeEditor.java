@@ -194,6 +194,7 @@ public class UIKeyframeEditor extends UIElement
             this.view.addSheet(new UIKeyframeSheet(COLORS[i], false, channel, null));
         }
 
+        this.view.organizeTracks();
         this.pickKeyframe(null);
     }
 

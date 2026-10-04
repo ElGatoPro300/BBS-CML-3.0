@@ -306,6 +306,7 @@ public class UIImageClip extends UIClip<ImageClip>
             }
         }
 
+        this.keyframes.view.organizeTracks();
         this.updateTrackTitles();
     }
 

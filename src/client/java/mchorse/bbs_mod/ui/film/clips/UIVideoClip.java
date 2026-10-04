@@ -391,6 +391,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             }
         }
 
+        this.keyframes.view.organizeTracks();
         this.updateTrackTitles();
     }
 
