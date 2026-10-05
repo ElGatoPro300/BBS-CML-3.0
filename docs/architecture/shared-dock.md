@@ -38,11 +38,13 @@ FilmDockLayout.cycleDockStackTab(offset)
 
 Film editor: unlock layout → drag splitters → drag panel to edge/center (split/stack) → cycle stack tabs → lock layout → preset reset.
 
-Particle editor (after hygiene Dock A/B): same gestures against `ValueEditorLayout.PARTICLE` panels (general / emitter / particle / appearance / molang / preview).
+Particle editor: same gestures against `ValueEditorLayout.PARTICLE` panels (general / emitter / particle / appearance / molang / preview). Layout undo (Ctrl+Alt+Z) and maximize (Ctrl+Space) use `FilmDockLayout` on film and particles.
+
+**Shell hygiene (closed):** particles migrated off `UIDockLayout`; 2D placement gizmo peeled (`PlacementGizmo2DSnapEngine`, `UIPlacementGizmo2DContextMenu`); 3D handle geometry in `GizmoHandleLayout`. Historical commit notes: [`shell-hygiene-plan.md`](shell-hygiene-plan.md).
 
 ## Related
 
-- Hygiene track (dock unify + gizmo peels): [`shell-hygiene-plan.md`](shell-hygiene-plan.md)
+- Shell hygiene (closed): [`shell-hygiene-plan.md`](shell-hygiene-plan.md)
 - Alignment plan Waves 6–7: [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
 - Code organization (unified dock): [`code-organization.md`](code-organization.md)
 - Dashboard shell (non-dock layouts): [`dashboard-shell.md`](dashboard-shell.md)

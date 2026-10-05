@@ -119,6 +119,8 @@ Keep `IPlaceable2D`, `ImageOverlayPlaceable`, `SubtitlePlaceable`, viewport clam
 
 Extract **one** clear collaborator from `mchorse.bbs_mod.ui.utils.Gizmo` (e.g. drag math, axis hit-test, or render chrome — pick the largest cohesive private block). Leave deeper gizmo rewrite for a later track.
 
+**Landed:** `GizmoHandleLayout` — axis/plane/scale handle geometry + rotation ring layout (`collectHandles` / `collectRings`) shared by visual and stencil passes. Existing peels: `GizmoRings`, `GizmoPie`, `GizmoSize`.
+
 **DoD:** existing film/form 3D gizmo interactions unchanged in smoke.
 
 ---
@@ -149,6 +151,6 @@ Extract **one** clear collaborator from `mchorse.bbs_mod.ui.utils.Gizmo` (e.g. d
 | 2b Dock UX | Done (`FilmDockLayout`: maximize + layout undo; keys on film + particles) |
 | 3 Dock B | Done (`UIDockLayout` + `ILayoutSource` deleted) |
 | 4 Gizmo 2D | Done (SnapEngine + ContextMenu; hit-test stays on orchestrator) |
-| 5 Gizmo 3D min | Pending |
+| 5 Gizmo 3D min | Done (`GizmoHandleLayout`) |
 
-When all five are Done, move this file to a “closed” note in `shared-dock.md` / `film-shell.md` and remove it from the active README planning table (or mark Closed).
+**Track closed (2026-10-05).** Summary lives in `shared-dock.md` (dock) and this file (historical commit notes). README planning table entry marked closed.
