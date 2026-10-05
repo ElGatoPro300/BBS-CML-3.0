@@ -121,7 +121,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void onDisplayed()
     {
-        this.scale.open(this.client);
+        this.scale.open(MinecraftClient.getInstance());
 
         super.onDisplayed();
 
