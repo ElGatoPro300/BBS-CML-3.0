@@ -1,5 +1,10 @@
 # Estudio Completo de Funciones BBS CML 2.0 / 2.2 para Rehacer desde Cero en BBS CML 3.0
 
+> [!WARNING]
+> **Superseded for day-to-day port tracking.**  
+> Use **[`docs/plans/cml2-to-cml3-port-roadmap.md`](../plans/cml2-to-cml3-port-roadmap.md)** as the live multi-dev checklist (phases, parallel blocks, exclusions, status marks).  
+> This file remains as **historical context / first-pass catalog** from earlier gap analysis. Prefer the roadmap when statuses disagree.
+
 > **Fuentes y Referencias Analizadas:**
 > - Repositorio Histórico: `C:\Users\PC\Documents\GitHub\BBS-CML-Historial` (Commit `b2a25d18c5d9c61806b5894069b80aaddf3c6434` — BBS CML 2.1.2)
 > - Repositorio de Producción 2.x: `C:\Users\PC\Documents\GitHub\BBS-CML` (BBS CML 2.2 Functional Spec)

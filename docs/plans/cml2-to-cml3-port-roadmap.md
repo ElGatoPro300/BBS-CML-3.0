@@ -1,0 +1,550 @@
+# CML 2.2 → CML 3.0 Port Roadmap
+
+> **Living checklist** for porting BBS CML Edition **2.2** (Minecraft **1.21.1**, `master`) into **BBS CML 3.0**.
+>
+> - Spec source: local `BBS-CML-EDITION` @ `829c69741` / GitHub `ElGatoPro300/BBS-CML-EDITION`
+> - Target: this repository (3.0 architecture)
+> - **Port rule:** match **2.2 behaviour**; keep **3.0 structure**. Prefer existing 3.0 improvements when they already cover the capability (e.g. `EffectsClip`).
+> - **Not a code clipboard:** reimplement; do not paste 2.2 monoliths.
+
+**Supersedes / absorbs:** [`docs/architecture/cml2-to-cml3-feature-gap-study.md`](../architecture/cml2-to-cml3-feature-gap-study.md) (historical catalog).
+
+**Related:** [`bbs-3.0-bootstrap-plan.md`](../architecture/bbs-3.0-bootstrap-plan.md), [`code-organization.md`](../architecture/code-organization.md), [`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md), [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md), [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md).
+
+**Audit snapshot:** 2026-10-05 (third pass: modifiers-first + color masks as modifier types). Re-audit when claiming a block.
+
+### Port decisions (product)
+
+| Decision | Implication for this roadmap |
+|----------|------------------------------|
+| **Modifiers API lands early** | Block **J** is a near-term foundation, not a late “nice to have”. Addons and new VFX should target the modifier registry / timeline. |
+| **Color masks → modifiers** | Paint, glow, color grade / transforms, and related color-mask UX are **not** re-ported as the old 2.2 form-property UI. They become **modifier types** (stackable; apply to form / body part / limb per the modifiers design). |
+| **Outline + illusions → modifiers** | Migrate off base-form-only tracks/properties so they can target body parts and limbs via the modifier stack. |
+| **Color remake plan still useful** | [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md) keeps its **render / shader / pass order** guidance; ownership + editor surface shift to modifiers. Adjust that doc when implementing (UI/ownership sections), do not discard the pipeline order. |
+| **Existing 3.0 model color effects** | [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md) / `ColorEffects` may remain transitional or fold into modifier types — decide at claim time for **J**/**B**, do not double-ship forever. |
+
+---
+
+## 1. How to use this document
+
+### 1.1 Status icons
+
+| Icon | Status | Meaning |
+|------|--------|---------|
+| 🔳 | **Missing** | Not usable in 3.0 for 2.2 parity |
+| 🟨 | **Partial** | Present but incomplete vs 2.2 (fewer buttons, fixed layout, missing settings, etc.) |
+| ✅ | **Done** | 2.2 behaviour covered (or covered by an intentional 3.0 improvement) |
+| ❌ | **Excluded** | Will not be ported (see §2) |
+
+One row ≈ one user-facing feature (or a very small family). If it is not fully usable in-game, keep 🔳 or 🟨.
+
+### 1.2 Multi-developer workflow
+
+1. Claim a **§4 block** that is still open (`port(<block-id>): …` in PR/issue).
+2. Follow FEATURE-RULES (plan before code for non-trivial work).
+3. Flip row icons in the **same PR** that lands the work.
+4. Mark the block header ✅ only when every row in that block is ✅ (or consciously 🟨 with agreement).
+
+**§4 blocks** are parallelizable. **§5 phases** are a solo/release order when dependencies matter.
+
+### 1.3 Definition of done (per feature)
+
+- Matches 2.2 user workflow (math, UX, persistence) unless a documented 3.0 improvement replaces it.
+- Domain/Adapter + orchestrator patterns; no god-file paste.
+- `IKey` / `UIKeys`; `Value` for persistent data.
+- Manual check via `./gradlew runClient` (shaders on/off if rendering).
+
+---
+
+## 2. Explicit exclusions
+
+| Status | Feature | 2.2 refs | Reason |
+|--------|---------|----------|--------|
+| ❌ | ShapeForm (+ material/shape node graph) | `ShapeForm`, `forms/forms/shape/` | Deferred |
+| ❌ | ScreenNodeClip (+ screen node graph editor) | `ScreenNodeClip`, screen node UI | Deferred |
+| ❌ | Screen graph node types | `ui/framework/elements/nodes/` | Same as ScreenNodeClip |
+
+Add new exclusions here when agreed.
+
+---
+
+## 3. Dependency overview
+
+```mermaid
+flowchart TB
+  subgraph foundations [Foundations]
+    Shell[Dashboard / dock / film shell]
+    Values[Values / undo]
+    CoreForms[Core forms]
+    CoreCam[Camera + modifier clips]
+    J[J Modifiers / variables API]
+  end
+
+  subgraph parallel [Parallel blocks]
+    K[K Film chrome / toolbars]
+    O[O Film editor UX settings]
+    N[N Replay recording UX]
+    M[M Form editor UX]
+    A[A World tools]
+    C[C HUD clips]
+    D[D Extra forms]
+    E[E Action gaps]
+    F[F Model-block parity]
+    G[G Integrations]
+    H[H Productivity]
+    L[L Shell extras]
+  end
+
+  subgraph afterModifiers [Needs modifiers API]
+    B[B Form VFX as modifier types]
+    I[I Model suite / IK / PhysBone]
+  end
+
+  foundations --> parallel
+  foundations --> afterModifiers
+  CoreForms --> D
+  CoreForms --> M
+  CoreForms --> I
+  Shell --> K
+  Shell --> O
+  Shell --> N
+  Shell --> H
+  J --> B
+```
+
+---
+
+## 4. Parallel workstreams (claimable blocks)
+
+### 🔳 Block A — World tools & blocks
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Chroma blocks (8 colours) | `CHROMA_*` | Present |
+| 🔳 | Trigger block + entity | `TriggerBlock`, `TriggerBlockEntity` | Missing |
+| 🔳 | Trigger block UI (panel, list, editor, overlay, renderer, keys) | `ui/triggers/*` | Missing |
+| 🔳 | Trigger block panel layout preference | `triggerBlockPanelLayout` | Missing with triggers |
+| 🔳 | Structure picker item + client + history + renderer | `StructurePickerItem`, `StructurePickerClient`, … | Missing |
+| 🔳 | Structure picker UI panel | `UIStructurePickerPanel` | Missing |
+| 🔳 | Structure picker reach prefs | `structurePickerReach*` | Missing |
+| 🔳 | Block picker item + mode overlay | `BlockPickerItem`, `UIBlockPickerModeOverlayPanel` | Missing |
+| 🔳 | Block picker default mode setting | `blockPickerDefaultMode` | Missing |
+| 🔳 | Mob killer item | `MobKillerItem` | Missing |
+| ✅ | Gun item + properties | `GunItem`, `GunProperties` | Present |
+| ✅ | Model block (core) | `ModelBlock` | Present |
+
+### 🔳 Block B — Form VFX as modifier types (+ remaining bundles)
+
+**Do not** re-port 2.2 paint/glow/color-transform form panels as the primary surface. Implement visual parity via **modifier types** on Block **J** (stackable; form / body part / limb). Use [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md) for **pass / shader / Iris** order; editor chrome lives on the modifiers UI.
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🔳 | **Paint** mask modifier type (+ render adapters) | `PaintSettings`, `PaintMaskShape`, paint shaders | Via **J**; not old form-property UI |
+| 🔳 | **Glow** modifier type (+ render adapters) | `GlowSettings`, glow shaders | Via **J** |
+| 🔳 | **Color grade / tint / transforms** modifier type(s) | color transform / BCHSS / spatial tint | Via **J**; may absorb or replace transitional `ColorEffects` |
+| 🔳 | **Illusion / afterimages** modifier type | `Illusion` | Via **J** (migrate off base-form-only track) |
+| 🔳 | **Outline** modifier type | outline tracks / `UIFormOutlineControls` | Via **J**; 3.0 `UIModelOutlineOptions` is transitional |
+| 🟨 | Lighting / shadow / shake / particle / structure-light / framebuffer / texture-blend settings | `LightingSettings`, `ShadowSettings`, `ShakeSettings`, `TextureBlend`, … | Spot-check; only promote to modifiers if they fit the API |
+| 🔳 | EffectTransform procedural bone motion | `EffectTransform`, `EffectTransformMath` | Prefer as **modifier type** under **J** |
+| 🔳 | Anchor utility helpers parity | `Anchor` utils | Compare 3.0 `forms/forms/utils` |
+| 🔳 | Legacy form paint / color / outline **widgets** (2.2) | `UIFormPaintTransform`, `UIFormColor*`, `UIFormOutlineControls` | **Do not port as primary UX**; optional thin adapters only if needed during migration |
+| 🟨 | Multiple stacked color-mask modifiers on one target | — | Goal of modifiers stack (vs single 2.2 property bundle) |
+
+### 🔳 Block C — HUD & media timeline clips
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Audio clip | `AudioClip` | Present |
+| ✅ | Subtitle clip | `SubtitleClip` | Present |
+| ✅ | Curve clip | `CurveClip` | Present |
+| ✅ | Image clip | `ImageClip` | Present |
+| ✅ | Video clip | `VideoClip` | Present |
+| 🔳 | BossBar clip (+ renderer) | `BossBarClip`, `UIBossBarRenderer` | Missing |
+| 🔳 | Hotbar clip (+ renderer) | `HotbarClip`, `UIHotbarRenderer` | Missing |
+| ✅ | EffectsClip (3.0 consolidated screen FX) | — / `EffectsClip` | 3.0 improvement covering many 2.2 discrete FX |
+| ❌ | ScreenNodeClip | `ScreenNodeClip` | Excluded |
+| 🟨 | Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic clips | 2.2 screen package | Capability via EffectsClip; separate clip types not re-added |
+| ✅ | Film audio recorder (OpenAL) | `OpenALRecorder`, `UIAudioRecorder` | Present |
+| 🟨 | Screenplay audio player | `UIAudioPlayer` | Present; confirm full screenplay suite |
+
+### 🔳 Block D — Extra forms (non-shape)
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Billboard / Label / Model / Particle / Extruded / Block / Item / Anchor / Mob / VanillaParticle / Trail / Framebuffer / Structure | form registry | Present (deep options often 🟨) |
+| 🔳 | VideoForm (+ `UIVideoForm` / panel) | `VideoForm` | Missing |
+| 🔳 | FluidForm + fluid sim (+ UI) | `FluidForm`, `UIFluidForm*` | Missing |
+| 🔳 | LightForm (+ UI) | `LightForm`, `UILightForm*` | Missing |
+| ❌ | ShapeForm | `ShapeForm` | Excluded |
+
+### 🔳 Block E — Action clip gaps
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Chat / Command | present both | Done |
+| ✅ | Place / Interact / Break block | present both | Done |
+| ✅ | Use item / Use block item / Drop item | present both | Done |
+| ✅ | Attack / Damage / Swipe | present both | Done |
+| 🔳 | Close container | `CloseContainerActionClip` | Missing |
+| 🔳 | Mob death | `MobDeathActionClip` | Missing |
+| 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Verify behaviour parity |
+| ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
+
+### 🔳 Block F — Model block editor parity
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Select / edit form + world transform + gizmo | `UIModelBlockPanel` | Present |
+| ✅ | Undo / redo for properties | 2.2 capture / 3.0 `ModelBlockUndoHandler` | Present |
+| 🔳 | Hitbox toggle | `ModelProperties.hitbox` | Missing |
+| 🔳 | Chroma sky | `chromaSky` | Missing |
+| 🔳 | Local lighting + light level | `localLighting`, `lightLevel` | Missing |
+| 🔳 | Hardness | `hardness` | Missing |
+| 🔳 | Equipment: main/off hand + armor slots | item stacks on properties | Missing |
+| 🟨 | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Present; parity pass |
+| 🟨 | G / S / R viewport hotkeys | transform gesture | Wired recently; verify |
+| 🔳 | Model-block panel layout preference | `modelBlockPanelLayout` | Missing |
+| 🔳 | Model-block categories panel toggle | `modelBlockCategoriesPanelEnabled` | Missing |
+| 🔳 | Model-block animation-state distance | `modelBlockAnimationStateDistance` | Missing |
+| 🔳 | Model-block camera helpers | `ui/model_blocks/camera/*` | Confirm vs 3.0 |
+
+### 🔳 Block G — Integrations & services
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🔳 | Mojang skin download | `MojangApiClient`, `SkinManager` | Missing |
+| 🔳 | Discord Rich Presence | `discord/*` + settings | Missing |
+
+### 🔳 Block H — Productivity / workflow
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🔳 | Render queue overlay + list | `UIRenderQueueOverlayPanel`, `UIRenderQueueList` | Missing |
+| 🔳 | Cross-world film scanner / loader / browser | `CrossWorldFilm*`, `UIWorldFilmsBrowserPanel` | Missing |
+| 🔳 | World list grid (cross-world chrome) | `UIWorldListGrid` | Missing |
+| 🟨 | Project zip / asset pack import-export / home DnD | home flows | Audit 3.0 home / open-asset |
+| 🟨 | Actor mode / onion / first-person film control | actor docs, `FilmActorControl` | Shell waves landed; full parity audit |
+| 🟨 | Texture manager / painter / pixels undo | `ui/dashboard/textures/*` | Present; parity audit |
+| 🔳 | Texture inline color picker | `UITextureInlineColorPicker` | Missing |
+| 🔳 | Adjust colors overlay (texture / banner) | `UIAdjustColorsOverlayPanel` | Missing |
+| ✅ | Utility overlay + language editor hooks | `ui/utility/*` | Present |
+| ✅ | Audio editor panel | `UIAudioEditor`, `UIAudioEditorPanel` | Present |
+| ✅ | Morphing panel (+ immersive camera) | `UIMorphingPanel` | Present |
+| ✅ | Entity selectors overlay | `ui/selectors/*` | Present |
+| ✅ | Undo history overlay | `UIUndoHistoryOverlay` | Present |
+| ✅ | Notifications framework | `UINotifications` | Present |
+| 🔳 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | Missing |
+| 🔳 | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Missing |
+| 🔳 | Debug panel | `UIDebugPanel` | Missing (low priority) |
+| 🔳 | About overlay | `UIAboutOverlayPanel` | Missing |
+| 🟨 | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | Present in 3.0 package — confirm menu entry |
+
+### 🔳 Block I — Model suite & procedural rig
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🔳 | `UIModelPanel` orchestrator | `ui/model/UIModelPanel` | Package absent |
+| 🔳 | Geometry / parts / general sections | `UIModelGeometryPanel`, … | Missing |
+| 🔳 | UV editor | `UIModelUVEditor` | Missing |
+| 🔳 | PhysBone runtime + panel | `cubic/physics/*`, `UIModelPhysBonePanel` | Missing |
+| 🔳 | IK solver / chains + panel | `cubic/ik/*`, `UIModelIKPanel` | Missing |
+| 🟨 | ModelForm IK / physics **form panels** (3.0 early peel) | — / `UIModelIKFormPanel`, `UIModelPhysicsFormPanel` | Present on ModelForm; not full model suite |
+| 🔳 | LookAt / eyes sections | `UIModelLookAtSection`, … | Missing |
+| 🔳 | Sneak / hands / armor / items / first-person transform editors | various `UIModel*Section` / `*TransformEditor` | Missing |
+| 🔳 | Gecko animations section | `UIModelGeckoAnimationsSection` | Missing |
+| 🔳 | Constraints panel | `UIModelConstraintsPanel` | Missing |
+| 🔳 | Procedural item-use poses | `ProceduralItemUsePoses` | Missing |
+| 🔳 | Morphing camera helpers (model package) | `ui/morphing/camera/*` | Confirm vs immersive morphing |
+
+### 🔳 Block J — Modifiers & variables timelines (**priority foundation**)
+
+Land the registry + form defaults + replay/state keyframes **early**. Later VFX (Block **B**) and addon work should plug into this API instead of new one-off form properties.
+
+| Status | Feature | Docs / 2.2 | 3.0 notes |
+|--------|---------|------------|-----------|
+| 🔳 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md` | Not landed — **claim soon** |
+| 🔳 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Not landed |
+| 🔳 | Replay modifier keyframes timeline (film) | same | Not landed |
+| 🔳 | Animation-state modifier keyframes (non-film path) | same | Not landed |
+| 🔳 | Variables tracks (film-global / replay-local) | same | Not landed |
+| 🔳 | Target scopes: form / body part / limb | same | Required for outline / illusions / color masks on limbs |
+| 🔳 | First-party types: outline, illusion | modifiers design + 2.2 tracks | Prefer over base-form-only properties |
+| 🔳 | First-party types: paint / glow / color grade-transform | `master_color_masks_plan.md` + 2.2 | Stackable color masks; see Block **B** |
+| 🟨 | EffectTransform as modifier type | 2.2 `EffectTransform*` | After core API |
+| 🟨 | Align / update color-masks plan ownership & UI sections | `master_color_masks_plan.md` | Keep pipeline order; rewrite UI/ownership for modifiers |
+| 🟨 | Decide fate of transitional `ColorEffects` / model color-effects UI | `model-color-effects-plan.md` | Fold into modifier type(s) or keep as temporary |
+
+---
+
+### 🔳 Block K — Film editor chrome & toolbars
+
+2.2 has **configurable** viewport / gizmo toolbars and a full **timeline toolbar** dock system. 3.0 has a **fixed** preview icon strip and **no** `ui/film/toolbar` package.
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🔳 | Configurable **viewport toolbar** (order + hide) | `ValueViewportToolbar`, `ViewportToolbarButtons` | Missing settings type |
+| 🟨 | Preview icon strip (playback, teleport, flight, control, perspective, record replay/video, onion) | Same + `UIFilmPreview` | Fixed icons in `UIFilmPreview`; not user-reorderable |
+| 🔳 | Viewport: **hide overlays** button | `HIDE_OVERLAYS` | Not on 3.0 strip |
+| 🔳 | Viewport: **toggle shaders** button | `TOGGLE_SHADERS` | Not on 3.0 strip |
+| 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
+| 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
+| 🔳 | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | Missing with configurable bars |
+| 🔳 | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons` | Missing |
+| 🔳 | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Hotkeys exist elsewhere; no dedicated film gizmo bar |
+| 🔳 | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Missing bar + menus |
+| 🔳 | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Missing |
+| 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
+| 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/*` (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
+| 🔳 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Missing |
+| 🔳 | Timeline toolbar: keyframe insert / duplicate / paste | `Keyframe*InteractionState`, `UIKeyframe*Interaction` | Missing |
+| 🔳 | Timeline toolbar: select same / neighbor keyframes | `KeyframeSelect*InteractionState` | Missing |
+| 🔳 | Timeline toolbar: loop marker mode | `LoopMarkerInteractionState`, `UILoopMarkerInteraction` | Missing |
+| 🔳 | Timeline toolbar: viewport interaction mode overlay | `UIInteractionModeOverlay`, `UIViewportInteraction` | Missing |
+| 🔳 | Timeline toolbar docks persistence | `ValueTimelineToolbarDocks`, `TimelineToolbarDock*` | Missing |
+| 🔳 | Form-editor gizmo toolbar value | `ValueFormEditorGizmoToolbar` | Missing |
+| ✅ | Fullscreen playback bar | `UIFilmFullscreenPlaybackBar` | Present |
+| ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
+| 🟨 | Onion skin UI | `UIOnionSkinContextMenu` | Present; parity vs 2.2 toolbar entry |
+| 🔳 | Film status / HUD chrome | `UIFilmStatusIcons` (2.2) | Missing |
+| 🔳 | World films browser panel | `UIWorldFilmsBrowserPanel` | Missing (also Block H) |
+| 🔳 | Film mosaic grid | `UIFilmMosaicGrid` | Missing (3.0 home mosaic is different) |
+| 🔳 | Film picker overlay | `UIFilmPickerOverlayPanel` | Missing (open-asset / home partially cover pick flows) |
+| 🟨 | Film move overlay | `UIFilmMoveOverlayPanel` | Present in 3.0; parity check |
+| 🟨 | Film details / export / player-settings overlays | 3.0 `UIFilmDetails*`, `UIExportMovie*`, `UIFilmPlayerSettings*` | Present; compare 2.2 set |
+| 🔳 | Film log overlay | `UIFilmLogOverlayPanel` (2.2) | Missing |
+| 🟨 | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Present; confirm full screenplay suite |
+| ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
+| 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
+| 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Present; deep tool parity still open |
+| 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
+
+### 🔳 Block L — Dashboard / shell extras (2.2 chrome outside film)
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Dashboard shell + menu bar | 2.2 `UIMainMenuBar` / 3.0 `UIMenuBar` | Present (3.0 redesign) |
+| ✅ | Home / selection / project trail | home + selection panels | Present (3.0 redesign) |
+| ✅ | Open Asset / Add Asset / Select Folder overlays | dashboard overlays | Present |
+| ✅ | Shared dock layout | 3.0 `FilmDockLayout` | Present |
+| 🔳 | Document tabs bar (multi-document chrome across film / model / particles / audio / graphs) | `UIDocumentTabsBar` | **Missing** — major 2.2 home UX |
+| 🔳 | News panel + unread list + priority announcement | `UINewsPanel`, `UIUnreadNewsList`, `UIPriorityAnnouncementOverlayPanel` | Missing |
+| 🔳 | Supporters panel + banner | `UISupportersPanel`, `UISupporterBanner` | Missing |
+| 🔳 | Title films menu | `UIBBSTitleFilmsMenu` | Missing |
+| 🔳 | Addons overlay | `UIAddonsOverlayPanel` | Missing |
+| 🟨 | Welcome cinematic / slides | `UIWelcome*` | Present in 3.0; compare 2.2 slides |
+| 🟨 | Particles editor (sections, preview, undo, dock) | `UIParticleSchemePanel` | Present as **hidden** panel; discoverability gap |
+| 🔳 | Particle status icons | `UIParticleStatusIcons` | Missing |
+| ✅ | UI Creator (3.0-only / evolved) | — / `ui/creator` | Track separately; not a 2.2 port |
+| 🟨 | Form palette / categories / recent / user cats | `UIFormPalette`, categories | Present; favorite-category overlays missing (Block M) |
+| 🔳 | Last-view mosaic preference | `lastViewMosaic` | Missing |
+
+### 🔳 Block M — Form editor UX (widgets & overlays)
+
+Form-editor chrome that is easy to forget when only listing form *types*. Many of these are small, claimable UX pieces.
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler` | Present |
+| ✅ | Body-part editor / nested edit | `UIBodyPartEditor`, `UINestedEdit` | Present |
+| ✅ | Animation states overlay + editors | `UIAnimationStatesOverlayPanel`, … | Present |
+| ✅ | Crop editor / overlay | `UICropEditor`, `UICropOverlayPanel` | Present |
+| ✅ | Setup-face overlay | `UISetupFaceOverlayPanel` | Present |
+| ✅ | Structure overlay | `UIStructureOverlayPanel` | Present |
+| ✅ | Item stack overlay | `UIItemStackOverlayPanel` | Present |
+| ✅ | Unified pick overlay (3.0) | `UIUnifiedPickOverlayPanel` | 3.0 improvement |
+| ✅ | Pose editor + actions config | `UIPoseEditor`, `UIActionsConfigEditor` | Present |
+| ✅ | Model pose editor | `UIModelPoseEditor` | Present |
+| 🔳 | Form-editor gizmo toolbar overlay | `UIFormEditorGizmoToolbarOverlayPanel`, `FormEditorGizmoToolbarButtons` | Missing (ties to Block K) |
+| 🔳 | Favorite category overlays (add / remove) | `UIFavoriteCategoryOverlayPanel`, `UIRemoveFavoriteCategoryOverlayPanel` | Missing |
+| 🔳 | Order categories overlay | `UIOrderCategoriesOverlayPanel` | Confirm vs 3.0 category drawers |
+| 🔳 | Creative item selector panel | `UICreativeItemSelectorPanel` | Missing |
+| 🔳 | Player inventory panel (form/item pick) | `UIPlayerInventoryPanel` | Missing |
+| 🔳 | General section overlay | `UIGeneralSectionOverlayPanel` | Missing |
+| 🔳 | Form property track sheets | `UIFormPropertyTrackSheets` | Missing |
+| 🔳 | Block-repeat keyframe utils | `UIBlockRepeatKeyframeUtils` | Missing |
+| 🔳 | Form section expand helper | `UIFormSectionExpand` | 3.0 has `UIFormSection` — verify behaviour |
+| 🔳 | Bone categories manager | `BoneCategoriesManager` | Missing |
+| 🔳 | Presets grid overlay | `UIPresetsGridOverlayPanel` | Missing (`UIPresetsOverlayPanel` exists) |
+| 🟨 | Preset / copy-paste / data context menus | `UIPresetContextMenu`, `UICopyPasteController`, `UIDataContextMenu` | Present; parity audit |
+| 🟨 | Form list / palette discoverability | `UIFormList`, `UIFormPalette` | Present; favorites / order UX incomplete |
+
+### 🔳 Block N — Replay recording & replay UX
+
+Replay shell exists in 3.0; several **recording** and **quick-access** overlays from 2.2 are still absent.
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| ✅ | Replays editor shell + list + properties | `UIReplaysEditor`, `UIReplayList`, `UIReplayPropertiesPanel` | Present (3.0 split further) |
+| ✅ | Replays overlay panel | `UIReplaysOverlayPanel` | Present |
+| ✅ | Record overlay (start recording) | `UIRecordOverlayPanel` | Present |
+| ✅ | Animation → pose overlay | `UIAnimationToPoseOverlayPanel` | Present |
+| ✅ | Keyframe sheet filter overlay | `UIKeyframeSheetFilterOverlayPanel` | Present |
+| ✅ | Process replays (batch) | 3.0 `UIProcessReplaysPanel`, `ReplayBatchProcessor` | Present (3.0 peel) |
+| ✅ | Replay category bar / list actions | 3.0 collaborators | Present |
+| 🔳 | **Quick replay** overlay (pick replay while playing) | `UIQuickReplayOverlayPanel` | **Missing** — high UX value |
+| 🔳 | Mob-capture record overlay | `UIMobCaptureRecordOverlayPanel` | Missing |
+| 🔳 | Rename keyframe sheet overlay | `UIRenameSheetOverlayPanel` | Missing |
+| 🔳 | Replay preset preview widget | `UIReplayPresetPreview` | Missing |
+| 🟨 | Film pose gizmo drag | `FilmPoseGizmoDrag` | Confirm 3.0 equivalent |
+| 🔳 | Recording auto-capture mobs / projectiles | `recordingAutoCaptureMobs`, `recordingAutoCaptureProjectiles`, `recordingAutoCaptureMobActions` | Missing settings + behaviour |
+| 🔳 | Mob capture on Alt / conditions / summary | `recordingMobCaptureOnAlt`, `recordingMobCaptureConditions*` | Missing |
+| 🟨 | Recording pose / transform overlays | 2.2 `recordingPoseTransformOverlays` / 3.0 `recordingPoseOverlays` | Verify parity |
+| 🔳 | Recording camera preview future frames | `recordingCameraPreviewFutureCount` | Missing |
+| 🔳 | Replay HUD chrome (see also Block O) | `editorReplayHud*` | Missing |
+| 🟨 | Replay editor title limit | `editorReplayEditorTitleLimit` | Missing setting |
+
+### 🔳 Block O — Film / editor UX settings & guides
+
+Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film UX (not just “big features”). Statuses from a **settings-field diff** (2.2-only vs 3.0).
+
+| Status | Feature | 2.2 refs | 3.0 notes |
+|--------|---------|----------|-----------|
+| 🟨 | Onion skin settings value | `ValueOnionSkin` / `editorOnionSkin` | Present; parity audit |
+| ✅ | Rule of thirds / center lines / crosshair | `editorRuleOfThirds`, `editorCenterLines`, `editorCrosshair` | Present |
+| ✅ | Guides color | `editorGuidesColor` | Present |
+| 🔳 | Safe margins + color | `editorSafeMargins`, `editorSafeMarginsColor` | **Missing** in 3.0 settings |
+| 🔳 | Film overlay visible toggle | `editorFilmOverlayVisible` | Missing |
+| ✅ | Snap to markers | `editorSnapToMarkers` | Present |
+| ✅ | Clip preview | `editorClipPreview` | Present |
+| 🔳 | Clip type labels | `editorClipTypeLabels` | Missing |
+| ✅ | Horizontal clip editor | `editorHorizontalClipEditor` | Present |
+| 🔳 | Global clip panels | `editorGlobalClipPanels` | Missing |
+| 🔳 | Embedded keyframe side panel | `editorEmbeddedKeyframeSidePanel` | Missing |
+| 🔳 | Timeline toolbar enable flag | `editorTimelineToolbar` | Missing with Block K |
+| 🔳 | Anchored replays panel + height | `editorAnchoredReplaysPanel*` | Missing |
+| 🔳 | Separate replay properties panel | `editorSeparateReplayPropertiesPanel` | Missing |
+| 🔳 | Replay HUD (enable / position / display name) | `editorReplayHud*` | Missing |
+| 🔳 | Replay context options bitmask | `replayContextOptions` | Missing |
+| 🔳 | Command editor size / auto-wrap | `editorCommandWidth/Height/AutoWrap` | Missing |
+| 🔳 | Orbit restrict-to-viewport / smooth transition | `editorOrbitRestrictToViewport`, `editorOrbitSmoothTransition*` | Missing |
+| 🔳 | Orbit without flight / fisheye widen FOV | `editorOrbitWithoutFlight`, `editorFisheyeWidenFov` | Missing |
+| ✅ | Horizontal flight | `editorHorizontalFlight` | Present |
+| 🔳 | Free-look flight | `editorFlightFreeLook` | Missing |
+| 🔳 | Camera preview player sync | `editorCameraPreviewPlayerSync` | Missing |
+| 🔳 | Replay sprint particles / step sound | `editorReplaySprintParticles`, `editorReplayStepSound` | Missing |
+| 🔳 | Actor pause UX (swipe loop / animations / run-in-place) | `editorActorPaused*` | Missing |
+| 🔳 | Actor damage flash / animation prefs | `actorDamageFlash`, `actorDamageAnimation` | Missing |
+| 🔳 | Eating arm animation pref | `eatingArmAnimation` | Missing |
+| 🔳 | Replay death timeline sync | `replayDeathTimelineSync` | Missing |
+| 🔳 | Mute render audio clips / simplify animations | `editorMuteRenderAudioClips`, `editorSimplifyAnimations` | Missing |
+| ✅ | Periodic save / minutes backup | `editorPeriodicSave`, `editorMinutesBackup` | Present |
+| 🔳 | Import mode / time mode | `editorImportMode`, `editorTimeMode` | Missing |
+| 🔳 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Missing |
+| 🟨 | Dock layout persistence | `ValueEditorLayout` | Present; parity audit |
+| ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
+| 🟨 | Chroma sky global settings | `chromaSky*` | Core present; **clouds / modelBlocks** missing |
+| 🔳 | Favorite model forms + favorite form categories | `favoriteModelForms`, `favoriteFormCategoriesData` | Missing |
+| 🟨 | Favorite / recent colors | `favoriteColors` (+ 3.0 `recentColors`) | Partial (3.0 added recent) |
+| 🔳 | Model editor hover colors / alt-hover multi-color | `modelEditorHover*`, `modelEditorAltHover*` | Missing |
+| 🔳 | Gizmo visual prefs unique to 2.2 (style, rings, guides, constant size, flip axes, trackball, hitbox, translate speed, default mode, …) | many `gizmo*` | 3.0 has a **different** gizmo settings set — map carefully, do not blind-port |
+| 🔳 | Preview equipment in editors | `previewEquipment` | Missing |
+| ✅ | Freeze models pref | `freezeModels` | Present |
+| 🔳 | Optimized morph menu | `optimizedMorphMenu` | Missing |
+| 🔳 | Morphing auto-morph | `morphingAutoMorph` | Missing |
+| 🔳 | Realtime / auto keyframes | `realtimeKeyframes`, `autoKeyframes` | Missing |
+| 🔳 | Auto spectator in editors | `autoSpectatorInEditors` | Missing |
+| 🔳 | Default interpolations (camera / path / model / keyframe shape) | `default*Interpolation`, `defaultKeyframeShape` | 3.0 has `keyframeDefaultShape`; others missing |
+| 🔳 | Keyframe preview color / opacity | `keyframePreviewColor`, `keyframePreviewOpacity` | Missing |
+| 🔳 | Replay FP bobbing prefs | `replayFpBobbing*` | Missing |
+| 🔳 | Replay marked-bones-only | `replayMarkedBonesOnly` | Missing |
+| 🔳 | Pose bones filter marked | `poseBonesFilterMarked` | Missing |
+| 🔳 | Disable pivot transform | `disablePivotTransform` | Missing |
+| 🔳 | Recording auto-capture (mobs / projectiles / conditions) | `recordingAutoCapture*`, `recordingMobCapture*` | Missing (see Block N) |
+| 🔳 | Recording camera preview future count | `recordingCameraPreviewFutureCount` | Missing |
+| 🔳 | Recording pose transform overlays (2.2 naming) | `recordingPoseTransformOverlays` | 3.0 has `recordingPoseOverlays` / `recordingTransformOverlays` — verify parity |
+| 🔳 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Missing / deferred polish |
+| 🔳 | Global assets path / enable | `globalAssetsEnabled`, `globalAssetsPath` | Missing |
+| 🔳 | UI font / font size / link UI scale | `uiFont`, `uiFontSize`, `linkUiScaleToGame` | Missing |
+| 🔳 | Presets grid prefs | `presetsGrid*` | Missing (see Block M) |
+| 🔳 | Model-block panel layout / categories / animation distance | `modelBlockPanelLayout`, `modelBlockCategoriesPanelEnabled`, `modelBlockAnimationStateDistance` | Missing (see Block F) |
+| 🔳 | Structure picker reach prefs | `structurePickerReach*` | Missing (see Block A) |
+| 🔳 | Block picker default mode | `blockPickerDefaultMode` | Missing (see Block A) |
+| 🔳 | Discord presence settings | `discordPresence`, `discordApplicationId` | Missing (see Block G) |
+| 🔳 | In-memory clipboard / save-as-compatible | `usingInMemoryClipboard`, `saveAsCompatible` | Missing |
+| 🔳 | Texture picker item size / default path | `texturePickerItemSize`, `textureDefaultPath` | Missing |
+| 🔳 | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Missing |
+| 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
+| 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
+| 🔳 | Model PBR panel controls | `modelPbrPanelControls` | Missing |
+| 🔳 | Background brightness / colored background | `backgroundBrightness`, `coloredBackground` | Missing |
+| 🔳 | Hide setting descriptions | `hideSettingDescriptions` | Missing |
+| 🔳 | Audio waveform visible (2.2 single flag) | `audioWaveformVisible` | 3.0 split into preview/keyframes flags — verify |
+
+---
+
+## 5. Suggested ordered phases
+
+| Phase | Focus | Blocks |
+|-------|--------|--------|
+| **P0** | Keep foundations green | Shell rows in L / film core |
+| **P1** | **Modifiers / variables API** (registry, stack, timelines, scopes) | **J** (core first; types can follow) |
+| **P2** | Film chrome parity (toolbars / gizmo bar) | **K** (parallel with late P1) |
+| **P3** | Film / editor UX settings & guides | **O** |
+| **P4** | Replay recording UX (quick replay, mob capture) | **N** |
+| **P5** | Form editor UX widgets | **M** |
+| **P6** | Integrations (low coupling) | **G** |
+| **P7** | World tools | **A** |
+| **P8** | Model-block property parity | **F** |
+| **P9** | HUD clips + VideoForm | **C**, part of **D** |
+| **P10** | FluidForm / LightForm | **D** |
+| **P11** | **VFX modifier types** (paint / glow / color / outline / illusion) + color-masks pipeline | **B** (requires **J**) |
+| **P12** | Action clip gaps | **E** |
+| **P13** | Model suite + IK / LookAt / PhysBone | **I** |
+| **P14** | Productivity (render queue, cross-world, world props) | **H** |
+| **P15** | Shell extras (document tabs, news, supporters, particles discoverability) | **L** |
+
+> **Note:** First-party modifier *types* under **B** can start as soon as **J** core (registry + stack + one timeline path) is usable; do not wait for every **J** row.
+
+---
+
+## 6. Camera / clip registry quick map
+
+| Clip family | Status |
+|-------------|--------|
+| Idle / Dolly / Path / Keyframe | ✅ |
+| Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / Tracker / DollyZoom / Entity | ✅ |
+| Audio / Subtitle / Curve / Image / Video | ✅ |
+| EffectsClip (3.0) | ✅ |
+| BossBar / Hotbar | 🔳 |
+| ScreenNode | ❌ |
+| Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic | 🟨 (via EffectsClip) |
+
+---
+
+## 7. Maintenance
+
+- Flip icons in the same PR as the code.
+- New 2.2 discoveries → new row under the right block (do not silently drop).
+- Exclusion changes → update §2 and any ❌ rows.
+- After a subsystem lands, optionally add an architecture deep-dive when asked.
+- Re-run settings-field / UI-class diffs when claiming **O**, **M**, or **N** — those surfaces drift.
+- When claiming **J** or **B**, sync ownership notes in `master_color_masks_plan.md` / modifiers docs so they do not contradict this roadmap.
+
+---
+
+## 8. Quick start
+
+1. Read FEATURE-RULES + `code-organization.md`.
+2. Claim a §4 block.
+3. Use 2.2 only as behaviour reference.
+4. Update this file’s icons with the PR.
+
+---
+
+## 9. Second-pass findings worth calling out
+
+These were easy to bury inside larger groups; they are now first-class rows:
+
+| Finding | Why it matters | Block |
+|---------|----------------|-------|
+| Configurable viewport / gizmo / **timeline** toolbars | Day-to-day film productivity; 3.0 strip is fixed | **K** |
+| **Quick replay** overlay | Fast in-playout replay switching | **N** |
+| **Document tabs** bar | Multi-document chrome across editors | **L** |
+| World properties / World dropdown | Lighting/time/weather without leaving BBS | **H** |
+| Favorite form categories + order overlays | Form palette UX | **M** |
+| Form color / paint / outline / illusions | Land as **modifier types** (not old form UI); stack + limb targets | **J** → **B** |
+| Color-masks render order (2.2 remake plan) | Keep pipeline guidance; rewrite ownership/UI for modifiers | **B** + `master_color_masks_plan.md` |
+| Safe margins, replay HUD, actor-pause prefs | Small settings with big UX impact | **O** |
+| Mob-capture recording overlays + auto-capture prefs | Replay acquisition workflow | **N** |
+| News / supporters / title films / addons | Shell marketing & community chrome | **L** |
+| Particle status icons + discoverability | Particles exist but are hard to find | **L** |
