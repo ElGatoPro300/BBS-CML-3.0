@@ -108,7 +108,7 @@ public class DockPanelDragController
 
     public void startPanelDrag(String panelId, int mouseX, int mouseY)
     {
-        if (this.host.isLayoutLocked() || panelId == null)
+        if (this.host.isLayoutLocked() || this.layout.isMaximized() || panelId == null)
         {
             return;
         }
@@ -179,7 +179,7 @@ public class DockPanelDragController
 
     public void render(UIContext context)
     {
-        if (this.host.isLayoutLocked() || this.draggingPanelId == null)
+        if (this.host.isLayoutLocked() || this.layout.isMaximized() || this.draggingPanelId == null)
         {
             return;
         }
@@ -271,6 +271,7 @@ public class DockPanelDragController
 
         if (newRoot != null && newRoot != root)
         {
+            this.layout.pushLayoutUndoSnapshot();
             newRoot = EditorLayoutNode.copyWithStackActivePanel(newRoot, targetId, dragId);
             this.host.setLayoutRoot(newRoot);
             this.layout.setup(true);

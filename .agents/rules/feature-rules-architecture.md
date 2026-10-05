@@ -74,8 +74,7 @@ public class ColorMaskRenderer  /* Adapter layer handles OpenGL/Minecraft */
 
 ### §3.3 — Persistence & Localization
 - **Data Persistence**: All persistent form, clip, or replay data **must** use the `Value` system (`ValueFloat`, `ValueBoolean`, `ValueGroup`). Never use raw fields with manual NBT/JSON serialization.
-- **UI Strings**: All user-facing text **must** use `IKey` / `UIKeys` resolved from localization JSON files. Never hardcode English text strings in UI components.
-- **Language Parity (Mandatory)**: Whenever new UI keys are introduced or modified in `UIKeys` / `en_us.json`, translations **must** be provided for **all 19 supported languages** in `src/client/resources/assets/bbs/assets/strings/` (and `src/main/resources/assets/bbs/lang/` if applicable). Never leave any language behind with missing keys. Run `python tools/organize_lang.py --parity` to sort, format, and verify 100% key parity across all files.
+- **UI Strings**: All user-facing text **must** use `IKey` / `UIKeys` resolved from localization JSON files. Never hardcode English text strings in UI components. Additional locales beyond `en_us` are **contributor-driven** (human translations); do not treat full multi-language parity as a mandatory DoD for every change.
 
 ### §3.4 — Import Organization (Mandatory)
 - **Strict Import Ordering**: Every modified or newly created Java file **must** have its imports formatted and ordered according to project standards.
@@ -112,7 +111,6 @@ Before any commit or PR:
 - [ ] No `public static` mutable variables used for passing state.
 - [ ] All persistent data uses the `Value` system.
 - [ ] All UI strings use `IKey` / `UIKeys`.
-- [ ] 100% language key parity maintained across all translation files (`python tools/organize_lang.py --parity`).
 - [ ] Imports organized cleanly on every changed file (`python tools/organize_imports.py`).
 - [ ] Methods are under ~150 lines; classes under ~800 lines.
 - [ ] No god-file or monolith copy-pasted from BBS CML 2.2.

@@ -19,6 +19,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
@@ -438,6 +439,24 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
     {
         return this.layoutController.ensurePanels(root);
+    }
+
+    @Override
+    public Set<String> getHiddenDockPanels()
+    {
+        return BBSSettings.editorLayoutSettings.getHiddenPanels(ValueEditorLayout.FILM);
+    }
+
+    @Override
+    public void setHiddenDockPanels(Set<String> hidden)
+    {
+        BBSSettings.editorLayoutSettings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
+    }
+
+    @Override
+    public boolean isDockLayoutInteractionEnabled()
+    {
+        return this.getData() != null;
     }
 
     @Override

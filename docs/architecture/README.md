@@ -16,6 +16,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
 | [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium + Phase D hygiene (D0–D5 Done; D6 skipped; D7 checklist closed) |
+| [shell-hygiene-plan.md](shell-hygiene-plan.md) | Temporary: unify dock (particles→`FilmDockLayout`), peel gizmos; 4–5 commits |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |

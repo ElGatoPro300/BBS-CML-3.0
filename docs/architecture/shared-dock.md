@@ -14,6 +14,8 @@ Canonical layout for **dockable editors** (film first). Domain tree + one client
 
 Film: `UIFilmPanel` implements `DockLayoutHost` and keeps film-specific glue (`ensureFilmLayoutPanels`, presets, main/edit visibility). Timeline/replays/gizmos are **not** part of this dock subsystem.
 
+**Particles:** `UIParticleSchemePanel` implements `DockLayoutHost` and uses `FilmDockLayout` (same stack as film). Legacy `UIDockLayout` removed (shell hygiene Dock B).
+
 ## API (client)
 
 ```text
@@ -36,8 +38,11 @@ FilmDockLayout.cycleDockStackTab(offset)
 
 Film editor: unlock layout → drag splitters → drag panel to edge/center (split/stack) → cycle stack tabs → lock layout → preset reset.
 
+Particle editor (after hygiene Dock A/B): same gestures against `ValueEditorLayout.PARTICLE` panels (general / emitter / particle / appearance / molang / preview).
+
 ## Related
 
+- Hygiene track (dock unify + gizmo peels): [`shell-hygiene-plan.md`](shell-hygiene-plan.md)
 - Alignment plan Waves 6–7: [`ui-shell-alignment-plan.md`](ui-shell-alignment-plan.md)
 - Code organization (unified dock): [`code-organization.md`](code-organization.md)
 - Dashboard shell (non-dock layouts): [`dashboard-shell.md`](dashboard-shell.md)

@@ -91,6 +91,20 @@ public final class FilmKeybindRegistrar
                 UIUtils.playClick();
             }
         }).active(active).category(editor);
+        panel.keys().register(Keys.DOCK_MAXIMIZE, () ->
+        {
+            if (host.dock().toggleMaximizeUnderCursor())
+            {
+                UIUtils.playClick();
+            }
+        }).active(active).category(editor);
+        panel.keys().register(Keys.DOCK_UNDO_LAYOUT, () ->
+        {
+            if (host.dock().undoLayout())
+            {
+                UIUtils.playClick();
+            }
+        }).active(active).category(editor);
 
         host.secretPlay().keys().register(Keys.PLAUSE, () -> host.preview().plause.clickItself())
             .active(() -> !host.isFlying() && !host.canBeSeen() && host.hasData())

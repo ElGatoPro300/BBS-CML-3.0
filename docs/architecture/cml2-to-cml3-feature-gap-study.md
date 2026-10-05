@@ -322,7 +322,7 @@ graph TD
 2. **Renderers como Pipelines de Passes:** Ningún renderer debe superar las ~300 líneas ni contener bucles monolíticos. Deben secuenciar pases especializados (`BaseGeometryPass`, `PaintOverlayPass`, `GlowPass`).
 3. **Paneles como Orquestadores:** Los paneles (`UIModelPanel`, `UITriggerBlockPanel`) no calculan posiciones ni tamaños de layout; solo montan vistas en el `DockLayout`.
 4. **Límites Estrictos de Código:** Clases ≤ 600–800 LOC, Métodos ≤ 150 LOC.
-5. **Paridad de Idiomas:** Mantener el 100% de paridad en los 19 archivos de idioma (`python tools/organize_lang.py --parity`).
+5. **UI / i18n:** Strings con `IKey` / `UIKeys` (p. ej. `en_us`); traducciones a otros idiomas son contribución humana, no DoD obligatorio de paridad multi-idioma por cada cambio.
 
 ---
 

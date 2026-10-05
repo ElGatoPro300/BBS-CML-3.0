@@ -63,7 +63,7 @@ public class ValueEditorLayout extends BaseValue
 
     public EditorLayoutNode getFilmLayoutRoot()
     {
-        return this.getLayout(FILM, EditorLayoutNode::defaultFilmLayout);
+        return this.getOrCreateLayout(FILM, EditorLayoutNode::defaultFilmLayout);
     }
 
     public void setFilmLayoutRoot(EditorLayoutNode root)
@@ -93,11 +93,28 @@ public class ValueEditorLayout extends BaseValue
         }
     }
 
-public EditorLayoutNode getLayout(String id, Supplier<EditorLayoutNode> defaultSupplier)
+    public EditorLayoutNode getLayout(String id, Supplier<EditorLayoutNode> defaultSupplier)
     {
         EditorLayoutNode root = this.layouts.get(id);
 
         return root == null ? defaultSupplier.get() : root;
+    }
+
+    /**
+     * Like {@link #getLayout} but seeds {@code layouts} so callers keep a stable tree identity
+     * (needed for in-place splitter ratio edits during drag).
+     */
+    public EditorLayoutNode getOrCreateLayout(String id, Supplier<EditorLayoutNode> defaultSupplier)
+    {
+        EditorLayoutNode root = this.layouts.get(id);
+
+        if (root == null)
+        {
+            root = defaultSupplier.get();
+            this.setLayout(id, root);
+        }
+
+        return root;
     }
 
     public void setLayout(String id, EditorLayoutNode root)
