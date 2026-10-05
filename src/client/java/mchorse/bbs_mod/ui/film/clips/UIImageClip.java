@@ -27,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -36,6 +37,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 public class UIImageClip extends UIClip<ImageClip>
 {
+    public UITextbox id;
     public UIButton pickTexture;
     public UIToggle linear;
     public UIToggle mipmap;
@@ -63,6 +65,7 @@ public class UIImageClip extends UIClip<ImageClip>
     public UIButton edit;
     public UIKeyframeEditor keyframes;
 
+    public UISection idSection;
     public UISection textureSection;
     public UISection cropSection;
     public UISection uvShiftSection;
@@ -84,6 +87,10 @@ public class UIImageClip extends UIClip<ImageClip>
     protected void registerUI()
     {
         super.registerUI();
+
+        this.id = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.id, (value) -> value.set(t)));
+        this.id.tooltip(UIKeys.CAMERA_PANELS_IMAGE_ID_TOOLTIP);
+        this.id.placeholder(UIKeys.CAMERA_PANELS_IMAGE_ID);
 
         this.pickTexture = new UIButton(UIKeys.CAMERA_PANELS_IMAGE_PICK_TEXTURE, (b) ->
         {
@@ -246,6 +253,9 @@ public class UIImageClip extends UIClip<ImageClip>
     {
         super.registerPanels();
 
+        this.idSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ID, this.id);
+        this.panels.addBefore(this.metricsSection, this.idSection);
+
         this.textureSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, this.pickTexture, this.linear, this.mipmap, this.color);
         this.cropSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_CROP, this.openCrop, this.resizeCrop);
         this.uvShiftSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_UV_SHIFT, UI.row(this.offsetX, this.offsetY));
@@ -278,6 +288,7 @@ public class UIImageClip extends UIClip<ImageClip>
     {
         super.fillData();
 
+        this.id.setText(this.clip.id.get());
         this.linear.setValue(this.getBooleanValue(this.clip.linear, this.clip.uniform.linear, false));
         this.mipmap.setValue(this.getBooleanValue(this.clip.mipmap, this.clip.uniform.mipmap, false));
         this.resizeCrop.setValue(this.getBooleanValue(this.clip.resizeCrop, this.clip.uniform.resizeCrop, false));

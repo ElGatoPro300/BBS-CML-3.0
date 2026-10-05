@@ -439,6 +439,31 @@ public class SubtitlePlaceable implements IPlaceable2D
         return this.clip;
     }
 
+    @Override
+    public String getIdentifier()
+    {
+        String title = this.clip.title.get();
+
+        if (title != null && !title.trim().isEmpty())
+        {
+            return title.trim();
+        }
+
+        return "Subtitle";
+    }
+
+    @Override
+    public int getLayer()
+    {
+        return this.clip.layer.get();
+    }
+
+    @Override
+    public int getRenderOrder()
+    {
+        return 0;
+    }
+
     private void notifyUpdate()
     {
         if (this.panel != null)

@@ -214,6 +214,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_IMAGE_COLOR = L10n.lang("bbs.ui.camera.panels.image.color");
     public static final IKey CAMERA_PANELS_IMAGE_CROP = L10n.lang("bbs.ui.camera.panels.image.crop");
     public static final IKey CAMERA_PANELS_IMAGE_HEIGHT = L10n.lang("bbs.ui.camera.panels.image.height");
+    public static final IKey CAMERA_PANELS_IMAGE_ID = L10n.lang("bbs.ui.camera.panels.image.id");
+    public static final IKey CAMERA_PANELS_IMAGE_ID_TOOLTIP = L10n.lang("bbs.ui.camera.panels.image.id_tooltip");
     public static final IKey CAMERA_PANELS_IMAGE_OFFSET = L10n.lang("bbs.ui.camera.panels.image.offset");
     public static final IKey CAMERA_PANELS_IMAGE_OPACITY = L10n.lang("bbs.ui.camera.panels.image.opacity");
     public static final IKey CAMERA_PANELS_IMAGE_OPACITY_STYLE = L10n.lang("bbs.ui.camera.panels.image.opacity_style");
@@ -826,6 +828,7 @@ public class UIKeys
     public static final IKey GIZMO_ANCHOR_BOTTOM_LEFT = L10n.lang("bbs.ui.gizmo.anchor.bottom_left");
     public static final IKey GIZMO_ANCHOR_BOTTOM_CENTER = L10n.lang("bbs.ui.gizmo.anchor.bottom_center");
     public static final IKey GIZMO_ANCHOR_BOTTOM_RIGHT = L10n.lang("bbs.ui.gizmo.anchor.bottom_right");
+    public static final IKey GIZMO_MENU_OVERLAPPING = L10n.lang("bbs.ui.gizmo.menu.overlapping");
     public static final IKey GIZMO_MENU_SNAPPING = L10n.lang("bbs.ui.gizmo.menu.snapping");
     public static final IKey GIZMO_SNAP_MIDDLE = L10n.lang("bbs.ui.gizmo.snap.middle");
     public static final IKey GIZMO_SNAP_THIRDS = L10n.lang("bbs.ui.gizmo.snap.thirds");

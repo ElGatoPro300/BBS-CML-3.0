@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.List;
 import java.util.function.Consumer;
 
 /**
@@ -24,9 +25,38 @@ public class UIPlacementGizmo2DContextMenu
      */
     public static void open(UIContext context, IPlaceable2D placeable, PlacementGizmo2DSnapEngine snapEngine)
     {
+        open(context, placeable, snapEngine, null, null);
+    }
+
+    public static void open(UIContext context, IPlaceable2D placeable, PlacementGizmo2DSnapEngine snapEngine, List<IPlaceable2D> overlapping, Consumer<IPlaceable2D> pickCallback)
+    {
         Area mouseArea = new Area(context.mouseX, context.mouseY, 0, 0);
         UIDropdown.UIDropdownList rootList = new UIDropdown.UIDropdownList(mouseArea, true);
         ContextMenuManager manager = new ContextMenuManager().custom(rootList);
+
+        /* Submenu 0: Select Layer / Clip (when overlapping) */
+        if (overlapping != null && overlapping.size() > 1 && pickCallback != null)
+        {
+            manager.action(new UIGizmoSubmenu(rootList, Icons.FOLDER, UIKeys.GIZMO_MENU_OVERLAPPING, (sub) ->
+            {
+                for (IPlaceable2D item : overlapping)
+                {
+                    String label = item.getIdentifier();
+                    int layer = item.getLayer();
+
+                    if (layer > 0)
+                    {
+                        label += " (L" + layer + ")";
+                    }
+
+                    boolean isCurrent = item.getSource() == placeable.getSource();
+                    Icon icon = isCurrent ? Icons.CHECKMARK : Icons.IMAGE;
+                    String finalLabel = label;
+
+                    sub.action(icon, IKey.raw(finalLabel), () -> pickCallback.accept(item));
+                }
+            }));
+        }
 
         /* Submenu 1: Alignment */
         manager.action(new UIGizmoSubmenu(rootList, Icons.ALL_DIRECTIONS, UIKeys.GIZMO_MENU_ALIGN, (sub) ->

@@ -162,6 +162,16 @@ public class UIClipsPanel extends UIElement implements IUIClipsDelegate
     {
         UIClip.saveScroll(this.panel);
 
+        if (clip != null && this.clips != null && this.clips.getClips() != null)
+        {
+            int clipIndex = this.clips.getClips().getIndex(clip);
+
+            if (clipIndex >= 0 && !this.clips.hasSelected(clipIndex))
+            {
+                this.clips.setSelected(clip);
+            }
+        }
+
         if (this.panel != null)
         {
             if (this.panel.clip == clip)

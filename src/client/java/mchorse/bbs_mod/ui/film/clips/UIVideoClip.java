@@ -27,6 +27,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIStringOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -43,6 +44,7 @@ import java.util.List;
 
 public class UIVideoClip extends UIClip<VideoClientClip>
 {
+    public UITextbox id;
     public UIButton pickVideo;
     public UIIcon openFolder;
     public UIIcon extendDuration;
@@ -77,6 +79,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
     public UIButton edit;
     public UIKeyframeEditor keyframes;
 
+    public UISection idSection;
     public UISection videoSection;
     public UISection audioParamsSection;
     public UISection filterSection;
@@ -115,6 +118,10 @@ public class UIVideoClip extends UIClip<VideoClientClip>
     protected void registerUI()
     {
         super.registerUI();
+
+        this.id = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.id, (value) -> value.set(t)));
+        this.id.tooltip(UIKeys.CAMERA_PANELS_IMAGE_ID_TOOLTIP);
+        this.id.placeholder(UIKeys.CAMERA_PANELS_IMAGE_ID);
 
         this.pickVideo = new UIButton(UIKeys.CAMERA_PANELS_VIDEO_PICK, (b) ->
         {
@@ -327,6 +334,9 @@ public class UIVideoClip extends UIClip<VideoClientClip>
     {
         super.registerPanels();
 
+        this.idSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ID, this.id);
+        this.panels.addBefore(this.metricsSection, this.idSection);
+
         this.videoSection = new UISection(UIKeys.C_CLIP.get("bbs:video"), UI.row(this.pickVideo, this.extendDuration, this.openFolder), UI.row(this.loop, this.global));
         this.audioParamsSection = new UISection(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset, this.volume);
         this.filterSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, this.linear, this.mipmap, this.color);
@@ -363,6 +373,7 @@ public class UIVideoClip extends UIClip<VideoClientClip>
     {
         super.fillData();
 
+        this.id.setText(this.clip.id.get());
         this.loop.setValue(this.clip.loop.get());
         this.global.setValue(this.clip.global.get());
         this.offset.setValue(this.clip.offset.get());
