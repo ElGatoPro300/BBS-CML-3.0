@@ -164,6 +164,8 @@ public class BBSSettings {
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
 
+	public static ValueBoolean devMode;
+
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
 
@@ -412,7 +414,7 @@ public class BBSSettings {
 		keystrokeMode = builder.getInt("keystrokes_position", 1);
 
 		builder.category("background");
-		backgroundImage = builder.getRL("image", Link.assets("textures/banners/bg.png"));
+		backgroundImage = builder.getRL("image", Link.assets("textures/banners/Home.png"));
 		backgroundColor = builder.getInt("color", Colors.WHITE).colorAlpha();
 
 		builder.category("chroma_sky");
@@ -505,6 +507,9 @@ public class BBSSettings {
 		builder.category("cdn");
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
+
+		builder.category("developer");
+		devMode = builder.getBoolean("dev_mode", false);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;
