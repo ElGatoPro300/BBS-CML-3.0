@@ -235,8 +235,8 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         this.uniform.rotation.set(this.interp(this.rotation, tick, 0D));
         this.uniform.x.set(this.interp(this.x, tick, 0D));
         this.uniform.y.set(this.interp(this.y, tick, 0D));
-        this.uniform.width.set(this.interp(this.width, tick, 100D));
-        this.uniform.height.set(this.interp(this.height, tick, 100D));
+        this.uniform.width.set(this.interp(this.width, tick, 75D));
+        this.uniform.height.set(this.interp(this.height, tick, 75D));
         this.uniform.anchorX.set(this.interp(this.anchorX, tick, 0.5D));
         this.uniform.anchorY.set(this.interp(this.anchorY, tick, 0.5D));
         this.uniform.windowX.set(this.interp(this.windowX, tick, 0.5D));

@@ -22,8 +22,8 @@ public class ImageUniform extends ValueGroup
     public final ValueDouble rotation = new ValueDouble("rotation", 0D);
     public final ValueDouble x = new ValueDouble("x", 0D);
     public final ValueDouble y = new ValueDouble("y", 0D);
-    public final ValueDouble width = new ValueDouble("width", 100D);
-    public final ValueDouble height = new ValueDouble("height", 100D);
+    public final ValueDouble width = new ValueDouble("width", 75D);
+    public final ValueDouble height = new ValueDouble("height", 75D);
     public final ValueDouble anchorX = new ValueDouble("anchorX", 0.5D);
     public final ValueDouble anchorY = new ValueDouble("anchorY", 0.5D);
     public final ValueDouble windowX = new ValueDouble("windowX", 0.5D);

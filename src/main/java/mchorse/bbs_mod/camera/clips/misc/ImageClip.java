@@ -165,8 +165,8 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
         this.overlay.updateLayout(
             (float) this.valueDouble(this.x, this.uniform.x, t, 0D),
             (float) this.valueDouble(this.y, this.uniform.y, t, 0D),
-            (float) this.valueDouble(this.width, this.uniform.width, t, 100D),
-            (float) this.valueDouble(this.height, this.uniform.height, t, 100D),
+            (float) this.valueDouble(this.width, this.uniform.width, t, 75D),
+            (float) this.valueDouble(this.height, this.uniform.height, t, 75D),
             (float) this.valueDouble(this.anchorX, this.uniform.anchorX, t, 0.5D),
             (float) this.valueDouble(this.anchorY, this.uniform.anchorY, t, 0.5D),
             (float) this.valueDouble(this.windowX, this.uniform.windowX, t, 0.5D),
@@ -296,8 +296,8 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
         this.uniform.rotation.set(this.interp(this.rotation, tick, 0D));
         this.uniform.x.set(this.interp(this.x, tick, 0D));
         this.uniform.y.set(this.interp(this.y, tick, 0D));
-        this.uniform.width.set(this.interp(this.width, tick, 100D));
-        this.uniform.height.set(this.interp(this.height, tick, 100D));
+        this.uniform.width.set(this.interp(this.width, tick, 75D));
+        this.uniform.height.set(this.interp(this.height, tick, 75D));
         this.uniform.anchorX.set(this.interp(this.anchorX, tick, 0.5D));
         this.uniform.anchorY.set(this.interp(this.anchorY, tick, 0.5D));
         this.uniform.windowX.set(this.interp(this.windowX, tick, 0.5D));

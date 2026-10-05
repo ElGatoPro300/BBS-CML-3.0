@@ -323,12 +323,12 @@ public class UIPlacementGizmo2D
 
             if (bounds.w > 0 && bounds.h > 0)
             {
-                this.renderActiveGizmo(context, active, bounds);
+                this.renderActiveGizmo(context, active, bounds, viewport);
             }
         }
 
         /* Render subtle outline on hovered other placeables */
-        if (!this.dragging && context.contextMenu == null)
+        if (!this.dragging && context.contextMenu == null && viewport.isInside(context))
         {
             List<IPlaceable2D> others = this.getOtherPlaceables(active);
 
@@ -351,7 +351,7 @@ public class UIPlacementGizmo2D
         }
     }
 
-    private void renderActiveGizmo(UIContext context, IPlaceable2D active, Area bounds)
+    private void renderActiveGizmo(UIContext context, IPlaceable2D active, Area bounds, Area viewport)
     {
         int primaryColor = BBSSettings.primaryColor.get();
         int outlineColor = Colors.A100 | primaryColor;
@@ -388,14 +388,14 @@ public class UIPlacementGizmo2D
             context.batcher.box(hx - 3, hy - 3, hx + 3, hy + 3, Colors.WHITE);
             context.batcher.box(hx - 2, hy - 2, hx + 2, hy + 2, outlineColor);
 
-            if (!this.dragging && context.contextMenu == null && hArea.isInside(context))
+            if (!this.dragging && context.contextMenu == null && viewport.isInside(context) && hArea.isInside(context))
             {
                 context.setCursor(h.cursor);
                 handleHovered = true;
             }
         }
 
-        if (!this.dragging && !handleHovered && context.contextMenu == null && bounds.isInside(context))
+        if (!this.dragging && !handleHovered && context.contextMenu == null && viewport.isInside(context) && bounds.isInside(context))
         {
             context.setCursor(Cursors.Cursor.HAND);
         }

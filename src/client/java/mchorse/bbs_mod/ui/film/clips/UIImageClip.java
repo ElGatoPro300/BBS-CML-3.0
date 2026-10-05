@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
+import mchorse.bbs_mod.ui.film.gizmo.ImageOverlayPlaceable;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
@@ -93,12 +94,19 @@ public class UIImageClip extends UIClip<ImageClip>
                     value.set(l);
                 });
 
-                if (this.clip.uniformSize.get())
+                if (l != null)
                 {
-                    double width = this.getChannelValue(this.clip.width, this.clip.uniform.width, 100D);
+                    Texture tex = BBSModClient.getTextures().getTexture(l);
 
-                    this.writeDouble(this.clip.width, this.clip.uniform.width, width);
-                    this.writeDouble(this.clip.height, this.clip.uniform.height, this.computeHeightForWidth(width, l));
+                    if (tex != null && tex.width > 0 && tex.height > 0)
+                    {
+                        int canvasW = UISubtitleRenderer.getCanvasWidth();
+                        int canvasH = UISubtitleRenderer.getCanvasHeight();
+                        double[] fit = ImageOverlayPlaceable.computeFit75(tex.width, tex.height, canvasW, canvasH);
+
+                        this.writeDouble(this.clip.width, this.clip.uniform.width, fit[0]);
+                        this.writeDouble(this.clip.height, this.clip.uniform.height, fit[1]);
+                    }
                 }
 
                 this.fillData();
@@ -281,8 +289,8 @@ public class UIImageClip extends UIClip<ImageClip>
         this.rotation.setValue(this.getChannelValue(this.clip.rotation, this.clip.uniform.rotation, 0D));
         this.x.setValue(this.getChannelValue(this.clip.x, this.clip.uniform.x, 0D));
         this.y.setValue(this.getChannelValue(this.clip.y, this.clip.uniform.y, 0D));
-        this.width.setValue(this.getChannelValue(this.clip.width, this.clip.uniform.width, 100D));
-        this.height.setValue(this.getChannelValue(this.clip.height, this.clip.uniform.height, 100D));
+        this.width.setValue(this.getChannelValue(this.clip.width, this.clip.uniform.width, 75D));
+        this.height.setValue(this.getChannelValue(this.clip.height, this.clip.uniform.height, 75D));
         this.anchorX.setValue(this.getChannelValue(this.clip.anchorX, this.clip.uniform.anchorX, 0.5D));
         this.anchorY.setValue(this.getChannelValue(this.clip.anchorY, this.clip.uniform.anchorY, 0.5D));
         this.windowX.setValue(this.getChannelValue(this.clip.windowX, this.clip.uniform.windowX, 0.5D));

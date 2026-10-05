@@ -368,6 +368,8 @@ public class UIFilmPreview extends UIElement
         camera.projection.set(this.panel.lastProjection);
         context.batcher.flush();
 
+        context.batcher.clip(area, context);
+
         if (texture != null)
         {
             context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
@@ -452,6 +454,8 @@ public class UIFilmPreview extends UIElement
                 AudioRenderer.renderAll(context.batcher, this.clips, tick, x, area.y + 10, w, h, context.menu.width, context.menu.height);
             }
         }
+
+        context.batcher.unclip(context);
 
         Area a = this.icons.area;
 

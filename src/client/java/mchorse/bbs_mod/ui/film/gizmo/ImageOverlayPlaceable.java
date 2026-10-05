@@ -106,8 +106,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
             return new Area();
         }
 
-        float widthVal = (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 100D);
-        float heightVal = (float) this.getDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 100D);
+        float widthVal = (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 75D);
+        float heightVal = (float) this.getDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 75D);
         float anchorX = (float) this.getDouble(this.clip.getChannelAnchorX(), this.clip.getUniform().anchorX, 0.5D);
         float anchorY = (float) this.getDouble(this.clip.getChannelAnchorY(), this.clip.getUniform().anchorY, 0.5D);
         float windowX = (float) this.getDouble(this.clip.getChannelWindowX(), this.clip.getUniform().windowX, 0.5D);
@@ -239,19 +239,19 @@ public class ImageOverlayPlaceable implements IPlaceable2D
     @Override
     public float getScale()
     {
-        return (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 100D);
+        return (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 75D);
     }
 
     @Override
     public float getScaleX()
     {
-        return (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 100D);
+        return (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 75D);
     }
 
     @Override
     public float getScaleY()
     {
-        return (float) this.getDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 100D);
+        return (float) this.getDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 75D);
     }
 
     @Override
@@ -441,10 +441,36 @@ public class ImageOverlayPlaceable implements IPlaceable2D
         return 0D;
     }
 
+    public static double[] computeFit75(int texW, int texH, int canvasW, int canvasH)
+    {
+        if (texW <= 0 || texH <= 0 || canvasW <= 0 || canvasH <= 0)
+        {
+            return new double[] { 75D, 75D };
+        }
+
+        double aspectCanvas = (double) canvasW / (double) canvasH;
+        double aspectTex = (double) texW / (double) texH;
+
+        double wPercent;
+        double hPercent;
+
+        if (aspectTex >= aspectCanvas)
+        {
+            wPercent = 75D;
+            hPercent = 75D * (aspectCanvas / aspectTex);
+        }
+        else
+        {
+            hPercent = 75D;
+            wPercent = 75D * (aspectTex / aspectCanvas);
+        }
+
+        return new double[] { wPercent, hPercent };
+    }
+
     @Override
     public void resetScale()
     {
-        double origAspect = this.getOriginalAspectRatio();
         int canvasW = UISubtitleRenderer.getCanvasWidth();
         int canvasH = UISubtitleRenderer.getCanvasHeight();
 
@@ -454,18 +480,62 @@ public class ImageOverlayPlaceable implements IPlaceable2D
             canvasH = 1080;
         }
 
-        double widthPercent = 100D;
-        double heightPercent = 100D;
+        int origW = 0;
+        int origH = 0;
 
-        if (origAspect > 0D)
+        ImageOverlay overlay = this.clip.getOverlay();
+
+        if (overlay instanceof VideoOverlay videoOverlay && videoOverlay.video != null)
         {
-            double canvasAspect = (double) canvasW / (double) canvasH;
+            VideoPlayer player = BBSModClient.getVideos().get(videoOverlay.video);
 
-            heightPercent = widthPercent * (canvasAspect / origAspect);
+            if (player != null)
+            {
+                player.ensureProbed();
+                origW = player.getWidth();
+                origH = player.getHeight();
+            }
+        }
+        else if (overlay != null && overlay.texture != null)
+        {
+            Texture tex = BBSModClient.getTextures().getTexture(overlay.texture);
+
+            if (tex != null)
+            {
+                origW = tex.width;
+                origH = tex.height;
+            }
         }
 
-        this.writeDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, widthPercent);
-        this.writeDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, heightPercent);
+        if (origW <= 0 || origH <= 0)
+        {
+            if (this.clip instanceof ImageClip imageClip && imageClip.texture.get() != null)
+            {
+                Texture tex = BBSModClient.getTextures().getTexture(imageClip.texture.get());
+
+                if (tex != null)
+                {
+                    origW = tex.width;
+                    origH = tex.height;
+                }
+            }
+            else if (this.clip instanceof VideoClip videoClip && videoClip.audio.get() != null)
+            {
+                VideoPlayer player = BBSModClient.getVideos().get(videoClip.audio.get());
+
+                if (player != null)
+                {
+                    player.ensureProbed();
+                    origW = player.getWidth();
+                    origH = player.getHeight();
+                }
+            }
+        }
+
+        double[] fit = computeFit75(origW, origH, canvasW, canvasH);
+
+        this.writeDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, fit[0]);
+        this.writeDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, fit[1]);
 
         if (this.panel != null && this.panel.cameraEditor != null)
         {
@@ -558,8 +628,7 @@ public class ImageOverlayPlaceable implements IPlaceable2D
     @Override
     public void resetTransform()
     {
-        this.writeDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 100D);
-        this.writeDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 100D);
+        this.resetScale();
         this.writeDouble(this.clip.getChannelWindowX(), this.clip.getUniform().windowX, 0.5D);
         this.writeDouble(this.clip.getChannelWindowY(), this.clip.getUniform().windowY, 0.5D);
         this.writeDouble(this.clip.getChannelX(), this.clip.getUniform().x, 0D);
