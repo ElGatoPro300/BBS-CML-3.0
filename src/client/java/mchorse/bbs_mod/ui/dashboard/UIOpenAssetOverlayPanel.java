@@ -70,7 +70,15 @@ public class UIOpenAssetOverlayPanel extends UIOverlayPanel
         this.sidebar = new UIElement();
         this.sidebar.relative(this.content).xy(0, 0).w(OpenAssetLayout.SIDEBAR_W).h(1F);
 
-        this.main = new UIElement();
+        this.main = new UIElement()
+        {
+            @Override
+            protected void afterResizeApplied()
+            {
+                super.afterResizeApplied();
+                UIOpenAssetOverlayPanel.this.listing.fitSearch(this);
+            }
+        };
         this.main.relative(this.content).x(OpenAssetLayout.SIDEBAR_W).w(1F, -OpenAssetLayout.SIDEBAR_W).h(1F);
 
         this.back = new UIIcon(Icons.ARROW_LEFT, (b) -> this.listing.goUp());
@@ -98,11 +106,11 @@ public class UIOpenAssetOverlayPanel extends UIOverlayPanel
         this.listing.mount(this.main, searchButton);
         this.main.add(this.back, this.add);
 
-        UIElement sources = new UIElement();
+        UIElement sources = new UIScrollView();
         OpenAssetSource films = new OpenAssetRepositorySource(this, ContentType.FILMS, Icons.FILM);
 
-        sources.relative(this.sidebar).xy(0, OpenAssetLayout.PADDING).w(1F, -1)
-            .column(0).vertical().stretch().height(OpenAssetLayout.SOURCE_H);
+        sources.relative(this.sidebar).xy(0, OpenAssetLayout.PADDING).w(1F, -1).h(1F, -OpenAssetLayout.PADDING * 3 - OpenAssetLayout.ROW_H)
+            .column(0).scroll().vertical().stretch().height(OpenAssetLayout.SOURCE_H);
         sources.add(new OpenAssetSourceRow(this, Icons.FILM, UIKeys.FILM_TITLE, films));
         sources.add(new OpenAssetSourceRow(this, Icons.BLOCK, UIKeys.SELECTION_MODEL_EDITOR,
             new OpenAssetAssetsSource("models", Icons.BLOCK, OpenAssetAssetCatalog::listModels, this::openModel)));

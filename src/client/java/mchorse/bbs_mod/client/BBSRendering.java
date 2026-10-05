@@ -10,6 +10,7 @@ import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -655,6 +656,13 @@ public class BBSRendering
             {
                 return v;
             }
+        }
+
+        Double worldGamma = WorldControlHelper.getGammaOverride();
+
+        if (worldGamma != null)
+        {
+            return worldGamma;
         }
 
         return null;

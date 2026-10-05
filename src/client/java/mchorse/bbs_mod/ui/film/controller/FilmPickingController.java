@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
@@ -34,7 +35,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -83,6 +83,7 @@ public class FilmPickingController implements GizmoViewport
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private WorldRenderContext worldRenderContext;
+    private ReplayGizmoTransform replayTransform;
 
     public FilmPickingController(Host host)
     {
@@ -131,6 +132,7 @@ public class FilmPickingController implements GizmoViewport
         {
             this.gizmo.mouseReleased(context);
             this.gizmo.stop();
+            this.clearReplayTransform();
         }
     }
 
@@ -160,10 +162,42 @@ public class FilmPickingController implements GizmoViewport
             return false;
         }
 
+        if (this.host.panel().getController().isReplayGizmoActive())
+        {
+            if (this.host.panel().isRunning())
+            {
+                this.host.panel().togglePlayback();
+            }
+
+            this.clearReplayTransform();
+            this.replayTransform = new ReplayGizmoTransform(this.host);
+            this.replayTransform.setVisible(false);
+            this.host.panel().add(this.replayTransform);
+            GizmoDrag replayDrag = new FilmGizmoDrag(this.host, this.worldRenderContext).buildReplay(this.replayTransform);
+
+            if (replayDrag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.replayTransform, replayDrag))
+            {
+                return true;
+            }
+
+            this.clearReplayTransform();
+
+            return false;
+        }
+
         UIPropTransform transform = UIReplaysEditorUtils.getEditableTransform(this.host.panel().replayEditor.keyframeEditor);
         GizmoDrag drag = new FilmGizmoDrag(this.host, this.worldRenderContext).build(transform);
 
         return drag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
+    }
+
+    private void clearReplayTransform()
+    {
+        if (this.replayTransform != null)
+        {
+            this.replayTransform.removeFromParent();
+            this.replayTransform = null;
+        }
     }
 
     private boolean canUseGizmo()
@@ -171,12 +205,18 @@ public class FilmPickingController implements GizmoViewport
         return UIBaseMenu.shouldRenderAxes() && !Window.isAltPressed()
             && !this.host.panel().isFlying() && !this.host.actorControl().isControlling()
             && this.host.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON
-            && this.host.currentEntity() != null && this.host.getBone() != null;
+            && !this.host.panel().recorder.isRecording() && this.host.currentEntity() != null
+            && (this.host.panel().getController().isReplayGizmoActive() || this.host.getBone() != null);
     }
 
     @Override
     public void pickGizmoForm(UIContext context, Form form, String bone)
     {
+        if (this.host.panel().getController().isReplayGizmoActive())
+        {
+            return;
+        }
+
         UIReplaysEditorUtils.pickFormWithOffers(context, new Pair<>(form, bone),
             (pickedForm, pickedBone, insert) -> UIReplaysEditorUtils.pickForm(
                 this.host.panel().replayEditor.keyframeEditor, this.host.panel(), pickedForm, pickedBone, insert));
@@ -251,6 +291,7 @@ public class FilmPickingController implements GizmoViewport
 
         boolean altPressed = Window.isAltPressed();
 
+        context.batcher.flush();
         RenderSystem.depthFunc(GL11.GL_LESS);
 
         /* Cache the global stuff */
@@ -285,6 +326,7 @@ public class FilmPickingController implements GizmoViewport
             else
             {
                 this.gizmo.stop();
+                this.clearReplayTransform();
                 Gizmo.INSTANCE.setSphereHovered(false);
             }
 
@@ -361,55 +403,59 @@ public class FilmPickingController implements GizmoViewport
             return;
         }
 
-        this.ensureStencilFramebuffer();
-
-        boolean isPlaying = this.host.isPlaying();
-        Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
-        IntObjectMap<IEntity> entities = this.host.entities();
-
-        this.stencilMap.setup();
-        this.stencilMap.setIncrement(!altPressed);
-        this.stencil.apply();
-
-        if (altPressed)
+        try (RenderPassState state = new RenderPassState())
         {
-            for (Map.Entry<Integer, IEntity> entry : entities.entrySet())
-            {
-                this.stencilMap.objectIndex = entry.getKey() + StencilMap.OBJECT_OFFSET;
+            /* UI clipping uses window coordinates, not the picking texture's coordinates. */
+            RenderSystem.disableScissor();
+            this.ensureStencilFramebuffer();
 
-                Replay replay = CollectionUtils.getSafe(this.host.panel().getData().replays.getList(), entry.getKey());
+            boolean isPlaying = this.host.isPlaying();
+            Texture mainTexture = this.stencil.getFramebuffer().getMainTexture();
+            IntObjectMap<IEntity> entities = this.host.entities();
+
+            this.stencilMap.setup();
+            this.stencilMap.setIncrement(!altPressed);
+            this.stencil.apply();
+
+            if (altPressed)
+            {
+                for (Map.Entry<Integer, IEntity> entry : entities.entrySet())
+                {
+                    this.stencilMap.objectIndex = entry.getKey() + StencilMap.OBJECT_OFFSET;
+
+                    Replay replay = CollectionUtils.getSafe(this.host.panel().getData().replays.getList(), entry.getKey());
+
+                    BaseFilmController.renderEntity(FilmControllerContext.instance
+                        .setup(entities, entry.getValue(), replay, renderContext)
+                        .transition(isPlaying ? renderContext.tickDelta() : 0)
+                        .stencil(this.stencilMap)
+                        .relative(replay.relative.get()));
+                }
+            }
+            else
+            {
+                Replay replay = this.host.panel().replayEditor.getReplay();
+                Pair<String, TransformSpace> bone = this.host.getBone();
 
                 BaseFilmController.renderEntity(FilmControllerContext.instance
-                    .setup(entities, entry.getValue(), replay, renderContext)
+                    .setup(entities, entity, replay, renderContext)
                     .transition(isPlaying ? renderContext.tickDelta() : 0)
                     .stencil(this.stencilMap)
-                    .relative(replay.relative.get()));
+                    .relative(replay.relative.get())
+                    .replayGizmo(this.host.panel().getController().isReplayGizmoActive())
+                    .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
+                    .space(bone == null ? TransformSpace.LOCAL : bone.b)
+                    .view(this.host.panel().lastView));
             }
+
+            int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
+            int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
+
+            int radius = altPressed ? 0 : Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
+
+            this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
+            this.stencil.unbind(this.stencilMap);
         }
-        else
-        {
-            Replay replay = this.host.panel().replayEditor.getReplay();
-            Pair<String, TransformSpace> bone = this.host.getBone();
-
-            BaseFilmController.renderEntity(FilmControllerContext.instance
-                .setup(entities, entity, replay, renderContext)
-                .transition(isPlaying ? renderContext.tickDelta() : 0)
-                .stencil(this.stencilMap)
-                .relative(replay.relative.get())
-                .bone(bone == null || !UIBaseMenu.shouldRenderAxes() ? null : bone.a, bone != null && bone.b.placesOnOwnFrame())
-                .space(bone == null ? TransformSpace.LOCAL : bone.b)
-                .view(this.host.panel().lastView));
-        }
-
-        int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
-        int y = (int) ((1F - (context.mouseY - viewport.y) / (float) viewport.h) * mainTexture.height);
-
-        int radius = altPressed ? 0 : Math.round(BBSSettings.gizmoHoverTolerance.get() * mainTexture.width / (float) viewport.w);
-
-        this.stencil.pick(x, y, radius, Gizmo.STENCIL_MAX);
-        this.stencil.unbind(this.stencilMap);
-
-        MinecraftClient.getInstance().getFramebuffer().beginWrite(true);
     }
 
     private void ensureStencilFramebuffer()

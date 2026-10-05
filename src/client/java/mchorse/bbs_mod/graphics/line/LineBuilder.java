@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics.line;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
@@ -87,6 +88,11 @@ public class LineBuilder <T>
 
         for (List<LinePoint<T>> points : build)
         {
+            if (points.isEmpty())
+            {
+                continue;
+            }
+
             BufferBuilder builder = Tessellator.getInstance().getBuffer();
 
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
@@ -98,7 +104,12 @@ public class LineBuilder <T>
                 renderer.render(builder, matrix, point);
             }
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            BuiltBuffer built = builder.endNullable();
+
+            if (built != null)
+            {
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
     }
 }

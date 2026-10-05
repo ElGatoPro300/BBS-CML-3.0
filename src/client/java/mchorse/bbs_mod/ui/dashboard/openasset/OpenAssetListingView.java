@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
@@ -38,6 +39,7 @@ public class OpenAssetListingView
     private final GridResizer grid;
     private final ScrollFade fade = new ScrollFade();
     private boolean list;
+    private UIIcon searchButton;
 
     public OpenAssetListingView(Host host, OpenAssetChrome chrome, OpenAssetDragController drag)
     {
@@ -68,6 +70,7 @@ public class OpenAssetListingView
 
     public void mount(UIElement main, UIIcon searchButton)
     {
+        this.searchButton = searchButton;
         int searchX = OpenAssetLayout.PADDING + OpenAssetLayout.ROW_H + OpenAssetLayout.GAP
             + OpenAssetLayout.CRUMB_W + OpenAssetLayout.GAP + OpenAssetLayout.SEARCH_ICON_W;
 
@@ -98,6 +101,18 @@ public class OpenAssetListingView
 
         main.add(searchButton, this.search, this.viewMode, this.listWrap);
         this.setList(false);
+    }
+
+    public void fitSearch(UIElement main)
+    {
+        int crumb = BBSSettings.responsiveInterfaceLayout.get()
+            ? Math.max(0, Math.min(OpenAssetLayout.CRUMB_W, main.area.w - 220)) : OpenAssetLayout.CRUMB_W;
+        int searchX = OpenAssetLayout.PADDING + OpenAssetLayout.ROW_H + OpenAssetLayout.GAP
+            + crumb + OpenAssetLayout.GAP + OpenAssetLayout.SEARCH_ICON_W;
+
+        this.search.x(searchX).minW(1);
+        this.search.getFlex().w.offset = -(searchX + OpenAssetLayout.PADDING + OpenAssetLayout.ROW_H * 2 + OpenAssetLayout.GAP * 2);
+        this.searchButton.x(searchX - OpenAssetLayout.SEARCH_ICON_W);
     }
 
     public UITextbox search()

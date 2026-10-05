@@ -174,7 +174,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
                 if (!hasVisibleChild && this.area.w >= 40 && this.area.h >= 40)
                 {
                     FontRenderer font = context.batcher.getFont();
-                    String msg = UIKeys.FILM_WORKSPACE_INSPECTOR_EMPTY.get();
+                    String msg = font.limitToWidth(UIKeys.FILM_WORKSPACE_INSPECTOR_EMPTY.get(), this.area.w - 10);
                     int tw = font.getWidth(msg);
                     int cx = this.area.mx();
                     int cy = this.area.my();
@@ -476,6 +476,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void resize()
     {
         super.resize();
+        this.dock.refreshViewport();
         this.updateTabVisibility();
 
         this.dock.syncSplitterHandleBoundsIfReady();

@@ -164,6 +164,8 @@ public class UICurveClip extends UIClip<CurveClip>
         {
             this.addKeyframeSheet(channel);
         }
+
+        this.keyframes.view.organizeTracks();
     }
 
     @Override

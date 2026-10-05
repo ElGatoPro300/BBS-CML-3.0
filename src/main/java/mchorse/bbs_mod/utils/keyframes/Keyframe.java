@@ -8,6 +8,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.curves.KeyframeCurves;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
 import java.util.ArrayList;
@@ -38,6 +39,7 @@ public class Keyframe <T> extends BaseValue
      */
     private float duration;
     private final Interpolation interp = new Interpolation("interp", Interpolations.MAP);
+    public final KeyframeCurves curves = new KeyframeCurves();
 
     private final IKeyframeFactory<T> factory;
 
@@ -253,6 +255,7 @@ public class Keyframe <T> extends BaseValue
         this.duration = keyframe.duration;
         this.value = this.factory.copy(keyframe.value);
         this.interp.copy(keyframe.interp);
+        this.curves.copy(keyframe.curves);
         this.shape = keyframe.shape;
         this.color = keyframe.color;
 
@@ -288,7 +291,8 @@ public class Keyframe <T> extends BaseValue
                 && Objects.equals(this.rx_m, kf.rx_m)
                 && Objects.equals(this.ry_m, kf.ry_m)
                 && this.duration == kf.duration
-                && Objects.equals(this.interp, kf.interp);
+                && Objects.equals(this.interp, kf.interp)
+                && Objects.equals(this.curves, kf.curves);
         }
 
         return false;
@@ -301,6 +305,8 @@ public class Keyframe <T> extends BaseValue
 
         data.putFloat("tick", this.tick);
         data.put("value", this.factory.toData(this.value));
+
+        if (!this.curves.isEmpty()) data.put("curves", this.curves.toData());
 
         if (this.duration != 0F) data.putFloat("duration", this.duration);
         if (this.interp.getInterp() != Interpolations.LINEAR) data.put("interp", this.interp.toData());
@@ -344,6 +350,9 @@ public class Keyframe <T> extends BaseValue
 
         this.shape = KeyframeShape.SQUARE;
         this.color = null;
+        this.curves.removeAll();
+
+        if (map.has("curves")) this.curves.fromData(map.get("curves"));
 
         if (map.has("tick")) this.tick = map.getFloat("tick");
         if (map.has("duration")) this.duration = map.getFloat("duration");
@@ -378,6 +387,7 @@ public class Keyframe <T> extends BaseValue
     public void copyOverExtra(Keyframe<T> a)
     {
         this.getInterpolation().copy(a.getInterpolation());
+        this.curves.copy(a.curves);
         this.setShape(a.getShape());
         this.setColor(a.getColor());
     }

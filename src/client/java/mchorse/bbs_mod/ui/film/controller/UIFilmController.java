@@ -467,6 +467,13 @@ public class UIFilmController extends UIElement
             return;
         }
 
+        if (category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        {
+            BaseValue.edit(replay.keyframes, keyframes -> keyframes.record(this.getTick(), this.getCurrentEntity(), List.of(ReplayKeyframes.GROUP_ACTIONS)));
+
+            return;
+        }
+
         /* PLAYER */
         if (Window.isCtrlPressed())
         {
@@ -581,8 +588,20 @@ public class UIFilmController extends UIElement
         RenderSystem.disableDepthTest();
     }
 
+    public boolean isReplayGizmoActive()
+    {
+        return this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER
+            && !this.panel.recorder.isRecording() && !this.panel.isFlying()
+            && !this.actorControl.isControlling() && this.getPovMode() != CAMERA_MODE_FIRST_PERSON;
+    }
+
     public Pair<String, TransformSpace> getBone()
     {
+        if (this.panel.replayEditor.getCategory() == UIReplaysEditor.ReplayCategory.PLAYER)
+        {
+            return null;
+        }
+
         UIKeyframeEditor keyframeEditor = this.panel.replayEditor.keyframeEditor;
 
         return keyframeEditor != null ? keyframeEditor.getBone() : null;

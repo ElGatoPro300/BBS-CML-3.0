@@ -43,6 +43,27 @@ public class Interpolations
         }
     };
 
+    public static final IInterp SMOOTHSTEP = new BaseInterp("smoothstep", GLFW.GLFW_KEY_F)
+    {
+        @Override
+        public double interpolate(InterpContext context)
+        {
+            double x = context.x;
+
+            return Lerps.lerp(context.a, context.b, x * x * (3D - 2D * x));
+        }
+    };
+    public static final IInterp SMOOTHERSTEP = new BaseInterp("smootherstep", GLFW.GLFW_KEY_G)
+    {
+        @Override
+        public double interpolate(InterpContext context)
+        {
+            double x = context.x;
+
+            return Lerps.lerp(context.a, context.b, x * x * x * (x * (6D * x - 15D) + 10D));
+        }
+    };
+
     public static final IInterp SINE_IN = new EasingInterp("sine_in", GLFW.GLFW_KEY_I, Easings.SINE);
     public static final IInterp SINE_OUT = new EasingInterp("sine_out", GLFW.GLFW_KEY_I, Easings.out(Easings.SINE));
     public static final IInterp SINE_INOUT = new EasingInterp("sine_inout", GLFW.GLFW_KEY_I, Easings.inOut(Easings.SINE));
@@ -164,6 +185,8 @@ public class Interpolations
         MAP.put(HERMITE.getKey(), HERMITE);
         MAP.put(BEZIER.getKey(), BEZIER);
         MAP.put(BSPLINE.getKey(), BSPLINE);
+        MAP.put(SMOOTHSTEP.getKey(), SMOOTHSTEP);
+        MAP.put(SMOOTHERSTEP.getKey(), SMOOTHERSTEP);
     }
 
     public static IInterp get(String name)

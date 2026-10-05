@@ -28,7 +28,7 @@ public class UI
     {
         UIElement element = new UIElement();
 
-        element.row(margin).padding(padding).height(height <= 0 ? 20 : height);
+        element.row(margin).responsive().padding(padding).height(height <= 0 ? 20 : height);
         element.add(elements);
 
         return element;
@@ -121,7 +121,7 @@ public class UI
     {
         UIElement row = new UIElement();
 
-        row.row(UIConstants.MARGIN).preferred(0).height(UIConstants.CONTROL_HEIGHT);
+        row.row(UIConstants.MARGIN).responsive().preferred(0).height(UIConstants.CONTROL_HEIGHT);
         row.add(label, element.w(controlWidth));
 
         return row;

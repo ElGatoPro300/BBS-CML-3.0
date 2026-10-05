@@ -21,7 +21,9 @@ centralized animation control.
   additive runtime overlay, similar in spirit to pose overlay tracks.
 * Forms can define modifier slots and static default values outside the film
   editor (form editor subsection).
-* Modifier keyframes / timeline animation remain **per replay**.
+* Modifier keyframes for **film** live on the **replay**; modifier keyframes for
+  **animation states** live on each state (model block / form editor), not on
+  the film path (see **Film vs animation state — decided**).
 * Variables can be either replay-local or film-global.
 * Math formulas should be powerful enough to reproduce Blockbench-style limb
   formulas when used in form/limb modifiers.
@@ -36,8 +38,9 @@ centralized animation control.
 The proposed runtime evaluation order is:
 
 1. Evaluate the existing base timeline data (including form property keyframes).
-2. Evaluate global and local variable tracks for the current film tick.
-3. Resolve each form's modifier stack: form defaults + replay-local keyframes.
+2. Evaluate global and local variable tracks when in a **film** context.
+3. Resolve each form's modifier stack: form defaults + **context keyframes**
+   (replay in films; animation state only outside the film evaluation path).
 4. Evaluate modifiers bottom-to-top as an additive overlay.
 5. Send the final runtime state to forms, actors, renderers, and export.
 
@@ -69,12 +72,29 @@ with static parameter values (defaults). This is editable from a dedicated
 These defaults behave like other form properties: they travel with the form
 asset and can be configured offline.
 
-### Replay owns modifier keyframes
+### Replay owns film modifier keyframes
 
-When a form belongs to a replay, the **Modifiers timeline** exposes that form's
-modifier stack for animation. Keyframe tracks that animate modifier parameters
-are stored on the **replay** (same idea as form-property keyframe channels on
-replays today).
+When a form belongs to a replay, the **Modifiers timeline** in the film editor
+exposes that form's modifier stack for animation. Keyframe tracks that animate
+modifier parameters are stored on the **replay** (same idea as form-property
+keyframe channels on replays today).
+
+### Animation state owns state modifier keyframes (planned)
+
+**Animation states** (per-form timelines in the **animation state editor** —
+standalone forms and **model blocks**) already animate `FormProperties` over a
+state duration (`AnimationState.properties` in 2.2). The same hybrid pattern
+extends to modifiers:
+
+* The **form** still owns modifier **slots** and **static defaults**.
+* Each **`AnimationState`** owns modifier **keyframes** for that state only
+  (parallel to replay-owned modifier keys in films).
+
+At playback **outside the film path** (model block, state editor preview, morph
+state player in-world), when a state is active: base form → state property
+keyframes → modifier stack (form defaults + **that state's** modifier keys).
+**Film** playback uses replay modifier keys only (option B); see
+**Film vs animation state — decided** below.
 
 ```mermaid
 flowchart TD
@@ -86,41 +106,235 @@ flowchart TD
         MS --> M2
     end
 
-    subgraph Replay["Replay (animation context)"]
-        TL["Modifier Timeline"]
-        KF1["Shake parameter keyframes"]
-        KF2["Outline parameter keyframes"]
-        TL --> KF1
-        TL --> KF2
+    subgraph Replay["Replay (film context)"]
+        RTL["Film Modifiers Timeline"]
+        RKF["Replay modifier keyframes"]
+        RTL --> RKF
     end
 
-    M1 -.->|"defaults + exposed params"| KF1
-    M2 -.->|"defaults + exposed params"| KF2
+    subgraph AnimState["AnimationState (form / model block context)"]
+        STL["State Modifiers Timeline"]
+        SKF["State modifier keyframes"]
+        STL --> SKF
+    end
+
+    M1 -.->|"defaults"| RKF
+    M1 -.->|"defaults"| SKF
+    M2 -.->|"defaults"| RKF
+    M2 -.->|"defaults"| SKF
 ```
 
-### Two editing surfaces
+### Editing surfaces
 
 | Surface | When it is used | What it allows |
 |---|---|---|
 | **Form Editor → Modifiers** | Editing a form directly (no replay required) | Add/remove modifiers, configure scope, set static defaults, reorder stack |
-| **Modifier Timeline** | Inside a film with a replay selected | Animate parameters with keyframes, reorder stack (drag handle / move up-down menu), compact/expanded track display, temporal envelopes |
+| **Film → Modifiers timeline** | Film open, replay selected | Animate modifier parameters on the **replay**; reorder stack; compact/expanded tracks |
+| **Animation state editor → Modifiers timeline** (planned) | Form or model block, animation states open | Animate modifier parameters on the **selected animation state**; same track UX as film modifiers timeline |
+
+### Animation state editor — dual timeline UI (planned)
+
+The animation state editor today is a **base** keyframe timeline over
+`AnimationState.properties` (pose, form fields, etc.). Modifiers add a second
+view on the same stack:
+
+```text
+┌─ Animation state: "walk" ─────────────────────────────────────┐
+│  [ Base timeline ▾ | Modifiers timeline ]   ← mode switch      │
+├───────────────────────────────────────────────────────────────┤
+│  Base: existing property/pose sheets (unchanged role)          │
+│  Modifiers: same patterns as film (tracks, drag, compact/…)   │
+└───────────────────────────────────────────────────────────────┘
+```
+
+**UX intent (parity with film editor)**
+
+* A clear control (tab, segmented toggle, or timeline-group switch — exact
+  control TBD) switches between **Base** and **Modifiers** while staying inside
+  the animation state editor dock (form editor and model block editor).
+* The **Modifiers** view reuses the shared modifier timeline widget / track
+  model documented for films (stack order, hover icons, context menus, add-modifier
+  picker styling).
+* Duration and playhead follow the **animation state's** duration and scrubber
+  (modifier keys are keyed in **state local time**, not film tick), unless a
+  future feature explicitly links state length to film.
+
+**Stack mirroring and empty tracks (film + animation state)**
+
+The Modifiers timeline in the **film editor** and the **Modifiers** view in the
+animation state editor are not where users define the stack itself — that remains
+**Form Editor → Modifiers** (slots, order, static defaults). The timelines are
+**animation layers** bound to the form's existing stack:
+
+* For **each modifier instance** on the form's `ModifierStack`, the timeline
+  shows a **pre-wired track** (or compact package) for that slot: same type,
+  scope summary, stack order as the form.
+* **No keyframes** on that track until the user creates them in the current
+  context (replay or animation state). The lane should read as **empty**, not
+  missing: the modifier is present, it simply has nothing animated here yet.
+* **Static values** (`amount`, `enabled` default, etc.) always come from the
+  form modifier instance while the channel has no keys (and for any parameter
+  at ticks before the first keyframe — see boolean hold rules).
+* Users do **not** re-add modifier types from the state/film timeline to "create"
+  the track; they only keyframe parameters. Adding/removing stack entries stays
+  in the form Modifiers subsection (with the same compatibility rules).
+
+Optional UI polish (TBD): subtle indicator that playback uses **form defaults**
+when the lane is empty (e.g. dimmed track header or "using form default" in
+inspector) — not a second copy of the default values baked into the state.
+
+**Data**
+
+* Persist **only keyframe maps** on the `AnimationState` or replay — not duplicate
+  default parameter values. State/replay stores are sparse: absent channel =
+  "no animation overlay in this context."
+* Copy/paste/duplicate animation states should include state modifier keyframes
+  when states are copied; new states on the same form still show the same
+  mirrored tracks with empty lanes until keyed.
+
+**Variables**
+
+* `bbs.global.*` may still be readable in formulas when a state plays in-world
+  if a film/global scope exists.
+* `bbs.local.*` replay variables are **film-context**; state editor playback
+  without a replay should use state time + form defaults only (exact parser
+  profile TBD in implementation).
+
+### Keyframe ownership and evaluation contexts
+
+The same form can **store** modifier keyframes in more than one place:
+
+| Store | What it holds |
+|---|---|
+| **Form** `ModifierStack` | Slots, static defaults, stack order (not tick animation) |
+| **Replay** | Film modifier keyframes for that replay's form |
+| **`AnimationState`** | State modifier keyframes for that state |
+
+That is intentional (author walk-cycle modifiers in a state, film-specific
+modifiers on the replay). The subtle part is **runtime**: for one evaluation
+pass, each animatable modifier parameter must be resolved from **at most one**
+keyframe store. The engine must not silently blend two curves (e.g. replay
+`amount` at film tick 100 and state `amount` at state tick 12) for the same
+slot without an explicit rule — that would be undefined priority and hard to
+preview in the editor.
+
+**One active keyframe context per evaluation pass**
+
+Pick a single `ModifierKeyframeContext` for the pass. Resolve each parameter as:
+
+```text
+resolved(param, t) = formDefault(param)
+  overridden by keyframes from the active context's channel, if any keys exist
+```
+
+If the active context's channel is **empty** (no keys), `resolved` equals the
+**form default** for all `t`. That matches empty tracks in the animation state /
+film Modifiers timeline: the lane is wired, but animation still comes from the
+form Modifiers subsection until the user keys something here.
+
+Pick the context, then read **only that context's** keyframe maps (never blend
+replay + state curves for the same parameter in one pass):
+
+```java
+public enum ModifierKeyframeContext
+{
+    /** Form editor / offline: static defaults; optional scrub preview TBD */
+    FORM_DEFAULTS,
+
+    /** Animation state editor preview or in-world state playback (state local time) */
+    ANIMATION_STATE,
+
+    /** Film editor or film playback: replay-owned maps (film tick) */
+    FILM_REPLAY
+}
+```
+
+```mermaid
+flowchart LR
+    defaults["Form defaults"]
+    replayKF["Replay keyframes"]
+    stateKF["State keyframes"]
+    pick{"ModifierKeyframeContext"}
+    defaults --> resolve["Resolved parameter @ tick"]
+    pick -->|FILM_REPLAY| replayKF
+    pick -->|ANIMATION_STATE| stateKF
+    pick -->|FORM_DEFAULTS| resolve
+    replayKF --> resolve
+    stateKF --> resolve
+```
+
+**How the context is chosen (v1 rules)**
+
+| Situation | Context | Time base |
+|---|---|---|
+| Form editor → Modifiers (no film, no state preview) | `FORM_DEFAULTS` | — |
+| Animation state editor → Modifiers tab, scrubbing | `ANIMATION_STATE` | State local time (0…duration) |
+| Model block / morph playing an animation state in-world (no film driving modifiers) | `ANIMATION_STATE` | State player's local time |
+| Film editor scrub / film playback (any replay morph) | `FILM_REPLAY` | Film / replay tick |
+| Action clips / triggers that call `playState` **during** film playback | `FILM_REPLAY` | Film tick — **state modifier keys are not used** (see below) |
+
+**Film vs animation state — decided (option B — film host)**
+
+In **2.2 today**, assigning or playing a form **animation state** from the film
+editor (including the state's **main** flag) does **not** drive that state's
+property timeline on the film scrubber/export path the way replay keyframes do.
+Modifiers must follow the **same product path**: inside the **film editor** and
+film playback/export, only **form defaults + replay modifier keyframes** apply.
+
+| Context | Modifier keyframe source |
+|---|---|
+| Film editor / film playback / export for a replay | `FILM_REPLAY` only |
+| Animation state editor (Modifiers tab), scrubbing | `ANIMATION_STATE` |
+| Model block, morph, or other **non-film** state playback | `ANIMATION_STATE` |
+
+Animation-state modifier tracks remain **authored and stored** on each
+`AnimationState`; they simply do not participate in the film evaluation pass.
+This avoids a special case where modifiers would animate in film while animation
+state property keyframes do not.
+
+**Reference example (Shake on one stack slot)**
+
+* Form default: `Shake.amount = 0`.
+* **Replay (film):** `amount = 0.8` from film ticks **60–120**.
+* **State `"slash"`:** `amount = 0.3` on state ticks **0–15**.
+* At **film tick 80** with an action that triggers `slash`: resolved
+  `amount` is **0.8** from the **replay** curve. State modifier keys are
+  ignored on the film path (same as state property keys not driving film today).
+
+A future feature that makes animation states affect film playback would need an
+explicit design for **both** property and modifier timelines together; modifiers
+v1 does not introduce film/state merging ahead of that.
+
+**What this does *not* mean**
+
+* Data is not deleted: replay and state can both keep authored curves on disk.
+* Empty state/replay lanes do **not** remove modifiers; defaults from the form
+  still apply at playback.
+* Editors always show the store that matches the surface you are editing (film
+  timeline vs state Modifiers tab), with tracks mirrored from the form stack.
+* A future "merge / layer both curves" feature would need an explicit product
+  spec (priority, add, multiply) — out of scope for v1.
 
 ### Copy / reuse behavior
 
 * Copying a form into another replay copies **modifier slots and static defaults**.
 * The destination replay starts **without** modifier keyframes until the user
   animates them in that replay's Modifiers timeline.
+* Copying or duplicating an **animation state** copies **state modifier keyframes**
+  together with `properties` (planned).
 * This keeps form portability without forcing shared animation curves across
-  every replay that uses the same form.
+  every replay or every state that uses the same form.
 
 ### Advantages
 
 * Offline configuration of modifiers as form-level tools.
-* Per-replay independence for animated modifier curves.
-* Consistency with existing BBS patterns (form properties + replay keyframe
-  channels).
+* Per-replay and per-animation-state independence for animated modifier curves.
+* Consistency with existing BBS patterns (form properties + replay/state
+  keyframe channels).
 * Timeline remains a view/animation layer, not the sole owner of modifier
   definitions.
+* Model blocks and standalone forms can author procedural motion on modifiers
+  without opening a film.
 
 ---
 
@@ -338,6 +552,34 @@ Persistence: compact vs expanded is **per modifier instance** on the replay
 timeline (or form defaults where applicable), stored in modifier/timeline UI
 state without changing evaluation semantics.
 
+### Modifier parameter keyframes (numeric and boolean)
+
+Modifier parameters exposed on the Modifiers timeline use the same **keyframe
+channel** model as replay form properties and other BBS timelines (via registered
+`IKeyframeFactory` implementations per value type).
+
+**Float / int (and similar scalars)**
+
+* Interpolate between keyframes according to the channel's interpolation mode
+  (linear, Bezier, etc.), consistent with existing keyframe editors.
+
+**Boolean parameters**
+
+* Use `ValueBoolean` (or boolean keyframe channels) for on/off modifier fields
+  (`enabled`, feature toggles, mode flags, etc.).
+* **Hold semantics:** between two boolean keyframes, the evaluated value stays
+  constant at the **previous** keyframe's value until the playhead reaches the
+  next boolean keyframe — the same **step / hold** behavior as other boolean
+  keyframes in BBS (no cross-fade from `true` to `false`).
+* Example: `enabled` is `true` at tick 0 and `false` at tick 40 → from 0–39
+  (inclusive of 0, exclusive of 40) evaluation treats the modifier as enabled;
+  from tick 40 onward it stays disabled until another keyframe changes it.
+
+This applies to modifier timeline animation only. The **Variables timeline**
+remains numeric-first in MVP (`float` / optional `int`); boolean **variable**
+tracks stay a future type and must not be conflated with boolean **modifier**
+parameters.
+
 ### Additive overlay rule
 
 Default mental model:
@@ -500,6 +742,173 @@ Notes:
 * Broader Blender-like taxonomies (Edit / Normals / Physics / …) remain a
   **future taxonomy expansion**, not a v1 requirement.
 
+### Add-modifier menus and timeline context menus (UI parity)
+
+**Where this applies**
+
+* **Modifiers timeline** — right-click track menu (move up/down, remove, etc.)
+  and **Add modifier** flows.
+* **Form Editor → Modifiers** — **Add modifier** when editing a form offline.
+
+Both surfaces should share one **modifier picker** implementation (grouping,
+colors, disabled rules) so behavior and visuals stay consistent.
+
+**Visual style (match camera clip timeline)**
+
+Reuse the camera timeline **add clip** pattern (2.2 reference:
+`UIClipsAddContextMenu`, `TimelineClipTypeGroups`, `ColorfulContextAction`):
+
+* Entries grouped by **UI / functional category** (Transform, Deform,
+  Appearance, …) — tabs or section headers as needed, same information density
+  as camera clip categories.
+* Each modifier row: **accent color bar** (2px) + **horizontal gradient** into
+  the row background, per-type color from the client descriptor (like
+  `ClipFactoryData.color` for clips).
+* Icon + localized label (`IKey`) per modifier type.
+
+**Incompatible modifiers (layered rules)**
+
+Some modifier types only apply to certain **form types** or **rig capabilities**
+(e.g. LIMB scope on a form with no bones). The picker evaluates compatibility
+**before** an instance exists, using the **current form** (replay's form, form
+editor root, or model block form). Incompatible types stay **visible** but
+disabled.
+
+| State | Appearance | Interaction |
+|---|---|---|
+| **Compatible** | Normal row (color bar + gradient + icon + label) | Click adds the modifier |
+| **Incompatible** | **Dimmed / disabled** row | Hover: **red** tooltip (`IKey`) with the specific reason |
+
+See **Compatibility matrix (v1)** below for the decision order. Generic fallback
+key when no specific reason is registered:
+
+```text
+This modifier is not compatible with the associated target.
+```
+
+---
+
+### Compatibility matrix (v1)
+
+Compatibility is **not** only `form type id`. It is the conjunction of form
+type, available scopes on that form, and whether the modifier type can use at
+least one viable scope.
+
+**`FormCapabilities` (domain snapshot, built from the root form)**
+
+| Field | Meaning |
+|---|---|
+| `formTypeId` | Registry id (`model`, `billboard`, `particle`, …) |
+| `hasBoneRig` | Armature / bone tree exists (`ModelForm` with loaded rig). **Bones may have no renderable geometry** (empty limbs used as attachment points). |
+| `hasBodyParts` | Form has body-part children that modifiers may target |
+| `limbsWithGeometry` | Set of limb/bone ids that have **renderable/deformable** mesh data (cubes/groups), when the engine can detect it |
+
+Nested body-part editing uses the **child form's** capabilities when adding to
+a stack owned by that child (future UI detail; root replay uses replay form).
+
+**Check order (first failure → disabled row + reason key)**
+
+1. **Form type** — `IModifierType.getCompatibleFormTypeIds()`. Empty = any type.
+   Example: deform modifier lists only `model` → disabled on `billboard`.
+2. **Scope availability on this form** — Let `S` = scopes the modifier type
+   supports (`FORM`, `LIMB`, `BODY_PART`). Let `A` = scopes **available** on the
+   form:
+   * `FORM` ∈ `A` always for any form root.
+   * `LIMB` ∈ `A` only if `hasBoneRig` (bones count; **not** "every limb has mesh").
+   * `BODY_PART` ∈ `A` only if `hasBodyParts`.
+   * If `S ∩ A` is **empty**, the modifier is **incompatible** (e.g. LIMB-only
+     type on a Label/Billboard with no rig — even if form type is loosely
+     "allowed").
+3. **Optional type-specific gate** — e.g. Particle-only emitter fields require
+   `formTypeId == particle` regardless of rig.
+
+**Per-limb geometry (after add — not add-menu block for transform modifiers)**
+
+Some modifiers only make sense on limbs that carry **mesh/deformable geometry**
+(e.g. twisted deform, future mesh editors). Others only need a **bone transform**
+(e.g. Shake, Translate on `LIMB`) — including **empty limbs** used as anchors for
+body parts.
+
+Each `IModifierType` declares a **limb target requirement** when `LIMB` scope is
+used:
+
+```java
+public enum LimbTargetRequirement
+{
+    /** LIMB scope not used or only FORM-level */
+    NOT_APPLICABLE,
+
+    /** Any bone in the rig; empty / no-cube limbs are valid (Shake, parenting) */
+    BONE_TRANSFORM,
+
+    /** Selected limb(s) must have renderable/deformable geometry */
+    LIMB_WITH_GEOMETRY
+}
+```
+
+| Phase | `BONE_TRANSFORM` | `LIMB_WITH_GEOMETRY` |
+|---|---|---|
+| **Add-modifier menu** | Enabled if `hasBoneRig` when LIMB ∈ `S` | Same (rig exists; geometry checked per limb later) |
+| **Rig selection (whitelist)** | All listed bones selectable | User **may check** empty limbs; on hover, **red tooltip** explains no geometry; modifier **does not run** on those ids at runtime |
+| **Runtime evaluation** | Applies to bone transform even if mesh empty | Skips per limb id not in `limbsWithGeometry` |
+
+**Rig mini-tree UX (v1):** prefer **activatable checkbox + red hover tooltip** on
+limbs that fail `LIMB_WITH_GEOMETRY`. Do **not** use disabled/greyed checkboxes
+for this case (user may still select them for later rig changes). A separate
+**inspector-only banner** (warning line only in the modifier property panel, with
+no tree feedback) is **not** the primary pattern — the tree must show which
+limbs are ineffective.
+
+**Classifying `limbsWithGeometry` (v1)**
+
+* **`.bbs.json` models:** a limb/bone id is in the set if it has **visible**
+  cubes/groups assigned to that bone in the model data (domain adapter derives
+  from loaded model).
+* **Future BOBJ / emoticon rigs:** a bone is in the set only if **that bone**
+  carries associated renderable geometry — **not** inherited from descendants.
+  Example: parent bone empty, child bone with mesh → parent ∉ set, child ∈ set.
+* Detection lives in adapter code building `FormCapabilities.limbsWithGeometry`;
+  modifier domain stays free of format specifics.
+
+Example: Shake on an empty `attachment` bone → **supported** (`BONE_TRANSFORM`).
+Twisted on that same bone → **blocked for that limb** with tooltip/warning
+(`LIMB_WITH_GEOMETRY`).
+
+**Examples (add menu)**
+
+| Form | Modifier type | Result |
+|---|---|---|
+| `ModelForm` with rig (incl. empty bones) | Shake, LIMB + `BONE_TRANSFORM` | Enabled |
+| `ModelForm` with rig | Twisted, `LIMB_WITH_GEOMETRY` | Enabled; empty bones warn when selected |
+| `ModelForm` without loaded model / no bones | Shake, LIMB-only | Disabled, tooltip *requires rig* |
+| Billboard | Twisted, LIMB-only, model-only | Disabled (fails form type and/or scope) |
+| Model with body parts | Modifier BODY_PART-only | Enabled if `hasBodyParts` |
+
+**Suggested localization keys (client)**
+
+| Reason | Example user-facing intent |
+|---|---|
+| `bbs.ui.modifiers.incompatible.generic` | Not compatible with this target |
+| `bbs.ui.modifiers.incompatible.form_type` | Not supported for this form type |
+| `bbs.ui.modifiers.incompatible.requires_rig` | Requires a model with an armature / bones |
+| `bbs.ui.modifiers.incompatible.requires_body_parts` | Requires body parts on this form |
+| `bbs.ui.modifiers.incompatible.scope` | No valid scope for this form (LIMB/BODY_PART unavailable) |
+| `bbs.ui.modifiers.warning.limb_no_geometry` | This limb has no geometry; this modifier needs mesh to affect |
+
+`IModifierClientDescriptor.getIncompatibilityTooltip(...)` receives the resolved
+`ModifierCompatibility` reason; return a specific key when possible, else generic.
+
+**After add (validation)**
+
+If the user changes model asset, bone layout, or scope selection so a target
+becomes invalid:
+
+* **No rig / wrong form type** — non-blocking inspector warning; evaluation
+  skips per modifier spec.
+* **LIMB_WITH_GEOMETRY on empty bone** — warning on that limb in the rig
+  mini-tree; modifier continues on other whitelisted limbs that qualify.
+* Do not corrupt saved data silently.
+
 ---
 
 ## Modifier API (Registry + Descriptor)
@@ -526,9 +935,56 @@ public interface IModifierType
 
     Set<TargetType> getSupportedTargetTypes();
 
+    /** When this type uses LIMB scope, bone-only vs mesh-required (see Compatibility matrix). */
+    LimbTargetRequirement getLimbTargetRequirement();
+
+    /**
+     * Empty or null = all form types. Otherwise only these form type ids
+     * (registry ids, e.g. model, particle) may host this modifier.
+     */
+    Set<String> getCompatibleFormTypeIds();
+
+    default boolean isCompatibleWithForm(String formTypeId)
+    {
+        Set<String> ids = this.getCompatibleFormTypeIds();
+
+        return ids == null || ids.isEmpty() || ids.contains(formTypeId);
+    }
+
+    /**
+     * Full picker/runtime gate: form type + whether at least one supported scope
+     * is available on the form (LIMB requires hasBoneRig, etc.). See Compatibility matrix.
+     */
+    ModifierCompatibility evaluateCompatibility(FormCapabilities form);
+
     Modifier createInstance();
 }
 ```
+
+```java
+/** Domain-only capability snapshot for compatibility checks. */
+public final class FormCapabilities
+{
+    public final String formTypeId;
+    public final boolean hasBoneRig;
+    public final boolean hasBodyParts;
+    /** Bone ids with renderable/deformable mesh; may be empty while hasBoneRig is true */
+    public final Set<String> limbsWithGeometry;
+}
+
+public enum ModifierCompatibilityReason
+{
+    OK,
+    INCOMPATIBLE_FORM_TYPE,
+    NO_VIABLE_SCOPE,       /* S ∩ A empty — e.g. LIMB-only on form without rig */
+    REQUIRES_BODY_PARTS,
+    TYPE_SPECIFIC          /* use descriptor tooltip */
+}
+```
+
+Picker and add-modifier menus call `evaluateCompatibility` (not form type alone).
+Per-instance `ModifierTargetFilter` (LIMB vs FORM) is chosen **after** add,
+within scopes in `S ∩ A`.
 
 ### Client descriptor / registries (adapter)
 
@@ -543,6 +999,15 @@ public interface IModifierClientDescriptor
     IKey getDisplayName();
 
     Icon getIcon();
+
+    /** Menu row accent (ColorfulContextAction-style bar + gradient). */
+    int getMenuAccentColor();
+
+    /**
+     * When non-null, the add-modifier menu shows this key on hover for
+     * incompatible targets. When null, map from ModifierCompatibilityReason.
+     */
+    IKey getIncompatibilityTooltip(ModifierCompatibility compatibility);
 
     UIModifierPanel createEditorPanel(Modifier modifier);
 }
@@ -834,7 +1299,8 @@ Not allowed:
 * Old films load without behavior changes when modifiers/variables are absent.
 * Empty defaults apply when sections are missing.
 * New serialized blocks (`modifiers`, `variables`, replay modifier keyframe
-  maps) are written only when the user creates data for them.
+  maps, animation-state modifier keyframe maps) are written only when the user
+  creates data for them.
 
 ---
 
@@ -854,10 +1320,61 @@ Modifier Timeline (selected replay)
       └ speed
   ☑ [::][≡] Outline                   ◆─────────◆
   Right-click track → Move up / Move down
+
+Animation state editor (planned, form / model block)
+  [ Base timeline | Modifiers timeline ]
+  Same track list patterns as film when Modifiers mode is active
 ```
 
 Window/layout visibility should include both Modifiers and Variables panels.
+Film Modifiers timeline and animation-state Modifiers view share widgets where
+possible (`UIAnimationStateEditor` + model block form editor).
 Icon-only timeline tab redesign remains a separate 3.0 UI task.
+
+---
+
+## Pre-implementation status
+
+**Ready to implement core skeleton (decided)**
+
+| Area | Status |
+|---|---|
+| Hybrid ownership (form stack, replay keys, state keys) | Decided |
+| Film uses `FILM_REPLAY` only; states use `ANIMATION_STATE` off-film | **Decided (option B)** |
+| Mirrored empty tracks; defaults from form when no keys | Decided |
+| Stack order, single pass, interaction examples | Decided |
+| Pipeline vs UI categories, menus (camera-style), compatibility matrix | Decided |
+| `LimbTargetRequirement`, `limbsWithGeometry` rules (.bbs.json; future BOBJ per-bone) | Decided |
+| Rig tree: checkable limb + red tooltip when no geometry | Decided |
+| Boolean modifier params: hold between keys | Decided |
+| Variables MVP numeric; boolean variable tracks deferred | Decided |
+| Domain/client descriptor split, addon registration shape | Decided |
+
+**Still open (can land during/after core without blocking registry + evaluate loop)**
+
+* Per-instance evaluation API on `ModifierContext` (Array + procedural).
+* Exact **serialization** package for replay vs `AnimationState` modifier key maps (reuse `FormProperties` pattern vs new `ModifierKeyframeMaps` type).
+* Scale modifier semantics (add / multiply / offset-from-identity).
+* Compact/expanded track iconography and click behavior.
+* `FORM_DEFAULTS` optional scrub preview in form-only Modifiers UI.
+* Illusions migration priority; Custom Shaders deferred.
+* Variable rename propagation; add-modifier picker tabs vs scroll-only categories.
+* **Future:** animation states affecting film playback (properties + modifiers together).
+
+**Suggested core implementation order (3.0)**
+
+Detailed package/class map, persistence paths, and PR slices **M1–M6**:
+[modifiers-core-blueprint.md](modifiers-core-blueprint.md).
+
+Summary:
+
+1. Domain: `Modifier`, `ModifierStack`, `ModifierContext`, `ModifierKeyframeResolver`.
+2. Registry + Shake reference type + `FormCapabilities` / `evaluateCompatibility`.
+3. `ModifierKeyframeMaps` on `Replay` (film path).
+4. Client: `UIModifierStackPanel` + `UIModifiersTimelinePanel` (mirrored empty tracks).
+5. Playback hook: `ModifierEvaluator` + `FILM_REPLAY` only.
+6. Animation state maps + state editor UI (post-skeleton).
+7. First `RENDER` modifier (Outline) after DATA path is stable.
 
 ---
 
@@ -869,6 +1386,12 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 * Compact/expanded icon glyphs and whether click toggles vs cycles modes.
 * Whether expanded parent track always binds to `envelope` or `enabled`.
 * Keybind shortcuts for move track up/down (optional; context menu + drag are v1).
+* Whether add-modifier picker uses tabs like camera clips or scrollable category
+  sections only.
+* Per-modifier menu accent colors for addons (palette guidelines).
+* Animation state editor: exact Base / Modifiers switch control and layout dock.
+* Serialization shape for modifier keyframes on `AnimationState` vs shared type.
+* `FORM_DEFAULTS` scrub preview in form editor (optional mini-timeline).
 * Remapper modifier details (value remap curve UI, target binding).
 * Whether Illusions migration is a hard goal for modifiers v1 or later.
 * Variable rename propagation UX.
@@ -882,7 +1405,8 @@ The Modifiers and Variables systems for BBS 3.0 are a non-destructive runtime
 overlay with a hybrid ownership model:
 
 * Forms own modifier slots and static defaults (editable outside the film).
-* Replays own modifier keyframe animation (Modifiers timeline).
+* Replays own film modifier keyframe animation; **animation states** own
+  state-local modifier keyframes (planned editor parity with film Modifiers timeline).
 * Scopes are Form / Limb / BodyPart only (no Replay-root scope).
 * Pipeline categories (`DATA` / `RENDER` / `EXTRA`) are separate from UI
   categories (Transform, Deform, Appearance, Timing/Value, Generate,
@@ -895,6 +1419,17 @@ overlay with a hybrid ownership model:
   switched via a **hover-only icon** left of the track title (with drag handle).
 * Stack order is Blender-like: drag reorder, context **move up/down**, and form
   editor list; order-dependent modifier interactions are documented per type.
+* Boolean modifier parameters use **hold** keyframe semantics like other boolean
+  tracks; variables timeline booleans remain future scope.
+* Add-modifier menus mirror **camera clip** context UI (categories, color bar +
+  gradient); incompatible form types show **disabled** rows with red tooltips.
+* `IModifierType.evaluateCompatibility(FormCapabilities)` gates the picker (form
+  type + LIMB requires rig + BODY_PART requires parts).
+* **One keyframe context per pass**; **film = `FILM_REPLAY` only** (option B,
+  aligned with animation states not driving film today); state maps for model
+  block / state editor; empty channels → form defaults.
+* Film/state timelines **mirror** the form stack as pre-wired **empty tracks**
+  until keyed; `LimbTargetRequirement` separates bone-only vs mesh-based LIMB modifiers.
 
 This keeps the original intent (procedural, reusable, centralized control) while
 remaining compatible with existing timelines and 3.0 architecture rules.

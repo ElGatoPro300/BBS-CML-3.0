@@ -17,6 +17,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
@@ -95,6 +96,11 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     @Override
     protected void renderGraph(UIContext context)
     {
+        if (this.sheet == null || this.sheet.channel == null || this.sheet.channel.isEmpty())
+        {
+            return;
+        }
+
         KeyframeSegment segment = new KeyframeSegment();
 
         /* Render graph lines */
@@ -114,9 +120,14 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
             this.renderGraphPoints(context, builder, matrix, axis);
         }
         
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
     }
 
     private void renderGraphLine(UIContext context, int axis, KeyframeSegment segment)

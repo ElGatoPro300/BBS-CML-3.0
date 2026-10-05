@@ -78,6 +78,7 @@ public class UIFilmUndoHandler extends UIFormUndoHandler
             path.contains("/keyframes/item_chest") ||
             path.contains("/keyframes/item_legs") ||
             path.contains("/keyframes/item_feet") ||
+            path.endsWith("/relativeOffset") ||
             path.endsWith("/actor") ||
             path.endsWith("/enabled") ||
             path.endsWith("/form")

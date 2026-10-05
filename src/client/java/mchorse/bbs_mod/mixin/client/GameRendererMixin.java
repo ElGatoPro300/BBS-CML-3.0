@@ -5,6 +5,8 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
 
@@ -19,6 +21,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.objectweb.asm.Opcodes;
 
@@ -51,9 +56,27 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
     public void onBob(CallbackInfo ci)
     {
-        if (BBSModClient.getCameraController().getCurrent() != null)
+        if (BBSModClient.getCameraController().getCurrent() != null
+            || FirstPersonHandBobbing.find(MinecraftClient.getInstance().player, 0F) != null)
         {
             ci.cancel();
+        }
+    }
+
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
+    private void bbs$bobReplayCamera(GameRenderer renderer, MatrixStack matrices, float tickDelta, Operation<Void> original)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+        FirstPersonHandBobbing.Sample sample = Films.getActiveEditor() == null
+            ? FirstPersonHandBobbing.find(client.player, tickDelta) : null;
+
+        if (sample != null && client.options.getBobView().getValue() && !BBSRendering.isIrisShadowPass())
+        {
+            FirstPersonHandBobbing.apply(sample, matrices);
+        }
+        else
+        {
+            original.call(renderer, matrices, tickDelta);
         }
     }
 

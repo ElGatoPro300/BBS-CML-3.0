@@ -45,6 +45,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -361,6 +362,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             PlayerUtils.teleport(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
             UIUtils.playClick();
         }
+    }
+
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+        EditorSidebarSizing.apply(this, this.rightSidebar, 200);
     }
 
     @Override

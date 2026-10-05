@@ -11,4 +11,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 @Target(ElementType.METHOD)
 public @interface Subscribe
-{}
+{
+    /** Higher priorities run first within the same event type. */
+    int priority() default 0;
+}

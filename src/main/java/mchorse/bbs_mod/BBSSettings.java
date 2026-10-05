@@ -41,6 +41,7 @@ public class BBSSettings {
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
+	public static ValueBoolean responsiveInterfaceLayout;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -70,6 +71,7 @@ public class BBSSettings {
 	public static ValueFloat gizmoOpacity;
 	public static ValueFloat gizmoPlaneSize;
 	public static ValueInt gizmoHoverTolerance;
+	public static ValueBoolean posePreKeyframes;
 	public static ValueBoolean poseMirrorEdit;
 	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
@@ -348,6 +350,7 @@ public class BBSSettings {
 		recentProjects.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
+		responsiveInterfaceLayout = builder.getBoolean("responsive_ui_layout", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
@@ -393,6 +396,7 @@ public class BBSSettings {
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
 		transformSpace = builder.getInt("transform_space", 3);
 		transformSpace.invisible();
+		posePreKeyframes = builder.getBoolean("pose_pre_keyframes", true);
 		poseMirrorEdit = builder.getBoolean("pose_mirror_edit", false);
 		poseMirrorEdit.invisible();
 		poseAlternateInvert = builder.getBoolean("pose_alternate_invert", false);

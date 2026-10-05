@@ -146,6 +146,19 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         this.refresh();
     }
 
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        int sidebar = BBSSettings.responsiveInterfaceLayout.get()
+            ? Math.min(SIDEBAR_W, Math.max(80, this.area.w / 3)) : SIDEBAR_W;
+
+        this.search.w(Math.max(1, sidebar - PADDING - SEARCH_ICON_W));
+        this.categories.w(Math.max(1, sidebar - PADDING));
+        this.options.x(sidebar + PADDING).w(1F, -(sidebar + PADDING * 2));
+    }
+
     public ValueGroup getCategory()
     {
         return this.category;

@@ -40,7 +40,8 @@ public class InteractBlockActionClip extends ActionClip
 
         BlockHitResult result = this.hit.getHitResult();
 
-        player.getWorld().getBlockState(result.getBlockPos()).onUse(player.getWorld(), player, this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND, result);
+        Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
+        player.interactionManager.interactBlock(player, player.getWorld(), player.getStackInHand(hand), hand, result);
     }
 
     @Override

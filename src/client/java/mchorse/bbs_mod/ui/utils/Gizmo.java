@@ -23,6 +23,7 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
@@ -347,7 +348,7 @@ public class Gizmo
             this.sphereHighlight.getFramebuffer().bind();
             this.sphereHighlight.getFramebuffer().clear();
 
-            GL11.glViewport(
+            RenderSystem.viewport(
                 Math.round(-(rectX - area.x) * scaleX),
                 Math.round(-(area.ey() - rectY - rh) * scaleY),
                 Math.round(area.w * scaleX),
@@ -661,10 +662,15 @@ public class Gizmo
             Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.BLUE);
         }
 
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            BufferRenderer.drawWithGlobalProgram(built);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        }
 
         stack.pop();
     }
@@ -1097,10 +1103,14 @@ public class Gizmo
 
         if (building && builder != null)
         {
-            RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BuiltBuffer built = builder.endNullable();
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            if (built != null)
+            {
+                RenderSystem.setShaderColor(1F, 1F, 1F, BBSSettings.gizmoOpacity.get());
+                RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
     }
 
@@ -1148,9 +1158,13 @@ public class Gizmo
                 }
             });
 
-            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BuiltBuffer built = builder.endNullable();
 
-            BufferRenderer.drawWithGlobalProgram(builder.end());
+            if (built != null)
+            {
+                RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+                BufferRenderer.drawWithGlobalProgram(built);
+            }
         }
 
         RenderSystem.enableDepthTest();

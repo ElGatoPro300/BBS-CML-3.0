@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.EditorLayoutSizing;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -112,6 +113,10 @@ public class UIDockLayout extends UIElement
     private int dropTargetTabIndex = -1;
     /** Session-only: which panel is blown up to the whole dock; the stored tree is untouched. */
     private String maximizedPanelId;
+
+    private int viewportWidth = -1;
+    private int viewportHeight = -1;
+    private boolean responsiveViewport;
     /* A pressed tab is a click until it moves DRAG_START_THRESHOLD_PX, then it is a panel drag. */
     private String tabPressPanelId;
     private int tabPressX;
@@ -646,6 +651,22 @@ public class UIDockLayout extends UIElement
         }
     }
 
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        boolean responsive = BBSSettings.responsiveInterfaceLayout.get();
+
+        if (this.source != null && (this.viewportWidth != this.area.w || this.viewportHeight != this.area.h || this.responsiveViewport != responsive))
+        {
+            this.viewportWidth = this.area.w;
+            this.viewportHeight = this.area.h;
+            this.responsiveViewport = responsive;
+            this.setupFlex(false);
+        }
+    }
+
     /**
      * Walks the tree once and produces everything the pass needs: a slot per panel/stack, a handle
      * per splitter, and each slot's gaps. Gaps come last because they depend on where the frameless
@@ -709,10 +730,13 @@ public class UIDockLayout extends UIElement
 
         EditorLayoutNode.SplitterNode splitter = (EditorLayoutNode.SplitterNode) node;
         float half = SPLITTER_HANDLE_THICKNESS_NORM * 0.5F;
+        float ratio = BBSSettings.responsiveInterfaceLayout.get()
+            ? EditorLayoutSizing.ratio(splitter, splitter.isHorizontal() ? h * this.area.h : w * this.area.w)
+            : splitter.getRatio();
 
         if (splitter.isHorizontal())
         {
-            float h1 = h * splitter.getRatio();
+            float h1 = h * ratio;
 
             out.handles.add(new SplitterHandleInfo(splitter, x, y + h1 - half, w, SPLITTER_HANDLE_THICKNESS_NORM, x, y, w, h, true));
             this.collectLayout(splitter.getFirst(), x, y, w, h1, out);
@@ -720,7 +744,7 @@ public class UIDockLayout extends UIElement
         }
         else
         {
-            float w1 = w * splitter.getRatio();
+            float w1 = w * ratio;
 
             out.handles.add(new SplitterHandleInfo(splitter, x + w1 - half, y, SPLITTER_HANDLE_THICKNESS_NORM, h, x, y, w, h, false));
             this.collectLayout(splitter.getFirst(), x, y, w1, h, out);
