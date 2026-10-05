@@ -91,7 +91,9 @@ Do not reintroduce a second engine to keep maximize.
 
 ## Commit 4 — Gizmo 2D peel (detail)
 
-**Baseline:** `2da394a` introduced:
+**Baseline (updated post-merge):** HEAD after `07ab07c` hit-test fix + dock merge — **not** a blind re-apply of `2da394a`.
+
+`2da394a` originally introduced:
 
 - `PlacementGizmo2DSnapEngine`
 - `UIPlacementGizmo2DContextMenu`
@@ -99,9 +101,17 @@ Do not reintroduce a second engine to keep maximize.
 
 **Revert:** `17b999f` (reason undocumented; suspect overlay/image-clip edit path).
 
-**Approach:** re-apply the same modular boundaries; keep `IPlaceable2D`, `ImageOverlayPlaceable`, `SubtitlePlaceable`, viewport clamp, 75% fit. Smoke **image / video / subtitle** placement after peel. If a bug appears, fix in-tree — do not leave a half-peel.
+**Remote fix to preserve:** `07ab07c` — top-most / layer hit-test, Alt+cycle overlapping, overlapping submenu, placeable `getIdentifier` / `getLayer` / `getRenderOrder`.
 
-**Target:** orchestrator well under ~800 LOC soft limit (prefer ≤500 after peel).
+**Approach:** same modular boundaries as `2da394a`, peeled from the **current** monolith:
+
+- Snap math → `PlacementGizmo2DSnapEngine`
+- Cascading menus (incl. overlapping pick) → `UIPlacementGizmo2DContextMenu`
+- Hit-test / selection / drag / render chrome stay on `UIPlacementGizmo2D` (orchestrator)
+
+Keep `IPlaceable2D`, `ImageOverlayPlaceable`, `SubtitlePlaceable`, viewport clamp, 75% fit. Smoke **image / video / subtitle** + overlapping Alt+cycle after peel. If a bug appears, fix in-tree — do not leave a half-peel.
+
+**Target:** orchestrator well under ~800 LOC soft limit (prefer ≤500–600 after peel with hit-test kept in-file).
 
 ---
 
@@ -138,7 +148,7 @@ Extract **one** clear collaborator from `mchorse.bbs_mod.ui.utils.Gizmo` (e.g. d
 | 2 Dock A | Done (particles → `FilmDockLayout`) |
 | 2b Dock UX | Done (`FilmDockLayout`: maximize + layout undo; keys on film + particles) |
 | 3 Dock B | Done (`UIDockLayout` + `ILayoutSource` deleted) |
-| 4 Gizmo 2D | Pending |
+| 4 Gizmo 2D | Done (SnapEngine + ContextMenu; hit-test stays on orchestrator) |
 | 5 Gizmo 3D min | Pending |
 
 When all five are Done, move this file to a “closed” note in `shared-dock.md` / `film-shell.md` and remove it from the active README planning table (or mark Closed).

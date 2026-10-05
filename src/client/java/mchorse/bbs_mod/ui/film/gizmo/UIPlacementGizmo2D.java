@@ -5,45 +5,35 @@ import mchorse.bbs_mod.camera.clips.misc.IImageOverlayClip;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.context.ContextAction;
-import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.gizmo2d.Gizmo2DHandle;
-import mchorse.bbs_mod.ui.utils.icons.Icon;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.function.Consumer;
 
 /**
  * 2D Placement Gizmo controller and overlay renderer for Film Preview.
- * Supports 8 sizing handles, auto-snap to middle, smart snap against other active
- * placeables, and right-click context menu with cascading submenus.
+ * Orchestrates selection / hit-test, 8 sizing handles, and dragging; snapping and
+ * context menus live in dedicated collaborators.
  */
 public class UIPlacementGizmo2D
 {
-    public static final int SNAP_DISTANCE = 6;
     public static final int HANDLE_SIZE = 6;
     public static final int HANDLE_PAD = 3;
 
     private final UIFilmPanel panel;
+    public final PlacementGizmo2DSnapEngine snapEngine = new PlacementGizmo2DSnapEngine();
 
     private Gizmo2DHandle activeHandle = Gizmo2DHandle.NONE;
     private boolean dragging;
     private int initialMouseX;
     private int initialMouseY;
     private final Area initialBounds = new Area();
-    private final List<SnapGuide2D> activeGuides = new ArrayList<>();
 
     private float initialScale;
     private float initialScaleX;
@@ -54,14 +44,14 @@ public class UIPlacementGizmo2D
     private float initialDistX;
     private float initialDistY;
 
-    public boolean snapToMiddle = true;
-    public boolean snapToThirds = true;
-    public boolean snapToEdges = true;
-    public boolean smartSnap = true;
-
     public UIPlacementGizmo2D(UIFilmPanel panel)
     {
         this.panel = panel;
+    }
+
+    public PlacementGizmo2DSnapEngine getSnapEngine()
+    {
+        return this.snapEngine;
     }
 
     /**
@@ -398,7 +388,7 @@ public class UIPlacementGizmo2D
         {
             this.dragging = false;
             this.activeHandle = Gizmo2DHandle.NONE;
-            this.activeGuides.clear();
+            this.snapEngine.clearGuides();
 
             if (this.panel != null && this.panel.cameraEditor != null)
             {
@@ -482,10 +472,7 @@ public class UIPlacementGizmo2D
         /* Render snap guide lines */
         if (this.dragging)
         {
-            for (SnapGuide2D guide : this.activeGuides)
-            {
-                guide.render(context.batcher);
-            }
+            this.snapEngine.renderGuides(context.batcher);
         }
     }
 
@@ -573,7 +560,7 @@ public class UIPlacementGizmo2D
         int rawDeltaX = context.mouseX - this.initialMouseX;
         int rawDeltaY = context.mouseY - this.initialMouseY;
 
-        this.activeGuides.clear();
+        this.snapEngine.clearGuides();
 
         if (this.activeHandle == Gizmo2DHandle.MOVE)
         {
@@ -582,202 +569,10 @@ public class UIPlacementGizmo2D
             int w = this.initialBounds.w;
             int h = this.initialBounds.h;
 
-            /* Middle viewport snapping */
-            if (this.snapToMiddle)
-            {
-                int vmcx = viewport.mx();
-                int vmcy = viewport.my();
-                int mcx = newX + w / 2;
-                int mcy = newY + h / 2;
+            List<IPlaceable2D> others = this.getOtherPlaceables(active);
+            int[] snapped = this.snapEngine.snapMove(newX, newY, w, h, viewport, filmW, filmH, active, others);
 
-                if (Math.abs(mcx - vmcx) <= SNAP_DISTANCE)
-                {
-                    newX = vmcx - w / 2;
-                    this.activeGuides.add(SnapGuide2D.centerVertical(vmcx, viewport.y, viewport.ey()));
-                }
-                else if (Math.abs(newX - vmcx) <= SNAP_DISTANCE)
-                {
-                    newX = vmcx;
-                    this.activeGuides.add(SnapGuide2D.centerVertical(vmcx, viewport.y, viewport.ey()));
-                }
-                else if (Math.abs(newX + w - vmcx) <= SNAP_DISTANCE)
-                {
-                    newX = vmcx - w;
-                    this.activeGuides.add(SnapGuide2D.centerVertical(vmcx, viewport.y, viewport.ey()));
-                }
-
-                if (Math.abs(mcy - vmcy) <= SNAP_DISTANCE)
-                {
-                    newY = vmcy - h / 2;
-                    this.activeGuides.add(SnapGuide2D.centerHorizontal(vmcy, viewport.x, viewport.ex()));
-                }
-                else if (Math.abs(newY - vmcy) <= SNAP_DISTANCE)
-                {
-                    newY = vmcy;
-                    this.activeGuides.add(SnapGuide2D.centerHorizontal(vmcy, viewport.x, viewport.ex()));
-                }
-                else if (Math.abs(newY + h - vmcy) <= SNAP_DISTANCE)
-                {
-                    newY = vmcy - h;
-                    this.activeGuides.add(SnapGuide2D.centerHorizontal(vmcy, viewport.x, viewport.ex()));
-                }
-            }
-
-            /* Rule of Thirds snapping */
-            if (this.snapToThirds)
-            {
-                int t1x = viewport.x + viewport.w / 3;
-                int t2x = viewport.x + viewport.w - viewport.w / 3;
-                int t1y = viewport.y + viewport.h / 3;
-                int t2y = viewport.y + viewport.h - viewport.h / 3;
-                int mcx = newX + w / 2;
-                int mcy = newY + h / 2;
-
-                int[] txs = new int[] { t1x, t2x };
-
-                for (int tx : txs)
-                {
-                    if (Math.abs(mcx - tx) <= SNAP_DISTANCE)
-                    {
-                        newX = tx - w / 2;
-                        this.activeGuides.add(SnapGuide2D.thirdsVertical(tx, viewport.y, viewport.ey()));
-                        break;
-                    }
-                    else if (Math.abs(newX - tx) <= SNAP_DISTANCE)
-                    {
-                        newX = tx;
-                        this.activeGuides.add(SnapGuide2D.thirdsVertical(tx, viewport.y, viewport.ey()));
-                        break;
-                    }
-                    else if (Math.abs(newX + w - tx) <= SNAP_DISTANCE)
-                    {
-                        newX = tx - w;
-                        this.activeGuides.add(SnapGuide2D.thirdsVertical(tx, viewport.y, viewport.ey()));
-                        break;
-                    }
-                }
-
-                int[] tys = new int[] { t1y, t2y };
-
-                for (int ty : tys)
-                {
-                    if (Math.abs(mcy - ty) <= SNAP_DISTANCE)
-                    {
-                        newY = ty - h / 2;
-                        this.activeGuides.add(SnapGuide2D.thirdsHorizontal(ty, viewport.x, viewport.ex()));
-                        break;
-                    }
-                    else if (Math.abs(newY - ty) <= SNAP_DISTANCE)
-                    {
-                        newY = ty;
-                        this.activeGuides.add(SnapGuide2D.thirdsHorizontal(ty, viewport.x, viewport.ex()));
-                        break;
-                    }
-                    else if (Math.abs(newY + h - ty) <= SNAP_DISTANCE)
-                    {
-                        newY = ty - h;
-                        this.activeGuides.add(SnapGuide2D.thirdsHorizontal(ty, viewport.x, viewport.ex()));
-                        break;
-                    }
-                }
-            }
-
-            /* Viewport Edges & Corners snapping (flush 0px and 10px safe margin) */
-            if (this.snapToEdges)
-            {
-                int pad = 10;
-
-                /* Left edge */
-                if (Math.abs(newX - viewport.x) <= SNAP_DISTANCE)
-                {
-                    newX = viewport.x;
-                    this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.x, viewport.y, viewport.ey()));
-                }
-                else if (Math.abs(newX - (viewport.x + pad)) <= SNAP_DISTANCE)
-                {
-                    newX = viewport.x + pad;
-                    this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.x + pad, viewport.y, viewport.ey()));
-                }
-                /* Right edge */
-                else if (Math.abs(newX + w - viewport.ex()) <= SNAP_DISTANCE)
-                {
-                    newX = viewport.ex() - w;
-                    this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.ex(), viewport.y, viewport.ey()));
-                }
-                else if (Math.abs(newX + w - (viewport.ex() - pad)) <= SNAP_DISTANCE)
-                {
-                    newX = viewport.ex() - w - pad;
-                    this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.ex() - pad, viewport.y, viewport.ey()));
-                }
-
-                /* Top edge */
-                if (Math.abs(newY - viewport.y) <= SNAP_DISTANCE)
-                {
-                    newY = viewport.y;
-                    this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.y, viewport.x, viewport.ex()));
-                }
-                else if (Math.abs(newY - (viewport.y + pad)) <= SNAP_DISTANCE)
-                {
-                    newY = viewport.y + pad;
-                    this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.y + pad, viewport.x, viewport.ex()));
-                }
-                /* Bottom edge */
-                else if (Math.abs(newY + h - viewport.ey()) <= SNAP_DISTANCE)
-                {
-                    newY = viewport.ey() - h;
-                    this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.ey(), viewport.x, viewport.ex()));
-                }
-                else if (Math.abs(newY + h - (viewport.ey() - pad)) <= SNAP_DISTANCE)
-                {
-                    newY = viewport.ey() - h - pad;
-                    this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.ey() - pad, viewport.x, viewport.ex()));
-                }
-            }
-
-            /* Smart snap against other active placeables */
-            if (this.smartSnap)
-            {
-                List<IPlaceable2D> others = this.getOtherPlaceables(active);
-
-                for (IPlaceable2D other : others)
-                {
-                    Area ob = other.getScreenBounds(viewport, filmW, filmH);
-
-                    if (Math.abs((newX + w / 2) - ob.mx()) <= SNAP_DISTANCE)
-                    {
-                        newX = ob.mx() - w / 2;
-                        this.activeGuides.add(SnapGuide2D.smartVertical(ob.mx(), Math.min(newY, ob.y), Math.max(newY + h, ob.ey())));
-                    }
-                    else if (Math.abs(newX - ob.x) <= SNAP_DISTANCE)
-                    {
-                        newX = ob.x;
-                        this.activeGuides.add(SnapGuide2D.smartVertical(ob.x, Math.min(newY, ob.y), Math.max(newY + h, ob.ey())));
-                    }
-                    else if (Math.abs(newX + w - ob.ex()) <= SNAP_DISTANCE)
-                    {
-                        newX = ob.ex() - w;
-                        this.activeGuides.add(SnapGuide2D.smartVertical(ob.ex(), Math.min(newY, ob.y), Math.max(newY + h, ob.ey())));
-                    }
-
-                    if (Math.abs((newY + h / 2) - ob.my()) <= SNAP_DISTANCE)
-                    {
-                        newY = ob.my() - h / 2;
-                        this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.my(), Math.min(newX, ob.x), Math.max(newX + w, ob.ex())));
-                    }
-                    else if (Math.abs(newY - ob.y) <= SNAP_DISTANCE)
-                    {
-                        newY = ob.y;
-                        this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.y, Math.min(newX, ob.x), Math.max(newX + w, ob.ex())));
-                    }
-                    else if (Math.abs(newY + h - ob.ey()) <= SNAP_DISTANCE)
-                    {
-                        newY = ob.ey() - h;
-                        this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.ey(), Math.min(newX, ob.x), Math.max(newX + w, ob.ex())));
-                    }
-                }
-            }
-
-            active.setScreenPos(newX, newY, viewport, filmW, filmH);
+            active.setScreenPos(snapped[0], snapped[1], viewport, filmW, filmH);
         }
         else if (this.activeHandle.isResize())
         {
@@ -843,24 +638,26 @@ public class UIPlacementGizmo2D
                     break;
             }
 
+            List<IPlaceable2D> others = this.getOtherPlaceables(active);
+
             if (fromRight)
             {
-                newW = this.snapResizeRight(newX, newW, newY, newH, viewport, filmW, filmH, active);
+                newW = this.snapEngine.snapResizeRight(newX, newW, newY, newH, viewport, filmW, filmH, active, others);
             }
             else if (fromLeft)
             {
-                int[] snapped = this.snapResizeLeft(newX, newY, newH, viewport, filmW, filmH, active);
+                int[] snapped = this.snapEngine.snapResizeLeft(newX, newY, newH, this.initialBounds.ex(), viewport, filmW, filmH, active, others);
                 newX = snapped[0];
                 newW = snapped[1];
             }
 
             if (fromBottom)
             {
-                newH = this.snapResizeBottom(newY, newH, newX, newW, viewport, filmW, filmH, active);
+                newH = this.snapEngine.snapResizeBottom(newY, newH, newX, newW, viewport, filmW, filmH, active, others);
             }
             else if (fromTop)
             {
-                int[] snapped = this.snapResizeTop(newX, newY, newW, viewport, filmW, filmH, active);
+                int[] snapped = this.snapEngine.snapResizeTop(newX, newY, newW, this.initialBounds.ey(), viewport, filmW, filmH, active, others);
                 newY = snapped[0];
                 newH = snapped[1];
             }
@@ -916,316 +713,6 @@ public class UIPlacementGizmo2D
         }
     }
 
-    private int snapResizeRight(int newX, int newW, int newY, int newH, Area viewport, int filmW, int filmH, IPlaceable2D active)
-    {
-        int rx = newX + newW;
-
-        if (this.snapToEdges)
-        {
-            int pad = 10;
-
-            if (Math.abs(rx - viewport.ex()) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.ex(), viewport.y, viewport.ey()));
-                return viewport.ex() - newX;
-            }
-            else if (Math.abs(rx - (viewport.ex() - pad)) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.ex() - pad, viewport.y, viewport.ey()));
-                return (viewport.ex() - pad) - newX;
-            }
-        }
-
-        if (this.snapToMiddle)
-        {
-            int vmcx = viewport.mx();
-
-            if (Math.abs(rx - vmcx) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.centerVertical(vmcx, viewport.y, viewport.ey()));
-                return vmcx - newX;
-            }
-        }
-
-        if (this.snapToThirds)
-        {
-            int t1x = viewport.x + viewport.w / 3;
-            int t2x = viewport.x + viewport.w - viewport.w / 3;
-
-            if (Math.abs(rx - t1x) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsVertical(t1x, viewport.y, viewport.ey()));
-                return t1x - newX;
-            }
-            else if (Math.abs(rx - t2x) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsVertical(t2x, viewport.y, viewport.ey()));
-                return t2x - newX;
-            }
-        }
-
-        if (this.smartSnap)
-        {
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
-
-            for (IPlaceable2D other : others)
-            {
-                Area ob = other.getScreenBounds(viewport, filmW, filmH);
-
-                if (Math.abs(rx - ob.x) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.x, Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return ob.x - newX;
-                }
-                else if (Math.abs(rx - ob.ex()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.ex(), Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return ob.ex() - newX;
-                }
-                else if (Math.abs(rx - ob.mx()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.mx(), Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return ob.mx() - newX;
-                }
-            }
-        }
-
-        return newW;
-    }
-
-    private int[] snapResizeLeft(int newX, int newY, int newH, Area viewport, int filmW, int filmH, IPlaceable2D active)
-    {
-        int initialEx = this.initialBounds.ex();
-        int lx = newX;
-
-        if (this.snapToEdges)
-        {
-            int pad = 10;
-
-            if (Math.abs(lx - viewport.x) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.x, viewport.y, viewport.ey()));
-                return new int[] { viewport.x, initialEx - viewport.x };
-            }
-            else if (Math.abs(lx - (viewport.x + pad)) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeVertical(viewport.x + pad, viewport.y, viewport.ey()));
-                return new int[] { viewport.x + pad, initialEx - (viewport.x + pad) };
-            }
-        }
-
-        if (this.snapToMiddle)
-        {
-            int vmcx = viewport.mx();
-
-            if (Math.abs(lx - vmcx) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.centerVertical(vmcx, viewport.y, viewport.ey()));
-                return new int[] { vmcx, initialEx - vmcx };
-            }
-        }
-
-        if (this.snapToThirds)
-        {
-            int t1x = viewport.x + viewport.w / 3;
-            int t2x = viewport.x + viewport.w - viewport.w / 3;
-
-            if (Math.abs(lx - t1x) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsVertical(t1x, viewport.y, viewport.ey()));
-                return new int[] { t1x, initialEx - t1x };
-            }
-            else if (Math.abs(lx - t2x) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsVertical(t2x, viewport.y, viewport.ey()));
-                return new int[] { t2x, initialEx - t2x };
-            }
-        }
-
-        if (this.smartSnap)
-        {
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
-
-            for (IPlaceable2D other : others)
-            {
-                Area ob = other.getScreenBounds(viewport, filmW, filmH);
-
-                if (Math.abs(lx - ob.x) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.x, Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return new int[] { ob.x, initialEx - ob.x };
-                }
-                else if (Math.abs(lx - ob.ex()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.ex(), Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return new int[] { ob.ex(), initialEx - ob.ex() };
-                }
-                else if (Math.abs(lx - ob.mx()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartVertical(ob.mx(), Math.min(newY, ob.y), Math.max(newY + newH, ob.ey())));
-                    return new int[] { ob.mx(), initialEx - ob.mx() };
-                }
-            }
-        }
-
-        return new int[] { newX, initialEx - newX };
-    }
-
-    private int snapResizeBottom(int newY, int newH, int newX, int newW, Area viewport, int filmW, int filmH, IPlaceable2D active)
-    {
-        int by = newY + newH;
-
-        if (this.snapToEdges)
-        {
-            int pad = 10;
-
-            if (Math.abs(by - viewport.ey()) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.ey(), viewport.x, viewport.ex()));
-                return viewport.ey() - newY;
-            }
-            else if (Math.abs(by - (viewport.ey() - pad)) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.ey() - pad, viewport.x, viewport.ex()));
-                return (viewport.ey() - pad) - newY;
-            }
-        }
-
-        if (this.snapToMiddle)
-        {
-            int vmcy = viewport.my();
-
-            if (Math.abs(by - vmcy) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.centerHorizontal(vmcy, viewport.x, viewport.ex()));
-                return vmcy - newY;
-            }
-        }
-
-        if (this.snapToThirds)
-        {
-            int t1y = viewport.y + viewport.h / 3;
-            int t2y = viewport.y + viewport.h - viewport.h / 3;
-
-            if (Math.abs(by - t1y) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsHorizontal(t1y, viewport.x, viewport.ex()));
-                return t1y - newY;
-            }
-            else if (Math.abs(by - t2y) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsHorizontal(t2y, viewport.x, viewport.ex()));
-                return t2y - newY;
-            }
-        }
-
-        if (this.smartSnap)
-        {
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
-
-            for (IPlaceable2D other : others)
-            {
-                Area ob = other.getScreenBounds(viewport, filmW, filmH);
-
-                if (Math.abs(by - ob.y) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.y, Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return ob.y - newY;
-                }
-                else if (Math.abs(by - ob.ey()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.ey(), Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return ob.ey() - newY;
-                }
-                else if (Math.abs(by - ob.my()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.my(), Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return ob.my() - newY;
-                }
-            }
-        }
-
-        return newH;
-    }
-
-    private int[] snapResizeTop(int newX, int newY, int newW, Area viewport, int filmW, int filmH, IPlaceable2D active)
-    {
-        int initialEy = this.initialBounds.ey();
-        int ty = newY;
-
-        if (this.snapToEdges)
-        {
-            int pad = 10;
-
-            if (Math.abs(ty - viewport.y) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.y, viewport.x, viewport.ex()));
-                return new int[] { viewport.y, initialEy - viewport.y };
-            }
-            else if (Math.abs(ty - (viewport.y + pad)) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.edgeHorizontal(viewport.y + pad, viewport.x, viewport.ex()));
-                return new int[] { viewport.y + pad, initialEy - (viewport.y + pad) };
-            }
-        }
-
-        if (this.snapToMiddle)
-        {
-            int vmcy = viewport.my();
-
-            if (Math.abs(ty - vmcy) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.centerHorizontal(vmcy, viewport.x, viewport.ex()));
-                return new int[] { vmcy, initialEy - vmcy };
-            }
-        }
-
-        if (this.snapToThirds)
-        {
-            int t1y = viewport.y + viewport.h / 3;
-            int t2y = viewport.y + viewport.h - viewport.h / 3;
-
-            if (Math.abs(ty - t1y) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsHorizontal(t1y, viewport.x, viewport.ex()));
-                return new int[] { t1y, initialEy - t1y };
-            }
-            else if (Math.abs(ty - t2y) <= SNAP_DISTANCE)
-            {
-                this.activeGuides.add(SnapGuide2D.thirdsHorizontal(t2y, viewport.x, viewport.ex()));
-                return new int[] { t2y, initialEy - t2y };
-            }
-        }
-
-        if (this.smartSnap)
-        {
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
-
-            for (IPlaceable2D other : others)
-            {
-                Area ob = other.getScreenBounds(viewport, filmW, filmH);
-
-                if (Math.abs(ty - ob.y) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.y, Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return new int[] { ob.y, initialEy - ob.y };
-                }
-                else if (Math.abs(ty - ob.ey()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.ey(), Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return new int[] { ob.ey(), initialEy - ob.ey() };
-                }
-                else if (Math.abs(ty - ob.my()) <= SNAP_DISTANCE)
-                {
-                    this.activeGuides.add(SnapGuide2D.smartHorizontal(ob.my(), Math.min(newX, ob.x), Math.max(newX + newW, ob.ex())));
-                    return new int[] { ob.my(), initialEy - ob.my() };
-                }
-            }
-        }
-
-        return new int[] { newY, initialEy - newY };
-    }
-
     /**
      * Opens right-click context menu organized with cascading submenus.
      */
@@ -1236,162 +723,6 @@ public class UIPlacementGizmo2D
 
     public void openContextMenu(UIContext context, IPlaceable2D placeable, List<IPlaceable2D> overlapping)
     {
-        Area mouseArea = new Area(context.mouseX, context.mouseY, 0, 0);
-        UIDropdown.UIDropdownList rootList = new UIDropdown.UIDropdownList(mouseArea, true);
-        ContextMenuManager manager = new ContextMenuManager().custom(rootList);
-
-        /* Submenu 0: Select Layer / Clip (when overlapping) */
-        if (overlapping != null && overlapping.size() > 1)
-        {
-            manager.action(new UIGizmoSubmenu(rootList, Icons.FOLDER, UIKeys.GIZMO_MENU_OVERLAPPING, (sub) ->
-            {
-                for (IPlaceable2D item : overlapping)
-                {
-                    String label = item.getIdentifier();
-                    int layer = item.getLayer();
-
-                    if (layer > 0)
-                    {
-                        label += " (L" + layer + ")";
-                    }
-
-                    boolean isCurrent = item.getSource() == placeable.getSource();
-                    Icon icon = isCurrent ? Icons.CHECKMARK : Icons.IMAGE;
-                    String finalLabel = label;
-
-                    sub.action(icon, IKey.raw(finalLabel), () -> this.selectPlaceableClip(item));
-                }
-            }));
-        }
-
-        /* Submenu 1: Alignment */
-        manager.action(new UIGizmoSubmenu(rootList, Icons.ALL_DIRECTIONS, UIKeys.GIZMO_MENU_ALIGN, (sub) ->
-        {
-            sub.action(Icons.MOVE_LEFT, UIKeys.GIZMO_ALIGN_LEFT, () -> placeable.alignHorizontal(0F, 0F));
-            sub.action(Icons.HORIZONTAL, UIKeys.GIZMO_ALIGN_HORIZONTAL, () -> placeable.alignHorizontal(0.5F, 0.5F));
-            sub.action(Icons.MOVE_RIGHT, UIKeys.GIZMO_ALIGN_RIGHT, () -> placeable.alignHorizontal(1F, 1F));
-            sub.action(Icons.ARROW_UP, UIKeys.GIZMO_ALIGN_TOP, () -> placeable.alignVertical(0F, 0F));
-            sub.action(Icons.VERTICAL, UIKeys.GIZMO_ALIGN_VERTICAL, () -> placeable.alignVertical(0.5F, 0.5F));
-            sub.action(Icons.ARROW_DOWN, UIKeys.GIZMO_ALIGN_BOTTOM, () -> placeable.alignVertical(1F, 1F));
-            sub.action(Icons.ALL_DIRECTIONS, UIKeys.GIZMO_ALIGN_BOTH, () -> placeable.center(true, true));
-        }));
-
-        /* Submenu 2: Flip & Transform */
-        manager.action(new UIGizmoSubmenu(rootList, Icons.REVERSE, UIKeys.GIZMO_MENU_TRANSFORM, (sub) ->
-        {
-            sub.action(Icons.HORIZONTAL_ARROW, UIKeys.GIZMO_FLIP_HORIZONTAL, () -> placeable.flip(true, false));
-            sub.action(Icons.VERTICAL_ARROW, UIKeys.GIZMO_FLIP_VERTICAL, () -> placeable.flip(false, true));
-            if (placeable instanceof ImageOverlayPlaceable imgPlaceable)
-            {
-                sub.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_RESET_NATIVE_SIZE, imgPlaceable::applyNativeSize);
-            }
-            sub.action(Icons.SCALE, UIKeys.GIZMO_RESET_SCALE, placeable::resetScale);
-            sub.action(Icons.REFRESH, UIKeys.GIZMO_RESET_ALL, placeable::resetTransform);
-        }));
-
-        /* Submenu 3: Anchor Point */
-        manager.action(new UIGizmoSubmenu(rootList, Icons.MOVE_TO, UIKeys.GIZMO_MENU_ANCHOR, (sub) ->
-        {
-            sub.action(Icons.ARROW_LEFT, UIKeys.GIZMO_ANCHOR_TOP_LEFT, () -> placeable.setAnchor(0F, 0F));
-            sub.action(Icons.ARROW_UP, UIKeys.GIZMO_ANCHOR_TOP_CENTER, () -> placeable.setAnchor(0.5F, 0F));
-            sub.action(Icons.ARROW_RIGHT, UIKeys.GIZMO_ANCHOR_TOP_RIGHT, () -> placeable.setAnchor(1F, 0F));
-            sub.action(Icons.MOVE_LEFT, UIKeys.GIZMO_ANCHOR_CENTER_LEFT, () -> placeable.setAnchor(0F, 0.5F));
-            sub.action(Icons.ALL_DIRECTIONS, UIKeys.GIZMO_ANCHOR_CENTER, () -> placeable.setAnchor(0.5F, 0.5F));
-            sub.action(Icons.MOVE_RIGHT, UIKeys.GIZMO_ANCHOR_CENTER_RIGHT, () -> placeable.setAnchor(1F, 0.5F));
-            sub.action(Icons.MOVE_DOWN, UIKeys.GIZMO_ANCHOR_BOTTOM_LEFT, () -> placeable.setAnchor(0F, 1F));
-            sub.action(Icons.ARROW_DOWN, UIKeys.GIZMO_ANCHOR_BOTTOM_CENTER, () -> placeable.setAnchor(0.5F, 1F));
-            sub.action(Icons.SHIFT_TO, UIKeys.GIZMO_ANCHOR_BOTTOM_RIGHT, () -> placeable.setAnchor(1F, 1F));
-        }));
-
-        /* Submenu 4: Snapping Options */
-        manager.action(new UIGizmoSubmenu(rootList, Icons.PROPERTIES, UIKeys.GIZMO_MENU_SNAPPING, (sub) ->
-        {
-            Icon midIcon = this.snapToMiddle ? Icons.CHECKMARK : Icons.NONE;
-            sub.action(midIcon, UIKeys.GIZMO_SNAP_MIDDLE, () -> this.snapToMiddle = !this.snapToMiddle);
-
-            Icon thirdsIcon = this.snapToThirds ? Icons.CHECKMARK : Icons.NONE;
-            sub.action(thirdsIcon, UIKeys.GIZMO_SNAP_THIRDS, () -> this.snapToThirds = !this.snapToThirds);
-
-            Icon edgeIcon = this.snapToEdges ? Icons.CHECKMARK : Icons.NONE;
-            sub.action(edgeIcon, UIKeys.GIZMO_SNAP_EDGES, () -> this.snapToEdges = !this.snapToEdges);
-
-            Icon smartIcon = this.smartSnap ? Icons.CHECKMARK : Icons.NONE;
-            sub.action(smartIcon, UIKeys.GIZMO_SNAP_SMART, () -> this.smartSnap = !this.smartSnap);
-        }));
-
-        context.setContextMenu(manager.create());
-    }
-
-    /**
-     * Submenu action row that hangs a child dropdown menu off this row on hover or click.
-     */
-    public static class UIGizmoSubmenu extends ContextAction
-    {
-        private static final int CHEVRON_W = 4;
-        private static final int CHEVRON_H = 6;
-
-        private final UIDropdown.UIDropdownList parent;
-        private final Area row = new Area();
-        private final Consumer<ContextMenuManager> builder;
-
-        public UIGizmoSubmenu(UIDropdown.UIDropdownList parent, Icon icon, IKey label, Consumer<ContextMenuManager> builder)
-        {
-            super(icon, label, null);
-
-            this.parent = parent;
-            this.builder = builder;
-            this.runnable = this::open;
-        }
-
-        private void open()
-        {
-            UIContext context = this.parent.getContext();
-
-            if (context == null)
-            {
-                return;
-            }
-
-            UIDropdown.UIDropdownList list = new UIDropdown.UIDropdownList(this.row, true);
-            ContextMenuManager manager = new ContextMenuManager().custom(list);
-
-            this.builder.accept(manager);
-            manager.create();
-
-            this.parent.openSubmenu(context, list);
-        }
-
-        @Override
-        public boolean closesMenu()
-        {
-            return false;
-        }
-
-        @Override
-        public int getWidth(FontRenderer font)
-        {
-            return super.getWidth(font) + CHEVRON_W + 8;
-        }
-
-        @Override
-        public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
-        {
-            super.render(context, font, x, y, w, h, hover, selected);
-
-            this.row.set(x, y, w, h);
-
-            int cx = x + w - CHEVRON_W - 6;
-            int cy = y + (h - CHEVRON_H) / 2;
-
-            for (int i = 0; i < CHEVRON_W; i++)
-            {
-                context.batcher.box(cx + i, cy + i, cx + i + 1, cy + CHEVRON_H - i, Colors.WHITE);
-            }
-
-            if (hover)
-            {
-                context.defer(this::open);
-            }
-        }
+        UIPlacementGizmo2DContextMenu.open(context, placeable, this.snapEngine, overlapping, this::selectPlaceableClip);
     }
 }
