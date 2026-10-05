@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.replays.TrackPresentation;
+
 import java.util.Locale;
 import java.util.Map;
 
@@ -131,6 +134,13 @@ public final class KeyframeTrackCatalog
 
     public static int color(String id)
     {
+        TrackPresentation custom = BBSModClient.getTrackPresentations().get(id);
+
+        if (custom != null)
+        {
+            return custom.color();
+        }
+
         String key = leaf(id);
         Family family = family(id, false);
         String axis = key.replace("_", "").toLowerCase(Locale.ROOT);

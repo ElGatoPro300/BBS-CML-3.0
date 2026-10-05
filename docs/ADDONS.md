@@ -1,0 +1,172 @@
+# BBS CML 3.0 addon API
+
+The API version is **2**. Existing version-1 entrypoints and registration methods remain available. New facilities are additive. API version describes the supported contracts here; it does not promise compatibility with arbitrary internal classes across BBS or Minecraft releases.
+
+## Quick start
+
+Create a Fabric mod for Minecraft 1.21.1 and Java 21. Declare a dependency on `bbs` and compile against matching BBS named development classes/sources using your addon development environment. Keep Minecraft client code in the client source set.
+
+```json
+{
+    "schemaVersion": 1,
+    "id": "my_addon",
+    "version": "1.0.0",
+    "environment": "*",
+    "entrypoints": {
+        "bbs-addon": ["example.MyAddon"],
+        "bbs-client-addon": ["example.MyClientAddon"]
+    },
+    "depends": {
+        "bbs": "*",
+        "minecraft": "~1.21.1",
+        "java": ">=21"
+    }
+}
+```
+
+Both classes implement `BBSAddonMod`. A common entrypoint must not import client classes; it also executes on dedicated servers. A client entrypoint receives client registration events, not the common startup events that already occurred.
+
+```java
+public class MyAddon implements BBSAddonMod
+{
+    @Override
+    public int requiredApiVersion()
+    {
+        return 2;
+    }
+
+    @Subscribe
+    public void forms(RegisterFormsEvent event)
+    {
+        event.register(Link.create("my_addon:model"), MyForm.class);
+    }
+}
+```
+
+`initialize(AddonContext)` runs before subscribing, with the Fabric mod ID, COMMON/CLIENT side and API version. It is for entrypoint setup; services are obtained through registration and ready events. `shutdown(AddonContext)` runs once per loaded entrypoint on process shutdown. Closing an integrated server/world does not shut down common addons in the client process. An entrypoint's constructor, API-version rejection or initialization failure is logged with its mod ID and does not stop loading other BBS addon entrypoints. Fabric dependency-resolution failures still belong to Fabric's startup process.
+
+Use separate entrypoint instances for common and client responsibilities. Registration events occur once at startup unless explicitly described otherwise; this API does not reload addon JARs in a running JVM.
+
+## Event bus
+
+- Annotate a method taking one reference-type parameter with `@Subscribe`.
+- Private and inherited methods are supported. A most-specific declaration overrides the inherited declaration with that signature.
+- Registration is idempotent by object identity. `EventBus.unregister(instance)` removes subscriptions of that exact instance.
+- Exact event type executes first, then superclass event types, then interface event types. An interface reached through multiple inheritance paths dispatches once.
+- `@Subscribe(priority = 10)` executes before priority 0 **within the same event type**. Equal priority preserves registration order; methods within a class are collected in signature order.
+- Invalid annotated signatures reject registration before adding its subscriptions.
+- An in-flight dispatch uses a snapshot of that event type's subscribers. Removing a listener does not undo calls already in that snapshot.
+- Subscriber exceptions are logged and other subscribers continue. Fatal JVM errors are not recoverable addon failures.
+- Events run on the calling thread. Use Minecraft/Fabric scheduling when an operation requires the game thread.
+
+## Startup phases and extension points
+
+| Phase | Events / capabilities |
+| --- | --- |
+| Common discovery | `bbs-addon`, initialization and API check |
+| Common resources | `RegisterSourcePacksEvent` |
+| Common keyframe types | `RegisterKeyframeFactoriesEvent` |
+| Common forms | `RegisterFormsEvent`, `RegisterFormModifiersEvent` |
+| Common replay channels | `RegisterReplayTracksEvent`; definitions close after this event |
+| Common clips | `RegisterCameraClipsEvent`, `RegisterActionClipsEvent` |
+| Common settings | `RegisterSettingsEvent` |
+| Common ready | `BBSReadyEvent` |
+| Client discovery | `bbs-client-addon`, initialization and API check |
+| Client resources/UI preparation | `RegisterL10nEvent`, `RegisterModelLoadersEvent`, `RegisterFormSectionsEvent`, `RegisterKeybindsEvent`, `RegisterClientSettingsEvent` |
+| Client clip implementations | `RegisterClientCameraClipsEvent`, after BBS replaces its common implementations |
+| Client editor registrations | `RegisterFormRenderersEvent`, `RegisterFormEditorsEvent`, `RegisterFormPanelsEvent`, `RegisterClipPanelsEvent`, `RegisterKeyframeEditorsEvent`, `RegisterClipRenderersEvent`, `RegisterValueWidgetsEvent`, `RegisterPreviewOverlaysEvent`, `RegisterImportersEvent` |
+| Client track presentation | `RegisterTrackPresentationEvent`; descriptors close after validation |
+| Client ready | `BBSClientReadyEvent` |
+
+`RegisterDashboardPanelsEvent` runs when a dashboard is constructed. `L10nReloadEvent` runs on language reload. Fabric-backed `FilmEvents`, `FormRenderEvents` and `ModelBlockEntityUpdateCallback` provide their documented runtime callbacks. These callbacks are distinct from the reflection EventBus: callback owners must manage their own failure handling and resources.
+
+A ready event means BBS service initialization has finished; it does not imply that a Minecraft world is loaded. The render window and client lifecycle may require a later `CLIENT_STARTED` callback. Always check for an available world/player.
+
+## Forms, clips and custom values
+
+Register namespaced type IDs. Registered classes need public no-argument constructors. `MapFactory` stores type, inverse ID and metadata consistently; `copy()` preserves metadata and `unregister(String/Link)` removes the selected ID and its metadata. A class may have multiple legacy IDs; the latest registration is its canonical serialization ID, and surviving aliases remain usable when one is removed. Registry metadata objects are shared by a copy, not deep-cloned.
+
+Existing `MapFactory.register` still permits intentional replacements for compatibility. New replay/presentation registration rejects duplicate IDs; presentation replacement must use `event.registry().replace(descriptor)` explicitly.
+
+Store persistent addon fields as Values and add them to the form/clip group. Values with keyframe factories become animatable form properties. Register a new factory before defining channels that use it. Register widgets/keyframe editors when a custom Value/factory requires its own UI.
+
+`RegisterFormModifiersEvent` adds property initialization callbacks to forms created by `FormArchitect`. A direct Java `new ModelForm()` does not run those callbacks. A custom form's own constructor should initialize its required Values. Form renderers and editors can inherit the registered implementation of a superclass; register explicit implementations when behavior differs.
+
+Property aliases are declared with `FormPropertyAliases.register(oldName, canonicalName)`. Chained aliases resolve; cycles are rejected atomically. Canonical keys take precedence over legacy keys during loading. Full property paths and property-leaf aliases preserve numeric bodypart prefixes, e.g. `0/old_strength` resolves to `0/my_addon:strength`.
+
+Unavailable namespaced form properties and unavailable keyframe-factory channels are preserved as invisible `ValueOpaque` data. Replay channels with absent definitions are also preserved. They are not executed or editable until their definition/factory returns on a later startup. Preservation does not turn an unknown form type or arbitrary unknown clip type into a renderable object; addons should avoid saving projects after removing addons that define entire forms/clips without first migrating those types.
+
+## Replay tracks: capture, edit, save and apply
+
+Define a common track during `RegisterReplayTracksEvent`:
+
+```java
+event.register(
+    new ReplayTrack<>("my_addon:signal", KeyframeFactories.FLOAT,
+        ReplayTrack.Category.ACTIONS, "actions"),
+    context -> context.entity().getExtraVariables()[9],
+    (context, value) -> context.entity().getExtraVariables()[9] = value
+);
+```
+
+The ID must be namespaced. The factory must already be registered. Category selects the existing Player or Actions editor tab. `recordingGroup` determines which recording group captures the channel, and which active recording group excludes it from playback. Use existing recorder groups such as `actions`, `position` or `rotation` for normal recorder controls.
+
+Capture/application callbacks receive `ReplayTrackContext(entity, tick, keyframes)`. Use the `IEntity` abstraction so callbacks support synthetic replays and vanilla-backed actors. Captured and interpolated values are copied through the factory. Empty channels do not apply. Null capture or application callbacks are allowed for manually edited or data-only channels. Callback failures are logged once and that callback is disabled until restart, so a failing extension does not log every tick.
+
+Definitions attach to every new `ReplayKeyframes`; normal save/load, shift and recording-copy operations include these channels. Actor playback invokes the same addon application path on the side executing the actor animation adapter. Design callbacks to tolerate both sides, and do not perform a server-authoritative action twice in an integrated game.
+
+## Track presentation and bodyparts
+
+In `RegisterTrackPresentationEvent` register:
+
+```java
+event.register(new TrackPresentation(
+    "my_addon:signal", "my_addon.track.signal", 0x51d4c6,
+    "my_addon:controls", "my_addon.group.controls", "", 0
+));
+```
+
+Fields are ID, translation key, RGB color, namespaced group ID, group translation key, parent ID (empty for root), and order. Register a presentation for the parent as well as its children. Parents and children must share a group. Missing parents and cycles are rejected with diagnostics without aborting all addon loading. The registry supports forward parent declarations during the event.
+
+Presentation can also target an existing property/clip channel. A property-name descriptor applies to that property on bodyparts, e.g. `my_addon:strength` also matches `0/my_addon:strength`. A full path descriptor overrides only that path. Bodypart containers retain their names and grouping. Custom colors and translated labels are applied in the shared layout. Parent relationships are wired in the replay editor; standalone clip layouts group/order descriptors but do not add replay expand/collapse relationships.
+
+New top-level editor tabs are not created by these descriptors; addons can use the existing panel/dashboard hooks for a fully custom editor surface.
+
+## Resources, models and translations
+
+`RegisterSourcePacksEvent.registerAddon("my_addon", MyAddon.class)` exposes resources under:
+
+```text
+assets/my_addon/assets/proof.txt
+assets/my_addon/assets/strings/en_us.json
+assets/my_addon/assets/models/example/example.bbs.json
+```
+
+Access them using `Link.create("my_addon:proof.txt")`. Model paths can use a full namespaced ID such as `my_addon:models/example`; `ModelManager.loadModel(Link)` also accepts a Link directly. The model chooser discovers registered namespaces. Add model formats through `RegisterModelLoadersEvent`; built-in loaders are attempted first.
+
+Register translations before the first load with `event.l10n.registerOne(language -> Link.create("my_addon:strings/" + language + ".json"))`. Provide every supported language or register an explicit default-language fallback with the list-based registration method. UI labels must use translation keys.
+
+## Minecraft access and networking
+
+`VanillaAccess.wrap(Entity)` provides `IEntity`. `unwrap(IEntity)` and `living(IEntity)` return Optional because synthetic entities have no vanilla Entity. `activeItem` returns a copied stack and `itemUseTicks` returns current vanilla use time when available.
+
+Client-only `ClientVanillaAccess` provides the client and optional player/world/camera entity, plus `execute(Runnable)` to schedule client work. These are concrete supported operations, not an unrestricted reflection bridge.
+
+Custom Values and replay channels travel through existing BBS film/form serialization when those data are synchronized. For addon-specific gameplay messages, use Fabric's typed payload registration/receivers on both sides and your own namespace. BBS does not need a second packet bus or a conflicting set of numeric packet IDs. Keep permissions and authoritative changes on the server. Define installation requirements through Fabric metadata rather than assuming another player's client has the addon.
+
+## Executable example and verification
+
+See the reusable [addon template](../tools/templates/addon/README.md). It registers a model form and its own property, a camera clip/editor, a form panel, a form section, a JAR model/resource, translations and two related replay tracks.
+
+```powershell
+./gradlew build
+python tools/build_addon_example.py --verify
+```
+
+The resulting **named development JAR** is `build/addon-example/bbs-example-verify-dev.jar`. It is not a remapped distribution artifact. Include it in the Fabric development launch with `-Dfabric.addMods=<absolute jar path>`. Set `-Dbbs.example.reportDir=<absolute results directory>` to store common/client test results. Verification entrypoints are included only with `--verify`. A production addon must use its own Loom/remap workflow before distribution.
+
+The checks cover registry regressions, event behavior, property migration, bodyparts, opaque data, capture/application, replay persistence, JAR resources/models and UI registrations. Run a dedicated-server launch with the same fixture to verify common-side separation. Render compatibility additionally needs testing with and without the supported shader configuration when changing rendering.
+
+## Validation snapshot (2026-10-04)
+
+The BBS build passed. The independent development addon passed 29 common checks in the classic client, 13 client UI/resource/model checks, and 29 common checks in a fresh dedicated-server process without BBS client output. Imports and translation parity passed. The dedicated server stopped at the EULA gate before opening a world; this verifies initialization, not an end-to-end multiplayer session. Shader-enabled visual verification was not performed for this API change.

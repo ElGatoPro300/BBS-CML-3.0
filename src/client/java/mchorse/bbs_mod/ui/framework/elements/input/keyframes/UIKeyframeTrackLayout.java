@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
 
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.replays.TrackPresentation;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -87,14 +89,15 @@ public final class UIKeyframeTrackLayout
             {
                 effect = "";
             }
-            String id = prefix + ":" + (effect.isEmpty() ? family.id() : "effect:" + effect);
+            TrackPresentation custom = BBSModClient.getTrackPresentations().get(sheet.id);
+            String id = prefix + ":" + (custom != null ? custom.groupId() : effect.isEmpty() ? family.id() : "effect:" + effect);
             TrackGroup group = groups.get(id);
 
             if (group == null)
             {
-                IKey title = L10n.lang(effect.isEmpty() ? "bbs.ui.keyframes.track_group." + family.id()
+                IKey title = L10n.lang(custom != null ? custom.groupLabelKey() : effect.isEmpty() ? "bbs.ui.keyframes.track_group." + family.id()
                     : "bbs.ui.camera.panels.effects.group." + effect);
-                group = new TrackGroup(id, title, effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, false));
+                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, false));
                 groups.put(id, group);
                 container.add(group);
             }
@@ -104,9 +107,17 @@ public final class UIKeyframeTrackLayout
                 sheet.color = effect.isEmpty() ? KeyframeTrackCatalog.color(sheet.id) : KeyframeTrackCatalog.shade(group.color, sheet.id);
             }
 
+            if (custom != null)
+            {
+                sheet.color = custom.color();
+                sheet.title = L10n.lang(custom.labelKey());
+            }
+
             sheet.separator = false;
             group.add(sheet);
         }
+
+        groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
 
         return elements;
     }

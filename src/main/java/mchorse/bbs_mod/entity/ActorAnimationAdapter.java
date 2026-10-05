@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.entity;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -15,6 +16,7 @@ public final class ActorAnimationAdapter
     public static void applyReplay(int tick, ReplayKeyframes keyframes, ActorEntity actor)
     {
         keyframes.applyPlayerAnimation(tick, actor.getEntity());
+        BBSMod.getReplayTracks().apply(keyframes, tick, actor.getEntity(), null);
         actor.getEntity().setRecordedHurtTimer(keyframes.damage.interpolate(tick).intValue());
         actor.updateAnimationPose();
     }

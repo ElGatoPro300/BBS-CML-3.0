@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -8,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -90,6 +93,19 @@ public final class ReplayChannelSheetBuilder
             }
         }
 
+        for (ReplayTrack<?> track : BBSMod.getReplayTracks().definitions())
+        {
+            boolean player = track.category() == ReplayTrack.Category.PLAYER;
+
+            if (!tabsEnabled || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
+            {
+                if (replay.keyframes.get(track.id()) instanceof KeyframeChannel<?> channel)
+                {
+                    sheets.add(new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
+                }
+            }
+        }
+
         Form lastForm = null;
         List<UIKeyframeSheet> formSheets = new ArrayList<>();
 
@@ -137,6 +153,8 @@ public final class ReplayChannelSheetBuilder
         {
             flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
         }
+
+        AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
     }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueOpaque;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -51,8 +53,14 @@ public class FormProperties extends ValueGroup
 
     public KeyframeChannel getOrCreate(Form form, String key)
     {
+        key = FormPropertyAliases.resolvePath(key);
         BaseValue value = this.get(key);
         BaseValue property = FormUtils.getProperty(form, key);
+
+        if (value instanceof ValueOpaque)
+        {
+            return null;
+        }
 
         if (value instanceof KeyframeChannel channel)
         {
@@ -301,8 +309,6 @@ public class FormProperties extends ValueGroup
     @Override
     public void fromData(BaseType data)
     {
-        super.fromData(data);
-
         this.removeAll();
         this.properties.clear();
 
@@ -313,12 +319,25 @@ public class FormProperties extends ValueGroup
 
         MapType map = data.asMap();
 
-        for (String key : map.keys())
+        for (String original : map.keys())
         {
-            MapType mapType = map.getMap(key);
+            String key = FormPropertyAliases.resolvePath(original);
+
+            if (!key.equals(original) && map.has(key))
+            {
+                continue;
+            }
+
+            MapType mapType = map.getMap(original);
 
             if (mapType.isEmpty())
             {
+                continue;
+            }
+
+            if (!KeyframeFactories.FACTORIES.containsKey(mapType.getString("type")))
+            {
+                this.add(new ValueOpaque(key, mapType));
                 continue;
             }
 

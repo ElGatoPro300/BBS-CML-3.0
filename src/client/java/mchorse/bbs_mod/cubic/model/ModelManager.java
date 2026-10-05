@@ -86,7 +86,12 @@ public class ModelManager implements IWatchDogListener
      */
     public List<String> getAvailableKeys()
     {
-        List<Link> models = new ArrayList<>(BBSMod.getProvider().getLinksFromPath(Link.assets("models"), true));
+        List<Link> models = new ArrayList<>();
+
+        for (String source : this.provider.getSourceKeys())
+        {
+            models.addAll(this.provider.getLinksFromPath(new Link(source, "models"), true));
+        }
         Set<String> keys = new HashSet<>();
 
         models.sort((a, b) -> a.toString().compareToIgnoreCase(b.toString()));
@@ -104,7 +109,7 @@ public class ModelManager implements IWatchDogListener
                 {
                     path = path.substring(slash + 1, lastSlash);
 
-                    keys.add(path);
+                    keys.add(link.source.equals(Link.ASSETS) ? path : link.source + ":" + MODELS_PREFIX + path);
                 }
             }
         }
@@ -127,8 +132,19 @@ public class ModelManager implements IWatchDogListener
 
     public ModelInstance loadModel(String id)
     {
+        Link modelLink = id.contains(":") ? Link.create(id) : Link.assets(MODELS_PREFIX + id);
+
+        return this.loadModel(id, modelLink);
+    }
+
+    public ModelInstance loadModel(Link modelLink)
+    {
+        return this.loadModel(modelLink.toString(), modelLink);
+    }
+
+    private ModelInstance loadModel(String id, Link modelLink)
+    {
         ModelInstance model = null;
-        Link modelLink = Link.assets(MODELS_PREFIX + id);
         Collection<Link> links = this.provider.getLinksFromPath(modelLink, true);
         MapType config = this.loadConfig(modelLink);
 

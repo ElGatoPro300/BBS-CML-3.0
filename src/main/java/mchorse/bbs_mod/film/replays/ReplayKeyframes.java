@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueOpaque;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -127,10 +130,43 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.armorFeet);
         this.add(this.selectedSlot);
 
+        BBSMod.getReplayTracks().attach(this);
+
         for (KeyframeChannel<?> channel : this.playerAnimation.getChannels())
         {
             this.add(channel);
         }
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        for (BaseValue value : this.getAll())
+        {
+            if (value instanceof ValueOpaque)
+            {
+                this.remove(value);
+            }
+        }
+
+        BBSMod.getReplayTracks().attach(this);
+
+        if (data.isMap())
+        {
+            for (String key : data.asMap().keys())
+            {
+                BaseType saved = data.asMap().get(key);
+                boolean unavailable = saved.isMap()
+                    && !KeyframeFactories.FACTORIES.containsKey(saved.asMap().getString("type"));
+
+                if (key.contains(":") && (this.get(key) == null || unavailable))
+                {
+                    this.add(new ValueOpaque(key, saved));
+                }
+            }
+        }
+
+        super.fromData(data);
     }
 
     public List<KeyframeChannel<?>> getChannels()
@@ -174,6 +210,7 @@ public class ReplayKeyframes extends ValueGroup
 
     public void record(int tick, IEntity entity, List<String> groups)
     {
+        BBSMod.getReplayTracks().record(this, tick, entity, groups);
         boolean empty = groups == null || groups.isEmpty();
         boolean position = empty || groups.contains(GROUP_POSITION);
         boolean rotation = empty || groups.contains(GROUP_ROTATION);
@@ -364,6 +401,7 @@ public class ReplayKeyframes extends ValueGroup
         entity.setEquipmentStack(EquipmentSlot.LEGS, this.armorLegs.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.FEET, this.armorFeet.interpolate(tick));
         this.applyPlayerAnimation(tick, entity);
+        BBSMod.getReplayTracks().apply(this, tick, entity, groups);
     }
 
     public void applyPlayerAnimation(int tick, IEntity entity)

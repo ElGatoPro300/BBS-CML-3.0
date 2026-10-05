@@ -8,7 +8,7 @@ public class BBSApi
     /**
      * Current version of the BBS API.
      */
-    public static final int VERSION = 1;
+    public static final int VERSION = 2;
 
     /**
      * Requires the running BBS instance to support at least the specified API version.

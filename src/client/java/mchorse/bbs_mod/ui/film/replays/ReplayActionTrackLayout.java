@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeTrackLayout;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 
 import java.util.ArrayList;
@@ -103,6 +105,11 @@ public final class ReplayActionTrackLayout
 
             for (Track track : family.tracks())
             {
+                if (BBSModClient.getTrackPresentations().get(track.id()) != null)
+                {
+                    continue;
+                }
+
                 UIKeyframeSheet sheet = remaining.remove(track.id());
 
                 if (sheet == null)
@@ -126,13 +133,17 @@ public final class ReplayActionTrackLayout
             }
         }
 
+        List<UIKeyframeSheet> extraSheets = new ArrayList<>();
+
         for (UIKeyframeSheet sheet : sheets)
         {
             if (remaining.containsKey(sheet.id))
             {
-                elements.add(sheet);
+                extraSheets.add(sheet);
             }
         }
+
+        elements.addAll(UIKeyframeTrackLayout.arrange(extraSheets, collapsed));
 
         return elements;
     }

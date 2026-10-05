@@ -13,14 +13,18 @@ import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
-import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.EventBus;
+import mchorse.bbs_mod.api.adapter.AddonLoader;
+import mchorse.bbs_mod.api.adapter.replays.ReplayTrackRegistry;
+import mchorse.bbs_mod.api.events.AddonShutdownEvent;
 import mchorse.bbs_mod.api.events.BBSReadyEvent;
 import mchorse.bbs_mod.api.events.RegisterActionClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterCameraClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterFormModifiersEvent;
 import mchorse.bbs_mod.api.events.RegisterFormsEvent;
 import mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent;
+import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
 import mchorse.bbs_mod.blocks.ModelBlock;
@@ -93,6 +97,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.MapFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -162,6 +167,8 @@ public class BBSMod implements ModInitializer
     private static FilmManager films;
 
     private static List<Runnable> runnables = new ArrayList<>();
+
+    private static final ReplayTrackRegistry replayTracks = new ReplayTrackRegistry();
 
     private static MapFactory<Clip, ClipFactoryData> factoryCameraClips;
     private static MapFactory<Clip, ClipFactoryData> factoryActionClips;
@@ -381,6 +388,11 @@ public class BBSMod implements ModInitializer
         return films;
     }
 
+    public static ReplayTrackRegistry getReplayTracks()
+    {
+        return replayTracks;
+    }
+
     public static MapFactory<Clip, ClipFactoryData> getFactoryCameraClips()
     {
         return factoryCameraClips;
@@ -401,12 +413,7 @@ public class BBSMod implements ModInitializer
 
         assetsFolder.mkdirs();
 
-        FabricLoader.getInstance()
-            .getEntrypointContainers("bbs-addon", BBSAddonMod.class)
-            .forEach((container) ->
-            {
-                events.register(container.getEntrypoint());
-            });
+        AddonLoader.load(events, "bbs-addon", AddonContext.Side.COMMON);
 
         actions = new ActionManager();
 
@@ -441,6 +448,8 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
+        events.post(new RegisterReplayTracksEvent(replayTracks));
+        replayTracks.freeze();
 
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
@@ -533,6 +542,11 @@ public class BBSMod implements ModInitializer
         Registry.register(Registries.ITEM, Identifier.of(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK_ITEM);
 
         Registry.register(Registries.ITEM_GROUP, Identifier.of(MOD_ID, "main"), ITEM_GROUP);
+
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER)
+        {
+            ServerLifecycleEvents.SERVER_STOPPED.register(server -> events.post(new AddonShutdownEvent()));
+        }
 
         events.post(new BBSReadyEvent());
     }
