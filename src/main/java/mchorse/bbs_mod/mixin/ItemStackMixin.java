@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.ItemUsageContext;
@@ -14,45 +15,86 @@ import net.minecraft.util.TypedActionResult;
 import net.minecraft.world.World;
 
 import org.spongepowered.asm.mixin.Mixin;
-import org.spongepowered.asm.mixin.injection.At;
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import org.spongepowered.asm.mixin.Unique;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ItemStack.class)
 public class ItemStackMixin
 {
-    @Inject(method = "use", at = @At("HEAD"))
-    public void onUse(World world, PlayerEntity user, Hand hand, CallbackInfoReturnable<TypedActionResult<ItemStack>> info)
+    @WrapMethod(method = "use")
+    private TypedActionResult<ItemStack> bbs$recordUse(World world, PlayerEntity user, Hand hand, Operation<TypedActionResult<ItemStack>> original)
     {
-        if (user instanceof ServerPlayerEntity player)
+        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
         {
-            BBSMod.getActions().addAction(player, () ->
-            {
-                UseItemActionClip clip = new UseItemActionClip();
-
-                clip.itemStack.set(user.getStackInHand(hand).copy());
-                clip.hand.set(hand == Hand.MAIN_HAND);
-
-                return clip;
-            });
+            return original.call(world, user, hand);
         }
+
+        UseItemActionClip clip = this.bbs$useClip(user, hand, UseItemActionClip.START, 0);
+        return BBSMod.getActions().capture(player, clip, () -> original.call(world, user, hand), result -> result.getResult().isAccepted());
     }
 
-    @Inject(method = "useOnBlock", at = @At("HEAD"))
-    public void onUseOnBlock(ItemUsageContext context, CallbackInfoReturnable<ActionResult> info)
+    @WrapMethod(method = "onStoppedUsing")
+    private void bbs$recordRelease(World world, LivingEntity user, int remainingTicks, Operation<Void> original)
     {
-        if (context.getPlayer() instanceof ServerPlayerEntity player)
+        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
         {
-            BBSMod.getActions().addAction(player, () ->
-            {
-                UseBlockItemActionClip clip = new UseBlockItemActionClip();
-
-                clip.hit.setHitResult(context);
-                clip.itemStack.set(context.getStack().copy());
-                clip.hand.set(context.getHand() == Hand.MAIN_HAND);
-
-                return clip;
-            });
+            original.call(world, user, remainingTicks);
+            return;
         }
+
+        UseItemActionClip clip = this.bbs$useClip(player, user.getActiveHand(), UseItemActionClip.RELEASE, remainingTicks);
+        BBSMod.getActions().capture(player, clip, () ->
+        {
+            original.call(world, user, remainingTicks);
+            return true;
+        }, result -> result);
+    }
+
+    @WrapMethod(method = "finishUsing")
+    private ItemStack bbs$recordFinish(World world, LivingEntity user, Operation<ItemStack> original)
+    {
+        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        {
+            return original.call(world, user);
+        }
+
+        UseItemActionClip clip = this.bbs$useClip(player, user.getActiveHand(), UseItemActionClip.FINISH, 0);
+        return BBSMod.getActions().capture(player, clip, () ->
+        {
+            ItemStack result = original.call(world, user);
+            clip.resultStack.set(result.copy());
+            clip.recordedResult.set(true);
+            return result;
+        }, result -> true);
+    }
+
+    @WrapMethod(method = "useOnBlock")
+    private ActionResult bbs$recordUseOnBlock(ItemUsageContext context, Operation<ActionResult> original)
+    {
+        if (!(context.getPlayer() instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        {
+            return original.call(context);
+        }
+
+        UseBlockItemActionClip clip = new UseBlockItemActionClip();
+        clip.hit.setHitResult(context);
+        clip.itemStack.set(context.getStack().copy());
+        clip.hand.set(context.getHand() == Hand.MAIN_HAND);
+        clip.creative.set(player.getAbilities().creativeMode);
+        return BBSMod.getActions().capture(player, clip, () -> original.call(context), ActionResult::isAccepted);
+    }
+
+    @Unique
+    private UseItemActionClip bbs$useClip(PlayerEntity user, Hand hand, int phase, int remainingTicks)
+    {
+        UseItemActionClip clip = new UseItemActionClip();
+        clip.itemStack.set(((ItemStack) (Object) this).copy());
+        clip.hand.set(hand == Hand.MAIN_HAND);
+        clip.creative.set(user.getAbilities().creativeMode);
+        clip.phase.set(phase);
+        clip.remainingTicks.set(remainingTicks);
+        return clip;
     }
 }

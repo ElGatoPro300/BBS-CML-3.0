@@ -2,11 +2,13 @@ package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.ActorReplayPresentation;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -14,7 +16,6 @@ import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.ArmorEntityModel;
 import net.minecraft.client.render.entity.model.EntityModelLayers;
 import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EntityPose;
 import net.minecraft.util.Identifier;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
@@ -47,6 +48,15 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     @Override
     public void render(ActorEntity livingEntity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
+        this.shadowRadius = 0.5F;
+
+        if (ActorReplayPresentation.render(livingEntity, matrices, vertexConsumers, tickDelta))
+        {
+            this.shadowRadius = 0F;
+
+            return;
+        }
+
         matrices.push();
 
         float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
@@ -72,12 +82,16 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         return !entity.isInvisible();
     }
 
+    @Override
+    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z)
+    {
+        /* Recorded forms and anchors can lie outside the delayed network bounding box. */
+        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z);
+    }
+
     protected void setupTransforms(ActorEntity entity, MatrixStack matrices, float bodyYaw, float tickDelta)
     {
-        if (!entity.isInPose(EntityPose.SLEEPING))
-        {
-            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
-        }
+        matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
         if (entity.deathTime > 0)
         {

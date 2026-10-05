@@ -18,6 +18,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium + Phase D hygiene (D0–D5 Done; D6 skipped; D7 checklist closed) |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
+| [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
 | [master_color_masks_plan.md](master_color_masks_plan.md) | Color Masks / Color Transforms redesign (Paint, Glow, grade) |
 
@@ -30,6 +31,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
 | [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d / Phase D hygiene D0–D7 |
+| [ui-creator.md](ui-creator.md) | UI Creator & Inspector subsystem (modes, canvas, 2D gizmo, export/import) |
 
 ## Functional specs (live in BBS CML 2.2)
 

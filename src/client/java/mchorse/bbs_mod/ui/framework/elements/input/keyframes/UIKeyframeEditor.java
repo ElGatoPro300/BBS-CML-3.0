@@ -94,6 +94,7 @@ public class UIKeyframeEditor extends UIElement
         if (keyframe != null)
         {
             this.editor = UIKeyframeFactory.createPanel(keyframe, this.view);
+            this.view.posePending.configure(this.editor);
 
             if (this.editor != null)
             {
@@ -128,6 +129,7 @@ public class UIKeyframeEditor extends UIElement
     @Override
     public void removeFromParent()
     {
+        this.view.posePending.clear();
         if (this.editor != null && this.target != null)
         {
             this.editor.removeFromParent();
@@ -194,6 +196,7 @@ public class UIKeyframeEditor extends UIElement
             this.view.addSheet(new UIKeyframeSheet(COLORS[i], false, channel, null));
         }
 
+        this.view.organizeTracks();
         this.pickKeyframe(null);
     }
 

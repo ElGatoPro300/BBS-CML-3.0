@@ -5,7 +5,9 @@
 > registry, evaluation pipeline, or timeline UI land and reveal new constraints.
 >
 > **Architecture reference (source of truth):**
-> [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
+> [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)  
+> **Core skeleton (packages / PR order):**
+> [modifiers-core-blueprint.md](modifiers-core-blueprint.md)
 
 This guide is for **core contributors and addon authors** who want to introduce a
 new modifier type: data model, evaluation behavior, editor UI, and (when needed)
@@ -25,6 +27,7 @@ client rendering hooks.
 | Persistent visual identity of a form asset | **Form property** or form editor field |
 | Procedural overlay on evaluated pose/transform/render, stackable & reorderable | **Modifier** |
 | Film-wide or replay-local scalar driver for formulas | **Variables timeline** (same architecture doc) |
+| Procedural overlay keyed to a **form animation state** (model block / form editor) | **Modifier** keyframes on `AnimationState` (planned; see architecture doc) |
 
 3. Complete a short **feasibility note** (see below) and share it with the team
    **before** large implementations.
@@ -59,6 +62,10 @@ Copy this block into your proposal and fill it in:
 - **UI category:** Transform | Deform | Appearance | Timing/Value | Generate | Shaders/Extra
 - **Difficulty tier:** S | M | L | R
 - **Supported scopes:** FORM | LIMB | BODY_PART (list which)
+- **Compatible form types:** all | list form type ids (empty set = all)
+- **Scopes vs form:** will `S ∩ A` be non-empty (LIMB needs rig/bones, BODY_PART needs parts)?
+- **Limb requirement:** `BONE_TRANSFORM` vs `LIMB_WITH_GEOMETRY` for LIMB scope
+- **Animatable types:** float/int channels; boolean params (hold keyframes) if any
 - **Stack behavior:** What it reads/writes in ModifierContext; order-sensitive pairs (e.g. vs Array)
 - **Instance-aware:** yes/no — if yes, how instance index affects evaluation
 - **Technical risks:** rendering (Iris), performance, export, multiplayer sync, etc.
@@ -91,12 +98,14 @@ comment in the type class) covering:
 1. **Identity:** `getId()`, display name keys, icon.
 2. **Categories:** `ModifierPipelineCategory` + UI category id.
 3. **Scopes and targets:** `getSupportedScopes()`, compatible target types/components.
-4. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
-5. **Composition:** additive delta vs multiply vs render-state only; non-commutative pairs.
-6. **Stack examples:** at least two orderings when behavior changes (e.g. Shake→Array vs Array→Shake).
-7. **Keyframes:** which parameters are animatable; default compact vs expanded behavior.
-8. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
-9. **Compatibility:** old films without this modifier; missing fields → safe defaults.
+4. **Compatibility:** `getCompatibleFormTypeIds()` + `evaluateCompatibility(FormCapabilities)`; tooltip keys for rig/scope failures.
+5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
+6. **Composition:** additive delta vs multiply vs render-state only; non-commutative pairs.
+7. **Stack examples:** at least two orderings when behavior changes (e.g. Shake→Array vs Array→Shake).
+8. **Keyframes:** which parameters are animatable; booleans use **hold** until next keyframe.
+9. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
+10. **Compatibility:** old films without this modifier; missing fields → safe defaults.
+11. **Menu presentation:** `getMenuAccentColor()`; picker shows disabled row + red tooltip when form type mismatches.
 
 ---
 
@@ -140,12 +149,15 @@ Register on common: `ModifierRegistry.register(new MyModifierType());`
 
 ```text
 MyModifierClientDescriptor implements IModifierClientDescriptor
-  ├─ IKey labels, Icon, createEditorPanel()
+  ├─ IKey labels, Icon, getMenuAccentColor(), getIncompatibilityTooltip()
   └─ wires UIMyModifierPanel (scope tree, component masks, formula fields)
 ```
 
 * All user-visible strings: `IKey` / `UIKeys` + localization JSON.
 * Reuse rig mini-tree patterns from architecture doc for LIMB/BODY_PART scope.
+* **Add modifier** picker: shared component with Modifiers timeline; category
+  groups + `ColorfulContextAction`-style rows (see architecture doc).
+* Register boolean keyframe factories for any animatable `ValueBoolean` fields.
 
 Register: `ModifierClientRegistry.register(...)`
 
@@ -266,3 +278,7 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | Date | Change |
 |---|---|
 | 2026-04-03 | Initial prototype: feasibility tiers, checklist, expected API layers |
+| 2026-04-04 | Boolean hold keyframes, form-type picker disabling, camera-style menus |
+| 2026-04-04 | Keyframe context rules (film vs state); FormCapabilities compatibility matrix |
+| 2026-04-04 | Mirrored empty modifier tracks; limb bone vs geometry requirements |
+| 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |

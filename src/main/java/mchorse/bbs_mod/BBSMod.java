@@ -4,6 +4,8 @@ import mchorse.bbs_mod.actions.ActionHandler;
 import mchorse.bbs_mod.actions.ActionManager;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.DamageActionClip;
+import mchorse.bbs_mod.actions.types.InteractEntityActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.blocks.BreakBlockActionClip;
 import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
@@ -11,16 +13,23 @@ import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
+import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
+import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
-import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.EventBus;
+import mchorse.bbs_mod.api.adapter.AddonLoader;
+import mchorse.bbs_mod.api.adapter.replays.ReplayTrackRegistry;
+import mchorse.bbs_mod.api.events.AddonShutdownEvent;
 import mchorse.bbs_mod.api.events.BBSReadyEvent;
 import mchorse.bbs_mod.api.events.RegisterActionClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterCameraClipsEvent;
 import mchorse.bbs_mod.api.events.RegisterFormModifiersEvent;
 import mchorse.bbs_mod.api.events.RegisterFormsEvent;
 import mchorse.bbs_mod.api.events.RegisterKeyframeFactoriesEvent;
+import mchorse.bbs_mod.api.events.RegisterReplayTracksEvent;
 import mchorse.bbs_mod.api.events.RegisterSettingsEvent;
 import mchorse.bbs_mod.api.events.RegisterSourcePacksEvent;
 import mchorse.bbs_mod.blocks.ModelBlock;
@@ -92,6 +101,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.factory.MapFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import net.fabricmc.api.EnvType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
@@ -159,6 +169,8 @@ public class BBSMod implements ModInitializer
     private static FilmManager films;
 
     private static List<Runnable> runnables = new ArrayList<>();
+
+    private static final ReplayTrackRegistry replayTracks = new ReplayTrackRegistry();
 
     private static MapFactory<Clip, ClipFactoryData> factoryCameraClips;
     private static MapFactory<Clip, ClipFactoryData> factoryActionClips;
@@ -378,6 +390,11 @@ public class BBSMod implements ModInitializer
         return films;
     }
 
+    public static ReplayTrackRegistry getReplayTracks()
+    {
+        return replayTracks;
+    }
+
     public static MapFactory<Clip, ClipFactoryData> getFactoryCameraClips()
     {
         return factoryCameraClips;
@@ -398,12 +415,7 @@ public class BBSMod implements ModInitializer
 
         assetsFolder.mkdirs();
 
-        FabricLoader.getInstance()
-            .getEntrypointContainers("bbs-addon", BBSAddonMod.class)
-            .forEach((container) ->
-            {
-                events.register(container.getEntrypoint());
-            });
+        AddonLoader.load(events, "bbs-addon", AddonContext.Side.COMMON);
 
         actions = new ActionManager();
 
@@ -438,6 +450,8 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
+        events.post(new RegisterReplayTracksEvent(replayTracks));
+        replayTracks.freeze();
 
         films = new FilmManager(() -> new File(worldFolder, "bbs/films"));
 
@@ -485,6 +499,11 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("use_item"), UseItemActionClip.class, new ClipFactoryData(Icons.POINTER, Colors.BLUE))
             .register(Link.bbs("use_block_item"), UseBlockItemActionClip.class, new ClipFactoryData(Icons.BUCKET, Colors.CYAN))
             .register(Link.bbs("drop_item"), ItemDropActionClip.class, new ClipFactoryData(Icons.ARROW_DOWN, Colors.DEEP_PINK))
+            .register(Link.bbs("spawn_entity"), SpawnEntityActionClip.class, new ClipFactoryData(Icons.BLOCK, Colors.MAGENTA))
+            .register(Link.bbs("sound"), SoundActionClip.class, new ClipFactoryData(Icons.SOUND, Colors.YELLOW))
+            .register(Link.bbs("projectile"), ProjectileActionClip.class, new ClipFactoryData(Icons.ARROW_RIGHT, Colors.ORANGE))
+            .register(Link.bbs("pickup_item"), ItemPickupActionClip.class, new ClipFactoryData(Icons.ARROW_UP, Colors.GREEN))
+            .register(Link.bbs("interact_entity"), InteractEntityActionClip.class, new ClipFactoryData(Icons.POINTER, Colors.CYAN))
             .register(Link.bbs("attack"), AttackActionClip.class, new ClipFactoryData(Icons.DROP, Colors.RED))
             .register(Link.bbs("damage"), DamageActionClip.class, new ClipFactoryData(Icons.SKULL, Colors.CURSOR))
             .register(Link.bbs("swipe"), SwipeActionClip.class, new ClipFactoryData(Icons.LIMB, Colors.ORANGE));
@@ -530,6 +549,11 @@ public class BBSMod implements ModInitializer
         Registry.register(Registries.ITEM, new Identifier(MOD_ID, "chroma_white"), CHROMA_WHITE_BLOCK_ITEM);
 
         Registry.register(Registries.ITEM_GROUP, new Identifier(MOD_ID, "main"), ITEM_GROUP);
+
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER)
+        {
+            ServerLifecycleEvents.SERVER_STOPPED.register(server -> events.post(new AddonShutdownEvent()));
+        }
 
         events.post(new BBSReadyEvent());
     }

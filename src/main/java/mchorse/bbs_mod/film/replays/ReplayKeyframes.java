@@ -1,8 +1,12 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueOpaque;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -28,8 +32,11 @@ public class ReplayKeyframes extends ValueGroup
     public static final String GROUP_TRIGGERS = "triggers";
     public static final String GROUP_EXTRA1 = "extra1";
     public static final String GROUP_EXTRA2 = "extra2";
+    public static final String GROUP_ACTIONS = "actions";
 
     public static final List<String> CURATED_CHANNELS = Arrays.asList("x", "y", "z", "pitch", "yaw", "headYaw", "bodyYaw", "sneaking", "sprinting", "item_main_hand", "item_off_hand", "item_head", "item_chest", "item_legs", "item_feet", "selected_slot", "stick_lx", "stick_ly", "stick_rx", "stick_ry", "trigger_l", "trigger_r", "extra1_x", "extra1_y", "extra2_x", "extra2_y", "grounded", "damage", "vX", "vY", "vZ");
+    public static final List<String> ACTION_CHANNELS = actionChannelIds();
+
 
     public final KeyframeChannel<Double> x = new KeyframeChannel<>("x", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> y = new KeyframeChannel<>("y", KeyframeFactories.DOUBLE);
@@ -70,6 +77,21 @@ public class ReplayKeyframes extends ValueGroup
     public final KeyframeChannel<ItemStack> armorLegs = new KeyframeChannel<>("item_legs", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<ItemStack> armorFeet = new KeyframeChannel<>("item_feet", KeyframeFactories.ITEM_STACK);
     public final KeyframeChannel<Integer> selectedSlot = new KeyframeChannel<>("selected_slot", KeyframeFactories.INTEGER);
+    private final PlayerAnimationChannels playerAnimation = new PlayerAnimationChannels();
+
+    private static List<String> actionChannelIds()
+    {
+        List<String> ids = new ArrayList<>(List.of("sneaking", "sprinting", "grounded", "fall", "damage"));
+
+        for (KeyframeChannel<Double> channel : new PlayerActionChannels().getChannels())
+        {
+            ids.add(channel.getId());
+        }
+
+        ids.addAll(List.of("player_use_ticks", "player_flight_ticks", "player_death_ticks", "player_lean", "player_swing", "player_sleep_yaw"));
+
+        return List.copyOf(ids);
+    }
 
     public ReplayKeyframes(String id)
     {
@@ -108,6 +130,44 @@ public class ReplayKeyframes extends ValueGroup
         this.add(this.armorLegs);
         this.add(this.armorFeet);
         this.add(this.selectedSlot);
+
+        BBSMod.getReplayTracks().attach(this);
+
+        for (KeyframeChannel<?> channel : this.playerAnimation.getChannels())
+        {
+            this.add(channel);
+        }
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        for (BaseValue value : this.getAll())
+        {
+            if (value instanceof ValueOpaque)
+            {
+                this.remove(value);
+            }
+        }
+
+        BBSMod.getReplayTracks().attach(this);
+
+        if (data.isMap())
+        {
+            for (String key : data.asMap().keys())
+            {
+                BaseType saved = data.asMap().get(key);
+                boolean unavailable = saved.isMap()
+                    && !KeyframeFactories.FACTORIES.containsKey(saved.asMap().getString("type"));
+
+                if (key.contains(":") && (this.get(key) == null || unavailable))
+                {
+                    this.add(new ValueOpaque(key, saved));
+                }
+            }
+        }
+
+        super.fromData(data);
     }
 
     public List<KeyframeChannel<?>> getChannels()
@@ -151,6 +211,7 @@ public class ReplayKeyframes extends ValueGroup
 
     public void record(int tick, IEntity entity, List<String> groups)
     {
+        BBSMod.getReplayTracks().record(this, tick, entity, groups);
         boolean empty = groups == null || groups.isEmpty();
         boolean position = empty || groups.contains(GROUP_POSITION);
         boolean rotation = empty || groups.contains(GROUP_ROTATION);
@@ -219,6 +280,11 @@ public class ReplayKeyframes extends ValueGroup
             this.extra2Y.insert(tick, (double) sticks[9]);
         }
 
+        if (empty || groups.contains(GROUP_ACTIONS))
+        {
+            this.playerAnimation.record(tick, entity);
+        }
+
         if (empty)
         {
             this.mainHand.insert(tick, entity.getEquipmentStack(EquipmentSlot.MAINHAND).copy());
@@ -253,6 +319,7 @@ public class ReplayKeyframes extends ValueGroup
         if (position)
         {
             entity.setVelocity(this.vX.interpolate(tick).floatValue(), this.vY.interpolate(tick).floatValue(), this.vZ.interpolate(tick).floatValue());
+            entity.setPreviousVelocity(this.vX.interpolate(tick - 1).floatValue(), this.vY.interpolate(tick - 1).floatValue(), this.vZ.interpolate(tick - 1).floatValue());
             entity.setFallDistance(this.fall.interpolate(tick).floatValue());
 
             KeyframeSegment<Double> x = this.x.findSegment(tick);
@@ -334,6 +401,18 @@ public class ReplayKeyframes extends ValueGroup
         entity.setEquipmentStack(EquipmentSlot.CHEST, this.armorChest.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.LEGS, this.armorLegs.interpolate(tick));
         entity.setEquipmentStack(EquipmentSlot.FEET, this.armorFeet.interpolate(tick));
+        this.applyPlayerAnimation(tick, entity);
+        BBSMod.getReplayTracks().apply(this, tick, entity, groups);
+    }
+
+    public void applyPlayerAnimation(int tick, IEntity entity)
+    {
+        this.playerAnimation.apply(tick, entity);
+    }
+
+    public HandBobbingTimeline.Frame getHandBobbing(int tick)
+    {
+        return this.playerAnimation.getHandBobbing(tick);
     }
 
     /**

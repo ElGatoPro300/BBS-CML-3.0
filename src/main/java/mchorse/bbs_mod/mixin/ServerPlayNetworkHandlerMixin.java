@@ -45,16 +45,15 @@ public class ServerPlayNetworkHandlerMixin
     @Redirect(method = "onPlayerInteractBlock", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/network/ServerPlayerInteractionManager;interactBlock(Lnet/minecraft/server/network/ServerPlayerEntity;Lnet/minecraft/world/World;Lnet/minecraft/item/ItemStack;Lnet/minecraft/util/Hand;Lnet/minecraft/util/hit/BlockHitResult;)Lnet/minecraft/util/ActionResult;"))
     private ActionResult redirectOnBlockInteract(ServerPlayerInteractionManager manager, ServerPlayerEntity player, World world, ItemStack stack, Hand hand, BlockHitResult hitResult)
     {
-        BBSMod.getActions().addAction(this.player, () ->
+        if (!BBSMod.getActions().isRecording(player))
         {
-            InteractBlockActionClip clip = new InteractBlockActionClip();
+            return manager.interactBlock(player, world, stack, hand, hitResult);
+        }
 
-            clip.hit.setHitResult(hitResult);
-            clip.hand.set(hand == Hand.MAIN_HAND);
-
-            return clip;
-        });
-
-        return manager.interactBlock(player, world, stack, hand, hitResult);
+        InteractBlockActionClip clip = new InteractBlockActionClip();
+        clip.hit.setHitResult(hitResult);
+        clip.hand.set(hand == Hand.MAIN_HAND);
+        return BBSMod.getActions().capture(player, clip,
+            () -> manager.interactBlock(player, world, stack, hand, hitResult), ActionResult::isAccepted);
     }
 }

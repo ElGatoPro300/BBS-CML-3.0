@@ -110,6 +110,11 @@ public abstract class UIBaseMenu
         this.context.update();
     }
 
+    public void resize()
+    {
+        this.resize(this.width, this.height);
+    }
+
     public void resize(int width, int height)
     {
         this.width = width;

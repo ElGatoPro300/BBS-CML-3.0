@@ -26,6 +26,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 
 import net.minecraft.client.render.BufferBuilder;
+import net.minecraft.client.render.BufferBuilder.BuiltBuffer;
 import net.minecraft.client.render.BufferRenderer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
@@ -151,7 +152,41 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         UIKeyframeSheet root = this.poseTabRoots.get(sheet);
 
-        return root == null || this.expandedPoseTabs.contains(root);
+        return (root == null || this.expandedPoseTabs.contains(root)) && !this.isInCollapsedGroup(this.elements, sheet);
+    }
+
+    private boolean isInCollapsedGroup(List<UIKeyframeElement> elements, UIKeyframeSheet sheet)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (element instanceof UIKeyframeGroup group)
+            {
+                if (group.collapsed && this.containsSheet(group.children, sheet))
+                {
+                    return true;
+                }
+
+                if (this.isInCollapsedGroup(group.children, sheet))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private boolean containsSheet(List<UIKeyframeElement> elements, UIKeyframeSheet sheet)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (element == sheet || (element instanceof UIKeyframeGroup group && this.containsSheet(group.children, sheet)))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private int getSheetIndent(UIKeyframeSheet sheet)
@@ -318,6 +353,20 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         this.elements.add(element);
         this.flatten(element);
+        this.updateScrollSize();
+    }
+
+    public void replaceElements(List<UIKeyframeElement> elements)
+    {
+        this.elements.clear();
+        this.sheets.clear();
+
+        for (UIKeyframeElement element : elements)
+        {
+            this.elements.add(element);
+            this.flatten(element);
+        }
+
         this.updateScrollSize();
     }
 
@@ -940,14 +989,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 this.renderGroupLabel(context, builder, matrix, area, group, offset, y, w);
             }
 
-            y += this.getElementHeight(element);
-
             if (element instanceof UIKeyframeGroup group && !group.collapsed)
             {
-                this.renderLabels(context, builder, matrix, group.children, offset + 10, y);
-
-                y = this.getElementHeight(group) - (int) this.trackHeight + y;
+                this.renderLabels(context, builder, matrix, group.children, offset + 10, y + (int) this.trackHeight);
             }
+
+            y += this.getElementHeight(element);
         }
 
         context.batcher.unclip(context);
@@ -991,7 +1038,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         /* Render toggle */
         int ty = my - 8;
 
-        context.batcher.icon(group.collapsed ? Icons.ARROW_RIGHT : Icons.ARROW_DOWN, lx + w - 16, ty);
+        context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
     }
 
     private void renderSheetLabel(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y, int w)
@@ -1047,7 +1094,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (this.isPoseTabParent(sheet) && this.trackHeight >= 12D)
         {
-            context.batcher.icon(this.expandedPoseTabs.contains(sheet) ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT, lx + w - 16, my - 8);
+            context.batcher.icon(this.expandedPoseTabs.contains(sheet) ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW, lx + w - 16, my - 8);
         }
 
         Icon icon = sheet.getIcon();
@@ -1074,12 +1121,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 this.renderGroup(context, builder, matrix, area, group, offset, y);
             }
 
-            y += this.getElementHeight(element);
-
             if (element instanceof UIKeyframeGroup group && !group.collapsed)
             {
-                y = this.renderElements(context, builder, matrix, area, group.children, offset + 10, y);
+                this.renderElements(context, builder, matrix, area, group.children, offset + 10, y + (int) this.trackHeight);
             }
+
+            y += this.getElementHeight(element);
         }
 
         return y;
@@ -1117,9 +1164,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         context.batcher.fillRect(builder, matrix, area.x, y + th - 1, area.w, 1, dividerColor, dividerColor, dividerColor, dividerColor);
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
     }
 
     private void renderSheet(UIContext context, BufferBuilder builder, Matrix4f matrix, Area area, UIKeyframeSheet sheet, int offset, int y)
@@ -1214,6 +1266,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             }
         }
 
+        if (this.keyframes.posePending.shows(sheet))
+        {
+            int x = this.keyframes.toGraphX(this.keyframes.posePending.tick());
+            float alpha = 0.35F + 0.55F * (0.5F + 0.5F * (float) Math.sin(context.getTickTransition() * 0.3D));
+            int color = Colors.setA(sheet.color, alpha);
+
+            context.batcher.fillRect(builder, matrix, x - 5, my - 5, 10, 1, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x - 5, my + 4, 10, 1, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x - 5, my - 4, 1, 8, color, color, color, color);
+            context.batcher.fillRect(builder, matrix, x + 4, my - 4, 1, 8, color, color, color, color);
+        }
+
         /* Draw keyframe handles (outer) */
         int forcedIndex = 0;
 
@@ -1270,9 +1334,14 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             shapeResult.renderKeyframeBackground(context, builder, matrix, mx, my, 2, mc);
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
     }
 
     private boolean isPoseTabArrowHit(UIContext context, int y, int labelWidth)

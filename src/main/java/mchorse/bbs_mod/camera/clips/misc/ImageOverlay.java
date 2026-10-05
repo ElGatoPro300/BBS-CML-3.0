@@ -31,6 +31,7 @@ public class ImageOverlay
     public float opacity;
 
     public int renderOrder;
+    public final OverlayBox box = new OverlayBox();
 
     public void updateTexture(Link texture, boolean linear, boolean mipmap, boolean resizeCrop, Vector4f crop, Color color, float offsetX, float offsetY, float rotationX, float rotationY, float rotation, int blendMode)
     {

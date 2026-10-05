@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.forms;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -14,6 +15,7 @@ import mchorse.bbs_mod.forms.states.StatePlayer;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueOpaque;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -349,6 +351,49 @@ public abstract class Form extends ValueGroup
                 {
                     map.remove("bodyParts");
                     map.put("parts", bodyParts.getList("parts"));
+                }
+            }
+        }
+
+        if (data instanceof MapType original)
+        {
+            for (BaseValue value : this.getAll())
+            {
+                if (value instanceof ValueOpaque)
+                {
+                    this.remove(value);
+                }
+            }
+
+            MapType migrated = original;
+
+            for (String key : original.keys())
+            {
+                String canonical = FormPropertyAliases.get(key);
+
+                if (!canonical.equals(key))
+                {
+                    if (migrated == original)
+                    {
+                        migrated = (MapType) original.copy();
+                    }
+
+                    if (!original.has(canonical))
+                    {
+                        migrated.put(canonical, original.get(key).copy());
+                    }
+
+                    migrated.remove(key);
+                }
+            }
+
+            data = migrated;
+
+            for (String key : migrated.keys())
+            {
+                if (key.contains(":") && this.get(key) == null)
+                {
+                    this.add(new ValueOpaque(key, migrated.get(key)));
                 }
             }
         }

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.FormPropertyAliases;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
@@ -320,6 +321,8 @@ public class FormUtils
         {
             return null;
         }
+
+        path = FormPropertyAliases.resolvePath(path);
 
         if (!path.contains(PATH_SEPARATOR))
         {

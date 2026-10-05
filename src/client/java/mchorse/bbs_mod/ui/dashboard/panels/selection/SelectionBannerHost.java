@@ -63,14 +63,14 @@ public class SelectionBannerHost
      * across the column headings and blends them into the banner instead of being cut
      * off by the first opaque surface underneath.
      */
-    public void renderEdge(UIContext context, Area cardArea)
+    public void renderEdge(UIContext context, Area bannerArea)
     {
         int highlight1 = BBSSettings.primaryColor.get();
         int highlight2 = BBSSettings.secondaryColor.get();
-        int y = cardArea.y + SelectionLayout.BANNER_H;
+        int y = bannerArea.ey();
 
-        context.batcher.gradientHBox(cardArea.x, y, cardArea.ex(), y + 1, Colors.A100 | highlight1, Colors.A100 | highlight2);
-        context.batcher.box(cardArea.x, y + 1, cardArea.w, SelectionLayout.GLOW_FALLOFF,
+        context.batcher.gradientHBox(bannerArea.x, y, bannerArea.ex(), y + 1, Colors.A100 | highlight1, Colors.A100 | highlight2);
+        context.batcher.box(bannerArea.x, y + 1, bannerArea.w, SelectionLayout.GLOW_FALLOFF,
             Colors.A25 | highlight1, Colors.A25 | highlight2,
             0, 0);
     }

@@ -4,13 +4,20 @@ import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.CrossbowItem;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.util.math.Vec3d;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Animator class
@@ -55,14 +62,21 @@ public class Animator implements IAnimator
     public int jumpingCounter;
 
     private IModelInstance model;
+    private final Map<String, ActionPlayback> extraActions = new HashMap<>();
+    private ActionPlayback itemAction;
+    private int previousHurt;
 
     @Override
     public List<String> getActions()
     {
-        return Arrays.asList(
+        List<String> names = new ArrayList<>(Arrays.asList(
             "idle", "running", "sprinting", "crouching", "crouching_idle", "dying", "falling",
             "swipe", "jump", "hurt", "land", "shoot", "consume", "base_pre", "base_post"
-        );
+        ));
+
+        names.addAll(PlayerActionSelector.EXTRA_ACTIONS);
+
+        return names;
     }
 
     @Override
@@ -88,6 +102,11 @@ public class Animator implements IAnimator
 
         this.basePre = this.createAction(this.basePre, actions.getConfig("base_pre"), true);
         this.basePost = this.createAction(this.basePost, actions.getConfig("base_post"), true);
+
+        for (String name : PlayerActionSelector.EXTRA_ACTIONS)
+        {
+            this.extraActions.put(name, this.createAction(this.extraActions.get(name), actions.getConfig(name), true));
+        }
 
         if (!fade)
         {
@@ -159,6 +178,11 @@ public class Animator implements IAnimator
 
         this.controlActions(target);
 
+        if (this.itemAction != null)
+        {
+            this.itemAction.update();
+        }
+
         /* Update primary actions */
         if (this.basePre != null)
         {
@@ -210,73 +234,42 @@ public class Animator implements IAnimator
         final float threshold = 0.01F;
         boolean moves = Math.abs(dx) > threshold || Math.abs(dz) > threshold;
 
-        /* if (target.getHealth() <= 0)
-        {
-            this.setActiveAction(this.dying);
-        }
-        else if (target.isPlayerSleeping())
-        {
-            this.setActiveAction(this.sleeping);
-        }
-        else if (wet)
-        {
-            this.setActiveAction(!moves ? this.swimmingIdle : this.swimming);
-        }
-        else if (target.isRiding())
-        {
-            Entity riding = target.getRidingEntity();
-            moves = Math.abs(riding.posX - this.prevX) > threshold || Math.abs(riding.posZ - this.prevZ) > threshold;
+        PlayerAnimationState state = target.getPlayerAnimationState();
+        String selected = PlayerActionSelector.select(state, moves, target.isSneaking(), target.isOnGround(), velocity.y, target.getFallDistance(), target.isSprinting());
+        ActionPlayback primary = this.getPrimaryAction(selected);
 
-            this.prevX = riding.posX;
-            this.prevZ = riding.posZ;
-            this.setActiveAction(!moves ? this.ridingIdle : this.riding);
+        if (primary == null && selected.equals("elytra"))
+        {
+            primary = this.extraActions.get("flying");
         }
-        else if (creativeFlying || target.isElytraFlying())
-        {
-            this.setActiveAction(!moves ? this.flyingIdle : this.flying);
-        } */
-        if (false)
-        {
-            // TODO: implement more actions?
-        }
-        else
-        {
-            if (target.isSneaking())
-            {
-                this.setActiveAction(!moves ? this.crouchingIdle : this.crouching);
-            }
-            else if (!target.isOnGround() && velocity.y < 0 && target.getFallDistance() > 1.25)
-            {
-                this.setActiveAction(this.falling);
-            }
-            else if (target.isSprinting() && this.sprinting != null)
-            {
-                this.setActiveAction(this.sprinting);
-            }
-            else
-            {
-                this.setActiveAction(!moves ? this.idle : this.running);
-            }
 
-            if (target.isOnGround() && !this.wasOnGround && /* !target.isSprinting() && */ this.prevMY < -0.5)
+        if (primary == null && selected.equals("crawling"))
+        {
+            primary = this.extraActions.get("swimming");
+        }
+
+        this.setActiveAction(primary == null ? (moves ? this.running : this.idle) : primary);
+        this.updateItemAction(target, state);
+
+        if (target.getHurtTimer() > this.previousHurt)
+        {
+            this.addAction(this.hurt);
+        }
+
+        this.previousHurt = target.getHurtTimer();
+
+        if (PlayerActionSelector.canJump(state))
+        {
+            if (target.isOnGround() && !this.wasOnGround && this.prevMY < -0.5D)
             {
                 this.addAction(this.land);
             }
-        }
 
-        if (!target.isOnGround() && this.wasOnGround && Math.abs(velocity.y) > 0.2F)
-        {
-            ActionPlayback jump = this.jump1;
-
-            if (this.jumpingCounter % 2 == 0 && this.jump2 != null)
+            if (!target.isOnGround() && this.wasOnGround && velocity.y > 0.2D)
             {
-                jump = this.jump2;
+                this.addAction(this.jumpingCounter % 2 == 0 && this.jump2 != null ? this.jump2 : this.jump1);
+                this.jumpingCounter += 1;
             }
-
-            this.addAction(jump);
-            this.wasOnGround = false;
-
-            this.jumpingCounter += 1;
         }
 
         float handSwingProgress = target.getHandSwingProgress(0F);
@@ -297,6 +290,66 @@ public class Animator implements IAnimator
         this.prevHandSwing = handSwingProgress;
 
         this.wasOnGround = target.isOnGround();
+    }
+
+    private ActionPlayback getPrimaryAction(String name)
+    {
+        return switch (name)
+        {
+            case "idle" -> this.idle;
+            case "running" -> this.running;
+            case "sprinting" -> this.sprinting == null ? this.running : this.sprinting;
+            case "crouching" -> this.crouching;
+            case "crouching_idle" -> this.crouchingIdle;
+            case "dying" -> this.dying;
+            case "falling" -> this.falling;
+            default -> this.extraActions.get(name);
+        };
+    }
+
+    private void updateItemAction(IEntity target, PlayerAnimationState state)
+    {
+        String name = "";
+        ItemStack main = target.getEquipmentStack(EquipmentSlot.MAINHAND);
+        ItemStack off = target.getEquipmentStack(EquipmentSlot.OFFHAND);
+
+        if (state.has(PlayerAnimationState.USING_ITEM))
+        {
+            name = PlayerActionSelector.itemAction(PlayerAnimationAdapter.getUseAction(target).name());
+        }
+        else if (state.has(PlayerAnimationState.CROSSBOW_HOLD) || (state.useAction().isEmpty()
+            && ((main.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(main)) || (off.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(off)))))
+        {
+            name = "crossbow_hold";
+        }
+
+        ActionPlayback next = name.equals("consume") ? this.consume : this.extraActions.get(name);
+
+        if (next == null && name.equals("drink"))
+        {
+            next = this.consume;
+        }
+
+        if (next == null && name.equals("bow"))
+        {
+            next = this.shoot;
+        }
+
+        if (state.isSleeping() || state.isDead())
+        {
+            next = null;
+        }
+
+        if (next != this.itemAction)
+        {
+            this.itemAction = next;
+
+            if (next != null)
+            {
+                next.rewind();
+                next.fadeIn();
+            }
+        }
     }
 
     /**
@@ -380,6 +433,11 @@ public class Animator implements IAnimator
         if (this.basePost != null)
         {
             this.basePost.apply(target, armature.getModel(), transition, 1F, false);
+        }
+
+        if (this.itemAction != null)
+        {
+            this.itemAction.apply(target, armature.getModel(), transition, this.itemAction.isFading() ? this.itemAction.getFadeFactor(transition) : 1F, true);
         }
 
         for (ActionPlayback action : this.actions)

@@ -70,7 +70,7 @@ public class SelectionCardChrome
 
     public void renderColumns(UIContext context, Area area, UIElement actions)
     {
-        int y = area.y + SelectionLayout.BANNER_H;
+        int y = actions.area.y;
         int ey = area.ey() - 1;
 
         /* Inset by the frame, or this ground paints over the card's own outline */
@@ -89,18 +89,4 @@ public class SelectionCardChrome
             BBSSettings.outlineFor(BBSSettings.SURFACE_DARKEST));
     }
 
-    /**
-     * Runs after the panel's own area is known and before the card lays itself out.
-     *
-     * <p>The card is a fixed width, but a small window or a large UI scale can leave
-     * less room than that. Held at CARD_W it overhangs the panel, and the mosaic, which
-     * wraps to the width of the pane it is given, lays its tiles out past the edge.</p>
-     */
-    public void applyCardResize(UIElement card, Area panelArea)
-    {
-        int marginY = panelArea.h > 400 ? 16 : (panelArea.h > 260 ? 8 : 0);
-
-        card.getFlex().h.offset = -marginY * 2;
-        card.getFlex().w.offset = Math.min(SelectionLayout.CARD_W, panelArea.w);
-    }
 }

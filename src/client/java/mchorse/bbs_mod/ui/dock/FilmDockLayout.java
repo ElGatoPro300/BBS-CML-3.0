@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
+import mchorse.bbs_mod.settings.values.ui.EditorLayoutSizing;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -35,6 +36,10 @@ public class FilmDockLayout
     private final List<EditorLayoutNode.SplitterHandleInfo> splitterHandleInfos = new ArrayList<>();
     private final List<DockStackTabs> dockStackTabs = new ArrayList<>();
     private final Map<String, DockStackInfo> dockStackByPanelId = new HashMap<>();
+
+    private int viewportWidth = -1;
+    private int viewportHeight = -1;
+    private boolean responsiveViewport;
 
     public FilmDockLayout(DockLayoutHost host)
     {
@@ -187,6 +192,8 @@ public class FilmDockLayout
         {
             this.host.setLayoutRoot(root);
         }
+
+        root = this.fitViewport(root);
 
         List<EditorLayoutNode.SplitterNode> splitters = this.host.getSplitters();
         UIElement editor = this.host.getDockParent();
@@ -364,6 +371,28 @@ public class FilmDockLayout
         this.host.onDockLayoutApplied();
     }
 
+    private EditorLayoutNode fitViewport(EditorLayoutNode root)
+    {
+        UIElement parent = this.host.getDockParent();
+
+        return BBSSettings.responsiveInterfaceLayout.get()
+            ? EditorLayoutSizing.fit(root, parent.area.w, parent.area.h) : root;
+    }
+
+    public void refreshViewport()
+    {
+        UIElement parent = this.host.getDockParent();
+        boolean responsive = BBSSettings.responsiveInterfaceLayout.get();
+
+        if (this.viewportWidth != parent.area.w || this.viewportHeight != parent.area.h || this.responsiveViewport != responsive)
+        {
+            this.viewportWidth = parent.area.w;
+            this.viewportHeight = parent.area.h;
+            this.responsiveViewport = responsive;
+            this.updateBoundsOnly(this.fitViewport(this.host.getLayoutRoot()));
+        }
+    }
+
     private void applyPanelBoundsFromStacks(EditorLayoutNode root, List<DockStackInfo> stackInfos)
     {
         this.dockStackByPanelId.clear();
@@ -538,7 +567,7 @@ public class FilmDockLayout
         }
 
         EditorLayoutNode.SplitterHandleInfo info = this.splitterHandleInfos.get(index);
-        float r = splitters.get(index).getRatio();
+        float r = info.splitter.getRatio();
         int ex = editor.area.x;
         int ey = editor.area.y;
         int ew = Math.max(1, editor.area.w);

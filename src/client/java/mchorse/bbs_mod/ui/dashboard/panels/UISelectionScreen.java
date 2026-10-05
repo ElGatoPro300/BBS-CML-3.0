@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionLayout;
 import mchorse.bbs_mod.ui.dashboard.panels.selection.SelectionListingView;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.utils.Banners;
 import mchorse.bbs_mod.ui.utils.UIDataUtils;
@@ -76,9 +77,9 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.banner.relative(this.card).xy(0, 0).w(1F).h(SelectionLayout.BANNER_H);
 
         /* Actions down the left, recent files filling the rest */
-        this.actions = new UIElement();
+        this.actions = new UIScrollView();
         this.actions.relative(this.card).xy(0, SelectionLayout.BANNER_H).w(SelectionLayout.ACTIONS_W).h(1F, -SelectionLayout.BANNER_H);
-        this.actions.column(0).vertical().stretch().height(SelectionLayout.ROW_H);
+        this.actions.column(0).scroll().vertical().stretch().height(SelectionLayout.ROW_H);
 
         this.recent = new UIElement();
         this.recent.relative(this.card).xy(SelectionLayout.ACTIONS_W, SelectionLayout.BANNER_H)
@@ -91,7 +92,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
         this.card.add(new UIRenderable((ctx) -> this.chrome.renderCard(ctx, this.card.area)),
             this.banner, new UIRenderable((ctx) -> this.chrome.renderColumns(ctx, this.card.area, this.actions)),
             this.actions, this.recent,
-            new UIRenderable((ctx) -> this.bannerHost.renderEdge(ctx, this.card.area)));
+            new UIRenderable((ctx) -> this.bannerHost.renderEdge(ctx, this.banner.area)));
         this.add(new UIRenderable((ctx) -> this.chrome.renderBackdrop(ctx, this.area, this.listing::updateSelection)), this.card);
     }
 
@@ -302,7 +303,7 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     protected void afterResizeApplied()
     {
         super.afterResizeApplied();
-        this.chrome.applyCardResize(this.card, this.area);
+        SelectionLayout.apply(this.card, this.banner, this.actions, this.recent, this.area);
     }
 
     /* ------------------------------------------------------------------ */

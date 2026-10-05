@@ -216,6 +216,7 @@ public class Icons
     public static final Icon SWORD = register(new Icon(ATLAS, "sword", 128, 176));
     public static final Icon DISCORD = register(new Icon(ATLAS, "discord", 144, 176));
     public static final Icon IMAGEN = register(new Icon(ATLAS, "imagen", 160, 176));
+    public static final Icon MOON = register(new Icon(ATLAS, "moon", 176, 176));
 
     public static final Icon INTERP_LINEAR = register(new Icon(ATLAS, "interp_linear", 0, 192));
     public static final Icon INTERP_CONST = register(new Icon(ATLAS, "interp_const", 16, 192));

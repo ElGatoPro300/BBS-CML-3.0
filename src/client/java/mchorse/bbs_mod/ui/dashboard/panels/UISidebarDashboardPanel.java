@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.dashboard.panels;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -17,8 +18,8 @@ public abstract class UISidebarDashboardPanel extends UIDashboardPanel
     {
         super(dashboard);
 
-        this.iconBar = new UIElement();
-        this.iconBar.relative(this).x(1F, -20).w(20).h(1F).column(0).stretch();
+        this.iconBar = new UIScrollView();
+        this.iconBar.relative(this).x(1F, -20).w(20).h(1F).column(0).scroll().vertical().stretch().height(20);
 
         this.editor = new UIElement();
         this.editor.relative(this).w(1F, this.hasSidebar() ? -20 : 0).h(1F);
