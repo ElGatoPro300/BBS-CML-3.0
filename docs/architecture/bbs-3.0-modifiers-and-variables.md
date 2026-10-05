@@ -1161,6 +1161,30 @@ pipeline + UI categories.
 * Screen-space silhouette / outline controls (color, thickness, optional
   rainbow). Emits `RenderModifierState` for client compositing.
 
+### Color masks as modifiers (planned — paint / glow / grade)
+
+> **Product decision** (see [`master_color_masks_plan.md`](master_color_masks_plan.md) §0 and
+> [`cml2-to-cml3-port-roadmap.md`](../plans/cml2-to-cml3-port-roadmap.md) blocks **J** / **B**):
+> 2.2 paint, glow, spatial tint, and color grade are **not** re-ported as fixed form
+> properties. They become first-party modifier types on the stack (multiple instances
+> allowed). **Concrete parameter schemas, Value types, and editor widgets are deferred**
+> until the modifier core lands; this section records intent only.
+
+| Working type | 2.2 parity | Pipeline (expected) | UI category |
+|--------------|------------|---------------------|-------------|
+| **Paint** | `PaintSettings`, spatial mask | **RENDER** (feeds color pass planner) | Appearance |
+| **Glow** | `GlowSettings` | **RENDER** | Appearance |
+| **Color grade / tint** | BCHSS + masked tint / grade | **RENDER** (framebuffer grade when applicable) | Appearance |
+
+Each modifier instance owns its **assigned color transform** (grade/tint/mask parameters
+for that row). Resolved modifier output feeds the shared render pipeline described in
+`master_color_masks_plan.md` (planner → executors → shaders), rather than duplicating
+per-form property UI from 2.2.
+
+**Transition:** existing ModelForm `ColorEffects` ([`model-color-effects-plan.md`](model-color-effects-plan.md))
+may remain until these types exist; then fold into the grade/tint modifier or deprecate
+explicitly in the roadmap.
+
 ### Illusions-as-Modifier (future migration candidate)
 
 * Pipeline: **RENDER** (likely)
