@@ -1,0 +1,114 @@
+package mchorse.bbs_mod.actions.types.item;
+
+import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.NbtElement;
+import net.minecraft.nbt.NbtList;
+import net.minecraft.nbt.StringNbtReader;
+import net.minecraft.util.math.Vec3d;
+
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+
+/** Shared spawn transform; inherited flat field names keep legacy drop clips compatible. */
+public abstract class SpawnActionClip extends ItemActionClip
+{
+    public final ValueDouble posX = new ValueDouble("x", 0D);
+    public final ValueDouble posY = new ValueDouble("y", 0D);
+    public final ValueDouble posZ = new ValueDouble("z", 0D);
+    public final ValueFloat velocityX = new ValueFloat("vx", 0F);
+    public final ValueFloat velocityY = new ValueFloat("vy", 0F);
+    public final ValueFloat velocityZ = new ValueFloat("vz", 0F);
+    public final ValueBoolean relative = new ValueBoolean("relative", false);
+    public final ValueString entityData = new ValueString("entity_data", "");
+
+    public SpawnActionClip()
+    {
+        this.add(this.posX);
+        this.add(this.posY);
+        this.add(this.posZ);
+        this.add(this.velocityX);
+        this.add(this.velocityY);
+        this.add(this.velocityZ);
+        this.add(this.relative);
+        this.add(this.entityData);
+    }
+
+    public void capture(Entity entity)
+    {
+        Vec3d velocity = entity.getVelocity();
+        this.posX.set(entity.getX());
+        this.posY.set(entity.getY());
+        this.posZ.set(entity.getZ());
+        this.velocityX.set((float) velocity.x);
+        this.velocityY.set((float) velocity.y);
+        this.velocityZ.set((float) velocity.z);
+        NbtCompound data = entity.writeNbt(new NbtCompound());
+        data.putString("id", EntityType.getId(entity.getType()).toString());
+        data.remove("UUID");
+        this.entityData.set(data.toString());
+    }
+
+    public NbtCompound data()
+    {
+        try
+        {
+            NbtCompound data = this.entityData.get().isEmpty() ? new NbtCompound() : StringNbtReader.parse(this.entityData.get());
+            freshIdentities(data);
+            return data;
+        }
+        catch (CommandSyntaxException exception)
+        {
+            return new NbtCompound();
+        }
+    }
+
+    private static void freshIdentities(NbtCompound data)
+    {
+        data.remove("UUID");
+        NbtList passengers = data.getList("Passengers", NbtElement.COMPOUND_TYPE);
+
+        for (int i = 0; i < passengers.size(); i++)
+        {
+            freshIdentities(passengers.getCompound(i));
+        }
+    }
+
+    protected void place(Entity entity, SuperFakePlayer player, Replay replay, int tick)
+    {
+        this.applyPositionRotation(player, replay, tick);
+        Vec3d origin = this.relative.get() ? player.getPos() : Vec3d.ZERO;
+        entity.setPosition(this.posX.get() + origin.x, this.posY.get() + origin.y, this.posZ.get() + origin.z);
+        Vec3d recorded = entity.getVelocity();
+        entity.setVelocity(velocity(this.velocityX.get(), recorded.x), velocity(this.velocityY.get(), recorded.y), velocity(this.velocityZ.get(), recorded.z));
+    }
+
+    private static double velocity(float edited, double recorded)
+    {
+        return edited == (float) recorded ? recorded : edited;
+    }
+
+    @Override
+    public void shift(double dx, double dy, double dz)
+    {
+        if (!this.relative.get())
+        {
+            this.posX.set(this.posX.get() + dx);
+            this.posY.set(this.posY.get() + dy);
+            this.posZ.set(this.posZ.get() + dz);
+        }
+    }
+
+    @Override
+    public boolean canApplyOnSeek()
+    {
+        return false;
+    }
+}

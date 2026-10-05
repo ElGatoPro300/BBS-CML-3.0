@@ -1,18 +1,25 @@
 package mchorse.bbs_mod.mixin;
 
+import mchorse.bbs_mod.actions.EntityInteractionCapture;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 
+import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityDimensions;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.util.ActionResult;
+import net.minecraft.util.Hand;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 /**
  * For some unknown reason to me, if these methods are used in {@link PlayerEntityMorphMixin}
@@ -22,6 +29,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(PlayerEntity.class)
 public class PlayerEntityMixin
 {
+    @WrapMethod(method = "interact")
+    private ActionResult bbs$recordEntityInteraction(Entity entity, Hand hand, Operation<ActionResult> original)
+    {
+        return EntityInteractionCapture.record((PlayerEntity) (Object) this, entity, hand, null, () -> original.call(entity, hand));
+    }
+
     @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
     public void onWriteCustomDataToNbt(NbtCompound nbt, CallbackInfo info)
     {

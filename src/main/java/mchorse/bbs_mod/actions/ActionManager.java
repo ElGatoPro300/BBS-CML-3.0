@@ -2,6 +2,12 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.ActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
+import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
+import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
+import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.utils.DataPath;
@@ -9,16 +15,23 @@ import mchorse.bbs_mod.utils.DataPath;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.projectile.ProjectileEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvent;
 import net.minecraft.util.math.BlockPos;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class ActionManager
@@ -26,6 +39,85 @@ public class ActionManager
     private List<ActionPlayer> players = new ArrayList<>();
     private Map<ServerPlayerEntity, ActionRecorder> recorders = new HashMap<>();
     private Map<ServerWorld, DamageControl> dc = new HashMap<>();
+    private final Deque<Execution> executions = new ArrayDeque<>();
+
+    private record Execution(ServerWorld world, ActionClip clip)
+    {}
+
+    public void beginExecution(SuperFakePlayer player, ActionClip clip)
+    {
+        this.executions.push(new Execution(player.getServerWorld(), clip));
+    }
+
+    public void endExecution()
+    {
+        this.executions.pop();
+    }
+
+    public boolean suppressCapturedSpawn(Entity entity)
+    {
+        Execution current = this.executions.peek();
+        if (current == null || entity.getWorld() != current.world())
+        {
+            return false;
+        }
+
+        if (current.clip().capturedSpawns.get())
+        {
+            return true;
+        }
+
+        return entity instanceof ItemEntity && current.clip() instanceof UseItemActionClip use && use.capturedDrops.get()
+            || entity instanceof ProjectileEntity && current.clip() instanceof ItemActionClip item && item.capturedProjectiles.get();
+    }
+
+    public boolean suppressCapturedSound(ServerWorld world)
+    {
+        Execution current = this.executions.peek();
+        return current != null && current.world() == world && current.clip().capturedSounds.get();
+    }
+
+    public void playedSound(ServerWorld world, double x, double y, double z, SoundEvent event, SoundCategory category, float volume, float pitch, long seed)
+    {
+        if (!this.executions.isEmpty())
+        {
+            return;
+        }
+
+        for (ActionRecorder recorder : this.recorders.values())
+        {
+            if (recorder.isCapturing(world))
+            {
+                SoundActionClip clip = new SoundActionClip();
+                clip.sound.set(event.getId().toString());
+                clip.category.set(category.name());
+                clip.position.set(new Point(x, y, z));
+                clip.volume.set(volume);
+                clip.pitch.set(pitch);
+                clip.seed.set(seed);
+                recorder.sound(clip);
+                return;
+            }
+        }
+    }
+
+    public void droppedItem(ServerPlayerEntity player, ItemEntity entity)
+    {
+        if (!this.executions.isEmpty())
+        {
+            return;
+        }
+
+        ActionRecorder recorder = this.recorders.get(player);
+
+        if (recorder != null && !recorder.containsSpawn(entity))
+        {
+            ItemDropActionClip clip = new ItemDropActionClip();
+            clip.capture(entity);
+            clip.itemStack.set(entity.getStack().copy());
+            recorder.add(clip);
+        }
+    }
 
     public boolean isTracking()
     {
@@ -42,6 +134,7 @@ public class ActionManager
         this.players.clear();
         this.recorders.clear();
         this.dc.clear();
+        this.executions.clear();
     }
 
     public void tick()
@@ -52,12 +145,12 @@ public class ActionManager
 
             if (tick)
             {
+                player.stop();
+
                 if (player.stopDamage)
                 {
                     this.stopDamage(player.getWorld());
                 }
-
-                player.stop();
             }
 
             return tick;
@@ -130,8 +223,8 @@ public class ActionManager
 
             if (next.film.getId().equals(filmId))
             {
-                this.stopDamage(next.getWorld());
                 next.stop();
+                this.stopDamage(next.getWorld());
                 it.remove();
             }
         }
@@ -146,13 +239,14 @@ public class ActionManager
         play.stopDamage = false;
 
         this.recorders.put(entity, new ActionRecorder(film, entity, tick, countdown));
+        this.changedEntity(entity);
     }
 
     public void addAction(ServerPlayerEntity entity, Supplier<ActionClip> supplier)
     {
         ActionRecorder recorder = this.recorders.get(entity);
 
-        if (recorder != null && supplier != null)
+        if (this.executions.isEmpty() && recorder != null && supplier != null)
         {
             ActionClip actionClip = supplier.get();
 
@@ -163,14 +257,53 @@ public class ActionManager
         }
     }
 
+    public boolean isRecording(ServerPlayerEntity player)
+    {
+        return this.executions.isEmpty() && this.recorders.containsKey(player);
+    }
+
+    public <T> T capture(ServerPlayerEntity player, ActionClip clip, Supplier<T> operation, Predicate<T> accepted)
+    {
+        ActionRecorder recorder = this.recorders.get(player);
+
+        return recorder == null || !this.executions.isEmpty() ? operation.get() : recorder.capture(clip, operation, accepted);
+    }
+
+    public void launchedProjectile(ProjectileEntity entity)
+    {
+        if (!this.executions.isEmpty())
+        {
+            return;
+        }
+
+        if (entity.getOwner() instanceof ServerPlayerEntity player)
+        {
+            ActionRecorder recorder = this.recorders.get(player);
+
+            if (recorder != null && !recorder.containsSpawn(entity))
+            {
+                ProjectileActionClip clip = new ProjectileActionClip();
+                clip.capture(entity);
+                recorder.projectile(clip);
+            }
+        }
+    }
+
     public ActionRecorder stopRecording(ServerPlayerEntity entity)
     {
         ActionRecorder remove = this.recorders.remove(entity);
 
-        this.stop(remove.getFilm().getId());
-        this.stopDamage(entity.getServerWorld());
+        if (remove != null)
+        {
+            this.stop(remove.getFilm().getId());
+        }
 
         return remove;
+    }
+
+    public ActionRecorder getRecorder(ServerPlayerEntity entity)
+    {
+        return this.recorders.get(entity);
     }
 
     /* Damage control */
@@ -209,11 +342,20 @@ public class ActionManager
 
     public void resetDamage(ServerWorld world)
     {
-        DamageControl dc = this.dc.remove(world);
+        DamageControl dc = this.dc.get(world);
 
         if (dc != null)
         {
+            for (ActionPlayer player : this.players)
+            {
+                if (player.getWorld() == world)
+                {
+                    player.returnCollectedItems();
+                }
+            }
+
             dc.restore();
+            this.dc.remove(world);
         }
     }
 
@@ -239,5 +381,49 @@ public class ActionManager
         {
             control.addEntity(entity);
         }
+
+        if (!this.executions.isEmpty())
+        {
+            return;
+        }
+
+        for (ActionRecorder recorder : this.recorders.values())
+        {
+            if (recorder.isCapturing(entity))
+            {
+                recorder.spawned(entity);
+                return;
+            }
+        }
+    }
+
+    public void pickedUpItem(ItemEntity item)
+    {
+        DamageControl control = this.dc.get(item.getWorld());
+
+        if (control != null)
+        {
+            control.pickedUpItem(item);
+        }
+    }
+
+    public void changedEntity(Entity entity)
+    {
+        if (entity instanceof ServerPlayerEntity player && this.isFirstPersonReplayPlayer(player))
+        {
+            return;
+        }
+
+        DamageControl control = this.dc.get(entity.getWorld());
+
+        if (control != null)
+        {
+            control.changedEntity(entity);
+        }
+    }
+
+    public boolean isFirstPersonReplayPlayer(ServerPlayerEntity entity)
+    {
+        return this.players.stream().anyMatch(player -> player.ownsInventory(entity));
     }
 }

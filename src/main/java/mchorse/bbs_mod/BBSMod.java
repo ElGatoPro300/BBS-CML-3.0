@@ -4,6 +4,8 @@ import mchorse.bbs_mod.actions.ActionHandler;
 import mchorse.bbs_mod.actions.ActionManager;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.DamageActionClip;
+import mchorse.bbs_mod.actions.types.InteractEntityActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.blocks.BreakBlockActionClip;
 import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
@@ -11,6 +13,9 @@ import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
+import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
+import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.api.AddonContext;
@@ -497,6 +502,11 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("use_item"), UseItemActionClip.class, new ClipFactoryData(Icons.POINTER, Colors.BLUE))
             .register(Link.bbs("use_block_item"), UseBlockItemActionClip.class, new ClipFactoryData(Icons.BUCKET, Colors.CYAN))
             .register(Link.bbs("drop_item"), ItemDropActionClip.class, new ClipFactoryData(Icons.ARROW_DOWN, Colors.DEEP_PINK))
+            .register(Link.bbs("spawn_entity"), SpawnEntityActionClip.class, new ClipFactoryData(Icons.BLOCK, Colors.MAGENTA))
+            .register(Link.bbs("sound"), SoundActionClip.class, new ClipFactoryData(Icons.SOUND, Colors.YELLOW))
+            .register(Link.bbs("projectile"), ProjectileActionClip.class, new ClipFactoryData(Icons.ARROW_RIGHT, Colors.ORANGE))
+            .register(Link.bbs("pickup_item"), ItemPickupActionClip.class, new ClipFactoryData(Icons.ARROW_UP, Colors.GREEN))
+            .register(Link.bbs("interact_entity"), InteractEntityActionClip.class, new ClipFactoryData(Icons.POINTER, Colors.CYAN))
             .register(Link.bbs("attack"), AttackActionClip.class, new ClipFactoryData(Icons.DROP, Colors.RED))
             .register(Link.bbs("damage"), DamageActionClip.class, new ClipFactoryData(Icons.SKULL, Colors.CURSOR))
             .register(Link.bbs("swipe"), SwipeActionClip.class, new ClipFactoryData(Icons.LIMB, Colors.ORANGE));

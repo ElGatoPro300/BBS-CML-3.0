@@ -66,17 +66,7 @@ public class FilmControllerContext
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
     {
-        this.reset();
-
-        this.entities = entities;
-        this.entity = entity;
-        this.replay = replay;
-        this.camera = context.camera();
-        this.stack = context.matrixStack();
-        this.consumers = context.consumers();
-        this.transition = context.tickCounter().getTickDelta(false);
-
-        return this;
+        return this.setup(entities, entity, replay, context.camera(), context.matrixStack(), context.consumers(), context.tickCounter().getTickDelta(false));
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, Camera camera, MatrixStack stack, VertexConsumerProvider consumers, float transition)

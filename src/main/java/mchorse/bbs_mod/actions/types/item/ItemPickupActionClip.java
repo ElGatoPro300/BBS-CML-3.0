@@ -1,0 +1,56 @@
+package mchorse.bbs_mod.actions.types.item;
+
+import mchorse.bbs_mod.actions.ItemTransfer;
+import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.actions.values.EntityActionTarget;
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.utils.clips.Clip;
+
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ItemStack;
+
+public final class ItemPickupActionClip extends ItemActionClip
+{
+    public final EntityActionTarget target = new EntityActionTarget("target");
+
+    public ItemPickupActionClip()
+    {
+        this.add(this.target);
+    }
+
+    @Override
+    public boolean canApplyOnSeek()
+    {
+        return false;
+    }
+
+    @Override
+    public void shift(double dx, double dy, double dz)
+    {
+        this.target.shift(dx, dy, dz);
+    }
+
+    @Override
+    public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
+    {
+        Entity entity = this.target.find(player.getServerWorld(), value -> value instanceof ItemEntity item
+            && ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get()));
+
+        if (!(entity instanceof ItemEntity item) || !ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get())
+            || item.cannotPickup() || this.itemStack.get().isEmpty())
+        {
+            return;
+        }
+
+        ItemTransfer.pickup(actor == null ? player : actor, item, this.itemStack.get().getCount());
+    }
+
+    @Override
+    protected Clip create()
+    {
+        return new ItemPickupActionClip();
+    }
+}

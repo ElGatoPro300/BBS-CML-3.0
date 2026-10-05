@@ -348,7 +348,7 @@ public class Gizmo
             this.sphereHighlight.getFramebuffer().bind();
             this.sphereHighlight.getFramebuffer().clear();
 
-            GL11.glViewport(
+            RenderSystem.viewport(
                 Math.round(-(rectX - area.x) * scaleX),
                 Math.round(-(area.ey() - rectY - rh) * scaleY),
                 Math.round(area.w * scaleX),

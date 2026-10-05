@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.CrossbowItem;
 import net.minecraft.item.Items;
 
@@ -26,11 +29,13 @@ public final class PlayerAnimationChannels
     private final KeyframeChannel<Float> swing = new KeyframeChannel<>("player_swing", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Float> sleepYaw = new KeyframeChannel<>("player_sleep_yaw", KeyframeFactories.FLOAT);
     private final KeyframeChannel<Integer> age = new KeyframeChannel<>("player_age", KeyframeFactories.INTEGER);
+    private final KeyframeChannel<Float> walkDistance = new KeyframeChannel<>("player_walk_distance", KeyframeFactories.FLOAT);
+    private final KeyframeChannel<Float> strideDistance = new KeyframeChannel<>("player_stride_distance", KeyframeFactories.FLOAT);
     private final PlayerActionChannels actions = new PlayerActionChannels();
 
     public List<KeyframeChannel<?>> getChannels()
     {
-        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.sleepYaw, this.age));
+        List<KeyframeChannel<?>> channels = new ArrayList<>(List.of(this.pose, this.flags, this.useTicks, this.flightTicks, this.deathTicks, this.lean, this.swing, this.sleepYaw, this.age, this.walkDistance, this.strideDistance));
 
         channels.addAll(this.actions.getChannels());
 
@@ -50,6 +55,12 @@ public final class PlayerAnimationChannels
         this.insert(this.swing, tick, state.swingProgress());
         this.insert(this.sleepYaw, tick, state.sleepYaw());
         this.insert(this.age, tick, entity.getAge());
+
+        if (entity instanceof MCEntity adapter && adapter.getMcEntity() instanceof PlayerEntity player)
+        {
+            this.insert(this.walkDistance, tick, player.horizontalSpeed);
+            this.insert(this.strideDistance, tick, player.strideDistance);
+        }
         boolean hold = false;
 
         for (EquipmentSlot slot : List.of(EquipmentSlot.MAINHAND, EquipmentSlot.OFFHAND))
@@ -74,6 +85,12 @@ public final class PlayerAnimationChannels
         entity.setPlayerAnimationState(this.actions.apply(tick - 1, this.sample(tick - 1), entity.isSneaking()));
         entity.setPlayerAnimationState(this.actions.apply(tick, this.sample(tick), entity.isSneaking()));
         entity.setAge(this.age.interpolate(tick, tick));
+    }
+
+    public HandBobbingTimeline.Frame getHandBobbing(int tick)
+    {
+        return this.walkDistance.isEmpty() || this.strideDistance.isEmpty() ? null
+            : new HandBobbingTimeline.Frame(this.walkDistance.interpolate(tick), this.strideDistance.interpolate(tick));
     }
 
     private PlayerAnimationState sample(int tick)
