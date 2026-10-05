@@ -6,6 +6,7 @@ import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
@@ -46,6 +47,7 @@ public class Replay extends ValueGroup
 
     public final ValueBoolean axesPreview = new ValueBoolean("axes_preview", false);
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
+    private final HandBobbingTimeline handBobbing = new HandBobbingTimeline();
 
     public Replay(String id)
     {
@@ -71,6 +73,12 @@ public class Replay extends ValueGroup
 
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
+        this.keyframes.postCallback((value, flag) -> this.handBobbing.clear());
+    }
+
+    public HandBobbingTimeline getHandBobbing()
+    {
+        return this.handBobbing;
     }
 
     /**

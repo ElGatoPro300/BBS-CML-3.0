@@ -4,9 +4,6 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.ui.dashboard.UIDashboard;
-import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
@@ -34,11 +31,11 @@ public final class ActorReplayPresentation
         }
 
         /* A cached editor survives closing its screen; only the visible editor owns the preview clock. */
-        if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard
-            && dashboard.getPanels().panel instanceof UIFilmPanel panel
-            && panel.getController().editorController != null)
+        BaseFilmController editor = Films.getActiveEditor();
+
+        if (editor != null)
         {
-            Sample sample = panel.getController().editorController.getActorSample(actor, transition);
+            Sample sample = editor.getActorSample(actor, transition);
 
             if (sample != null)
             {

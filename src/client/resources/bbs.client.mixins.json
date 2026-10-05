@@ -6,6 +6,7 @@
         "BipedEntityModelMixin",
         "CameraMixin",
         "GameRendererMixin",
+        "HeldItemRendererMixin",
         "MouseMixin",
         "EntityRendererDispatcherInvoker",
         "PlayerEntityRendererMixin",

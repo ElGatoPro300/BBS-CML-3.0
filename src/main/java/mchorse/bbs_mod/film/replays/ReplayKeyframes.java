@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film.replays;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -407,6 +408,11 @@ public class ReplayKeyframes extends ValueGroup
     public void applyPlayerAnimation(int tick, IEntity entity)
     {
         this.playerAnimation.apply(tick, entity);
+    }
+
+    public HandBobbingTimeline.Frame getHandBobbing(int tick)
+    {
+        return this.playerAnimation.getHandBobbing(tick);
     }
 
     /**
