@@ -10,6 +10,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UIRemovedEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
@@ -256,7 +258,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) -> this.modelBlock.getProperties().setLookAt(b.getValue()));
 
         this.transform = new UIPropTransform();
+        this.transform.hotkeyDrag(() -> new ModelBlockGizmoDrag(this).build(this.transform));
         this.transform.enableHotkeys();
+        this.registerViewportGizmoHotkeys();
 
         this.scrollView = UI.scrollView(UIConstants.MARGIN, UIConstants.SCROLL_PADDING,
             this.pickEdit,
@@ -343,6 +347,22 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.fill(null, false);
 
         this.keys().register(Keys.MODEL_BLOCKS_TELEPORT, this::teleport);
+    }
+
+    /**
+     * Transform keys on {@link #transform} only register while the pointer is over the
+     * sidebar; these mirror G/S/R for 3D viewport gizmo edits ({@link #canUseGizmo()}).
+     */
+    private void registerViewportGizmoHotkeys()
+    {
+        IKey category = UIKeys.TRANSFORMS_KEYS_CATEGORY;
+
+        this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.transform.getGesture().enableMode(TransformOp.TRANSLATE))
+            .active(this::canUseGizmo).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.transform.getGesture().enableMode(TransformOp.SCALE))
+            .active(this::canUseGizmo).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.transform.getGesture().enableMode(TransformOp.ROTATE))
+            .active(this::canUseGizmo).category(category);
     }
 
     private void updateSidebarSplit()
