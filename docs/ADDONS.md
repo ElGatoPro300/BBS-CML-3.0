@@ -47,6 +47,31 @@ public class MyAddon implements BBSAddonMod
 
 Use separate entrypoint instances for common and client responsibilities. Registration events occur once at startup unless explicitly described otherwise; this API does not reload addon JARs in a running JVM.
 
+## Fork identification for multi-fork addons
+
+The running distribution declares its identity in the **BBS mod's** Fabric metadata, not in each addon's metadata:
+
+```json
+"custom": {
+    "bbs:fork_id": "CML"
+}
+```
+
+`BBSApi.getForkId()` reads that metadata at runtime and returns `CML` for this distribution. It returns `unknown` when the mod/key is absent, the value is not a string, or the string is blank. IDs are case-sensitive; surrounding whitespace is stripped. Fork maintainers adopting this convention should use their own stable ID while retaining the `bbs:fork_id` key. The mod ID remains `bbs`.
+
+For an addon targeting forks that may lack this API method, use the template's `ForkDetection.getForkId()`. It reads Fabric metadata directly without linking to CML-only methods:
+
+```java
+String forkId = ForkDetection.getForkId();
+
+if ("CML".equals(forkId))
+{
+    /* Enable integration supported by this fork and the required API version. */
+}
+```
+
+Treat `unknown` as an unidentified distribution and retain the addon's generic behavior. A fork ID does not establish API/feature compatibility: check the relevant contracts separately and isolate optional fork-specific classes so other forks do not load them. This convention identifies forks that publish it; it cannot infer identities for forks that omit it. No automatic addon rejection or new dependency requirement is introduced.
+
 ## Event bus
 
 - Annotate a method taking one reference-type parameter with `@Subscribe`.

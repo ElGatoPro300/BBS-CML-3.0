@@ -46,6 +46,8 @@ public final class AddonChecks
             checks.persistence();
             checks.tracks();
             checks.check(BBSApi.VERSION == 2, "API version 2");
+            checks.check("CML".equals(BBSApi.getForkId()), "runtime fork identity CML");
+            checks.check(BBSApi.getForkId().equals(ForkDetection.getForkId()), "portable fork detection matches API");
             try (InputStream resource = BBSMod.getProvider().getAsset(Link.create("bbs_example:proof.txt")))
             {
                 checks.check(resource.readAllBytes().length > 0, "external JAR resource namespace");
