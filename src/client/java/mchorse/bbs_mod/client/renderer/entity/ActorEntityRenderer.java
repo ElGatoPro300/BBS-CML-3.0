@@ -2,11 +2,13 @@ package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.ActorReplayPresentation;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
 import net.minecraft.client.render.entity.EntityRendererFactory;
@@ -46,6 +48,11 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     @Override
     public void render(ActorEntity livingEntity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
+        if (ActorReplayPresentation.render(livingEntity, matrices, vertexConsumers, tickDelta))
+        {
+            return;
+        }
+
         matrices.push();
 
         float bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
@@ -69,6 +76,19 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     protected boolean isVisible(ActorEntity entity)
     {
         return !entity.isInvisible();
+    }
+
+    @Override
+    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z)
+    {
+        /* Recorded forms and anchors can lie outside the delayed network bounding box. */
+        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z);
+    }
+
+    @Override
+    protected float getShadowRadius(ActorEntity entity)
+    {
+        return ActorReplayPresentation.find(entity, 0F) == null ? super.getShadowRadius(entity) : 0F;
     }
 
     protected void setupTransforms(ActorEntity entity, MatrixStack matrices, float bodyYaw, float tickDelta)

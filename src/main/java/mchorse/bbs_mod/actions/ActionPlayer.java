@@ -2,8 +2,8 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.entity.ActorReplayAdapter;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -107,13 +107,7 @@ public class ActionPlayer
 
     public void updateReplayEntities()
     {
-        for (LivingEntity entity : this.actors.values())
-        {
-            if (!entity.isPlayer())
-            {
-                entity.discard();
-            }
-        }
+        Map<String, LivingEntity> previousActors = new HashMap<>(this.actors);
 
         this.actors.clear();
 
@@ -133,11 +127,21 @@ public class ActionPlayer
             {
                 if (this.type == PlayerType.NORMAL)
                 {
+                    previousActors.remove(replay.getId());
                     this.actors.put(replay.getId(), this.serverPlayer);
                 }
             }
             else
             {
+                LivingEntity previous = previousActors.remove(replay.getId());
+
+                if (previous instanceof ActorEntity actor)
+                {
+                    this.actors.put(replay.getId(), actor);
+                    this.apply(actor, replay, this.tick, false);
+                    continue;
+                }
+
                 ActorEntity actor = new ActorEntity(BBSMod.ACTOR_ENTITY, this.world);
 
                 actor.setForm(FormUtils.copy(replay.form.get()));
@@ -146,6 +150,11 @@ public class ActionPlayer
                 this.actors.put(replay.getId(), actor);
                 this.world.spawnEntity(actor);
             }
+        }
+
+        for (LivingEntity entity : previousActors.values())
+        {
+            this.releaseActor(entity);
         }
 
         for (ServerPlayerEntity player : this.world.getPlayers())
@@ -161,6 +170,12 @@ public class ActionPlayer
 
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
     {
+        if (actor instanceof ActorEntity entity)
+        {
+            ActorReplayAdapter.apply(entity, replay, (int) tick, ticking && this.playing);
+            return;
+        }
+
         double x = replay.keyframes.x.interpolate(tick);
         double y = replay.keyframes.y.interpolate(tick);
         double z = replay.keyframes.z.interpolate(tick);
@@ -212,18 +227,12 @@ public class ActionPlayer
 
         if (vy == 0D)
         {
-            vy = -0.0784;
+            vy = -0.0784D;
         }
 
         actor.setVelocity(vx, vy, vz);
 
         actor.fallDistance = replay.keyframes.fall.interpolate(tick).floatValue();
-
-        if (actor instanceof ActorEntity entity)
-        {
-            ActorAnimationAdapter.applyReplay((int) tick, replay.keyframes, entity);
-            entity.syncPlayerAnimation();
-        }
     }
 
     public boolean tick()
@@ -252,14 +261,8 @@ public class ActionPlayer
 
         if (this.tick >= 0)
         {
-            if (this.currentTickActionApplied)
-            {
-                this.currentTickActionApplied = false;
-            }
-            else
-            {
-                this.applyAction();
-            }
+            this.applyAction(false, this.currentTickActionApplied);
+            this.currentTickActionApplied = false;
         }
 
         this.tick += 1;
@@ -267,7 +270,7 @@ public class ActionPlayer
         return !this.syncing && this.tick >= this.duration;
     }
 
-    private void applyAction()
+    private void applyAction(boolean seeking, boolean skipNonActors)
     {
         SuperFakePlayer fakePlayer = SuperFakePlayer.get(this.world);
         List<Replay> list = this.film.replays.getList();
@@ -287,6 +290,18 @@ public class ActionPlayer
             }
 
             LivingEntity actor = this.actors.get(replay.getId());
+
+            if (actor instanceof ActorEntity entity)
+            {
+                if (seeking || !entity.isAlive() || entity.isRemoved() || !entity.getPlaybackState().applyEvents(this.tick))
+                {
+                    continue;
+                }
+            }
+            else if (skipNonActors || (replay.actor.get() && actor == null))
+            {
+                continue;
+            }
 
             replay.applyActions(actor, fakePlayer, this.film, this.tick);
         }
@@ -332,7 +347,7 @@ public class ActionPlayer
             {
                 this.tick += this.tick > tick ? -1 : 1;
 
-                this.applyAction();
+                this.applyAction(true, false);
             }
 
             this.currentTickActionApplied = this.tick >= 0;
@@ -343,10 +358,7 @@ public class ActionPlayer
     {
         for (LivingEntity value : this.actors.values())
         {
-            if (!value.isPlayer())
-            {
-                value.discard();
-            }
+            this.releaseActor(value);
         }
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && this.film.getFirstPersonReplay() != null)
@@ -362,6 +374,31 @@ public class ActionPlayer
             this.serverPlayer.getHungerManager().setFoodLevel(this.cacheHunger);
             this.serverPlayer.experienceProgress = this.cacheXpProgress;
             this.serverPlayer.setExperienceLevel(this.cacheXpLevel);
+        }
+    }
+
+    public void returnCollectedItems()
+    {
+        for (LivingEntity entity : this.actors.values())
+        {
+            if (entity instanceof ActorEntity actor)
+            {
+                actor.getActorInventory().drop(actor, false);
+            }
+        }
+    }
+
+    private void releaseActor(LivingEntity entity)
+    {
+        if (!entity.isPlayer())
+        {
+            if (entity instanceof ActorEntity actor)
+            {
+                actor.setReplayInteractions(false);
+                actor.getActorInventory().drop(actor, false);
+            }
+
+            entity.discard();
         }
     }
 

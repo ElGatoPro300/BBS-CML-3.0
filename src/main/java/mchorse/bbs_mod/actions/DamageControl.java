@@ -5,17 +5,23 @@ import mchorse.bbs_mod.BBSSettings;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.BlockPos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 
 public class DamageControl
 {
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
+    private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
 
     private ServerWorld world;
 
@@ -77,16 +83,52 @@ public class DamageControl
             }
         }
 
-        for (Entity entity : this.entities)
+        /* Removing actors can append inventory drops to this capture. Restore those as well. */
+        for (int i = 0; i < this.entities.size(); i++)
         {
+            Entity entity = this.entities.get(i);
+
             if (!entity.isRemoved())
             {
                 entity.remove(Entity.RemovalReason.DISCARDED);
             }
         }
 
+        for (Map.Entry<UUID, NbtCompound> entry : this.pickedItems.entrySet())
+        {
+            Entity existing = this.world.getEntity(entry.getKey());
+
+            if (existing != null && !existing.isRemoved())
+            {
+                existing.readNbt(entry.getValue());
+            }
+            else
+            {
+                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, entity -> entity);
+
+                if (restored != null)
+                {
+                    this.world.spawnEntity(restored);
+                }
+            }
+        }
+
         this.blocks.clear();
         this.entities.clear();
+        this.pickedItems.clear();
+    }
+
+    public void pickedUpItem(ItemEntity item)
+    {
+        if (!this.enable || this.entities.contains(item) || this.pickedItems.containsKey(item.getUuid()))
+        {
+            return;
+        }
+
+        NbtCompound data = item.writeNbt(new NbtCompound());
+
+        data.putString("id", EntityType.getId(item.getType()).toString());
+        this.pickedItems.put(item.getUuid(), data);
     }
 
     private static class BlockCapture

@@ -128,6 +128,7 @@ public class Replay extends ValueGroup
 
     public void applyActions(LivingEntity actor, SuperFakePlayer fakePlayer, Film film, int tick)
     {
+        tick = this.getTick(tick);
         List<Clip> clips = this.actions.getClips(tick);
 
         for (Clip clip : clips)

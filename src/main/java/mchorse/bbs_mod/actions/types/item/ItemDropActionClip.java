@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions.types.item;
 
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -56,7 +57,10 @@ public class ItemDropActionClip extends ItemActionClip
         );
 
         entity.setToDefaultPickupDelay();
-        player.getWorld().spawnEntity(entity);
+        if (player.getWorld().spawnEntity(entity) && actor instanceof ActorEntity replayActor)
+        {
+            replayActor.getActorInventory().consume(this.itemStack.get());
+        }
     }
 
     @Override

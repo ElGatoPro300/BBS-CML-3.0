@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.DataPath;
 import net.minecraft.block.BlockState;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.ItemEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
@@ -52,12 +53,12 @@ public class ActionManager
 
             if (tick)
             {
+                player.stop();
+
                 if (player.stopDamage)
                 {
                     this.stopDamage(player.getWorld());
                 }
-
-                player.stop();
             }
 
             return tick;
@@ -130,8 +131,8 @@ public class ActionManager
 
             if (next.film.getId().equals(filmId))
             {
-                this.stopDamage(next.getWorld());
                 next.stop();
+                this.stopDamage(next.getWorld());
                 it.remove();
             }
         }
@@ -209,11 +210,20 @@ public class ActionManager
 
     public void resetDamage(ServerWorld world)
     {
-        DamageControl dc = this.dc.remove(world);
+        DamageControl dc = this.dc.get(world);
 
         if (dc != null)
         {
+            for (ActionPlayer player : this.players)
+            {
+                if (player.getWorld() == world)
+                {
+                    player.returnCollectedItems();
+                }
+            }
+
             dc.restore();
+            this.dc.remove(world);
         }
     }
 
@@ -238,6 +248,16 @@ public class ActionManager
         for (DamageControl control : this.dc.values())
         {
             control.addEntity(entity);
+        }
+    }
+
+    public void pickedUpItem(ItemEntity item)
+    {
+        DamageControl control = this.dc.get(item.getWorld());
+
+        if (control != null)
+        {
+            control.pickedUpItem(item);
         }
     }
 }
