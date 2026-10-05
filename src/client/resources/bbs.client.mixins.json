@@ -1,6 +1,7 @@
 {
     "required": true,
     "package": "mchorse.bbs_mod.mixin.client",
+    "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "client": [
         "BipedEntityModelMixin",
