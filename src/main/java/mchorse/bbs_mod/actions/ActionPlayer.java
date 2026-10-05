@@ -6,6 +6,7 @@ import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.entity.ActorReplayAdapter;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.runtime.ActorPlaybackState;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
@@ -18,7 +19,9 @@ import mchorse.bbs_mod.utils.MathUtils;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.MovementType;
+import net.minecraft.entity.effect.StatusEffectInstance;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.util.math.Vec3d;
@@ -27,6 +30,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 public class ActionPlayer
 {
@@ -54,6 +58,10 @@ public class ActionPlayer
     private int cacheXpLevel;
     private float cacheXpProgress;
     private boolean currentTickActionApplied;
+    private final Map<String, ActorPlaybackState> eventClocks = new HashMap<>();
+    private final Map<String, SuperFakePlayer> proxies = new HashMap<>();
+    private final List<StatusEffectInstance> cachedEffects = new ArrayList<>();
+    private final NbtCompound cachedHunger = new NbtCompound();
 
     public ActionPlayer(ServerPlayerEntity serverPlayer, ServerWorld world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
@@ -92,6 +100,12 @@ public class ActionPlayer
             this.cacheHunger = this.serverPlayer.getHungerManager().getFoodLevel();
             this.cacheXpLevel = this.serverPlayer.experienceLevel;
             this.cacheXpProgress = this.serverPlayer.experienceProgress;
+            this.serverPlayer.getHungerManager().writeNbt(this.cachedHunger);
+
+            for (StatusEffectInstance effect : this.serverPlayer.getStatusEffects())
+            {
+                this.cachedEffects.add(new StatusEffectInstance(effect));
+            }
 
             applyFilmPlayerSettingsTo(this.serverPlayer, this.film.hp.get(), this.film.hunger.get(), this.film.xpLevel.get(), this.film.xpProgress.get());
         }
@@ -166,6 +180,11 @@ public class ActionPlayer
     public ServerWorld getWorld()
     {
         return this.world;
+    }
+
+    public boolean ownsInventory(ServerPlayerEntity player)
+    {
+        return this.serverPlayer == player && this.type == PlayerType.NORMAL && !this.cachedInventory.isEmpty();
     }
 
     public void apply(LivingEntity actor, Replay replay, float tick, boolean ticking)
@@ -270,9 +289,8 @@ public class ActionPlayer
         return !this.syncing && this.tick >= this.duration;
     }
 
-    private void applyAction(boolean seeking, boolean skipNonActors)
+    private void applyAction(boolean seeking, boolean skipSeekActions)
     {
-        SuperFakePlayer fakePlayer = SuperFakePlayer.get(this.world);
         List<Replay> list = this.film.replays.getList();
 
         for (int i = 0; i < list.size(); i++)
@@ -298,12 +316,18 @@ public class ActionPlayer
                     continue;
                 }
             }
-            else if (skipNonActors || (replay.actor.get() && actor == null))
+            else if (replay.actor.get() && actor == null)
             {
                 continue;
             }
 
-            replay.applyActions(actor, fakePlayer, this.film, this.tick);
+            if (!seeking && !this.eventClocks.computeIfAbsent(replay.getId(), key -> new ActorPlaybackState()).applyEvents(this.tick))
+            {
+                continue;
+            }
+
+            SuperFakePlayer fakePlayer = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
+            replay.applyActions(actor, fakePlayer, this.film, this.tick, seeking, skipSeekActions && !(actor instanceof ActorEntity));
         }
     }
 
@@ -356,6 +380,16 @@ public class ActionPlayer
 
     public void stop()
     {
+        for (SuperFakePlayer proxy : this.proxies.values())
+        {
+            if (proxy.fishHook != null)
+            {
+                proxy.fishHook.discard();
+                proxy.fishHook = null;
+            }
+        }
+
+        this.proxies.clear();
         for (LivingEntity value : this.actors.values())
         {
             this.releaseActor(value);
@@ -374,6 +408,13 @@ public class ActionPlayer
             this.serverPlayer.getHungerManager().setFoodLevel(this.cacheHunger);
             this.serverPlayer.experienceProgress = this.cacheXpProgress;
             this.serverPlayer.setExperienceLevel(this.cacheXpLevel);
+            this.serverPlayer.getHungerManager().readNbt(this.cachedHunger);
+            this.serverPlayer.clearStatusEffects();
+
+            for (StatusEffectInstance effect : this.cachedEffects)
+            {
+                this.serverPlayer.addStatusEffect(new StatusEffectInstance(effect));
+            }
         }
     }
 

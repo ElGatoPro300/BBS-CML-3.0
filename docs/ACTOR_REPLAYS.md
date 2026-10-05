@@ -55,9 +55,11 @@ camera-relative or anchored form does not relocate the server hitbox.
   capture, preventing restored items from also remaining inside a live Actor.
 
 This is replay-driven living-entity behavior, not a simulated player account.
-Recorded item-use animations do not by themselves implement player inventory
-menus, crafting or arbitrary item-use game logic. Existing action clips continue
-to control recorded world interactions.
+Player pose tracks provide item-use animations. Recorded action clips also execute
+item-use phases, projectile launches, pickups, targeted interactions and their
+captured results. See [Recorded world actions](REPLAY_ACTIONS.md) for editing,
+inventory behavior and compatibility. Player inventory menus and crafting sessions
+remain outside the Actor's living-entity behavior.
 
 ## Verification
 

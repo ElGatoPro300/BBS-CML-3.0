@@ -22,6 +22,7 @@ public class DamageControl
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
     private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
+    private final Map<UUID, NbtCompound> changedEntities = new HashMap<>();
 
     private ServerWorld world;
 
@@ -61,12 +62,25 @@ public class DamageControl
 
     public void addEntity(Entity entity)
     {
-        if (!this.enable)
+        if (!this.enable || entity.getWorld() != this.world)
         {
             return;
         }
 
         this.entities.add(entity);
+    }
+
+    public void changedEntity(Entity entity)
+    {
+        if (!this.enable || entity.getWorld() != this.world || this.entities.contains(entity)
+            || this.changedEntities.containsKey(entity.getUuid()))
+        {
+            return;
+        }
+
+        NbtCompound data = entity.writeNbt(new NbtCompound());
+        data.putString("id", EntityType.getId(entity.getType()).toString());
+        this.changedEntities.put(entity.getUuid(), data);
     }
 
     public void restore()
@@ -113,9 +127,34 @@ public class DamageControl
             }
         }
 
+        this.restoreChangedEntities();
         this.blocks.clear();
         this.entities.clear();
         this.pickedItems.clear();
+    }
+
+    private void restoreChangedEntities()
+    {
+        for (Map.Entry<UUID, NbtCompound> entry : this.changedEntities.entrySet())
+        {
+            Entity existing = this.world.getEntity(entry.getKey());
+
+            if (existing != null && !existing.isRemoved())
+            {
+                existing.readNbt(entry.getValue());
+            }
+            else if (!entry.getValue().getString("id").equals("minecraft:player"))
+            {
+                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, entity -> entity);
+
+                if (restored != null)
+                {
+                    this.world.spawnEntity(restored);
+                }
+            }
+        }
+
+        this.changedEntities.clear();
     }
 
     public void pickedUpItem(ItemEntity item)

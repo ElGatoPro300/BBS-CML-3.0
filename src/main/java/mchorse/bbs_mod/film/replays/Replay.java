@@ -136,12 +136,27 @@ public class Replay extends ValueGroup
 
     public void applyActions(LivingEntity actor, SuperFakePlayer fakePlayer, Film film, int tick)
     {
+        this.applyActions(actor, fakePlayer, film, tick, false);
+    }
+
+    public void applyActions(LivingEntity actor, SuperFakePlayer fakePlayer, Film film, int tick, boolean seeking)
+    {
+        this.applyActions(actor, fakePlayer, film, tick, seeking, false);
+    }
+
+    public void applyActions(LivingEntity actor, SuperFakePlayer fakePlayer, Film film, int tick, boolean seeking, boolean skipSeekActions)
+    {
         tick = this.getTick(tick);
         List<Clip> clips = this.actions.getClips(tick);
 
         for (Clip clip : clips)
         {
-            ((ActionClip) clip).apply(actor, fakePlayer, film, this, tick);
+            ActionClip action = (ActionClip) clip;
+
+            if (seeking ? action.canApplyOnSeek() : !skipSeekActions || !action.canApplyOnSeek())
+            {
+                action.apply(actor, fakePlayer, film, this, tick);
+            }
         }
     }
 

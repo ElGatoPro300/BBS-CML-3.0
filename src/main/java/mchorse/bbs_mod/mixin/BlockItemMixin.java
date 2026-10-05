@@ -17,10 +17,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(BlockItem.class)
 public class BlockItemMixin
 {
-    @Inject(method = "place(Lnet/minecraft/item/ItemPlacementContext;Lnet/minecraft/block/BlockState;)Z", at = @At("HEAD"))
+    @Inject(method = "place(Lnet/minecraft/item/ItemPlacementContext;Lnet/minecraft/block/BlockState;)Z", at = @At("RETURN"))
     public void onPlace(ItemPlacementContext context, BlockState state, CallbackInfoReturnable<Boolean> info)
     {
-        if (context.getPlayer() instanceof ServerPlayerEntity player)
+        if (info.getReturnValueZ() && context.getPlayer() instanceof ServerPlayerEntity player)
         {
             BBSMod.getActions().addAction(player, () ->
             {

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions;
 
 import net.minecraft.block.entity.SignBlockEntity;
 import net.minecraft.entity.Entity;
+import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.damage.DamageSource;
 import net.minecraft.entity.passive.AbstractHorseEntity;
 import net.minecraft.inventory.Inventory;
@@ -29,6 +30,8 @@ public class SuperFakePlayer extends ServerPlayerEntity
     private static final GameProfile PROFILE = new GameProfile(UUID.fromString("12345678-9ABC-DEF1-2345-6789ABCDEF69"), "[BBS Player]");
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
 
+    private LivingEntity replayActor;
+
     public static SuperFakePlayer get(ServerWorld world)
     {
         Objects.requireNonNull(world, "World may not be null.");
@@ -36,11 +39,27 @@ public class SuperFakePlayer extends ServerPlayerEntity
         return FAKE_PLAYER_MAP.computeIfAbsent(new SuperFakePlayer.FakePlayerKey(world, PROFILE), key -> new SuperFakePlayer(key.world, key.profile));
     }
 
+    public static SuperFakePlayer get(ServerWorld world, UUID replayIdentity)
+    {
+        GameProfile profile = new GameProfile(replayIdentity, "[BBS Replay]");
+        return FAKE_PLAYER_MAP.computeIfAbsent(new FakePlayerKey(world, profile), key -> new SuperFakePlayer(key.world, key.profile));
+    }
+
     protected SuperFakePlayer(ServerWorld world, GameProfile profile)
     {
         super(world.getServer(), world, profile, SyncedClientOptions.createDefault());
 
         this.networkHandler = new SuperFakePlayerNetworkHandler(this);
+    }
+
+    public LivingEntity getReplayActor()
+    {
+        return this.replayActor;
+    }
+
+    public void setReplayActor(LivingEntity actor)
+    {
+        this.replayActor = actor;
     }
 
     @Override
@@ -97,7 +116,7 @@ public class SuperFakePlayer extends ServerPlayerEntity
     @Override
     public boolean startRiding(Entity entity, boolean force)
     {
-        return false;
+        return this.replayActor != null && this.replayActor.startRiding(entity, force);
     }
 
     @Override

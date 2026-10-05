@@ -1,13 +1,11 @@
 package mchorse.bbs_mod.entity;
 
-import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.actions.ItemTransfer;
 
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.ItemEntity;
 import net.minecraft.inventory.SimpleInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.packet.s2c.play.ItemPickupAnimationS2CPacket;
 import net.minecraft.server.world.ServerWorld;
 
 import java.util.EnumMap;
@@ -49,38 +47,31 @@ public final class ActorInventory
 
         for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, actor.getBoundingBox().expand(1D, 0.5D, 1D), entity -> !entity.isRemoved() && !entity.cannotPickup()))
         {
-            NbtCompound data = new NbtCompound();
+            this.pickup(actor, item, Integer.MAX_VALUE);
+        }
+    }
 
-            item.writeCustomDataToNbt(data);
+    public int pickup(ActorEntity actor, ItemEntity item, int amount)
+    {
+        return ItemTransfer.pickup(actor, item, amount);
+    }
 
-            if (data.containsUuid("Owner") && !data.getUuid("Owner").equals(actor.getUuid()))
+    public void finishUse(ActorEntity actor, ItemStack original, ItemStack remaining, ItemStack result)
+    {
+        int count = original.getCount() - remaining.getCount();
+
+        if (count > 0)
+        {
+            this.consume(original.copyWithCount(count));
+        }
+
+        if (!result.isEmpty() && !ItemStack.areItemsAndComponentsEqual(original, result))
+        {
+            ItemStack overflow = this.collected.addStack(result.copy());
+
+            if (!overflow.isEmpty())
             {
-                continue;
-            }
-
-            ItemStack stack = item.getStack();
-
-            if (!this.collected.canInsert(stack))
-            {
-                continue;
-            }
-
-            BBSMod.getActions().pickedUpItem(item);
-            ItemStack remainder = this.collected.addStack(stack.copy());
-            int amount = stack.getCount() - remainder.getCount();
-
-            if (amount > 0)
-            {
-                world.getChunkManager().sendToOtherNearbyPlayers(item, new ItemPickupAnimationS2CPacket(item.getId(), actor.getId(), amount));
-
-                if (remainder.isEmpty())
-                {
-                    item.discard();
-                }
-                else
-                {
-                    item.setStack(remainder);
-                }
+                actor.dropStack(overflow);
             }
         }
     }
