@@ -36,6 +36,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.model_blocks.camera.ImmersiveModelBlockCameraController;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -118,6 +119,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private final Matrix4f lastProjection = new Matrix4f();
     private final Matrix4f lastView = new Matrix4f();
+    private final ModelBlockUndoHandler undoHandler = new ModelBlockUndoHandler(new ModelBlockUndoHost());
     private WorldRenderContext worldRenderContext;
 
     public UIModelBlockPanel(UIDashboard dashboard)
@@ -136,8 +138,12 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
                 Vec3d hit = blockHitResult.getPos();
                 BlockPos pos = this.modelBlock.getPos();
 
-                this.modelBlock.getProperties().getTransform().translate.set(hit.x - pos.getX() - 0.5F, hit.y - pos.getY(), hit.z - pos.getZ() - 0.5F);
-                this.fillData();
+                this.undoHandler.capture(() ->
+                {
+                    this.modelBlock.getProperties().getTransform().translate.set(
+                        hit.x - pos.getX() - 0.5F, hit.y - pos.getY(), hit.z - pos.getZ() - 0.5F);
+                    this.fillData();
+                });
             }
         }).active(() -> this.modelBlock != null);
 
@@ -212,8 +218,20 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         {
             UIFormPalette palette = UIFormPalette.open(this, editing, this.modelBlock.getProperties().getForm(), (f) ->
             {
+                this.undoHandler.beginCapture();
                 this.pickEdit.setForm(f);
                 this.modelBlock.getProperties().setForm(f);
+
+                /* While the nested form editor is open, keep the live form and defer network
+                 * sync (round-trip fromData would replace the instance the editor mutates). */
+                if (this.isEditing(this.modelBlock))
+                {
+                    this.toSave.add(this.modelBlock);
+                }
+
+                /* Always finish so a later gizmo drag cannot keep the pre-form snapshot and
+                 * merge form+transform into one undo step (2.2). */
+                this.undoHandler.endCapture();
             });
 
             palette.immersive();
@@ -248,16 +266,33 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         });
         this.pickEdit.keybinds();
 
-        this.enabled = new UIToggle(UIKeys.CAMERA_PANELS_ENABLED, (b) -> this.modelBlock.getProperties().setEnabled(b.getValue()));
-        this.shadow = new UIToggle(UIKeys.MODEL_BLOCKS_SHADOW, (b) -> this.modelBlock.getProperties().setShadow(b.getValue()));
+        this.enabled = new UIToggle(UIKeys.CAMERA_PANELS_ENABLED, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setEnabled(b.getValue()));
+        });
+        this.shadow = new UIToggle(UIKeys.MODEL_BLOCKS_SHADOW, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setShadow(b.getValue()));
+        });
         this.global = new UIToggle(UIKeys.MODEL_BLOCKS_GLOBAL, (b) ->
         {
-            this.modelBlock.getProperties().setGlobal(b.getValue());
-            MinecraftClient.getInstance().worldRenderer.reload();
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() ->
+            {
+                this.modelBlock.getProperties().setGlobal(b.getValue());
+                MinecraftClient.getInstance().worldRenderer.reload();
+            });
         });
-        this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) -> this.modelBlock.getProperties().setLookAt(b.getValue()));
+        this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) ->
+        {
+            if (this.modelBlock == null) return;
+            this.undoHandler.capture(() -> this.modelBlock.getProperties().setLookAt(b.getValue()));
+        });
 
         this.transform = new UIPropTransform();
+        this.transform.callbacks(this.undoHandler::beginCapture, this.undoHandler::endCapture);
         this.transform.hotkeyDrag(() -> new ModelBlockGizmoDrag(this).build(this.transform));
         this.transform.enableHotkeys();
         this.registerViewportGizmoHotkeys();
@@ -343,10 +378,27 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         this.rightSidebar.add(background, this.outliner, this.outlinerSplitter, this.scrollView, draggable);
         this.add(this.rightSidebar, this.icons);
+        this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
         this.fill(null, false);
 
         this.keys().register(Keys.MODEL_BLOCKS_TELEPORT, this::teleport);
+    }
+
+    public void undo()
+    {
+        if (this.undoHandler.undo())
+        {
+            UIUtils.playClick();
+        }
+    }
+
+    public void redo()
+    {
+        if (this.undoHandler.redo())
+        {
+            UIUtils.playClick();
+        }
     }
 
     /**
@@ -514,6 +566,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.toSave.add(modelBlock);
         }
 
+        if (this.modelBlock != modelBlock)
+        {
+            this.undoHandler.reset();
+        }
+
         this.modelBlock = modelBlock;
 
         if (modelBlock != null)
@@ -550,6 +607,14 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         if (modelBlock != null)
         {
             ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
+        }
+    }
+
+    private void saveIfNotEditing(ModelBlockEntity modelBlock)
+    {
+        if (modelBlock != null && !this.isEditing(modelBlock))
+        {
+            this.save(modelBlock);
         }
     }
 
@@ -880,5 +945,60 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
 
         return false;
+    }
+
+    private class ModelBlockUndoHost implements ModelBlockUndoHandler.Host
+    {
+        @Override
+        public ModelBlockEntity getModelBlock()
+        {
+            return UIModelBlockPanel.this.modelBlock;
+        }
+
+        @Override
+        public Iterable<ModelBlockEntity> listModelBlocks()
+        {
+            return UIModelBlockPanel.this.modelBlocks.getList();
+        }
+
+        @Override
+        public void selectModelBlock(ModelBlockEntity entity)
+        {
+            /* Do not go through fill() — that resets the undo stack. */
+            UIModelBlockPanel.this.modelBlock = entity;
+            UIModelBlockPanel.this.scrollView.setVisible(entity != null);
+
+            if (UIModelBlockPanel.this.teleport != null)
+            {
+                UIModelBlockPanel.this.teleport.setEnabled(entity != null);
+            }
+
+            if (entity != null)
+            {
+                UIModelBlockPanel.this.fillData();
+                UIModelBlockPanel.this.modelBlocks.setCurrentScroll(entity);
+            }
+        }
+
+        @Override
+        public void refillInspector()
+        {
+            if (UIModelBlockPanel.this.modelBlock != null)
+            {
+                UIModelBlockPanel.this.fillData();
+            }
+        }
+
+        @Override
+        public void markDirty(ModelBlockEntity entity)
+        {
+            UIModelBlockPanel.this.toSave.add(entity);
+        }
+
+        @Override
+        public void saveIfNotEditing(ModelBlockEntity entity)
+        {
+            UIModelBlockPanel.this.saveIfNotEditing(entity);
+        }
     }
 }
