@@ -26,6 +26,11 @@ public class ValueGroup extends BaseValueGroup
         this.children.clear();
     }
 
+    public boolean isEmpty()
+    {
+        return this.children.isEmpty();
+    }
+
     public void add(BaseValue value)
     {
         if (value != null)

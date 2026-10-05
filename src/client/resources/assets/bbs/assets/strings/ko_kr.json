@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "사인 In",
     "interpolations.sine_inout": "사인 In/Out",
     "interpolations.sine_out": "사인 Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "단계",
     "interpolations.ui.context.copy": "보간 복사",
     "interpolations.ui.context.paste": "보간 붙여넣기",

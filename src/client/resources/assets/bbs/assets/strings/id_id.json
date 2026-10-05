@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Sinus In",
     "interpolations.sine_inout": "Sinus In/Out",
     "interpolations.sine_out": "Sinus Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Langkah",
     "interpolations.ui.context.copy": "Salin interpolasi",
     "interpolations.ui.context.paste": "Tempel interpolasi",

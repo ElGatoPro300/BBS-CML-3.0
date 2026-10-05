@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Sinüs In",
     "interpolations.sine_inout": "Sinüs In/Out",
     "interpolations.sine_out": "Sinüs Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Adım",
     "interpolations.ui.context.copy": "İnterpolasyonu kopyala",
     "interpolations.ui.context.paste": "İnterpolasyonu yapıştır",

@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Sinusoidalna In",
     "interpolations.sine_inout": "Sinusoidalna In/Out",
     "interpolations.sine_out": "Sinusoidalna Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Krokowe",
     "interpolations.ui.context.copy": "Kopiuj interpolacje",
     "interpolations.ui.context.paste": "Wklej interpolacje",

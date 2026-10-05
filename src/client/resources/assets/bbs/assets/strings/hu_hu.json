@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Szinusz In",
     "interpolations.sine_inout": "Szinusz In/Out",
     "interpolations.sine_out": "Szinusz Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Lépés",
     "interpolations.ui.context.copy": "Interpoláció másolás",
     "interpolations.ui.context.paste": "Interpoláció beillesztés",

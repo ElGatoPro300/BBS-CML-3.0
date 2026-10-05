@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "سائن In",
     "interpolations.sine_inout": "سائن In/Out",
     "interpolations.sine_out": "سائن Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Step",
     "interpolations.ui.context.copy": "انٹرپولیشن نقل کریں",
     "interpolations.ui.context.paste": "انٹرپولیشن چسپاں کریں",

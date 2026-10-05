@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "سینوسی این",
     "interpolations.sine_inout": "سینوسی این/اوت",
     "interpolations.sine_out": "سینوسی اوت",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "پله‌ای",
     "interpolations.ui.context.copy": "کپی میان‌یابی",
     "interpolations.ui.context.paste": "چسباندن میان‌یابی",

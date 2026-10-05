@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "正弦 In",
     "interpolations.sine_inout": "正弦 In/Out",
     "interpolations.sine_out": "正弦 Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "步阶帧",
     "interpolations.ui.context.copy": "拷贝插值",
     "interpolations.ui.context.paste": "粘贴插值",

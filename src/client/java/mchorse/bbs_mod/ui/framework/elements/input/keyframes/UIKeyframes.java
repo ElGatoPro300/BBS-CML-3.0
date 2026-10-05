@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.IUIKeyframeG
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.KeyframeType;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeGraph;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UITransformKeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIVector3KeyframeGraph;
 import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
@@ -152,7 +153,7 @@ public class UIKeyframes extends UIElement
                 {
                     UIKeyframeSheet sheet = this.dopeSheet.getSheet(this.getContext().mouseY);
 
-                    if (sheet != null && KeyframeFactories.isNumeric(sheet.channel.getFactory()))
+                    if (sheet != null && (KeyframeFactories.isNumeric(sheet.channel.getFactory()) || UITransformKeyframeGraph.supports(sheet)))
                     {
                         menu.action(Icons.EDIT, UIKeys.KEYFRAMES_CONTEXT_EDIT_TRACK.format(sheet.id), () -> this.editSheet(sheet));
                     }
@@ -617,7 +618,11 @@ public class UIKeyframes extends UIElement
             this.dopeSheet.clearSelection();
             this.dopeSheet.pickSelected();
 
-            if (sheet.channel.getFactory() instanceof Vector3fKeyframeFactory)
+            if (UITransformKeyframeGraph.supports(sheet))
+            {
+                this.currentGraph = new UITransformKeyframeGraph(this, sheet);
+            }
+            else if (sheet.channel.getFactory() instanceof Vector3fKeyframeFactory)
             {
                 this.currentGraph = new UIVector3KeyframeGraph(this, sheet);
             }
@@ -626,10 +631,11 @@ public class UIKeyframes extends UIElement
                 this.currentGraph = new UIKeyframeGraph(this, sheet);
             }
 
-            this.resetView();
         }
 
         this.resize();
+
+        if (sheet != null) this.resetView();
     }
 
     /* Caching keyframes */
@@ -1377,6 +1383,7 @@ public class UIKeyframes extends UIElement
     {
         KeyframeState state = new KeyframeState();
 
+        state.extra.putString("editing_track", this.isEditing() ? this.currentGraph.getLastSheet().id : "");
         state.extra.putDouble("x_min", this.xAxis.getMinValue());
         state.extra.putDouble("x_max", this.xAxis.getMaxValue());
         this.currentGraph.saveState(state.extra);
@@ -1391,6 +1398,13 @@ public class UIKeyframes extends UIElement
 
     public void applyState(KeyframeState state)
     {
+        if (state.extra.has("editing_track"))
+        {
+            String id = state.extra.getString("editing_track");
+
+            this.editSheet(id.isEmpty() ? null : this.dopeSheet.getSheet(id));
+        }
+
         this.xAxis.view(state.extra.getDouble("x_min"), state.extra.getDouble("x_max"));
         this.currentGraph.restoreState(state.extra);
 

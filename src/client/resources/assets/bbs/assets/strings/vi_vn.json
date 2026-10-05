@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Hình sin In",
     "interpolations.sine_inout": "Hình sin In/Out",
     "interpolations.sine_out": "Hình sin Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Bước",
     "interpolations.ui.context.copy": "Sao chép nội suy",
     "interpolations.ui.context.paste": "Dán nội suy",

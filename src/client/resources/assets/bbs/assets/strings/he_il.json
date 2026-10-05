@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "סינוס אין",
     "interpolations.sine_inout": "סינוס פנימה/יוצא",
     "interpolations.sine_out": "Sine Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "שלב",
     "interpolations.ui.context.copy": "העתק אינטרפולציה",
     "interpolations.ui.context.paste": "הדבק אינטרפולציה",

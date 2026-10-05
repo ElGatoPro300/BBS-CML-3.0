@@ -361,6 +361,7 @@ public class FormProperties extends ValueGroup
                     Keyframe newKf = new Keyframe(kf.getId(), KeyframeFactories.POSE_TRANSFORM, kf.getTick(), newValue);
 
                     newKf.getInterpolation().copy(kf.getInterpolation());
+                    newKf.curves.copy(kf.curves);
                     newChannel.add(newKf);
                 }
 

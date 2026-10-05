@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Синусоїдальна In",
     "interpolations.sine_inout": "Синусоїдальна In/Out",
     "interpolations.sine_out": "Синусоїдальна Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Ступінчата",
     "interpolations.ui.context.copy": "Скопіювати інтерполяцію",
     "interpolations.ui.context.paste": "Вставити інтерполяцію",

@@ -89,6 +89,8 @@ public class UIInterpolationContextMenu extends UIContextMenu
         INTERP_ICON_MAP.put(Interpolations.HERMITE, Icons.INTERP_CUBIC_INOUT);
         INTERP_ICON_MAP.put(Interpolations.BEZIER, Icons.INTERP_BEZIER);
         INTERP_ICON_MAP.put(Interpolations.BSPLINE, Icons.INTERP_BSPLINE);
+        INTERP_ICON_MAP.put(Interpolations.SMOOTHSTEP, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.SMOOTHERSTEP, Icons.INTERP_QUINT_INOUT);
     }
 
     public UIInterpolationContextMenu(Interpolation interpolation)

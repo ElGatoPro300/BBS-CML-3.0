@@ -1880,6 +1880,8 @@
     "interpolations.sine_in": "Синусоидальная In",
     "interpolations.sine_inout": "Синусоидальная In/out",
     "interpolations.sine_out": "Синусоидальная Out",
+    "interpolations.smootherstep": "Smootherstep",
+    "interpolations.smoothstep": "Smoothstep",
     "interpolations.step": "Лесенка",
     "interpolations.ui.context.copy": "Скопировать интерполяцию",
     "interpolations.ui.context.paste": "Вставить интерполяцию",
