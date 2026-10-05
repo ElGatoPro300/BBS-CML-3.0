@@ -24,6 +24,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
@@ -574,11 +575,23 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     @SuppressWarnings({"rawtypes", "IntegerDivisionInFloatingPointContext"})
     protected void renderGraph(UIContext context)
     {
+        UIKeyframeSheet sheet = this.sheet;
+
+        if (sheet == null || sheet.channel == null || sheet.channel.isEmpty())
+        {
+            return;
+        }
+
+        List keyframes = sheet.channel.getKeyframes();
+
+        if (keyframes.isEmpty())
+        {
+            return;
+        }
+
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_COLOR);
         Matrix4f matrix = context.batcher.getContext().getMatrices().peek().getPositionMatrix();
 
-        UIKeyframeSheet sheet = this.sheet;
-        List keyframes = sheet.channel.getKeyframes();
         KeyframeSegment segment = new KeyframeSegment();
 
         /* Render graph */
@@ -763,9 +776,14 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
             }
         }
 
-        RenderSystem.enableBlend();
-        RenderSystem.setShader(GameRenderer::getPositionColorProgram);
-        BufferRenderer.drawWithGlobalProgram(builder.end());
+        BuiltBuffer built = builder.endNullable();
+
+        if (built != null)
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            BufferRenderer.drawWithGlobalProgram(built);
+        }
     }
 
     @Override
