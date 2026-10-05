@@ -76,8 +76,8 @@ public final class ElytraRenderer
     {
         if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayerEntity player)
         {
-            Identifier wings = player.getSkinTextures().elytraTexture();
-            Identifier cape = player.getSkinTextures().capeTexture();
+            Identifier wings = player.getElytraTexture();
+            Identifier cape = player.getCapeTexture();
 
             if (wings != null)
             {
