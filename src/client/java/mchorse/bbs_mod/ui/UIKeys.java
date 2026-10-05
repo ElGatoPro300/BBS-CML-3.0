@@ -232,6 +232,8 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_IMAGE_COLOR = L10n.lang("bbs.ui.camera.panels.image.color");
     public static final IKey CAMERA_PANELS_IMAGE_CROP = L10n.lang("bbs.ui.camera.panels.image.crop");
     public static final IKey CAMERA_PANELS_IMAGE_HEIGHT = L10n.lang("bbs.ui.camera.panels.image.height");
+    public static final IKey CAMERA_PANELS_IMAGE_ID = L10n.lang("bbs.ui.camera.panels.image.id");
+    public static final IKey CAMERA_PANELS_IMAGE_ID_TOOLTIP = L10n.lang("bbs.ui.camera.panels.image.id_tooltip");
     public static final IKey CAMERA_PANELS_IMAGE_OFFSET = L10n.lang("bbs.ui.camera.panels.image.offset");
     public static final IKey CAMERA_PANELS_IMAGE_OPACITY = L10n.lang("bbs.ui.camera.panels.image.opacity");
     public static final IKey CAMERA_PANELS_IMAGE_OPACITY_STYLE = L10n.lang("bbs.ui.camera.panels.image.opacity_style");
@@ -844,6 +846,7 @@ public class UIKeys
     public static final IKey GIZMO_ANCHOR_BOTTOM_LEFT = L10n.lang("bbs.ui.gizmo.anchor.bottom_left");
     public static final IKey GIZMO_ANCHOR_BOTTOM_CENTER = L10n.lang("bbs.ui.gizmo.anchor.bottom_center");
     public static final IKey GIZMO_ANCHOR_BOTTOM_RIGHT = L10n.lang("bbs.ui.gizmo.anchor.bottom_right");
+    public static final IKey GIZMO_MENU_OVERLAPPING = L10n.lang("bbs.ui.gizmo.menu.overlapping");
     public static final IKey GIZMO_MENU_SNAPPING = L10n.lang("bbs.ui.gizmo.menu.snapping");
     public static final IKey GIZMO_SNAP_MIDDLE = L10n.lang("bbs.ui.gizmo.snap.middle");
     public static final IKey GIZMO_SNAP_THIRDS = L10n.lang("bbs.ui.gizmo.snap.thirds");
@@ -1065,6 +1068,7 @@ public class UIKeys
     public static final IKey PANELS_MODALS_RENAME_FOLDER_TITLE = L10n.lang("bbs.ui.panels.modals.rename_folder-title");
     public static final IKey PANELS_PARTICLES = L10n.lang("bbs.ui.panels.particles");
     public static final IKey PANELS_SAVED_NOTIFICATION = L10n.lang("bbs.ui.panels.saved-notification");
+    public static final IKey PANELS_UI_CREATOR = L10n.lang("bbs.ui.panels.ui_creator");
     public static final IKey POSE_CONTEXT_APPLY = L10n.lang("bbs.ui.pose.context.apply");
     public static final IKey POSE_CONTEXT_COPY = L10n.lang("bbs.ui.pose.context.copy");
     public static final IKey POSE_CONTEXT_FIX = L10n.lang("bbs.ui.pose.context.fix");
@@ -1430,6 +1434,7 @@ public class UIKeys
     public static final IKey UTILITY_RELOAD_TEXTURES = L10n.lang("studio.ui.utility.reload_textures");
     public static final IKey UTILITY_RESIZE_WINDOW = L10n.lang("studio.ui.utility.resize");
     public static final IKey UTILITY_TITLE = L10n.lang("studio.ui.utility.title");
+    public static final IKey UTILITY_DEV_MODE = L10n.lang("studio.ui.utility.dev_mode");
     public static final IKey VIDEO_SETTINGS_ARGS = L10n.lang("bbs.ui.video_settings.args");
     public static final IKey VIDEO_SETTINGS_AUDIO = L10n.lang("bbs.ui.video_settings.audio");
     public static final IKey VIDEO_SETTINGS_AUDIO_ARGS = L10n.lang("bbs.ui.video_settings.audio_args");

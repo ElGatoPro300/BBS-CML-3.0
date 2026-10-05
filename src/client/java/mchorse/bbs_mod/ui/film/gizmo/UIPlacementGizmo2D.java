@@ -122,6 +122,84 @@ public class UIPlacementGizmo2D
     }
 
     /**
+     * Returns all active placeables on the current tick (including active placeable).
+     */
+    public List<IPlaceable2D> getAllPlaceables()
+    {
+        List<IPlaceable2D> placeables = new ArrayList<>();
+
+        if (this.panel == null || this.panel.getData() == null)
+        {
+            return placeables;
+        }
+
+        int cursor = this.panel.getCursor();
+        IPlaceable2D active = this.getActivePlaceable();
+        boolean activeFound = false;
+
+        for (Clip clip : this.panel.getData().camera.get())
+        {
+            if (active != null && clip == active.getSource())
+            {
+                placeables.add(active);
+                activeFound = true;
+            }
+            else if (clip.isInside(cursor))
+            {
+                if (clip instanceof SubtitleClip subtitleClip)
+                {
+                    placeables.add(new SubtitlePlaceable(subtitleClip, this.panel));
+                }
+                else if (clip instanceof IImageOverlayClip overlayClip)
+                {
+                    placeables.add(new ImageOverlayPlaceable(overlayClip, this.panel));
+                }
+            }
+        }
+
+        if (active != null && !activeFound)
+        {
+            placeables.add(active);
+        }
+
+        return placeables;
+    }
+
+    private void selectPlaceableClip(IPlaceable2D placeable)
+    {
+        if (this.panel == null || placeable == null)
+        {
+            return;
+        }
+
+        Object source = placeable.getSource();
+
+        if (source instanceof Clip clip && this.panel.cameraEditor != null)
+        {
+            this.panel.showPanel(this.panel.cameraEditor);
+            this.panel.cameraEditor.clips.pickClip(clip);
+        }
+    }
+
+    /**
+     * Sorts placeables in descending render order (top-most layer on top).
+     */
+    public void sortTopMostFirst(List<IPlaceable2D> placeables)
+    {
+        placeables.sort((a, b) ->
+        {
+            int layerCompare = Integer.compare(b.getLayer(), a.getLayer());
+
+            if (layerCompare != 0)
+            {
+                return layerCompare;
+            }
+
+            return Integer.compare(b.getRenderOrder(), a.getRenderOrder());
+        });
+    }
+
+    /**
      * Calculate screen-space bounding area for a specific sizing handle.
      */
     public Area getHandleArea(Gizmo2DHandle handle, Area bounds)
@@ -228,63 +306,83 @@ public class UIPlacementGizmo2D
                         }
                     }
 
-                    /* Check main move area */
-                    if (bounds.isInside(context))
-                    {
-                        this.activeHandle = Gizmo2DHandle.MOVE;
-                        this.dragging = true;
-                        this.initialMouseX = context.mouseX;
-                        this.initialMouseY = context.mouseY;
-                        this.initialBounds.copy(bounds);
-
-                        return true;
-                    }
                 }
             }
 
-            /* Click on another placeable to select it */
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
+            /* Collect all placeables under the cursor and sort top-most layer first */
+            List<IPlaceable2D> all = this.getAllPlaceables();
+            List<IPlaceable2D> candidates = new ArrayList<>();
 
-            for (IPlaceable2D other : others)
+            for (IPlaceable2D p : all)
             {
-                Area otherBounds = other.getScreenBounds(viewport, filmW, filmH);
+                Area pb = p.getScreenBounds(viewport, filmW, filmH);
 
-                if (otherBounds.isInside(context))
+                if (pb.isInside(context))
                 {
-                    this.panel.cameraEditor.pickClip((Clip) other.getSource());
-
-                    return true;
+                    candidates.add(p);
                 }
+            }
+
+            this.sortTopMostFirst(candidates);
+
+            if (!candidates.isEmpty())
+            {
+                IPlaceable2D target = candidates.get(0);
+                Object activeSource = active == null ? null : active.getSource();
+
+                /* Alt+click cycles to the next overlapping clip underneath */
+                if (candidates.size() > 1 && activeSource != null && activeSource == target.getSource() && Window.isAltPressed())
+                {
+                    target = candidates.get(1);
+                }
+
+                if (activeSource == null || activeSource != target.getSource())
+                {
+                    this.selectPlaceableClip(target);
+                }
+
+                Area bounds = target.getScreenBounds(viewport, filmW, filmH);
+
+                this.activeHandle = Gizmo2DHandle.MOVE;
+                this.dragging = true;
+                this.initialMouseX = context.mouseX;
+                this.initialMouseY = context.mouseY;
+                this.initialBounds.copy(bounds);
+
+                return true;
             }
         }
         else if (context.mouseButton == 1)
         {
-            /* Right click: open cascading context menu */
-            if (active != null)
+            /* Right click: open cascading context menu on top-most candidate */
+            List<IPlaceable2D> all = this.getAllPlaceables();
+            List<IPlaceable2D> candidates = new ArrayList<>();
+
+            for (IPlaceable2D p : all)
             {
-                Area bounds = active.getScreenBounds(viewport, filmW, filmH);
+                Area pb = p.getScreenBounds(viewport, filmW, filmH);
 
-                if (bounds.isInside(context))
+                if (pb.isInside(context))
                 {
-                    this.openContextMenu(context, active);
-
-                    return true;
+                    candidates.add(p);
                 }
             }
 
-            List<IPlaceable2D> others = this.getOtherPlaceables(active);
+            this.sortTopMostFirst(candidates);
 
-            for (IPlaceable2D other : others)
+            if (!candidates.isEmpty())
             {
-                Area otherBounds = other.getScreenBounds(viewport, filmW, filmH);
+                IPlaceable2D target = candidates.get(0);
+                Object activeSource = active == null ? null : active.getSource();
 
-                if (otherBounds.isInside(context))
+                if (activeSource == null || activeSource != target.getSource())
                 {
-                    this.panel.cameraEditor.pickClip((Clip) other.getSource());
-                    this.openContextMenu(context, other);
-
-                    return true;
+                    this.selectPlaceableClip(target);
                 }
+
+                this.openContextMenu(context, target, candidates);
+
+                return true;
             }
         }
 
@@ -350,6 +448,33 @@ public class UIPlacementGizmo2D
                 {
                     context.batcher.outline(otherBounds.x, otherBounds.y, otherBounds.ex(), otherBounds.ey(), Colors.A50 | 0x888888);
                     context.setCursor(Cursors.Cursor.HAND);
+
+                    String otherId = other.getIdentifier();
+
+                    if (otherId != null && !otherId.isEmpty())
+                    {
+                        String tagText = otherId;
+                        int otherLayer = other.getLayer();
+
+                        if (otherLayer > 0)
+                        {
+                            tagText += " (L" + otherLayer + ")";
+                        }
+
+                        int tagW = context.batcher.getFont().getWidth(tagText) + 6;
+                        int tagH = 12;
+                        int tagX = otherBounds.x;
+                        int tagY = otherBounds.y - tagH - 1;
+
+                        if (tagY < 2)
+                        {
+                            tagY = otherBounds.y + 1;
+                        }
+
+                        context.batcher.box(tagX, tagY, tagX + tagW, tagY + tagH, Colors.A75);
+                        context.batcher.outline(tagX, tagY, tagX + tagW, tagY + tagH, Colors.A75 | 0x888888);
+                        context.batcher.text(tagText, tagX + 3, tagY + 2, Colors.WHITE);
+                    }
                 }
             }
         }
@@ -373,6 +498,35 @@ public class UIPlacementGizmo2D
         /* Selection box */
         context.batcher.box(bounds.x, bounds.y, bounds.ex(), bounds.ey(), fillColor);
         context.batcher.outline(bounds.x, bounds.y, bounds.ex(), bounds.ey(), outlineColor);
+
+        /* ID Badge above selection box */
+        String identifier = active.getIdentifier();
+
+        if (identifier != null && !identifier.isEmpty())
+        {
+            String badgeText = "ID: " + identifier;
+            int layer = active.getLayer();
+
+            if (layer > 0)
+            {
+                badgeText += " (L" + layer + ")";
+            }
+
+            int textW = context.batcher.getFont().getWidth(badgeText);
+            int badgeW = textW + 8;
+            int badgeH = 14;
+            int badgeX = bounds.x;
+            int badgeY = bounds.y - badgeH - 2;
+
+            if (badgeY < 2)
+            {
+                badgeY = bounds.y + 2;
+            }
+
+            context.batcher.box(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH, Colors.A75);
+            context.batcher.outline(badgeX, badgeY, badgeX + badgeW, badgeY + badgeH, outlineColor);
+            context.batcher.text(badgeText, badgeX + 4, badgeY + 3, Colors.WHITE);
+        }
 
         /* Anchor crosshair indicator */
         float ax = active.getAnchorX();
@@ -1077,9 +1231,38 @@ public class UIPlacementGizmo2D
      */
     public void openContextMenu(UIContext context, IPlaceable2D placeable)
     {
+        this.openContextMenu(context, placeable, null);
+    }
+
+    public void openContextMenu(UIContext context, IPlaceable2D placeable, List<IPlaceable2D> overlapping)
+    {
         Area mouseArea = new Area(context.mouseX, context.mouseY, 0, 0);
         UIDropdown.UIDropdownList rootList = new UIDropdown.UIDropdownList(mouseArea, true);
         ContextMenuManager manager = new ContextMenuManager().custom(rootList);
+
+        /* Submenu 0: Select Layer / Clip (when overlapping) */
+        if (overlapping != null && overlapping.size() > 1)
+        {
+            manager.action(new UIGizmoSubmenu(rootList, Icons.FOLDER, UIKeys.GIZMO_MENU_OVERLAPPING, (sub) ->
+            {
+                for (IPlaceable2D item : overlapping)
+                {
+                    String label = item.getIdentifier();
+                    int layer = item.getLayer();
+
+                    if (layer > 0)
+                    {
+                        label += " (L" + layer + ")";
+                    }
+
+                    boolean isCurrent = item.getSource() == placeable.getSource();
+                    Icon icon = isCurrent ? Icons.CHECKMARK : Icons.IMAGE;
+                    String finalLabel = label;
+
+                    sub.action(icon, IKey.raw(finalLabel), () -> this.selectPlaceableClip(item));
+                }
+            }));
+        }
 
         /* Submenu 1: Alignment */
         manager.action(new UIGizmoSubmenu(rootList, Icons.ALL_DIRECTIONS, UIKeys.GIZMO_MENU_ALIGN, (sub) ->

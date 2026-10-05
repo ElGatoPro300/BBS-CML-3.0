@@ -709,6 +709,73 @@ public class ImageOverlayPlaceable implements IPlaceable2D
         return this.clip;
     }
 
+    @Override
+    public String getIdentifier()
+    {
+        String id = this.clip.getIdentifier();
+
+        if (id != null && !id.trim().isEmpty())
+        {
+            return id.trim();
+        }
+
+        if (this.clip instanceof Clip filmClip)
+        {
+            String title = filmClip.title.get();
+
+            if (title != null && !title.trim().isEmpty())
+            {
+                return title.trim();
+            }
+
+            int index = 1;
+
+            if (this.panel != null && this.panel.getData() != null)
+            {
+                for (Clip c : this.panel.getData().camera.get())
+                {
+                    if (c == filmClip)
+                    {
+                        break;
+                    }
+
+                    if (c instanceof IImageOverlayClip)
+                    {
+                        index++;
+                    }
+                }
+            }
+
+            return "#" + index;
+        }
+
+        return "";
+    }
+
+    @Override
+    public int getLayer()
+    {
+        if (this.clip instanceof Clip filmClip)
+        {
+            return filmClip.layer.get();
+        }
+
+        return 0;
+    }
+
+    @Override
+    public int getRenderOrder()
+    {
+        ImageOverlay overlay = this.clip.getOverlay();
+
+        if (overlay != null)
+        {
+            return overlay.renderOrder;
+        }
+
+        return 0;
+    }
+
     private void notifyUpdate()
     {
         if (this.panel != null)
