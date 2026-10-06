@@ -39,6 +39,10 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 3. [`docs/architecture/ui-shell-alignment-plan.md`](docs/architecture/ui-shell-alignment-plan.md) — Wave plan to align the recent dashboard / CML UI shell (`9d8dabc` and follow-ups) with 3.0 rules.
 4. `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map; **populated over time** when the developer asks to document a landed subsystem. Also see [`docs/architecture/README.md`](docs/architecture/README.md).
 
+### Optional: Cursor + Antigravity CLI (`agy`) mode
+
+When the user explicitly asks for **CLI mode** / **CLI + Cursor** / **modo CLI** (or similar), follow [`docs/architecture/subagent-agy.md`](docs/architecture/subagent-agy.md) and attach the matching stub (`.cursor/rules/SUBAGENT-AGY.mdc` or `.agents/rules/subagent-agy.md`). Default remains Cursor-only. After `agy` work, report remaining Gemini and Claude+GPT quota percentages when readable.
+
 ## Build Commands
 
 ```bash

@@ -1,0 +1,26 @@
+---
+description: Opt-in Cursor + Antigravity CLI (agy) subagent mode. Apply when the user asks for CLI mode / CLI + Cursor / modo CLI / use agy. Canonical spec: docs/architecture/subagent-agy.md
+alwaysApply: false
+---
+
+# Subagent AGY (Cursor + Antigravity CLI)
+
+**Canonical deep-dive:** [`docs/architecture/subagent-agy.md`](../../docs/architecture/subagent-agy.md)
+
+## When this rule applies
+
+Attach / follow this rule when the user activates CLI mode (examples: `Use CLI mode`, `Use CLI + Cursor`, `Usa modo CLI`, `Usa modo cursor + CLI`, `Aplica el modo CLI`, `use agy`).
+
+If CLI mode is **not** activated for the turn → do **not** call `agy`; use Cursor only.
+
+## Quick contract
+
+1. Cursor orchestrates; `agy -p "..."` runs **narrow** subtareas from repo root.
+2. Default `agy` model: **Gemini 3.8** (developer may later switch default to Gemini 3.7).
+3. Default **research / read-only / stdout only**; no dangerous permission flags. Docs and code → Cursor. `agy` may write **only** if the user’s prompt **explicitly** authorizes write/edit/implement work for that turn (CLI mode alone is not enough).
+4. Expected stdout: Findings / Risks / Open questions / Suggested next steps.
+5. Cursor + FEATURE-RULES + architecture docs **win** over `agy`.
+6. If `agy` fails → short non-blocking warning → continue Cursor-only.
+7. After any CLI-mode `agy` work in the turn, report remaining **Gemini** and **Claude + GPT** quota % (prefer `agy-usage status` / `agy-usage json` if available; never block on interactive `/usage` TUI).
+
+Full permissions, model mapping, prompt skeleton, and quota footer: see the deep-dive.
