@@ -67,16 +67,18 @@ CLI mode alone does **not** grant write access. Only if the **same user message*
 - **Primary invoke:** `agy -p "<prompt>"` (adjust flags if the local CLI differs; verify with `agy --help`).
 - **Permissions:** do **not** pass dangerous skip-permission / unrestricted flags. **Default: read-only / stdout-only.** Allow writes only when the user’s prompt explicitly authorized them for that turn, and keep the scope equal to that authorization.
 - **Prompt language:** same language as the active Cursor chat (or whichever best preserves working context).
-- **Prompt size:** objective + constraints + minimal excerpts (paths, signatures, 5–20 lines of facts). No full-plan paste.
+- **Prompt size:** objective + constraints + **short grounded context** (paths, signatures, 5–20 lines of verified facts). No full-plan paste, no dumping chat history, no huge repo blobs.
+- **Grounding over invention:** Prefer a **summarized / high-level context pack** that Cursor already verified (what exists, what was tried, exact errors, file paths). Instruct `agy` explicitly: answer only from the provided context + general knowledge; if something is unknown or not in context, say so under **Open questions** — do **not** invent paths, APIs, auth flows, or repo state. When the subtask needs filesystem truth, Cursor should gather facts first (or allow a narrow read-only check) rather than asking `agy` to guess.
 
 ### Suggested prompt skeleton
 
 ```text
 Role: read-only research worker for BBS CML 3.0.
 Goal: <one sentence>
-Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout only.
-Context:
-- <bullets>
+Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout only;
+  do not invent repo paths, APIs, or facts not present in Context — mark unknowns under Open questions.
+Context (Cursor-verified summary — treat as source of truth):
+- <bullets: paths, commands tried, exact errors, relevant signatures>
 Authorized writes: none
 Return exactly:
 ## Findings
@@ -135,13 +137,27 @@ Prefer **five-hour** and **weekly** remaining when available (Antigravity tracks
 
 ### How to obtain percentages
 
-Official `agy` `/usage` (`/quota`) opens an **interactive TUI** — do **not** block the agent on that panel from Cursor.
+Prefer the **official non-interactive** slash command via print mode (works with the
+same `agy` login / Credential Manager session on Windows):
 
-Preferred non-interactive options (use the first that works on the machine):
+```bash
+agy --print "/usage"
+# optional structured parse:
+agy --print "/usage" --output-format json
+```
 
-1. `agy-usage status` or `agy-usage json` (if [agy-usage](https://pypi.org/project/agy-usage/) is installed)
-2. Any other local non-interactive quota helper the developer documents later
-3. If none work: print a **non-blocking** line that quota % could not be read, and continue
+Do **not** run interactive `agy` and then type `/usage` in a TUI from Cursor (that
+blocks). Print mode returns text lines and, with `--output-format json`, a
+`command.data.groups[].buckets[]` payload with `remaining_fraction` and `reset_time`.
+
+**Fallback (optional):** `agy-usage status` / `agy-usage json` only if installed **and**
+it can read auth on this machine. On Windows, `agy-usage` often fails because it
+expects `~/.gemini/antigravity-cli/antigravity-oauth-token` while `agy` stores the
+session in Credential Manager — so **`agy --print "/usage"` is the primary path**.
+Keeping `agy-usage` installed is optional; it is not required for CLI-mode quota
+reporting once print `/usage` works.
+
+If neither works: print a **non-blocking** line that quota % could not be read, and continue.
 
 ### Suggested footer
 

@@ -15,12 +15,12 @@ If CLI mode is **not** activated for the turn → do **not** call `agy`; use Cur
 
 ## Quick contract
 
-1. Cursor orchestrates; `agy -p "..."` runs **narrow** subtareas from repo root.
+1. Cursor orchestrates; `agy -p "..."` runs **narrow** subtareas from repo root. Pass a **short Cursor-verified context summary**; tell `agy` not to invent missing facts (put unknowns under Open questions).
 2. Default `agy` model: **Gemini 3.8** (developer may later switch default to Gemini 3.7).
 3. Default **research / read-only / stdout only**; no dangerous permission flags. Docs and code → Cursor. `agy` may write **only** if the user’s prompt **explicitly** authorizes write/edit/implement work for that turn (CLI mode alone is not enough).
 4. Expected stdout: Findings / Risks / Open questions / Suggested next steps.
 5. Cursor + FEATURE-RULES + architecture docs **win** over `agy`.
 6. If `agy` fails → short non-blocking warning → continue Cursor-only.
-7. After any CLI-mode `agy` work in the turn, report remaining **Gemini** and **Claude + GPT** quota % (prefer `agy-usage status` / `agy-usage json` if available; never block on interactive `/usage` TUI).
+7. After any CLI-mode `agy` work in the turn, report remaining **Gemini** and **Claude + GPT** quota % via `agy --print "/usage"` (optional `--output-format json`). Do not block on interactive `/usage` TUI. `agy-usage` is optional fallback only.
 
 Full permissions, model mapping, prompt skeleton, and quota footer: see the deep-dive.
