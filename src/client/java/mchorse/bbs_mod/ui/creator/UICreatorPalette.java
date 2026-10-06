@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.ui.creator;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -53,51 +53,51 @@ public class UICreatorPalette extends UIElement
     private void setupCategories()
     {
         /* Primitives */
-        UIButton addShape = new UIButton(IKey.raw("Shape"), (b) -> this.spawn(new UICreatorShape()));
-        UIButton addImage = new UIButton(IKey.raw("Image"), (b) -> this.spawn(new UICreatorImage(Link.assets("textures/icon.png"))));
-        UIButton addContainer = new UIButton(IKey.raw("Container"), (b) -> this.spawn(new UICreatorContainer()));
+        UIButton addShape = new UIButton(UIKeys.UI_CREATOR_SHAPE, (b) -> this.spawn(new UICreatorShape()));
+        UIButton addImage = new UIButton(UIKeys.UI_CREATOR_IMAGE, (b) -> this.spawn(new UICreatorImage(Link.assets("textures/icon.png"))));
+        UIButton addContainer = new UIButton(UIKeys.UI_CREATOR_CONTAINER, (b) -> this.spawn(new UICreatorContainer()));
 
         /* Buttons */
-        UIButton addBtn = new UIButton(IKey.raw("Button"), (b) ->
+        UIButton addBtn = new UIButton(UIKeys.UI_CREATOR_BUTTON, (b) ->
         {
-            UIButton btn = new UIButton(IKey.raw("Click Me"), null);
+            UIButton btn = new UIButton(UIKeys.UI_CREATOR_CLICK_ME, null);
             btn.wh(80, 20);
             this.spawn(btn);
         });
 
-        UIButton addIconBtn = new UIButton(IKey.raw("Icon Button"), (b) ->
+        UIButton addIconBtn = new UIButton(UIKeys.UI_CREATOR_ICON_BUTTON, (b) ->
         {
             UIIcon icon = new UIIcon(Icons.GEAR, null);
             icon.wh(20, 20);
             this.spawn(icon);
         });
 
-        UIButton addToggle = new UIButton(IKey.raw("Toggle"), (b) ->
+        UIButton addToggle = new UIButton(UIKeys.UI_CREATOR_TOGGLE, (b) ->
         {
-            UIToggle toggle = new UIToggle(IKey.raw("Option"), null);
+            UIToggle toggle = new UIToggle(UIKeys.UI_CREATOR_OPTION, null);
             toggle.wh(80, 20);
             this.spawn(toggle);
         });
 
-        UIButton addCirculate = new UIButton(IKey.raw("Circulate"), (b) ->
+        UIButton addCirculate = new UIButton(UIKeys.UI_CREATOR_CIRCULATE, (b) ->
         {
             UICirculate circ = new UICirculate(null);
-            circ.addLabel(IKey.raw("Mode A"));
-            circ.addLabel(IKey.raw("Mode B"));
+            circ.addLabel(UIKeys.UI_CREATOR_MODE_A);
+            circ.addLabel(UIKeys.UI_CREATOR_MODE_B);
             circ.wh(80, 20);
             this.spawn(circ);
         });
 
         /* Inputs */
-        UIButton addTextbox = new UIButton(IKey.raw("Textbox"), (b) ->
+        UIButton addTextbox = new UIButton(UIKeys.UI_CREATOR_TEXTBOX, (b) ->
         {
             UITextbox tb = new UITextbox(null);
-            tb.setText("Text field");
+            tb.setText(UIKeys.UI_CREATOR_TEXT_FIELD.get());
             tb.wh(100, 20);
             this.spawn(tb);
         });
 
-        UIButton addTrackpad = new UIButton(IKey.raw("Trackpad"), (b) ->
+        UIButton addTrackpad = new UIButton(UIKeys.UI_CREATOR_TRACKPAD, (b) ->
         {
             UITrackpad tp = new UITrackpad(null);
             tp.setValue(10);
@@ -105,7 +105,7 @@ public class UICreatorPalette extends UIElement
             this.spawn(tp);
         });
 
-        UIButton addColor = new UIButton(IKey.raw("Color Picker"), (b) ->
+        UIButton addColor = new UIButton(UIKeys.UI_CREATOR_COLOR_PICKER, (b) ->
         {
             UIColor color = new UIColor(null).withAlpha();
             color.setColor(0xFFFF5555);
@@ -114,35 +114,35 @@ public class UICreatorPalette extends UIElement
         });
 
         /* Typography */
-        UIButton addLabel = new UIButton(IKey.raw("Label"), (b) ->
+        UIButton addLabel = new UIButton(UIKeys.UI_CREATOR_LABEL, (b) ->
         {
-            UILabel label = UI.label(IKey.raw("Label Text"));
+            UILabel label = UI.label(UIKeys.UI_CREATOR_LABEL_TEXT);
             label.wh(70, 14);
             this.spawn(label);
         });
 
-        UIButton addText = new UIButton(IKey.raw("Wrapped Text"), (b) ->
+        UIButton addText = new UIButton(UIKeys.UI_CREATOR_WRAPPED_TEXT, (b) ->
         {
             UIText text = new UIText();
-            text.text(IKey.raw("Multi-line\nwrapped description text."));
+            text.text(UIKeys.UI_CREATOR_MULTI_LINE_WRAPPED_DESCRIPTION_TEXT);
             text.wh(120, 36);
             this.spawn(text);
         });
 
         this.scroll.add(
-            UI.label(IKey.raw("Primitives")),
+            UI.label(UIKeys.UI_CREATOR_PRIMITIVES),
             UI.row(addShape, addImage),
             addContainer.marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Buttons")),
+            UI.label(UIKeys.UI_CREATOR_BUTTONS),
             UI.row(addBtn, addIconBtn),
             UI.row(addToggle, addCirculate).marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Inputs")),
+            UI.label(UIKeys.UI_CREATOR_INPUTS),
             addTextbox,
             UI.row(addTrackpad, addColor).marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Typography")),
+            UI.label(UIKeys.UI_CREATOR_TYPOGRAPHY),
             addLabel,
             addText
         );

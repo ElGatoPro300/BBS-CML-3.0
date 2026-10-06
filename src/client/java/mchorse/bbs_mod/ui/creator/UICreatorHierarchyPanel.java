@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.creator;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -61,12 +61,18 @@ public class UICreatorHierarchyPanel extends UIElement
 
         public String describe()
         {
-            if (this.element instanceof UICreatorContainer c) return c.title + " (Container)";
-            if (this.element instanceof UICreatorShape s) return UICreatorShape.SHAPE_NAMES[Math.min(s.shapeType, UICreatorShape.SHAPE_NAMES.length - 1)];
-            if (this.element instanceof UICreatorImage i) return i.texture == null ? "Image" : i.texture.path;
-            if (this.element instanceof UIButton b) return b.label == null ? "Button" : b.label.get();
-            if (this.element instanceof UILabel l) return l.label == null ? "Label" : l.label.get();
-            if (this.element instanceof UITextbox tb) return "Textbox (" + tb.getText() + ")";
+            if (this.element instanceof UICreatorContainer c) return UIKeys.UI_CREATOR_S_CONTAINER.format(c.getTitleKey().get()).get();
+            if (this.element instanceof UICreatorShape s) return UICreatorShape.SHAPE_NAMES[Math.min(s.shapeType, UICreatorShape.SHAPE_NAMES.length - 1)].get();
+            if (this.element instanceof UICreatorImage i) return i.texture == null ? UIKeys.UI_CREATOR_IMAGE.get() : i.texture.path;
+            if (this.element instanceof UIButton b) return b.label == null ? UIKeys.UI_CREATOR_BUTTON.get() : b.label.get();
+            if (this.element instanceof UILabel l) return l.label == null ? UIKeys.UI_CREATOR_LABEL.get() : l.label.get();
+            if (this.element instanceof UITextbox tb) return UIKeys.UI_CREATOR_TEXTBOX_S.format(tb.getText()).get();
+
+            if (this.element instanceof UIToggle t) return t.label == null ? UIKeys.UI_CREATOR_TOGGLE.get() : t.label.get();
+            if (this.element instanceof UIIcon) return UIKeys.UI_CREATOR_ICON_BUTTON.get();
+            if (this.element instanceof UITrackpad) return UIKeys.UI_CREATOR_TRACKPAD.get();
+            if (this.element instanceof UIColor) return UIKeys.UI_CREATOR_COLOR_PICKER.get();
+            if (this.element instanceof UIText t) return t.getText() == null ? UIKeys.UI_CREATOR_WRAPPED_TEXT.get() : t.getText().get();
 
             return this.element.getClass().getSimpleName();
         }
@@ -86,7 +92,7 @@ public class UICreatorHierarchyPanel extends UIElement
         UIElement bar = new UIElement();
         bar.relative(this).w(1F).h(20);
 
-        UILabel label = UI.label(IKey.raw("Hierarchy"));
+        UILabel label = UI.label(UIKeys.UI_CREATOR_HIERARCHY);
         label.relative(bar).x(6).y(4);
 
         UIIcon deleteBtn = new UIIcon(Icons.REMOVE, (b) ->
@@ -96,7 +102,7 @@ public class UICreatorHierarchyPanel extends UIElement
                 this.onDelete.run();
             }
         });
-        deleteBtn.tooltip(IKey.raw("Delete Selected Element (Del)"));
+        deleteBtn.tooltip(UIKeys.UI_CREATOR_DELETE_SELECTED_ELEMENT_DEL);
         deleteBtn.relative(bar).x(1F, -20).y(2).wh(16, 16);
 
         bar.add(label, deleteBtn);

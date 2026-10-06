@@ -66,6 +66,17 @@ There is no automated test suite yet — testing is done by running the mod in-g
 - Mandatory import organization: always run `python tools/organize_imports.py` on every code change to enforce strict import ordering.
 - No pure AI-generated code (must be understood, architected, and manually tested)
 
+## Mandatory Localization Rule - All AI Assistants
+
+This rule applies to all AI assistants and developers, including generated UI templates and exported code.
+
+- All developer-authored user-facing labels, tooltips, dialogs, notifications, default content, and enum descriptions must use centralized `UIKeys` / `IKey` backed by localization JSON files. Never hardcode displayed English or other natural-language text in Java, concatenate translated sentence fragments, or use literal `IKey.raw(...)` to bypass localization.
+- Every added or changed translation key must be supplied in **every supported language** in the same change. English-only fallback copies, empty translations, and placeholders in non-English locales are prohibited.
+- Review each translation in its actual target language: meaning, terminology, grammar, native script, formatting, and substitution placeholders. Parity checks do not establish linguistic correctness. If a translation cannot be verified confidently, explicitly report the uncertainty; never mark an English copy as a completed translation.
+- Run `python tools/organize_lang.py --parity`, check JSON validity and placeholder parity, and inspect the changed strings for accidental English contamination. Verify language switching and translated UI labels in the client before reporting a localization change complete.
+- Proper names, standard technical identifiers, file paths, serialized keys, and text supplied or imported by the user are data rather than developer-authored UI messages. Preserve these values; localize the surrounding labels and built-in defaults. Exported templates must preserve localization keys for built-in UI text instead of flattening them into English literals.
+- These requirements override any older guidance treating translations outside `en_us` as optional or contributor-only.
+
 ## Core Architectural Boundaries
 
 ### Module Split

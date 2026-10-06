@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.creator;
 
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -20,14 +22,14 @@ public class UICreatorShape extends UIElement
     public static final int SURFACE = 5;
     public static final int DROP_SHADOW = 6;
 
-    public static final String[] SHAPE_NAMES = {
-        "Solid Rectangle",
-        "Horizontal Gradient",
-        "Vertical Gradient",
-        "Outline Frame",
-        "Separator Line",
-        "Surface Box",
-        "Drop Shadow"
+    public static final IKey[] SHAPE_NAMES = {
+        UIKeys.UI_CREATOR_SOLID_RECTANGLE,
+        UIKeys.UI_CREATOR_HORIZONTAL_GRADIENT,
+        UIKeys.UI_CREATOR_VERTICAL_GRADIENT,
+        UIKeys.UI_CREATOR_OUTLINE_FRAME,
+        UIKeys.UI_CREATOR_SEPARATOR_LINE,
+        UIKeys.UI_CREATOR_SURFACE_BOX,
+        UIKeys.UI_CREATOR_DROP_SHADOW
     };
 
     public int shapeType = SOLID_RECT;

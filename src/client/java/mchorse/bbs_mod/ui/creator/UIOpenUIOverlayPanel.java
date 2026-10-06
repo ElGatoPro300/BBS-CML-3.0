@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -100,7 +101,7 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
 
     public UIOpenUIOverlayPanel(UICreatorPanel creator)
     {
-        super(IKey.raw("Open & Import UI"));
+        super(UIKeys.UI_CREATOR_OPEN_IMPORT_UI);
 
         this.creator = creator;
 
@@ -108,9 +109,9 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
         this.tabRow = new UIElement();
         this.tabRow.relative(this.content).xy(6, 4).w(1F, -12).h(20);
 
-        UIButton tabProjects = new UIButton(IKey.raw("Saved Projects"), (b) -> this.switchTab(0));
-        UIButton tabTemplates = new UIButton(IKey.raw("Templates & Capture"), (b) -> this.switchTab(1));
-        UIButton tabPaste = new UIButton(IKey.raw("Paste Code"), (b) -> this.switchTab(2));
+        UIButton tabProjects = new UIButton(UIKeys.UI_CREATOR_SAVED_PROJECTS, (b) -> this.switchTab(0));
+        UIButton tabTemplates = new UIButton(UIKeys.UI_CREATOR_TEMPLATES_CAPTURE, (b) -> this.switchTab(1));
+        UIButton tabPaste = new UIButton(UIKeys.UI_CREATOR_PASTE_CODE, (b) -> this.switchTab(2));
 
         this.tabRow.add(UI.row(tabProjects, tabTemplates, tabPaste));
         this.content.add(this.tabRow);
@@ -138,25 +139,25 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
         this.fileList.doubleClickCallback = this::openCurrentSelectedFile;
 
         this.searchList = new UISearchList<>(this.fileList);
-        this.searchList.label(IKey.raw("Search exported UI files..."));
+        this.searchList.label(UIKeys.UI_CREATOR_SEARCH_EXPORTED_UI_FILES);
         this.searchList.relative(this.projectsView).xy(0, 0).w(1F, -130).h(1F);
 
         /* Details side panel */
         UIElement details = new UIElement();
         details.relative(this.projectsView).x(1F, -125).y(0).w(125).h(1F);
 
-        this.selectedFileName = UI.label(IKey.raw("No file selected"));
-        this.selectedFileInfo = UI.label(IKey.raw(""));
-        this.selectedFileBadge = UI.label(IKey.raw(""));
+        this.selectedFileName = UI.label(UIKeys.UI_CREATOR_NO_FILE_SELECTED);
+        this.selectedFileInfo = UI.label(IKey.EMPTY);
+        this.selectedFileBadge = UI.label(IKey.EMPTY);
 
-        this.openProjectBtn = new UIButton(IKey.raw("Open Project"), (b) -> this.openCurrentSelectedFile());
-        this.openFolderBtn = new UIButton(IKey.raw("Open Folder"), (b) ->
+        this.openProjectBtn = new UIButton(UIKeys.UI_CREATOR_OPEN_PROJECT, (b) -> this.openCurrentSelectedFile());
+        this.openFolderBtn = new UIButton(UIKeys.UI_CREATOR_OPEN_FOLDER, (b) ->
         {
             File folder = new File(BBSMod.getGameFolder(), "bbs_export");
             folder.mkdirs();
             UIUtils.openFolder(folder);
         });
-        this.refreshBtn = new UIButton(IKey.raw("Refresh"), (b) -> this.refreshProjectFiles());
+        this.refreshBtn = new UIButton(UIKeys.UI_CREATOR_REFRESH, (b) -> this.refreshProjectFiles());
 
         details.add(
             this.selectedFileName,
@@ -177,46 +178,46 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
         this.templatesView.relative(this.content).xy(6, 28).w(1F, -12).h(1F, -34);
 
         /* Card 1: Active in-game screen capture */
-        UILabel liveTitle = UI.label(IKey.raw("Live In-Game Screen Capture")).background();
-        UILabel liveDesc = UI.label(IKey.raw("Capture and clone any BBS screen or overlay behind this editor:"));
+        UILabel liveTitle = UI.label(UIKeys.UI_CREATOR_CAPTURE_LIVE_IN_GAME_UI).background();
+        UILabel liveDesc = UI.label(UIKeys.UI_CREATOR_CAPTURE_AND_CLONE_ANY_BBS_SCREEN_OR_OVERLAY_BEHIND_THIS_EDITOR);
 
-        UIButton liveBtn = new UIButton(IKey.raw("Capture Active In-Game UI"), (b) ->
+        UIButton liveBtn = new UIButton(UIKeys.UI_CREATOR_CAPTURE_LIVE_IN_GAME_UI, (b) ->
         {
             this.close();
             UICreatorImporter.captureActiveUI(this.creator);
         });
-        liveBtn.tooltip(IKey.raw("Inspect and clone whatever BBS UI is currently visible"));
+        liveBtn.tooltip(UIKeys.UI_CREATOR_CAPTURE_AND_CLONE_ANY_BBS_SCREEN_OR_OVERLAY_BEHIND_THIS_EDITOR);
 
         /* Card 2: Built-in templates */
-        UILabel tmplTitle = UI.label(IKey.raw("Built-in BBS Templates")).background();
+        UILabel tmplTitle = UI.label(UIKeys.UI_CREATOR_BUILT_IN_BBS_TEMPLATES).background();
         tmplTitle.marginTop(10);
-        UILabel tmplDesc = UI.label(IKey.raw("Pick a pre-configured BBS template to kickstart your layout:"));
+        UILabel tmplDesc = UI.label(UIKeys.UI_CREATOR_PICK_A_PRE_CONFIGURED_BBS_TEMPLATE_TO_KICKSTART_YOUR_LAYOUT);
 
-        UIButton tmplMove = new UIButton(IKey.raw("Move Scene Dialog (3 Trackpads + Actions)"), (b) ->
+        UIButton tmplMove = new UIButton(UIKeys.UI_CREATOR_MOVE_SCENE_DIALOG_3_TRACKPADS_ACTIONS, (b) ->
         {
             this.close();
             UICreatorImporter.loadTemplate("dialog_move", this.creator);
         });
 
-        UIButton tmplConfirm = new UIButton(IKey.raw("Confirmation Dialog (Prompt + OK / Cancel)"), (b) ->
+        UIButton tmplConfirm = new UIButton(UIKeys.UI_CREATOR_CONFIRMATION_DIALOG_PROMPT_OK_CANCEL, (b) ->
         {
             this.close();
             UICreatorImporter.loadTemplate("dialog_confirm", this.creator);
         });
 
-        UIButton tmplPrompt = new UIButton(IKey.raw("Name Prompt Dialog (Label + Textbox + Submit)"), (b) ->
+        UIButton tmplPrompt = new UIButton(UIKeys.UI_CREATOR_NAME_PROMPT_DIALOG_LABEL_TEXTBOX_SUBMIT, (b) ->
         {
             this.close();
             UICreatorImporter.loadTemplate("dialog_prompt", this.creator);
         });
 
-        UIButton tmplDash = new UIButton(IKey.raw("Dashboard Studio Layout (Navbar + Sidebar + Viewport)"), (b) ->
+        UIButton tmplDash = new UIButton(UIKeys.UI_CREATOR_DASHBOARD_STUDIO_LAYOUT_NAVBAR_SIDEBAR_VIEWPORT, (b) ->
         {
             this.close();
             UICreatorImporter.loadTemplate("dashboard_layout", this.creator);
         });
 
-        UIButton tmplSettings = new UIButton(IKey.raw("Settings Form (Toggles + Colors + Inputs)"), (b) ->
+        UIButton tmplSettings = new UIButton(UIKeys.UI_CREATOR_SETTINGS_FORM_TOGGLES_COLORS_INPUTS, (b) ->
         {
             this.close();
             UICreatorImporter.loadTemplate("settings_form", this.creator);
@@ -245,9 +246,9 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
         this.pasteView = new UIElement();
         this.pasteView.relative(this.content).xy(6, 28).w(1F, -12).h(1F, -34);
 
-        UILabel pasteLabel = UI.label(IKey.raw("Paste BBS Java or JSON UI Code:"));
+        UILabel pasteLabel = UI.label(UIKeys.UI_CREATOR_PASTE_BBS_JAVA_OR_JSON_UI_CODE);
 
-        this.pasteClipboardBtn = new UIButton(IKey.raw("Paste Clipboard"), (b) ->
+        this.pasteClipboardBtn = new UIButton(UIKeys.UI_CREATOR_PASTE_CLIPBOARD, (b) ->
         {
             String clip = Window.getClipboard();
 
@@ -257,7 +258,7 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
             }
         });
 
-        this.clearCodeBtn = new UIButton(IKey.raw("Clear"), (b) -> this.codeArea.setText(""));
+        this.clearCodeBtn = new UIButton(UIKeys.UI_CREATOR_CLEAR, (b) -> this.codeArea.setText(""));
 
         UIElement topRow = UI.row(pasteLabel, this.pasteClipboardBtn, this.clearCodeBtn);
         topRow.relative(this.pasteView).xy(0, 0).w(1F).h(20);
@@ -265,7 +266,7 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
         this.codeArea = new UITextarea<>(null).background();
         this.codeArea.relative(this.pasteView).xy(0, 24).w(1F).h(1F, -48);
 
-        this.importCodeBtn = new UIButton(IKey.raw("Import Code Snippet"), (b) ->
+        this.importCodeBtn = new UIButton(UIKeys.UI_CREATOR_IMPORT_CODE_SNIPPET, (b) ->
         {
             String code = this.codeArea.getText();
 
@@ -333,9 +334,9 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
 
         if (file == null)
         {
-            this.selectedFileName.label = IKey.raw("No file selected");
-            this.selectedFileInfo.label = IKey.raw("");
-            this.selectedFileBadge.label = IKey.raw("");
+            this.selectedFileName.label = UIKeys.UI_CREATOR_NO_FILE_SELECTED;
+            this.selectedFileInfo.label = IKey.EMPTY;
+            this.selectedFileBadge.label = IKey.EMPTY;
             this.openProjectBtn.setEnabled(false);
 
             return;
@@ -351,12 +352,12 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
 
         if (hasMeta)
         {
-            this.selectedFileBadge.label = IKey.raw("[Lossless BBS Project]");
+            this.selectedFileBadge.label = UIKeys.UI_CREATOR_LOSSLESS_BBS_PROJECT;
             this.selectedFileBadge.color(0xFF4ADE80, true);
         }
         else
         {
-            this.selectedFileBadge.label = IKey.raw("[BBS Code Snippet]");
+            this.selectedFileBadge.label = UIKeys.UI_CREATOR_BBS_CODE_SNIPPET;
             this.selectedFileBadge.color(0xFF60A5FA, true);
         }
     }

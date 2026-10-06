@@ -45,7 +45,9 @@ public class UICreatorPanel extends UIDashboardPanel
     public UICirculate modeSelector;
 
     public int uiMode = UICreatorExporter.MODE_ELEMENT;
-    public String projectTitle = "Custom UI";
+    public String projectTitle = UIKeys.UI_CREATOR_CUSTOM_UI.get();
+    private IKey projectTitleKey = UIKeys.UI_CREATOR_CUSTOM_UI;
+    private String originalProjectTitle = this.projectTitle;
 
     public UICreatorPanel(UIDashboard dashboard)
     {
@@ -83,7 +85,9 @@ public class UICreatorPanel extends UIDashboardPanel
 
         this.titleInput = new UITextbox((s) ->
         {
-            this.projectTitle = s != null && !s.trim().isEmpty() ? s.trim() : "Custom UI";
+            this.projectTitleKey = s != null && !s.trim().isEmpty() ? IKey.raw(s.trim()) : UIKeys.UI_CREATOR_CUSTOM_UI;
+            this.projectTitle = this.projectTitleKey.get();
+            this.originalProjectTitle = this.projectTitle;
         });
         this.titleInput.setText(this.projectTitle);
         this.titleInput.relative(this.topBar).x(80).y(3).wh(100, 20);
@@ -93,9 +97,9 @@ public class UICreatorPanel extends UIDashboardPanel
             this.uiMode = b.getValue();
         });
 
-        for (String modeName : UICreatorExporter.MODE_NAMES)
+        for (IKey modeName : UICreatorExporter.MODE_NAMES)
         {
-            this.modeSelector.addLabel(IKey.raw(modeName));
+            this.modeSelector.addLabel(modeName);
         }
 
         this.modeSelector.setValue(this.uiMode);
@@ -109,7 +113,7 @@ public class UICreatorPanel extends UIDashboardPanel
         openBtn.relative(this.topBar).x(320).y(3).wh(20, 20);
 
         UIIcon exportBtn = new UIIcon(Icons.SAVE, (b) -> this.exportCode());
-        exportBtn.tooltip(IKey.raw("Export Java Code & Lossless Project (Ctrl+S)"));
+        exportBtn.tooltip(UIKeys.UI_CREATOR_EXPORT_JAVA_CODE_LOSSLESS_PROJECT_CTRL_S);
         exportBtn.relative(this.topBar).x(345).y(3).wh(20, 20);
 
         UIIcon captureBtn = new UIIcon(Icons.LOOKING, (b) ->
@@ -119,12 +123,12 @@ public class UICreatorPanel extends UIDashboardPanel
             if (!ok)
             {
                 UIOverlay.addOverlay(this.getContext(), new UIMessageOverlayPanel(
-                    IKey.raw("Capture Live In-Game UI"),
-                    IKey.raw("No active BBS UI found behind this panel to capture.")
+                    UIKeys.UI_CREATOR_CAPTURE_LIVE_IN_GAME_UI,
+                    UIKeys.UI_CREATOR_NO_ACTIVE_BBS_UI_FOUND_BEHIND_THIS_PANEL_TO_CAPTURE
                 ), 280, 150);
             }
         });
-        captureBtn.tooltip(IKey.raw("Capture & Clone Active In-Game UI"));
+        captureBtn.tooltip(UIKeys.UI_CREATOR_CAPTURE_LIVE_IN_GAME_UI);
         captureBtn.relative(this.topBar).x(370).y(3).wh(20, 20);
 
         UIIcon clearBtn = new UIIcon(Icons.CLOSE, (b) ->
@@ -132,19 +136,19 @@ public class UICreatorPanel extends UIDashboardPanel
             this.saveHistoryState();
             this.clearCanvas();
         });
-        clearBtn.tooltip(IKey.raw("Clear Canvas"));
+        clearBtn.tooltip(UIKeys.UI_CREATOR_CLEAR_CANVAS);
         clearBtn.relative(this.topBar).x(395).y(3).wh(20, 20);
 
         UIIcon undoBtn = new UIIcon(Icons.REFRESH, (b) -> this.undo());
-        undoBtn.tooltip(IKey.raw("Undo (Ctrl+Z)"));
+        undoBtn.tooltip(UIKeys.UI_CREATOR_UNDO_CTRL_Z);
         undoBtn.relative(this.topBar).x(425).y(3).wh(20, 20);
 
         UIIcon redoBtn = new UIIcon(Icons.PLAY, (b) -> this.redo());
-        redoBtn.tooltip(IKey.raw("Redo (Ctrl+Y)"));
+        redoBtn.tooltip(UIKeys.UI_CREATOR_REDO_CTRL_Y);
         redoBtn.relative(this.topBar).x(450).y(3).wh(20, 20);
 
         UIIcon groupBtn = new UIIcon(Icons.SHAPES, (b) -> this.groupSelected());
-        groupBtn.tooltip(IKey.raw("Group Selection into Container (Ctrl+G)"));
+        groupBtn.tooltip(UIKeys.UI_CREATOR_GROUP_SELECTION_INTO_CONTAINER_CTRL_G);
         groupBtn.relative(this.topBar).x(475).y(3).wh(20, 20);
 
         /* Viewport configuration */
@@ -152,7 +156,7 @@ public class UICreatorPanel extends UIDashboardPanel
 
         for (UICreatorCanvas.ScreenRatioPreset preset : UICreatorCanvas.RATIO_PRESETS)
         {
-            ratio.addLabel(IKey.raw(preset.label));
+            ratio.addLabel(preset.label);
         }
 
         ratio.relative(this.topBar).x(1F, -310).y(3).w(130);
@@ -164,15 +168,15 @@ public class UICreatorPanel extends UIDashboardPanel
 
             this.canvas.setGridSize(sizes[idx % sizes.length]);
         });
-        grid.addLabel(IKey.raw("Grid: Off"));
-        grid.addLabel(IKey.raw("Grid: 5px"));
-        grid.addLabel(IKey.raw("Grid: 10px"));
-        grid.addLabel(IKey.raw("Grid: 20px"));
+        grid.addLabel(UIKeys.UI_CREATOR_GRID_OFF);
+        grid.addLabel(UIKeys.UI_CREATOR_GRID_5PX);
+        grid.addLabel(UIKeys.UI_CREATOR_GRID_10PX);
+        grid.addLabel(UIKeys.UI_CREATOR_GRID_20PX);
         grid.setValue(1);
         grid.relative(this.topBar).x(1F, -170).y(3).w(85);
 
         UIIcon resetView = new UIIcon(Icons.FULLSCREEN, (b) -> this.canvas.resetView());
-        resetView.tooltip(IKey.raw("Reset View (100% Zoom / Center)"));
+        resetView.tooltip(UIKeys.UI_CREATOR_RESET_VIEW_100_ZOOM_CENTER);
         resetView.relative(this.topBar).x(1F, -75).y(3).wh(20, 20);
 
         this.topBar.add(
@@ -261,7 +265,19 @@ public class UICreatorPanel extends UIDashboardPanel
 
     public void setProjectTitle(String title)
     {
-        this.projectTitle = title != null && !title.trim().isEmpty() ? title.trim() : "Custom UI";
+        this.setProjectTitle(title != null && !title.trim().isEmpty() ? IKey.raw(title.trim()) : UIKeys.UI_CREATOR_CUSTOM_UI);
+    }
+
+    public IKey getProjectTitleKey()
+    {
+        return this.projectTitle.equals(this.originalProjectTitle) ? this.projectTitleKey : IKey.raw(this.projectTitle);
+    }
+
+    public void setProjectTitle(IKey title)
+    {
+        this.projectTitleKey = title;
+        this.projectTitle = title.get();
+        this.originalProjectTitle = this.projectTitle;
 
         if (this.titleInput != null)
         {
@@ -300,16 +316,16 @@ public class UICreatorPanel extends UIDashboardPanel
 
     public void exportCode()
     {
-        String code = UICreatorExporter.export(this.canvas.content, this.uiMode, this.projectTitle, this.canvas.getRatioIndex());
+        String code = UICreatorExporter.export(this.canvas.content, this.uiMode, this.getProjectTitleKey(), this.canvas.getRatioIndex());
         UIOverlay.addOverlay(this.getContext(), new UIMessageOverlayPanel(
-            IKey.raw("UI Exported Successfully"),
-            IKey.raw("Saved to run/bbs_export/ and copied to clipboard!")
+            UIKeys.UI_CREATOR_UI_EXPORTED_SUCCESSFULLY,
+            UIKeys.UI_CREATOR_SAVED_TO_RUN_BBS_EXPORT_AND_COPIED_TO_CLIPBOARD
         ), 300, 150);
     }
 
     public void saveHistoryState()
     {
-        MapType snapshot = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.projectTitle, this.canvas.getRatioIndex());
+        MapType snapshot = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.getProjectTitleKey(), this.canvas.getRatioIndex());
         this.history.push(snapshot);
     }
 
@@ -317,7 +333,7 @@ public class UICreatorPanel extends UIDashboardPanel
     {
         if (this.history.canUndo())
         {
-            MapType current = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.projectTitle, this.canvas.getRatioIndex());
+            MapType current = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.getProjectTitleKey(), this.canvas.getRatioIndex());
             MapType previous = this.history.undo(current);
 
             if (previous != null)
@@ -331,7 +347,7 @@ public class UICreatorPanel extends UIDashboardPanel
     {
         if (this.history.canRedo())
         {
-            MapType current = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.projectTitle, this.canvas.getRatioIndex());
+            MapType current = UICreatorExporter.toData(this.canvas.content, this.uiMode, this.getProjectTitleKey(), this.canvas.getRatioIndex());
             MapType next = this.history.redo(current);
 
             if (next != null)
@@ -546,6 +562,11 @@ public class UICreatorPanel extends UIDashboardPanel
     @Override
     public void render(UIContext context)
     {
+        if (this.projectTitle.equals(this.originalProjectTitle) && !this.projectTitle.equals(this.projectTitleKey.get()))
+        {
+            this.setProjectTitle(this.projectTitleKey);
+        }
+
         Area area = this.area;
 
         if (BBSSettings.isSurfaceBlur())

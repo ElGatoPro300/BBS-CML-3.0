@@ -74,7 +74,7 @@ public class ColorMaskRenderer  /* Adapter layer handles OpenGL/Minecraft */
 
 ### §3.3 — Persistence & Localization
 - **Data Persistence**: All persistent form, clip, or replay data **must** use the `Value` system (`ValueFloat`, `ValueBoolean`, `ValueGroup`). Never use raw fields with manual NBT/JSON serialization.
-- **UI Strings**: All user-facing text **must** use `IKey` / `UIKeys` resolved from localization JSON files. Never hardcode English text strings in UI components. Additional locales beyond `en_us` are **contributor-driven** (human translations); do not treat full multi-language parity as a mandatory DoD for every change.
+- **UI Strings**: All developer-authored user-facing text must resolve through `UIKeys` / `IKey` and localization JSON files. Hardcoded labels, tooltips, messages, defaults, and English fallbacks (including literal `IKey.raw(...)`) are forbidden. Every added or changed key must exist and be meaningfully translated into every supported locale in the same change. Copying English into other locales, empty values, and placeholder translations do not satisfy this requirement. Review terminology, grammar, script, and placeholders for each target language; key parity alone does not prove translation quality. User-authored/imported text and non-display serialization identifiers remain literal data. See `AGENTS.md` for mandatory localization verification.
 
 ### §3.4 — Import Organization (Mandatory)
 - **Strict Import Ordering**: Every modified or newly created Java file **must** have its imports formatted and ordered according to project standards.

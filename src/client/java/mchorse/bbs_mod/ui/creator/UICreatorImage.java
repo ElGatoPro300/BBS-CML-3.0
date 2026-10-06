@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.creator;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -65,9 +66,9 @@ public class UICreatorImage extends UIElement
     {
         switch (mode)
         {
-            case MODE_FIT: return "Fit (Keep Ratio)";
-            case MODE_TILE: return "Tile / Repeat";
-            default: return "Stretch";
+            case MODE_FIT: return UIKeys.UI_CREATOR_IMAGE_FIT.get();
+            case MODE_TILE: return UIKeys.UI_CREATOR_IMAGE_TILE.get();
+            default: return UIKeys.UI_CREATOR_IMAGE_STRETCH.get();
         }
     }
 
@@ -143,7 +144,7 @@ public class UICreatorImage extends UIElement
 
             if (this.area.h >= 30)
             {
-                String label = this.texture == null ? "No Image" : this.texture.path;
+                String label = this.texture == null ? UIKeys.UI_CREATOR_NO_IMAGE.get() : this.texture.path;
 
                 if (label.length() > 24)
                 {

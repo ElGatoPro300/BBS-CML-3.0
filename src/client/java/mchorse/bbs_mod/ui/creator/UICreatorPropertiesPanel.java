@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.creator;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -110,16 +111,16 @@ public class UICreatorPropertiesPanel extends UIElement
         this.h.integer().limit(5, 4096);
 
         /* Quick Alignment Buttons */
-        UIButton alignLeft = new UIButton(IKey.raw("Left"), (b) -> { UICreatorOperations.alignLeft(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignCenterH = new UIButton(IKey.raw("Center"), (b) -> { UICreatorOperations.alignCenterH(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignRight = new UIButton(IKey.raw("Right"), (b) -> { UICreatorOperations.alignRight(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignLeft = new UIButton(UIKeys.GIZMO_ALIGN_LEFT, (b) -> { UICreatorOperations.alignLeft(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignCenterH = new UIButton(UIKeys.GIZMO_ALIGN_HORIZONTAL, (b) -> { UICreatorOperations.alignCenterH(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignRight = new UIButton(UIKeys.GIZMO_ALIGN_RIGHT, (b) -> { UICreatorOperations.alignRight(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
 
-        UIButton alignTop = new UIButton(IKey.raw("Top"), (b) -> { UICreatorOperations.alignTop(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignCenterV = new UIButton(IKey.raw("Middle"), (b) -> { UICreatorOperations.alignCenterV(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignBottom = new UIButton(IKey.raw("Bottom"), (b) -> { UICreatorOperations.alignBottom(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignTop = new UIButton(UIKeys.GIZMO_ALIGN_TOP, (b) -> { UICreatorOperations.alignTop(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignCenterV = new UIButton(UIKeys.GIZMO_ALIGN_VERTICAL, (b) -> { UICreatorOperations.alignCenterV(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignBottom = new UIButton(UIKeys.GIZMO_ALIGN_BOTTOM, (b) -> { UICreatorOperations.alignBottom(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
 
-        UIButton alignCenterBoth = new UIButton(IKey.raw("Center Both"), (b) -> { UICreatorOperations.alignCenterBoth(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignFill = new UIButton(IKey.raw("Fill Parent"), (b) -> { UICreatorOperations.alignFill(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignCenterBoth = new UIButton(UIKeys.GIZMO_ALIGN_BOTH, (b) -> { UICreatorOperations.alignCenterBoth(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIButton alignFill = new UIButton(UIKeys.UI_CREATOR_FILL_PARENT, (b) -> { UICreatorOperations.alignFill(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
 
         /* Content Text */
         this.labelInput = new UITextbox((s) ->
@@ -172,9 +173,9 @@ public class UICreatorPropertiesPanel extends UIElement
             }
         });
 
-        for (String name : UICreatorShape.SHAPE_NAMES)
+        for (IKey name : UICreatorShape.SHAPE_NAMES)
         {
-            this.shapeType.addLabel(IKey.raw(name));
+            this.shapeType.addLabel(name);
         }
 
         /* Container auto-layout */
@@ -187,9 +188,9 @@ public class UICreatorPropertiesPanel extends UIElement
                 this.notifyChange();
             }
         });
-        this.containerLayout.addLabel(IKey.raw("Layout: Freeform"));
-        this.containerLayout.addLabel(IKey.raw("Layout: Row"));
-        this.containerLayout.addLabel(IKey.raw("Layout: Column"));
+        this.containerLayout.addLabel(UIKeys.UI_CREATOR_LAYOUT_FREEFORM);
+        this.containerLayout.addLabel(UIKeys.UI_CREATOR_LAYOUT_ROW);
+        this.containerLayout.addLabel(UIKeys.UI_CREATOR_LAYOUT_COLUMN);
 
         this.containerPadding = new UITrackpad((v) ->
         {
@@ -214,24 +215,24 @@ public class UICreatorPropertiesPanel extends UIElement
         this.containerMargin.integer().limit(0, 50);
 
         this.scroll.add(
-            UI.label(IKey.raw("Geometry")),
+            UI.label(UIKeys.UI_CREATOR_GEOMETRY),
             UI.row(this.x, this.y),
             UI.row(this.w, this.h).marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Alignment")),
+            UI.label(UIKeys.GIZMO_MENU_ALIGN),
             UI.row(alignLeft, alignCenterH, alignRight),
             UI.row(alignTop, alignCenterV, alignBottom),
             UI.row(alignCenterBoth, alignFill).marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Text / Asset")),
+            UI.label(UIKeys.UI_CREATOR_TEXT_ASSET),
             this.labelInput.marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Appearance")),
+            UI.label(UIKeys.UI_CREATOR_APPEARANCE),
             UI.row(this.primaryColor, this.secondaryColor),
             this.thickness,
             this.shapeType.marginBottom(UIConstants.SECTION_GAP),
 
-            UI.label(IKey.raw("Container Layout")),
+            UI.label(UIKeys.UI_CREATOR_CONTAINER_LAYOUT),
             this.containerLayout,
             UI.row(this.containerPadding, this.containerMargin)
         );
@@ -275,7 +276,7 @@ public class UICreatorPropertiesPanel extends UIElement
         else if (this.target instanceof UITextbox tb) this.labelInput.setText(tb.getText());
         else if (this.target instanceof UICreatorContainer ctn)
         {
-            this.labelInput.setText(ctn.title);
+            this.labelInput.setText(ctn.getTitleKey().get());
             this.containerLayout.setValue(ctn.layoutMode);
             this.containerPadding.setValue(ctn.padding);
             this.containerMargin.setValue(ctn.margin);

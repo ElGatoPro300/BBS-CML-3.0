@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.creator;
 
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -685,7 +686,7 @@ public class UICreatorGizmo
 
         if (this.target instanceof UICreatorContainer container)
         {
-            String modeStr = container.layoutMode == UICreatorContainer.LAYOUT_ROW ? "Row" : (container.layoutMode == UICreatorContainer.LAYOUT_COLUMN ? "Column" : "Freeform");
+            String modeStr = container.layoutMode == UICreatorContainer.LAYOUT_ROW ? UIKeys.UI_CREATOR_LAYOUT_ROW.get() : (container.layoutMode == UICreatorContainer.LAYOUT_COLUMN ? UIKeys.UI_CREATOR_LAYOUT_COLUMN.get() : UIKeys.UI_CREATOR_LAYOUT_FREEFORM.get());
             dims += " [" + modeStr + "]";
         }
 

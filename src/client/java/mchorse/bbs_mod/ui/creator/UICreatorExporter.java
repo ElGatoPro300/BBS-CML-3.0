@@ -7,6 +7,8 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.l10n.keys.LangKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -40,19 +42,25 @@ public class UICreatorExporter
     public static final int MODE_DASHBOARD = 2;
     public static final int MODE_CONTEXT_MENU = 3;
 
-    public static final String[] MODE_NAMES = new String[] {
-        "Standalone Element",
-        "Overlay Modal Dialog",
-        "Dashboard Panel",
-        "Context Menu"
+    public static final IKey[] MODE_NAMES = new IKey[] {
+        UIKeys.UI_CREATOR_STANDALONE_ELEMENT,
+        UIKeys.UI_CREATOR_OVERLAY_MODAL_DIALOG,
+        UIKeys.UI_CREATOR_DASHBOARD_PANEL,
+        UIKeys.UI_CREATOR_CONTEXT_MENU
     };
 
     public static String export(UIElement canvas, int uiMode, String panelTitle, int ratioIndex)
     {
+        return export(canvas, uiMode, panelTitle == null ? UIKeys.UI_CREATOR_CUSTOM_UI : IKey.raw(panelTitle), ratioIndex);
+    }
+
+    public static String export(UIElement canvas, int uiMode, IKey panelTitle, int ratioIndex)
+    {
         StringBuilder builder = new StringBuilder();
         Map<Class<?>, Integer> counts = new HashMap<>();
 
-        String safeTitle = panelTitle != null && !panelTitle.trim().isEmpty() ? panelTitle.trim() : "Custom UI";
+        IKey title = panelTitle == null || panelTitle.get().trim().isEmpty() ? UIKeys.UI_CREATOR_CUSTOM_UI : panelTitle;
+        String safeTitle = title.get().trim();
         String className = toClassName(safeTitle);
 
         builder.append("/* BBS CML 3.0 UI Creator Generated Code */\n");
@@ -63,7 +71,7 @@ public class UICreatorExporter
         {
             builder.append("public class ").append(className).append("OverlayPanel extends UIOverlayPanel\n{\n");
             builder.append("    public ").append(className).append("OverlayPanel()\n    {\n");
-            builder.append("        super(IKey.raw(\"").append(escape(safeTitle)).append("\"));\n\n");
+            builder.append("        super(").append(UICreatorText.expression(title)).append(");\n\n");
             builder.append("        this.setupUI();\n");
             builder.append("    }\n\n");
             builder.append("    private void setupUI()\n    {\n");
@@ -101,7 +109,7 @@ public class UICreatorExporter
         }
 
         /* Embed lossless metadata block */
-        MapType metadata = toData(canvas, uiMode, safeTitle, ratioIndex);
+        MapType metadata = toData(canvas, uiMode, title, ratioIndex);
         builder.append("\n/*\nBBS_UI_CREATOR_DATA:\n");
         builder.append(DataToString.toString(metadata, false));
         builder.append("\n*/\n");
@@ -120,6 +128,8 @@ public class UICreatorExporter
     private static void appendImports(StringBuilder sb, int uiMode)
     {
         sb.append("import mchorse.bbs_mod.l10n.keys.IKey;\n");
+        sb.append("import mchorse.bbs_mod.l10n.L10n;\n");
+        sb.append("import mchorse.bbs_mod.ui.UIKeys;\n");
         sb.append("import mchorse.bbs_mod.resources.Link;\n");
         sb.append("import mchorse.bbs_mod.ui.framework.elements.UIElement;\n");
         sb.append("import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;\n");
@@ -172,7 +182,7 @@ public class UICreatorExporter
         if (elem instanceof UICreatorContainer ctn)
         {
             sb.append(indent).append("UICreatorContainer ").append(var).append(" = new UICreatorContainer();\n");
-            sb.append(indent).append(var).append(".title = \"").append(escape(ctn.title)).append("\";\n");
+            sb.append(indent).append(var).append(".setTitle(").append(UICreatorText.expression(ctn.getTitleKey())).append(");\n");
             sb.append(indent).append(var).append(".layoutMode = ").append(ctn.layoutMode).append(";\n");
             sb.append(indent).append(var).append(".padding = ").append(ctn.padding).append(";\n");
             sb.append(indent).append(var).append(".margin = ").append(ctn.margin).append(";\n");
@@ -204,8 +214,8 @@ public class UICreatorExporter
         }
         else if (elem instanceof UIButton btn)
         {
-            String label = btn.label != null ? btn.label.get() : "Button";
-            sb.append(indent).append("UIButton ").append(var).append(" = new UIButton(IKey.raw(\"").append(escape(label)).append("\"), (b) -> {});\n");
+            IKey label = btn.label != null ? btn.label : UIKeys.UI_CREATOR_BUTTON;
+            sb.append(indent).append("UIButton ").append(var).append(" = new UIButton(").append(UICreatorText.expression(label)).append(", (b) -> {});\n");
             sb.append(indent).append(var).append(".relative(").append(parentRef).append(").xy(").append(x).append(", ").append(y).append(").wh(").append(w).append(", ").append(h).append(");\n");
             sb.append(indent).append(parentRef).append(".add(").append(var).append(");\n\n");
         }
@@ -218,8 +228,8 @@ public class UICreatorExporter
         }
         else if (elem instanceof UIToggle toggle)
         {
-            String label = toggle.label != null ? toggle.label.get() : "Toggle";
-            sb.append(indent).append("UIToggle ").append(var).append(" = new UIToggle(IKey.raw(\"").append(escape(label)).append("\"), ").append(toggle.getValue()).append(", (b) -> {});\n");
+            IKey label = toggle.label != null ? toggle.label : UIKeys.UI_CREATOR_TOGGLE;
+            sb.append(indent).append("UIToggle ").append(var).append(" = new UIToggle(").append(UICreatorText.expression(label)).append(", ").append(toggle.getValue()).append(", (b) -> {});\n");
             sb.append(indent).append(var).append(".relative(").append(parentRef).append(").xy(").append(x).append(", ").append(y).append(").wh(").append(w).append(", ").append(h).append(");\n");
             sb.append(indent).append(parentRef).append(".add(").append(var).append(");\n\n");
         }
@@ -229,7 +239,7 @@ public class UICreatorExporter
 
             for (IKey lbl : circ.getLabels())
             {
-                sb.append(indent).append(var).append(".addLabel(IKey.raw(\"").append(escape(lbl.get())).append("\"));\n");
+                sb.append(indent).append(var).append(".addLabel(").append(UICreatorText.expression(lbl)).append(");\n");
             }
 
             sb.append(indent).append(var).append(".setValue(").append(circ.getValue()).append(");\n");
@@ -239,8 +249,8 @@ public class UICreatorExporter
         else if (elem instanceof UITrackpad pad)
         {
             sb.append(indent).append("UITrackpad ").append(var).append(" = new UITrackpad((v) -> {});\n");
-            sb.append(indent).append(var).append(".setValue(").append(pad.getValue()).append(");\n");
-            sb.append(indent).append(var).append(".limit(").append(pad.min).append(", ").append(pad.max).append(", ").append(pad.integer).append(");\n");
+            sb.append(indent).append(var).append(".setValue(").append(doubleLiteral(pad.getValue())).append(");\n");
+            sb.append(indent).append(var).append(".limit(").append(doubleLiteral(pad.min)).append(", ").append(doubleLiteral(pad.max)).append(", ").append(pad.integer).append(");\n");
             sb.append(indent).append(var).append(".relative(").append(parentRef).append(").xy(").append(x).append(", ").append(y).append(").wh(").append(w).append(", ").append(h).append(");\n");
             sb.append(indent).append(parentRef).append(".add(").append(var).append(");\n\n");
         }
@@ -260,15 +270,15 @@ public class UICreatorExporter
         }
         else if (elem instanceof UILabel lbl)
         {
-            String label = lbl.label != null ? lbl.label.get() : "Label";
-            sb.append(indent).append("UILabel ").append(var).append(" = UI.label(IKey.raw(\"").append(escape(label)).append("\"));\n");
+            IKey label = lbl.label != null ? lbl.label : UIKeys.UI_CREATOR_LABEL;
+            sb.append(indent).append("UILabel ").append(var).append(" = UI.label(").append(UICreatorText.expression(label)).append(");\n");
             sb.append(indent).append(var).append(".relative(").append(parentRef).append(").xy(").append(x).append(", ").append(y).append(");\n");
             sb.append(indent).append(parentRef).append(".add(").append(var).append(");\n\n");
         }
         else if (elem instanceof UIText txt)
         {
-            String label = txt.getText() != null ? txt.getText().get() : "";
-            sb.append(indent).append("UIText ").append(var).append(" = new UIText().text(IKey.raw(\"").append(escape(label)).append("\"));\n");
+            IKey label = txt.getText() != null ? txt.getText() : IKey.EMPTY;
+            sb.append(indent).append("UIText ").append(var).append(" = new UIText().text(").append(UICreatorText.expression(label)).append(");\n");
             sb.append(indent).append(var).append(".relative(").append(parentRef).append(").xy(").append(x).append(", ").append(y).append(").w(").append(w).append(");\n");
             sb.append(indent).append(parentRef).append(".add(").append(var).append(");\n\n");
         }
@@ -280,13 +290,33 @@ public class UICreatorExporter
         }
     }
 
+    private static String doubleLiteral(double value)
+    {
+        if (Double.isNaN(value))
+        {
+            return "Double.NaN";
+        }
+
+        if (Double.isInfinite(value))
+        {
+            return value < 0D ? "Double.NEGATIVE_INFINITY" : "Double.POSITIVE_INFINITY";
+        }
+
+        return Double.toString(value) + "D";
+    }
+
     public static MapType toData(UIElement canvas, int uiMode, String panelTitle, int ratioIndex)
+    {
+        return toData(canvas, uiMode, panelTitle == null ? UIKeys.UI_CREATOR_CUSTOM_UI : IKey.raw(panelTitle), ratioIndex);
+    }
+
+    public static MapType toData(UIElement canvas, int uiMode, IKey panelTitle, int ratioIndex)
     {
         MapType data = new MapType();
 
         data.putInt("version", 1);
         data.putInt("uiMode", uiMode);
-        data.putString("panelTitle", panelTitle != null ? panelTitle : "Custom UI");
+        UICreatorText.write(data, "panelTitle", panelTitle == null ? UIKeys.UI_CREATOR_CUSTOM_UI : panelTitle);
         data.putInt("ratioIndex", ratioIndex);
 
         ListType list = new ListType();
@@ -316,7 +346,7 @@ public class UICreatorExporter
         if (element instanceof UICreatorContainer ctn)
         {
             data.putString("type", "container");
-            data.putString("title", ctn.title);
+            UICreatorText.write(data, "title", ctn.getTitleKey());
             data.putInt("layoutMode", ctn.layoutMode);
             data.putInt("padding", ctn.padding);
             data.putInt("margin", ctn.margin);
@@ -355,7 +385,7 @@ public class UICreatorExporter
         else if (element instanceof UIButton btn)
         {
             data.putString("type", "button");
-            data.putString("label", btn.label != null ? btn.label.get() : "Button");
+            UICreatorText.write(data, "label", btn.label != null ? btn.label : UIKeys.UI_CREATOR_BUTTON);
         }
         else if (element instanceof UIIcon icon)
         {
@@ -365,7 +395,7 @@ public class UICreatorExporter
         else if (element instanceof UIToggle toggle)
         {
             data.putString("type", "toggle");
-            data.putString("label", toggle.label != null ? toggle.label.get() : "Toggle");
+            UICreatorText.write(data, "label", toggle.label != null ? toggle.label : UIKeys.UI_CREATOR_TOGGLE);
             data.putBool("value", toggle.getValue());
         }
         else if (element instanceof UICirculate circ)
@@ -374,13 +404,21 @@ public class UICreatorExporter
             data.putInt("value", circ.getValue());
 
             ListType options = new ListType();
+            ListType keys = new ListType();
+            ListType labels = new ListType();
 
             for (IKey lbl : circ.getLabels())
             {
                 options.add(new StringType(lbl.get()));
+                keys.add(new StringType(lbl instanceof LangKey lang ? lang.key : ""));
+                MapType label = new MapType();
+                UICreatorText.write(label, "value", lbl);
+                labels.add(label);
             }
 
             data.put("options", options);
+            data.put("option_keys", keys);
+            data.put("option_labels", labels);
         }
         else if (element instanceof UITrackpad pad)
         {
@@ -403,12 +441,12 @@ public class UICreatorExporter
         else if (element instanceof UILabel lbl)
         {
             data.putString("type", "label");
-            data.putString("text", lbl.label != null ? lbl.label.get() : "Label");
+            UICreatorText.write(data, "text", lbl.label != null ? lbl.label : UIKeys.UI_CREATOR_LABEL);
         }
         else if (element instanceof UIText txt)
         {
             data.putString("type", "text");
-            data.putString("text", txt.getText() != null ? txt.getText().get() : "");
+            UICreatorText.write(data, "text", txt.getText() != null ? txt.getText() : IKey.EMPTY);
         }
         else
         {

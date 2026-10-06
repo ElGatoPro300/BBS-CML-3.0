@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.creator;
 
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -18,7 +20,9 @@ public class UICreatorContainer extends UIElement
     public static final int LAYOUT_ROW = 1;
     public static final int LAYOUT_COLUMN = 2;
 
-    public String title = "Group";
+    public String title = UIKeys.UI_CREATOR_GROUP.get();
+    private IKey titleKey = UIKeys.UI_CREATOR_GROUP;
+    private String originalTitle = this.title;
     public int layoutMode = LAYOUT_FREEFORM;
     public int margin = 4;
     public int padding = 4;
@@ -31,6 +35,18 @@ public class UICreatorContainer extends UIElement
 
         this.culled = false;
         this.wh(160, 100);
+    }
+
+    public IKey getTitleKey()
+    {
+        return this.title.equals(this.originalTitle) ? this.titleKey : IKey.raw(this.title);
+    }
+
+    public void setTitle(IKey title)
+    {
+        this.titleKey = title;
+        this.title = title.get();
+        this.originalTitle = this.title;
     }
 
     @Override

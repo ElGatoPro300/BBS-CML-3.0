@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.creator;
 
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -25,11 +27,11 @@ public class UICreatorCanvas extends UIElement
 {
     public static class ScreenRatioPreset
     {
-        public final String label;
+        public final IKey label;
         public final int width;
         public final int height;
 
-        public ScreenRatioPreset(String label, int width, int height)
+        public ScreenRatioPreset(IKey label, int width, int height)
         {
             this.label = label;
             this.width = width;
@@ -38,12 +40,12 @@ public class UICreatorCanvas extends UIElement
     }
 
     public static final ScreenRatioPreset[] RATIO_PRESETS = new ScreenRatioPreset[] {
-        new ScreenRatioPreset("Freeform (Fit Canvas)", 0, 0),
-        new ScreenRatioPreset("1920\u00D71080 (16:9 FHD)", 1920, 1080),
-        new ScreenRatioPreset("1280\u00D7720 (16:9 720p)", 1280, 720),
-        new ScreenRatioPreset("1024\u00D7768 (4:3)", 1024, 768),
-        new ScreenRatioPreset("2560\u00D71080 (21:9 Ultrawide)", 2560, 1080),
-        new ScreenRatioPreset("1080\u00D71920 (9:16 Mobile)", 1080, 1920)
+        new ScreenRatioPreset(UIKeys.UI_CREATOR_FREEFORM_FIT_CANVAS, 0, 0),
+        new ScreenRatioPreset(IKey.constant("1920\u00D71080 (16:9 FHD)"), 1920, 1080),
+        new ScreenRatioPreset(IKey.constant("1280\u00D7720 (16:9 720p)"), 1280, 720),
+        new ScreenRatioPreset(IKey.constant("1024\u00D7768 (4:3)"), 1024, 768),
+        new ScreenRatioPreset(UIKeys.UI_CREATOR_ULTRAWIDE.format("2560\u00D71080"), 2560, 1080),
+        new ScreenRatioPreset(UIKeys.UI_CREATOR_MOBILE.format("1080\u00D71920"), 1080, 1920)
     };
 
     public final UIElement content;

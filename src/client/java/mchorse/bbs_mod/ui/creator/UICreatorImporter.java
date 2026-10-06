@@ -4,8 +4,10 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -123,7 +125,7 @@ public class UICreatorImporter
         creator.clearCanvas();
 
         int uiMode = data.getInt("uiMode", 0);
-        String panelTitle = data.getString("panelTitle", "Custom UI");
+        IKey panelTitle = UICreatorText.read(data, "panelTitle", UIKeys.UI_CREATOR_CUSTOM_UI);
         int ratioIndex = data.getInt("ratioIndex", 0);
 
         creator.setUIMode(uiMode);
@@ -173,7 +175,7 @@ public class UICreatorImporter
         if ("container".equals(type))
         {
             UICreatorContainer container = new UICreatorContainer();
-            container.title = data.getString("title", "Container");
+            container.setTitle(UICreatorText.read(data, "title", UIKeys.UI_CREATOR_CONTAINER));
             container.layoutMode = data.getInt("layoutMode", 0);
             container.padding = data.getInt("padding", 4);
             container.margin = data.getInt("margin", 4);
@@ -221,8 +223,8 @@ public class UICreatorImporter
         }
         else if ("button".equals(type))
         {
-            String label = data.getString("label", "Button");
-            elem = new UIButton(IKey.raw(label), (b) -> {});
+            IKey label = UICreatorText.read(data, "label", UIKeys.UI_CREATOR_BUTTON);
+            elem = new UIButton(label, (b) -> {});
         }
         else if ("icon".equals(type))
         {
@@ -231,8 +233,8 @@ public class UICreatorImporter
         }
         else if ("toggle".equals(type))
         {
-            String label = data.getString("label", "Toggle");
-            elem = new UIToggle(IKey.raw(label), data.getBool("value", false), (t) -> {});
+            IKey label = UICreatorText.read(data, "label", UIKeys.UI_CREATOR_TOGGLE);
+            elem = new UIToggle(label, data.getBool("value", false), (t) -> {});
         }
         else if ("circulate".equals(type))
         {
@@ -241,9 +243,14 @@ public class UICreatorImporter
 
             if (options != null)
             {
-                for (BaseType opt : options)
+                ListType keys = data.getList("option_keys");
+                ListType labels = data.getList("option_labels");
+
+                for (int i = 0; i < options.size(); i++)
                 {
-                    circ.addLabel(IKey.raw(opt.asString()));
+                    String key = keys != null && i < keys.size() ? keys.get(i).asString() : "";
+                    IKey fallback = key.isEmpty() ? IKey.raw(options.get(i).asString()) : L10n.lang(key);
+                    circ.addLabel(labels.has(i) ? UICreatorText.read(labels.getMap(i), "value", fallback) : fallback);
                 }
             }
 
@@ -271,11 +278,11 @@ public class UICreatorImporter
         }
         else if ("label".equals(type))
         {
-            elem = UI.label(IKey.raw(data.getString("text", "Label")));
+            elem = UI.label(UICreatorText.read(data, "text", UIKeys.UI_CREATOR_LABEL));
         }
         else if ("text".equals(type))
         {
-            elem = new UIText().text(IKey.raw(data.getString("text", "")));
+            elem = new UIText().text(UICreatorText.read(data, "text", IKey.EMPTY));
         }
         else
         {
@@ -304,9 +311,9 @@ public class UICreatorImporter
         if ("dialog_move".equals(templateId))
         {
             creator.setUIMode(UICreatorExporter.MODE_OVERLAY);
-            creator.setProjectTitle("Move Scene");
+            creator.setProjectTitle(UIKeys.UI_CREATOR_MOVE_SCENE);
 
-            UILabel title = UI.label(IKey.raw("Input relative coordinates:"));
+            UILabel title = UI.label(UIKeys.UI_CREATOR_INPUT_RELATIVE_COORDINATES);
             title.relative(creator.canvas.content).xy(20, 20).wh(180, 16);
 
             UITrackpad x = new UITrackpad((v) -> {});
@@ -321,7 +328,7 @@ public class UICreatorImporter
             z.setValue(0D);
             z.relative(creator.canvas.content).xy(150, 45).wh(55, 20);
 
-            UIButton confirm = new UIButton(IKey.raw("Apply Move"), (b) -> {});
+            UIButton confirm = new UIButton(UIKeys.UI_CREATOR_APPLY_MOVE, (b) -> {});
             confirm.relative(creator.canvas.content).xy(20, 80).wh(185, 20);
 
             creator.canvas.content.add(title, x, y, z, confirm);
@@ -329,15 +336,15 @@ public class UICreatorImporter
         else if ("dialog_confirm".equals(templateId))
         {
             creator.setUIMode(UICreatorExporter.MODE_OVERLAY);
-            creator.setProjectTitle("Confirmation");
+            creator.setProjectTitle(UIKeys.UI_CREATOR_CONFIRMATION);
 
-            UILabel prompt = UI.label(IKey.raw("Are you sure you want to proceed?"));
+            UILabel prompt = UI.label(UIKeys.UI_CREATOR_ARE_YOU_SURE_YOU_WANT_TO_PROCEED);
             prompt.relative(creator.canvas.content).xy(20, 25).wh(220, 16);
 
-            UIButton cancel = new UIButton(IKey.raw("Cancel"), (b) -> {});
+            UIButton cancel = new UIButton(UIKeys.GENERAL_CANCEL, (b) -> {});
             cancel.relative(creator.canvas.content).xy(20, 65).wh(105, 20);
 
-            UIButton ok = new UIButton(IKey.raw("OK"), (b) -> {});
+            UIButton ok = new UIButton(UIKeys.GENERAL_OK, (b) -> {});
             ok.relative(creator.canvas.content).xy(135, 65).wh(105, 20);
 
             creator.canvas.content.add(prompt, cancel, ok);
@@ -345,16 +352,16 @@ public class UICreatorImporter
         else if ("dialog_prompt".equals(templateId))
         {
             creator.setUIMode(UICreatorExporter.MODE_OVERLAY);
-            creator.setProjectTitle("Name Entry");
+            creator.setProjectTitle(UIKeys.UI_CREATOR_NAME_ENTRY);
 
-            UILabel label = UI.label(IKey.raw("Please enter the name:"));
+            UILabel label = UI.label(UIKeys.UI_CREATOR_PLEASE_ENTER_THE_NAME);
             label.relative(creator.canvas.content).xy(20, 20).wh(200, 16);
 
             UITextbox tb = new UITextbox((s) -> {});
-            tb.setText("New Item");
+            tb.setText(UIKeys.UI_CREATOR_NEW_ITEM.get());
             tb.relative(creator.canvas.content).xy(20, 45).wh(200, 20);
 
-            UIButton ok = new UIButton(IKey.raw("Submit"), (b) -> {});
+            UIButton ok = new UIButton(UIKeys.UI_CREATOR_SUBMIT, (b) -> {});
             ok.relative(creator.canvas.content).xy(20, 75).wh(200, 20);
 
             creator.canvas.content.add(label, tb, ok);
@@ -362,21 +369,21 @@ public class UICreatorImporter
         else if ("dashboard_layout".equals(templateId))
         {
             creator.setUIMode(UICreatorExporter.MODE_DASHBOARD);
-            creator.setProjectTitle("Custom Studio");
+            creator.setProjectTitle(UIKeys.UI_CREATOR_CUSTOM_STUDIO);
 
             UICreatorContainer topNav = new UICreatorContainer();
-            topNav.title = "Navbar";
+            topNav.setTitle(UIKeys.UI_CREATOR_NAVBAR);
             topNav.relative(creator.canvas.content).xy(10, 10).wh(460, 28);
             topNav.backgroundColor = 0x22000000;
 
-            UILabel logo = UI.label(IKey.raw("BBS STUDIO"));
+            UILabel logo = UI.label(UIKeys.UI_CREATOR_BBS_STUDIO);
             logo.relative(topNav).xy(10, 6).wh(80, 16);
-            UIButton saveBtn = new UIButton(IKey.raw("Save"), (b) -> {});
+            UIButton saveBtn = new UIButton(UIKeys.GENERAL_SAVE, (b) -> {});
             saveBtn.relative(topNav).xy(380, 4).wh(70, 20);
             topNav.add(logo, saveBtn);
 
             UICreatorContainer sideNav = new UICreatorContainer();
-            sideNav.title = "Sidebar";
+            sideNav.setTitle(UIKeys.UI_CREATOR_SIDEBAR);
             sideNav.relative(creator.canvas.content).xy(10, 45).wh(100, 220);
             sideNav.backgroundColor = 0x22000000;
 
@@ -387,7 +394,7 @@ public class UICreatorImporter
             sideNav.add(btn1, btn2);
 
             UICreatorContainer mainView = new UICreatorContainer();
-            mainView.title = "Main Viewport";
+            mainView.setTitle(UIKeys.UI_CREATOR_MAIN_VIEWPORT);
             mainView.relative(creator.canvas.content).xy(120, 45).wh(350, 220);
             mainView.backgroundColor = 0x15FFFFFF;
 
@@ -396,18 +403,18 @@ public class UICreatorImporter
         else if ("settings_form".equals(templateId))
         {
             creator.setUIMode(UICreatorExporter.MODE_ELEMENT);
-            creator.setProjectTitle("Settings View");
+            creator.setProjectTitle(UIKeys.UI_CREATOR_SETTINGS_VIEW);
 
-            UILabel heading = UI.label(IKey.raw("Configuration Settings"));
+            UILabel heading = UI.label(UIKeys.UI_CREATOR_CONFIGURATION_SETTINGS);
             heading.relative(creator.canvas.content).xy(20, 15).wh(200, 16);
 
-            UIToggle t1 = new UIToggle(IKey.raw("Enable Advanced Mode"), true, (b) -> {});
+            UIToggle t1 = new UIToggle(UIKeys.UI_CREATOR_ENABLE_ADVANCED_MODE, true, (b) -> {});
             t1.relative(creator.canvas.content).xy(20, 40).wh(180, 20);
 
-            UIToggle t2 = new UIToggle(IKey.raw("Auto-save on change"), false, (b) -> {});
+            UIToggle t2 = new UIToggle(UIKeys.UI_CREATOR_AUTO_SAVE_ON_CHANGE, false, (b) -> {});
             t2.relative(creator.canvas.content).xy(20, 65).wh(180, 20);
 
-            UILabel clrLabel = UI.label(IKey.raw("Accent Color:"));
+            UILabel clrLabel = UI.label(UIKeys.UI_CREATOR_ACCENT_COLOR);
             clrLabel.relative(creator.canvas.content).xy(20, 95).wh(100, 16);
 
             UIColor clr = new UIColor((c) -> {}).withAlpha();
@@ -439,7 +446,7 @@ public class UICreatorImporter
         }
 
         creator.clearCanvas();
-        creator.setProjectTitle("Captured " + target.getClass().getSimpleName());
+        creator.setProjectTitle(UIKeys.UI_CREATOR_CAPTURED_S.format(target.getClass().getSimpleName()));
 
         Area rootArea = new Area(target.area);
 
@@ -531,8 +538,8 @@ public class UICreatorImporter
 
         if (current instanceof UIButton btn)
         {
-            String label = btn.label != null ? btn.label.get() : "Button";
-            clone = new UIButton(IKey.raw(label), (c) -> {});
+            IKey label = btn.label != null ? btn.label : UIKeys.UI_CREATOR_BUTTON;
+            clone = new UIButton(label, (c) -> {});
         }
         else if (current instanceof UIIcon icon)
         {
@@ -540,8 +547,8 @@ public class UICreatorImporter
         }
         else if (current instanceof UIToggle toggle)
         {
-            String label = toggle.label != null ? toggle.label.get() : "Toggle";
-            clone = new UIToggle(IKey.raw(label), toggle.getValue(), (t) -> {});
+            IKey label = toggle.label != null ? toggle.label : UIKeys.UI_CREATOR_TOGGLE;
+            clone = new UIToggle(label, toggle.getValue(), (t) -> {});
         }
         else if (current instanceof UICirculate circ)
         {
@@ -580,7 +587,7 @@ public class UICreatorImporter
 
             if (!label.trim().isEmpty())
             {
-                clone = UI.label(IKey.raw(label));
+                clone = UI.label(lbl.label);
             }
         }
         else if (current instanceof UIText txt)
@@ -589,7 +596,7 @@ public class UICreatorImporter
 
             if (!text.trim().isEmpty())
             {
-                clone = new UIText().text(IKey.raw(text));
+                clone = new UIText().text(txt.getText());
             }
         }
 
