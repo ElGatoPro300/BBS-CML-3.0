@@ -1,0 +1,46 @@
+package mchorse.bbs_mod.modifiers.model;
+
+import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+import java.util.UUID;
+
+/**
+ * One slot of a form's modifier stack. The value id is the stack index (it
+ * changes on reorder); keyframe channels and timeline tracks must bind to
+ * {@link #instanceId} instead.
+ */
+public abstract class Modifier extends ValueGroup
+{
+    public final ValueString instanceId = new ValueString("instance_id", UUID.randomUUID().toString());
+    public final ValueBoolean enabled = new ValueBoolean("enabled", true);
+    public final ValueFloat envelope = new ValueFloat("envelope", 1F, 0F, 1F);
+    public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
+
+    public Modifier()
+    {
+        super("");
+
+        this.add(this.instanceId);
+        this.add(this.enabled);
+        this.add(this.envelope);
+        this.add(this.targetFilter);
+    }
+
+    public abstract Link getType();
+
+    /**
+     * Must stay free of engine calls; DATA modifiers write through
+     * {@link ModifierContext#addDelta(int, float)}.
+     */
+    public abstract void evaluate(ModifierContext context);
+
+    public void regenerateInstanceId()
+    {
+        this.instanceId.set(UUID.randomUUID().toString());
+    }
+}

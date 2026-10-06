@@ -322,7 +322,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 
 | ID | Potencia inicial | Estado |
 |----|------------------|--------|
-| 1a ★ | Fuerte | 🔳 |
+| 1a ★ | Fuerte | ✅ |
 | 1b | Auto | 🔳 |
 | 1c | Auto | 🔳 |
 | 2a | Auto | 🔳 |

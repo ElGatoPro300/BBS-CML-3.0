@@ -1,0 +1,154 @@
+package mchorse.bbs_mod.modifiers.model;
+
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.ListType;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.base.BaseValueGroup;
+import mchorse.bbs_mod.settings.values.core.ValueList;
+import mchorse.bbs_mod.utils.CollectionUtils;
+
+/**
+ * Ordered, polymorphic list of modifiers. Index 0 is the bottom of the stack
+ * and is evaluated first. Elements are serialized with a type key through
+ * {@link ModifierRegistry}, so use the modifier methods below instead of
+ * {@code add(...)} to keep ids and instance ids consistent.
+ */
+public class ModifierStack extends ValueList<Modifier>
+{
+    public ModifierStack(String id)
+    {
+        super(id);
+    }
+
+    public int size()
+    {
+        return this.list.size();
+    }
+
+    public Modifier findByInstanceId(String instanceId)
+    {
+        for (Modifier modifier : this.list)
+        {
+            if (modifier.instanceId.get().equals(instanceId))
+            {
+                return modifier;
+            }
+        }
+
+        return null;
+    }
+
+    public void addModifier(Modifier modifier)
+    {
+        this.addModifier(this.list.size(), modifier);
+    }
+
+    public void addModifier(int index, Modifier modifier)
+    {
+        if (this.list.contains(modifier))
+        {
+            return;
+        }
+
+        this.preNotify();
+
+        if (this.findByInstanceId(modifier.instanceId.get()) != null)
+        {
+            modifier.regenerateInstanceId();
+        }
+
+        this.add(index, modifier);
+        this.sync();
+        this.postNotify();
+    }
+
+    public void removeModifier(Modifier modifier)
+    {
+        if (!this.list.contains(modifier))
+        {
+            return;
+        }
+
+        this.preNotify();
+        this.list.remove(modifier);
+        this.sync();
+        this.postNotify();
+    }
+
+    public void moveModifier(int from, int to)
+    {
+        if (from == to || !CollectionUtils.inRange(this.list, from) || !CollectionUtils.inRange(this.list, to))
+        {
+            return;
+        }
+
+        this.preNotify();
+        this.list.add(to, this.list.remove(from));
+        this.sync();
+        this.postNotify();
+    }
+
+    @Override
+    protected Modifier create(String id)
+    {
+        throw new UnsupportedOperationException("Modifier stack elements are created from their type key");
+    }
+
+    @Override
+    public void copy(BaseValueGroup group)
+    {
+        this.fromData(group.toData());
+    }
+
+    @Override
+    public BaseType toData()
+    {
+        ListType list = new ListType();
+
+        for (Modifier modifier : this.list)
+        {
+            list.add(ModifierRegistry.INSTANCE.toData(modifier));
+        }
+
+        return list;
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        this.list.clear();
+
+        if (!data.isList())
+        {
+            return;
+        }
+
+        for (BaseType element : data.asList())
+        {
+            if (element.isMap())
+            {
+                this.list.add(this.readModifier(element.asMap()));
+            }
+        }
+
+        this.sync();
+    }
+
+    private Modifier readModifier(MapType data)
+    {
+        try
+        {
+            return ModifierRegistry.INSTANCE.fromData(data);
+        }
+        catch (Exception e)
+        {
+            Modifier fallback = new UnknownModifier(Link.create(data.getString(ModifierRegistry.INSTANCE.getTypeKey())));
+
+            fallback.fromData(data);
+
+            return fallback;
+        }
+    }
+}

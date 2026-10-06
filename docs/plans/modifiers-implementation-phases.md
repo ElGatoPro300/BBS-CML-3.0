@@ -321,7 +321,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 
 | ID | Potencia inicial | Status |
 |----|------------------|--------|
-| 1a ★ | Fuerte | 🔳 |
+| 1a ★ | Fuerte | ✅ |
 | 1b | Auto | 🔳 |
 | 1c | Auto | 🔳 |
 | 2a | Auto | 🔳 |
