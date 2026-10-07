@@ -403,6 +403,8 @@ If `agy` is missing, auth fails, rate-limits, hangs, soft-denies tools (empty st
 - Do not copy these rules into other repos unless the developer explicitly asks.
 - Generic for **any** feature — not modifiers-only.
 
+**Terminal-primary Gemini (optional):** when the developer runs `agy` in a console as the **main** implementer for one Auto-tier plan phase (near-zero Cursor Auto), use [`how-to-agy-terminal-phases.md`](how-to-agy-terminal-phases.md) — not this Cursor-orchestrator doc. Do not mix both modes on the same worktree without a branch/worktree split.
+
 ---
 
 ## 9. Checklist (CLI mode turn)
