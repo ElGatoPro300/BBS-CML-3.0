@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Перемкнути накладання",
     "bbs.ui.film.video_recording": "Записується %s, натисніть %s щоб зупинити запис...",
     "bbs.ui.film.workspace.actions": "Дії",
+    "bbs.ui.film.workspace.modifiers": "Модифікатори",
+    "bbs.ui.film.workspace.modifiers_empty": "Поки немає доріжок модифікаторів. Додайте їх на формі — і вони з'являться тут.",
     "bbs.ui.film.workspace.actors": "Актори",
     "bbs.ui.film.workspace.camera": "Камера",
     "bbs.ui.film.workspace.channels": "Канали",

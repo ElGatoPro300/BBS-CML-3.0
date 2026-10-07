@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "تبديل التخطيط",
     "bbs.ui.film.video_recording": "جاري التسجيل %s، اضغط %s للإيقاف...",
     "bbs.ui.film.workspace.actions": "الإجراءات",
+    "bbs.ui.film.workspace.modifiers": "المعدلات",
+    "bbs.ui.film.workspace.modifiers_empty": "لا مسارات معدلات بعد. أضفها على الشكل وستظهر هنا.",
     "bbs.ui.film.workspace.actors": "الممثلون",
     "bbs.ui.film.workspace.camera": "الكاميرا",
     "bbs.ui.film.workspace.channels": "القنوات",

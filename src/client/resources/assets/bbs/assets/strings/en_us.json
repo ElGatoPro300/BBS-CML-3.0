@@ -1000,6 +1000,8 @@
     "bbs.ui.film.toggle_layout": "Toggle layout",
     "bbs.ui.film.video_recording": "Recording %s, press %s to stop...",
     "bbs.ui.film.workspace.actions": "Actions",
+    "bbs.ui.film.workspace.modifiers": "Modifiers",
+    "bbs.ui.film.workspace.modifiers_empty": "No modifier tracks yet. Add modifiers on the form, then they appear here.",
     "bbs.ui.film.workspace.actors": "Actors",
     "bbs.ui.film.workspace.camera": "Camera",
     "bbs.ui.film.workspace.channels": "Channels",

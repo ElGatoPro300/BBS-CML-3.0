@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "החלף פריסה",
     "bbs.ui.film.video_recording": "מקליט %s, הקש %s כדי לעצור...",
     "bbs.ui.film.workspace.actions": "פעולות",
+    "bbs.ui.film.workspace.modifiers": "משנים",
+    "bbs.ui.film.workspace.modifiers_empty": "עדיין אין מסלולי משנים. הוסף בטופס והם יופיעו כאן.",
     "bbs.ui.film.workspace.actors": "שחקנים",
     "bbs.ui.film.workspace.camera": "מצלמה",
     "bbs.ui.film.workspace.channels": "ערוצים",

@@ -1000,6 +1000,8 @@
     "bbs.ui.film.toggle_layout": "Alternar diseño",
     "bbs.ui.film.video_recording": "Grabando %s, presiona %s para detener...",
     "bbs.ui.film.workspace.actions": "Acciones",
+    "bbs.ui.film.workspace.modifiers": "Modificadores",
+    "bbs.ui.film.workspace.modifiers_empty": "Aún no hay pistas de modificadores. Añádelos en la forma y aparecerán aquí.",
     "bbs.ui.film.workspace.actors": "Actores",
     "bbs.ui.film.workspace.camera": "Cámara",
     "bbs.ui.film.workspace.channels": "Canales",

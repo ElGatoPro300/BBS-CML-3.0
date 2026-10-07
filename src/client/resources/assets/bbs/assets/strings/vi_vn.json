@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Chuyển đổi bố cục",
     "bbs.ui.film.video_recording": "Đang ghi %s, nhấn %s để dừng...",
     "bbs.ui.film.workspace.actions": "Hành động",
+    "bbs.ui.film.workspace.modifiers": "Bộ điều chỉnh",
+    "bbs.ui.film.workspace.modifiers_empty": "Chưa có track bộ điều chỉnh. Thêm trên form rồi chúng hiện ở đây.",
     "bbs.ui.film.workspace.actors": "Diễn viên",
     "bbs.ui.film.workspace.camera": "Máy quay",
     "bbs.ui.film.workspace.channels": "Kênh",

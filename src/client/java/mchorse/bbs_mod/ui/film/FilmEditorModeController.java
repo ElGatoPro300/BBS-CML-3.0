@@ -102,7 +102,7 @@ public class FilmEditorModeController
         UIElement selected = switch (panelId)
         {
             case "main" -> this.host.cameraEditor();
-            case "replayTimeline", "replaysList", "replayProps" -> this.host.replayEditor();
+            case "replayTimeline", "replaysList", "replayProps", UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> this.host.replayEditor();
             case "actionTimeline" -> this.host.actionEditor();
             default -> null;
         };

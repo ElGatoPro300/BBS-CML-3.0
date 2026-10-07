@@ -2,6 +2,8 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -22,6 +24,7 @@ final class FilmWorkspace extends UIElement
             case "main" -> UIKeys.FILM_WORKSPACE_CAMERA;
             case "replayTimeline" -> UIKeys.FILM_WORKSPACE_CHANNELS;
             case "actionTimeline" -> UIKeys.FILM_WORKSPACE_ACTIONS;
+            case UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID -> UIKeys.FILM_WORKSPACE_MODIFIERS;
             case "preview" -> UIKeys.FILM_WORKSPACE_PREVIEW;
             case "editArea" -> UIKeys.FILM_WORKSPACE_INSPECTOR;
             case "replayProps" -> UIKeys.FILM_WORKSPACE_PROPERTIES;
@@ -47,6 +50,14 @@ final class FilmWorkspace extends UIElement
         this.add(this.film.main, replayTimeline, actionTimeline, this.film.editArea,
             this.film.cameraEditor, this.film.replayEditor, this.film.actionEditor,
             this.film.preview, this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
+
+        if (ModifiersFeatures.isEnabled())
+        {
+            UIModifiersTimelinePanel modifiersTimeline = new UIModifiersTimelinePanel(this.film);
+
+            this.film.panelById.put(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, modifiersTimeline);
+            this.add(modifiersTimeline);
+        }
     }
 
     @Override

@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "لے آؤٹ ٹوگل کریں",
     "bbs.ui.film.video_recording": "ریکارڈنگ %s، روکنے کے لیے %s دبائیں...",
     "bbs.ui.film.workspace.actions": "اعمال",
+    "bbs.ui.film.workspace.modifiers": "موڈیفائرز",
+    "bbs.ui.film.workspace.modifiers_empty": "ابھی کوئی موڈیفائر ٹریک نہیں۔ فارم پر شامل کریں تو یہاں دکھیں گے۔",
     "bbs.ui.film.workspace.actors": "اداکار",
     "bbs.ui.film.workspace.camera": "کیمرہ",
     "bbs.ui.film.workspace.channels": "چینلز",

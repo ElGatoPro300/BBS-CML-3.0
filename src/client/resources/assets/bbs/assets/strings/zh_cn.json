@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "切换界面布局",
     "bbs.ui.film.video_recording": "正在录制 %s, 按 %s 停止...",
     "bbs.ui.film.workspace.actions": "动作",
+    "bbs.ui.film.workspace.modifiers": "修改器",
+    "bbs.ui.film.workspace.modifiers_empty": "尚无修改器轨道。在形态上添加修改器后会显示在此处。",
     "bbs.ui.film.workspace.actors": "演员",
     "bbs.ui.film.workspace.camera": "摄像机",
     "bbs.ui.film.workspace.channels": "通道",

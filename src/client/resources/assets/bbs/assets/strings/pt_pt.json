@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Alternar Interface",
     "bbs.ui.film.video_recording": "Gravando %s, pressione %s para parar.",
     "bbs.ui.film.workspace.actions": "Ações",
+    "bbs.ui.film.workspace.modifiers": "Modificadores",
+    "bbs.ui.film.workspace.modifiers_empty": "Ainda não há faixas de modificadores. Adicione-os no formulário e aparecerão aqui.",
     "bbs.ui.film.workspace.actors": "Atores",
     "bbs.ui.film.workspace.camera": "Câmara",
     "bbs.ui.film.workspace.channels": "Canais",

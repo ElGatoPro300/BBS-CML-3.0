@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Przełącz układ",
     "bbs.ui.film.video_recording": "Nagrywanie %s, naciśnij %s, aby zatrzymać...",
     "bbs.ui.film.workspace.actions": "Akcje",
+    "bbs.ui.film.workspace.modifiers": "Modyfikatory",
+    "bbs.ui.film.workspace.modifiers_empty": "Brak ścieżek modyfikatorów. Dodaj je w formie, a pojawią się tutaj.",
     "bbs.ui.film.workspace.actors": "Aktorzy",
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanały",

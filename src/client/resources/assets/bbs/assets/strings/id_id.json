@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Aktifkan/nonaktifkan tata letak",
     "bbs.ui.film.video_recording": "Recording %s, press %s to stop...",
     "bbs.ui.film.workspace.actions": "Aksi",
+    "bbs.ui.film.workspace.modifiers": "Pengubah",
+    "bbs.ui.film.workspace.modifiers_empty": "Belum ada trek pengubah. Tambahkan di form, lalu muncul di sini.",
     "bbs.ui.film.workspace.actors": "Aktor",
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanal",

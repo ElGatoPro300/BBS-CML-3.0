@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Переключить расскладку",
     "bbs.ui.film.video_recording": "Записывается %s, нажмите %s чтобы остановить...",
     "bbs.ui.film.workspace.actions": "Действия",
+    "bbs.ui.film.workspace.modifiers": "Модификаторы",
+    "bbs.ui.film.workspace.modifiers_empty": "Пока нет дорожек модификаторов. Добавьте их на форме — и они появятся здесь.",
     "bbs.ui.film.workspace.actors": "Актёры",
     "bbs.ui.film.workspace.camera": "Камера",
     "bbs.ui.film.workspace.channels": "Каналы",

@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Layout umschalten",
     "bbs.ui.film.video_recording": "Nehme %s auf, drücke %s um zu stoppen...",
     "bbs.ui.film.workspace.actions": "Aktionen",
+    "bbs.ui.film.workspace.modifiers": "Modifikatoren",
+    "bbs.ui.film.workspace.modifiers_empty": "Noch keine Modifikator-Spuren. Füge Modifikatoren am Formular hinzu; dann erscheinen sie hier.",
     "bbs.ui.film.workspace.actors": "Akteure",
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanäle",

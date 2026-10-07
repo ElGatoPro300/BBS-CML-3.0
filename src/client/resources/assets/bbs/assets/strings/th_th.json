@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "สลับรูปแบบการจัดวาง",
     "bbs.ui.film.video_recording": "กำลังบันทึก %s, กด %s เพื่อหยุด...",
     "bbs.ui.film.workspace.actions": "การกระทำ",
+    "bbs.ui.film.workspace.modifiers": "ตัวปรับแต่ง",
+    "bbs.ui.film.workspace.modifiers_empty": "ยังไม่มีแทร็กตัวปรับแต่ง เพิ่มบนฟอร์มแล้วจะแสดงที่นี่",
     "bbs.ui.film.workspace.actors": "นักแสดง",
     "bbs.ui.film.workspace.camera": "กล้อง",
     "bbs.ui.film.workspace.channels": "ช่อง",

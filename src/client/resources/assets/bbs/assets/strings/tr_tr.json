@@ -996,6 +996,8 @@
     "bbs.ui.film.toggle_layout": "Düzeni değiştir",
     "bbs.ui.film.video_recording": "%s kaydediliyor, durdurmak için %s tuşuna basın...",
     "bbs.ui.film.workspace.actions": "Eylemler",
+    "bbs.ui.film.workspace.modifiers": "Değiştiriciler",
+    "bbs.ui.film.workspace.modifiers_empty": "Henüz değiştirici yolu yok. Forma ekleyin; burada görünürler.",
     "bbs.ui.film.workspace.actors": "Aktörler",
     "bbs.ui.film.workspace.camera": "Kamera",
     "bbs.ui.film.workspace.channels": "Kanallar",

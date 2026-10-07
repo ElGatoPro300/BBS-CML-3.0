@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.dock.DockStackCollector;
 
@@ -27,6 +28,16 @@ final class FilmDockRequiredPanels
         out = add(out, hidden, "replayProps", "replaysList", EditorLayoutNode.EDGE_TOP);
         out = add(out, hidden, "replayTimeline", "preview", EditorLayoutNode.EDGE_LEFT);
         out = add(out, hidden, "actionTimeline", "replayTimeline", -1);
+
+        /* Runtime gate: only stack the Modifiers timeline when the feature is on. */
+        if (ModifiersFeatures.isEnabled())
+        {
+            out = add(out, hidden, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, "replayTimeline", -1);
+        }
+        else
+        {
+            out = EditorLayoutNode.copyWithRemovedPanel(out, UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+        }
 
         return out;
     }

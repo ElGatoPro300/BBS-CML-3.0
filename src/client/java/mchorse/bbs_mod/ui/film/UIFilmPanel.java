@@ -123,6 +123,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_EDIT_AREA_ID = "editArea";
     static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
+    static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
     final FilmDockLayout dock;
 
     /**
@@ -377,6 +378,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             case PANEL_MAIN_ID: return Icons.FILM;
             case "replayTimeline": return Icons.SCENE;
             case "actionTimeline": return Icons.ACTION;
+            case PANEL_MODIFIERS_TIMELINE_ID: return Icons.WRENCH;
             default: return Icons.FILE;
         }
     }
