@@ -171,7 +171,11 @@ There is **no** valid `view_file(...)`, `list_dir(...)`, or `grep_search(...)` p
 
 On Windows, Antigravity normalizes paths (strips drive letter, `\` → `/`) before matching; keep a stable absolute prefix to your clone.
 
-**Example — preferred scoped allow rules (illustrative):**
+**Policy when tools will be used:** if the turn plans **self-inspect** (skeleton **B** — `agy` may open/search files or shell), configure local allow **up front** with `read_file(<clone>/)` **and** `command(*)`. Do **not** start self-inspect on a regex-only allow, soft-deny / empty stdout, then add `command(*)` after the fact — that wastes a turn. Context-only (skeleton **A**) needs no shell allow.
+
+`command(*)` is **not 100% safe** (shell is not path-scoped to the clone). Pair it with a strong **deny** list and empty `ask`. Prefer prompting native `view_file` / `grep_search` so shells stay rare; `command(*)` exists so when the model *does* invent PowerShell, headless does not fail.
+
+**Example — recommended self-inspect allow (illustrative):**
 
 ```json
 {
@@ -190,24 +194,27 @@ On Windows, Antigravity normalizes paths (strips drive letter, `\` → `/`) befo
       "command(regex:^cat(\\s|$))",
       "command(regex:^python tools/)",
       "command(regex:^\\.\\\\gradlew(\\s|$))",
-      "command(regex:^git (status|diff|log|show|ls-files|grep)(\\s|$))"
+      "command(regex:^git (status|diff|log|show|ls-files|grep)(\\s|$))",
+      "command(*)"
     ],
     "deny": [
       "command(regex:.*--dangerously-skip-permissions.*)",
       "write_file(.git/)",
       "command(regex:^(Remove-Item|rm|del|rmdir|Move-Item|Copy-Item|Set-Content|Out-File|Add-Content|New-Item|echo\\s.*>) )"
-    ]
+    ],
+    "ask": []
   }
 }
 ```
 
 Notes for anyone copying this template:
 
-- **Native first:** with `read_file(<clone>/)` allowed, prefer prompt skeleton **B** (`view_file` / `list_dir` / `find_by_name` / `grep_search`). That avoids most `command` soft-denies.
-- **`command(regex:...)`** — fallback when the model shells out anyway. Matching is on the **command line**, not “any search tool”. Avoid `command(*)`.
-- **Shell vs path scope:** `read_file(prefix)` is limited to that tree; allowed `command(...)` lines are **not** path-scoped. Keep destructive / write-ish shells in **deny**; do not grant `write_file` broadly.
+- **Native first in prompts:** prefer skeleton **B** wording (`view_file` / `list_dir` / `find_by_name` / `grep_search`) even when `command(*)` is allowed.
+- **`command(*)` up front for toolful turns:** include it whenever self-inspect is intended. Narrow `command(regex:…)` alone is a **stricter / optional** profile for developers who accept soft-denies; it is **not** the recommended path for reliable Claude/GPT/Gemini headless on Windows.
+- **Shell vs path scope:** `read_file(prefix)` is limited to that tree; `command(*)` is **not**. Keep destructive / write-ish shells in **deny**; do not grant `write_file` broadly.
+- **Precedence:** Deny > Ask > Allow — deny regexes still win over `command(*)` when they match. Keep `ask` empty (or free of `command(*)`) so Ask does not override Allow in headless.
 - **Do not** add `--dangerously-skip-permissions` to Cursor-driven `agy` calls; BBS CLI mode forbids it.
-- If **`ask`** lists contain `command(*)`, they can override **`allow`** (Deny > Ask > Allow). Keep `ask` minimal for headless.
+- **BBS Cursor policy:** Cursor-driven `agy` remains research/stdout-first. Local `command(*)` is a headless convenience, not a license for `agy` to edit the repo. Writes still need an explicit user authorization in that turn.
 - Some older CLI builds ignored `permissions.allow` in headless; update `agy` if rules have no effect.
 
 This repository does **not** ship a project-level `settings.json` for `agy`; each developer maintains their own global file locally.
@@ -222,20 +229,20 @@ When a required permission cannot be prompted in headless mode, Antigravity **so
 
 **Common causes**
 
-1. **`run_command`** with a line not covered by `command(...)` allow (PowerShell invents verbs; pipelines/`powershell -Command` wrappers). Example shape:
+1. **`run_command`** without `command(*)` (or a matching narrow regex) — PowerShell invents verbs/pipelines no finite list covers. Example shape:
 
 ```text
 Get-ChildItem -Recurse -Filter "Form.java" | Select-Object -ExpandProperty FullName
 ```
 
-2. Prompt invited tools but the model used **shell** instead of **native** `view_file` / `grep_search` (fix the prompt; do not jump to `command(*)`).
+2. Prompt invited tools but the model used **shell** instead of **native** `view_file` / `grep_search` (fix the prompt; ensure the recommended allow above is already in place — do not wait for a failed turn to add `command(*)`).
 
 3. Path outside `read_file` prefix (rare if `cwd` is the clone and workspace auto-allow applies).
 
 **Two workable modes**
 
-1. **Context-only (skeleton A):** no tools; Cursor supplies facts.
-2. **Self-inspect (skeleton B + `read_file` allow above):** native read/search tools first; shell allow only as fallback. Still not `command(*)`.
+1. **Context-only (skeleton A):** no tools; Cursor supplies facts; no shell allow required.
+2. **Self-inspect (skeleton B):** configure the recommended allow **before** the call (`read_file` + `command(*)` + deny); prompt native tools first.
 
 **Diagnose** (local, optional):
 
@@ -243,7 +250,7 @@ Get-ChildItem -Recurse -Filter "Form.java" | Select-Object -ExpandProperty FullN
 agy --model gemini-3.8-flash-medium --print-timeout 3m --output-format stream-json --print "…"
 ```
 
-Look for `tool_name` (`view_file`, `grep_search`, `run_command`, …), parameters / `CommandLine`, and `denied_actions` (e.g. `{"action":"command",…}` or `read_file`). Then: widen **`read_file`** if a path was denied; add a **narrow** `command(regex:…)` only for a diagnosed shell line; or switch to skeleton A.
+Look for `tool_name` (`view_file`, `grep_search`, `run_command`, …), parameters / `CommandLine`, and `denied_actions` (e.g. `{"action":"command",…}` or `read_file`). Then: widen **`read_file`** if a path was denied; if `command` was denied and `command(*)` is missing from allow, **add it now** for future self-inspect turns (and keep deny mitigations); or switch to skeleton A for this turn.
 
 ---
 
