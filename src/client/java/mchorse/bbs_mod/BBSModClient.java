@@ -727,6 +727,7 @@ public class BBSModClient implements ClientModInitializer
         {
             BBSMod.events.post(new AddonShutdownEvent());
             BBSResources.stopWatchdog();
+            BBSRendering.deleteEffects();
 
             if (videos != null)
             {

@@ -68,6 +68,7 @@ import java.util.function.Function;
 public class BBSRendering
 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final UIEffectsRenderer effectsRenderer = new UIEffectsRenderer();
 
     /**
      * Cached rendered model blocks
@@ -95,6 +96,11 @@ public class BBSRendering
     private static Texture texture;
 
     private static Runnable pendingExportResolutionAction;
+
+    public static void deleteEffects()
+    {
+        effectsRenderer.delete();
+    }
 
     public static int getMotionBlur()
     {
@@ -370,8 +376,8 @@ public class BBSRendering
             DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
             Batcher2D batcher = new Batcher2D(drawContext);
 
+            effectsRenderer.renderEffects(batcher.getContext().getMatrices(), batcher, controller.getContext());
             ScreenOverlayRenderer.render(batcher.getContext().getMatrices(), batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
-            UIEffectsRenderer.renderEffects(batcher.getContext().getMatrices(), batcher, controller.getContext());
         }
 
         if (!customSize)
@@ -387,8 +393,8 @@ public class BBSRendering
         {
             if (dashboard.getPanels().panel instanceof UIFilmPanel panel)
             {
+                effectsRenderer.renderEffects(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext());
                 ScreenOverlayRenderer.render(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
-                UIEffectsRenderer.renderEffects(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext());
             }
         }
 

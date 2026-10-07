@@ -6,6 +6,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.effects.EffectsPropertyEditor;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -70,6 +71,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
 
     private final Set<String> expandedGroupIds = new HashSet<>();
 
+    private EffectsPropertyEditor properties;
     public UIKeyframeEditor keyframes;
     public UIButton edit;
     public UISection effectsSection;
@@ -113,74 +115,224 @@ public class UIEffectsClip extends UIClip<EffectsClip>
         List<Label<String>> list = new ArrayList<>();
 
         /* Chromatic Aberration */
-        if (!existing.contains(EffectsClip.ABERRATION_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_STRENGTH, EffectsClip.ABERRATION_STRENGTH));
-        if (!existing.contains(EffectsClip.ABERRATION_ANGLE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_ANGLE, EffectsClip.ABERRATION_ANGLE));
-        if (!existing.contains(EffectsClip.ABERRATION_DIRECTIONAL)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_DIRECTIONAL, EffectsClip.ABERRATION_DIRECTIONAL));
-        if (!existing.contains(EffectsClip.ABERRATION_RADIUS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_RADIUS, EffectsClip.ABERRATION_RADIUS));
-        if (!existing.contains(EffectsClip.ABERRATION_HARDNESS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_HARDNESS, EffectsClip.ABERRATION_HARDNESS));
-        if (!existing.contains(EffectsClip.ABERRATION_BALANCE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_BALANCE, EffectsClip.ABERRATION_BALANCE));
-        if (!existing.contains(EffectsClip.ABERRATION_SPECTRUM)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_SPECTRUM, EffectsClip.ABERRATION_SPECTRUM));
-        if (!existing.contains(EffectsClip.ABERRATION_GREEN)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_GREEN, EffectsClip.ABERRATION_GREEN));
+        if (!existing.contains(EffectsClip.ABERRATION_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_STRENGTH, EffectsClip.ABERRATION_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_ANGLE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_ANGLE, EffectsClip.ABERRATION_ANGLE));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_DIRECTIONAL))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_DIRECTIONAL, EffectsClip.ABERRATION_DIRECTIONAL));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_RADIUS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_RADIUS, EffectsClip.ABERRATION_RADIUS));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_HARDNESS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_HARDNESS, EffectsClip.ABERRATION_HARDNESS));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_BALANCE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_BALANCE, EffectsClip.ABERRATION_BALANCE));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_SPECTRUM))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_SPECTRUM, EffectsClip.ABERRATION_SPECTRUM));
+        }
+        if (!existing.contains(EffectsClip.ABERRATION_GREEN))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_ABERRATION_GREEN, EffectsClip.ABERRATION_GREEN));
+        }
 
         /* Lens Distortion / Fisheye */
-        if (!existing.contains(EffectsClip.LENS_DISTORTION)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_DISTORTION, EffectsClip.LENS_DISTORTION));
-        if (!existing.contains(EffectsClip.LENS_RADIUS_X)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_X, EffectsClip.LENS_RADIUS_X));
-        if (!existing.contains(EffectsClip.LENS_RADIUS_Y)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_Y, EffectsClip.LENS_RADIUS_Y));
-        if (!existing.contains(EffectsClip.LENS_HARDNESS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_HARDNESS, EffectsClip.LENS_HARDNESS));
-        if (!existing.contains(EffectsClip.LENS_SHARPEN)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN, EffectsClip.LENS_SHARPEN));
+        if (!existing.contains(EffectsClip.LENS_DISTORTION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_DISTORTION, EffectsClip.LENS_DISTORTION));
+        }
+        if (!existing.contains(EffectsClip.LENS_RADIUS_X))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_X, EffectsClip.LENS_RADIUS_X));
+        }
+        if (!existing.contains(EffectsClip.LENS_RADIUS_Y))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_RADIUS_Y, EffectsClip.LENS_RADIUS_Y));
+        }
+        if (!existing.contains(EffectsClip.LENS_HARDNESS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_HARDNESS, EffectsClip.LENS_HARDNESS));
+        }
+        if (!existing.contains(EffectsClip.LENS_SHARPEN))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LENS_SHARPEN, EffectsClip.LENS_SHARPEN));
+        }
 
         /* Color Grading */
-        if (!existing.contains(EffectsClip.GRADE_BRIGHTNESS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS, EffectsClip.GRADE_BRIGHTNESS));
-        if (!existing.contains(EffectsClip.GRADE_CONTRAST)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_CONTRAST, EffectsClip.GRADE_CONTRAST));
-        if (!existing.contains(EffectsClip.GRADE_SATURATION)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION, EffectsClip.GRADE_SATURATION));
-        if (!existing.contains(EffectsClip.GRADE_HUE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE, EffectsClip.GRADE_HUE));
-        if (!existing.contains(EffectsClip.GRADE_LIFT)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LIFT, EffectsClip.GRADE_LIFT));
-        if (!existing.contains(EffectsClip.GRADE_GAMMA)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAMMA, EffectsClip.GRADE_GAMMA));
-        if (!existing.contains(EffectsClip.GRADE_GAIN)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN, EffectsClip.GRADE_GAIN));
+        if (!existing.contains(EffectsClip.GRADE_BRIGHTNESS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_BRIGHTNESS, EffectsClip.GRADE_BRIGHTNESS));
+        }
+        if (!existing.contains(EffectsClip.GRADE_CONTRAST))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_CONTRAST, EffectsClip.GRADE_CONTRAST));
+        }
+        if (!existing.contains(EffectsClip.GRADE_SATURATION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_SATURATION, EffectsClip.GRADE_SATURATION));
+        }
+        if (!existing.contains(EffectsClip.GRADE_HUE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_HUE, EffectsClip.GRADE_HUE));
+        }
+        if (!existing.contains(EffectsClip.GRADE_LIFT))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_LIFT, EffectsClip.GRADE_LIFT));
+        }
+        if (!existing.contains(EffectsClip.GRADE_GAMMA))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAMMA, EffectsClip.GRADE_GAMMA));
+        }
+        if (!existing.contains(EffectsClip.GRADE_GAIN))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRADE_GAIN, EffectsClip.GRADE_GAIN));
+        }
 
         /* Vignette */
-        if (!existing.contains(EffectsClip.VIGNETTE_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_STRENGTH, EffectsClip.VIGNETTE_STRENGTH));
-        if (!existing.contains(EffectsClip.VIGNETTE_SMOOTHNESS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_SMOOTHNESS, EffectsClip.VIGNETTE_SMOOTHNESS));
-        if (!existing.contains(EffectsClip.VIGNETTE_COLOR)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_COLOR, EffectsClip.VIGNETTE_COLOR));
+        if (!existing.contains(EffectsClip.VIGNETTE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_STRENGTH, EffectsClip.VIGNETTE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.VIGNETTE_SMOOTHNESS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_SMOOTHNESS, EffectsClip.VIGNETTE_SMOOTHNESS));
+        }
+        if (!existing.contains(EffectsClip.VIGNETTE_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VIGNETTE_COLOR, EffectsClip.VIGNETTE_COLOR));
+        }
 
         /* Film Grain */
-        if (!existing.contains(EffectsClip.GRAIN_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRAIN_STRENGTH, EffectsClip.GRAIN_STRENGTH));
-        if (!existing.contains(EffectsClip.GRAIN_SIZE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRAIN_SIZE, EffectsClip.GRAIN_SIZE));
+        if (!existing.contains(EffectsClip.GRAIN_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRAIN_STRENGTH, EffectsClip.GRAIN_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.GRAIN_SIZE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_GRAIN_SIZE, EffectsClip.GRAIN_SIZE));
+        }
 
         /* VHS & Vintage */
-        if (!existing.contains(EffectsClip.VHS_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VHS_STRENGTH, EffectsClip.VHS_STRENGTH));
-        if (!existing.contains(EffectsClip.VINTAGE_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_STRENGTH, EffectsClip.VINTAGE_STRENGTH));
-        if (!existing.contains(EffectsClip.VINTAGE_DUST)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST, EffectsClip.VINTAGE_DUST));
+        if (!existing.contains(EffectsClip.VHS_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VHS_STRENGTH, EffectsClip.VHS_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.VINTAGE_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_STRENGTH, EffectsClip.VINTAGE_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.VINTAGE_DUST))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_VINTAGE_DUST, EffectsClip.VINTAGE_DUST));
+        }
 
         /* Blur, Rain, Heat & Light Leak */
-        if (!existing.contains(EffectsClip.BLUR_RADIAL)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL, EffectsClip.BLUR_RADIAL));
-        if (!existing.contains(EffectsClip.RAIN_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_RAIN_STRENGTH, EffectsClip.RAIN_STRENGTH));
-        if (!existing.contains(EffectsClip.HEAT_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_STRENGTH, EffectsClip.HEAT_STRENGTH));
-        if (!existing.contains(EffectsClip.HEAT_SPEED)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SPEED, EffectsClip.HEAT_SPEED));
-        if (!existing.contains(EffectsClip.HEAT_SCALE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SCALE, EffectsClip.HEAT_SCALE));
-        if (!existing.contains(EffectsClip.LIGHT_LEAK_STRENGTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH, EffectsClip.LIGHT_LEAK_STRENGTH));
+        if (!existing.contains(EffectsClip.BLUR_RADIAL))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_BLUR_RADIAL, EffectsClip.BLUR_RADIAL));
+        }
+        if (!existing.contains(EffectsClip.RAIN_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_RAIN_STRENGTH, EffectsClip.RAIN_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.HEAT_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_STRENGTH, EffectsClip.HEAT_STRENGTH));
+        }
+        if (!existing.contains(EffectsClip.HEAT_SPEED))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SPEED, EffectsClip.HEAT_SPEED));
+        }
+        if (!existing.contains(EffectsClip.HEAT_SCALE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_HEAT_SCALE, EffectsClip.HEAT_SCALE));
+        }
+        if (!existing.contains(EffectsClip.LIGHT_LEAK_STRENGTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LIGHT_LEAK_STRENGTH, EffectsClip.LIGHT_LEAK_STRENGTH));
+        }
 
         /* Color Tint */
-        if (!existing.contains(EffectsClip.COLOR_TINT)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_COLOR_TINT, EffectsClip.COLOR_TINT));
-        if (!existing.contains(EffectsClip.COLOR_OPACITY)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_COLOR_OPACITY, EffectsClip.COLOR_OPACITY));
+        if (!existing.contains(EffectsClip.COLOR_TINT))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_COLOR_TINT, EffectsClip.COLOR_TINT));
+        }
+        if (!existing.contains(EffectsClip.COLOR_OPACITY))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_COLOR_OPACITY, EffectsClip.COLOR_OPACITY));
+        }
 
         /* Letterbox */
-        if (!existing.contains(EffectsClip.LETTERBOX_SIZE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_SIZE, EffectsClip.LETTERBOX_SIZE));
-        if (!existing.contains(EffectsClip.LETTERBOX_COLOR)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_COLOR, EffectsClip.LETTERBOX_COLOR));
-        if (!existing.contains(EffectsClip.LETTERBOX_ROTATION)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_ROTATION, EffectsClip.LETTERBOX_ROTATION));
-        if (!existing.contains(EffectsClip.LETTERBOX_ZOOM)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_ZOOM, EffectsClip.LETTERBOX_ZOOM));
-        if (!existing.contains(EffectsClip.LETTERBOX_OFFSET_X)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_X));
-        if (!existing.contains(EffectsClip.LETTERBOX_OFFSET_Y)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_OFFSET_Y, EffectsClip.LETTERBOX_OFFSET_Y));
+        if (!existing.contains(EffectsClip.LETTERBOX_SIZE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_SIZE, EffectsClip.LETTERBOX_SIZE));
+        }
+        if (!existing.contains(EffectsClip.LETTERBOX_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_COLOR, EffectsClip.LETTERBOX_COLOR));
+        }
+        if (!existing.contains(EffectsClip.LETTERBOX_ROTATION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_ROTATION, EffectsClip.LETTERBOX_ROTATION));
+        }
+        if (!existing.contains(EffectsClip.LETTERBOX_ZOOM))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_ZOOM, EffectsClip.LETTERBOX_ZOOM));
+        }
+        if (!existing.contains(EffectsClip.LETTERBOX_OFFSET_X))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_OFFSET_X, EffectsClip.LETTERBOX_OFFSET_X));
+        }
+        if (!existing.contains(EffectsClip.LETTERBOX_OFFSET_Y))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_LETTERBOX_OFFSET_Y, EffectsClip.LETTERBOX_OFFSET_Y));
+        }
 
         /* Eye Mask */
-        if (!existing.contains(EffectsClip.EYE_SIZE)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_SIZE, EffectsClip.EYE_SIZE));
-        if (!existing.contains(EffectsClip.EYE_WIDTH)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_WIDTH, EffectsClip.EYE_WIDTH));
-        if (!existing.contains(EffectsClip.EYE_SMOOTHNESS)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS));
-        if (!existing.contains(EffectsClip.EYE_COLOR)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_COLOR, EffectsClip.EYE_COLOR));
-        if (!existing.contains(EffectsClip.EYE_ROTATION)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_ROTATION, EffectsClip.EYE_ROTATION));
-        if (!existing.contains(EffectsClip.EYE_ZOOM)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_ZOOM, EffectsClip.EYE_ZOOM));
-        if (!existing.contains(EffectsClip.EYE_OFFSET_X)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_X, EffectsClip.EYE_OFFSET_X));
-        if (!existing.contains(EffectsClip.EYE_OFFSET_Y)) list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y, EffectsClip.EYE_OFFSET_Y));
+        if (!existing.contains(EffectsClip.EYE_SIZE))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_SIZE, EffectsClip.EYE_SIZE));
+        }
+        if (!existing.contains(EffectsClip.EYE_WIDTH))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_WIDTH, EffectsClip.EYE_WIDTH));
+        }
+        if (!existing.contains(EffectsClip.EYE_SMOOTHNESS))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_SMOOTHNESS, EffectsClip.EYE_SMOOTHNESS));
+        }
+        if (!existing.contains(EffectsClip.EYE_COLOR))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_COLOR, EffectsClip.EYE_COLOR));
+        }
+        if (!existing.contains(EffectsClip.EYE_ROTATION))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_ROTATION, EffectsClip.EYE_ROTATION));
+        }
+        if (!existing.contains(EffectsClip.EYE_ZOOM))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_ZOOM, EffectsClip.EYE_ZOOM));
+        }
+        if (!existing.contains(EffectsClip.EYE_OFFSET_X))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_X, EffectsClip.EYE_OFFSET_X));
+        }
+        if (!existing.contains(EffectsClip.EYE_OFFSET_Y))
+        {
+            list.add(new Label<>(UIKeys.CAMERA_PANELS_EFFECTS_EYE_OFFSET_Y, EffectsClip.EYE_OFFSET_Y));
+        }
 
         UILabelListOverlayPanel panel = new UILabelListOverlayPanel(UIKeys.CAMERA_PANELS_PICK_KEY, list, callback);
 
@@ -319,6 +471,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
     protected void registerUI()
     {
         super.registerUI();
+        this.properties = new EffectsPropertyEditor(this.clip, this.editor, this::fillData);
 
         this.keyframes = new UIKeyframeEditor((consumer) -> new UIFilmKeyframes(this.editor, consumer));
         this.keyframes.view.backgroundRenderer((context) ->
@@ -391,6 +544,7 @@ public class UIEffectsClip extends UIClip<EffectsClip>
 
         this.edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, (b) ->
         {
+            this.properties.animate();
             this.editor.embedView(this.keyframes);
             this.keyframes.view.resetView();
             this.keyframes.view.getGraph().clearSelection();
@@ -416,14 +570,19 @@ public class UIEffectsClip extends UIClip<EffectsClip>
     {
         super.registerPanels();
 
-        this.effectsSection = new UISection(UIKeys.C_CLIP.get("bbs:effects"), this.edit);
+        this.effectsSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.edit);
         this.panels.add(this.effectsSection);
+        for (UISection section : this.properties.sections)
+        {
+            this.panels.add(section);
+        }
     }
 
     @Override
     public void fillData()
     {
         super.fillData();
+        this.properties.fill();
 
         if (this.keyframes.view.getDopeSheet() != null)
         {
