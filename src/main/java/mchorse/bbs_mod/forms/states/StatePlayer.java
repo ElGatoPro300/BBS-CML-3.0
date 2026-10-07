@@ -2,7 +2,6 @@ package mchorse.bbs_mod.forms.states;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 public class StatePlayer
@@ -68,8 +67,7 @@ public class StatePlayer
         }
 
         this.state.properties.applyProperties(form, t, blend);
-        ModifierPosePlayback.apply(
-            form,
+        form.modifierPlayback.set(
             ModifierKeyframeContext.ANIMATION_STATE,
             this.state.modifierKeyframes,
             t

@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -17,8 +16,8 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import java.util.Map;
 
 /**
- * Applies ephemeral Shake offsets from a keyframe context onto a form pose.
- * Callers pick {@link ModifierKeyframeContext} + maps; film never passes state maps.
+ * Applies ephemeral Shake offsets onto a pose. Prefer applying to a
+ * <em>render copy</em> (see model renderer), not the persisted form pose.
  */
 public final class ModifierPosePlayback
 {
@@ -27,25 +26,24 @@ public final class ModifierPosePlayback
     }
 
     /**
-     * Apply enabled Shake modifiers for {@code tick} onto {@code form}'s pose.
-     * Safe no-op when the feature gate is off, maps are missing, or the pose
-     * has no limb transforms yet.
+     * Apply enabled Shake modifiers for {@code tick} onto {@code pose}.
+     * No-op when the feature gate is off or {@code pose} has no transforms
+     * (callers should ensure limb entries for FORM scope).
      */
-    public static void apply(Form form, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
+    public static void applyToPose(
+        Pose pose,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
     {
-        if (!ModifiersFeatures.isEnabled() || form == null || context == null)
+        if (!ModifiersFeatures.isEnabled() || pose == null || form == null || context == null)
         {
             return;
         }
 
-        if (form.modifiers.size() == 0 || !(form instanceof IPosedForm posed))
-        {
-            return;
-        }
-
-        Pose pose = posed.getPose().get();
-
-        if (pose == null || pose.transforms.isEmpty())
+        if (form.modifiers.size() == 0 || pose.transforms.isEmpty())
         {
             return;
         }

@@ -9,7 +9,6 @@ import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -19,7 +18,9 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Builds dope-sheet rows for modifier parameters from a form stack + maps store.
+ * Builds dope-sheet rows for modifier <em>instances</em> (compact package).
+ * Channel storage still uses per-param paths (amount today); expand/collapse
+ * to nested param tracks is a later polish step.
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -41,12 +42,12 @@ public final class ModifierKeyframeSheetBuilder
         {
             if (modifier instanceof ShakeModifier shake)
             {
+                /* Compact package: title is the modifier type; amount channel backs keys until expand. */
                 String path = ModifierKeyframePaths.path(shake.instanceId.get(), "amount");
                 KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(path, KeyframeFactories.FLOAT);
                 IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(shake.getType());
 
-                IKey typeName = descriptor != null ? descriptor.getDisplayName() : IKey.constant(shake.getType().toString());
-                IKey title = UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(typeName, UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT);
+                IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(shake.getType().toString());
                 int color = descriptor != null ? descriptor.getMenuAccentColor() : ShakeModifierClientDescriptor.MENU_COLOR;
 
                 UIKeyframeSheet sheet = new UIKeyframeSheet(path, title, color, false, channel, shake.amount);

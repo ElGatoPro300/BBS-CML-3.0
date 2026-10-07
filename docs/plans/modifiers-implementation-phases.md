@@ -232,6 +232,8 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 - **DoD:** key on state; film ignores state maps; state-editor / in-world state preview apply.
 - **Landed:** shared domain `ModifierPosePlayback` (context + maps); `FilmModifierPlayback` = `FILM_REPLAY` + replay maps only; `UIFormEditor` preview + `StatePlayer.assignValues` use `ANIMATION_STATE` + `state.modifierKeyframes`.
+- **Follow-up (post-4c UX):** compact modifier tracks titled by type (not `· Amount`); picking a key mounts the same `UIModifierPanel` as the form editor. **Deferred:** compact/expanded nested param tracks (doc track-header control) — after this skeleton, not required for 6a–c Outline/Math.
+- **Shake visual fix:** apply on model render pose *copy* with limbs ensured (`ModelFormRenderer`); `Form.modifierPlayback` arms film/state/form-default context (empty stored `pose.transforms` was a silent no-op).
 
 ### 5a — Variables storage ★ (Fuerte)
 

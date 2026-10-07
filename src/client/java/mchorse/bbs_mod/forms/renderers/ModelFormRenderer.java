@@ -22,6 +22,10 @@ import mchorse.bbs_mod.forms.renderers.model.ModelFormUiPreview;
 import mchorse.bbs_mod.forms.renderers.model.ModelFormWorldDraw;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -30,6 +34,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.math.MatrixStack;
@@ -146,7 +151,67 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             this.applyPose(pose, newPose.get());
         }
 
+        this.applyModifiersToPose(pose);
+
         return pose;
+    }
+
+    /**
+     * Ensure model limbs exist on the render pose (stored form pose is often
+     * empty at rest) then apply the armed {@link Form#modifierPlayback} frame,
+     * or form defaults when nothing explicit was set.
+     */
+    private void applyModifiersToPose(Pose pose)
+    {
+        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        {
+            return;
+        }
+
+        for (String bone : this.getBones())
+        {
+            pose.get(bone);
+        }
+
+        if (pose.transforms.isEmpty())
+        {
+            return;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToPose(
+                pose,
+                this.form,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick()
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToPose(
+                pose,
+                this.form,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                this.clientTick()
+            );
+        }
+    }
+
+    private float clientTick()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.player != null)
+        {
+            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
+        }
+
+        return 0F;
     }
 
     private void applyPose(Pose targetPose, Pose pose)

@@ -26,7 +26,6 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
@@ -1251,13 +1250,21 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                 float stateTick = this.cursor + (this.playing ? context.getTransition() : 0);
 
                 state.properties.applyProperties(form, stateTick);
-                ModifierPosePlayback.apply(
-                    form,
+                form.modifierPlayback.set(
                     ModifierKeyframeContext.ANIMATION_STATE,
                     state.modifierKeyframes,
                     stateTick
                 );
             }
+        }
+        else if (form != null)
+        {
+            /* Offline form editor: animate from form defaults on the render pose copy. */
+            form.modifierPlayback.set(
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                tick + context.getTransition()
+            );
         }
 
         this.lastTick = tick;
@@ -1358,8 +1365,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         if (state != null && this.renderer.form != null)
         {
             state.properties.applyProperties(this.renderer.form, tick);
-            ModifierPosePlayback.apply(
-                this.renderer.form,
+            this.renderer.form.modifierPlayback.set(
                 ModifierKeyframeContext.ANIMATION_STATE,
                 state.modifierKeyframes,
                 tick

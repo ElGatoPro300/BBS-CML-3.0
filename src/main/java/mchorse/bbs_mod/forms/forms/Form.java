@@ -15,6 +15,7 @@ import mchorse.bbs_mod.forms.states.StatePlayer;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueOpaque;
@@ -68,6 +69,12 @@ public abstract class Form extends ValueGroup
 
     protected Object renderer;
     protected String cachedID;
+
+    /**
+     * Current-frame modifier evaluation (film / state / form defaults).
+     * Not serialized.
+     */
+    public final ModifierPlaybackFrame modifierPlayback = new ModifierPlaybackFrame();
 
     private final List<StatePlayer> statePlayers = new ArrayList<>();
 

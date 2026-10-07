@@ -7,6 +7,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
 import mchorse.bbs_mod.resources.Link;
@@ -22,6 +25,7 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.List;
 
@@ -58,7 +62,8 @@ public class UIModifiersTimelineView extends UIElement
 
         UIKeyframeEditor editor = new UIKeyframeEditor(this.host.createKeyframesView())
             .target(this.host.getEditTarget())
-            .editPanelTopOffset(this.host.getEditPanelTopOffset());
+            .editPanelTopOffset(this.host.getEditPanelTopOffset())
+            .editPanelProvider(this::createModifierInspector);
 
         if (this.host.getPickListener() != null)
         {
@@ -152,6 +157,48 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.keyframeEditor.view.organizeTracks();
+    }
+
+    /**
+     * Compact-package inspector: same {@link UIModifierPanel} as the form editor
+     * (scope, filter, amount/speed defaults). Timeline keys remain on the channel.
+     */
+    private UIElement createModifierInspector(Keyframe keyframe)
+    {
+        Form form = this.host.getForm();
+        UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+
+        if (form == null || sheet == null)
+        {
+            return null;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        Modifier modifier = form.modifiers.findByInstanceId(instanceId);
+
+        if (modifier == null)
+        {
+            return null;
+        }
+
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+
+        if (descriptor == null)
+        {
+            return null;
+        }
+
+        UIModifierPanel panel = descriptor.createEditorPanel(modifier);
+
+        if (panel == null)
+        {
+            return null;
+        }
+
+        panel.setForm(form);
+        panel.fill(modifier);
+
+        return panel;
     }
 
     private void fillContextMenu(ContextMenuManager menu)

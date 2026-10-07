@@ -233,6 +233,8 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 - **DoD:** key en state; el film ignora maps del state; apply en preview del state editor / in-world.
 - **Aterrizado:** `ModifierPosePlayback` de dominio (context + maps); `FilmModifierPlayback` = solo `FILM_REPLAY` + maps del replay; preview de `UIFormEditor` + `StatePlayer.assignValues` usan `ANIMATION_STATE` + `state.modifierKeyframes`.
+- **Follow-up (UX post-4c):** tracks compactos titulados por tipo (no `· Cantidad`); al pick de un key se monta el mismo `UIModifierPanel` que el form editor. **Diferido:** tracks anidados compact/expanded por param (icono del doc) — después de este esqueleto; no bloquea 6a–c Outline/Math.
+- **Fix visual Shake:** apply sobre la *copia* de pose de render con limbs asegurados (`ModelFormRenderer`); `Form.modifierPlayback` arma film/state/defaults (el `pose.transforms` vacío en el form era un no-op silencioso).
 
 ### 5a — Storage de variables ★ (Fuerte)
 
