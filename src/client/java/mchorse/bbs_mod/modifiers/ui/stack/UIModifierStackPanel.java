@@ -2,7 +2,11 @@ package mchorse.bbs_mod.modifiers.ui.stack;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -14,37 +18,42 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
+import java.util.List;
+
 /**
- * Form-editor subsection: modifier stack list, reorder, and Add picker.
- * Per-type inspectors land in later phases.
+ * Form-editor subsection: stack list, Add picker, and per-type inspector.
  */
 public class UIModifierStackPanel extends UIElement
 {
     private static final int VISIBLE_ROWS = 6;
 
     public final UIButton addButton;
+    public final UIButton removeButton;
     public final UIModifierList list;
     public final UILabel emptyHint;
 
     private Form form;
+    private UIModifierPanel inspector;
 
     public UIModifierStackPanel()
     {
         this.addButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_ADD, (b) -> this.openPicker());
+        this.removeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, (b) -> this.removeSelected());
 
-        this.list = new UIModifierList(null);
+        this.list = new UIModifierList((selected) -> this.onSelection(selected));
         this.list.h(UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS);
         this.list.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_REORDER_HINT, Direction.LEFT);
 
         this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY).background();
 
         this.column(4).vertical().stretch();
-        this.add(this.addButton, this.list, this.emptyHint);
+        this.add(UI.row(this.addButton, this.removeButton), this.list, this.emptyHint);
     }
 
     public void setForm(Form form)
     {
         this.form = form;
+        this.clearInspector();
 
         if (form == null)
         {
@@ -92,17 +101,98 @@ public class UIModifierStackPanel extends UIElement
             return;
         }
 
-        this.form.modifiers.addModifier(ModifierRegistry.INSTANCE.create(type));
+        Modifier created = ModifierRegistry.INSTANCE.create(type);
+
+        this.form.modifiers.addModifier(created);
         this.refresh();
+        this.list.setCurrentScroll(created);
+        this.onSelection(this.list.getCurrent());
+    }
+
+    private void removeSelected()
+    {
+        if (this.form == null)
+        {
+            return;
+        }
+
+        Modifier current = this.list.getCurrentFirst();
+
+        if (current == null)
+        {
+            return;
+        }
+
+        this.form.modifiers.removeModifier(current);
+        this.clearInspector();
+        this.refresh();
+    }
+
+    private void onSelection(List<Modifier> selected)
+    {
+        this.clearInspector();
+
+        if (this.form == null || selected == null || selected.isEmpty())
+        {
+            this.updateEmptyHint();
+
+            return;
+        }
+
+        Modifier modifier = selected.get(0);
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+
+        if (descriptor == null)
+        {
+            this.updateEmptyHint();
+
+            return;
+        }
+
+        UIModifierPanel panel = descriptor.createEditorPanel(modifier);
+
+        if (panel == null)
+        {
+            this.updateEmptyHint();
+
+            return;
+        }
+
+        panel.setForm(this.form);
+        panel.fill(modifier);
+        this.inspector = panel;
+        this.add(panel);
+        this.updateEmptyHint();
+
+        if (this.getParent() != null)
+        {
+            this.getParent().resize();
+        }
+        else
+        {
+            this.resize();
+        }
+    }
+
+    private void clearInspector()
+    {
+        if (this.inspector != null)
+        {
+            this.inspector.removeFromParent();
+            this.inspector = null;
+        }
     }
 
     private void updateEmptyHint()
     {
         boolean hasForm = this.form != null;
         boolean empty = !hasForm || this.form.modifiers.size() == 0;
+        boolean hasSelection = this.list.getCurrentFirst() != null;
 
         this.addButton.setVisible(hasForm);
         this.addButton.setEnabled(hasForm);
+        this.removeButton.setVisible(hasForm);
+        this.removeButton.setEnabled(hasForm && hasSelection);
         this.emptyHint.setVisible(hasForm && empty);
         this.list.setVisible(hasForm && !empty);
     }

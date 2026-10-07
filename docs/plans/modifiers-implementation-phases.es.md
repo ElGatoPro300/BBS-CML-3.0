@@ -340,7 +340,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 2b | Auto | ✅ |
 | 2c | Auto | ✅ |
 | 2d | Media | ✅ |
-| 2e | Media | 🔳 |
+| 2e | Media | ✅ |
 | 2f | Auto | 🔳 |
 | 3a ★ | Fuerte | 🔳 |
 | 3b | Auto | 🔳 |
