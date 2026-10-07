@@ -120,6 +120,48 @@ Long prompts are sometimes written to **temporary `.txt` files** outside the rep
 
 This hygiene is **Cursor orchestrator** duty; `agy` does not delete these files.
 
+### Headless tool permissions (optional, local only)
+
+In **`agy --print` / headless** mode there is no approval UI. If the model tries to run shell tools, you may see stderr like *soft-denied … `command` permission* and empty stdout. **Default for BBS CLI mode:** Cursor gathers repo facts; `agy` reasons from the context pack **without** invoking tools (see prompt skeleton above). Only configure local permissions if you deliberately want `agy` to read files or run narrow commands itself.
+
+**Where to configure (never commit this file to the BBS repo):**
+
+| OS | Path |
+|----|------|
+| Linux / macOS | `~/.gemini/antigravity-cli/settings.json` |
+| Windows | `C:\Users\User\.gemini\antigravity-cli\settings.json` |
+
+Replace `User` with your account name and set `read_file(...)` / `command(regex:...)` paths to **your** clone of BBS CML 3.0. Official syntax: [Headless mode](https://antigravity.google/docs/cli/headless/), [Permissions](https://antigravity.google/docs/cli/permissions/).
+
+**Example — scoped allow rules (illustrative):**
+
+```json
+{
+  "permissions": {
+    "allow": [
+      "read_file(C:/Users/User/path/to/BBS-CML-3.0/)",
+      "command(regex:^rg )",
+      "command(regex:^python tools/)",
+      "command(regex:^\\.\\\\gradlew )"
+    ],
+    "deny": [
+      "command(regex:.*--dangerously-skip-permissions.*)",
+      "write_file(.git/)"
+    ]
+  }
+}
+```
+
+Notes for anyone copying this template:
+
+- **`read_file(...)`** — optional; workspace reads are often auto-allowed when `cwd` is the repo, but an explicit prefix can help on some setups.
+- **`command(regex:...)`** — `command(git)` does **not** match `git status`; use prefix or `regex:` as in the Antigravity docs. Avoid `command(*)` unless you accept any shell command.
+- **Do not** add `--dangerously-skip-permissions` to Cursor-driven `agy` calls; BBS CLI mode forbids it (approves all tools, including writes).
+- If **`ask`** lists contain `command(*)`, they can override **`allow`** (Deny > Ask > Allow). Keep `ask` minimal or omit broad `command(*)` when using headless `agy`.
+- Some older CLI builds had headless bugs ignoring `permissions.allow`; update `agy` if rules have no effect. Prefer **context pack + no tools** when in doubt.
+
+This repository does **not** ship a project-level `settings.json` for `agy`; each developer maintains their own global file locally.
+
 ---
 
 ## 5. Models and effort
@@ -248,7 +290,7 @@ If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
 - [ ] If eco: prep (Auto + cheap `agy`) finished before premium execute
 - [ ] Subtask is narrow; prompt is small
 - [ ] Default model Gemini 3.8 unless escalated / overridden
-- [ ] No dangerous `agy` permission flags
+- [ ] No dangerous `agy` permission flags (local `permissions.allow` is optional; see §4)
 - [ ] `agy` read-only unless user explicitly authorized writes this turn
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
