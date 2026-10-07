@@ -6,7 +6,6 @@ import mchorse.bbs_mod.data.types.MapType;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
 
 /** Draws a native-sized vanilla HUD into a transparent surface. No player inventory is modified. */
 public final class HotbarPainter
@@ -70,7 +69,7 @@ public final class HotbarPainter
             int x = this.state.getBool("right_offhand") ? 9 : 217;
             this.sprite("hotbar_attack_indicator_background", x, 100, 18, 18);
             int progress = (int) (18D * this.unit("attack_cooldown"));
-            this.context.drawGuiTexture(new Identifier("minecraft", "hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
+            HudAtlasSprites.hud(this.context, "hotbar_attack_indicator_progress", 0, 18 - progress, x, 118 - progress, 18, progress);
         }
     }
 
@@ -78,7 +77,7 @@ public final class HotbarPainter
     {
         this.sprite("hotbar", 31, 98, 182, 22);
         int selected = Math.max(0, Math.min(8, (int) this.state.getDouble("selected_slot")));
-        this.sprite("hotbar_selection", 30 + selected * 20, 97, 24, 23);
+        this.sprite("hotbar_selection", 30 + selected * 20, 97, 24, 22);
         for (int i = 0; i < 9; i++)
         {
             this.item(this.state.getString("slot_" + i), 34 + i * 20, 101, this.state.getDouble("slot_bob_" + i));
@@ -228,7 +227,7 @@ public final class HotbarPainter
         int width = (int) (182D * Math.max(0D, Math.min(1D, value)));
         if (width > 0)
         {
-            this.context.drawGuiTexture(new Identifier("minecraft", "hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
+            HudAtlasSprites.hud(this.context, name + "_progress", 31, 91, width, 5);
         }
     }
 
@@ -239,6 +238,6 @@ public final class HotbarPainter
 
     private void sprite(String name, int x, int y, int width, int height)
     {
-        this.context.drawGuiTexture(new Identifier("minecraft", "hud/" + name), x, y, width, height);
+        HudAtlasSprites.hud(this.context, name, x, y, width, height);
     }
 }
