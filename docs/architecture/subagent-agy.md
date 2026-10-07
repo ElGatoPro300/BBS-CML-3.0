@@ -162,6 +162,34 @@ Notes for anyone copying this template:
 
 This repository does **not** ship a project-level `settings.json` for `agy`; each developer maintains their own global file locally.
 
+#### Soft-deny / empty stdout (observed on Windows + Gemini 3.8)
+
+Even with a good context pack and *“do not use tools”*, the model may still call the **`run_command`** tool. In headless mode that needs `command(...)` approval. If the exact shell line is **not** covered by `permissions.allow`, Antigravity **soft-denies** it:
+
+- stderr (example): `jetski: no output produced — a tool required the "command" permission…`
+- exit code often still **`0`**
+- **stdout can be empty** (no Findings), so Cursor must treat this as a failed research call and continue Cursor-only (do not retry `agy` in a loop — §7)
+
+**Why the scoped example above may still fail:** the allow list only matches a few prefixes (`rg`, `python tools/`, `gradlew`). Gemini on Windows often invents something else first, e.g.:
+
+```text
+Get-ChildItem -Recurse -Filter "Form.java" | Select-Object -ExpandProperty FullName
+```
+
+That is a `command` soft-deny even if `rg` would have been allowed. Matching is exact/regex on the **command line**, not “any file search tool”.
+
+**Preferred mitigation (BBS default):** Cursor gathers facts; pass a context pack; tell `agy` explicitly: *do not invoke `run_command`, shell, or file tools — answer only from Context*. When the model obeys, no allow rules are needed.
+
+**If you still want `agy` to inspect the repo:** either (a) broaden `permissions.allow` carefully for the shells you actually see denied (diagnose first — do not jump to `command(*)`), or (b) accept soft-deny and keep Cursor as the filesystem agent.
+
+**Diagnose the denied command** (local, optional):
+
+```bash
+agy --print "…" --model gemini-3.8-flash-medium --output-format stream-json
+```
+
+Look for `tool_name":"run_command"`, `CommandLine`, and the final `denied_actions` (e.g. `{"action":"command","display_name":"RunCommand"}`). Then add a **narrow** `command(regex:…)` for that pattern if you truly need it — or change the prompt so Cursor supplies the fact and `agy` never shells out.
+
 ---
 
 ## 5. Models and effort
@@ -268,11 +296,11 @@ Omit unused fields only if the tool does not expose them; do not invent numbers.
 
 ## 7. Failure handling
 
-If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
+If `agy` is missing, auth fails, rate-limits, hangs, soft-denies tools (empty stdout + `command` permission / `jetski` notice), or returns unusable output:
 
-1. Emit a **short non-blocking warning** in the Cursor reply.
+1. Emit a **short non-blocking warning** in the Cursor reply (mention soft-deny if stderr said so).
 2. **Continue** with Cursor-only behavior for the rest of the turn.
-3. Do not retry `agy` in a loop on the same failure.
+3. Do not retry `agy` in a loop on the same failure (including “widen permissions and retry” unless the user asked to change `settings.json`).
 
 ---
 
@@ -290,7 +318,7 @@ If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
 - [ ] If eco: prep (Auto + cheap `agy`) finished before premium execute
 - [ ] Subtask is narrow; prompt is small
 - [ ] Default model Gemini 3.8 unless escalated / overridden
-- [ ] No dangerous `agy` permission flags (local `permissions.allow` is optional; see §4)
+- [ ] No dangerous `agy` permission flags (local `permissions.allow` is optional; soft-deny / empty stdout → Cursor-only, see §4)
 - [ ] `agy` read-only unless user explicitly authorized writes this turn
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
