@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.camera.clips.CameraClipContext;
 import mchorse.bbs_mod.camera.clips.overwrite.DollyClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.modules.UIAngleModule;
@@ -13,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -63,7 +65,7 @@ public class UIDollyClip extends UIClip<DollyClip>
     {
         super.registerPanels();
 
-        this.dollySection = new UISection(UIKeys.CAMERA_PANELS_DOLLY_TITLE, UI.row(0, 0, 20, this.distance, this.reverse), this.yaw, this.pitch, this.interp);
+        this.dollySection = new UISection(UIKeys.CAMERA_PANELS_DOLLY_TITLE, UI.row(0, 0, 20, this.distance, this.reverse), new UITransformRow(new IKey[] {UIKeys.CAMERA_PANELS_PITCH, UIKeys.CAMERA_PANELS_YAW}, this.pitch.degrees(), this.yaw.degrees()), this.interp);
 
         this.panels.add(this.dollySection, this.point, this.angle);
         this.panels.context((menu) -> UICameraUtils.positionContextMenu(menu, this.editor, this.clip.position));

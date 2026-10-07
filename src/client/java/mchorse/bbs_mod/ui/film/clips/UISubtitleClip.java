@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
 
@@ -143,10 +144,10 @@ public class UISubtitleClip extends UIClip<SubtitleClip>
     {
         super.registerPanels();
 
-        this.offsetSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_OFFSET, UI.row(this.x, this.y));
+        this.offsetSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_OFFSET, new UITransformRow(this.x, this.y));
         this.sizeSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_SIZE, this.size, this.color, this.textShadow);
-        this.anchorSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_ANCHOR, UI.row(this.anchorX, this.anchorY));
-        this.windowSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_WINDOW, UI.row(this.windowX, this.windowY));
+        this.anchorSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_ANCHOR, new UITransformRow(this.anchorX, this.anchorY));
+        this.windowSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_WINDOW, new UITransformRow(this.windowX, this.windowY));
         this.backgroundSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_BACKGROUND, this.background, this.backgroundOffset);
         this.shadowSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_SHADOW, this.shadow, this.shadowOpaque);
         this.transformSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_TRANSFORM, this.transform);

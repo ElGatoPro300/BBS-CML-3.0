@@ -10,8 +10,14 @@ public final class UIInventorySlots extends UIElement
 
     public UIInventorySlots()
     {
+        this(new UIElement[0]);
+    }
+
+    public UIInventorySlots(UIElement... slots)
+    {
         this.h(72);
         this.grid(GAP).width(CELL).height(CELL);
+        this.add(slots);
     }
 
     @Override

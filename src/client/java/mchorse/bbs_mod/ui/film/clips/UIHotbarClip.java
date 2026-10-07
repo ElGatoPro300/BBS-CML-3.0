@@ -13,6 +13,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
+import mchorse.bbs_mod.ui.film.clips.widgets.OverlayPropertyBinding;
+import mchorse.bbs_mod.ui.film.clips.widgets.UIOverlayTransform;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIInventorySlots;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
@@ -34,6 +36,7 @@ import java.util.Map;
 public final class UIHotbarClip extends UIClip<HotbarClip>
 {
     public UIKeyframeEditor keyframes;
+    public UIOverlayTransform transform;
     private UIToggle source;
     private UIToggle animateLayout;
     private UIToggle animateContent;
@@ -70,13 +73,12 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
         this.keyframes.view.duration(() -> this.clip.duration.get());
         UIButton edit = new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes));
         this.sections.put("animation", new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.animateLayout, this.animateContent, this.toggle(this.clip.vanillaAnimations, "vanilla_animations"), edit));
-        UISection layout = new UISection(UIKeys.HOTBAR.get("layout"));
         for (KeyframeChannel<Double> channel : this.clip.layout.channels())
         {
-            UITrackpad field = new UITrackpad(value -> this.writeLayout(channel, value));
+            UITrackpad field = new UITrackpad(value -> this.writeLayout(channel, channel == this.clip.layout.opacity ? value / 100D : value));
             if (channel == this.clip.layout.opacity)
             {
-                field.limit(0D, 1D);
+                field.limit(0D, 100D);
             }
             if (channel == this.clip.layout.width || channel == this.clip.layout.height)
             {
@@ -84,11 +86,16 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
             }
             this.layoutFields.put(channel, field);
             field.tooltip(UIKeys.HOTBAR.get(channel.getId() + "_tooltip"));
-            layout.addFields(UI.label(UIKeys.HOTBAR.get(channel.getId())), field);
+
         }
-        layout.addFields(this.toggle(this.clip.layout.uniformSize, "uniform_size"),
-            new UIButton(UIKeys.HOTBAR.get("native_size"), button -> this.nativeSize()));
-        this.sections.put("layout", layout);
+        this.transform = new UIOverlayTransform(this.layoutFields.get(this.clip.layout.x), this.layoutFields.get(this.clip.layout.y),
+            this.layoutFields.get(this.clip.layout.width), this.layoutFields.get(this.clip.layout.height),
+            this.layoutFields.get(this.clip.layout.rotationX), this.layoutFields.get(this.clip.layout.rotationY), this.layoutFields.get(this.clip.layout.rotation),
+            this.layoutFields.get(this.clip.layout.anchorX), this.layoutFields.get(this.clip.layout.anchorY),
+            this.layoutFields.get(this.clip.layout.windowX), this.layoutFields.get(this.clip.layout.windowY),
+            this.toggle(this.clip.layout.uniformSize, "uniform_size"), new UIButton(UIKeys.HOTBAR.get("native_size"), button -> this.nativeSize()));
+        this.sections.put("layout", this.transform);
+        this.sections.put("opacity", new UISection(UIKeys.CAMERA_PANELS_IMAGE_OPACITY, this.layoutFields.get(this.clip.layout.opacity)));
         UIInventorySlots slots = new UIInventorySlots();
         for (HotbarProperty<?> property : this.clip.content.properties())
         {
@@ -118,7 +125,14 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
     {
         UIToggle toggle = new UIToggle(UIKeys.HOTBAR.get(key), button ->
         {
-            this.editor.editMultiple(property, value -> value.set(button.getValue()));
+            if (property == this.clip.layout.useKeyframes)
+            {
+                OverlayPropertyBinding.animate(this.editor, property, button.getValue());
+            }
+            else
+            {
+                this.editor.editMultiple(property, value -> value.set(button.getValue()));
+            }
             this.fillData();
         });
         this.toggles.put(property, toggle);
@@ -204,21 +218,8 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
 
     private void writeLayoutValue(KeyframeChannel<Double> channel, double value)
     {
-        if (this.clip.layout.useKeyframes.get())
-        {
-            this.editor.editMultiple(channel, track ->
-            {
-                if (track.isEmpty() && this.localTick() > 0F)
-                {
-                    track.insert(0F, ((ValueDouble) this.clip.layout.uniform.get(channel.getId())).get());
-                }
-                track.insert(this.localTick(), value);
-            });
-        }
-        else
-        {
-            this.editor.editMultiple((ValueDouble) this.clip.layout.uniform.get(channel.getId()), uniform -> uniform.set(value));
-        }
+        OverlayPropertyBinding.writeDouble(this.editor, channel,
+            (ValueDouble) this.clip.layout.uniform.get(channel.getId()), value);
     }
 
     private void nativeSize()
@@ -249,7 +250,8 @@ public final class UIHotbarClip extends UIClip<HotbarClip>
             .filter(entry -> entry.getId().equals(this.clip.replayId.get())).findFirst().orElse(null);
         this.replay.label = selected == null ? UIKeys.HOTBAR.get("choose_replay") : IKey.constant(selected.getName());
         this.toggles.forEach((value, toggle) -> toggle.setValue(value.get()));
-        this.layoutFields.forEach((channel, field) -> field.setValue(this.clip.layout.value(channel, this.localTick())));
+        this.layoutFields.forEach((channel, field) -> field.setValue(this.clip.layout.value(channel, this.localTick())
+            * (channel == this.clip.layout.opacity ? 100D : 1D)));
         MapType sampled = HotbarReplaySource.resolve(
             new HotbarClip.Frame(this.clip, this.localTick(), this.editor.getCursor(), 0), this.editor.getFilm());
         for (Map.Entry<HotbarProperty<?>, UIElement> entry : this.fields.entrySet())
