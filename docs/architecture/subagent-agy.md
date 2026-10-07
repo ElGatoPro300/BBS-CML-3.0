@@ -1,11 +1,15 @@
 # Cursor + Antigravity CLI (`agy`) subagents
 
-Opt-in workflow for **BBS CML EDITION 3.0** only: Cursor orchestrates; Antigravity CLI (`agy`) runs **narrow research / investigation subtasks** (critique, review, structured reasoning) so premium Cursor Auto can stretch further. By default `agy` is **read-only**; it must **not** edit the repo unless the user’s prompt **explicitly** authorizes write/code work for that turn. This is **not** a native Cursor↔Antigravity integration and **not** a bypass of FEATURE-RULES.
+Opt-in workflow for **BBS CML EDITION 3.0** only: Cursor orchestrates; Antigravity CLI (`agy`) runs **narrow research / investigation subtasks** (critique, review, structured reasoning) so **premium** Cursor tiers (Media / Fuerte / Muy fuerte) can stretch further. By default `agy` is **read-only**; it must **not** edit the repo unless the user’s prompt **explicitly** authorizes write/code work for that turn. This is **not** a native Cursor↔Antigravity integration and **not** a bypass of FEATURE-RULES.
+
+**Honest cost framing:** CLI mode does **not** automatically reduce Cursor spend. Default `agy` is research-only, so Cursor still writes almost all code. Orchestrating `agy` (prompt, shell, reconcile) is itself Cursor work. Below the **break-even** (§3.1), CLI mode often **increases** Cursor Auto usage. Savings appear mainly when (a) the plan row is Media / Fuerte / Muy fuerte and eco keeps premium turns few, and/or (b) a single above-break-even `agy` call returns a short digest that Cursor does **not** re-ingest as a full tree dump.
 
 **Rule stubs (attach / request when activating CLI mode):**
 
 - Cursor: `.cursor/rules/SUBAGENT-AGY.mdc` (`alwaysApply: false`)
 - Other agents: `.agents/rules/subagent-agy.md`
+
+Community patterns that informed §3.1 / digest rules (Claude Code–centric; do **not** copy their plugins or `--dangerously-skip-permissions` into BBS): [antigravity-for-claude-code](https://github.com/yuting0624/antigravity-for-claude-code), [claude-antigravity-agents](https://github.com/markfulton/claude-antigravity-agents).
 
 ---
 
@@ -67,6 +71,27 @@ When the user activates CLI mode (with or without eco), load this deep-dive (and
 
 CLI mode alone does **not** grant write access. Only if the **same user message** clearly authorizes it (e.g. `allow agy to edit …`, `agy may apply this small change`, `permite que agy modifique …`) may Cursor instruct `agy` to touch files — and then only within the scope named in that message. If unclear, keep `agy` read-only.
 
+### 3.1 Cost discipline (break-even)
+
+Delegation does **not** save Cursor tokens by itself. Calling `agy` only helps when the offloaded volume **clearly exceeds** spec-writing + shell round-trip + verification overhead. Otherwise Cursor-only is cheaper.
+
+| Situation | Invoke `agy`? |
+|-----------|----------------|
+| Plan tier **Auto** — small wiring, one panel, icon, strings, localized key, single-method fix | **No** (even if user said “CLI mode”). Stay Cursor-only; mention briefly if skipping `agy` under break-even. |
+| Plan tier **Media / Fuerte / Muy fuerte** — design contracts, multi-file logic, dense critique | **Yes**, preferably with **CLI eco** (§5.1): cheap prep, few premium Cursor turns. |
+| Any tier but **bulk** read/audit (many files/locales) that returns a **short digest** | **Yes**, one batched call; Cursor must not re-open the whole tree. |
+| User activated CLI but the next step is already fully grounded from the prior turn | **Skip** `agy`; do not invent a research call for ceremony. |
+
+**Hard rules when `agy` runs**
+
+1. **Break-even first.** If the subtask is small, self-contained, or judgement-only that Cursor can finish in one short pass → do **not** call `agy`.
+2. **Digest in, dump out.** Cursor ingests a **short** structured reply (§4 Expected stdout). Do **not** paste raw bulky `agy` stdout into the chat thread or re-read every file `agy` already inspected (self-inspect). Verify with targeted reads / `git diff` only as needed.
+3. **Batch, don’t chatter.** Prefer **one** fully-specified `agy` call per product subtask over many tiny critiques. Each extra call re-taxes Cursor orchestration and often re-taxes Gemini context.
+4. **Do not use `--continue` as a cost lever.** Resume only after quota/timeout/partial failure; fresh, larger prompts beat long continued sessions for thrift.
+5. **Research-only ≠ Auto thrift.** Cheap Gemini research can still **raise** Cursor Auto spend (orchestration tax). Use CLI primarily to protect **premium** Cursor API (Media / Fuerte / Muy fuerte), not to decorate Auto rows.
+
+If the user activated CLI mode on an Auto-sized slice, Cursor may complete the work **without** `agy` and still report quota only if an `agy` call actually ran (§6).
+
 ---
 
 ## 4. Shell contract
@@ -91,7 +116,8 @@ Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout 
 Context (Cursor-verified summary — treat as source of truth):
 - <bullets: paths, commands tried, exact errors, relevant signatures>
 Authorized writes: none
-Return exactly:
+Return exactly (keep each section short — digest, not dump; prefer bullets; avoid pasting large code):
+## Digest
 ## Findings
 ## Risks
 ## Open questions
@@ -107,11 +133,13 @@ Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout 
   do not invent facts — mark unknowns under Open questions;
   Prefer native tools view_file, list_dir, find_by_name, grep_search over run_command;
   do not use write_to_file / replace_file_content / multi_replace_file_content;
-  avoid run_command unless native tools cannot answer (then only read-only shells).
+  avoid run_command unless native tools cannot answer (then only read-only shells);
+  put bulky detail only in Findings bullets with path:line — do not dump whole files.
 Context (Cursor-verified summary — treat as source of truth):
 - <bullets: paths, signatures; list files/dirs to inspect>
 Authorized writes: none
-Return exactly:
+Return exactly (keep each section short — digest, not dump; prefer bullets; avoid pasting large code):
+## Digest
 ## Findings
 ## Risks
 ## Open questions
@@ -122,12 +150,13 @@ If (and only if) the user explicitly authorized writes, replace the role/constra
 
 ### Expected stdout sections
 
-1. **Findings**
-2. **Risks**
-3. **Open questions**
-4. **Suggested next steps**
+1. **Digest** — 3–8 bullets: what was checked, key decisions, context for Cursor’s next step (largest thrift lever)
+2. **Findings**
+3. **Risks**
+4. **Open questions**
+5. **Suggested next steps**
 
-Cursor reconciles that output with repo rules, then applies any doc/code changes itself.
+Cursor reconciles the **Digest** (and only the needed Findings) with repo rules, then applies any doc/code changes itself. Do **not** re-ingest the full stdout into later prompts; summarize further if carrying state across turns.
 
 ### Ephemeral `agy` prompt files (cleanup required)
 
@@ -276,11 +305,11 @@ Feature plans (e.g. `docs/plans/modifiers-implementation-phases.md`) use power t
 
 Medium/high-effort models are **available** but **not mandatory** for every “high reasoning” row — pick the cheapest model that fits the **subtask**, not the parent task label.
 
-There is **no** hard cap on `agy` calls for now; still keep prompts narrow.
+Prefer **at most one** `agy` call per product subtask unless a second call is clearly above break-even (e.g. independent adversarial review). Soft cap is discipline, not a hard product limit — still obey §3.1.
 
 ### 5.1 CLI eco — prep / execute split (premium thrift)
 
-**Goal:** spend Cursor Auto (and cheap `agy` Gemini) on **clearing the path**, then run Media / Fuerte / Muy fuerte with **as few premium Cursor turns as possible**.
+**Goal:** spend Cursor Auto (and optional cheap `agy` Gemini) on **clearing the path**, then run Media / Fuerte / Muy fuerte with **as few premium Cursor turns as possible**. Eco protects **premium** Cursor API — it is **not** a way to make Auto rows cheaper.
 
 Observed waste without eco: a premium Cursor model burns turns discovering `agy` flags, PowerShell quoting, and repo facts *before* any useful design/code work.
 
@@ -289,16 +318,18 @@ Observed waste without eco: a premium Cursor model burns turns discovering `agy`
 - User activated **CLI eco** (see §1), **or**
 - The current (or next) plan row is **Media / Fuerte / Muy fuerte** and the user is in CLI mode — Cursor should **briefly suggest** eco before starting that slice (see §5.2). Skip the suggestion for pure Auto rows.
 
+**Do not use eco** as the default for Auto→Auto plan hops. If the user asks for “CLI eco” on an Auto-sized slice, treat it as plain Cursor work (or plain CLI only if above break-even) and skip the two-step ceremony.
+
 **Two sub-phases (same product subtask; not new plan-table rows)**
 
 | Step | Who | Does | Must not |
 |------|-----|------|----------|
-| **1 — Prep** | Cursor **Auto** / Composer + optional `agy` **Gemini 3.8** | Verify `agy` invoke recipe once; gather grounded facts (paths, signatures, errors); draft a short context pack + the high-tier prompt | Re-implement the full Fuerte design; dump the whole plan; spin on failed `agy` retries |
-| **2 — Execute** | Cursor **Media / Fuerte / Muy fuerte** (+ optional `agy` Sonnet/Opus for one narrow critique) | Decide contracts / write code using the pack; minimal exploratory tool loops | Re-discover CLI flags or re-read the whole subsystem from scratch |
+| **1 — Prep** | Cursor **Auto** / Composer + optional `agy` **Gemini 3.8** | Verify `agy` invoke recipe once if needed; gather grounded facts (paths, signatures, errors); draft a short context pack + the high-tier prompt; optional **one** above-break-even `agy` digest | Re-implement the full Fuerte design; dump the whole plan; spin on failed `agy` retries; call `agy` for trivia |
+| **2 — Execute** | Cursor **Media / Fuerte / Muy fuerte** (+ optional `agy` Sonnet/Opus for **one** narrow critique) | Decide contracts / write code using the pack; minimal exploratory tool loops | Re-discover CLI flags; re-read the whole subsystem; re-paste full prep/`agy` dumps into the thread |
 
-**Prep deliverable (Cursor keeps it; hand to step 2):** verified facts bullets, working `agy` command shape for this machine, draft premium prompt, known open questions. Prep **prepares**; it does **not** “simulate” the entire high-tier result.
+**Prep deliverable (Cursor keeps it; hand to step 2):** verified facts bullets, working `agy` command shape for this machine (if used), draft premium prompt, known open questions, and any **Digest** from `agy`. Prep **prepares**; it does **not** “simulate” the entire high-tier result.
 
-**When eco is a poor fit:** trivial Auto wiring; already-verified context from the previous turn; or prep would be longer than just doing the slice once on Media.
+**When eco is a poor fit:** trivial Auto wiring; already-verified context from the previous turn; prep would be longer than just doing the slice once on Media; or the only “prep” would be a below-break-even `agy` call (§3.1).
 
 ### 5.2 Suggest eco when naming the next high-tier phase
 
@@ -312,7 +343,7 @@ Do **not** nag on every Auto→Auto hop. Do **not** start eco without user activ
 
 ## 6. Quota report (mandatory after CLI-mode work)
 
-Whenever CLI mode was used in a turn (one or more `agy` calls), **end the Cursor reply** (or the end of that work batch) with remaining Antigravity quota for **both** groups:
+Whenever **one or more `agy` calls actually ran** in the turn (not merely “CLI mode was on” while Cursor skipped `agy` under break-even), **end the Cursor reply** (or the end of that work batch) with remaining Antigravity quota for **both** groups:
 
 1. **Gemini models** — remaining %
 2. **Claude and GPT models** — remaining %
@@ -377,13 +408,15 @@ If `agy` is missing, auth fails, rate-limits, hangs, soft-denies tools (empty st
 ## 9. Checklist (CLI mode turn)
 
 - [ ] User activated CLI mode this turn (and CLI eco if the two-step split applies)
-- [ ] If eco: prep (Auto + cheap `agy`) finished before premium execute
-- [ ] Subtask is narrow; prompt is small
+- [ ] Break-even checked (§3.1): skip `agy` on Auto-sized / trivia work; batch above-break-even calls
+- [ ] If eco: prep finished before premium execute; eco not used as Auto decoration
+- [ ] Subtask is narrow; prompt is small; at most one primary `agy` call unless a second is justified
 - [ ] Default model Gemini 3.8 unless escalated / overridden
-- [ ] No dangerous `agy` permission flags / no `command(*)`; self-inspect uses `read_file` + native `view_file`/`list_dir`/`grep_search` (see §4); soft-deny → Cursor-only
+- [ ] No `--dangerously-skip-permissions`; self-inspect uses `read_file` + `command(*)` + deny + native tools first (see §4); soft-deny → Cursor-only
 - [ ] `agy` read-only unless user explicitly authorized writes this turn
+- [ ] Cursor ingested **Digest** only — no raw dump re-paste; no wholesale re-read of trees `agy` already covered
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
-- [ ] If naming a next Media/Fuerte/Muy fuerte phase → short eco suggestion (§5.2)
+- [ ] If naming a next Media/Fuerte/Muy fuerte phase → short eco suggestion (§5.2); not on Auto→Auto hops
 - [ ] Ephemeral `agy-*.txt` prompt files deleted after research batch (§4)
-- [ ] Quota footer (Gemini + Claude/GPT) or non-blocking unavailable note
+- [ ] Quota footer (Gemini + Claude/GPT) only if `agy` actually ran — or non-blocking unavailable note
