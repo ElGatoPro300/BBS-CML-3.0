@@ -3,14 +3,14 @@ package mchorse.bbs_mod.modifiers.ui;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
 /**
- * Clears replay {@code modifier_keyframes} channels when a form modifier instance
- * is removed from UI (form editor or film timeline). Only touches open film
- * replays that share the same {@link Form} reference.
+ * Clears modifier keyframe channels when a form modifier instance is removed.
+ * Touches open film replays that share the form, and every animation state on the form.
  */
 public final class ModifierKeyframeUiCleanup
 {
@@ -20,7 +20,7 @@ public final class ModifierKeyframeUiCleanup
 
     public static void removeChannelsForModifier(UIContext context, Form form, Modifier modifier)
     {
-        if (context == null || context.menu == null || context.menu.main == null || form == null || modifier == null)
+        if (form == null || modifier == null)
         {
             return;
         }
@@ -28,6 +28,16 @@ public final class ModifierKeyframeUiCleanup
         String instanceId = modifier.instanceId.get();
 
         if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        for (AnimationState state : form.states.getList())
+        {
+            state.modifierKeyframes.removeChannelsForInstance(instanceId);
+        }
+
+        if (context == null || context.menu == null || context.menu.main == null)
         {
             return;
         }

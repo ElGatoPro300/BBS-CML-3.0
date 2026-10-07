@@ -223,9 +223,14 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **DoD:** `AnimationState.modifierKeyframes` persists via Value I/O (same type/id as Replay).
 - **Landed:** field + `add` on `AnimationState`; no UI / no `ANIMATION_STATE` playback yet (4b/4c).
 
-### 4b–4c — States UI + smoke (Media / Auto)
+### 4b — State editor Base/Modifiers UI (Media)
 
-- **DoD:** state keys work off-film; film path unchanged.
+- **DoD:** icon category bar (film replay style) switches Base vs Modifiers; keys write `AnimationState.modifierKeyframes`; shared `UIModifiersTimelineView` used by film + state.
+- **Landed:** extraction (`ModifierTimelineHost` / `UIModifiersTimelineView` / sheet builder); `UIAnimationStateCategoryBar` in `UIAnimationStateEditor` (covers form + model-block via `UIFormPalette`); cleanup clears state maps too; viewport apply deferred to **4c**. Locales: `en_us` + `es_es` for new category keys.
+
+### 4c — Smoke (Auto)
+
+- **DoD:** key on state; film ignores state maps; optional state-editor preview apply.
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -356,7 +361,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 3g ★ | Media→Fuerte | ✅ |
 | 3h | Auto | ✅ |
 | 4a | Auto | ✅ |
-| 4b | Media | 🔳 |
+| 4b | Media | ✅ |
 | 4c | Auto | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |

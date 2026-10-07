@@ -942,9 +942,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.keyframeEditorContainer.setVisible(isKeyframe);
         }
 
-        if (this.statesKeyframes != null && this.statesKeyframes.keyframeEditor != null)
+        if (this.statesKeyframes != null)
         {
-            this.statesKeyframes.keyframeEditor.setPropertiesVisible(isKeyframe);
+            this.statesKeyframes.setKeyframePropertiesVisible(isKeyframe);
         }
 
         if (this.formModeBtn != null)
