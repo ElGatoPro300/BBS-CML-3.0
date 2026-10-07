@@ -219,7 +219,12 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **DoD:** checklist del blueprint §13; solo fixes mínimos.
 - **Aterrizado:** `ModifierKeyframeMaps.removeChannelsForInstance` usa el prefijo `instances/<id>/`; el remove del form editor (`UIModifierStackPanel`) y el del timeline comparten `ModifierKeyframeUiCleanup` para limpiar canales huérfanos del replay cuando el film abierto usa la misma referencia `Form`.
 
-### 4a–4c — States (Auto / Media / Auto)
+### 4a — Campo de maps en state (Auto)
+
+- **DoD:** `AnimationState.modifierKeyframes` persiste vía Value I/O (mismo tipo/id que Replay).
+- **Aterrizado:** campo + `add` en `AnimationState`; sin UI / sin playback `ANIMATION_STATE` aún (4b/4c).
+
+### 4b–4c — UI de states + smoke (Media / Auto)
 
 - **DoD:** keys de state funcionan fuera del film; el path de film no cambia.
 
@@ -351,7 +356,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 3f | Auto | ✅ |
 | 3g ★ | Media→Fuerte | ✅ |
 | 3h | Auto | ✅ |
-| 4a | Auto | 🔳 |
+| 4a | Auto | ✅ |
 | 4b | Media | 🔳 |
 | 4c | Auto | 🔳 |
 | 5a ★ | Fuerte | 🔳 |

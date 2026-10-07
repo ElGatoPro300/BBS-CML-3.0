@@ -82,7 +82,7 @@ src/client/.../modifiers
 |---|---|
 | `forms…Form` | `public final ModifierStack modifiers = new ModifierStack("modifiers");` |
 | `film.replays.Replay` | `public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");` |
-| `forms.states.AnimationState` | Same maps type (planned); **omit in skeleton** or stub empty field |
+| `forms.states.AnimationState` | `public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");` |
 | Film orchestrator / replay editor | Mount `UIModifiersTimelinePanel` collaborator |
 | Form editor | Mount `UIModifierStackPanel` |
 

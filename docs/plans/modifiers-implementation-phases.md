@@ -218,7 +218,12 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **DoD:** checklist from blueprint §13; tiny fixes only.
 - **Landed:** `ModifierKeyframeMaps.removeChannelsForInstance` uses `instances/<id>/` prefix; form-editor remove (`UIModifierStackPanel`) and timeline remove share `ModifierKeyframeUiCleanup` so orphan replay channels are cleared when the open film replay shares the same `Form` reference.
 
-### 4a–4c — States (Auto / Media / Auto)
+### 4a — State maps field (Auto)
+
+- **DoD:** `AnimationState.modifierKeyframes` persists via Value I/O (same type/id as Replay).
+- **Landed:** field + `add` on `AnimationState`; no UI / no `ANIMATION_STATE` playback yet (4b/4c).
+
+### 4b–4c — States UI + smoke (Media / Auto)
 
 - **DoD:** state keys work off-film; film path unchanged.
 
@@ -350,7 +355,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 3f | Auto | ✅ |
 | 3g ★ | Media→Fuerte | ✅ |
 | 3h | Auto | ✅ |
-| 4a | Auto | 🔳 |
+| 4a | Auto | ✅ |
 | 4b | Media | 🔳 |
 | 4c | Auto | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
