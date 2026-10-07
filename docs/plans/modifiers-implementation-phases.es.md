@@ -222,7 +222,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 ### 4a — Campo de maps en state (Auto)
 
 - **DoD:** `AnimationState.modifierKeyframes` persiste vía Value I/O (mismo tipo/id que Replay).
-- **Aterrizado:** campo + `add` en `AnimationState`; sin UI / sin playback `ANIMATION_STATE` aún (4b/4c).
+- **Aterrizado:** campo + `add` en `AnimationState` (UI en 4b; playback en 4c).
 
 ### 4b — UI Base/Modifiers en state editor (Media)
 
@@ -231,7 +231,8 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 ### 4c — Smoke (Auto)
 
-- **DoD:** key en state; el film ignora maps del state; apply opcional en preview del state editor.
+- **DoD:** key en state; el film ignora maps del state; apply en preview del state editor / in-world.
+- **Aterrizado:** `ModifierPosePlayback` de dominio (context + maps); `FilmModifierPlayback` = solo `FILM_REPLAY` + maps del replay; preview de `UIFormEditor` + `StatePlayer.assignValues` usan `ANIMATION_STATE` + `state.modifierKeyframes`.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -363,7 +364,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 3h | Auto | ✅ |
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
-| 4c | Auto | 🔳 |
+| 4c | Auto | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

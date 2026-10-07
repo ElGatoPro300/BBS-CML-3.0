@@ -221,7 +221,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 ### 4a — State maps field (Auto)
 
 - **DoD:** `AnimationState.modifierKeyframes` persists via Value I/O (same type/id as Replay).
-- **Landed:** field + `add` on `AnimationState`; no UI / no `ANIMATION_STATE` playback yet (4b/4c).
+- **Landed:** field + `add` on `AnimationState` (UI in 4b; playback in 4c).
 
 ### 4b — State editor Base/Modifiers UI (Media)
 
@@ -230,7 +230,8 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 ### 4c — Smoke (Auto)
 
-- **DoD:** key on state; film ignores state maps; optional state-editor preview apply.
+- **DoD:** key on state; film ignores state maps; state-editor / in-world state preview apply.
+- **Landed:** shared domain `ModifierPosePlayback` (context + maps); `FilmModifierPlayback` = `FILM_REPLAY` + replay maps only; `UIFormEditor` preview + `StatePlayer.assignValues` use `ANIMATION_STATE` + `state.modifierKeyframes`.
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -362,7 +363,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 3h | Auto | ✅ |
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
-| 4c | Auto | 🔳 |
+| 4c | Auto | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

@@ -145,7 +145,7 @@ public class ModifierKeyframeMaps extends ValueGroup
 |---|---|---|
 | `Form.modifiers` | Static defaults on each `Modifier` | Always |
 | `Replay.modifierKeyframes` | Sparse channels | `FILM_REPLAY` |
-| `AnimationState.modifierKeyframes` (later) | Sparse channels | `ANIMATION_STATE` |
+| `AnimationState.modifierKeyframes` | Sparse channels | `ANIMATION_STATE` |
 
 **Resolver (domain)**
 

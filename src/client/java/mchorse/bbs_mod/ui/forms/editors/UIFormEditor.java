@@ -25,6 +25,8 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.Keys;
@@ -1246,7 +1248,15 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                     }
                 }
 
-                state.properties.applyProperties(form, this.cursor + (this.playing ? context.getTransition() : 0));
+                float stateTick = this.cursor + (this.playing ? context.getTransition() : 0);
+
+                state.properties.applyProperties(form, stateTick);
+                ModifierPosePlayback.apply(
+                    form,
+                    ModifierKeyframeContext.ANIMATION_STATE,
+                    state.modifierKeyframes,
+                    stateTick
+                );
             }
         }
 
@@ -1348,6 +1358,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         if (state != null && this.renderer.form != null)
         {
             state.properties.applyProperties(this.renderer.form, tick);
+            ModifierPosePlayback.apply(
+                this.renderer.form,
+                ModifierKeyframeContext.ANIMATION_STATE,
+                state.modifierKeyframes,
+                tick
+            );
         }
     }
 
