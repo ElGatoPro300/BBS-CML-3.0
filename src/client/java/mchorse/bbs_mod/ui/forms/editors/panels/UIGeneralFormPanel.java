@@ -3,8 +3,6 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.ModifiersFeatures;
-import mchorse.bbs_mod.modifiers.ui.stack.UIModifierStackPanel;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -46,8 +44,6 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UISection transformSection;
     public UISection hitboxSection;
     public UISection statsSection;
-    public UISection modifiersSection;
-    public UIModifierStackPanel modifiersPanel;
 
     public UIGeneralFormPanel(UIForm editor)
     {
@@ -175,29 +171,5 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.hp.setValue(form.hp.get());
         this.speed.setValue(form.speed.get());
         this.stepHeight.setValue(form.stepHeight.get());
-
-        this.detachModifiersSection();
-
-        if (ModifiersFeatures.isEnabled())
-        {
-            if (this.modifiersPanel == null)
-            {
-                this.modifiersPanel = new UIModifierStackPanel();
-                this.modifiersSection = new UISection(UIKeys.FORMS_EDITORS_MODIFIERS_TITLE, this.modifiersPanel);
-            }
-
-            this.options.add(this.modifiersSection.marginTop(4));
-            this.modifiersPanel.setForm(form);
-        }
-
-        this.options.resize();
-    }
-
-    private void detachModifiersSection()
-    {
-        if (this.modifiersSection != null)
-        {
-            this.modifiersSection.removeFromParent();
-        }
     }
 }
