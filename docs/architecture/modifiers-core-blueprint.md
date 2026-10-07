@@ -25,7 +25,7 @@ state UI are **out of scope** for the first skeleton PR unless noted.
 | `ModifierRegistry` + one reference type (**Shake**) | Outline / Array / RENDER passes |
 | `evaluate()` pipeline (DATA only) | Export-specific modifier baking |
 | Form editor: add/remove/reorder + defaults | Compact/expanded track polish |
-| Film: mirrored **empty** tracks + key on replay | Addon docs beyond event stubs |
+| Film: mirrored tracks + key on replay; **Add modifier** from timeline mutates form stack | Addon docs beyond event stubs |
 
 ---
 
@@ -294,8 +294,16 @@ User keys parameter → write Replay.modifierKeyframes channel path
 Scrub → ModifierEvaluator(FILM_REPLAY, filmTick, replay.modifierKeyframes)
 ```
 
-**Add modifier** only from `UIModifierStackPanel` (and form-side picker). Film timeline
-does not create new instances — only animates existing slots (mirrored empty tracks).
+**Add modifier** from **either**:
+
+* `UIModifierStackPanel` (form editor), or
+* Modifiers timeline context menu → **Add modifier** → category picker
+  (same shared picker as form; UX analogous to curve-clip / camera “add track”).
+
+Both paths append an instance to the form's `ModifierStack` (new `instanceId`),
+then the film/state timeline mirrors an empty track. The timeline does **not**
+own a parallel stack — it mutates the form stack and optionally keys channels on
+the replay / animation state immediately after.
 
 ---
 
@@ -303,7 +311,7 @@ does not create new instances — only animates existing slots (mirrored empty t
 
 | Blob | Location | When written |
 |---|---|---|
-| `modifiers` (stack + defaults) | Form asset / `ValueForm` | User adds modifier on form |
+| `modifiers` (stack + defaults) | Form asset / `ValueForm` | User adds modifier on **form panel or** film/state Modifiers timeline |
 | `modifier_keyframes` | `Replay` | First key set on film modifiers timeline |
 
 * Missing sections → empty stack / empty maps (2.2 compatibility rule).
@@ -321,7 +329,7 @@ does not create new instances — only animates existing slots (mirrored empty t
 | **M1 — Domain** | `model`, `registry`, `runtime`, `ShakeModifier`, `ModifierEvaluator` unit-testable without MC |
 | **M2 — Form** | `Form.modifiers`, `UIModifierStackPanel`, register Shake, add/remove/reorder |
 | **M3 — Replay maps** | `ModifierKeyframeMaps`, wire `Replay`, resolver float/boolean hold |
-| **M4 — Film UI** | `UIModifiersTimelinePanel`, mirrored tracks, keyframe write/read |
+| **M4 — Film UI** | `UIModifiersTimelinePanel`, mirrored tracks, keyframe write/read, **Add modifier** context menu → form stack |
 | **M5 — Playback** | Hook evaluator into replay morph evaluate (film path only) |
 | **M6 — State** | `AnimationState.modifierKeyframes`, dual Base/Modifiers in state editor |
 

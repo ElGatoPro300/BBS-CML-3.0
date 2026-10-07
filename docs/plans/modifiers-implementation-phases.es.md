@@ -1,0 +1,353 @@
+# Modifiers y Variables — Fases de implementación
+
+> **Copia en español** del plan vivo. La versión de trabajo para PRs/agentes en inglés:
+> [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md)  
+> (mantén ambas alineadas al cambiar subtareas o potencias).
+>
+> Plan para aterrizar el bloque **J** (prerrequisito del bloque **B**, color masks como modifiers) con **máximo uso de Auto / mínimo API premium**, aceptando más PRs y más tiempo de calendario.
+>
+> **Producto / comportamiento:** [`docs/architecture/bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)  
+> **Mapa de paquetes / clases (M1–M6):** [`docs/architecture/modifiers-core-blueprint.md`](../architecture/modifiers-core-blueprint.md)  
+> **Checklist de autoría:** [`docs/architecture/how-to-modifier.md`](../architecture/how-to-modifier.md)  
+> **Roadmap de port:** [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md) (bloque **J**, fase **P1**)
+
+**Regla:** no reabrir ownership, scopes, orden del stack ni los dos puntos de entrada para añadir (form **y** timeline). Eso ya está **decidido**. Los puntos abiertos se dejan hasta la fase que los necesite.
+
+---
+
+## 0. Política de coste / potencia (Auto primero)
+
+### 0.1 Niveles de potencia
+
+| Potencia | Uso en Cursor | Cuándo |
+|----------|---------------|--------|
+| **Auto** (normal / Composer) | **Por defecto** en la mayoría de subtareas | Cableado, stubs, UIKeys, feature gates, UI espejo, copiar patrones, organize imports, checklists DoD, follow-ups pequeños |
+| **Media** | De vez en cuando | UI no trivial pero con patrón existente; pegamento fino en 3–5 archivos; primer pase tras un fallo de Auto |
+| **Fuerte** | **Pocas** rebanadas core | API Domain nueva, contratos Value/persistencia, bucle evaluate, resolver de keyframes, esqueleto del primer tipo DATA |
+| **Muy fuerte** | **Raro** | Primer camino RENDER/Iris; perfil de parser si Media/Fuerte se atascan; solo tras fallar niveles inferiores o si la tabla lo marca |
+
+**Mezcla objetivo (ideal):** ~60–70% Auto · ~15–25% Media · ~10–15% Fuerte · ≤5% Muy fuerte.
+
+### 0.2 Escalera de escalado (no saltar peldaños)
+
+```text
+Auto (intento 1) → Auto (intento 2, brief más cerrado) → Media (corto) → Fuerte (corto) → Muy fuerte (último recurso)
+```
+
+- Tras **2 fallos de Auto** en la misma subtarea → **Media**, no Fuerte.
+- Tras **1 fallo de Media** (o Media claramente insuficiente) → **Fuerte**.
+- **Muy fuerte** solo si: (a) la tabla lo marca, o (b) Fuerte falló dos veces en el mismo corte core.
+- Nunca “quedarse en Auto una semana” reescribiendo la misma API.
+
+### 0.3 Higiene de chats (obligatoria)
+
+1. **Una subtarea = un PR / un claim** (`port(J): 3d-mirror-tracks`).
+2. **Contexto mínimo:** la fila de esta subtarea + 1 § del blueprint + ≤5 archivos. Nunca pegar el doc de arquitectura de ~1400 líneas entero.
+3. **Sin rediseño** en chats de implementación; una pregunta aclaratoria y parar si hay bloqueo.
+4. Preferir **muchos PRs Auto pequeños** a un PR Fuerte enorme (excepto Domain **1a**).
+5. Cada chat en frío; al mergear, actualizar tabla de estado + iconos del roadmap.
+6. El bloque **B** (paint/glow/grade) se queda **fuera** hasta que el esqueleto de film (hasta **3h**) sea usable.
+
+### 0.4 Por qué más Auto está bien
+
+Se cambia **tiempo de calendario** (más PRs, más merges) por **menos API premium**. La calidad se mantiene si Fuerte/Muy fuerte solo **asientan contratos** que Auto rellena después.
+
+---
+
+## 1. Modelo mental (cómo se usan los modifiers)
+
+Los modifiers son una **pila no destructiva** en el **form** (slots + valores estáticos por defecto). La animación en film de esos parámetros vive en el **replay** como keyframes dispersos. Una pasada de evaluación recorre la pila de **abajo → arriba**.
+
+**Scopes (v1):** `FORM` | `LIMB` | `BODY_PART` — nunca la pose mundial del replay.
+
+**Selección:** un scope por instancia; en Limb/BodyPart, multi-selección con whitelist/blacklist en el mini-árbol del rig. Form + limb con params distintos → **dos** filas en el stack.
+
+**Superficies de UI (creación dual)**
+
+| Superficie | Qué haces |
+|------------|-----------|
+| Form editor → **Modifiers** | Añadir / quitar / reordenar; editar defaults — funciona offline |
+| Film → **Modifiers timeline** | El mismo stack: **Add modifier** por menú contextual (categorías, estilo curve-clip), reordenar/quitar, **keyframear** en el replay |
+| Animation state (más adelante) | Misma doble entrada + keys en el state |
+
+Añadir desde la timeline **escribe `Form.modifierStack`** (un solo ownership); no hay stack paralelo solo-de-film.
+
+### Ejemplo A — Shake en ambos brazos
+
+1. Form Modifiers **o** timeline del film → **Add modifier → Shake**.
+2. Scope **Limb**, whitelist `left_arm` + `right_arm`.
+3. Amount/speed estáticos; sin keys → defaults del form en todas partes.
+4. Amount distinto por brazo → dos filas Shake.
+
+### Ejemplo B — Crear + animar solo desde el film
+
+1. Timeline → Add modifier → Shake (fila en el form + track vacío).
+2. Inspector: scope/limbs; scrub y key de `amount`.
+3. Playback: keys `FILM_REPLAY` si hay; si no, defaults.
+
+### Ejemplo C — Orden del stack
+
+Abajo Translate (Form) y arriba Shake (head): primero translate, luego shake en ese contexto.
+
+### Ejemplo D — Lo que no son modifiers
+
+Movimiento del actor en el mundo → tracks del replay. Color paint/glow/grade → más adelante tipos del bloque **B** en esta misma pila.
+
+---
+
+## 2. Mapa de fases (subdivisión pesada en Auto)
+
+Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **cores premium**; el resto debería empezar en **Auto**.
+
+| Fase | ID | Entrega | ≈ | Potencia **inicial** | Notas |
+|------|-----|---------|---|----------------------|--------|
+| **1 Domain** | **1a** ★ | Contratos `Modifier` / `Stack` / `Context` / `Registry` / `Evaluator` + bucle evaluate vacío | M1 | **Fuerte** | Una sola base; no diluir |
+| | **1b** | `ShakeModifier` + `ShakeModifierType` implementando 1a | M1 | **Auto** → Media | Tras 1a estable |
+| | **1c** | Pulido de paquetes, constantes, stub de feature-flag | M1 | **Auto** | |
+| **2 Form** | **2a** | Campo `Form.modifiers` + serializar stack vacío | M2 | **Auto** | |
+| | **2b** | Feature gate + stubs `UIKeys` | M2 | **Auto** | |
+| | **2c** | `UIModifierStackPanel` solo lista + reorder | M2 | **Auto** → Media | Patrón de otras listas |
+| | **2d** | Shell del picker compartido **Add modifier** (categorías) | M2 | **Media** | Patrón cámara / curve-clip |
+| | **2e** | `UIShakeModifierPanel`: scope + árbol de limbs + defaults | M2 | **Media** → Fuerte | Escalar si el rig tree cuesta |
+| | **2f** | Cablear picker → stack; smoke save/load | M2 | **Auto** | |
+| **3 Film** | **3a** ★ | `ModifierKeyframeMaps` + resolver float/bool hold (domain) | M3 | **Fuerte** | Sin UI |
+| | **3b** | Campo `Replay.modifierKeyframes` | M3 | **Auto** | |
+| | **3c** | Montar shell `UIModifiersTimelinePanel` en el dock del film | M4 | **Auto** → Media | Patrón collaborator |
+| | **3d** | Espejar tracks desde el stack del form (lanes vacías) | M4 | **Auto** | |
+| | **3e** | Menú contextual **Add modifier** → stack del form + track nuevo | M4 | **Media** | Mismo picker que 2d |
+| | **3f** | Lectura/escritura de keyframes de Shake `amount` en UI | M4 | **Auto** → Media | |
+| | **3g** ★ | Hook de playback solo `FILM_REPLAY` | M5 | **Fuerte** (probar **Media** si el call site es obvio) | Chat corto |
+| | **3h** | Checklist DoD in-game / fixes pequeños | M5 | **Auto** | |
+| **4 States** | **4a** | Campo `AnimationState.modifierKeyframes` | M6 | **Auto** | |
+| | **4b** | Reutilizar widgets de timeline en state editor (Base/Modifiers) | M6 | **Media** | |
+| | **4c** | Smoke: key en state; el film ignora maps del state | M6 | **Auto** | |
+| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | MVP solo numérico |
+| | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
+| | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
+| | **5d** | Enlazar parser a un campo fórmula stub | — | **Auto** → Media | |
+| **6 Más allá** | **6a** ★ | Tipo Outline RENDER + adapter | post | **Muy fuerte** | Acotar alcance Iris |
+| | **6b** | Descriptor UI Outline + fila en picker | post | **Auto** → Media | Tras API 6a |
+| | **6c** | Modifier Math DATA usando 5c | post | **Media** → Fuerte | |
+| *(después)* | **B\*** | Tipos paint / glow / grade | Bloque B | **Muy fuerte** | Plan aparte |
+
+**Esqueleto usable en film** = hasta **3h**.  
+**J listo para addons / bloque B** ≈ hasta **3h** + preferible **5a**; Appearance necesita **6a**.
+
+---
+
+## 3. Briefs por subtarea
+
+### 1a — Contratos Domain ★ (Fuerte)
+
+- **Entra:** blueprint §§1–7. **Sale:** UI, Replay, MC.  
+- **DoD:** compilan los paquetes; evaluate recorre el stack; cero imports Minecraft en domain.
+
+### 1b — Tipo Shake (Auto)
+
+- **Entra:** interfaces 1a. **Sale:** UI del form.  
+- **DoD:** Shake se registra; evaluate escribe delta stub de amount/speed.
+
+### 1c — Pulido (Auto)
+
+- **DoD:** imports organizados; flag/constante nombrada; sin cambio de comportamiento.
+
+### 2a — Campo Form (Auto)
+
+- **DoD:** round-trip NBT/JSON del form con `modifiers` vacío.
+
+### 2b — Gate + keys (Auto)
+
+- **DoD:** el gate oculta el panel; las keys resuelven (aunque sea EN placeholder).
+
+### 2c — Lista del stack (Auto → Media)
+
+- **DoD:** la lista muestra instancias; reorder actualiza el orden del stack.
+
+### 2d — Shell del picker (Media)
+
+- **DoD:** categorías + filas incompatibles deshabilitadas; click añade Shake.
+
+### 2e — Panel Shake (Media → Fuerte)
+
+- **DoD:** whitelist Limb dos brazos; defaults editables; save/load.
+
+### 2f — Cableado (Auto)
+
+- **DoD:** end-to-end añadir Shake en form sin film.
+
+### 3a — Key maps ★ (Fuerte)
+
+- **DoD:** canales por `instanceId`; vacío → defaults; hold en bool.
+
+### 3b — Wire Replay (Auto)
+
+- **DoD:** el campo en Replay serializa.
+
+### 3c — Shell timeline (Auto → Media)
+
+- **DoD:** el panel monta en el layout del film con el gate activo.
+
+### 3d — Espejo de tracks (Auto)
+
+- **DoD:** un track por instancia del stack; reorder sincroniza.
+
+### 3e — Add modifier en timeline (Media)
+
+- **DoD:** menú contextual añade al **stack del form** + track vacío (estilo curve-clip).
+
+### 3f — UI de keys (Auto → Media)
+
+- **DoD:** set/read de keys `amount` en el map del replay desde la UI.
+
+### 3g — Playback ★ (Media primero, si no Fuerte)
+
+- **DoD:** `runClient` — Shake con keys afecta limbs; sin mezclar maps de state.
+
+### 3h — Fixes (Auto)
+
+- **DoD:** checklist del blueprint §13; solo fixes mínimos.
+
+### 4a–4c — States (Auto / Media / Auto)
+
+- **DoD:** keys de state funcionan fuera del film; el path de film no cambia.
+
+### 5a — Storage de variables ★ (Fuerte)
+
+- **DoD:** tracks numéricos `bbs.global` / `bbs.local` persisten.
+
+### 5b — UI de variables (Auto → Media)
+
+- **DoD:** crear/key visible en el panel.
+
+### 5c — Parser ★ (Fuerte)
+
+- **DoD:** perfil Modifier Math resuelve `math.*` + `bbs.*`; perfil de cámara aparte.
+
+### 5d — Bind stub (Auto → Media)
+
+- **DoD:** un campo evalúa expresión vía 5c.
+
+### 6a — Outline ★ (Muy fuerte)
+
+- **DoD:** silueta; smoke shaders on/off; orden del stack documentado.
+
+### 6b — UI Outline (Auto → Media)
+
+- **DoD:** picker + panel de params Outline.
+
+### 6c — Modifier Math (Media → Fuerte)
+
+- **DoD:** una fórmula mueve un componente; usa 5c.
+
+---
+
+## 4. Flujo sugerido en Cursor
+
+```text
+# Por defecto
+Chat: Auto · "port(J): solo 3d. Lee modifiers-implementation-phases.md §3d
+      + blueprint track-binding. Toca solo los archivos listados."
+
+# Tras 2 fallos de Auto
+Chat: Media · mismo brief + "fallo anterior: <un párrafo>"
+
+# Solo cores
+Chat: Fuerte · "port(J): solo 1a. …"
+```
+
+**No** empieces 2e/3e/5c/6a en Auto esperando que invente la arquitectura — usa el nivel ★ marcado.
+
+Nunca pegues entero `bbs-3.0-modifiers-and-variables.md`; cita anclas de sección.
+
+---
+
+## 5. Diagrama de dependencias
+
+```mermaid
+flowchart TB
+  subgraph domain [1 Domain]
+    A1a[1a Fuerte ★]
+    A1b[1b Auto]
+    A1c[1c Auto]
+    A1a --> A1b --> A1c
+  end
+
+  subgraph form [2 Form]
+    B2a[2a Auto]
+    B2b[2b Auto]
+    B2c[2c Auto/Media]
+    B2d[2d Media]
+    B2e[2e Media]
+    B2f[2f Auto]
+    B2a --> B2c --> B2d --> B2e --> B2f
+    B2b --> B2c
+  end
+
+  subgraph film [3 Film]
+    C3a[3a Fuerte ★]
+    C3b[3b Auto]
+    C3c[3c Auto/Media]
+    C3d[3d Auto]
+    C3e[3e Media]
+    C3f[3f Auto/Media]
+    C3g[3g Media/Fuerte ★]
+    C3h[3h Auto]
+    C3a --> C3b --> C3d
+    C3c --> C3d --> C3e --> C3f --> C3g --> C3h
+  end
+
+  A1c --> B2a
+  A1c --> C3a
+  B2f --> C3e
+  C3h --> D4[4 Auto/Media]
+  C3h --> E5a[5a Fuerte ★]
+  E5a --> E5c[5c Fuerte ★]
+  C3h --> F6a[6a Muy fuerte ★]
+```
+
+Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d** + espejo **3d**.
+
+---
+
+## 6. Fuera de alcance
+
+- ShapeForm / ScreenNodeClip.  
+- Catálogo completo de modifiers.  
+- Reescritura de ownership de color-masks (al claim del bloque **B**).  
+- Modifier de custom shaders (investigación).
+
+---
+
+## 7. Seguimiento de estado
+
+| ID | Potencia inicial | Estado |
+|----|------------------|--------|
+| 1a ★ | Fuerte | 🔳 |
+| 1b | Auto | 🔳 |
+| 1c | Auto | 🔳 |
+| 2a | Auto | 🔳 |
+| 2b | Auto | 🔳 |
+| 2c | Auto | 🔳 |
+| 2d | Media | 🔳 |
+| 2e | Media | 🔳 |
+| 2f | Auto | 🔳 |
+| 3a ★ | Fuerte | 🔳 |
+| 3b | Auto | 🔳 |
+| 3c | Auto | 🔳 |
+| 3d | Auto | 🔳 |
+| 3e | Media | 🔳 |
+| 3f | Auto | 🔳 |
+| 3g ★ | Media→Fuerte | 🔳 |
+| 3h | Auto | 🔳 |
+| 4a | Auto | 🔳 |
+| 4b | Media | 🔳 |
+| 4c | Auto | 🔳 |
+| 5a ★ | Fuerte | 🔳 |
+| 5b | Auto | 🔳 |
+| 5c ★ | Fuerte | 🔳 |
+| 5d | Auto | 🔳 |
+| 6a ★ | Muy fuerte | 🔳 |
+| 6b | Auto | 🔳 |
+| 6c | Media | 🔳 |
+
+También actualizar el bloque **J** en [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md).
