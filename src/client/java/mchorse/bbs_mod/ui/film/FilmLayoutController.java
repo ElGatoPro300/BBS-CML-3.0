@@ -79,6 +79,8 @@ final class FilmLayoutController
             return;
         }
 
+        this.panel.dock.pushLayoutUndoSnapshot();
+
         if (visible)
         {
             hidden.remove(id);
@@ -107,6 +109,7 @@ final class FilmLayoutController
 
     private void reset()
     {
+        this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, Set.of());
         this.settings.setFilmLayoutRoot(EditorLayoutNode.defaultFilmLayout());
         this.refresh();
@@ -159,6 +162,7 @@ final class FilmLayoutController
             hidden.remove("preview");
         }
 
+        this.panel.dock.pushLayoutUndoSnapshot();
         this.settings.setHiddenPanels(ValueEditorLayout.FILM, hidden);
         this.settings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
         this.refresh();

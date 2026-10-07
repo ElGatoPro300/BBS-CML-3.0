@@ -22,6 +22,8 @@ import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
 {
     public static ArmorRenderer armorRenderer;
@@ -50,6 +52,29 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
     {
         this.shadowRadius = 0.5F;
 
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+
+        try
+        {
+            /* Iris may enter entity rendering with depth testing disabled; immediate meshes need it to write shadows. */
+            RenderSystem.enableDepthTest();
+            this.renderActor(livingEntity, yaw, tickDelta, matrices, vertexConsumers, light);
+        }
+        finally
+        {
+            if (depth)
+            {
+                RenderSystem.enableDepthTest();
+            }
+            else
+            {
+                RenderSystem.disableDepthTest();
+            }
+        }
+    }
+
+    private void renderActor(ActorEntity livingEntity, float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    {
         if (ActorReplayPresentation.render(livingEntity, matrices, vertexConsumers, tickDelta))
         {
             this.shadowRadius = 0F;
@@ -65,11 +90,9 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity>
         this.setupTransforms(livingEntity, matrices, bodyYaw, tickDelta);
 
         RenderSystem.enableBlend();
-        RenderSystem.enableDepthTest();
         FormUtilsClient.render(livingEntity.getForm(), new FormRenderingContext()
             .set(FormRenderType.ENTITY, livingEntity.getEntity(), matrices, light, overlay, tickDelta)
             .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
-        RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();
 
         matrices.pop();

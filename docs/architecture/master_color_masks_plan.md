@@ -4,12 +4,14 @@
 > **Especificación de comportamiento / auditoría**: código y shaders de BBS CML Edition **2.2** (master 1.21.1 y ramas 1.20.x)
 > **Estado en 2.2**: Funcionalmente correcto en 1.21.1; bugs persistentes en 1.20.x derivados de back-ports mal alineados. Este plan **no** se implementa en 2.2.
 > **Objetivo en 3.0**: Construir el pipeline de Color Masks (Paint, Glow) y Color Transforms desde una arquitectura limpia Domain/Adapter, unificada, desacoplada por versión y de alto rendimiento — usando 2.2 solo como referencia de paridad visual, no como código a pegar.
-> **Restricción de producto**: La UI de edición de paint/glow/color puede conservar el flujo de usuario de 2.2; la infraestructura de renderizado, shaders, intermediarios y lógica de mezcla se diseña de nuevo en 3.0.
+> **Restricción de producto (actualizada)**: Paint, glow, color grade y máscaras/transforms espaciales **no** se reintroducen como propiedades fijas del form al estilo 2.2. En 3.0 son **tipos de modificador** (ver abajo). El flujo de edición puede **inspirarse** en 2.2, pero la superficie canónica es la pila de modificadores + timeline de modificadores. La infraestructura de renderizado, shaders, intermediarios y lógica de mezcla de **este documento** sigue siendo válida.
+> **Roadmap vivo**: [`docs/plans/cml2-to-cml3-port-roadmap.md`](../plans/cml2-to-cml3-port-roadmap.md) (bloques **J** / **B**, fases P1 / P11).
 
 ---
 
 ## Tabla de Contenidos
 
+0. [Integración con el sistema de Modifiers (decisión 3.0)](#0-integración-con-el-sistema-de-modifiers-decisión-30)
 1. [Auditoría del Sistema Actual](#1-auditoría-del-sistema-actual)
 2. [Mapa de Dependencias y Flujo de Datos](#2-mapa-de-dependencias-y-flujo-de-datos)
 3. [Inventario de Deuda Técnica](#3-inventario-de-deuda-técnica)
@@ -22,6 +24,52 @@
 10. [Hoja de Ruta de Implementación](#10-hoja-de-ruta-de-implementación)
 11. [Plan de Verificación](#11-plan-de-verificación)
 12. [Glosario](#12-glosario)
+
+---
+
+## 0. Integración con el sistema de Modifiers (decisión 3.0)
+
+> **Estado**: decisión de producto acordada; **detalle de implementación pendiente** hasta que el núcleo de modificadores esté en marcha. No reescribir las fases 1–10 de abajo como “port UI 2.2”; usarlas como guía de **pipeline de render** y paridad visual.
+
+### Qué cambia respecto a 2.2
+
+| En 2.2 | En 3.0 (objetivo) |
+|--------|-------------------|
+| Paint / glow / tint / grade acoplados al form (y a veces a un solo bundle) | **Modificadores apilables** en la pila del form (defaults) + keyframes en replay / animation state |
+| Ámbito casi siempre “form completo” | Mismo sistema de **scopes** que el resto de modificadores: form / body part / limb cuando el tipo lo permita |
+| Un conjunto limitado de efectos simultáneos | Varios modificadores de color en la **misma pila** (p. ej. paint + glow + grade como filas distintas) |
+
+### Tipos de modificador previstos (first-party)
+
+Cada fila es un **tipo** en el registro de modificadores ([`bbs-3.0-modifiers-and-variables.md`](bbs-3.0-modifiers-and-variables.md)). La especificación concreta de parámetros, Value types y UI se documentará al **implementar** cada tipo (no en este documento maestro).
+
+| Tipo (working name) | Paridad 2.2 | Notas |
+|---------------------|-------------|--------|
+| **Paint modifier** | `PaintSettings` + máscara espacial | Intensidad RGB, signo positivo/negativo, `EffectTransform` / shape de máscara |
+| **Glow modifier** | `GlowSettings` | Incl. paint-only, overlays additive/darken según reglas de §1.3 |
+| **Color grade / tint modifier** | Color transform + BCHSS + tint espacial | Grade en framebuffer cuando aplique; tint masked cuando aplique |
+
+**Regla de modelado acordada**: cada instancia de modificador de color lleva su **propio color transform** (brightness, contrast, hue, saturation y máscaras espaciales asociadas cuando corresponda), en lugar de un único bloque global de “color del form” como en 2.2. Paint y glow mantienen sus propios canales RGB/intensidad; el grade/tint vive en el transform asignado a **esa** fila del stack.
+
+### Qué **no** cambia en este documento
+
+- §1–§4: auditoría 2.2 y requisitos de **paridad visual** (signos, blends, Iris, per-bone, etc.).
+- §5–§9: **ColorPassPlanner**, executors, includes GLSL, adapters — la evaluación en runtime sigue produciendo un `ColorPassPlan` (o equivalente) a partir de **datos resueltos**; esos datos vendrán del stack de modificadores, no de campos sueltos del form.
+- Orden relativo de passes (tint → paint → glow → grade) sigue siendo la referencia hasta que una prueba demuestre lo contrario.
+
+### Dependencias y orden de trabajo
+
+1. **Primero**: núcleo de modificadores (registry, `ModifierStack`, defaults en form editor, keyframes en replay) — roadmap **J**, fase **P1**.
+2. **Después**: implementar tipos paint / glow / grade como modificadores **RENDER** (o DATA+RENDER según diseño final) y conectar su salida al pipeline de §5 — roadmap **B**, fase **P11**.
+3. **Transición**: [`model-color-effects-plan.md`](model-color-effects-plan.md) (`ColorEffects` en ModelForm) puede convivir temporalmente; al aterrizar los tipos de modificador, decidir si se **absorbe** en el modifier de grade/tint o se depreca.
+
+### Documentación futura (cuando toque implementar)
+
+Al abrir un PR `port(J): …` / `port(B): …`, añadir o actualizar:
+
+- Descriptor Domain + Client por tipo (parámetros, scopes, categoría de menú “Appearance”).
+- Cómo un modificador resuelto alimenta `ColorPassInput` / planner.
+- Migración desde propiedades 2.2 (solo referencia de comportamiento, sin pegar monolitos).
 
 ---
 
@@ -664,6 +712,8 @@ public interface RenderApiAdapter
 ---
 
 ## 10. Hoja de Ruta de Implementación
+
+> **Prefacio (3.0)**: Las fases siguientes describen el **pipeline de color** (planner → shaders → executors). Deben ejecutarse **después** del núcleo de modificadores (§0) o en paralelo estrecho con él: los tipos paint/glow/grade **leen** del stack resuelto, no reintroducen `PaintSettings`/`GlowSettings` como API pública permanente del form. Las tareas de “UI panels 2.2” en fases antiguas se sustituyen por la subsección Modifiers del form editor + timeline de modificadores.
 
 ### Fase 0: Preparación (2-3 días)
 

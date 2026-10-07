@@ -3,11 +3,12 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.InteractEntityActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIInventorySlots;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 
 public class UIInteractEntityActionClip extends UIActionClip<InteractEntityActionClip>
 {
@@ -41,8 +42,8 @@ public class UIInteractEntityActionClip extends UIActionClip<InteractEntityActio
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(this.target, new UISection(UIKeys.ACTIONS_BLOCK_HIT, this.precise, UI.row(this.hitX, this.hitY, this.hitZ)),
-            new UISection(UIKeys.ACTIONS_ITEM_STACK, this.hand, this.stack));
+        this.panels.add(this.target, new UISection(UIKeys.ACTIONS_BLOCK_HIT, this.precise, new UITransformRow(this.hitX, this.hitY, this.hitZ)),
+            new UISection(UIKeys.ACTIONS_ITEM_STACK, this.hand, new UIInventorySlots(this.stack.inventorySlot())));
     }
 
     @Override

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 
 public class UIPointModule extends UIAbstractModule
 {
@@ -27,20 +28,20 @@ public class UIPointModule extends UIAbstractModule
     {
         super(editor);
 
-        this.x = new UITrackpad((value) -> BaseValue.edit(this.point, (point) -> point.get().x = value));
+        this.x = new UITrackpad((value) -> this.editor.editMultiple(this.point, point -> BaseValue.edit(point, target -> target.get().x = value)));
         this.x.tooltip(UIKeys.GENERAL_X);
 
-        this.y = new UITrackpad((value) -> BaseValue.edit(this.point, (point) -> point.get().y = value));
+        this.y = new UITrackpad((value) -> this.editor.editMultiple(this.point, point -> BaseValue.edit(point, target -> target.get().y = value)));
         this.y.tooltip(UIKeys.GENERAL_Y);
 
-        this.z = new UITrackpad((value) -> BaseValue.edit(this.point, (point) -> point.get().z = value));
+        this.z = new UITrackpad((value) -> this.editor.editMultiple(this.point, point -> BaseValue.edit(point, target -> target.get().z = value)));
         this.z.tooltip(UIKeys.GENERAL_Z);
 
         this.x.values(0.1F);
         this.y.values(0.1F);
         this.z.values(0.1F);
 
-        this.section = new UISection(title, this.x, this.y, this.z);
+        this.section = new UISection(title, new UITransformRow(this.x.block(), this.y.block(), this.z.block()));
         this.column().vertical().stretch();
         this.add(this.section);
     }
@@ -56,8 +57,8 @@ public class UIPointModule extends UIAbstractModule
     {
         this.point = point;
 
-        this.x.setValue((float) point.get().x);
-        this.y.setValue((float) point.get().y);
-        this.z.setValue((float) point.get().z);
+        this.x.setValue(point.get().x);
+        this.y.setValue(point.get().y);
+        this.z.setValue(point.get().z);
     }
 }

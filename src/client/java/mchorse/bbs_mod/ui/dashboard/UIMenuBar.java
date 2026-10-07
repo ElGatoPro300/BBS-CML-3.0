@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
+import mchorse.bbs_mod.ui.model_blocks.UIModelBlockPanel;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -359,8 +360,32 @@ public class UIMenuBar extends UIElement
 
     private void editMenu(ContextMenuManager menu)
     {
-        this.row(menu, Icons.UNDO, UIKeys.MENU_UNDO, () -> this.film(UIFilmPanel::undo));
-        this.row(menu, Icons.REDO, UIKeys.MENU_REDO, () -> this.film(UIFilmPanel::redo));
+        this.row(menu, Icons.UNDO, UIKeys.MENU_UNDO, this::undoActive);
+        this.row(menu, Icons.REDO, UIKeys.MENU_REDO, this::redoActive);
+    }
+
+    private void undoActive()
+    {
+        if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
+        {
+            film.undo();
+        }
+        else if (this.dashboard.getPanels().panel instanceof UIModelBlockPanel modelBlocks)
+        {
+            modelBlocks.undo();
+        }
+    }
+
+    private void redoActive()
+    {
+        if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)
+        {
+            film.redo();
+        }
+        else if (this.dashboard.getPanels().panel instanceof UIModelBlockPanel modelBlocks)
+        {
+            modelBlocks.redo();
+        }
     }
 
     private void toolsMenu(ContextMenuManager menu)
@@ -469,7 +494,7 @@ public class UIMenuBar extends UIElement
 
     /* Entries */
 
-    /** Undo and redo only mean anything in the film editor, so elsewhere they do nothing. */
+    /** Film-only helpers (tools / window menus). Undo/redo use {@link #undoActive}. */
     private void film(Consumer<UIFilmPanel> action)
     {
         if (this.dashboard.getPanels().panel instanceof UIFilmPanel film)

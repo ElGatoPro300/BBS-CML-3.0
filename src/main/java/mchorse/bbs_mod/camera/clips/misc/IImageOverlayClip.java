@@ -54,4 +54,8 @@ public interface IImageOverlayClip
     void ensureChannelsSeeded(float tick);
 
     void ensureUniformSeeded(float tick);
+
+    /** Converts legacy placement before a user edit; ordinary overlays require no conversion. */
+    default void prepareLayoutEdit()
+    {}
 }

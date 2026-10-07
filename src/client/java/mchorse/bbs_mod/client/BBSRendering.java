@@ -6,10 +6,10 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.events.ModelBlockEntityUpdateCallback;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
-import mchorse.bbs_mod.camera.clips.misc.ImageClip;
-import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
 import mchorse.bbs_mod.camera.controller.CameraWorkCameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
+import mchorse.bbs_mod.client.hud.HotbarRenderer;
+import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
@@ -18,8 +18,6 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
-import mchorse.bbs_mod.ui.film.UIImageRenderer;
-import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.film.effects.UIEffectsRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
@@ -66,6 +64,7 @@ import java.util.function.Function;
 public class BBSRendering
 {
     private static final Logger LOGGER = LogUtils.getLogger();
+    private static final UIEffectsRenderer effectsRenderer = new UIEffectsRenderer();
 
     /**
      * Cached rendered model blocks
@@ -91,6 +90,11 @@ public class BBSRendering
     private static Texture texture;
 
     private static Runnable pendingExportResolutionAction;
+
+    public static void deleteEffects()
+    {
+        effectsRenderer.delete();
+    }
 
     public static int getMotionBlur()
     {
@@ -366,9 +370,8 @@ public class BBSRendering
             DrawContext drawContext = new DrawContext(mc, mc.getBufferBuilders().getEntityVertexConsumers());
             Batcher2D batcher = new Batcher2D(drawContext);
 
-            UISubtitleRenderer.renderSubtitles(batcher.getContext().getMatrices(), batcher, SubtitleClip.getSubtitles(controller.getContext()));
-            UIImageRenderer.renderImages(batcher.getContext().getMatrices(), batcher, ImageClip.getImages(controller.getContext()));
-            UIEffectsRenderer.renderEffects(batcher.getContext().getMatrices(), batcher, controller.getContext());
+            effectsRenderer.renderEffects(batcher.getContext().getMatrices(), batcher, controller.getContext());
+            ScreenOverlayRenderer.render(batcher.getContext().getMatrices(), batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
         }
 
         if (!customSize)
@@ -384,9 +387,8 @@ public class BBSRendering
         {
             if (dashboard.getPanels().panel instanceof UIFilmPanel panel)
             {
-                UISubtitleRenderer.renderSubtitles(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, SubtitleClip.getSubtitles(panel.getRunner().getContext()));
-                UIImageRenderer.renderImages(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, ImageClip.getImages(panel.getRunner().getContext()));
-                UIEffectsRenderer.renderEffects(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext());
+                effectsRenderer.renderEffects(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext());
+                ScreenOverlayRenderer.render(currentMenu.context.batcher.getContext().getMatrices(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
             }
         }
 
@@ -512,7 +514,7 @@ public class BBSRendering
      * Whether an Iris shader pack is currently active.
      *
      * <p>Prefer this (and {@link #isIrisShadowPass()}) over calling Iris APIs
-     * directly from feature code — {@code BBSRendering} is the client Iris gate.</p>
+     * directly from feature code â€” {@code BBSRendering} is the client Iris gate.</p>
      */
     public static boolean isIrisShadersEnabled()
     {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
@@ -101,7 +103,9 @@ public final class ReplayChannelSheetBuilder
             {
                 if (replay.keyframes.get(track.id()) instanceof KeyframeChannel<?> channel)
                 {
-                    sheets.add(new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
+                    sheets.add(track.id().equals(HotbarReplayCapture.TRACK)
+                        ? new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null)
+                        : new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
                 }
             }
         }

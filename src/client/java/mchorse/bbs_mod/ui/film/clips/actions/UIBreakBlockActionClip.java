@@ -5,7 +5,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 
 public class UIBreakBlockActionClip extends UIActionClip<BreakBlockActionClip>
 {
@@ -50,7 +50,7 @@ public class UIBreakBlockActionClip extends UIActionClip<BreakBlockActionClip>
     {
         super.registerPanels();
 
-        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.x, this.y, this.z));
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, new UITransformRow(this.x, this.y, this.z));
         this.progressSection = new UISection(UIKeys.ACTIONS_BLOCK_PROGRESS, this.progress);
 
         this.panels.add(this.positionSection, this.progressSection);

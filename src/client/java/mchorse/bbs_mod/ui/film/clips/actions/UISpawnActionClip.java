@@ -3,12 +3,13 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.item.SpawnActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIInventorySlots;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.utils.UI;
 
 public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T>
 {
@@ -58,9 +59,9 @@ public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T
     {
         super.registerPanels();
 
-        this.positionSection = new UISection(UIKeys.ACTIONS_ITEM_POSITION, UI.row(this.posX, this.posY, this.posZ), this.relative);
-        this.velocitySection = new UISection(UIKeys.ACTIONS_ITEM_VELOCITY, UI.row(this.velocityX, this.velocityY, this.velocityZ));
-        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, this.itemStack);
+        this.positionSection = new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.posX, this.posY, this.posZ), this.relative);
+        this.velocitySection = new UISection(UIKeys.ACTIONS_ITEM_VELOCITY, new UITransformRow(this.velocityX, this.velocityY, this.velocityZ));
+        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, new UIInventorySlots(this.itemStack.inventorySlot()));
 
         this.panels.add(this.positionSection, this.velocitySection);
 
