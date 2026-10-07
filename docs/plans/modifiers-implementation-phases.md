@@ -51,6 +51,17 @@ Auto (try 1) → Auto (try 2, tighter brief) → Media (short) → Fuerte (short
 
 Trade **calendar time** (more PRs, more merges) for **less premium API**. Quality stays high if Fuerte/Muy fuerte only **set contracts** that Auto then fills.
 
+### 0.5 CLI eco (prep → execute) on Media★ / Fuerte★ / Muy fuerte★ rows
+
+When the chat uses **CLI mode** and the subtask is **Media / Fuerte / Muy fuerte**, also activate **CLI eco** (`CLI eco`, `CLI + eco`, `modo CLI eco`, etc.):
+
+1. **Prep (Auto + cheap `agy` Gemini):** clear the path — working `agy` recipe, repo facts, context pack, draft premium prompt. Do **not** re-do the full Fuerte design.
+2. **Execute (Media / Fuerte / Muy fuerte):** decide and implement with **minimal** premium Cursor API calls.
+
+Canonical detail: [`docs/architecture/subagent-agy.md`](../architecture/subagent-agy.md) §§5.1–5.2. This does **not** add new rows to the phase table; it is an execution protocol.
+
+When **naming the next** Media/Fuerte/Muy fuerte subtask, the agent should **briefly suggest** activating CLI eco (do not auto-start without the user’s activation phrase).
+
 ---
 
 ## 1. Mental model (how modifiers are used)

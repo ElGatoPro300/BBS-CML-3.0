@@ -52,6 +52,17 @@ Auto (intento 1) → Auto (intento 2, brief más cerrado) → Media (corto) → 
 
 Se cambia **tiempo de calendario** (más PRs, más merges) por **menos API premium**. La calidad se mantiene si Fuerte/Muy fuerte solo **asientan contratos** que Auto rellena después.
 
+### 0.5 Modo CLI eco (prep → execute) en filas Media★ / Fuerte★ / Muy fuerte★
+
+Cuando el chat usa **modo CLI** y la subtarea es **Media / Fuerte / Muy fuerte**, se puede activar además **modo CLI eco** (`modo CLI eco`, `CLI + eco`, etc.):
+
+1. **Prep (Auto + `agy` Gemini barato):** despejar camino — receta de `agy`, hechos del repo, context pack, borrador del prompt premium. No rehacer todo el diseño Fuerte.
+2. **Execute (Media / Fuerte / Muy fuerte):** decidir e implementar con **mínimas** llamadas a la API premium de Cursor.
+
+Detalle canónico: [`docs/architecture/subagent-agy.md`](../architecture/subagent-agy.md) §5.1–§5.2. **No** añade filas nuevas a la tabla de fases; es protocolo de ejecución.
+
+Al **nombrar la siguiente** subtarea Media/Fuerte/Muy fuerte, el agente debe **sugerir brevemente** activar CLI eco (sin auto-arrancar sin frase de activación del usuario).
+
 ---
 
 ## 1. Modelo mental (cómo se usan los modifiers)

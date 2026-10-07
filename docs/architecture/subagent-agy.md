@@ -13,15 +13,23 @@ Opt-in workflow for **BBS CML EDITION 3.0** only: Cursor orchestrates; Antigravi
 
 **Default:** Cursor only. Do **not** invoke `agy` unless CLI mode is active for the current user turn.
 
-**Activate** when the user’s message clearly asks for CLI mode, including phrases such as (any language / close variants):
+**Activate CLI mode** when the user’s message clearly asks for it, including phrases such as (any language / close variants):
 
 - `Use CLI mode` / `Use CLI + Cursor` / `Cursor + CLI`
 - `Usa modo CLI` / `Usa modo cursor + CLI` / `Aplica el modo CLI`
 - `Use agy` / `modo agy` / similar explicit requests
 
+**Activate CLI eco** (additive; implies CLI mode for that turn) when the user also asks for the prep/execute split, including:
+
+- `CLI eco` / `modo CLI eco` / `activar modo CLI eco`
+- `Use CLI + eco` / `Usa modo CLI + modo eco` / `CLI mode + eco`
+- Close variants that clearly mean “cheap prep, then minimal premium execute”
+
+CLI eco **does not** replace CLI mode; it is a **discipline on top of CLI** for Media / Fuerte / Muy fuerte work (see §5.1). Plain CLI without eco still allows `agy` research, but does not require the two-step split.
+
 **Deactivate** on later turns that do **not** repeat an activation phrase (unless another user rule explicitly overrides this default).
 
-When the user activates CLI mode, load this deep-dive (and the matching rule stub if not already attached) before the first `agy` call.
+When the user activates CLI mode (with or without eco), load this deep-dive (and the matching rule stub if not already attached) before the first `agy` call.
 
 ---
 
@@ -124,6 +132,36 @@ Medium/high-effort models are **available** but **not mandatory** for every “h
 
 There is **no** hard cap on `agy` calls for now; still keep prompts narrow.
 
+### 5.1 CLI eco — prep / execute split (premium thrift)
+
+**Goal:** spend Cursor Auto (and cheap `agy` Gemini) on **clearing the path**, then run Media / Fuerte / Muy fuerte with **as few premium Cursor turns as possible**.
+
+Observed waste without eco: a premium Cursor model burns turns discovering `agy` flags, PowerShell quoting, and repo facts *before* any useful design/code work.
+
+**When to use**
+
+- User activated **CLI eco** (see §1), **or**
+- The current (or next) plan row is **Media / Fuerte / Muy fuerte** and the user is in CLI mode — Cursor should **briefly suggest** eco before starting that slice (see §5.2). Skip the suggestion for pure Auto rows.
+
+**Two sub-phases (same product subtask; not new plan-table rows)**
+
+| Step | Who | Does | Must not |
+|------|-----|------|----------|
+| **1 — Prep** | Cursor **Auto** / Composer + optional `agy` **Gemini 3.8** | Verify `agy` invoke recipe once; gather grounded facts (paths, signatures, errors); draft a short context pack + the high-tier prompt | Re-implement the full Fuerte design; dump the whole plan; spin on failed `agy` retries |
+| **2 — Execute** | Cursor **Media / Fuerte / Muy fuerte** (+ optional `agy` Sonnet/Opus for one narrow critique) | Decide contracts / write code using the pack; minimal exploratory tool loops | Re-discover CLI flags or re-read the whole subsystem from scratch |
+
+**Prep deliverable (Cursor keeps it; hand to step 2):** verified facts bullets, working `agy` command shape for this machine, draft premium prompt, known open questions. Prep **prepares**; it does **not** “simulate” the entire high-tier result.
+
+**When eco is a poor fit:** trivial Auto wiring; already-verified context from the previous turn; or prep would be longer than just doing the slice once on Media.
+
+### 5.2 Suggest eco when naming the next high-tier phase
+
+When a reply (or DoD wrap-up) **names the next** plan subtask and that row’s power is **Media / Fuerte / Muy fuerte**, Cursor should end with a **short optional suggestion**, e.g.:
+
+> Next is **3a** (Fuerte). To thrift premium Cursor API, activate **CLI eco** (`modo CLI eco` / `CLI + eco`) so Auto prep clears `agy` + facts first, then Fuerte runs with minimal calls.
+
+Do **not** nag on every Auto→Auto hop. Do **not** start eco without user activation (except continuing an already-active CLI/eco turn per §1).
+
 ---
 
 ## 6. Quota report (mandatory after CLI-mode work)
@@ -192,11 +230,13 @@ If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
 
 ## 9. Checklist (CLI mode turn)
 
-- [ ] User activated CLI mode this turn
+- [ ] User activated CLI mode this turn (and CLI eco if the two-step split applies)
+- [ ] If eco: prep (Auto + cheap `agy`) finished before premium execute
 - [ ] Subtask is narrow; prompt is small
 - [ ] Default model Gemini 3.8 unless escalated / overridden
 - [ ] No dangerous `agy` permission flags
 - [ ] `agy` read-only unless user explicitly authorized writes this turn
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
+- [ ] If naming a next Media/Fuerte/Muy fuerte phase → short eco suggestion (§5.2)
 - [ ] Quota footer (Gemini + Claude/GPT) or non-blocking unavailable note
