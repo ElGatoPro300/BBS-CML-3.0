@@ -50,7 +50,7 @@ public class UIAddClipContextMenu extends UITabbedContextMenu
             icons.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_BLOCKS, Icons.BLOCK);
 
             buckets.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_ITEMS,
-                List.of(Link.bbs("use_item"), Link.bbs("use_block_item"), Link.bbs("projectile"), Link.bbs("drop_item"), Link.bbs("pickup_item")));
+                List.of(Link.bbs("use_item"), Link.bbs("use_block_item"), Link.bbs("projectile"), Link.bbs("drop_item"), Link.bbs("pickup_item"), Link.bbs("inventory"), Link.bbs("world_item")));
             icons.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_ITEMS, Icons.POINTER);
 
             buckets.put(UIKeys.ACTION_TIMELINE_CLIPS_TABS_COMBAT,

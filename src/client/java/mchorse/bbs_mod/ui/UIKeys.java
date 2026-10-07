@@ -12,6 +12,15 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey ACTIONS_INVENTORY = L10n.lang("bbs.ui.actions.inventory.inventory");
+    public static final IKey ACTIONS_INVENTORY_BASELINE = L10n.lang("bbs.ui.actions.inventory.baseline");
+    public static final IKey ACTIONS_INVENTORY_SELECTED = L10n.lang("bbs.ui.actions.inventory.selected");
+    public static final IKey ACTIONS_INVENTORY_SLOT = L10n.lang("bbs.ui.actions.inventory.slot");
+    public static final IKey ACTIONS_INVENTORY_BEFORE = L10n.lang("bbs.ui.actions.inventory.before");
+    public static final IKey ACTIONS_INVENTORY_AFTER = L10n.lang("bbs.ui.actions.inventory.after");
+    public static final IKey ACTIONS_WORLD_ITEM_REMOVED = L10n.lang("bbs.ui.actions.inventory.removed");
+    public static final IKey ACTIONS_FAITHFUL_INVENTORY = L10n.lang("bbs.ui.actions.inventory.faithful_inventory");
+    public static final IKey ACTIONS_FAITHFUL_ITEMS = L10n.lang("bbs.ui.actions.inventory.faithful_items");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_BLOCKS = L10n.lang("bbs.ui.action.clips.tabs.blocks");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_COMBAT = L10n.lang("bbs.ui.action.clips.tabs.combat");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_ITEMS = L10n.lang("bbs.ui.action.clips.tabs.items");

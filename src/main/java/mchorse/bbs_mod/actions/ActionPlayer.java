@@ -217,11 +217,16 @@ public class ActionPlayer
         actor.setSneaking(replay.keyframes.sneaking.interpolate(tick) > 0);
         actor.setSprinting(replay.keyframes.sprinting.interpolate(tick) > 0);
         actor.setOnGround(replay.keyframes.grounded.interpolate(tick) > 0);
-        actor.equipStack(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
-        actor.equipStack(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));
-        actor.equipStack(EquipmentSlot.CHEST, replay.keyframes.armorChest.interpolate(tick, ItemStack.EMPTY));
-        actor.equipStack(EquipmentSlot.LEGS, replay.keyframes.armorLegs.interpolate(tick, ItemStack.EMPTY));
-        actor.equipStack(EquipmentSlot.FEET, replay.keyframes.armorFeet.interpolate(tick, ItemStack.EMPTY));
+        SuperFakePlayer proxy = this.proxies.get(replay.getId());
+        boolean recordedInventory = actor instanceof ServerPlayerEntity && proxy != null && proxy.getRecordedSession().hasInventory();
+        if (!recordedInventory)
+        {
+            actor.equipStack(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
+            actor.equipStack(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));
+            actor.equipStack(EquipmentSlot.CHEST, replay.keyframes.armorChest.interpolate(tick, ItemStack.EMPTY));
+            actor.equipStack(EquipmentSlot.LEGS, replay.keyframes.armorLegs.interpolate(tick, ItemStack.EMPTY));
+            actor.equipStack(EquipmentSlot.FEET, replay.keyframes.armorFeet.interpolate(tick, ItemStack.EMPTY));
+        }
 
         if (actor instanceof ServerPlayerEntity player)
         {
@@ -233,7 +238,10 @@ public class ActionPlayer
                 ServerNetwork.sendSelectedSlot(player, slot);
             }
 
-            actor.equipStack(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
+            if (!recordedInventory)
+            {
+                actor.equipStack(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
+            }
         }
         else
         {
@@ -273,6 +281,28 @@ public class ActionPlayer
             }
         }
 
+        for (Map.Entry<String, SuperFakePlayer> entry : this.proxies.entrySet())
+        {
+            Replay replay = (Replay) this.film.replays.get(entry.getKey());
+            if (replay == null || !replay.enabled.get())
+            {
+                entry.getValue().getRecordedSession().clearWorldItems();
+            }
+        }
+        for (int i = 0; i < this.film.replays.getList().size(); i++)
+        {
+            Replay replay = this.film.replays.getList().get(i);
+            if (i != this.exception && replay.enabled.get())
+            {
+                SuperFakePlayer proxy = this.proxies.computeIfAbsent(replay.getId(), key -> SuperFakePlayer.get(this.world, UUID.randomUUID()));
+                proxy.getRecordedSession().worldItems(proxy, replay, replay.getTick(this.tick));
+                if (!this.playing && replay.faithfulInventory.get())
+                {
+                    proxy.getRecordedSession().prepareInventory(replay, this.actors.get(replay.getId()), replay.getTick(this.tick));
+                    proxy.getRecordedSession().finishInventory(replay, this.actors.get(replay.getId()), replay.getTick(this.tick));
+                }
+            }
+        }
         if (!this.playing)
         {
             return false;
@@ -338,6 +368,7 @@ public class ActionPlayer
         if (baseValue != null)
         {
             baseValue.fromData(data);
+            this.proxies.values().forEach(proxy -> proxy.getRecordedSession().invalidate());
 
             if (baseValue.getId().equals("actor") || baseValue.getId().equals("enabled") || baseValue.getId().equals("replays"))
             {
@@ -382,6 +413,7 @@ public class ActionPlayer
     {
         for (SuperFakePlayer proxy : this.proxies.values())
         {
+            proxy.getRecordedSession().clear();
             if (proxy.fishHook != null)
             {
                 proxy.fishHook.discard();

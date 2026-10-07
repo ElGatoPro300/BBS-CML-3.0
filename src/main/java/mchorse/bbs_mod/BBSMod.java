@@ -12,12 +12,14 @@ import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
 import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
+import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
 import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
 import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
+import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.EventBus;
 import mchorse.bbs_mod.api.adapter.AddonLoader;
@@ -507,6 +509,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("break_block"), BreakBlockActionClip.class, new ClipFactoryData(Icons.BULLET, Colors.GREEN))
             .register(Link.bbs("use_item"), UseItemActionClip.class, new ClipFactoryData(Icons.POINTER, Colors.BLUE))
             .register(Link.bbs("use_block_item"), UseBlockItemActionClip.class, new ClipFactoryData(Icons.BUCKET, Colors.CYAN))
+            .register(Link.bbs("inventory"), InventoryActionClip.class, new ClipFactoryData(Icons.BLOCK, Colors.ORANGE))
+            .register(Link.bbs("world_item"), WorldItemActionClip.class, new ClipFactoryData(Icons.BLOCK, Colors.CYAN))
             .register(Link.bbs("drop_item"), ItemDropActionClip.class, new ClipFactoryData(Icons.ARROW_DOWN, Colors.DEEP_PINK))
             .register(Link.bbs("spawn_entity"), SpawnEntityActionClip.class, new ClipFactoryData(Icons.BLOCK, Colors.MAGENTA))
             .register(Link.bbs("sound"), SoundActionClip.class, new ClipFactoryData(Icons.SOUND, Colors.YELLOW))
