@@ -717,8 +717,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_PHYSICS_CONTEXT_NAME = L10n.lang("bbs.ui.forms.editors.model.physics.context.name");
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_DISABLED = L10n.lang("bbs.ui.forms.editors.modifiers.disabled");
     public static final IKey FORMS_EDITORS_MODIFIERS_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.empty");
+    public static final IKey FORMS_EDITORS_MODIFIERS_INCOMPATIBLE = L10n.lang("bbs.ui.forms.editors.modifiers.incompatible");
     public static final IKey FORMS_EDITORS_MODIFIERS_REORDER_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.reorder_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_STRUCTURE_FLUID = L10n.lang("bbs.ui.forms.editors.structure.fluid");
@@ -1501,6 +1503,9 @@ public class UIKeys
     public static final KeyCollection C_CLIP = new KeyCollection("bbs.ui.camera.clips.^")
         .load(BBSMod.getFactoryCameraClips().getStringKeys())
         .load(BBSMod.getFactoryActionClips().getStringKeys());
+
+    public static final KeyCollection C_MODIFIER_CATEGORY = new KeyCollection("bbs.ui.forms.editors.modifiers.categories.^");
+    public static final KeyCollection C_MODIFIER_TYPE = new KeyCollection("bbs.ui.forms.editors.modifiers.types.^");
 
     public static final KeyCollection C_CURVE_TYPE = new KeyCollection("bbs.ui.snowstorm.curves.types.^")
         .load(EnumUtils.getKeys(ParticleCurveType.class, (c) -> c.id));

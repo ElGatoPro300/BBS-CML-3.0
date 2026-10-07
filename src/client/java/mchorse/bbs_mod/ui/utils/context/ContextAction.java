@@ -16,12 +16,42 @@ public class ContextAction
     public IKey keyCategory;
     public int[] keys;
     public int order = -1;
+    public boolean enabled = true;
+    public IKey tooltip;
+    public int tooltipColor = Colors.WHITE;
 
     public ContextAction(Icon icon, IKey label, Runnable runnable)
     {
         this.icon = icon;
         this.label = label;
         this.runnable = runnable;
+    }
+
+    public ContextAction enabled(boolean enabled)
+    {
+        this.enabled = enabled;
+
+        return this;
+    }
+
+    public boolean isEnabled()
+    {
+        return this.enabled;
+    }
+
+    public ContextAction tooltip(IKey tooltip)
+    {
+        this.tooltip = tooltip;
+
+        return this;
+    }
+
+    public ContextAction tooltip(IKey tooltip, int color)
+    {
+        this.tooltip = tooltip;
+        this.tooltipColor = color;
+
+        return this;
     }
 
     public ContextAction key(IKey keyCategory, int... keys)
@@ -62,10 +92,13 @@ public class ContextAction
 
     public void render(UIContext context, FontRenderer font, int x, int y, int w, int h, boolean hover, boolean selected)
     {
-        this.renderBackground(context, x, y, w, h, hover, selected);
+        this.renderBackground(context, x, y, w, h, hover && this.enabled, selected);
 
-        context.batcher.icon(this.icon, x + 2, y + h / 2, 0, 0.5F);
-        context.batcher.text(this.label.get(), x + 22, y + (h - font.getHeight()) / 2 + 1, Colors.WHITE, false);
+        int iconColor = this.enabled ? Colors.WHITE : 0x80ffffff;
+        int textColor = this.enabled ? Colors.WHITE : 0x80ffffff;
+
+        context.batcher.icon(this.icon, iconColor, x + 2, y + h / 2, 0, 0.5F);
+        context.batcher.text(this.label.get(), x + 22, y + (h - font.getHeight()) / 2 + 1, textColor, false);
     }
 
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)

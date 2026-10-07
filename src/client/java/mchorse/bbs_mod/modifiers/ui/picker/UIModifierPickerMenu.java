@@ -1,0 +1,122 @@
+package mchorse.bbs_mod.modifiers.ui.picker;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.model.FormCapabilities;
+import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
+import mchorse.bbs_mod.ui.utils.context.ColorfulContextAction;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.function.Consumer;
+
+/**
+ * Shared Add-modifier menu (camera-style tabs + colorful rows). Used by the form
+ * stack panel now; film timeline reuses this in a later phase.
+ */
+public class UIModifierPickerMenu extends UITabbedContextMenu
+{
+    public UIModifierPickerMenu(FormCapabilities capabilities, Consumer<Link> addCallback, Runnable onClose)
+    {
+        super(onClose);
+
+        this.buildGroups(capabilities == null ? FormCapabilities.EMPTY : capabilities, addCallback);
+        this.setupTabs();
+    }
+
+    private void buildGroups(FormCapabilities capabilities, Consumer<Link> addCallback)
+    {
+        Map<ModifierUiCategory, List<IModifierType>> buckets = new EnumMap<>(ModifierUiCategory.class);
+
+        for (IModifierType type : ModifierRegistry.INSTANCE.all())
+        {
+            buckets.computeIfAbsent(type.getUiCategory(), (c) -> new ArrayList<>()).add(type);
+        }
+
+        for (ModifierUiCategory category : ModifierUiCategory.values())
+        {
+            List<IModifierType> types = buckets.get(category);
+
+            if (types == null || types.isEmpty())
+            {
+                continue;
+            }
+
+            Tab tab = this.tab(UIKeys.C_MODIFIER_CATEGORY.get(category), this.iconFor(category));
+
+            for (IModifierType type : types)
+            {
+                this.addTypeAction(tab, type, capabilities, addCallback);
+            }
+        }
+    }
+
+    private void addTypeAction(Tab tab, IModifierType type, FormCapabilities capabilities, Consumer<Link> addCallback)
+    {
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(type.getId());
+        IKey label = descriptor != null
+            ? descriptor.getDisplayName()
+            : UIKeys.C_MODIFIER_TYPE.get(type.getId());
+        Icon icon = descriptor != null ? descriptor.getIcon() : Icons.MORE;
+        int color = descriptor != null ? descriptor.getMenuAccentColor() : 0x888888;
+        ModifierCompatibility compatibility = type.evaluateCompatibility(capabilities);
+        boolean ok = compatibility.isOk();
+        Runnable runnable = () ->
+        {
+            if (addCallback != null && ok)
+            {
+                addCallback.accept(type.getId());
+            }
+        };
+        ColorfulContextAction action = new ColorfulContextAction(icon, label, runnable, color);
+
+        action.enabled(ok);
+
+        if (!ok)
+        {
+            IKey tip = descriptor != null ? descriptor.getIncompatibilityTooltip(compatibility) : null;
+
+            if (tip == null)
+            {
+                tip = UIKeys.FORMS_EDITORS_MODIFIERS_INCOMPATIBLE;
+            }
+
+            action.tooltip(tip, Colors.RED);
+        }
+
+        tab.action(action);
+    }
+
+    private Icon iconFor(ModifierUiCategory category)
+    {
+        switch (category)
+        {
+            case TRANSFORM:
+                return Icons.POSE;
+            case DEFORM:
+                return Icons.WRENCH;
+            case APPEARANCE:
+                return Icons.BRUSH;
+            case TIMING:
+                return Icons.REFRESH;
+            case GENERATE:
+                return Icons.ADD;
+            case SHADERS:
+                return Icons.PARTICLE;
+            default:
+                return Icons.MORE;
+        }
+    }
+}

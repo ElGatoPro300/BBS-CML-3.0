@@ -17,9 +17,11 @@ public class UISimpleContextMenu extends UIContextMenu
 
         this.actions = new UIActionList((action) ->
         {
-            if (action.get(0).runnable != null)
+            ContextAction first = action.get(0);
+
+            if (first != null && first.runnable != null && first.isEnabled())
             {
-                this.action = action.get(0);
+                this.action = first;
             }
         });
 
@@ -62,11 +64,14 @@ public class UISimpleContextMenu extends UIContextMenu
              * on the next release */
             this.action = null;
 
-            action.runnable.run();
-
-            if (action.closesMenu())
+            if (action.isEnabled() && action.runnable != null)
             {
-                this.removeFromParent();
+                action.runnable.run();
+
+                if (action.closesMenu())
+                {
+                    this.removeFromParent();
+                }
             }
 
             return true;
@@ -81,7 +86,7 @@ public class UISimpleContextMenu extends UIContextMenu
 
         ContextAction action = this.actions.getCurrentFirst();
 
-        if (action != null && action.runnable != null)
+        if (action != null && action.runnable != null && action.isEnabled())
         {
             action.runnable.run();
 

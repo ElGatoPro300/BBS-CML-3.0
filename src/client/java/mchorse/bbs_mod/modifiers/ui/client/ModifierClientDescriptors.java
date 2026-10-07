@@ -1,0 +1,43 @@
+package mchorse.bbs_mod.modifiers.ui.client;
+
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
+import mchorse.bbs_mod.resources.Link;
+
+import java.util.Collection;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/**
+ * Client registry of modifier presentation descriptors.
+ */
+public final class ModifierClientDescriptors
+{
+    public static final ModifierClientDescriptors INSTANCE = new ModifierClientDescriptors();
+
+    private final Map<Link, IModifierClientDescriptor> descriptors = new LinkedHashMap<>();
+
+    static
+    {
+        INSTANCE.register(new ShakeModifierClientDescriptor());
+    }
+
+    private ModifierClientDescriptors()
+    {
+    }
+
+    public void register(IModifierClientDescriptor descriptor)
+    {
+        this.descriptors.put(descriptor.getTypeId(), descriptor);
+    }
+
+    public IModifierClientDescriptor get(Link typeId)
+    {
+        return this.descriptors.get(typeId);
+    }
+
+    public Collection<IModifierClientDescriptor> all()
+    {
+        return Collections.unmodifiableCollection(this.descriptors.values());
+    }
+}
