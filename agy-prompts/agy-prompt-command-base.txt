@@ -13,4 +13,4 @@ agy --model gemini-3.8-flash-high --print-timeout 20m --output-format stream-jso
   Select-String -Pattern "tool_name|ERROR|Digest|step_type|denied"
 
 # Manual option/ interactive mode <- better
-agy --model gemini-3.8-flash-high -> then paste the prompt
+agy --model gemini-3.8-flash-high --mode accept-edits -> then paste the prompt
