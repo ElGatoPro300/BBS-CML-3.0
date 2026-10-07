@@ -1,5 +1,6 @@
 package mchorse.bbs_mod;
 
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -49,6 +50,7 @@ public class BBSSettings {
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
 	public static ValueBoolean modelColorEffectsEnabled;
+	public static ValueBoolean modifiersEnabled;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -480,6 +482,9 @@ public class BBSSettings {
 
 		builder.category("color_effects");
 		modelColorEffectsEnabled = builder.getBoolean("enabled", false);
+
+		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
+		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
