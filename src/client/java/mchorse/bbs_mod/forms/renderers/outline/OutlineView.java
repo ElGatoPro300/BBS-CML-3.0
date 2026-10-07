@@ -20,10 +20,12 @@ final class OutlineView implements AutoCloseable
     private boolean populated;
     private int groups;
     private float radius;
+    private int sceneSampleRadius;
 
-    int addGroup(float thickness)
+    int addGroup(float thickness, boolean jitteredScene)
     {
         this.radius = Math.max(this.radius, thickness);
+        this.sceneSampleRadius = jitteredScene ? 1 : this.sceneSampleRadius;
 
         return ++this.groups;
     }
@@ -33,6 +35,7 @@ final class OutlineView implements AutoCloseable
         this.populated = false;
         this.groups = 0;
         this.radius = 0F;
+        this.sceneSampleRadius = 0;
     }
 
     void capture(Runnable geometry)
@@ -106,6 +109,7 @@ final class OutlineView implements AutoCloseable
             RenderSystem.setShaderTexture(1, this.targets.mask.textures.get(2).id);
             RenderSystem.setShaderTexture(2, this.targets.sceneDepth.id);
             horizontal.getUniform("Radius").set((int) Math.ceil(this.radius));
+            horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
             FullscreenPass.draw(horizontal);
 
             GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);

@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataToString;
-import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
@@ -19,13 +18,15 @@ import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
+import mchorse.bbs_mod.ui.dock.DockLayoutHost;
+import mchorse.bbs_mod.ui.dock.FilmDockLayout;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextEditor;
-import mchorse.bbs_mod.ui.framework.elements.layout.ILayoutSource;
-import mchorse.bbs_mod.ui.framework.elements.layout.UIDockLayout;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIUndoKeys;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeAppearanceSection;
 import mchorse.bbs_mod.ui.particles.sections.UIParticleSchemeCollisionSection;
@@ -46,20 +47,21 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.utils.IOUtils;
+import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
-import mchorse.bbs_mod.utils.presets.PresetManager;
 import mchorse.bbs_mod.utils.undo.IUndo;
 import mchorse.bbs_mod.utils.undo.UndoManager;
 
 import java.io.InputStream;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
-public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
+public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme> implements DockLayoutHost
 {
     /**
      * Default particle placeholder that comes with the engine.
@@ -72,11 +74,12 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     public UIScrollView emitterView;
     public UIScrollView particleView;
     public UIScrollView appearanceView;
-    public UIDockLayout dock;
+    final FilmDockLayout dock;
+    final Map<String, UIElement> panelById = new LinkedHashMap<>();
 
     public List<UIParticleSchemeSection> sections = new ArrayList<>();
 
-    private UICopyPasteController layoutPresetsController;
+    private ParticleLayoutController layoutController;
     private String molangId;
 
     /* Undo by whole-scheme snapshots. The sections write raw component fields — the scheme is a
@@ -107,23 +110,23 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         this.particleView = this.createSectionView();
         this.appearanceView = this.createSectionView();
 
-        /* Dockable layout: section groups (tabbed), MoLang and 3D preview each their own panel,
-         * sharing the docking system with the film editor. */
-        this.dock = new UIDockLayout();
-        this.dock.relative(this.editor).w(1F).h(1F);
-        this.dock.source(this.createLayoutSource())
-            .locked(!BBSSettings.editorLayoutSettings.isDockUnlocked(ValueEditorLayout.PARTICLE))
-            .frameless("preview")
-            .gate(() -> this.data != null);
-        this.dock.addPanel("general", this.generalView, Icons.GEAR, UIKeys.SNOWSTORM_PANELS_GENERAL);
-        this.dock.addPanel("emitter", this.emitterView, Icons.BUBBLE, UIKeys.SNOWSTORM_PANELS_EMITTER);
-        this.dock.addPanel("particle", this.particleView, Icons.PARTICLE, UIKeys.SNOWSTORM_PANELS_PARTICLE);
-        this.dock.addPanel("appearance", this.appearanceView, Icons.MATERIAL, UIKeys.SNOWSTORM_PANELS_APPEARANCE);
-        this.dock.addPanel("molang", this.textEditor, Icons.CODE, UIKeys.SNOWSTORM_PANELS_MOLANG);
-        this.dock.addPanel("preview", this.renderer, Icons.VIDEO_CAMERA, UIKeys.SNOWSTORM_PANELS_PREVIEW);
+        this.panelById.put("general", this.generalView);
+        this.panelById.put("emitter", this.emitterView);
+        this.panelById.put("particle", this.particleView);
+        this.panelById.put("appearance", this.appearanceView);
+        this.panelById.put("molang", this.textEditor);
+        this.panelById.put("preview", this.renderer);
 
-        this.dock.mount();
-        this.editor.add(this.dock);
+        this.dock = new FilmDockLayout(this);
+        this.layoutController = new ParticleLayoutController(this);
+
+        for (UIElement panel : this.panelById.values())
+        {
+            this.editor.add(panel);
+        }
+
+        this.editor.add(new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.dock.installDragHandles();
 
         this.add(new UIUndoKeys(this::undo, this::redo).full(this));
 
@@ -135,22 +138,18 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         });
         restart.tooltip(UIKeys.SNOWSTORM_RESTART_EMITTER);
 
-        this.layoutPresetsController = new UICopyPasteController(PresetManager.PARTICLE_LAYOUTS, "_CopyParticleLayout")
-            .supplier(this::getLayoutPresetData)
-            .consumer(this::applyLayoutFromPreset);
-
         UIIcon presets = new UIIcon(Icons.LAYOUT, (b) ->
         {
             UIContext context = this.getContext();
 
-            this.layoutPresetsController.openPresets(context, context.mouseX, context.mouseY);
+            this.layoutController.presets().openPresets(context, context.mouseX, context.mouseY);
         });
         presets.tooltip(UIKeys.FILM_LAYOUT_PRESETS);
 
-        UIIcon lock = new UIIcon(() -> this.dock.isLocked() ? Icons.LOCKED : Icons.UNLOCKED, (b) -> this.toggleLayoutLock());
-        lock.tooltip(() -> (this.dock.isLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK).get());
+        UIIcon lock = new UIIcon(() -> this.isLayoutLocked() ? Icons.LOCKED : Icons.UNLOCKED, (b) -> this.layoutController.toggleLock());
+        lock.tooltip(() -> (this.isLayoutLocked() ? UIKeys.FILM_LAYOUT_UNLOCK : UIKeys.FILM_LAYOUT_LOCK).get());
 
-        UIIcon resetLayout = new UIIcon(Icons.REFRESH, (b) -> this.dock.resetLayout());
+        UIIcon resetLayout = new UIIcon(Icons.REFRESH, (b) -> this.layoutController.reset());
         resetLayout.tooltip(UIKeys.FILM_LAYOUT_RESET);
 
         this.iconBar.add(restart, presets, resetLayout, lock);
@@ -387,71 +386,6 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
         }
     }
 
-    private MapType getLayoutPresetData()
-    {
-        MapType data = new MapType();
-
-        data.put("particle_layout", this.dock.getLayoutRoot().toData());
-
-        return data;
-    }
-
-    private void applyLayoutFromPreset(MapType data, int mouseX, int mouseY)
-    {
-        BaseType layoutData = data.get("particle_layout");
-
-        if (layoutData == null)
-        {
-            return;
-        }
-
-        this.dock.applyLayoutRoot(EditorLayoutNode.fromData(layoutData));
-    }
-
-    private void toggleLayoutLock()
-    {
-        this.dock.toggleLock();
-        BBSSettings.editorLayoutSettings.setDockUnlocked(ValueEditorLayout.PARTICLE, !this.dock.isLocked());
-    }
-
-    private ILayoutSource createLayoutSource()
-    {
-        ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
-
-        return new ILayoutSource()
-        {
-            @Override
-            public EditorLayoutNode getRoot()
-            {
-                return layout.getLayout(ValueEditorLayout.PARTICLE, EditorLayoutNode::defaultParticleLayout);
-            }
-
-            @Override
-            public void setRoot(EditorLayoutNode root)
-            {
-                layout.setLayout(ValueEditorLayout.PARTICLE, root);
-            }
-
-            @Override
-            public EditorLayoutNode getDefault()
-            {
-                return EditorLayoutNode.defaultParticleLayout();
-            }
-
-            @Override
-            public Set<String> getHiddenPanels()
-            {
-                return layout.getHiddenPanels(ValueEditorLayout.PARTICLE);
-            }
-
-            @Override
-            public void setHiddenPanels(Set<String> hidden)
-            {
-                layout.setHiddenPanels(ValueEditorLayout.PARTICLE, hidden);
-            }
-        };
-    }
-
     private UIScrollView createSectionView()
     {
         UIScrollView view = UI.scrollView(5, 5);
@@ -464,6 +398,158 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         this.sections.add(section);
         view.add(section);
+    }
+
+    private void refreshDockVisibility()
+    {
+        boolean open = this.data != null;
+
+        /* FilmDockLayout shows only the active stack member; gate chrome when no scheme is open. */
+        if (!open)
+        {
+            for (UIElement panel : this.panelById.values())
+            {
+                panel.setVisible(false);
+            }
+        }
+
+        this.dock.updateDragHandleVisibility(open);
+    }
+
+    @Override
+    public boolean isLayoutLocked()
+    {
+        return this.layoutController == null || this.layoutController.isLocked();
+    }
+
+    @Override
+    public UIElement getDockParent()
+    {
+        return this.editor;
+    }
+
+    @Override
+    public Map<String, UIElement> getDockPanels()
+    {
+        return this.panelById;
+    }
+
+    @Override
+    public UIElement getSplitterInsertAnchor()
+    {
+        return this.renderer;
+    }
+
+    @Override
+    public EditorLayoutNode getLayoutRoot()
+    {
+        return BBSSettings.editorLayoutSettings.getOrCreateLayout(ValueEditorLayout.PARTICLE, EditorLayoutNode::defaultParticleLayout);
+    }
+
+    @Override
+    public void setLayoutRoot(EditorLayoutNode root)
+    {
+        BBSSettings.editorLayoutSettings.setLayout(ValueEditorLayout.PARTICLE, root);
+    }
+
+    @Override
+    public List<EditorLayoutNode.SplitterNode> getSplitters()
+    {
+        List<EditorLayoutNode.SplitterNode> splitters = new ArrayList<>();
+
+        EditorLayoutNode.collectSplitters(this.getLayoutRoot(), splitters);
+
+        return splitters;
+    }
+
+    @Override
+    public void setSplitterRatio(int index, float ratio)
+    {
+        List<EditorLayoutNode.SplitterNode> splitters = this.getSplitters();
+
+        if (index >= 0 && index < splitters.size())
+        {
+            splitters.get(index).setRatio(MathUtils.clamp(ratio, EditorLayoutNode.MIN_RATIO, EditorLayoutNode.MAX_RATIO));
+        }
+    }
+
+    @Override
+    public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
+    {
+        return this.layoutController.ensurePanels(root);
+    }
+
+    @Override
+    public Icon getDockPanelIcon(String panelId)
+    {
+        return switch (panelId)
+        {
+            case "general" -> Icons.GEAR;
+            case "emitter" -> Icons.BUBBLE;
+            case "particle" -> Icons.PARTICLE;
+            case "appearance" -> Icons.MATERIAL;
+            case "molang" -> Icons.CODE;
+            case "preview" -> Icons.VIDEO_CAMERA;
+            default -> Icons.FILE;
+        };
+    }
+
+    @Override
+    public IKey getDockPanelLabel(String panelId)
+    {
+        return switch (panelId)
+        {
+            case "general" -> UIKeys.SNOWSTORM_PANELS_GENERAL;
+            case "emitter" -> UIKeys.SNOWSTORM_PANELS_EMITTER;
+            case "particle" -> UIKeys.SNOWSTORM_PANELS_PARTICLE;
+            case "appearance" -> UIKeys.SNOWSTORM_PANELS_APPEARANCE;
+            case "molang" -> UIKeys.SNOWSTORM_PANELS_MOLANG;
+            case "preview" -> UIKeys.SNOWSTORM_PANELS_PREVIEW;
+            default -> UIKeys.SNOWSTORM_TITLE;
+        };
+    }
+
+    @Override
+    public Set<String> getHiddenDockPanels()
+    {
+        return BBSSettings.editorLayoutSettings.getHiddenPanels(ValueEditorLayout.PARTICLE);
+    }
+
+    @Override
+    public void setHiddenDockPanels(Set<String> hidden)
+    {
+        BBSSettings.editorLayoutSettings.setHiddenPanels(ValueEditorLayout.PARTICLE, hidden);
+    }
+
+    @Override
+    public boolean isDockLayoutInteractionEnabled()
+    {
+        return this.data != null;
+    }
+
+    @Override
+    public void onDockLayoutApplied()
+    {
+        this.refreshDockVisibility();
+    }
+
+    @Override
+    public void onSplitterDragEnd()
+    {
+        this.setLayoutRoot(this.getLayoutRoot());
+    }
+
+    @Override
+    public void requestDockResize()
+    {
+        this.resize();
+        this.resize();
+    }
+
+    @Override
+    public UIContext getDockContext()
+    {
+        return this.getContext();
     }
 
     @Override
@@ -497,8 +583,8 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
             this.renderer.setScheme(null);
         }
 
-        /* Dock gate shows/hides the preview + sections panels based on data presence. */
-        this.dock.setupFlex(true);
+        this.dock.setup(true);
+        this.refreshDockVisibility();
     }
 
     @Override
@@ -529,10 +615,14 @@ public class UIParticleSchemePanel extends UIDataDashboardPanel<ParticleScheme>
     {
         super.resize();
 
-        /* The dock re-places its own handles while resizing; only the data gate needs a re-check. */
         if (this.dock != null)
         {
-            this.dock.refreshVisibility();
+            this.dock.syncSplitterHandleBoundsIfReady();
+
+            if (this.editor.area.w >= FilmDockLayout.EDITOR_MIN_SIZE_FOR_PX_HANDLES && this.editor.area.h >= FilmDockLayout.EDITOR_MIN_SIZE_FOR_PX_HANDLES)
+            {
+                this.editor.resize();
+            }
         }
     }
 

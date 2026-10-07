@@ -6,8 +6,8 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.utils.UI;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.util.hit.EntityHitResult;
@@ -42,7 +42,7 @@ public class UIEntityActionTarget extends UISection
                 this.fill();
             }
         });
-        this.addFields(this.uuid, this.type, UI.row(this.x, this.y, this.z), this.radius, pick);
+        this.addFields(this.uuid, this.type, new UITransformRow(this.x, this.y, this.z), this.radius, pick);
     }
 
     public void fill()

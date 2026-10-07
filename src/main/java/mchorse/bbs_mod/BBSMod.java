@@ -21,6 +21,7 @@ import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.api.AddonContext;
 import mchorse.bbs_mod.api.EventBus;
 import mchorse.bbs_mod.api.adapter.AddonLoader;
+import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.adapter.replays.ReplayTrackRegistry;
 import mchorse.bbs_mod.api.events.AddonShutdownEvent;
 import mchorse.bbs_mod.api.events.BBSReadyEvent;
@@ -45,6 +46,8 @@ import mchorse.bbs_mod.camera.clips.converters.IdleToPathConverter;
 import mchorse.bbs_mod.camera.clips.converters.PathToDollyConverter;
 import mchorse.bbs_mod.camera.clips.converters.PathToKeyframeConverter;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
+import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
@@ -450,6 +453,7 @@ public class BBSMod implements ModInitializer
 
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
+        HotbarReplayCapture.register(replayTracks);
         events.post(new RegisterReplayTracksEvent(replayTracks));
         replayTracks.freeze();
 
@@ -480,6 +484,8 @@ public class BBSMod implements ModInitializer
             .register(Link.bbs("orbit"), OrbitClip.class, new ClipFactoryData(Icons.GLOBE, 0xd82253))
             .register(Link.bbs("remapper"), RemapperClip.class, new ClipFactoryData(Icons.TIME, 0x222222))
             .register(Link.bbs("audio"), AudioClip.class, new ClipFactoryData(Icons.SOUND, 0xffc825))
+            .register(Link.bbs("hotbar"), HotbarClip.class, new ClipFactoryData(Icons.CONSOLE, 0xe8b347))
+            .register(Link.bbs("boss_bar"), BossBarClip.class, new ClipFactoryData(Icons.CONSOLE, 0xd665ba))
             .register(Link.bbs("subtitle"), SubtitleClip.class, new ClipFactoryData(Icons.FONT, 0x888899))
             .register(Link.bbs("image"), ImageClip.class, new ClipFactoryData(Icons.IMAGE, 0x3388ee))
             .register(Link.bbs("curve"), CurveClip.class, new ClipFactoryData(Icons.ARC, 0xff1493))

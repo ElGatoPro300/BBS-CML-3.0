@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIInventorySlots;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
@@ -54,8 +55,8 @@ public class UIUseItemActionClip extends UIActionClip<UseItemActionClip>
     {
         super.registerPanels();
 
-        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, this.hand, this.itemStack);
-        this.panels.add(new UISection(UIKeys.ACTIONS_USE_PHASE, this.phase, this.remainingTicks, this.capturedProjectiles, this.capturedDrops, this.creative), this.itemStackSection, new UISection(UIKeys.ACTIONS_ITEM_RESULT, this.resultStack));
+        this.itemStackSection = new UISection(UIKeys.ACTIONS_ITEM_STACK, this.hand, new UIInventorySlots(this.itemStack.inventorySlot()));
+        this.panels.add(new UISection(UIKeys.ACTIONS_USE_PHASE, this.phase, this.remainingTicks, this.capturedProjectiles, this.capturedDrops, this.creative), this.itemStackSection, new UISection(UIKeys.ACTIONS_ITEM_RESULT, new UIInventorySlots(this.resultStack.inventorySlot())));
     }
 
     @Override

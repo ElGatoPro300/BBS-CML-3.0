@@ -32,6 +32,9 @@ import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.hud.BossBarTracks;
+import mchorse.bbs_mod.client.hud.HotbarTracks;
+import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
@@ -530,6 +533,9 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterValueWidgetsEvent());
         BBSMod.events.post(new RegisterPreviewOverlaysEvent());
         BBSMod.events.post(new RegisterImportersEvent());
+        HotbarTracks.register(trackPresentations);
+        BossBarTracks.register(trackPresentations);
+        SubtitleTracks.register(trackPresentations);
         BBSMod.events.post(new RegisterTrackPresentationEvent(trackPresentations));
         AddonLoader.validatePresentations(trackPresentations);
 
@@ -723,6 +729,7 @@ public class BBSModClient implements ClientModInitializer
         {
             BBSMod.events.post(new AddonShutdownEvent());
             BBSResources.stopWatchdog();
+            BBSRendering.deleteEffects();
 
             if (videos != null)
             {

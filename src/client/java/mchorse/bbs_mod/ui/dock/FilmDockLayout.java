@@ -16,6 +16,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 
@@ -26,6 +27,7 @@ import java.util.Map;
 public class FilmDockLayout
 {
     public static final int SPLITTER_HANDLE_PX = 6;
+    private static final int LAYOUT_UNDO_CAP = 32;
     private static final int PANEL_HALF_GAP = 1;
     public static final int EDITOR_MIN_SIZE_FOR_PX_HANDLES = 10;
     public static final int DOCK_STACK_TABS_HEIGHT_PX = 20;
@@ -40,6 +42,10 @@ public class FilmDockLayout
     private int viewportWidth = -1;
     private int viewportHeight = -1;
     private boolean responsiveViewport;
+
+    private final List<DockLayoutSnapshot> layoutUndo = new ArrayList<>();
+    private EditorLayoutNode splitterDragUndoRoot;
+    private String maximizedPanelId;
 
     public FilmDockLayout(DockLayoutHost host)
     {
@@ -60,6 +66,72 @@ public class FilmDockLayout
     public boolean isLayoutLocked()
     {
         return this.host.isLayoutLocked();
+    }
+
+    public boolean isMaximized()
+    {
+        return this.maximizedPanelId != null;
+    }
+
+    /** Call before preset/reset/hide mutations so layout undo can restore the prior state. */
+    public void pushLayoutUndoSnapshot()
+    {
+        this.pushLayoutUndo(this.host.getLayoutRoot());
+    }
+
+    public boolean undoLayout()
+    {
+        if (this.layoutUndo.isEmpty())
+        {
+            return false;
+        }
+
+        DockLayoutSnapshot snapshot = this.layoutUndo.remove(this.layoutUndo.size() - 1);
+
+        this.maximizedPanelId = null;
+        this.clearPanelDragState();
+        this.clearSplitterDragUndo();
+        this.host.setHiddenDockPanels(new HashSet<>(snapshot.hidden));
+        this.host.setLayoutRoot(snapshot.root);
+        this.setup(true);
+
+        return true;
+    }
+
+    public boolean toggleMaximizeUnderCursor()
+    {
+        if (!this.host.isDockLayoutInteractionEnabled())
+        {
+            return false;
+        }
+
+        if (this.maximizedPanelId != null)
+        {
+            this.toggleMaximizePanel(this.maximizedPanelId);
+
+            return true;
+        }
+
+        UIContext context = this.host.getDockContext();
+
+        if (context == null)
+        {
+            return false;
+        }
+
+        for (Map.Entry<String, UIElement> entry : this.host.getDockPanels().entrySet())
+        {
+            UIElement panel = entry.getValue();
+
+            if (panel.isVisible() && panel.area.isInside(context.mouseX, context.mouseY))
+            {
+                this.toggleMaximizePanel(entry.getKey());
+
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public Map<String, DockStackInfo> getDockStackByPanelId()
@@ -195,19 +267,22 @@ public class FilmDockLayout
 
         root = this.fitViewport(root);
 
-        List<EditorLayoutNode.SplitterNode> splitters = this.host.getSplitters();
+        EditorLayoutNode passRoot = this.effectiveLayoutTree(root);
+        List<EditorLayoutNode.SplitterNode> splitters = new ArrayList<>();
+
+        EditorLayoutNode.collectSplitters(passRoot, splitters);
         UIElement editor = this.host.getDockParent();
         Map<String, UIElement> panels = this.host.getDockPanels();
 
-        if (!this.host.isLayoutLocked() && resize && splitters.size() == this.splitterHandles.size())
+        if (!this.host.isLayoutLocked() && !this.isMaximized() && resize && splitters.size() == this.splitterHandles.size())
         {
-            this.updateBoundsOnly(root);
+            this.updateBoundsOnly(root, passRoot);
             this.host.requestDockResize();
 
             return;
         }
 
-        List<DockStackInfo> stackInfos = DockStackCollector.collect(root);
+        List<DockStackInfo> stackInfos = DockStackCollector.collect(passRoot);
 
         for (UIElement el : panels.values())
         {
@@ -234,12 +309,12 @@ public class FilmDockLayout
             h.resetFlex();
         }
 
-        this.applyPanelBoundsFromStacks(root, stackInfos);
+        this.applyPanelBoundsFromStacks(passRoot, stackInfos);
         this.rebuildDockStackTabs(stackInfos);
         this.splitterHandleInfos.clear();
-        EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
+        EditorLayoutNode.computeSplitterHandles(passRoot, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
 
-        if (this.host.isLayoutLocked())
+        if (this.host.isLayoutLocked() || this.isMaximized())
         {
             for (UIDraggable h : this.dragController.getDragHandlesById().values())
             {
@@ -258,12 +333,21 @@ public class FilmDockLayout
 
                     if (ratio >= 0F)
                     {
+                        if (this.splitterDragUndoRoot == null)
+                        {
+                            this.splitterDragUndoRoot = this.host.getLayoutRoot();
+                        }
+
                         this.host.setSplitterRatio(index, ratio);
                         this.setup(true);
                     }
                 });
 
-                handle.hoverOnly().dragEnd(this.host::onSplitterDragEnd);
+                handle.hoverOnly().dragEnd(() ->
+                {
+                    this.finishSplitterDragUndo();
+                    this.host.onSplitterDragEnd();
+                });
                 handle.reference(() -> this.getSplitterHandleReferencePosition(index, splitters));
                 handle.referenceAxis(!handleInfo.horizontal, handleInfo.horizontal);
                 handle.cursors(
@@ -353,11 +437,11 @@ public class FilmDockLayout
         return null;
     }
 
-    private void updateBoundsOnly(EditorLayoutNode root)
+    private void updateBoundsOnly(EditorLayoutNode root, EditorLayoutNode passRoot)
     {
-        List<DockStackInfo> stackInfos = DockStackCollector.collect(root);
+        List<DockStackInfo> stackInfos = DockStackCollector.collect(passRoot);
 
-        this.applyPanelBoundsFromStacks(root, stackInfos);
+        this.applyPanelBoundsFromStacks(passRoot, stackInfos);
 
         if (!this.updateDockStackTabsBoundsOnly(stackInfos))
         {
@@ -365,7 +449,7 @@ public class FilmDockLayout
         }
 
         this.splitterHandleInfos.clear();
-        EditorLayoutNode.computeSplitterHandles(root, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
+        EditorLayoutNode.computeSplitterHandles(passRoot, 0F, 0F, 1F, 1F, this.splitterHandleInfos);
         this.syncSplitterHandleBounds();
         this.dragController.applyDragHandleBoundsFromStacks(stackInfos);
         this.host.onDockLayoutApplied();
@@ -389,11 +473,13 @@ public class FilmDockLayout
             this.viewportWidth = parent.area.w;
             this.viewportHeight = parent.area.h;
             this.responsiveViewport = responsive;
-            this.updateBoundsOnly(this.fitViewport(this.host.getLayoutRoot()));
+            EditorLayoutNode root = this.host.getLayoutRoot();
+
+            this.updateBoundsOnly(root, this.effectiveLayoutTree(this.fitViewport(root)));
         }
     }
 
-    private void applyPanelBoundsFromStacks(EditorLayoutNode root, List<DockStackInfo> stackInfos)
+    private void applyPanelBoundsFromStacks(EditorLayoutNode passRoot, List<DockStackInfo> stackInfos)
     {
         this.dockStackByPanelId.clear();
 
@@ -414,7 +500,65 @@ public class FilmDockLayout
             }
         }
 
-        EditorLayoutApplier.apply(root, this.host.getDockParent(), this.host.getDockPanels(), topInsets, PANEL_HALF_GAP);
+        Map<String, UIElement> panels = this.host.getDockPanels();
+
+        for (Map.Entry<String, UIElement> entry : panels.entrySet())
+        {
+            DockStackInfo stack = this.dockStackByPanelId.get(entry.getKey());
+            boolean active = stack != null && entry.getKey().equals(stack.activePanelId);
+
+            entry.getValue().setVisible(active);
+        }
+
+        EditorLayoutApplier.apply(passRoot, this.host.getDockParent(), panels, topInsets, PANEL_HALF_GAP);
+    }
+
+    private EditorLayoutNode effectiveLayoutTree(EditorLayoutNode root)
+    {
+        if (this.maximizedPanelId != null)
+        {
+            Map<String, UIElement> panels = this.host.getDockPanels();
+
+            if (!panels.containsKey(this.maximizedPanelId) || this.host.getHiddenDockPanels().contains(this.maximizedPanelId))
+            {
+                this.maximizedPanelId = null;
+            }
+        }
+
+        return this.maximizedPanelId == null ? root : new EditorLayoutNode.PanelNode(this.maximizedPanelId);
+    }
+
+    private void toggleMaximizePanel(String panelId)
+    {
+        this.maximizedPanelId = panelId.equals(this.maximizedPanelId) ? null : panelId;
+        this.clearPanelDragState();
+        this.clearSplitterDragUndo();
+        this.setup(true);
+    }
+
+    private void pushLayoutUndo(EditorLayoutNode root)
+    {
+        this.layoutUndo.add(new DockLayoutSnapshot(root, new HashSet<>(this.host.getHiddenDockPanels())));
+
+        while (this.layoutUndo.size() > LAYOUT_UNDO_CAP)
+        {
+            this.layoutUndo.remove(0);
+        }
+    }
+
+    private void finishSplitterDragUndo()
+    {
+        if (this.splitterDragUndoRoot != null && this.splitterDragUndoRoot != this.host.getLayoutRoot())
+        {
+            this.pushLayoutUndo(this.splitterDragUndoRoot);
+        }
+
+        this.clearSplitterDragUndo();
+    }
+
+    private void clearSplitterDragUndo()
+    {
+        this.splitterDragUndoRoot = null;
     }
 
     boolean hasHeader(DockStackInfo info)

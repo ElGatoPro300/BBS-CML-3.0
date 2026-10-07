@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips.actions;
 import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIInventorySlots;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIItemStack;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 
@@ -28,7 +29,7 @@ public class UIItemPickupActionClip extends UIActionClip<ItemPickupActionClip>
     protected void registerPanels()
     {
         super.registerPanels();
-        this.panels.add(this.target, new UISection(UIKeys.ACTIONS_ITEM_STACK, this.stack));
+        this.panels.add(this.target, new UISection(UIKeys.ACTIONS_ITEM_STACK, new UIInventorySlots(this.stack.inventorySlot())));
     }
 
     @Override

@@ -1,12 +1,15 @@
 package mchorse.bbs_mod.ui.film.clips.modules;
 
 import mchorse.bbs_mod.camera.values.ValueAngle;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
+import mchorse.bbs_mod.ui.utils.UI;
 
 public class UIAngleModule extends UIAbstractModule
 {
@@ -22,19 +25,22 @@ public class UIAngleModule extends UIAbstractModule
     {
         super(editor);
 
-        this.yaw = new UITrackpad((v) -> BaseValue.edit(this.angle, (value) -> value.get().yaw = v.floatValue()));
+        this.yaw = new UITrackpad((v) -> this.editor.editMultiple(this.angle, angle -> BaseValue.edit(angle, value -> value.get().yaw = v.floatValue())));
         this.yaw.tooltip(UIKeys.CAMERA_PANELS_YAW);
 
-        this.pitch = new UITrackpad((v) -> BaseValue.edit(this.angle, (value) -> value.get().pitch = v.floatValue()));
+        this.pitch = new UITrackpad((v) -> this.editor.editMultiple(this.angle, angle -> BaseValue.edit(angle, value -> value.get().pitch = v.floatValue())));
         this.pitch.tooltip(UIKeys.CAMERA_PANELS_PITCH);
 
-        this.roll = new UITrackpad((v) -> BaseValue.edit(this.angle, (value) -> value.get().roll = v.floatValue()));
+        this.roll = new UITrackpad((v) -> this.editor.editMultiple(this.angle, angle -> BaseValue.edit(angle, value -> value.get().roll = v.floatValue())));
         this.roll.tooltip(UIKeys.CAMERA_PANELS_ROLL);
 
-        this.fov = new UITrackpad((v) -> BaseValue.edit(this.angle, (value) -> value.get().fov = v.floatValue()));
+        this.fov = new UITrackpad((v) -> this.editor.editMultiple(this.angle, angle -> BaseValue.edit(angle, value -> value.get().fov = v.floatValue())));
         this.fov.tooltip(UIKeys.CAMERA_PANELS_FOV);
 
-        this.section = new UISection(UIKeys.CAMERA_PANELS_ANGLE, this.yaw, this.pitch, this.roll, this.fov);
+        this.section = new UISection(UIKeys.CAMERA_PANELS_ANGLE,
+            new UITransformRow(new IKey[] {UIKeys.CAMERA_PANELS_PITCH, UIKeys.CAMERA_PANELS_YAW, UIKeys.CAMERA_PANELS_ROLL},
+                this.pitch.degrees(), this.yaw.degrees(), this.roll.degrees()),
+            UI.label(UIKeys.CAMERA_PANELS_FOV), this.fov.degrees());
         this.column().vertical().stretch();
         this.add(this.section);
     }

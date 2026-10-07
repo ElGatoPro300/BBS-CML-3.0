@@ -5,6 +5,15 @@ experimental setting. The developer confirmed global effects visually with Iris
 and Complementary Reimagined r5.8.1 IRLights. Mask runtime validation is described
 below; compatibility is deliberately limited, not universal.
 
+**Long-term direction:** paint, glow, grade, and spatial color masks are planned as
+**modifier types** on the shared modifier stack (each instance with its own color
+transform), not as permanent standalone form properties. See
+[`master_color_masks_plan.md`](master_color_masks_plan.md) §0 and
+[`bbs-3.0-modifiers-and-variables.md`](bbs-3.0-modifiers-and-variables.md)
+(Color masks as modifiers). This document remains the spec for the **transitional**
+ModelForm `ColorEffects` peel until those modifier types land; do not extend it as
+the final architecture.
+
 ## Agreed scope
 
 Global brightness, contrast, hue and saturation apply to the model texture before

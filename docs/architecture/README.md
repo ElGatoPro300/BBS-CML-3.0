@@ -8,6 +8,9 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 
 | Doc | Topic |
 |-----|--------|
+| [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) | **Live** 2.2→3.0 port checklist (parallel blocks, phases, exclusions) |
+| [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md) | Modifiers/variables implementation phases (subtasks + model power / API cost) |
+| [../plans/modifiers-implementation-phases.es.md](../plans/modifiers-implementation-phases.es.md) | Same plan — **Spanish** copy |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
 | [code-organization.md](code-organization.md) | Orchestrators, unified dock, processors, pass pipelines |
 | [ui-shell-alignment-plan.md](ui-shell-alignment-plan.md) | Align post-`9d8dabc` dashboard/UI shell with 3.0 rules (Waves 0–8 landed) |
@@ -16,11 +19,14 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
 | [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium + Phase D hygiene (D0–D5 Done; D6 skipped; D7 checklist closed) |
+| [shell-hygiene-plan.md](shell-hygiene-plan.md) | **Closed:** dock unify + gizmo peels (5 commits; see `shared-dock.md`) |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
 | [master_color_masks_plan.md](master_color_masks_plan.md) | Color Masks / Color Transforms redesign (Paint, Glow, grade) |
+| [cml2-to-cml3-feature-gap-study.md](cml2-to-cml3-feature-gap-study.md) | **Historical** gap catalog (superseded by the port roadmap for tracking) |
+| [subagent-agy.md](subagent-agy.md) | Opt-in Cursor + Antigravity CLI (`agy`) subagents (research / narrow workers) |
 
 ## Feature deep-dives
 

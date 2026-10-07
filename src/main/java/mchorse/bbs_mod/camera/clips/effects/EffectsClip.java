@@ -5,7 +5,11 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.camera.values.ValueChannels;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -137,6 +141,11 @@ public class EffectsClip extends CameraClip
     );
 
     public final ValueChannels channels = new ValueChannels("channels");
+    public final ValueChannels staticValues = new ValueChannels("static_values");
+    public final ValueGroup groups = new ValueGroup("groups");
+    public final ValueBoolean animated = new ValueBoolean("animated", false);
+    public final ValueDouble intensity = new ValueDouble("intensity", 1D, 0D, 1D);
+    public final ValueInt seed = new ValueInt("seed", 0);
 
     public static String getChannelCategory(String id)
     {
@@ -222,41 +231,82 @@ public class EffectsClip extends CameraClip
     public EffectsClip()
     {
         this.add(this.channels);
+        this.add(this.staticValues);
+        this.add(this.groups);
+        this.add(this.animated);
+        this.add(this.intensity);
+        this.add(this.seed);
+        for (String category : CATEGORY_ORDER)
+        {
+            this.groups.add(new ValueBoolean(category, true));
+        }
     }
 
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
+        double factor = this.envelope.factorEnabled(this.duration.get(), context.relativeTick + context.transition) * this.intensity.get();
+        if (!Double.isFinite(factor) || factor <= 0D)
+        {
+            return;
+        }
+        factor = Math.min(1D, factor);
+        float tick = context.relativeTick + context.transition;
         Map<String, Double> values = getValues(context);
-
-        if (values != null)
+        Map<String, Integer> colors = getColorValues(context);
+        if (values == null || colors == null)
         {
-            for (KeyframeChannel<Double> channel : this.channels.getChannels())
+            return;
+        }
+        ValueChannels source = this.animated.get() ? this.channels : this.staticValues;
+        for (KeyframeChannel<Double> channel : source.getChannels())
+        {
+            if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
             {
-                if (!channel.isEmpty())
-                {
-                    values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition));
-                }
+                String id = channel.getId();
+                double target = EffectsParameters.finite(id, channel.interpolate(this.animated.get() ? tick : 0F));
+                double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
+                values.put(id, previous + (target - previous) * factor);
             }
         }
-
-        Map<String, Integer> colorValues = getColorValues(context);
-
-        if (colorValues != null)
+        for (KeyframeChannel<Color> channel : source.getColorChannels())
         {
-            for (KeyframeChannel<Color> channel : this.channels.getColorChannels())
+            if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
             {
-                if (!channel.isEmpty())
+                String id = channel.getId();
+                Color target = channel.interpolate(this.animated.get() ? tick : 0F, null);
+                if (target != null)
                 {
-                    Color color = channel.interpolate(context.relativeTick + context.transition, null);
-
-                    if (color != null)
+                    Color previous = Color.rgba(colors.getOrDefault(id, EffectsParameters.neutralColor(id)));
+                    if (COLOR_TINT.equals(id) && !colors.containsKey(id))
                     {
-                        colorValues.put(channel.getId(), color.getARGBColor());
+                        previous = target.copy();
+                        KeyframeChannel<?> opacity = (KeyframeChannel<?>) source.get(COLOR_OPACITY);
+                        if (opacity == null || opacity.isEmpty())
+                        {
+                            previous.a = 0F;
+                        }
                     }
+                    colors.put(id, new Color(
+                        (float) (previous.r + (target.r - previous.r) * factor),
+                        (float) (previous.g + (target.g - previous.g) * factor),
+                        (float) (previous.b + (target.b - previous.b) * factor),
+                        (float) (previous.a + (target.a - previous.a) * factor)).getARGBColor());
                 }
             }
         }
+        values.put("effects.time", (context.ticks + context.transition) / 20D);
+        values.put("effects.seed", (double) this.seed.get());
+    }
+
+    public boolean isGroupEnabled(String category)
+    {
+        return !(this.groups.get(category) instanceof ValueBoolean enabled) || enabled.get();
+    }
+
+    public ValueChannels activeValues()
+    {
+        return this.animated.get() ? this.channels : this.staticValues;
     }
 
     @Override
@@ -285,5 +335,9 @@ public class EffectsClip extends CameraClip
         }
 
         super.fromData(data);
+        if (data.isMap() && !data.asMap().has("animated"))
+        {
+            this.animated.set(true);
+        }
     }
 }

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 
@@ -54,7 +55,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     {
         super.registerPanels();
         this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, this.sound, this.category, UI.row(this.volume, this.pitch)),
-            new UISection(UIKeys.ACTIONS_ITEM_POSITION, UI.row(this.x, this.y, this.z)));
+            new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z)));
     }
 
     @Override

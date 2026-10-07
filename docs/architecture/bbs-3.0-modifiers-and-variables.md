@@ -162,9 +162,9 @@ view on the same stack:
 **Stack mirroring and empty tracks (film + animation state)**
 
 The Modifiers timeline in the **film editor** and the **Modifiers** view in the
-animation state editor are not where users define the stack itself — that remains
-**Form Editor → Modifiers** (slots, order, static defaults). The timelines are
-**animation layers** bound to the form's existing stack:
+animation state editor always reflect the form's `ModifierStack` (same types,
+order, instance ids). They are **animation layers** on top of that stack, and
+also a **second place to grow the stack**:
 
 * For **each modifier instance** on the form's `ModifierStack`, the timeline
   shows a **pre-wired track** (or compact package) for that slot: same type,
@@ -175,9 +175,13 @@ animation state editor are not where users define the stack itself — that rema
 * **Static values** (`amount`, `enabled` default, etc.) always come from the
   form modifier instance while the channel has no keys (and for any parameter
   at ticks before the first keyframe — see boolean hold rules).
-* Users do **not** re-add modifier types from the state/film timeline to "create"
-  the track; they only keyframe parameters. Adding/removing stack entries stays
-  in the form Modifiers subsection (with the same compatibility rules).
+* **Add / remove / reorder** from the film or state Modifiers timeline **mutates
+  the form stack** (same `ModifierStack` the form editor shows). Adding is not
+  “timeline-only”: right-click → **Add modifier** (category picker, camera/curve-clip
+  style) appends a new instance to the form, then mirrors a new empty track.
+  Removing a track removes the form slot (and its replay/state key channels for
+  that `instanceId`). The form editor Modifiers subsection remains available for
+  the same operations offline / without a film.
 
 Optional UI polish (TBD): subtle indicator that playback uses **form defaults**
 when the lane is empty (e.g. dimmed track header or "using form default" in
@@ -746,12 +750,16 @@ Notes:
 
 **Where this applies**
 
-* **Modifiers timeline** — right-click track menu (move up/down, remove, etc.)
-  and **Add modifier** flows.
+* **Modifiers timeline** (film and animation-state Modifiers view) — right-click
+  empty area / track list → **Add modifier** (category list, same idea as adding
+  curve-clip / camera tracks), plus move up/down, remove, etc.
 * **Form Editor → Modifiers** — **Add modifier** when editing a form offline.
 
-Both surfaces should share one **modifier picker** implementation (grouping,
-colors, disabled rules) so behavior and visuals stay consistent.
+Both surfaces share one **modifier picker** implementation (grouping, colors,
+disabled rules). **Either surface creates the same thing:** a new instance on the
+form's `ModifierStack` (stable `instanceId`). The timeline then shows the mirrored
+empty track and can keyframe immediately; the form panel shows the new row with
+static defaults. There is no separate “timeline-only” stack.
 
 **Visual style (match camera clip timeline)**
 
@@ -1161,6 +1169,30 @@ pipeline + UI categories.
 * Screen-space silhouette / outline controls (color, thickness, optional
   rainbow). Emits `RenderModifierState` for client compositing.
 
+### Color masks as modifiers (planned — paint / glow / grade)
+
+> **Product decision** (see [`master_color_masks_plan.md`](master_color_masks_plan.md) §0 and
+> [`cml2-to-cml3-port-roadmap.md`](../plans/cml2-to-cml3-port-roadmap.md) blocks **J** / **B**):
+> 2.2 paint, glow, spatial tint, and color grade are **not** re-ported as fixed form
+> properties. They become first-party modifier types on the stack (multiple instances
+> allowed). **Concrete parameter schemas, Value types, and editor widgets are deferred**
+> until the modifier core lands; this section records intent only.
+
+| Working type | 2.2 parity | Pipeline (expected) | UI category |
+|--------------|------------|---------------------|-------------|
+| **Paint** | `PaintSettings`, spatial mask | **RENDER** (feeds color pass planner) | Appearance |
+| **Glow** | `GlowSettings` | **RENDER** | Appearance |
+| **Color grade / tint** | BCHSS + masked tint / grade | **RENDER** (framebuffer grade when applicable) | Appearance |
+
+Each modifier instance owns its **assigned color transform** (grade/tint/mask parameters
+for that row). Resolved modifier output feeds the shared render pipeline described in
+`master_color_masks_plan.md` (planner → executors → shaders), rather than duplicating
+per-form property UI from 2.2.
+
+**Transition:** existing ModelForm `ColorEffects` ([`model-color-effects-plan.md`](model-color-effects-plan.md))
+may remain until these types exist; then fold into the grade/tint modifier or deprecate
+explicitly in the roadmap.
+
 ### Illusions-as-Modifier (future migration candidate)
 
 * Pipeline: **RENDER** (likely)
@@ -1428,8 +1460,10 @@ overlay with a hybrid ownership model:
 * **One keyframe context per pass**; **film = `FILM_REPLAY` only** (option B,
   aligned with animation states not driving film today); state maps for model
   block / state editor; empty channels → form defaults.
-* Film/state timelines **mirror** the form stack as pre-wired **empty tracks**
-  until keyed; `LimbTargetRequirement` separates bone-only vs mesh-based LIMB modifiers.
+* Film/state timelines **mirror** the form stack as tracks (empty until keyed);
+  **Add modifier** from the timeline context menu (camera/curve-clip style) also
+  appends to the form stack — dual entry point, single ownership.
+* `LimbTargetRequirement` separates bone-only vs mesh-based LIMB modifiers.
 
 This keeps the original intent (procedural, reusable, centralized control) while
 remaining compatible with existing timelines and 3.0 architecture rules.
