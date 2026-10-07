@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -404,6 +405,7 @@ public class BBSRendering
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
     public static void onWorldGeometryComplete()
     {
+        ModelGlowRenderer.get().finishWorld();
         ModelOutlineRenderer.get().finishWorld();
 
         VideoRecorder recorder = BBSModClient.getVideoRecorder();
@@ -636,6 +638,21 @@ public class BBSRendering
     }
 
     /* Curves */
+
+    public static float getSunPathRotationDegrees()
+    {
+        if (MinecraftClient.getInstance().isOnThread()
+            && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
+        {
+            Map<String, Double> values = CurveClip.getValues(controller.getContext());
+            Double value = values.get(CurveClip.SUN_PATH_ROTATION);
+
+            if (value == null) value = values.get(CurveClip.SHADER_CURVES_PREFIX + CurveClip.SUN_PATH_ROTATION);
+            if (value != null && Double.isFinite(value)) return (float) (value % 360D);
+        }
+
+        return WorldControlHelper.getSunPathRotation();
+    }
 
     public static Long getTimeOfDay()
     {

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.easings.Easings;
 import mchorse.bbs_mod.utils.interps.types.BaseInterp;
 import mchorse.bbs_mod.utils.interps.types.EasingInterp;
+import mchorse.bbs_mod.utils.interps.types.SplineInterp;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -146,6 +147,12 @@ public class Interpolations
         }
     };
 
+    public static final IInterp AKIMA = new SplineInterp("akima", GLFW.GLFW_KEY_A);
+    public static final IInterp TCB = new SplineInterp("tcb", GLFW.GLFW_KEY_M);
+    public static final IInterp NURBS = new SplineInterp("nurbs", GLFW.GLFW_KEY_V);
+    public static final IInterp MAKIMA = new SplineInterp("makima", GLFW.GLFW_KEY_D);
+    public static final IInterp MONOTONE = new SplineInterp("monotone", GLFW.GLFW_KEY_W);
+
     static
     {
         MAP.put(LINEAR.getKey(), LINEAR);
@@ -187,6 +194,11 @@ public class Interpolations
         MAP.put(BSPLINE.getKey(), BSPLINE);
         MAP.put(SMOOTHSTEP.getKey(), SMOOTHSTEP);
         MAP.put(SMOOTHERSTEP.getKey(), SMOOTHERSTEP);
+        MAP.put(AKIMA.getKey(), AKIMA);
+        MAP.put(TCB.getKey(), TCB);
+        MAP.put(NURBS.getKey(), NURBS);
+        MAP.put(MAKIMA.getKey(), MAKIMA);
+        MAP.put(MONOTONE.getKey(), MONOTONE);
     }
 
     public static IInterp get(String name)

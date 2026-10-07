@@ -20,6 +20,8 @@ public final class ColorEffectsShaderCheck
         String source = Files.readString(Path.of("src/main/resources/assets/bbs/shaders/core", name));
         source = source.replace("#moj_import <bbs:bbs_color_adjustments.glsl>",
             Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_color_adjustments.glsl")));
+        source = source.replace("#moj_import <bbs:bbs_surface_color.glsl>",
+            Files.readString(Path.of("src/main/resources/assets/bbs/shaders/include/bbs_surface_color.glsl")));
         GL20.glShaderSource(shader, source);
         GL20.glCompileShader(shader);
 
@@ -191,6 +193,19 @@ public final class ColorEffectsShaderCheck
         }
 
         ByteBuffer reset = draw(adjustments, 0F, 1F, -2F, 1F);
+        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 0F, 0F, 1F, 1F);
+        ByteBuffer painted = draw(adjustments, 0F, 1F, 0F, 1F);
+        near(painted, 0, 0);
+        near(painted, 1, 0);
+        near(painted, 2, 255);
+        near(painted, 3, 128);
+        GL20.glUniform1i(GL20.glGetUniformLocation(program, "SurfaceMode"), 2);
+        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 1F, 1F, 1F, 0.5F);
+        ByteBuffer emitted = draw(adjustments, 0F, 1F, 0F, 1F);
+        near(emitted, 0, 255);
+        near(emitted, 3, 64);
+        GL20.glUniform1i(GL20.glGetUniformLocation(program, "SurfaceMode"), 0);
+        GL20.glUniform4f(GL20.glGetUniformLocation(program, "SurfaceTint"), 1F, 1F, 1F, 0F);
         GL11.glGetTexImage(GL11.GL_TEXTURE_2D, 0, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, pixels);
 
         for (int i = 0; i < input.length; i++)

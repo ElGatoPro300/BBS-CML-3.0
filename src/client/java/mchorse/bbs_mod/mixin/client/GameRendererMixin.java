@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
@@ -29,10 +30,19 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelOutlineRenderer.Host
+public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host
 {
     @Unique
     private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
+
+    @Unique
+    private final ModelGlowRenderer bbs$modelGlow = new ModelGlowRenderer();
+
+    @Override
+    public ModelGlowRenderer bbs$getModelGlow()
+    {
+        return this.bbs$modelGlow;
+    }
 
     @Override
     public ModelOutlineRenderer bbs$getModelOutlines()
@@ -44,6 +54,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void bbs$closeOutlines(CallbackInfo info)
     {
         this.bbs$modelOutlines.close();
+        this.bbs$modelGlow.close();
     }
 
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/render/RenderTickCounter;ZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lnet/minecraft/client/render/LightmapTextureManager;Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
@@ -135,6 +146,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
         this.bbs$modelOutlines.beginWorld();
+        this.bbs$modelGlow.beginWorld();
         BBSRendering.onWorldRenderBegin();
     }
 

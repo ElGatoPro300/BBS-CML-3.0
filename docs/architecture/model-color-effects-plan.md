@@ -287,3 +287,19 @@ Before removing the experimental gate, verify animated shape-key and BOBJ parity
 preview/arms, keyframe authoring and undo, PBR/parallax variants, transparency,
 outlines, shadow/picking bypass, reloads and performance across multiple actors.
 Do not claim universal shader-pack compatibility from these checks.
+
+### Surface colors (October 2026)
+
+`ColorEffects` version 3 extends the same composite value with immutable `paint`
+and `glow` inputs. Each input contains RGB, intensity and an independent spatial
+mask. Versions 1 and 2 decode with both inputs disabled. The Colors editor uses
+shared surface controls for ModelForms and bodypart ModelForms. Positive paint
+blends toward its RGB color; negative paint multiplies the source. Texture alpha
+is preserved. `ModelSurfaceColorPass` draws the graded/painted base and an
+additional fullbright emission pass, excluding selection and Iris shadows.
+Native emission/darkening use separate blend descriptors and restore render state.
+
+The existing opt-in setting and Iris adapter boundaries still apply. Surface
+emission does not recreate CML 2's glow-radius halo, paint-only/sync options,
+per-limb surface settings or non-model forms. A shader pack's bloom is separate
+from this geometry redraw. Legacy migration is not implied by payload compatibility.

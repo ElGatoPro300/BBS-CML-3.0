@@ -17,6 +17,7 @@ import java.util.Map;
 public class CurveClip extends CameraClip
 {
     public static final String SHADER_CURVES_PREFIX = "curve.";
+    public static final String SUN_PATH_ROTATION = "sun_path_rotation";
 
     public static final String CHROMA_SKY_COLOR = "chroma_sky_color";
 
@@ -41,6 +42,7 @@ public class CurveClip extends CameraClip
     {
         this.add(this.channels);
         this.channels.addChannel("sun_rotation");
+        this.channels.addChannel(SUN_PATH_ROTATION);
     }
 
     @Override
@@ -62,7 +64,7 @@ public class CurveClip extends CameraClip
         {
             if (!channel.isEmpty())
             {
-                var color = channel.interpolate(context.relativeTick + context.transition, null);
+                Color color = channel.interpolate(context.relativeTick + context.transition, null);
 
                 if (color != null)
                 {
