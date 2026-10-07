@@ -27,7 +27,8 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
 
     style = texelFetch(Sampler1, samplePixel, 0);
     if (style.x == 0.0 || style.x == selfId) return 0.0;
-    if (texelFetch(Sampler4, samplePixel, 0).b < 0.5) return 0.0;
+    vec4 support = texelFetch(Sampler4, samplePixel, 0);
+    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
     float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
     if (coverage <= 0.0) return 0.0;
@@ -35,8 +36,7 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
     depth = texelFetch(Sampler2, samplePixel, 0).r;
 
     /* Reject hidden source pixels as well as expansion onto a foreground surface. */
-    if (!outlineHaloVisible(depth, sceneDepth)
-        || !outlineSourceVisible(depth, texelFetch(Sampler3, samplePixel, 0).r)) return 0.0;
+    if (!outlineHaloVisible(depth, sceneDepth)) return 0.0;
 
     return coverage;
 }
