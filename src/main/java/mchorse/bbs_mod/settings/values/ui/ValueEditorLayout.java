@@ -51,6 +51,7 @@ public class ValueEditorLayout extends BaseValue
      * leaves the meaning, and the clamping, to the owner.
      */
     private final Map<String, Float> splitSizes = new LinkedHashMap<>();
+    private final Map<String, Boolean> sectionStates = new LinkedHashMap<>();
 
     public ValueEditorLayout(String id)
     {
@@ -253,10 +254,34 @@ public class ValueEditorLayout extends BaseValue
 
     /* Serialization */
 
+    public boolean getSectionExpanded(String id, boolean defaultValue)
+    {
+        return this.sectionStates.getOrDefault(id, defaultValue);
+    }
+
+    public void setSectionExpanded(String id, boolean expanded)
+    {
+        if (!Boolean.valueOf(expanded).equals(this.sectionStates.get(id)))
+        {
+            BaseValue.edit(this, value -> this.sectionStates.put(id, expanded));
+        }
+    }
+
     @Override
     public BaseType toData()
     {
         MapType data = new MapType();
+        MapType sections = new MapType();
+
+        for (Map.Entry<String, Boolean> entry : this.sectionStates.entrySet())
+        {
+            sections.putBool(entry.getKey(), entry.getValue());
+        }
+
+        if (!sections.isEmpty())
+        {
+            data.put("sections", sections);
+        }
         MapType layouts = new MapType();
         ListType bound = new ListType();
 
@@ -336,6 +361,7 @@ public class ValueEditorLayout extends BaseValue
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
         this.splitSizes.clear();
+        this.sectionStates.clear();
 
         if (!data.isMap())
         {
@@ -343,6 +369,15 @@ public class ValueEditorLayout extends BaseValue
         }
 
         MapType map = data.asMap();
+        MapType sections = map.getMap("sections");
+
+        for (String id : sections.keys())
+        {
+            if (BaseType.isNumeric(sections.get(id)))
+            {
+                this.sectionStates.put(id, sections.getBool(id));
+            }
+        }
 
         if (map.has("layouts"))
         {
