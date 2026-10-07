@@ -1,6 +1,5 @@
 ---
 trigger: model_decision
-glob:
 description: Opt-in Cursor + Antigravity CLI (agy) subagent mode. Apply when the user asks for CLI mode / CLI + Cursor / modo CLI / use agy / CLI eco. Canonical spec: docs/architecture/subagent-agy.md
 ---
 

@@ -35,6 +35,7 @@ Suggested order for the current modifiers film UI:
 3. Pick **one** phase id (e.g. `3f`).
 4. From repo root, use interactive `agy` **or** headless `agy --print` / `agy -p` with local permissions configured (see [`subagent-agy.md`](subagent-agy.md) §4). Prefer **no** `--dangerously-skip-permissions`.
 5. Model: **Gemini 3.8 Flash** (or the project’s current cheap default) unless the phase table says Media and Flash already failed once.
+6. If `agy` warns that CLI **settings are malformed**, check `~/.gemini/antigravity-cli/settings.json` for a **UTF-8 BOM** (details in [`subagent-agy.md`](subagent-agy.md) §4) — with a BOM, allow-rules are ignored.
 
 ---
 

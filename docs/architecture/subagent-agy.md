@@ -185,6 +185,8 @@ In **`agy --print` / headless** mode there is no approval UI. If a tool needs a 
 
 Replace `User` / clone path with yours. Official syntax: [Headless mode](https://antigravity.google/docs/cli/headless/), [Permissions](https://antigravity.google/docs/cli/permissions/).
 
+**UTF-8 BOM (Windows — observed):** if Notepad / some editors save `settings.json` with a BOM, `agy` logs `settings file is malformed: invalid character '\ufeff'…` and **falls back to defaults** (your `permissions.allow` are ignored → soft-denies / jetski). Save as **UTF-8 without BOM** (VS Code / Cursor: status bar encoding → “Save with Encoding” → UTF-8). First bytes of a healthy file should be `{` (`0x7B`), not `EF BB BF`.
+
 #### Tool names ≠ permission action names (important)
 
 Headless `agy` exposes **tools** such as `view_file`, `list_dir`, `find_by_name`, `grep_search`, `run_command`, `write_to_file`, …. The permission engine does **not** use those names as `action(...)` rules. Supported permission **actions** (see Antigravity Permissions docs) include:
