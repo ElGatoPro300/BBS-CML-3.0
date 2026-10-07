@@ -168,7 +168,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 ### 2b — Gate + keys (Auto)
 
-- **DoD:** el gate oculta el panel; las keys resuelven (aunque sea EN placeholder).
+- **DoD:** el gate oculta el panel; keys de config/UI resuelven en **`en_us` + `es_es`** (idiomas que mantiene el equipo). Otros locales del repo los aportan contribuidores cuando quieran; no bloquean 2b.
 
 ### 2c — Lista del stack (Auto → Media)
 

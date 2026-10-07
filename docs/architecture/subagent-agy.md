@@ -106,6 +106,20 @@ If (and only if) the user explicitly authorized writes, replace the role/constra
 
 Cursor reconciles that output with repo rules, then applies any doc/code changes itself.
 
+### Ephemeral `agy` prompt files (cleanup required)
+
+Long prompts are sometimes written to **temporary `.txt` files** outside the repo (e.g. the current session’s Cursor agent store under `…/AgentStores/…/files/`) when PowerShell quoting or prompt size makes inline `--print` awkward.
+
+**Rules**
+
+1. **Never commit** prompt scratch files to the BBS repo (`docs/`, `tools/`, etc.).
+2. Name them predictably, e.g. `agy-<subtask>-<purpose>.txt` (`agy-1a-review.txt`, `agy-3a-research.txt`).
+3. **Delete every `agy*.txt` (or `agy-*.txt`) you created for that research batch** once all `agy` calls for the subtask / turn batch are finished and stdout has been reconciled — **before** the final user-facing reply. Do not leave them to accumulate in the agent store.
+4. Prefer **inline `--print`** or a **single** temp file reused for the batch when possible; create extra files only when needed.
+5. If cleanup fails (permissions, path missing), note it briefly in the reply; do not retry in a loop.
+
+This hygiene is **Cursor orchestrator** duty; `agy` does not delete these files.
+
 ---
 
 ## 5. Models and effort
@@ -239,4 +253,5 @@ If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
 - [ ] If naming a next Media/Fuerte/Muy fuerte phase → short eco suggestion (§5.2)
+- [ ] Ephemeral `agy-*.txt` prompt files deleted after research batch (§4)
 - [ ] Quota footer (Gemini + Claude/GPT) or non-blocking unavailable note

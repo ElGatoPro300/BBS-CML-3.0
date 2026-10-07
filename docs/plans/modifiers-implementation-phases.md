@@ -167,7 +167,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 ### 2b — Gate + keys (Auto)
 
-- **DoD:** gate hides panel; keys resolve (even placeholder EN).
+- **DoD:** gate hides panel; config/UI keys resolve in **`en_us` + `es_es`** (team-maintained locales). Other repo locales are optional contributor translations and do not block 2b.
 
 ### 2c — Stack list (Auto → Media)
 

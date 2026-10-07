@@ -27,5 +27,6 @@ When wrapping up and **naming the next** plan row that is Media / Fuerte / Muy f
 6. If `agy` fails → short non-blocking warning → continue Cursor-only (no retry loops).
 7. If **CLI eco**: finish prep before premium execute; prep prepares, it does not simulate the whole high-tier result.
 8. After any CLI-mode `agy` work in the turn, report remaining **Gemini** and **Claude + GPT** quota % via `agy --print "/usage"` (optional `--output-format json`). Do not block on interactive `/usage` TUI. `agy-usage` is optional fallback only.
+9. **Delete** every ephemeral `agy-*.txt` prompt file you created outside the repo (e.g. agent store) once that research batch is done — before the final reply. Never commit prompt scratch files to the repo. See deep-dive §4.
 
-Full permissions, model mapping, eco split, prompt skeleton, and quota footer: see the deep-dive.
+Full permissions, model mapping, eco split, prompt skeleton, cleanup, and quota footer: see the deep-dive.
