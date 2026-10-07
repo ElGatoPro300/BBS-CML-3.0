@@ -1,51 +1,42 @@
 package mchorse.bbs_mod.ui.film.clips;
 
+import mchorse.bbs_mod.camera.clips.hud.HudProperty;
 import mchorse.bbs_mod.camera.clips.misc.SubtitleClip;
-import mchorse.bbs_mod.settings.values.IValueNotifier;
+import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.clips.widgets.HudPropertyBinding;
+import mchorse.bbs_mod.ui.film.clips.widgets.UIHudLayout;
+import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
-import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextarea;
+import mchorse.bbs_mod.ui.framework.elements.input.text.utils.TextLine;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-public class UISubtitleClip extends UIClip<SubtitleClip>
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Subtitle properties reuse HUD layout, binding, keyframe and persistent section controls. */
+public final class UISubtitleClip extends UIClip<SubtitleClip>
 {
-    public UITrackpad x;
-    public UITrackpad y;
-    public UITrackpad size;
-    public UITrackpad anchorX;
-    public UITrackpad anchorY;
-    public UIColor color;
-    public UIToggle textShadow;
-    public UITrackpad windowX;
-    public UITrackpad windowY;
-    public UIColor background;
-    public UITrackpad backgroundOffset;
-    public UITrackpad shadow;
-    public UIToggle shadowOpaque;
-    public UIPropTransform transform;
-    public UITrackpad lineHeight;
-    public UITrackpad maxWidth;
-    public UIButton pickImage;
-    public UIToggle imageRight;
-    public UITrackpad imageScale;
-
-    public UISection offsetSection;
-    public UISection sizeSection;
-    public UISection anchorSection;
-    public UISection windowSection;
-    public UISection backgroundSection;
-    public UISection shadowSection;
-    public UISection transformSection;
-    public UISection constraintSection;
-    public UISection imageSection;
+    public UIHudLayout layout;
+    public UIKeyframeEditor keyframes;
+    public UITextarea<TextLine> text;
+    private UIToggle animateContent;
+    private Map<HudProperty<Double>, UITrackpad> numbers;
+    private Map<HudProperty<Color>, UIColor> colors;
+    private Map<HudProperty<Boolean>, UIToggle> flags;
+    private Map<String, UISection> groups;
 
     public UISubtitleClip(SubtitleClip clip, IUIClipsDelegate editor)
     {
@@ -55,140 +46,121 @@ public class UISubtitleClip extends UIClip<SubtitleClip>
     @Override
     protected void registerUI()
     {
-        super.registerUI();
-
-        this.x = new UITrackpad((v) -> this.editor.editMultiple(this.clip.x, (val) -> val.set(v.intValue())));
-        this.x.integer();
-        this.y = new UITrackpad((v) -> this.editor.editMultiple(this.clip.y, (val) -> val.set(v.intValue())));
-        this.y.integer();
-
-        this.size = new UITrackpad((v) -> this.editor.editMultiple(this.clip.size, (value) ->
+        this.numbers = new LinkedHashMap<>();
+        this.colors = new LinkedHashMap<>();
+        this.flags = new LinkedHashMap<>();
+        this.groups = new LinkedHashMap<>();
+        this.layout = new UIHudLayout(this.clip, this.editor, this::fillData);
+        this.keyframes = new UIKeyframeEditor(consumer -> new UIFilmKeyframes(this.editor, consumer));
+        this.keyframes.setUndoId("subtitle_keyframes");
+        this.keyframes.view.duration(() -> this.clip.duration.get());
+        this.animateContent = new UIToggle(UIKeys.HOTBAR.get("animate_content"), button ->
         {
-            value.set(v.floatValue());
-        }));
-        this.anchorX = new UITrackpad((v) -> this.editor.editMultiple(this.clip.anchorX, (value) ->
-        {
-            value.set(v.floatValue());
-        }));
-        this.anchorY = new UITrackpad((v) -> this.editor.editMultiple(this.clip.anchorY, (value) ->
-        {
-            value.set(v.floatValue());
-        }));
-        this.color = new UIColor((c) -> this.editor.editMultiple(this.clip.color, (value) ->
-        {
-            value.set(c);
-        }));
-        this.color.withAlpha();
-        this.textShadow = new UIToggle(UIKeys.CAMERA_PANELS_SUBTITLE_TEXT_SHADOW, (b) -> this.editor.editMultiple(this.clip.textShadow, (value) ->
-        {
-            value.set(b.getValue());
-        }));
-
-        this.windowX = new UITrackpad((v) -> this.editor.editMultiple(this.clip.windowX, (value) ->
-        {
-            value.set(v.floatValue());
-        }));
-        this.windowY = new UITrackpad((v) -> this.editor.editMultiple(this.clip.windowY, (value) ->
-        {
-            value.set(v.floatValue());
-        }));
-
-        this.background = new UIColor((c) -> this.editor.editMultiple(this.clip.background, (value) ->
-        {
-            value.set(c);
-        })).withAlpha();
-        this.backgroundOffset = new UITrackpad((v) -> this.editor.editMultiple(this.clip.backgroundOffset, (value) ->
-        {
-            value.set(v.floatValue());
-        }));
-        this.shadow = new UITrackpad((v) -> this.editor.editMultiple(this.clip.shadow, (value) ->
-        {
-            value.set(v.floatValue());
-        })).limit(0);
-        this.shadowOpaque = new UIToggle(UIKeys.CAMERA_PANELS_SUBTITLE_OPAQUE, (b) -> this.editor.editMultiple(this.clip.shadowOpaque, (value) ->
-        {
-            value.set(b.getValue());
-        }));
-
-        this.transform = new UIPropTransform().callbacks(
-            () -> this.editor.editMultiple(this.clip.transform, IValueNotifier::preNotify),
-            () -> this.editor.editMultiple(this.clip.transform, (t) ->
-            {
-                t.set(this.transform.getTransform().copy());
-                t.postNotify();
-            })
-        );
-
-        this.lineHeight = new UITrackpad((v) -> this.editor.editMultiple(this.clip.lineHeight, (value) ->
-        {
-            value.set(v.intValue());
-        }));
-        this.lineHeight.limit(0).integer().tooltip(UIKeys.CAMERA_PANELS_SUBTITLE_LINE_HEIGHT, Direction.BOTTOM);
-        this.maxWidth = new UITrackpad((v) -> this.editor.editMultiple(this.clip.maxWidth, (value) ->
-        {
-            value.set(v.intValue());
-        }));
-        this.maxWidth.limit(0).integer().tooltip(UIKeys.CAMERA_PANELS_SUBTITLE_MAX_WIDTH, Direction.BOTTOM);
-        this.pickImage = new UIButton(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE_PICK, (b) ->
-        {
-            UITexturePicker.open(this.getContext(), this.clip.image.get(), (l) -> this.editor.editMultiple(this.clip.image, (value) -> value.set(l)));
+            HudPropertyBinding.animate(this.editor, this.clip.animateContent, button.getValue());
+            this.fillData();
         });
-        this.imageRight = new UIToggle(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE_RIGHT, (b) -> this.editor.editMultiple(this.clip.imageRight, (value) -> value.set(b.getValue())));
-        this.imageScale = new UITrackpad((v) -> this.editor.editMultiple(this.clip.imageScale, (value) -> value.set(v.floatValue())));
-        this.imageScale.limit(0);
-        this.imageScale.tooltip(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE_SIZE, Direction.BOTTOM);
+        this.text = new UITextarea<TextLine>(value -> HudPropertyBinding.write(this.editor, this.clip.content.text, value)).background();
+        this.text.h(80).tooltip(UIKeys.SUBTITLE.get("text"));
+        for (String group : new String[] {"text", "background", "shadow", "image"})
+        {
+            this.groups.put(group, new UISection(UIKeys.SUBTITLE.get(group)));
+        }
+        this.groups.get("text").addFields(this.text);
+        this.number(this.clip.content.size, 0.1D, 100D);
+        this.number(this.clip.content.lineHeight, 1D, 200D);
+        this.number(this.clip.content.maxWidth, 0D, 2000D);
+        this.number(this.clip.content.alignment, 0D, 1D);
+        this.number(this.clip.content.padding, 0D, 100D);
+        this.number(this.clip.content.shadow, 0D, 32D);
+        this.number(this.clip.content.imageScale, 0D, 100D);
+        this.color(this.clip.content.color);
+        this.color(this.clip.content.background);
+        this.flag(this.clip.content.textShadow);
+        this.flag(this.clip.content.opaque);
+        this.flag(this.clip.content.imageRight);
+        this.groups.get("image").addFields(new UIButton(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE_PICK, button ->
+            UITexturePicker.open(this.getContext(), this.clip.image.get(), link -> this.editor.editMultiple(this.clip.image, value -> value.set(link)))));
+    }
+
+    private void number(HudProperty<Double> property, double min, double max)
+    {
+        UITrackpad field = new UITrackpad(value -> HudPropertyBinding.write(this.editor, property, value)).limit(min, max);
+        field.tooltip(SubtitleTracks.label(property.getId()));
+        this.numbers.put(property, field);
+        this.groups.get(SubtitleTracks.category(property.getId())).addFields(UI.label(SubtitleTracks.label(property.getId())), field);
+    }
+
+    private void color(HudProperty<Color> property)
+    {
+        UIColor field = new UIColor(value -> HudPropertyBinding.write(this.editor, property, Color.rgba(value))).withAlpha();
+        this.colors.put(property, field);
+        this.groups.get(SubtitleTracks.category(property.getId())).addFields(UI.label(SubtitleTracks.label(property.getId())), field);
+    }
+
+    private void flag(HudProperty<Boolean> property)
+    {
+        UIToggle field = new UIToggle(SubtitleTracks.label(property.getId()), button -> HudPropertyBinding.write(this.editor, property, button.getValue()));
+        this.flags.put(property, field);
+        this.groups.get(SubtitleTracks.category(property.getId())).addFields(field);
     }
 
     @Override
     protected void registerPanels()
     {
         super.registerPanels();
-
-        this.offsetSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_OFFSET, new UITransformRow(this.x, this.y));
-        this.sizeSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_SIZE, this.size, this.color, this.textShadow);
-        this.anchorSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_ANCHOR, new UITransformRow(this.anchorX, this.anchorY));
-        this.windowSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_WINDOW, new UITransformRow(this.windowX, this.windowY));
-        this.backgroundSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_BACKGROUND, this.background, this.backgroundOffset);
-        this.shadowSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_SHADOW, this.shadow, this.shadowOpaque);
-        this.transformSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_TRANSFORM, this.transform);
-        this.constraintSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_CONSTRAINT, UI.row(this.lineHeight, this.maxWidth));
-        this.imageSection = new UISection(UIKeys.CAMERA_PANELS_SUBTITLE_IMAGE, this.pickImage, this.imageRight, this.imageScale);
-
-        this.panels.add(
-            this.offsetSection,
-            this.sizeSection,
-            this.anchorSection,
-            this.windowSection,
-            this.backgroundSection,
-            this.shadowSection,
-            this.transformSection,
-            this.constraintSection,
-            this.imageSection
-        );
+        this.panels.add(this.groups.get("text"), this.layout.transform, this.layout.opacity, this.groups.get("background"),
+            this.groups.get("shadow"), this.groups.get("image"),
+            new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.layout.animate, this.animateContent,
+                new UIButton(UIKeys.CAMERA_PANELS_EDIT_KEYFRAMES, button -> this.editor.embedView(this.keyframes))));
     }
 
     @Override
     public void fillData()
     {
         super.fillData();
+        this.layout.fill();
+        float tick = this.editor.getCursor() - this.clip.tick.get();
+        boolean animated = this.clip.animateContent.get();
+        this.animateContent.setValue(animated);
+        String content = this.clip.content.text.sample(tick, animated);
+        if (!content.equals(this.text.getText()))
+        {
+            this.text.setText(content);
+        }
+        this.numbers.forEach((property, field) -> field.setValue(property.sample(tick, animated)));
+        this.colors.forEach((property, field) -> field.setColor(property.sample(tick, animated).getARGBColor()));
+        this.flags.forEach((property, field) -> field.setValue(property.sample(tick, animated)));
+        if (this.keyframes.view.getGraph().getSheets().isEmpty())
+        {
+            for (KeyframeChannel<Double> channel : this.clip.layout.channels())
+            {
+                this.keyframes.view.addSheet(new UIKeyframeSheet("subtitle/layout/" + channel.getId(), UIKeys.HOTBAR.get(channel.getId()), 0x55CCAA, false, channel, null));
+            }
+            for (HudProperty<?> property : this.clip.content.properties())
+            {
+                this.keyframes.view.addSheet(new UIKeyframeSheet("subtitle/content/" + property.getId(), SubtitleTracks.label(property.getId()), 0xDDDDFF, false, property.track, null));
+            }
+            this.keyframes.view.organizeTracks();
+        }
+    }
 
-        this.x.setValue(this.clip.x.get());
-        this.y.setValue(this.clip.y.get());
-        this.size.setValue(this.clip.size.get());
-        this.anchorX.setValue(this.clip.anchorX.get());
-        this.anchorY.setValue(this.clip.anchorY.get());
-        this.color.setColor(this.clip.color.get());
-        this.textShadow.setValue(this.clip.textShadow.get());
-        this.windowX.setValue(this.clip.windowX.get());
-        this.windowY.setValue(this.clip.windowY.get());
-        this.background.setColor(this.clip.background.get());
-        this.backgroundOffset.setValue(this.clip.backgroundOffset.get());
-        this.shadow.setValue(this.clip.shadow.get());
-        this.shadowOpaque.setValue(this.clip.shadowOpaque.get());
-        this.transform.setTransform(this.clip.transform.get());
-        this.lineHeight.setValue(this.clip.lineHeight.get());
-        this.maxWidth.setValue(this.clip.maxWidth.get());
-        this.imageRight.setValue(this.clip.imageRight.get());
-        this.imageScale.setValue(this.clip.imageScale.get());
+    @Override
+    public void collectUndoData(MapType data)
+    {
+        super.collectUndoData(data);
+        if (this.keyframes.hasParent())
+        {
+            data.putString("embed", "subtitle_keyframes");
+        }
+    }
+
+    @Override
+    public void applyUndoData(MapType data)
+    {
+        super.applyUndoData(data);
+        if (data.getString("embed").equals("subtitle_keyframes"))
+        {
+            this.editor.embedView(this.keyframes);
+        }
     }
 }

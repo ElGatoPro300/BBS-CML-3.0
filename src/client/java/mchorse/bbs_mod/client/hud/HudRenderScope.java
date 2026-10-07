@@ -11,19 +11,19 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
 
 /** Extends the shared offscreen state guard with HUD projection and clear color. */
-final class HudRenderScope implements AutoCloseable
+public final class HudRenderScope implements AutoCloseable
 {
     private final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
     private final float[] color = RenderSystem.getShaderColor().clone();
     private final float[] clearColor = new float[4];
     private final RenderPassState state = new RenderPassState();
 
-    HudRenderScope()
+    public HudRenderScope()
     {
         GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
     }
 
-    void restoreTarget()
+    public void restoreTarget()
     {
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);

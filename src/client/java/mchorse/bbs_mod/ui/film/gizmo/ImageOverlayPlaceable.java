@@ -11,6 +11,7 @@ import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
+import mchorse.bbs_mod.ui.film.clips.widgets.OverlayPropertyBinding;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -43,6 +44,10 @@ public class ImageOverlayPlaceable implements IPlaceable2D
 
     private double getDouble(KeyframeChannel<Double> channel, ValueDouble uniform, double fallback)
     {
+        if (this.clip instanceof HudOverlayClip hud)
+        {
+            return hud.layoutValue(channel, this.getClipTick());
+        }
         if (!this.clip.getUseKeyframes().get())
         {
             return uniform.get();
@@ -58,18 +63,17 @@ public class ImageOverlayPlaceable implements IPlaceable2D
 
     private void writeDouble(KeyframeChannel<Double> channel, ValueDouble uniform, double value)
     {
-        if (this.clip.getUseKeyframes().get())
+        if (this.panel != null && this.panel.cameraEditor != null)
         {
-            float tick = this.getClipTick();
-
-            this.clip.ensureChannelsSeeded(tick);
-            channel.insert(tick, value);
+            OverlayPropertyBinding.writeDouble(this.panel.cameraEditor, channel, uniform, value);
         }
         else
         {
-            if (this.panel != null && this.panel.cameraEditor != null)
+            this.clip.prepareLayoutEdit();
+            if (this.clip.getUseKeyframes().get())
             {
-                this.panel.cameraEditor.editMultiple(uniform, (val) -> val.set(value));
+                this.clip.ensureChannelsSeeded(this.getClipTick());
+                channel.insert(this.getClipTick(), value);
             }
             else
             {
@@ -152,22 +156,12 @@ public class ImageOverlayPlaceable implements IPlaceable2D
         }
 
         Area bounds = this.getScreenBounds(viewport, filmWidth, filmHeight);
-        float anchorX = (float) this.getDouble(this.clip.getChannelAnchorX(), this.clip.getUniform().anchorX, 0.5D);
-        float anchorY = (float) this.getDouble(this.clip.getChannelAnchorY(), this.clip.getUniform().anchorY, 0.5D);
         float windowX = (float) this.getDouble(this.clip.getChannelWindowX(), this.clip.getUniform().windowX, 0.5D);
         float windowY = (float) this.getDouble(this.clip.getChannelWindowY(), this.clip.getUniform().windowY, 0.5D);
-
-        float screenOriginX = screenX + bounds.w * anchorX;
-        float screenOriginY = screenY + bounds.h * anchorY;
-
-        float normOriginX = (screenOriginX - viewport.x) / (float) viewport.w;
-        float normOriginY = (screenOriginY - viewport.y) / (float) viewport.h;
-
-        float targetOriginX = normOriginX * canvasW;
-        float targetOriginY = normOriginY * canvasH;
-
-        double newOffsetX = targetOriginX - canvasW * windowX;
-        double newOffsetY = targetOriginY - canvasH * windowY;
+        double offsetX = this.getDouble(this.clip.getChannelX(), this.clip.getUniform().x, 0D);
+        double offsetY = this.getDouble(this.clip.getChannelY(), this.clip.getUniform().y, 0D);
+        double newOffsetX = offsetX + (screenX - bounds.x) * (double) canvasW / viewport.w;
+        double newOffsetY = offsetY + (screenY - bounds.y) * (double) canvasH / viewport.h;
 
         this.writeDouble(this.clip.getChannelX(), this.clip.getUniform().x, newOffsetX);
         this.writeDouble(this.clip.getChannelY(), this.clip.getUniform().y, newOffsetY);
@@ -391,7 +385,7 @@ public class ImageOverlayPlaceable implements IPlaceable2D
     {
         if (this.clip instanceof HudOverlayClip hud)
         {
-            return hud.getHudLayout().nativeWidth / (double) hud.getHudLayout().nativeHeight;
+            return hud.nativeWidth() / hud.nativeHeight();
         }
 
         ImageOverlay overlay = this.clip.getOverlay();
@@ -515,8 +509,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
 
         if (this.clip instanceof HudOverlayClip hud)
         {
-            origW = hud.getHudLayout().nativeWidth;
-            origH = hud.getHudLayout().nativeHeight;
+            origW = (int) Math.round(hud.nativeWidth());
+            origH = (int) Math.round(hud.nativeHeight());
         }
 
         if (origW <= 0 || origH <= 0)
@@ -597,8 +591,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
 
         if (this.clip instanceof HudOverlayClip hud)
         {
-            origW = hud.getHudLayout().nativeWidth;
-            origH = hud.getHudLayout().nativeHeight;
+            origW = (int) Math.round(hud.nativeWidth());
+            origH = (int) Math.round(hud.nativeHeight());
         }
 
         if (origW <= 0 || origH <= 0)

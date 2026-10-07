@@ -34,6 +34,11 @@ public final class OverlayPropertyBinding
         {
             Clip clip = owner(target);
 
+            if (clip instanceof IImageOverlayClip placement)
+            {
+                placement.prepareLayoutEdit();
+            }
+
             if (clip instanceof IImageOverlayClip overlay && overlay.getUseKeyframes().get())
             {
                 float tick = editor.getCursor() - clip.tick.get();
@@ -62,6 +67,7 @@ public final class OverlayPropertyBinding
 
             if (clip instanceof IImageOverlayClip overlay)
             {
+                overlay.prepareLayoutEdit();
                 float tick = editor.getCursor() - clip.tick.get();
 
                 /* Sample the old mode before switching, keeping the displayed transform unchanged. */

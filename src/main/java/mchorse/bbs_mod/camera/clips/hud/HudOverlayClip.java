@@ -19,6 +19,21 @@ public abstract class HudOverlayClip extends CameraClip implements IImageOverlay
 
     public abstract ValueBoolean getAnimateContent();
 
+    public double layoutValue(KeyframeChannel<Double> channel, float tick)
+    {
+        return this.getHudLayout().value(channel, tick);
+    }
+
+    public double nativeWidth()
+    {
+        return this.getHudLayout().nativeWidth;
+    }
+
+    public double nativeHeight()
+    {
+        return this.getHudLayout().nativeHeight;
+    }
+
     @Override
     public ValueString getOverlayId()
     {

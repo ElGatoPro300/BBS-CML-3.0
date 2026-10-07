@@ -5,6 +5,12 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 public class Subtitle
 {
+    public SubtitleClip clip;
+    public float tick;
+    public int order;
+    public float alignment = 0.5F;
+    public float surfaceWidth = 480F;
+    public float surfaceHeight = 100F;
     public String label = "";
     public int x;
     public int y;

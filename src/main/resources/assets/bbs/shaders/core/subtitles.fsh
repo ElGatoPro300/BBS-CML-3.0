@@ -29,7 +29,7 @@ vec4 texture_blur(sampler2D tex, vec2 uv, float blur)
     }
 
     // Output to screen
-    color /= quality * directions - 15.0;
+    color /= 1.0 + quality * directions;
 
     return color;
 }
@@ -38,7 +38,7 @@ void texture_opaque_blur(inout vec4 out_color, sampler2D tex, vec2 uv, float blu
 {
     if (out_color.a < 1)
     {
-        vec2 radius = blur / TextureSize;
+        vec2 radius = 1.0 / TextureSize;
 
         for (float x = -blur; x <= blur; x++)
         {
@@ -83,4 +83,5 @@ void main()
     }
 
     fragColor = color * vertexColor;
+    fragColor.rgb *= vertexColor.a;
 }

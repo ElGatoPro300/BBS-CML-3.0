@@ -69,7 +69,7 @@ public final class UIHudLayout
     {
         HudLayout layout = this.clip.getHudLayout();
         float tick = this.editor.getCursor() - this.clip.tick.get();
-        this.fields.forEach((channel, field) -> field.setValue(layout.value(channel, tick) * (channel == layout.opacity ? 100D : 1D)));
+        this.fields.forEach((channel, field) -> field.setValue(this.clip.layoutValue(channel, tick) * (channel == layout.opacity ? 100D : 1D)));
         this.animate.setValue(layout.useKeyframes.get());
         this.proportions.setValue(layout.uniformSize.get());
     }
@@ -78,12 +78,12 @@ public final class UIHudLayout
     {
         HudLayout layout = this.clip.getHudLayout();
         float tick = this.editor.getCursor() - this.clip.tick.get();
-        double previous = layout.value(channel, tick);
+        double previous = this.clip.layoutValue(channel, tick);
         this.bind(channel, value);
         if (layout.uniformSize.get() && previous > 0D && (channel == layout.width || channel == layout.height))
         {
             KeyframeChannel<Double> other = channel == layout.width ? layout.height : layout.width;
-            this.bind(other, layout.value(other, tick) * value / previous);
+            this.bind(other, this.clip.layoutValue(other, tick) * value / previous);
         }
         this.refresh.run();
     }
@@ -96,8 +96,8 @@ public final class UIHudLayout
     private void nativeSize()
     {
         HudLayout layout = this.clip.getHudLayout();
-        this.bind(layout.width, layout.nativeWidth * 100D / Math.max(1, UISubtitleRenderer.getCanvasWidth()));
-        this.bind(layout.height, layout.nativeHeight * 100D / Math.max(1, UISubtitleRenderer.getCanvasHeight()));
+        this.bind(layout.width, this.clip.nativeWidth() * 100D / Math.max(1, UISubtitleRenderer.getCanvasWidth()));
+        this.bind(layout.height, this.clip.nativeHeight() * 100D / Math.max(1, UISubtitleRenderer.getCanvasHeight()));
         this.editor.markLastUndoNoMerging();
         this.refresh.run();
     }
