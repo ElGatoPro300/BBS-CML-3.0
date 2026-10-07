@@ -24,7 +24,7 @@ import java.util.function.Consumer;
 
 /**
  * Shared Add-modifier menu (camera-style tabs + colorful rows). Used by the form
- * stack panel now; film timeline reuses this in a later phase.
+ * stack panel and the film Modifiers timeline context menu.
  */
 public class UIModifierPickerMenu extends UITabbedContextMenu
 {
