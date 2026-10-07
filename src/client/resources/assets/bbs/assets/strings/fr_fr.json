@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Préréglages de disposition",
     "bbs.ui.film.layout_reset": "Réinitialiser disposition",
     "bbs.ui.film.layout_unlock": "Déverrouiller disposition",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Entrez les coordonnées relatives pour déplacer la scène:",
     "bbs.ui.film.move-title": "Déplacer la scène",
     "bbs.ui.film.no_camera-description": "On dirait bien que vous n'avez pas mis en place la caméra..! Cette feature ne peut pas fonctionner sans la caméra, donc mettez en place au moins un clip caméra dans l'éditeur!",

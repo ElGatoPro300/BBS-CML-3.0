@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "از پیش تنظیم های چیدمان",
     "bbs.ui.film.layout_reset": "بازنشانی چیدمان",
     "bbs.ui.film.layout_unlock": "قفل طرح بندی را باز کنید",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "مختصات نسبی برای حرکت صحنه را وارد کنید:",
     "bbs.ui.film.move-title": "حرکت فیلم",
     "bbs.ui.film.no_camera-description": "به نظر می‌رسد دوربین را تنظیم نکرده‌اید. این ویژگی بدون دوربین کار نمی‌کند. لطفاً حداقل یک کلیپ دوربین را در ویرایشگر دوربین تنظیم کنید!",

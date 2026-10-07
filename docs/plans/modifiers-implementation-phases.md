@@ -346,7 +346,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 3c | Auto | ✅ |
 | 3d | Auto | ✅ |
 | 3e | Media | ✅ |
-| 3f | Auto | 🔳 |
+| 3f | Auto | ✅ |
 | 3g ★ | Media→Fuerte | 🔳 |
 | 3h | Auto | 🔳 |
 | 4a | Auto | 🔳 |

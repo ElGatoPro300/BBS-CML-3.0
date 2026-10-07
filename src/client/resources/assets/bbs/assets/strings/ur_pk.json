@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "لے آؤٹ پری سیٹس",
     "bbs.ui.film.layout_reset": "لے آؤٹ ری سیٹ کریں",
     "bbs.ui.film.layout_unlock": "لے آؤٹ ان لاک کریں",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "منظر کو منتقل کرنے کے لیے نسبتی مختصات درج کریں:",
     "bbs.ui.film.move-title": "فلم منتقل کریں",
     "bbs.ui.film.no_camera-description": "لگتا ہے آپ نے کیمرہ سیٹ نہیں کیا۔ یہ فیچر کیمرہ کے بغیر کام نہیں کرتا۔ براہِ کرم کیمرہ ایڈیٹر میں کم از کم ایک کیمرہ کلپ سیٹ کریں!",

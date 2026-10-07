@@ -40,4 +40,42 @@ public final class ModifierKeyframePaths
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + paramId;
     }
+
+    /**
+     * Extracts the modifier {@code instanceId} from a canonical channel path.
+     *
+     * @param path canonical path formatted as {@code instances/<instanceId>/<paramId>}
+     * @return instanceId, or {@code ""} if invalid or not prefixed
+     */
+    public static String extractInstanceId(String path)
+    {
+        if (path == null || !path.startsWith(INSTANCES_PREFIX))
+        {
+            return "";
+        }
+
+        int start = INSTANCES_PREFIX.length();
+        int slash = path.indexOf('/', start);
+
+        return slash == -1 ? path.substring(start) : path.substring(start, slash);
+    }
+
+    /**
+     * Extracts the parameter name from a canonical channel path.
+     *
+     * @param path canonical path formatted as {@code instances/<instanceId>/<paramId>}
+     * @return parameter id, or {@code ""} if invalid or not prefixed
+     */
+    public static String extractParamId(String path)
+    {
+        if (path == null || !path.startsWith(INSTANCES_PREFIX))
+        {
+            return "";
+        }
+
+        int start = INSTANCES_PREFIX.length();
+        int slash = path.indexOf('/', start);
+
+        return slash == -1 ? "" : path.substring(slash + 1);
+    }
 }

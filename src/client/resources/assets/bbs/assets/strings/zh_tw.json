@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "预设布局",
     "bbs.ui.film.layout_reset": "重置布局",
     "bbs.ui.film.layout_unlock": "解锁布局",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "輸入相對座標以移動場景：",
     "bbs.ui.film.move-title": "移動影片",
     "bbs.ui.film.no_camera-description": "您似乎沒有設置攝像機。若沒有攝像機，此功能將不可用。請在攝像機編輯器中設置至少一個攝像機剪輯！",

@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "พรีเซ็ตเลย์เอาต์",
     "bbs.ui.film.layout_reset": "รีเซ็ตเลย์เอาต์",
     "bbs.ui.film.layout_unlock": "ปลดล็อกเลย์เอาต์",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "กรอกค่าพิกัดสัมพัทธ์ เพื่อเลื่อนตำแหน่งของฉาก:",
     "bbs.ui.film.move-title": "ย้ายคลิปวิดีโอ",
     "bbs.ui.film.no_camera-description": "ดูเหมือนว่าคุณยังไม่ได้ตั้งค่ากล้อง ฟีเจอร์นี้จะไม่ทำงานหากไม่มีการตั้งค่ากล้อง กรุณาตั้งค่าคลิปกล้องอย่างน้อยหนึ่งคลิปในตัวแก้ไขกล้อง!",

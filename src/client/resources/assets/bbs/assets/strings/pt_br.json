@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Predefinições de layout",
     "bbs.ui.film.layout_reset": "Redefinir layout",
     "bbs.ui.film.layout_unlock": "Desbloquear layout",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Insira coordenadas relativas para mover a cena:",
     "bbs.ui.film.move-title": "Mover filme",
     "bbs.ui.film.no_camera-description": "Parece que tu não configuraste a câmera. Este recurso não funciona sem câmera. Configure pelo menos um clipe de câmera no editor de câmera!",

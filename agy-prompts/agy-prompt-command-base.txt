@@ -1,0 +1,16 @@
+cd C:\Users\User\rute\to\repo\BBS-CML-3.0
+
+# Powershell
+# Save the prompt in e.g. $env:TEMP\agy-prompt.txt (UTF-8)
+agy --model gemini-3.8-flash-high --print-timeout 10m --output-format stream-json --print (Get-Content -Raw "$env:TEMP\agy-prompts\agy-prompt.txt")
+
+# CMD
+cd /d C:\Users\Usuario\Desktop\Yolo\MODDING\BBS-CML-3.0
+agy --model gemini-3.8-flash-high --print-timeout 10m --output-format stream-json --print "%TEMP%\agy-prompts\agy-prompt.txt"
+
+# With filters
+agy --model gemini-3.8-flash-high --print-timeout 20m --output-format stream-json --print (Get-Content -Raw "$env:TEMP\agry-prompts\agy-prompt.txt") 2>&1 |
+  Select-String -Pattern "tool_name|ERROR|Digest|step_type|denied"
+
+# Manual option/ interactive mode <- better
+agy --model gemini-3.8-flash-high -> then paste the prompt

@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "تخطيطات جاهزة",
     "bbs.ui.film.layout_reset": "إعادة ضبط التخطيط",
     "bbs.ui.film.layout_unlock": "إلغاء قفل التخطيط",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "أدخل الإحداثيات النسبية لنقل المشهد:",
     "bbs.ui.film.move-title": "نقل الفيلم",
     "bbs.ui.film.no_camera-description": "يبدو أنك لم تقم بإعداد الكاميرا. هذه الميزة لا تعمل بدون كاميرا. يرجى إعداد مقطع كاميرا واحد على الأقل في محرر الكاميرا!",

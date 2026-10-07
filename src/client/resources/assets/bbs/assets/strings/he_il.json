@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "פריסה קבועה מראש",
     "bbs.ui.film.layout_reset": "אפס פריסה",
     "bbs.ui.film.layout_unlock": "ביטול נעילה של פריסה",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "הזן קואורדינטות יחסיות כדי להזיז את הסצנה:",
     "bbs.ui.film.move-title": "סרט להזיז",
     "bbs.ui.film.no_camera-description": "נראה כאילו לא הגדרת את המצלמה. תכונה זו לא עובדת ללא מצלמה. אנא הגדר לפחות קליפ מצלמה אחד בעורך המצלמה!",

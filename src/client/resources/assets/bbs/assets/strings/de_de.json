@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Layout-Voreinstellungen",
     "bbs.ui.film.layout_reset": "Layout zurücksetzen",
     "bbs.ui.film.layout_unlock": "Layout entsperren",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Gebe relative Koordinaten ein um die Szene zu bewegen",
     "bbs.ui.film.move-title": "Film bewegen",
     "bbs.ui.film.no_camera-description": "Es scheint als hättest du die Kamera nicht eingerichtet. Dieses Feature funktioniert nur mit Kamera. Bitte richte mindestens einen Kamera Clip im Kamera-Editor ein.",

@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Шаблони макету",
     "bbs.ui.film.layout_reset": "Скинути макет",
     "bbs.ui.film.layout_unlock": "Розблокувати макет",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Введіть відносні координати для переміщення сцени:",
     "bbs.ui.film.move-title": "Перемістити фільм",
     "bbs.ui.film.no_camera-description": "Схоже, що ви не налаштували камеру. Ця функція не працює без камери. Будь ласка, налаштуйте принаймні один кліп камери в редакторі камери!",

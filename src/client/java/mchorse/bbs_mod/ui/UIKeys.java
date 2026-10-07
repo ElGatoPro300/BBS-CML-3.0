@@ -515,6 +515,7 @@ public class UIKeys
     public static final IKey FILM_WORKSPACE_ACTIONS = L10n.lang("bbs.ui.film.workspace.actions");
     public static final IKey FILM_WORKSPACE_MODIFIERS = L10n.lang("bbs.ui.film.workspace.modifiers");
     public static final IKey FILM_WORKSPACE_MODIFIERS_EMPTY = L10n.lang("bbs.ui.film.workspace.modifiers_empty");
+    public static final IKey FILM_MODIFIERS_TRACK_PARAM = L10n.lang("bbs.ui.film.modifiers.track_param");
     public static final IKey FILM_WORKSPACE_PREVIEW = L10n.lang("bbs.ui.film.workspace.preview");
     public static final IKey FILM_WORKSPACE_INSPECTOR = L10n.lang("bbs.ui.film.workspace.inspector");
     public static final IKey FILM_WORKSPACE_INSPECTOR_EMPTY = L10n.lang("bbs.ui.film.workspace.inspector_empty");

@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Пресеты раскладки",
     "bbs.ui.film.layout_reset": "Сбросить раскладку",
     "bbs.ui.film.layout_unlock": "Разблокировать раскладку",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Введите относительные координаты для передвижения элементов (камера и реплеи) фильма:",
     "bbs.ui.film.move-title": "Передвинуть фильм",
     "bbs.ui.film.no_camera-description": "Вы кажется забыли настроить камеру. Эта фича не работает без камеры. Пожалуйста создайте хотя бы один клип камеры в редакторе камеры!",

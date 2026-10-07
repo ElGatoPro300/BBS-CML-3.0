@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Bố cục mẫu",
     "bbs.ui.film.layout_reset": "Đặt lại bố cục",
     "bbs.ui.film.layout_unlock": "Mở khóa bố cục",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Nhập toạ độ để di chuyển cảnh:",
     "bbs.ui.film.move-title": "Di chuyển film",
     "bbs.ui.film.no_camera-description": "Có vẻ như bạn chưa cài đặt camera. Tính năng này không hoạt động nếu không có camera. Vui lòng cài đặt ít nhất một clip camera trong trình chỉnh sửa camera!",

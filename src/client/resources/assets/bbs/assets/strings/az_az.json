@@ -875,6 +875,7 @@
     "bbs.ui.film.layout_presets": "Layout əvvəlcədən təyinləri",
     "bbs.ui.film.layout_reset": "Reset layout",
     "bbs.ui.film.layout_unlock": "Düzəni kiliddən çıxarın",
+    "bbs.ui.film.modifiers.track_param": "%s · %s",
     "bbs.ui.film.move-description": "Səhnəni hərəkət etdirmək üçün nisbi koordinatları daxil et:",
     "bbs.ui.film.move-title": "Filmi ötələ",
     "bbs.ui.film.no_camera-description": "Görünür kameranı tənzimləməmisiniz. Bu xüsusiyyət kamera olmadan işləmir. Zəhmət olmasa kamera redaktorunda ən azı bir kamera klipi tənzimləyin!",
