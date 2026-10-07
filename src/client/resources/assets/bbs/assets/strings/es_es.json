@@ -1238,6 +1238,8 @@
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modelo",
     "bbs.ui.forms.editors.modifiers.disabled": "Activa los modificadores en la configuración.",
+    "bbs.ui.forms.editors.modifiers.empty": "No hay modificadores en esta forma.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra las filas para reordenar la pila (arriba = se aplica primero).",
     "bbs.ui.forms.editors.modifiers.title": "Modificadores",
     "bbs.ui.forms.editors.structure.fluid": "Renderizar fluidos",
     "bbs.ui.forms.editors.structure.hitbox": "Hitbox sólida",

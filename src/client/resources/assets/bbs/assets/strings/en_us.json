@@ -1238,6 +1238,8 @@
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Model",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",
+    "bbs.ui.forms.editors.modifiers.empty": "No modifiers on this form.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder the stack (top = applied first).",
     "bbs.ui.forms.editors.modifiers.title": "Modifiers",
     "bbs.ui.forms.editors.structure.fluid": "Render fluids",
     "bbs.ui.forms.editors.structure.hitbox": "Solid hitbox",

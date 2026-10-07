@@ -718,6 +718,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_DISABLED = L10n.lang("bbs.ui.forms.editors.modifiers.disabled");
+    public static final IKey FORMS_EDITORS_MODIFIERS_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.empty");
+    public static final IKey FORMS_EDITORS_MODIFIERS_REORDER_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.reorder_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_STRUCTURE_FLUID = L10n.lang("bbs.ui.forms.editors.structure.fluid");
     public static final IKey FORMS_EDITORS_STRUCTURE_HITBOX = L10n.lang("bbs.ui.forms.editors.structure.hitbox");
