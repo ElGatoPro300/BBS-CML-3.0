@@ -13,6 +13,8 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.forms.states.AnimationStates;
 import mchorse.bbs_mod.forms.states.StatePlayer;
 import mchorse.bbs_mod.forms.values.ValueAnchor;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueOpaque;
@@ -62,6 +64,7 @@ public abstract class Form extends ValueGroup
 
     public final BodyPartManager parts = new BodyPartManager("parts");
     public final AnimationStates states = new AnimationStates("states");
+    public final ModifierStack modifiers = new ModifierStack(ModifiersConstants.STACK_ID);
 
     protected Object renderer;
     protected String cachedID;
@@ -124,6 +127,7 @@ public abstract class Form extends ValueGroup
 
         this.add(this.parts);
         this.add(this.states);
+        this.add(this.modifiers);
     }
 
     public Object getRenderer()
