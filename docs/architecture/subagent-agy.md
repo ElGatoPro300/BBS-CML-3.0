@@ -76,17 +76,40 @@ CLI mode alone does **not** grant write access. Only if the **same user message*
 - **Permissions:** do **not** pass dangerous skip-permission / unrestricted flags. **Default: read-only / stdout-only.** Allow writes only when the user’s prompt explicitly authorized them for that turn, and keep the scope equal to that authorization.
 - **Prompt language:** same language as the active Cursor chat (or whichever best preserves working context).
 - **Prompt size:** objective + constraints + **short grounded context** (paths, signatures, 5–20 lines of verified facts). No full-plan paste, no dumping chat history, no huge repo blobs.
-- **Grounding over invention:** Prefer a **summarized / high-level context pack** that Cursor already verified (what exists, what was tried, exact errors, file paths). Instruct `agy` explicitly: answer only from the provided context + general knowledge; if something is unknown or not in context, say so under **Open questions** — do **not** invent paths, APIs, auth flows, or repo state. When the subtask needs filesystem truth, Cursor should gather facts first (or allow a narrow read-only check) rather than asking `agy` to guess.
+- **Grounding over invention:** Prefer a **summarized / high-level context pack** that Cursor already verified (what exists, what was tried, exact errors, file paths). Instruct `agy` explicitly: answer only from the provided context + general knowledge; if something is unknown or not in context, say so under **Open questions** — do **not** invent paths, APIs, auth flows, or repo state. When the subtask needs filesystem truth, either (a) Cursor gathers facts first, or (b) use **self-inspect mode** below with native read/search tools — prefer that over dumping huge blobs into the prompt.
 
 ### Suggested prompt skeleton
+
+**A — Context-only (safest; no tools):**
 
 ```text
 Role: read-only research worker for BBS CML 3.0.
 Goal: <one sentence>
 Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout only;
-  do not invent repo paths, APIs, or facts not present in Context — mark unknowns under Open questions.
+  do not invent repo paths, APIs, or facts not present in Context — mark unknowns under Open questions;
+  do not invoke run_command, shell, or file tools — answer only from Context.
 Context (Cursor-verified summary — treat as source of truth):
 - <bullets: paths, commands tried, exact errors, relevant signatures>
+Authorized writes: none
+Return exactly:
+## Findings
+## Risks
+## Open questions
+## Suggested next steps
+```
+
+**B — Repo self-inspect (preferred when `agy` should open/search files):**
+
+```text
+Role: read-only research worker for BBS CML 3.0.
+Goal: <one sentence>
+Constraints: obey Domain/Adapter + FEATURE-RULES; do not edit any files; stdout only;
+  do not invent facts — mark unknowns under Open questions;
+  Prefer native tools view_file, list_dir, find_by_name, grep_search over run_command;
+  do not use write_to_file / replace_file_content / multi_replace_file_content;
+  avoid run_command unless native tools cannot answer (then only read-only shells).
+Context (Cursor-verified summary — treat as source of truth):
+- <bullets: paths, signatures; list files/dirs to inspect>
 Authorized writes: none
 Return exactly:
 ## Findings
@@ -122,7 +145,7 @@ This hygiene is **Cursor orchestrator** duty; `agy` does not delete these files.
 
 ### Headless tool permissions (optional, local only)
 
-In **`agy --print` / headless** mode there is no approval UI. If the model tries to run shell tools, you may see stderr like *soft-denied … `command` permission* and empty stdout. **Default for BBS CLI mode:** Cursor gathers repo facts; `agy` reasons from the context pack **without** invoking tools (see prompt skeleton above). Only configure local permissions if you deliberately want `agy` to read files or run narrow commands itself.
+In **`agy --print` / headless** mode there is no approval UI. If a tool needs a permission that is not allowed, you may see stderr like *soft-denied … permission* and **empty stdout**. Configure local permissions when you want **self-inspect** (native read/search tools and/or narrow shells). Context-only mode needs no allow rules if the model obeys “no tools”.
 
 **Where to configure (never commit this file to the BBS repo):**
 
@@ -131,11 +154,24 @@ In **`agy --print` / headless** mode there is no approval UI. If the model tries
 | Linux / macOS | `~/.gemini/antigravity-cli/settings.json` |
 | Windows | `C:\Users\User\.gemini\antigravity-cli\settings.json` |
 
-Replace `User` with your account name and set `read_file(...)` / `command(regex:...)` paths to **your** clone of BBS CML 3.0. Official syntax: [Headless mode](https://antigravity.google/docs/cli/headless/), [Permissions](https://antigravity.google/docs/cli/permissions/).
+Replace `User` / clone path with yours. Official syntax: [Headless mode](https://antigravity.google/docs/cli/headless/), [Permissions](https://antigravity.google/docs/cli/permissions/).
+
+#### Tool names ≠ permission action names (important)
+
+Headless `agy` exposes **tools** such as `view_file`, `list_dir`, `find_by_name`, `grep_search`, `run_command`, `write_to_file`, …. The permission engine does **not** use those names as `action(...)` rules. Supported permission **actions** (see Antigravity Permissions docs) include:
+
+| Permission action | What it gates (among others) |
+|-------------------|------------------------------|
+| `read_file(path\|*)` | Native **read/search** tools: `view_file`, `list_dir`, `find_by_name`, `grep_search` (path targets). Workspace reads are often auto-allowed when `cwd` is the repo; an explicit prefix makes intent clear outside auto-allow edge cases. |
+| `write_file(path\|*)` | Native write tools (`write_to_file`, edits). **Do not** put broad writes in BBS default allow. |
+| `command(...)` | `run_command` / shell only |
+| `read_url` / `execute_url` / `mcp` | Web / browser / MCP (usually leave as Ask) |
+
+There is **no** valid `view_file(...)`, `list_dir(...)`, or `grep_search(...)` permission rule — granting repo inspection is done with **`read_file(<clone>/)`**, then prompting `agy` to prefer those native tools over `run_command`.
+
+On Windows, Antigravity normalizes paths (strips drive letter, `\` → `/`) before matching; keep a stable absolute prefix to your clone.
 
 **Example — preferred scoped allow rules (illustrative):**
-
-Replace `User` / path with your account and clone. Dual `read_file` casings help on Windows. This template lets headless `agy` **read and search** the repo (including PowerShell shapes Gemini invents) without granting unrestricted shell or writes.
 
 ```json
 {
@@ -167,41 +203,47 @@ Replace `User` / path with your account and clone. Dual `read_file` casings help
 
 Notes for anyone copying this template:
 
-- **`read_file(...)`** — workspace reads are often auto-allowed when `cwd` is the repo; explicit prefixes (both drive-letter casings on Windows) make intent clear.
-- **`command(regex:...)`** — matching is on the **full command line**, not “any search tool”. `command(git)` does **not** match `git status`. Prefer the read/search regexes above; add a **narrow** rule only for a newly diagnosed soft-deny. Avoid `command(*)`.
-- **Shell vs path scope:** `read_file(prefix)` is limited to that tree; allowed `command(...)` lines are **not** path-scoped — the model could pass paths outside the clone. Keep deny rules for destructive / write-ish shells; do not grant broad write tools.
-- **Do not** add `--dangerously-skip-permissions` to Cursor-driven `agy` calls; BBS CLI mode forbids it (approves all tools, including writes).
-- If **`ask`** lists contain `command(*)`, they can override **`allow`** (Deny > Ask > Allow). Keep `ask` minimal or omit broad `command(*)` when using headless `agy`.
-- Some older CLI builds had headless bugs ignoring `permissions.allow`; update `agy` if rules have no effect.
+- **Native first:** with `read_file(<clone>/)` allowed, prefer prompt skeleton **B** (`view_file` / `list_dir` / `find_by_name` / `grep_search`). That avoids most `command` soft-denies.
+- **`command(regex:...)`** — fallback when the model shells out anyway. Matching is on the **command line**, not “any search tool”. Avoid `command(*)`.
+- **Shell vs path scope:** `read_file(prefix)` is limited to that tree; allowed `command(...)` lines are **not** path-scoped. Keep destructive / write-ish shells in **deny**; do not grant `write_file` broadly.
+- **Do not** add `--dangerously-skip-permissions` to Cursor-driven `agy` calls; BBS CLI mode forbids it.
+- If **`ask`** lists contain `command(*)`, they can override **`allow`** (Deny > Ask > Allow). Keep `ask` minimal for headless.
+- Some older CLI builds ignored `permissions.allow` in headless; update `agy` if rules have no effect.
 
 This repository does **not** ship a project-level `settings.json` for `agy`; each developer maintains their own global file locally.
 
 #### Soft-deny / empty stdout (observed on Windows + Gemini 3.8)
 
-Even with a good context pack and *“do not use tools”*, the model may still call the **`run_command`** tool. In headless mode that needs `command(...)` approval. If the exact shell line is **not** covered by `permissions.allow`, Antigravity **soft-denies** it:
+When a required permission cannot be prompted in headless mode, Antigravity **soft-denies**:
 
-- stderr (example): `jetski: no output produced — a tool required the "command" permission…`
+- stderr (example): `jetski: no output produced — a tool required the "command" permission…` (or another action name)
 - exit code often still **`0`**
-- **stdout can be empty** (no Findings), so Cursor must treat this as a failed research call and continue Cursor-only (do not retry `agy` in a loop — §7)
+- **stdout can be empty** → treat as failed research; continue Cursor-only (no retry loops — §7)
 
-**Why soft-deny can still happen with the preferred template:** matching is exact/regex on the **command line**. Pipelines that start with an unlisted verb, wrapped `powershell -Command "…"`, or other shapes Gemini invents will still soft-deny even if `Get-ChildItem` / `rg` alone would match. Example of a previously common shape (now covered when it **starts** with `Get-ChildItem`):
+**Common causes**
+
+1. **`run_command`** with a line not covered by `command(...)` allow (PowerShell invents verbs; pipelines/`powershell -Command` wrappers). Example shape:
 
 ```text
 Get-ChildItem -Recurse -Filter "Form.java" | Select-Object -ExpandProperty FullName
 ```
 
+2. Prompt invited tools but the model used **shell** instead of **native** `view_file` / `grep_search` (fix the prompt; do not jump to `command(*)`).
+
+3. Path outside `read_file` prefix (rare if `cwd` is the clone and workspace auto-allow applies).
+
 **Two workable modes**
 
-1. **Context pack (always safe):** Cursor gathers facts; tell `agy` explicitly: *do not invoke `run_command`, shell, or file tools — answer only from Context*.
-2. **Repo self-inspect (preferred local allow above):** allow `read_file` + narrow read/search commands so `agy` can open and search files itself. Still not `command(*)`. On a new soft-deny, diagnose and add one regex — or fall back to (1).
+1. **Context-only (skeleton A):** no tools; Cursor supplies facts.
+2. **Self-inspect (skeleton B + `read_file` allow above):** native read/search tools first; shell allow only as fallback. Still not `command(*)`.
 
-**Diagnose the denied command** (local, optional):
+**Diagnose** (local, optional):
 
 ```bash
-agy --print "…" --model gemini-3.8-flash-medium --output-format stream-json
+agy --model gemini-3.8-flash-medium --print-timeout 3m --output-format stream-json --print "…"
 ```
 
-Look for `tool_name":"run_command"`, `CommandLine`, and the final `denied_actions` (e.g. `{"action":"command","display_name":"RunCommand"}`). Then add a **narrow** `command(regex:…)` for that pattern if you truly need it — or change the prompt so Cursor supplies the fact and `agy` never shells out.
+Look for `tool_name` (`view_file`, `grep_search`, `run_command`, …), parameters / `CommandLine`, and `denied_actions` (e.g. `{"action":"command",…}` or `read_file`). Then: widen **`read_file`** if a path was denied; add a **narrow** `command(regex:…)` only for a diagnosed shell line; or switch to skeleton A.
 
 ---
 
@@ -331,7 +373,7 @@ If `agy` is missing, auth fails, rate-limits, hangs, soft-denies tools (empty st
 - [ ] If eco: prep (Auto + cheap `agy`) finished before premium execute
 - [ ] Subtask is narrow; prompt is small
 - [ ] Default model Gemini 3.8 unless escalated / overridden
-- [ ] No dangerous `agy` permission flags (local `permissions.allow` is optional; soft-deny / empty stdout → Cursor-only, see §4)
+- [ ] No dangerous `agy` permission flags / no `command(*)`; self-inspect uses `read_file` + native `view_file`/`list_dir`/`grep_search` (see §4); soft-deny → Cursor-only
 - [ ] `agy` read-only unless user explicitly authorized writes this turn
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
