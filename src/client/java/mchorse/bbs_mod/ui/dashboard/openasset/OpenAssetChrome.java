@@ -91,8 +91,13 @@ public class OpenAssetChrome
         String path = "/" + names.getPath().toString();
         int x = main.area.x + OpenAssetLayout.PADDING + OpenAssetLayout.ROW_H + OpenAssetLayout.GAP;
 
-        context.batcher.text(this.fitCrumb(font, path, OpenAssetLayout.CRUMB_W), x,
-            search.area.my() - font.getHeight() / 2, Colors.setA(Colors.WHITE, 0.6F));
+        int width = search.area.x - OpenAssetLayout.SEARCH_ICON_W - OpenAssetLayout.GAP - x;
+
+        if (width > 0)
+        {
+            context.batcher.text(this.fitCrumb(font, path, width), x,
+                search.area.my() - font.getHeight() / 2, Colors.setA(Colors.WHITE, 0.6F));
+        }
     }
 
     /**

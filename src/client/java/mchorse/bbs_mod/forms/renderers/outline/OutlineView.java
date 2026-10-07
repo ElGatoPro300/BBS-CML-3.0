@@ -21,10 +21,12 @@ final class OutlineView implements AutoCloseable
     private boolean populated;
     private int groups;
     private float radius;
+    private int sceneSampleRadius;
 
-    int addGroup(float thickness)
+    int addGroup(float thickness, boolean jitteredScene)
     {
         this.radius = Math.max(this.radius, thickness);
+        this.sceneSampleRadius = jitteredScene ? 1 : this.sceneSampleRadius;
 
         return ++this.groups;
     }
@@ -34,6 +36,7 @@ final class OutlineView implements AutoCloseable
         this.populated = false;
         this.groups = 0;
         this.radius = 0F;
+        this.sceneSampleRadius = 0;
     }
 
     void capture(Runnable geometry)
@@ -114,6 +117,11 @@ final class OutlineView implements AutoCloseable
             {
                 BBSShaders.withProgram(horizontal, prog ->
                 {
+                    int sceneLoc = GL20.glGetUniformLocation(prog.getGlRef(), "SceneSampleRadius");
+                    if (sceneLoc != -1)
+                    {
+                        GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
+                    }
                     int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
                     if (radiusLoc != -1)
                     {
@@ -144,6 +152,11 @@ final class OutlineView implements AutoCloseable
             {
                 BBSShaders.withProgram(composite, prog ->
                 {
+                    int sceneLoc = GL20.glGetUniformLocation(prog.getGlRef(), "SceneSampleRadius");
+                    if (sceneLoc != -1)
+                    {
+                        GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
+                    }
                     int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
                     if (radiusLoc != -1)
                     {

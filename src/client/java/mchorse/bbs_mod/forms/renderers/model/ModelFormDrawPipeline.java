@@ -4,11 +4,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.ItemRenderHelper;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
+import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
 import mchorse.bbs_mod.effects.color.render.MaskedModelColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -46,6 +49,8 @@ public final class ModelFormDrawPipeline
 {
     private final ModelForm form;
     private final MatrixCache bones;
+    private final ElytraRenderer elytra = new ElytraRenderer();
+    private PlayerAnimationEntity itemEntity;
 
     public ModelFormDrawPipeline(ModelForm form, MatrixCache bones)
     {
@@ -102,12 +107,14 @@ public final class ModelFormDrawPipeline
 
         if (stencilMap == null)
         {
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, model.itemsMain, color, overlay, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, ItemDisplayContext.THIRD_PERSON_LEFT_HAND, model.itemsOff, color, overlay, light);
+            boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
+
+            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ItemDisplayContext.THIRD_PERSON_LEFT_HAND : ItemDisplayContext.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, overlay, light);
+            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, overlay, light);
 
             for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
             {
-                this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light);
+                this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
             }
         }
     }
@@ -117,7 +124,7 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light)
+    private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
@@ -134,7 +141,14 @@ public final class ModelFormDrawPipeline
 
             try
             {
-                ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
+                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
+                {
+                    this.elytra.render(stack, consumers, target, light, transition);
+                }
+                else
+                {
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
+                }
                 consumers.draw();
             }
             finally
@@ -156,6 +170,16 @@ public final class ModelFormDrawPipeline
         if (itemStack != null && itemStack.isEmpty())
         {
             return;
+        }
+
+        if (target.getWorld() != null)
+        {
+            if (this.itemEntity == null || this.itemEntity.getEntityWorld() != target.getWorld())
+            {
+                this.itemEntity = new PlayerAnimationEntity(target);
+            }
+
+            this.itemEntity.prepare(target);
         }
 
         for (ArmorSlot armorSlot : items)

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.client.renderer.entity;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.ActorReplayPresentation;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.render.command.OrderedRenderCommandQueue;
@@ -62,7 +64,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     protected float getShadowRadius(ActorEntityRenderState state)
     {
-        if (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
+        if ((state.actor != null && ActorReplayPresentation.find(state.actor, state.tickDelta) != null) || BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
         {
             return 0F;
         }
@@ -81,6 +83,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     {
         super.updateRenderState(livingEntity, state, tickDelta);
 
+        state.actor = livingEntity;
         state.form = livingEntity.getForm();
         state.entity = livingEntity.getWrappingEntity();
         state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.lastBodyYaw, livingEntity.bodyYaw);
@@ -96,6 +99,11 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
+            if (state.actor != null && ActorReplayPresentation.render(state.actor, matrices, FormUtilsClient.getProvider(), state.tickDelta))
+            {
+                return;
+            }
+
             matrices.push();
 
             this.setupTransforms(state, matrices);
@@ -120,6 +128,13 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         }
     }
 
+    @Override
+    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z)
+    {
+        /* Replay anchors can lie outside the network entity's bounding box. */
+        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z);
+    }
+
     protected void setupTransforms(ActorEntityRenderState state, MatrixStack matrices)
     {
         if (state.pose != EntityPose.SLEEPING)
@@ -137,6 +152,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
     public static class ActorEntityRenderState extends EntityRenderState
     {
+        public ActorEntity actor;
         public Form form;
         public IEntity entity;
         public float bodyYaw;

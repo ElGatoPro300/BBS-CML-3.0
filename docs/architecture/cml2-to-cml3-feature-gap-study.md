@@ -1,5 +1,10 @@
 # Estudio Completo de Funciones BBS CML 2.0 / 2.2 para Rehacer desde Cero en BBS CML 3.0
 
+> [!WARNING]
+> **Superseded for day-to-day port tracking.**  
+> Use **[`docs/plans/cml2-to-cml3-port-roadmap.md`](../plans/cml2-to-cml3-port-roadmap.md)** as the live multi-dev checklist (phases, parallel blocks, exclusions, status marks).  
+> This file remains as **historical context / first-pass catalog** from earlier gap analysis. Prefer the roadmap when statuses disagree.
+
 > **Fuentes y Referencias Analizadas:**
 > - Repositorio Histórico: `C:\Users\PC\Documents\GitHub\BBS-CML-Historial` (Commit `b2a25d18c5d9c61806b5894069b80aaddf3c6434` — BBS CML 2.1.2)
 > - Repositorio de Producción 2.x: `C:\Users\PC\Documents\GitHub\BBS-CML` (BBS CML 2.2 Functional Spec)
@@ -322,7 +327,7 @@ graph TD
 2. **Renderers como Pipelines de Passes:** Ningún renderer debe superar las ~300 líneas ni contener bucles monolíticos. Deben secuenciar pases especializados (`BaseGeometryPass`, `PaintOverlayPass`, `GlowPass`).
 3. **Paneles como Orquestadores:** Los paneles (`UIModelPanel`, `UITriggerBlockPanel`) no calculan posiciones ni tamaños de layout; solo montan vistas en el `DockLayout`.
 4. **Límites Estrictos de Código:** Clases ≤ 600–800 LOC, Métodos ≤ 150 LOC.
-5. **Paridad de Idiomas:** Mantener el 100% de paridad en los 19 archivos de idioma (`python tools/organize_lang.py --parity`).
+5. **UI / i18n:** Strings con `IKey` / `UIKeys` (p. ej. `en_us`); traducciones a otros idiomas son contribución humana, no DoD obligatorio de paridad multi-idioma por cada cambio.
 
 ---
 

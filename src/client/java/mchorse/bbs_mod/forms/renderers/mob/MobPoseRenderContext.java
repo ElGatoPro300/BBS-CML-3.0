@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -18,6 +19,8 @@ public final class MobPoseRenderContext
 
     private Pose pose;
     private Pose poseOverlay;
+    private IEntity animationTarget;
+    private float transition;
     private final Map<ModelPart, Transform> cache = new HashMap<>();
 
     private MobPoseRenderContext()
@@ -35,6 +38,8 @@ public final class MobPoseRenderContext
 
         context.pose = pose;
         context.poseOverlay = poseOverlay;
+        context.animationTarget = null;
+        context.transition = 0F;
         context.cache.clear();
     }
 
@@ -46,8 +51,32 @@ public final class MobPoseRenderContext
         {
             context.pose = null;
             context.poseOverlay = null;
+            context.animationTarget = null;
+            context.transition = 0F;
             context.cache.clear();
         }
+    }
+
+    public static void animation(IEntity target, float transition)
+    {
+        MobPoseRenderContext context = CURRENT.get();
+        if (context != null)
+        {
+            context.animationTarget = target;
+            context.transition = transition;
+        }
+    }
+
+    public static IEntity getAnimationTarget()
+    {
+        MobPoseRenderContext context = CURRENT.get();
+        return context == null ? null : context.animationTarget;
+    }
+
+    public static float getTransition()
+    {
+        MobPoseRenderContext context = CURRENT.get();
+        return context == null ? 0F : context.transition;
     }
 
     public static Pose getPose()

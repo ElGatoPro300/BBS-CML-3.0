@@ -1,0 +1,7 @@
+{
+    "bbs_example.group": "Example addon",
+    "bbs_example.signal": "Signal",
+    "bbs_example.detail": "Detail",
+    "bbs_example.strength": "Strength",
+    "bbs_example.amount": "Camera lift"
+}

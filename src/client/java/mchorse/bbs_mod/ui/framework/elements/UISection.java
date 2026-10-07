@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.UISectionIdentity;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
@@ -28,6 +29,10 @@ public class UISection extends UIElement
     public UIElement fields;
     public final UIAnimation animation = new UIAnimation(200F, Easing.HERMITE, 1F);
     private Consumer<Boolean> toggleCallback;
+    private String stateId;
+    private String restoredStatePath;
+    private UIElement restoredParent;
+    private IKey restoredTitle;
 
     public UISection()
     {
@@ -78,6 +83,11 @@ public class UISection extends UIElement
 
     public int getFieldsHeight()
     {
+        if (this.area.w > 0)
+        {
+            this.fields.area.w = Math.max(1, this.area.w - PADDING * 2);
+        }
+
         if (this.fields.getChildren().isEmpty())
         {
             return 0;
@@ -138,8 +148,20 @@ public class UISection extends UIElement
     }
 
     @Override
+    public void resize()
+    {
+        if (this.canBeSeen())
+        {
+            this.restoreExpandedState(false);
+        }
+
+        super.resize();
+    }
+
+    @Override
     public void render(UIContext context)
     {
+        this.restoreExpandedState();
         float eased = this.animation.update();
         int headerH = BAR_H + PADDING * 2;
         int fieldsH = this.getFieldsHeight();
@@ -193,7 +215,58 @@ public class UISection extends UIElement
 
     public void toggle()
     {
+        this.restoreExpandedState();
         this.setExpanded(!this.isExpanded());
+    }
+
+    /** Optional stable local id for sections whose titles are supplied dynamically. */
+    public UISection stateId(String id)
+    {
+        this.stateId = id;
+        this.restoredStatePath = null;
+
+        return this;
+    }
+
+    public String getStateId()
+    {
+        return this.stateId;
+    }
+
+    private void restoreExpandedState()
+    {
+        this.restoreExpandedState(true);
+    }
+
+    private void restoreExpandedState(boolean reflow)
+    {
+        if (this.getParent() == null || BBSSettings.editorLayoutSettings == null)
+        {
+            return;
+        }
+
+        if (this.restoredStatePath != null && this.restoredParent == this.getParent()
+            && this.restoredTitle == this.title.label)
+        {
+            return;
+        }
+
+        String path = UISectionIdentity.resolve(this);
+        this.restoredParent = this.getParent();
+        this.restoredTitle = this.title.label;
+
+        if (!path.equals(this.restoredStatePath))
+        {
+            this.restoredStatePath = path;
+            boolean expanded = BBSSettings.editorLayoutSettings.getSectionExpanded(path, this.isExpanded());
+            this.animation.set(expanded ? 1F : 0F);
+            this.fields.setVisible(expanded);
+            this.h(this.getTargetHeight());
+            if (reflow)
+            {
+                this.resizeClipPanels();
+            }
+        }
     }
 
     public void setExpanded(boolean expanded)
@@ -204,6 +277,12 @@ public class UISection extends UIElement
         }
 
         this.animation.setForward(expanded);
+
+        /* Constructor defaults do not replace a saved user choice. */
+        if (this.restoredStatePath != null && BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setSectionExpanded(this.restoredStatePath, expanded);
+        }
 
         if (expanded)
         {

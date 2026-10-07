@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.math.molang.expressions.MolangExpression;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.film.ICursor;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
@@ -166,6 +168,7 @@ public class UIReplaysEditorUtils
 
             String path = FormUtils.getPath(modelForm);
             String boneKey = PerLimbService.toPoseBoneKey(path, bone);
+
             String title = path.isEmpty() ? bone : path + "/" + bone;
             KeyframeChannel channel = properties.registerChannel(boneKey, KeyframeFactories.POSE_TRANSFORM);
             ValueTransform transform = new ValueTransform(boneKey, new PoseTransform());
@@ -245,6 +248,12 @@ public class UIReplaysEditorUtils
         String path = FormUtils.getPath(form);
         String boneKey = PerLimbService.toPoseBoneKey(path, bone);
 
+        if (!insert && BBSSettings.posePreKeyframes.get() && preparePoseFrame(keyframeEditor, cursor, path, bone, boneKey))
+        {
+            return;
+        }
+
+
         if (!insert)
         {
             IUIKeyframeGraph graph = keyframeEditor.view.getGraph();
@@ -293,6 +302,65 @@ public class UIReplaysEditorUtils
         {
             pickProperty(keyframeEditor, cursor, bone, sheet, false);
         }
+    }
+
+    private static boolean preparePoseFrame(UIKeyframeEditor editor, ICursor cursor, String path, String bone, String boneKey)
+    {
+        IUIKeyframeGraph graph = editor.view.getGraph();
+        UIKeyframeSheet active = editor.editor == null ? null : graph.getSheet(editor.editor.getKeyframe());
+        String prefix = path.isEmpty() ? "" : path + FormUtils.PATH_SEPARATOR;
+        UIKeyframeSheet parent = isPoseSheet(active, path) ? active : graph.getSheet(prefix + "pose");
+
+        if (parent == null)
+        {
+            return false;
+        }
+
+        UIKeyframeSheet sheet = parent;
+
+        if (editor.view.getDopeSheet().getExpandedPoseTabIds().contains(parent.id))
+        {
+            UIKeyframeSheet limb = graph.getSheet(boneKey);
+
+            if (limb != null)
+            {
+                sheet = limb;
+            }
+        }
+
+        int tick = cursor.getCursor();
+        float localTick = cursor instanceof UIFilmPanel panel && panel.replayEditor.getReplay() != null
+            ? panel.replayEditor.getReplay().getTick(tick) : tick;
+        Keyframe existing = null;
+
+        for (Object value : sheet.channel.getKeyframes())
+        {
+            Keyframe frame = (Keyframe) value;
+
+            if (frame.getTick() == localTick)
+            {
+                existing = frame;
+                break;
+            }
+        }
+
+        graph.clearSelection();
+
+        if (existing != null)
+        {
+            forceSelectInSheet(graph, sheet, existing);
+        }
+        else
+        {
+            Keyframe frame = editor.view.posePending.prepare(sheet, tick, localTick, cursor::getCursor);
+
+            editor.view.pickKeyframe(frame);
+        }
+
+        updatePoseEditorBoneSelection(editor, bone);
+        editor.view.posePending.resetBaseline();
+
+        return true;
     }
 
     private static UIKeyframeSheet resolveBoneSheet(UIKeyframeEditor keyframeEditor, String boneKey, String formPath)

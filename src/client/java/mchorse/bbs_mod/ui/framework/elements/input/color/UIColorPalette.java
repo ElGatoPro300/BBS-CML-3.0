@@ -44,7 +44,7 @@ public class UIColorPalette extends UIElement
 
     public int getHeight(int width)
     {
-        return MathUtils.gridRows(this.colors.size(), this.cellSize, width) * this.cellSize;
+        return MathUtils.gridRows(this.colors.size(), 1, Math.max(1, width / this.cellSize)) * this.cellSize;
     }
 
     public boolean hasColor(int index)
@@ -83,14 +83,15 @@ public class UIColorPalette extends UIElement
 
         if (count > 0)
         {
-            int elements = this.area.w / this.cellSize;
+            int elements = Math.max(1, this.area.w / this.cellSize);
 
             if (this.area.h > this.cellSize)
             {
                 context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.y, this.area.w, this.area.h - this.cellSize);
             }
 
-            context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.ey() - this.cellSize, count % elements * this.cellSize, this.cellSize);
+            int lastRow = (count - 1) % elements + 1;
+            context.batcher.iconArea(Icons.CHECKBOARD, this.area.x, this.area.ey() - this.cellSize, lastRow * this.cellSize, this.cellSize);
 
             for (int i = count - 1, j = 0; i >= 0; i--, j++)
             {

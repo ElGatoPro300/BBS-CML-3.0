@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.actions.types;
 
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.actions.values.EntityActionTarget;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -18,12 +20,14 @@ import net.minecraft.util.math.Vec3d;
 public class AttackActionClip extends ActionClip
 {
     public final ValueFloat damage = new ValueFloat("damage", 0F);
+    public final EntityActionTarget target = new EntityActionTarget("target");
 
     public AttackActionClip()
     {
         super();
 
         this.add(this.damage);
+        this.add(this.target);
     }
 
     @Override
@@ -37,6 +41,19 @@ public class AttackActionClip extends ActionClip
         }
 
         this.applyPositionRotation(player, replay, tick);
+
+        if (!this.target.type.get().isEmpty())
+        {
+            Entity victim = this.target.find(player.getEntityWorld());
+
+            if (victim != null)
+            {
+                BBSMod.getActions().changedEntity(victim);
+                victim.damage(player.getEntityWorld(), player.getEntityWorld().getDamageSources().mobAttack(actor == null ? player : actor), damage);
+            }
+
+            return;
+        }
 
         double distance = 6D;
         HitResult blockHit = player.raycast(distance, 1F, false);
@@ -55,10 +72,16 @@ public class AttackActionClip extends ActionClip
             if (entity != null)
             {
                 ServerWorld serverWorld = player.getEntityWorld();
-
-                entity.damage(serverWorld, serverWorld.getDamageSources().mobAttack(player), damage);
+                BBSMod.getActions().changedEntity(entity);
+                entity.damage(serverWorld, serverWorld.getDamageSources().mobAttack(actor == null ? player : actor), damage);
             }
         }
+    }
+
+    @Override
+    public void shift(double dx, double dy, double dz)
+    {
+        this.target.shift(dx, dy, dz);
     }
 
     @Override

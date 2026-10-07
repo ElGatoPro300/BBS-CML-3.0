@@ -29,6 +29,8 @@ public class UIOverlayPanel extends UIElement
     public UIIcon close;
     public UIElement content;
 
+    private final OverlayViewportFitter viewportFitter = new OverlayViewportFitter();
+
     private boolean moving;
     private int lastX;
     private int lastY;
@@ -104,12 +106,28 @@ public class UIOverlayPanel extends UIElement
         return this.resizable;
     }
 
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        if (BBSSettings.responsiveInterfaceLayout.get() && this.getParent() instanceof UIOverlay overlay)
+        {
+            this.viewportFitter.fit(this.area, overlay.area, this.flex, this.resizable);
+        }
+        else
+        {
+            this.viewportFitter.reset();
+        }
+    }
+
     /**
      * Panels are reused between openings, so the animation state has to be wound back
      * or a reopened window resumes at the end of its close and stays shrunk.
      */
     public void resetAnimation()
     {
+        this.viewportFitter.reset();
         this.openedAt = 0L;
         this.closingAt = 0L;
         this.settled = false;

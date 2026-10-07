@@ -73,6 +73,7 @@ public class Batcher2D
     private static FontRenderer fontRenderer = new FontRenderer();
     private static FontRenderer vanillaFontRenderer = new FontRenderer();
 
+    private Runnable flushAction;
     private DrawContext context;
     private FontRenderer font;
 
@@ -143,6 +144,11 @@ public class Batcher2D
     {
         this.context = context;
         this.font = Batcher2D.getDefaultTextRenderer();
+    }
+
+    public void setFlushAction(Runnable flushAction)
+    {
+        this.flushAction = flushAction;
     }
 
     public DrawContext getContext()
@@ -579,7 +585,7 @@ public class Batcher2D
 
     public void texturedArea(Texture texture, int color, float x, float y, float w, float h, float u, float v, float tileW, float tileH, int tw, int th)
     {
-        if (tileW <= 0 || tileH <= 0)
+        if (!(w > 0F) || !(h > 0F) || !(tileW > 0F) || !(tileH > 0F))
         {
             return;
         }
@@ -785,6 +791,16 @@ public class Batcher2D
 
     public void flush()
     {
+        if (this.flushAction != null)
+        {
+            this.flushAction.run();
+            return;
+        }
+        if (this.context == null)
+        {
+            return;
+        }
+
         this.context.drawDeferredElements();
         MinecraftClient client = MinecraftClient.getInstance();
         GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;

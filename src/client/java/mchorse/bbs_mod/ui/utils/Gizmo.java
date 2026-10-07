@@ -68,10 +68,6 @@ public class Gizmo
     public final static int STENCIL_MAX = STENCIL_SCALE_ALL;
 
     private final static float INNER_SCALE = 0.6F;
-    private final static float AXIS_SIZE = 0.25F;
-    private final static float AXIS_OFFSET = 0.008F;
-    private final static float SCALE_CUBE_HALF = 0.032F;
-    private final static float SCREEN_CUBE_HALF = 0.03F;
 
     public final static Gizmo INSTANCE = new Gizmo();
 
@@ -866,138 +862,11 @@ public class Gizmo
         return gesture.getStrategy();
     }
 
-    private interface HandleSink
-    {
-        void box(Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color);
-
-        default void centreMask(float half)
-        {}
-    }
-
-    private interface RingSink
-    {
-        void ring(Handle handle, Axis axis, float radius, float thickness, int color);
-
-        void viewRing(Handle handle, int color);
-    }
-
-    private void collectRings(Layout layout, RingSink sink)
-    {
-        Handle active = layout.active;
-
-        if (layout.showRings)
-        {
-            float scale = BBSSettings.axesScale.get();
-            float radius = 0.22F * scale;
-            float ringThickness = 0.02F * scale * BBSSettings.axesThickness.get();
-
-            if (layout.mask.allowsRotateAxis(Axis.Z) && (active == null || active == Handle.ROTATE_Z))
-            {
-                sink.ring(Handle.ROTATE_Z, Axis.Z, radius, ringThickness, Colors.BLUE);
-            }
-            if (layout.mask.allowsRotateAxis(Axis.X) && (active == null || active == Handle.ROTATE_X))
-            {
-                sink.ring(Handle.ROTATE_X, Axis.X, radius, ringThickness, Colors.RED);
-            }
-            if (layout.mask.allowsRotateAxis(Axis.Y) && (active == null || active == Handle.ROTATE_Y))
-            {
-                sink.ring(Handle.ROTATE_Y, Axis.Y, radius, ringThickness, Colors.GREEN);
-            }
-        }
-
-        if (layout.showViewRing)
-        {
-            sink.viewRing(Handle.VIEW, Colors.LIGHTEST_GRAY);
-        }
-    }
-
-    private void collectHandles(Layout layout, HandleSink sink)
-    {
-        Handle active = layout.active;
-        boolean showMove = layout.showMove;
-        boolean showScale = layout.showScale;
-        float axisSize = layout.axisSize;
-        float axisOffset = layout.axisOffset;
-        float scale = layout.scale;
-        float thickness = layout.thickness;
-        float planeSize = layout.planeSize;
-
-        Handle barX = showMove ? Handle.MOVE_X : Handle.SCALE_X;
-        Handle barY = showMove ? Handle.MOVE_Y : Handle.SCALE_Y;
-        Handle barZ = showMove ? Handle.MOVE_Z : Handle.SCALE_Z;
-        Handle planeXZ = showMove ? Handle.MOVE_XZ : Handle.SCALE_XZ;
-        Handle planeXY = showMove ? Handle.MOVE_XY : Handle.SCALE_XY;
-        Handle planeZY = showMove ? Handle.MOVE_ZY : Handle.SCALE_ZY;
-
-        if (active == null || active == barX) sink.box(barX, 0, -axisOffset, -axisOffset, axisSize, axisOffset, axisOffset, Colors.RED);
-        if (active == null || active == barY) sink.box(barY, -axisOffset, 0, -axisOffset, axisOffset, axisSize, axisOffset, Colors.GREEN);
-        if (active == null || active == barZ) sink.box(barZ, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, Colors.BLUE);
-
-        sink.centreMask(axisOffset);
-
-        if (showMove && layout.mask.allows(Op.SCREEN) && (active == null || active == Handle.SCREEN))
-        {
-            float screenHalf = SCREEN_CUBE_HALF * scale * thickness;
-
-            sink.box(Handle.SCREEN, -screenHalf, -screenHalf, -screenHalf, screenHalf, screenHalf, screenHalf, Colors.WHITE);
-        }
-
-        if (showScale && !showMove && layout.mask.allows(Op.SCALE_ALL) && (active == null || active == Handle.SCALE_ALL))
-        {
-            float scaleAllHalf = SCREEN_CUBE_HALF * scale * thickness;
-
-            sink.box(Handle.SCALE_ALL, -scaleAllHalf, -scaleAllHalf, -scaleAllHalf, scaleAllHalf, scaleAllHalf, scaleAllHalf, Colors.WHITE);
-        }
-
-        float planeStart = axisSize * 0.2F;
-        float planeEnd = planeStart + axisSize * 0.2F * planeSize;
-        float planeThickness = axisOffset * 0.5F;
-
-        if (active == null || active == planeXZ) sink.box(planeXZ, planeStart, -planeThickness, planeStart, planeEnd, planeThickness, planeEnd, Colors.PLANE_XZ);
-        if (active == null || active == planeXY) sink.box(planeXY, planeStart, planeStart, -planeThickness, planeEnd, planeEnd, planeThickness, Colors.PLANE_XY);
-        if (active == null || active == planeZY) sink.box(planeZY, -planeThickness, planeStart, planeStart, planeThickness, planeEnd, planeEnd, Colors.PLANE_ZY);
-
-        if (showScale)
-        {
-            float cubeHalf = SCALE_CUBE_HALF * scale * thickness;
-
-            if (active == null || active == Handle.SCALE_X) sink.box(Handle.SCALE_X, axisSize - cubeHalf, -cubeHalf, -cubeHalf, axisSize + cubeHalf, cubeHalf, cubeHalf, Colors.RED);
-            if (active == null || active == Handle.SCALE_Y) sink.box(Handle.SCALE_Y, -cubeHalf, axisSize - cubeHalf, -cubeHalf, cubeHalf, axisSize + cubeHalf, cubeHalf, Colors.GREEN);
-            if (active == null || active == Handle.SCALE_Z) sink.box(Handle.SCALE_Z, -cubeHalf, -cubeHalf, axisSize - cubeHalf, cubeHalf, cubeHalf, axisSize + cubeHalf, Colors.BLUE);
-        }
-    }
-
-    private final class Layout
-    {
-        final Handle active = Gizmo.this.activeDragHandle();
-        final HandleMask mask = Gizmo.this.mask;
-
-        final boolean showRings = Element.ROTATE.isVisible() && mask.allows(Op.ROTATE) && (this.active == null || this.active.op == Op.ROTATE);
-        final boolean showViewRing = Element.VIEW_ROTATE.isVisible() && mask.allows(Op.VIEW) && (this.active == null || this.active.op == Op.VIEW);
-
-        final boolean showMove = Element.TRANSLATE.isVisible() && mask.allows(Op.MOVE) && (this.active == null || this.active.op == Op.MOVE || this.active.op == Op.SCREEN);
-        final boolean showScale = Element.SCALE.isVisible() && mask.allows(Op.SCALE) && (this.active == null || this.active.op == Op.SCALE || this.active.op == Op.SCALE_ALL);
-        final boolean showRotate = this.showRings || this.showViewRing;
-
-        final float scale = BBSSettings.axesScale.get();
-        final float thickness = BBSSettings.axesThickness.get();
-        final float planeSize = BBSSettings.gizmoPlaneSize.get();
-
-        final float axisSize = AXIS_SIZE * this.scale * Gizmo.this.innerScale();
-        final float axisOffset = AXIS_OFFSET * this.scale * this.thickness;
-
-        boolean showsBoxes()
-        {
-            return this.showMove || this.showScale;
-        }
-    }
-
     private void drawAxes(MatrixStack stack)
     {
-        Layout layout = new Layout();
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
 
         Handle active = layout.active;
-        float axisOffset = layout.axisOffset;
 
         BufferBuilder builder = null;
         boolean building = false;
@@ -1006,7 +875,7 @@ public class Gizmo
         {
             boolean constrained = this.currentGesture != null && this.currentGesture.rotationConstrained();
 
-            this.collectRings(layout, new RingSink()
+            GizmoHandleLayout.collectRings(layout, new GizmoHandleLayout.RingSink()
             {
                 @Override
                 public void ring(Handle handle, Axis axis, float radius, float ringThickness, int color)
@@ -1033,15 +902,13 @@ public class Gizmo
             building = true;
 
             final BufferBuilder b = builder;
-            this.collectHandles(layout, (handle, x1, y1, z1, x2, y2, z2, color) ->
+            GizmoHandleLayout.collectHandles(layout, (handle, x1, y1, z1, x2, y2, z2, color) ->
                 Draw.fillBox(b, stack, x1, y1, z1, x2, y2, z2, color));
         }
 
         if (active == null)
         {
-            float centreHalf = layout.showsBoxes() || layout.showRotate
-                ? axisOffset
-                : SCREEN_CUBE_HALF * layout.scale * layout.thickness;
+            float centreHalf = GizmoHandleLayout.idleCentreHalf(layout);
 
             if (!building)
             {
@@ -1060,12 +927,12 @@ public class Gizmo
 
     private void drawStencilHandles(MatrixStack stack)
     {
-        Layout layout = new Layout();
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
         GlStateManager._disableDepthTest();
 
         if (layout.showRotate)
         {
-            this.collectRings(layout, new RingSink()
+            GizmoHandleLayout.collectRings(layout, new GizmoHandleLayout.RingSink()
             {
                 @Override
                 public void ring(Handle handle, Axis axis, float radius, float ringThickness, int color)
@@ -1085,7 +952,7 @@ public class Gizmo
         {
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-            this.collectHandles(layout, new HandleSink()
+            GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {
                 @Override
                 public void box(Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color)

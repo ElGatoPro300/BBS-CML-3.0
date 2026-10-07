@@ -27,7 +27,8 @@ float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId
 
     style = texelFetch(Sampler1, samplePixel, 0);
     if (style.x == 0.0 || style.x == selfId) return 0.0;
-    if (texelFetch(Sampler4, samplePixel, 0).b < 0.5) return 0.0;
+    vec4 support = texelFetch(Sampler4, samplePixel, 0);
+    if (support.b < 0.5 || support.a < 0.5) return 0.0;
 
     float coverage = clamp(style.y + 0.5 - length(vec2(samplePixel - pixel)), 0.0, 1.0);
     if (coverage <= 0.0) return 0.0;

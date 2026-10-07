@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -29,6 +30,14 @@ public interface IEntity
     public void setEquipmentStack(EquipmentSlot slot, ItemStack stack);
 
     public int getSelectedSlot();
+
+    public default PlayerAnimationState getPlayerAnimationState()
+    {
+        return PlayerAnimationState.DEFAULT;
+    }
+
+    public default void setPlayerAnimationState(PlayerAnimationState state)
+    {}
 
     public boolean isSneaking();
 
@@ -84,6 +93,9 @@ public interface IEntity
 
     public void setVelocity(float x, float y, float z);
 
+    public default void setPreviousVelocity(float x, float y, float z)
+    {}
+
     public float getYaw();
 
     public float getPrevYaw();
@@ -137,6 +149,7 @@ public interface IEntity
         this.setOnGround(entity.isOnGround());
         this.setFallDistance(entity.getFallDistance());
         this.setHurtTimer(entity.getHurtTimer());
+        this.setPlayerAnimationState(entity.getPlayerAnimationState());
 
         this.setPrevX(entity.getPrevX());
         this.setPrevY(entity.getPrevY());
@@ -155,6 +168,9 @@ public interface IEntity
         this.setBodyYaw(entity.getBodyYaw());
 
         this.setVelocity((float) entity.getVelocity().x, (float) entity.getVelocity().y, (float) entity.getVelocity().z);
+        Vec3d previousVelocity = entity.lerpVelocity(0F);
+
+        this.setPreviousVelocity((float) previousVelocity.x, (float) previousVelocity.y, (float) previousVelocity.z);
 
         float[] extraVariables = this.getExtraVariables();
         float[] prevExtraVariables = this.getPrevExtraVariables();

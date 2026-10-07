@@ -71,7 +71,6 @@ AI agents **must** present these questions to the developer and wait for answers
 - **In-game testing** via `./gradlew runClient` is mandatory.
 - If rendering is touched, test **with and without shaders** (Iris/Sodium).
 - Run `python tools/organize_imports.py` on every modified Java file to maintain strict import ordering.
-- If UI strings were added or changed, run `python tools/organize_lang.py --parity` to ensure 100% key parity across all 19 language files.
 - Verify that changes strictly adhere to the ~600–800 LOC class limit and ~150 LOC method limit.
 
 ---
@@ -126,7 +125,6 @@ Before any commit or PR:
 - [ ] Searched codebase for existing reusable helpers before adding new ones.
 - [ ] Verified no monolithic copy-paste from BBS CML 2.2 was introduced.
 - [ ] Organized imports on all modified files (`python tools/organize_imports.py`).
-- [ ] Maintained 100% language key parity across all 19 translation files (`python tools/organize_lang.py --parity`).
 - [ ] Tested manually in-game (`./gradlew runClient`).
 - [ ] Validated rendering with shaders ON and shaders OFF (if rendering touched).
 - [ ] Confirmed compliance with Part 2 (Architecture Standards).

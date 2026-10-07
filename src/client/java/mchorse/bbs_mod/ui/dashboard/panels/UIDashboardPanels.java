@@ -38,6 +38,7 @@ public class UIDashboardPanels extends UIElement
     public List<UIDashboardPanel> panels = new ArrayList<>();
     /** Task bar button per panel, wherever it was pinned. Hidden panels have none. */
     private final Map<UIDashboardPanel, UIIcon> buttons = new HashMap<>();
+    private final Map<UIDashboardPanel, UIIcon> devButtons = new HashMap<>();
     public UIDashboardPanel panel;
 
     public UIElement taskBar;
@@ -389,10 +390,58 @@ public class UIDashboardPanels extends UIElement
         return button;
     }
 
+    public UIIcon registerDevPanel(UIDashboardPanel panel, IKey tooltip, Icon icon)
+    {
+        UIIcon button = this.createButton(panel, tooltip, icon);
+
+        this.devButtons.put(panel, button);
+
+        if (BBSSettings.devMode != null && BBSSettings.devMode.get())
+        {
+            this.panelButtons.add(button);
+        }
+
+        return button;
+    }
+
+    private void updateDevButtons()
+    {
+        if (this.devButtons.isEmpty() || BBSSettings.devMode == null)
+        {
+            return;
+        }
+
+        boolean dev = BBSSettings.devMode.get();
+
+        for (Map.Entry<UIDashboardPanel, UIIcon> entry : this.devButtons.entrySet())
+        {
+            UIIcon button = entry.getValue();
+            boolean attached = this.panelButtons.getChildren().contains(button);
+
+            if (dev && !attached)
+            {
+                this.panelButtons.add(button);
+                this.resize();
+            }
+            else if (!dev && attached)
+            {
+                this.panelButtons.remove(button);
+
+                if (this.panel == entry.getKey())
+                {
+                    this.setPanel(this.panels.isEmpty() ? null : this.panels.get(0));
+                }
+
+                this.resize();
+            }
+        }
+    }
+
     /** The bar follows the setting, which can be changed while it is on screen. */
     @Override
     public void render(UIContext context)
     {
+        this.updateDevButtons();
         this.setPosition(BBSSettings.taskBarPosition.get());
 
         super.render(context);

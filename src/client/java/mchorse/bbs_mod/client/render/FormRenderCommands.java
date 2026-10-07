@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.hud.HudGuiRenderer;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -34,12 +35,22 @@ public final class FormRenderCommands implements AutoCloseable
     }
 
     private final List<RenderDispatcher> dispatchers = new ArrayList<>();
+    private HudGuiRenderer hudGui;
     private int depth;
     private int offscreenDepth;
 
     public static FormRenderCommands get()
     {
         return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getFormCommands();
+    }
+
+    public HudGuiRenderer getHudGui()
+    {
+        if (this.hudGui == null)
+        {
+            this.hudGui = new HudGuiRenderer();
+        }
+        return this.hudGui;
     }
 
     public static void collectItemBounds(Consumer<Vector3fc> consumer)
@@ -140,5 +151,10 @@ public final class FormRenderCommands implements AutoCloseable
             dispatcher.close();
         }
         this.dispatchers.clear();
+        if (this.hudGui != null)
+        {
+            this.hudGui.close();
+            this.hudGui = null;
+        }
     }
 }

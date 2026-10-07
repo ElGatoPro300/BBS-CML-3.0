@@ -256,6 +256,8 @@ public class UIAnimationStateEditor extends UIElement
                 this.keyframeEditor.view.addSheet(sheet);
             }
 
+            this.keyframeEditor.view.organizeTracks();
+
             this.prepend(this.keyframeEditor);
         }
 

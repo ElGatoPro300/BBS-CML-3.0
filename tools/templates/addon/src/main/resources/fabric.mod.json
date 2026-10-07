@@ -1,0 +1,21 @@
+{
+    "schemaVersion": 1,
+    "id": "bbs_example",
+    "version": "1.0.0",
+    "name": "BBS Addon Example",
+    "environment": "*",
+    "entrypoints": {
+        "bbs-addon": [
+            "example.bbs.ExampleAddon"
+        ],
+        "bbs-client-addon": [
+            "example.bbs.ExampleClientAddon"
+        ]
+    },
+    "depends": {
+        "fabricloader": ">=0.16.0",
+        "minecraft": "~1.21.1",
+        "java": ">=21",
+        "bbs": "*"
+    }
+}

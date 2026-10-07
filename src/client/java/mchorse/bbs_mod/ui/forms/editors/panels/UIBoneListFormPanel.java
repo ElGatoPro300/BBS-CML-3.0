@@ -59,7 +59,7 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
 
     protected UISection section(IKey title, String id, boolean defaultExpanded)
     {
-        UISection s = new UISection(title);
+        UISection s = new UISection(title).stateId(id);
 
         if (!defaultExpanded)
         {

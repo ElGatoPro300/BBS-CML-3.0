@@ -1,8 +1,10 @@
 package mchorse.bbs_mod;
 
 import mchorse.bbs_mod.actions.ActionState;
-import mchorse.bbs_mod.api.BBSAddonMod;
+import mchorse.bbs_mod.api.AddonContext;
+import mchorse.bbs_mod.api.adapter.AddonLoader;
 import mchorse.bbs_mod.api.client.events.BBSClientReadyEvent;
+import mchorse.bbs_mod.api.client.events.RegisterClientCameraClipsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterClientSettingsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterClipPanelsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterClipRenderersEvent;
@@ -16,7 +18,10 @@ import mchorse.bbs_mod.api.client.events.RegisterKeyframeEditorsEvent;
 import mchorse.bbs_mod.api.client.events.RegisterL10nEvent;
 import mchorse.bbs_mod.api.client.events.RegisterModelLoadersEvent;
 import mchorse.bbs_mod.api.client.events.RegisterPreviewOverlaysEvent;
+import mchorse.bbs_mod.api.client.events.RegisterTrackPresentationEvent;
 import mchorse.bbs_mod.api.client.events.RegisterValueWidgetsEvent;
+import mchorse.bbs_mod.api.events.AddonShutdownEvent;
+import mchorse.bbs_mod.api.replays.TrackPresentationRegistry;
 import mchorse.bbs_mod.audio.SoundManager;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
@@ -27,6 +32,9 @@ import mchorse.bbs_mod.camera.clips.misc.TrackerClientClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.hud.BossBarTracks;
+import mchorse.bbs_mod.client.hud.HotbarTracks;
+import mchorse.bbs_mod.client.hud.SubtitleTracks;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
@@ -89,7 +97,6 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
-import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.network.ClientPlayerEntity;
@@ -119,6 +126,8 @@ import java.util.List;
 
 public class BBSModClient implements ClientModInitializer
 {
+    private static final TrackPresentationRegistry trackPresentations = new TrackPresentationRegistry();
+
     private static TextureManager textures;
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
@@ -290,6 +299,11 @@ public class BBSModClient implements ClientModInitializer
         return Math.max(0L, pendingVideoExportStartAtMs - System.currentTimeMillis());
     }
 
+    public static TrackPresentationRegistry getTrackPresentations()
+    {
+        return trackPresentations;
+    }
+
     /** Returns the dashboard without creating it. Used to avoid creating UI when handling keys (e.g. F6) before user has opened BBS. */
     public static UIDashboard getDashboardIfCreated()
     {
@@ -308,11 +322,18 @@ public class BBSModClient implements ClientModInitializer
 
     public static int getGUIScale()
     {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.currentScreen instanceof UIScreen)
+        {
+            return Math.max(1, (int) client.getWindow().getScaleFactor());
+        }
+
         int scale = BBSSettings.userIntefaceScale.get();
 
         if (scale == 0)
         {
-            return MinecraftClient.getInstance().options.getGuiScale().getValue();
+            return Math.max(1, (int) client.getWindow().getScaleFactor());
         }
 
         return scale;
@@ -412,12 +433,7 @@ public class BBSModClient implements ClientModInitializer
     @Override
     public void onInitializeClient()
     {
-        FabricLoader.getInstance()
-            .getEntrypointContainers("bbs-client-addon", BBSAddonMod.class)
-            .forEach((container) ->
-            {
-                BBSMod.events.register(container.getEntrypoint());
-            });
+        AddonLoader.load(BBSMod.events, "bbs-client-addon", AddonContext.Side.CLIENT);
 
         AssetProvider provider = BBSMod.getProvider();
 
@@ -513,6 +529,8 @@ public class BBSModClient implements ClientModInitializer
             .register(Link.bbs("video"), VideoClientClip.class, new ClipFactoryData(Icons.VIDEO_CAMERA, 0xd21f3c))
             .register(Link.bbs("effects"), EffectsClientClip.class, new ClipFactoryData(Icons.FADING, 0x8a2be2));
 
+        BBSMod.events.post(new RegisterClientCameraClipsEvent(BBSMod.getFactoryCameraClips()));
+
         UIClip.setup();
         UIKeyframeFactory.setup();
         UIValueMap.setup();
@@ -526,6 +544,11 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterValueWidgetsEvent());
         BBSMod.events.post(new RegisterPreviewOverlaysEvent());
         BBSMod.events.post(new RegisterImportersEvent());
+        HotbarTracks.register(trackPresentations);
+        BossBarTracks.register(trackPresentations);
+        SubtitleTracks.register(trackPresentations);
+        BBSMod.events.post(new RegisterTrackPresentationEvent(trackPresentations));
+        AddonLoader.validatePresentations(trackPresentations);
 
         /* Keybinds */
         keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_0);
@@ -708,7 +731,9 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            BBSMod.events.post(new AddonShutdownEvent());
             BBSResources.stopWatchdog();
+            BBSRendering.deleteEffects();
 
             if (videos != null)
             {
@@ -1196,5 +1221,16 @@ public class BBSModClient implements ClientModInitializer
     public static void reloadLanguage(String language)
     {
         l10n.reload(language, BBSMod.getProvider());
+
+        MinecraftClient mc = MinecraftClient.getInstance();
+
+        if (mc != null && mc.currentScreen instanceof UIScreen screen)
+        {
+            screen.resize( mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+        }
+        else if (dashboard != null)
+        {
+            dashboard.resize();
+        }
     }
 }

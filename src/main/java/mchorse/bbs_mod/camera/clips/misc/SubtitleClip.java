@@ -1,22 +1,34 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
-import mchorse.bbs_mod.camera.clips.CameraClip;
+import mchorse.bbs_mod.camera.clips.hud.HudContent;
+import mchorse.bbs_mod.camera.clips.hud.HudLayout;
+import mchorse.bbs_mod.camera.clips.hud.HudOverlayClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class SubtitleClip extends CameraClip
+public class SubtitleClip extends HudOverlayClip
 {
+    public final HudLayout layout = new HudLayout("layout", 480, 100);
+    public final SubtitleContent content = new SubtitleContent("content");
+    public final ValueBoolean animateContent = new ValueBoolean("animate_content", false);
+    public final ValueBoolean legacyLayout = new ValueBoolean("legacy_layout", false);
+    public final ValueDouble canvasWidth = new ValueDouble("canvas_width", 480D, 1D, 100000D);
+    public final ValueDouble canvasHeight = new ValueDouble("canvas_height", 100D, 1D, 100000D);
     public ValueInt x = new ValueInt("x", 0);
     public ValueInt y = new ValueInt("y", 0);
     public ValueFloat size = new ValueFloat("size", 10F);
@@ -46,6 +58,16 @@ public class SubtitleClip extends CameraClip
 
     public SubtitleClip()
     {
+        this.layout.uniform.anchorY.set(1D);
+        this.layout.uniform.windowY.set(1D);
+        this.layout.uniform.y.set(-24D);
+        this.add(this.id);
+        this.add(this.layout);
+        this.add(this.content);
+        this.add(this.animateContent);
+        this.add(this.legacyLayout);
+        this.add(this.canvasWidth);
+        this.add(this.canvasHeight);
         this.add(this.x);
         this.add(this.y);
         this.add(this.size);
@@ -70,17 +92,128 @@ public class SubtitleClip extends CameraClip
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
-        List<Subtitle> subtitles = getSubtitles(context);
-        float factor = this.envelope.factorEnabled(this.duration.get(), context.relativeTick + context.transition);
-        int color = Colors.setA(this.color.get(), factor * Colors.getA(this.color.get()));
+        this.subtitle.clip = this;
+        this.subtitle.tick = context.relativeTick + context.transition;
+        this.subtitle.order = context.count;
+        getSubtitles(context).add(this.subtitle);
+    }
 
-        this.subtitle.update(this.title.get(), this.x.get(), this.y.get(), this.size.get(), this.anchorX.get(), this.anchorY.get(), color, this.textShadow.get());
-        this.subtitle.updateWindow(this.windowX.get(), this.windowY.get());
-        this.subtitle.updateBackground(this.background.get(), this.backgroundOffset.get(), this.shadow.get(), this.shadowOpaque.get());
-        this.subtitle.updateTransform(this.transform.get(), factor);
-        this.subtitle.updateConstraints(this.lineHeight.get(), this.maxWidth.get());
-        this.subtitle.updateImage(this.image.get(), this.imageRight.get(), this.imageScale.get());
-        subtitles.add(this.subtitle);
+    public void evaluate(Subtitle target)
+    {
+        float factor = this.envelope.factorEnabled(this.duration.get(), target.tick);
+        this.content.sample(target, target.tick, this.animateContent.get());
+        target.image = this.image.get();
+        target.updateTransform(this.transform.get(), factor);
+        this.layout.evaluate(target.tick, factor);
+        this.layout.overlay.renderOrder = target.order;
+        if (this.legacyLayout.get())
+        {
+            target.x = this.x.get();
+            target.y = this.y.get();
+            target.anchorX = this.anchorX.get();
+            target.anchorY = this.anchorY.get();
+            target.windowX = this.windowX.get();
+            target.windowY = this.windowY.get();
+        }
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+        if (data.isMap() && data.asMap().has("size") && !data.asMap().has("content") && !data.asMap().has("layout"))
+        {
+            this.legacyLayout.set(true);
+            this.content.text.value.set(this.title.get());
+            this.content.size.value.set((double) this.size.get());
+            this.content.color.value.set(Color.rgba(this.color.get()));
+            this.content.textShadow.value.set(this.textShadow.get());
+            this.content.background.value.set(Color.rgba(this.background.get()));
+            this.content.padding.value.set((double) this.backgroundOffset.get());
+            this.content.lineHeight.value.set((double) this.lineHeight.get());
+            this.content.maxWidth.value.set((double) this.maxWidth.get());
+            this.content.shadow.value.set((double) this.shadow.get());
+            this.content.opaque.value.set(this.shadowOpaque.get());
+            this.content.imageRight.value.set(this.imageRight.get());
+            this.content.imageScale.value.set((double) this.imageScale.get());
+        }
+    }
+
+    @Override
+    public void prepareLayoutEdit()
+    {
+        if (!this.legacyLayout.get())
+        {
+            return;
+        }
+        ImageOverlay overlay = this.layout.overlay;
+        this.canvasWidth.set((double) Math.max(1F, this.subtitle.surfaceWidth));
+        this.canvasHeight.set((double) Math.max(1F, this.subtitle.surfaceHeight));
+        this.layout.uniform.x.set((double) overlay.x);
+        this.layout.uniform.y.set((double) overlay.y);
+        this.layout.uniform.width.set((double) overlay.width);
+        this.layout.uniform.height.set((double) overlay.height);
+        this.layout.uniform.anchorX.set((double) this.anchorX.get());
+        this.layout.uniform.anchorY.set((double) this.anchorY.get());
+        this.layout.uniform.windowX.set((double) this.windowX.get());
+        this.layout.uniform.windowY.set((double) this.windowY.get());
+        this.legacyLayout.set(false);
+    }
+
+    @Override
+    public double layoutValue(KeyframeChannel<Double> channel, float tick)
+    {
+        if (this.legacyLayout.get())
+        {
+            return switch (channel.getId())
+            {
+                case "x" -> this.x.get();
+                case "y" -> this.y.get();
+                case "anchorX" -> this.anchorX.get();
+                case "anchorY" -> this.anchorY.get();
+                case "windowX" -> this.windowX.get();
+                case "windowY" -> this.windowY.get();
+                case "width" -> this.layout.overlay.width;
+                case "height" -> this.layout.overlay.height;
+                default -> super.layoutValue(channel, tick);
+            };
+        }
+        return super.layoutValue(channel, tick);
+    }
+
+    @Override
+    public double nativeWidth()
+    {
+        return this.legacyLayout.get() ? this.subtitle.surfaceWidth : this.canvasWidth.get();
+    }
+
+    @Override
+    public double nativeHeight()
+    {
+        return this.legacyLayout.get() ? this.subtitle.surfaceHeight : this.canvasHeight.get();
+    }
+
+    @Override
+    public HudLayout getHudLayout()
+    {
+        return this.layout;
+    }
+
+    @Override
+    public HudContent getHudContent()
+    {
+        return this.content;
+    }
+
+    @Override
+    public ValueBoolean getAnimateContent()
+    {
+        return this.animateContent;
+    }
+
+    public Subtitle getSubtitle()
+    {
+        return this.subtitle;
     }
 
     @Override

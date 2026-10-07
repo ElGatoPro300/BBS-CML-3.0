@@ -26,6 +26,8 @@ public class UIItemStack extends UIElement
     private Consumer<ItemStack> callback;
     private ItemStack stack;
     private boolean opened;
+    private boolean inventorySlot;
+    private boolean selected;
 
     public UIItemStack(Consumer<ItemStack> callback)
     {
@@ -51,6 +53,18 @@ public class UIItemStack extends UIElement
         });
 
         this.h(UIConstants.CONTROL_HEIGHT);
+    }
+
+    public UIItemStack inventorySlot()
+    {
+        this.inventorySlot = true;
+        this.wh(22, 22);
+        return this;
+    }
+
+    public void setSelected(boolean selected)
+    {
+        this.selected = selected;
     }
 
     public void setStack(ItemStack stack)
@@ -87,10 +101,10 @@ public class UIItemStack extends UIElement
 
     public void render(UIContext context)
     {
-        int border = this.opened ? Colors.A100 | BBSSettings.primaryColor.get() : Colors.WHITE;
+        int border = (this.opened || this.inventorySlot && this.area.isInside(context)) ? Colors.A100 | BBSSettings.primaryColor.get() : this.inventorySlot ? this.selected ? 0xFFFFCC55 : 0xFFAAAAAA : Colors.WHITE;
 
         context.batcher.box((float)this.area.x, (float)this.area.y, (float)this.area.ex(), (float)this.area.ey(), border);
-        context.batcher.box((float)(this.area.x + 1), (float)(this.area.y + 1), (float)(this.area.ex() - 1), (float)(this.area.ey() - 1), -3750202);
+        context.batcher.box((float)(this.area.x + 1), (float)(this.area.y + 1), (float)(this.area.ex() - 1), (float)(this.area.ey() - 1), this.inventorySlot ? 0xFF373737 : -3750202);
 
         if (this.stack != null && !this.stack.isEmpty())
         {

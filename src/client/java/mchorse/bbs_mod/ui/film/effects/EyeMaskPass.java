@@ -20,7 +20,7 @@ public class EyeMaskPass
 
         Double size = values.get(EffectsClip.EYE_SIZE);
 
-        if (size == null)
+        if (size == null || size <= 0D)
         {
             return;
         }

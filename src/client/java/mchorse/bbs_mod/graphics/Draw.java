@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.gl.RenderPipelines;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.RenderLayer;
@@ -26,6 +27,8 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.vertex.VertexFormat;
+
+import org.lwjgl.opengl.GL13;
 
 public class Draw
 {
@@ -114,6 +117,20 @@ public class Draw
         }
 
         return positionColorLinesLayer;
+    }
+
+    public static void texturedQuad(MatrixStack matrices, RenderPipeline pipeline, ShaderProgram shader,
+        int texture, int color, float x, float y, float width, float height, float u1, float v1, float u2, float v2)
+    {
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture);
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.QUADS, VertexFormats.POSITION_TEXTURE_COLOR);
+        Matrix4f matrix = matrices.peek().getPositionMatrix();
+        builder.vertex(matrix, x, y, 0F).texture(u1, v1).color(color);
+        builder.vertex(matrix, x, y + height, 0F).texture(u1, v2).color(color);
+        builder.vertex(matrix, x + width, y + height, 0F).texture(u2, v2).color(color);
+        builder.vertex(matrix, x + width, y, 0F).texture(u2, v1).color(color);
+        ImmediateDraw.draw(builder.end(), pipeline, shader, true);
     }
 
     public static void flush(BufferBuilder builder)

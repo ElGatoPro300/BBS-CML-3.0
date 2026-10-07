@@ -20,17 +20,19 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
 import mchorse.bbs_mod.ui.film.controller.UIOnionSkinContextMenu;
+import mchorse.bbs_mod.ui.film.gizmo.UIPlacementGizmo2D;
 import mchorse.bbs_mod.ui.film.utils.UICameraUtils;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.keys.KeyCodes;
@@ -64,6 +66,7 @@ public class UIFilmPreview extends UIElement
 
     private List<AudioClip> clips = new ArrayList<>();
     private UIFilmPanel panel;
+    private UIPlacementGizmo2D placementGizmo;
 
     public UIElement icons;
 
@@ -79,9 +82,13 @@ public class UIFilmPreview extends UIElement
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
         this.panel = filmPanel;
+        this.placementGizmo = new UIPlacementGizmo2D(this.panel);
 
-        this.icons = UI.row(0, 0);
-        this.icons.row().resize();
+        UIScrollView transport = new UIScrollView(ScrollDirection.HORIZONTAL);
+        transport.scroll.noScrollbar();
+        transport.preRender(this::renderTransportHighlights);
+        this.icons = transport;
+        this.icons.row(0).scroll().height(20);
         this.icons.relative(this).x(0.5F).y(1F, -2).anchor(0.5F, 1F);
 
         /* Preview buttons */
@@ -270,6 +277,45 @@ public class UIFilmPreview extends UIElement
         return Math.max(1, this.area.h - TRANSPORT_HEIGHT);
     }
 
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        int width = 0;
+
+        for (UIElement button : this.icons.getChildren(UIElement.class))
+        {
+            width += button.getFlex().getW();
+        }
+
+        this.icons.w(BBSSettings.responsiveInterfaceLayout.get() ? Math.max(1, Math.min(width, this.area.w - 4)) : width);
+    }
+
+    private void renderTransportHighlights(UIContext context)
+    {
+        if (this.panel.isFlying())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);
+        }
+        if (this.panel.getController().isControlling())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.control.area);
+        }
+        if (this.panel.getController().isRecording())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.recordReplay.area);
+        }
+        if (this.panel.recorder.isRecording())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.recordVideo.area);
+        }
+        if (this.panel.getController().getOnionSkin().enabled.get())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area);
+        }
+    }
+
     public Area getViewport()
     {
         int width = BBSRendering.getVideoWidth();
@@ -298,6 +344,11 @@ public class UIFilmPreview extends UIElement
 
         if (area.isInside(context))
         {
+            if (this.placementGizmo.mouseClicked(context, area))
+            {
+                return true;
+            }
+
             return this.panel.replayEditor.clickViewport(context, area);
         }
 
@@ -315,6 +366,8 @@ public class UIFilmPreview extends UIElement
         camera.view.set(this.panel.lastView);
         camera.projection.set(this.panel.lastProjection);
         context.batcher.flush();
+
+        context.batcher.clip(area, context);
 
         if (texture != null)
         {
@@ -370,6 +423,7 @@ public class UIFilmPreview extends UIElement
         context.batcher.textCard(resLabel, resX - resLabelW, resY, Colors.WHITE, Colors.A50);
 
         this.panel.getController().renderHUD(context, area);
+        this.placementGizmo.render(context, area);
 
         if (this.panel.replayEditor.isVisible() && BBSSettings.audioWaveformVisibleInPreview.get())
         {
@@ -400,6 +454,8 @@ public class UIFilmPreview extends UIElement
             }
         }
 
+        context.batcher.unclip(context);
+
         Area a = this.icons.area;
 
         /* Keep transport visually separate from the viewport and adjacent timeline. */
@@ -408,11 +464,6 @@ public class UIFilmPreview extends UIElement
         context.batcher.box(this.area.x, transportY, this.area.ex(), this.area.ey(), 0xff10151e);
         context.batcher.box(this.area.x, transportY, this.area.ex(), transportY + 1, 0xff202731);
 
-        if (this.panel.isFlying()) UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);
-        if (this.panel.getController().isControlling()) UIDashboardPanels.renderHighlight(context.batcher, this.control.area);
-        if (this.panel.getController().isRecording()) UIDashboardPanels.renderHighlight(context.batcher, this.recordReplay.area);
-        if (this.panel.recorder.isRecording()) UIDashboardPanels.renderHighlight(context.batcher, this.recordVideo.area);
-        if (this.panel.getController().getOnionSkin().enabled.get()) UIDashboardPanels.renderHighlight(context.batcher, this.onionSkin.area);
         if (this.panel.getController().isControlling())
         {
             String s = UIKeys.FILM_CONTROLLER_CONTROL_MODE_TOOLTIP.format(KeyCodes.getName(Keys.FILM_CONTROLLER_TOGGLE_CONTROL.getMainKey())).get();
@@ -464,5 +515,21 @@ public class UIFilmPreview extends UIElement
         stack.scale(-1F, -1F, -1F);
         Draw.coolerAxes(stack, 10F, 0.5F);
         stack.pop();
+    }
+
+    public UIPlacementGizmo2D getPlacementGizmo()
+    {
+        return this.placementGizmo;
+    }
+
+    @Override
+    protected boolean subMouseReleased(UIContext context)
+    {
+        if (this.placementGizmo.mouseReleased(context))
+        {
+            return true;
+        }
+
+        return super.subMouseReleased(context);
     }
 }

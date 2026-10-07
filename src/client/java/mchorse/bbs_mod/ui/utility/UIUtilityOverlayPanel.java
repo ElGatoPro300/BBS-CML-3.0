@@ -13,6 +13,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -181,7 +182,14 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
         this.view.add(defaultCommands.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.column(UI.label(UIKeys.UTILITY_RESIZE_WINDOW), UI.row(this.width, this.height)).marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(UIKeys.UTILITY_LANG_LABEL), UI.row(analyze, compile), langEditor.marginBottom(UIConstants.SECTION_GAP));
+        UIToggle devMode = new UIToggle(UIKeys.UTILITY_DEV_MODE, (b) ->
+        {
+            BBSSettings.devMode.set(b.getValue());
+        });
+        devMode.setValue(BBSSettings.devMode.get());
+
         this.view.add(UI.label(UIKeys.UTILITY_AUDIO), openAudioEditor.marginBottom(UIConstants.SECTION_GAP));
+        this.view.add(UI.label(UIKeys.UTILITY_DEV_MODE), devMode.marginBottom(UIConstants.SECTION_GAP));
         this.view.add(UI.label(IKey.raw("CDN")), UI.row(cdnDownload, cdnUpload));
         this.content.add(this.view);
     }

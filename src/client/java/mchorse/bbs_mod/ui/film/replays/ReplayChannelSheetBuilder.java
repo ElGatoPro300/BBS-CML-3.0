@@ -1,12 +1,18 @@
 package mchorse.bbs_mod.ui.film.replays;
 
+import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
+import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -57,13 +63,50 @@ public final class ReplayChannelSheetBuilder
         {
             for (String key : ReplayKeyframes.CURATED_CHANNELS)
             {
+                if (tabsEnabled && (key.equals("sneaking") || key.equals("sprinting")))
+                {
+                    continue;
+                }
+
                 BaseValue value = replay.keyframes.get(key);
                 KeyframeChannel channel = (KeyframeChannel) value;
 
                 sheets.add(
-                    new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, channel, null)
+                    new UIKeyframeSheet(ReplayKeyframes.ACTION_CHANNELS.contains(key)
+                        ? ReplayActionTrackLayout.getColor(key) : UIReplaysEditor.getColor(key), false, channel, null)
                         .icon(UIReplaysEditor.getIcon(key))
                 );
+            }
+        }
+
+        if (!tabsEnabled || category == UIReplaysEditor.ReplayCategory.ACTIONS)
+        {
+            for (String key : ReplayKeyframes.ACTION_CHANNELS)
+            {
+                if (!tabsEnabled && ReplayKeyframes.CURATED_CHANNELS.contains(key))
+                {
+                    continue;
+                }
+
+                KeyframeChannel<?> channel = (KeyframeChannel<?>) replay.keyframes.get(key);
+
+                sheets.add(new UIKeyframeSheet(key, L10n.lang("bbs.ui.film.replays.action." + key),
+                    ReplayActionTrackLayout.getColor(key), false, channel, null).icon(UIReplaysEditor.getIcon("actions")));
+            }
+        }
+
+        for (ReplayTrack<?> track : BBSMod.getReplayTracks().definitions())
+        {
+            boolean player = track.category() == ReplayTrack.Category.PLAYER;
+
+            if (!tabsEnabled || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
+            {
+                if (replay.keyframes.get(track.id()) instanceof KeyframeChannel<?> channel)
+                {
+                    sheets.add(track.id().equals(HotbarReplayCapture.TRACK)
+                        ? new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null)
+                        : new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
+                }
             }
         }
 
@@ -114,6 +157,8 @@ public final class ReplayChannelSheetBuilder
         {
             flushForm(sheets, formSheets, lastForm, tabsEnabled, category, replay, poseTabs, poseTabMetas);
         }
+
+        AddonTrackPresentation.decorate(sheets, poseTabs, poseTabMetas);
 
         return new Result(sheets, poseTabs, poseTabMetas);
     }

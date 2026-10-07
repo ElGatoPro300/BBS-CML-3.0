@@ -41,6 +41,7 @@ public class BBSSettings {
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
+	public static ValueBoolean responsiveInterfaceLayout;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -70,6 +71,7 @@ public class BBSSettings {
 	public static ValueFloat gizmoOpacity;
 	public static ValueFloat gizmoPlaneSize;
 	public static ValueInt gizmoHoverTolerance;
+	public static ValueBoolean posePreKeyframes;
 	public static ValueBoolean poseMirrorEdit;
 	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
@@ -161,6 +163,8 @@ public class BBSSettings {
 
 	public static ValueString cdnUrl;
 	public static ValueString cdnToken;
+
+	public static ValueBoolean devMode;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -348,6 +352,7 @@ public class BBSSettings {
 		recentProjects.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
+		responsiveInterfaceLayout = builder.getBoolean("responsive_ui_layout", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
@@ -393,6 +398,7 @@ public class BBSSettings {
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);
 		transformSpace = builder.getInt("transform_space", 3);
 		transformSpace.invisible();
+		posePreKeyframes = builder.getBoolean("pose_pre_keyframes", true);
 		poseMirrorEdit = builder.getBoolean("pose_mirror_edit", false);
 		poseMirrorEdit.invisible();
 		poseAlternateInvert = builder.getBoolean("pose_alternate_invert", false);
@@ -408,7 +414,7 @@ public class BBSSettings {
 		keystrokeMode = builder.getInt("keystrokes_position", 1);
 
 		builder.category("background");
-		backgroundImage = builder.getRL("image", Link.assets("textures/banners/bg.png"));
+		backgroundImage = builder.getRL("image", Link.assets("textures/banners/Home.png"));
 		backgroundColor = builder.getInt("color", Colors.WHITE).colorAlpha();
 
 		builder.category("chroma_sky");
@@ -501,6 +507,9 @@ public class BBSSettings {
 		builder.category("cdn");
 		cdnUrl = builder.getString("url", "");
 		cdnToken = builder.getString("token", "");
+
+		builder.category("developer");
+		devMode = builder.getBoolean("dev_mode", false);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;

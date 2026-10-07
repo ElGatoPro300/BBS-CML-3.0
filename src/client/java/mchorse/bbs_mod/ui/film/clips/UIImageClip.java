@@ -12,6 +12,10 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
+import mchorse.bbs_mod.ui.film.clips.widgets.OverlayPropertyBinding;
+import mchorse.bbs_mod.ui.film.clips.widgets.UIOverlayTransform;
+import mchorse.bbs_mod.ui.film.gizmo.ImageOverlayPlaceable;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.forms.editors.utils.UICropOverlayPanel;
@@ -22,11 +26,12 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
-import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -34,6 +39,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 public class UIImageClip extends UIClip<ImageClip>
 {
+    public UITextbox id;
     public UIButton pickTexture;
     public UIToggle linear;
     public UIToggle mipmap;
@@ -61,6 +67,9 @@ public class UIImageClip extends UIClip<ImageClip>
     public UIButton edit;
     public UIKeyframeEditor keyframes;
 
+    public UIOverlayTransform transform;
+
+    public UISection idSection;
     public UISection textureSection;
     public UISection cropSection;
     public UISection uvShiftSection;
@@ -83,6 +92,10 @@ public class UIImageClip extends UIClip<ImageClip>
     {
         super.registerUI();
 
+        this.id = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.id, (value) -> value.set(t)));
+        this.id.tooltip(UIKeys.CAMERA_PANELS_IMAGE_ID_TOOLTIP);
+        this.id.placeholder(UIKeys.CAMERA_PANELS_IMAGE_ID);
+
         this.pickTexture = new UIButton(UIKeys.CAMERA_PANELS_IMAGE_PICK_TEXTURE, (b) ->
         {
             UITexturePicker.open(this.getContext(), this.clip.texture.get(), (l) ->
@@ -92,12 +105,19 @@ public class UIImageClip extends UIClip<ImageClip>
                     value.set(l);
                 });
 
-                if (this.clip.uniformSize.get())
+                if (l != null)
                 {
-                    double width = this.getChannelValue(this.clip.width, this.clip.uniform.width, 100D);
+                    Texture tex = BBSModClient.getTextures().getTexture(l);
 
-                    this.writeDouble(this.clip.width, this.clip.uniform.width, width);
-                    this.writeDouble(this.clip.height, this.clip.uniform.height, this.computeHeightForWidth(width, l));
+                    if (tex != null && tex.width > 0 && tex.height > 0)
+                    {
+                        int canvasW = UISubtitleRenderer.getCanvasWidth();
+                        int canvasH = UISubtitleRenderer.getCanvasHeight();
+                        double[] fit = ImageOverlayPlaceable.computeFit75(tex.width, tex.height, canvasW, canvasH);
+
+                        this.writeDouble(this.clip.width, this.clip.uniform.width, fit[0]);
+                        this.writeDouble(this.clip.height, this.clip.uniform.height, fit[1]);
+                    }
                 }
 
                 this.fillData();
@@ -198,18 +218,7 @@ public class UIImageClip extends UIClip<ImageClip>
         {
             boolean enabled = b.getValue();
 
-            this.editor.editMultiple(this.clip.useKeyframes, (value) -> value.set(enabled));
-
-            float tick = this.getClipTick();
-
-            if (enabled)
-            {
-                this.clip.ensureChannelsSeeded(tick);
-            }
-            else
-            {
-                this.clip.ensureUniformSeeded(tick);
-            }
+            OverlayPropertyBinding.animate(this.editor, this.clip.useKeyframes, enabled);
 
             this.updateKeyframesControls();
             this.fillData();
@@ -237,14 +246,20 @@ public class UIImageClip extends UIClip<ImageClip>
     {
         super.registerPanels();
 
+        this.idSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ID, this.id);
+        this.panels.addBefore(this.metricsSection, this.idSection);
+
         this.textureSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, this.pickTexture, this.linear, this.mipmap, this.color);
         this.cropSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_CROP, this.openCrop, this.resizeCrop);
-        this.uvShiftSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_UV_SHIFT, UI.row(this.offsetX, this.offsetY));
-        this.rotationSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ROTATION, UI.row(this.rotationX, this.rotationY, this.rotation));
-        this.offsetSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_OFFSET, UI.row(this.x, this.y));
-        this.sizeSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_SIZE, UI.row(this.width, this.uniformSize, this.height), this.resetNativeSize);
-        this.anchorSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ANCHOR, UI.row(this.anchorX, this.anchorY));
-        this.windowSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_WINDOW, UI.row(this.windowX, this.windowY));
+        this.uvShiftSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_UV_SHIFT, new UITransformRow(this.offsetX, this.offsetY));
+        this.transform = new UIOverlayTransform(this.x, this.y, this.width, this.height,
+            this.rotationX, this.rotationY, this.rotation, this.anchorX, this.anchorY, this.windowX, this.windowY,
+            this.uniformSize, this.resetNativeSize);
+        this.rotationSection = this.transform.rotation;
+        this.offsetSection = this.transform.position;
+        this.sizeSection = this.transform.size;
+        this.anchorSection = this.transform.anchor;
+        this.windowSection = this.transform.window;
         this.opacitySection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_OPACITY, this.opacity);
         this.blendModeSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_OPACITY_STYLE, this.blendModeList.h(128));
         this.keyframesSection = new UISection(UIKeys.CAMERA_PANELS_KEYFRAMES, this.useKeyframes, this.edit);
@@ -253,11 +268,7 @@ public class UIImageClip extends UIClip<ImageClip>
             this.textureSection,
             this.cropSection,
             this.uvShiftSection,
-            this.rotationSection,
-            this.offsetSection,
-            this.sizeSection,
-            this.anchorSection,
-            this.windowSection,
+            this.transform,
             this.opacitySection,
             this.blendModeSection,
             this.keyframesSection
@@ -269,6 +280,7 @@ public class UIImageClip extends UIClip<ImageClip>
     {
         super.fillData();
 
+        this.id.setText(this.clip.id.get());
         this.linear.setValue(this.getBooleanValue(this.clip.linear, this.clip.uniform.linear, false));
         this.mipmap.setValue(this.getBooleanValue(this.clip.mipmap, this.clip.uniform.mipmap, false));
         this.resizeCrop.setValue(this.getBooleanValue(this.clip.resizeCrop, this.clip.uniform.resizeCrop, false));
@@ -280,8 +292,8 @@ public class UIImageClip extends UIClip<ImageClip>
         this.rotation.setValue(this.getChannelValue(this.clip.rotation, this.clip.uniform.rotation, 0D));
         this.x.setValue(this.getChannelValue(this.clip.x, this.clip.uniform.x, 0D));
         this.y.setValue(this.getChannelValue(this.clip.y, this.clip.uniform.y, 0D));
-        this.width.setValue(this.getChannelValue(this.clip.width, this.clip.uniform.width, 100D));
-        this.height.setValue(this.getChannelValue(this.clip.height, this.clip.uniform.height, 100D));
+        this.width.setValue(this.getChannelValue(this.clip.width, this.clip.uniform.width, 75D));
+        this.height.setValue(this.getChannelValue(this.clip.height, this.clip.uniform.height, 75D));
         this.anchorX.setValue(this.getChannelValue(this.clip.anchorX, this.clip.uniform.anchorX, 0.5D));
         this.anchorY.setValue(this.getChannelValue(this.clip.anchorY, this.clip.uniform.anchorY, 0.5D));
         this.windowX.setValue(this.getChannelValue(this.clip.windowX, this.clip.uniform.windowX, 0.5D));
@@ -306,6 +318,7 @@ public class UIImageClip extends UIClip<ImageClip>
             }
         }
 
+        this.keyframes.view.organizeTracks();
         this.updateTrackTitles();
     }
 
@@ -355,41 +368,17 @@ public class UIImageClip extends UIClip<ImageClip>
 
     private void writeDouble(KeyframeChannel<Double> channel, ValueDouble uniform, double value)
     {
-        if (this.clip.useKeyframes.get())
-        {
-            this.clip.ensureChannelsSeeded(this.getClipTick());
-            channel.insert(this.getClipTick(), value);
-        }
-        else
-        {
-            this.editor.editMultiple(uniform, (val) -> val.set(value));
-        }
+        OverlayPropertyBinding.writeDouble(this.editor, channel, uniform, value);
     }
 
     private void writeBoolean(KeyframeChannel<Boolean> channel, ValueBoolean uniform, boolean value)
     {
-        if (this.clip.useKeyframes.get())
-        {
-            this.clip.ensureChannelsSeeded(this.getClipTick());
-            channel.insert((int) this.getClipTick(), value);
-        }
-        else
-        {
-            this.editor.editMultiple(uniform, (val) -> val.set(value));
-        }
+        OverlayPropertyBinding.write(this.editor, channel, uniform, value, target -> target.set(value));
     }
 
     private void writeColor(KeyframeChannel<Color> channel, ValueColor uniform, Color value)
     {
-        if (this.clip.useKeyframes.get())
-        {
-            this.clip.ensureChannelsSeeded(this.getClipTick());
-            channel.insert((int) this.getClipTick(), value);
-        }
-        else
-        {
-            this.editor.editMultiple(uniform, (val) -> val.set(value));
-        }
+        OverlayPropertyBinding.write(this.editor, channel, uniform, value, target -> target.set(value.copy()));
     }
 
     private double getChannelValue(KeyframeChannel<Double> channel, ValueDouble uniform, double fallback)
@@ -466,8 +455,17 @@ public class UIImageClip extends UIClip<ImageClip>
             return;
         }
 
-        double widthPercent = ((double) texture.width / 1920D) * 100D;
-        double heightPercent = ((double) texture.height / 1080D) * 100D;
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        double widthPercent = ((double) texture.width / (double) canvasW) * 100D;
+        double heightPercent = ((double) texture.height / (double) canvasH) * 100D;
 
         this.writeDouble(this.clip.width, this.clip.uniform.width, widthPercent);
         this.writeDouble(this.clip.height, this.clip.uniform.height, heightPercent);
@@ -488,7 +486,16 @@ public class UIImageClip extends UIClip<ImageClip>
             return width;
         }
 
-        return width * ((double) texture.height / (double) texture.width);
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return width * ((double) canvasW / (double) canvasH) * ((double) texture.height / (double) texture.width);
     }
 
     private double computeWidthForHeight(double height, Link textureLink)
@@ -505,7 +512,16 @@ public class UIImageClip extends UIClip<ImageClip>
             return height;
         }
 
-        return height * ((double) texture.width / (double) texture.height);
+        int canvasW = UISubtitleRenderer.getCanvasWidth();
+        int canvasH = UISubtitleRenderer.getCanvasHeight();
+
+        if (canvasW <= 0 || canvasH <= 0)
+        {
+            canvasW = 1920;
+            canvasH = 1080;
+        }
+
+        return height * ((double) canvasH / (double) canvasW) * ((double) texture.width / (double) texture.height);
     }
 
     private void updateTrackTitles()

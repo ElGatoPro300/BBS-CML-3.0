@@ -32,6 +32,11 @@ public final class ImmediateDraw
 
     public static void draw(BuiltBuffer buffer, RenderPipeline pipeline, ShaderProgram shader)
     {
+        draw(buffer, pipeline, shader, false);
+    }
+
+    public static void draw(BuiltBuffer buffer, RenderPipeline pipeline, ShaderProgram shader, boolean preserveBlend)
+    {
         try (buffer)
         {
             if (shader == null || shader == ShaderProgram.INVALID)
@@ -45,7 +50,7 @@ public final class ImmediateDraw
                 {
                     GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
                 }
-                if (pipeline.getBlendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
+                if (!preserveBlend && pipeline.getBlendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
                 {
                     BlendFunction blend = pipeline.getBlendFunction().get();
                     GlStateManager._enableBlend();
@@ -53,7 +58,7 @@ public final class ImmediateDraw
                         GlConst.toGl(blend.sourceColor()), GlConst.toGl(blend.destColor()),
                         GlConst.toGl(blend.sourceAlpha()), GlConst.toGl(blend.destAlpha()));
                 }
-                else
+                else if (!preserveBlend)
                 {
                     GlStateManager._disableBlend();
                 }

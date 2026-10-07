@@ -1,54 +1,87 @@
-#version 330
+#version 150
 
 uniform sampler2D Sampler0;
 
-layout(std140) uniform SubtitleParameters {
-    vec2 Blur;
-    vec2 TextureSize;
-};
+uniform vec2 Blur;
+uniform vec2 TextureSize;
 
 in vec2 texCoord0;
 in vec4 vertexColor;
 
 out vec4 fragColor;
 
-void main()
+vec4 texture_blur(sampler2D tex, vec2 uv, float blur)
 {
-    vec4 finalColor = vec4(0.0);
-    vec4 initialColor = texture(Sampler0, texCoord0);
+    float tau = 6.28318530718;
 
-    if (Blur.x == 0.0 && Blur.y == 0.0)
-    {
-        finalColor = initialColor;
-    }
-    else
-    {
-        vec2 oneOverSize = 1.0 / TextureSize;
-        float total = 0.0;
-        float hstep = 0.5 * Blur.x;
-        float vstep = 0.5 * Blur.y;
+    float directions = 24.0;
+    float quality = 3.0;
 
-        for (float x = -Blur.x; x <= Blur.x; x += hstep)
+    vec2 radius = blur / TextureSize;
+    vec4 color = texture(tex, uv);
+
+    for (float d = 0.0; d < tau; d += tau / directions)
+    {
+        for (float i= 1.0 / quality; i <= 1.0; i += 1.0 / quality)
         {
-            for (float y = -Blur.y; y <= Blur.y; y += vstep)
-            {
-                vec4 color = texture(Sampler0, texCoord0 + vec2(x, y) * oneOverSize);
-                float weight = 1.0;
+            color += texture(tex, uv + vec2(cos(d), sin(d)) * radius * i);
+        }
+    }
 
-                finalColor += color * weight;
-                total += weight;
+    // Output to screen
+    color /= 1.0 + quality * directions;
+
+    return color;
+}
+
+void texture_opaque_blur(inout vec4 out_color, sampler2D tex, vec2 uv, float blur)
+{
+    if (out_color.a < 1)
+    {
+        vec2 radius = 1.0 / TextureSize;
+
+        for (float x = -blur; x <= blur; x++)
+        {
+            for (float y = -blur; y <= blur; y++)
+            {
+                if (texture(Sampler0, texCoord0 + radius * vec2(x, y)).a >= 1)
+                {
+                    out_color.rgb = vec3(0, 0, 0);
+                    out_color.a = 1.0;
+
+                    return;
+                }
             }
         }
-
-        finalColor /= total;
     }
+}
 
-    if (finalColor.a <= 0.0)
+void main()
+{
+    vec4 color = texture(Sampler0, texCoord0);
+
+    float blur = Blur.x;
+    float opaque = Blur.y;
+
+    if (blur > 0)
     {
-        discard;
+        if (opaque > 0)
+        {
+            texture_opaque_blur(color, Sampler0, texCoord0, blur);
+        }
+        else
+        {
+            vec4 blurred_color = texture_blur(Sampler0, texCoord0, blur);
+
+            if (color.a < 1)
+            {
+                blurred_color.rgb = vec3(0, 0, 0);
+                blurred_color.a *= 0.5;
+                color = blurred_color;
+            }
+        }
     }
 
-    finalColor = vec4(mix(vertexColor.rgb, finalColor.rgb, initialColor.a), finalColor.a * vertexColor.a);
-
-    fragColor = finalColor;
+    fragColor = color * vertexColor;
+    fragColor.rgb *= vertexColor.a;
 }

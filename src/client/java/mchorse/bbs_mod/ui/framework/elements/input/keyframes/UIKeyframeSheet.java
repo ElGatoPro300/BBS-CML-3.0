@@ -122,10 +122,15 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public void setInterpolation(Interpolation interpolation)
     {
+        this.channel.preNotify();
+
         for (Keyframe keyframe : this.selection.getSelected())
         {
-            keyframe.getInterpolation().copy(interpolation);
+            keyframe.curves.removeAll();
+            keyframe.getInterpolation().fromData(interpolation.toData());
         }
+
+        this.channel.postNotify();
     }
 
     public void remove(Keyframe keyframe)

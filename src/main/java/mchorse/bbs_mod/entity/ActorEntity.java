@@ -1,24 +1,28 @@
 package mchorse.bbs_mod.entity;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.film.replays.runtime.ActorPlaybackState;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.entity.Entity;
+import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.attribute.DefaultAttributeContainer;
 import net.minecraft.entity.attribute.EntityAttributes;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
 import net.minecraft.item.ItemStack;
-import net.minecraft.network.packet.s2c.play.ItemPickupAnimationS2CPacket;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.storage.ReadView;
 import net.minecraft.storage.WriteView;
 import net.minecraft.util.Arm;
-import net.minecraft.util.math.Box;
+import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 import java.util.HashMap;
@@ -27,6 +31,18 @@ import java.util.Map;
 
 public class ActorEntity extends LivingEntity implements IEntityFormProvider
 {
+    private static final TrackedData<NbtCompound> ANIMATION = DataTracker.registerData(ActorEntity.class, ActorAnimationAdapter.registerHandler());
+
+    private boolean despawn;
+    private MCEntity entity = new MCEntity(this);
+    private Form form;
+    private final ActorPlaybackState playbackState = new ActorPlaybackState();
+    private final ActorInventory inventory = new ActorInventory();
+    private boolean replayDriven;
+    private boolean replayInteractions;
+
+    private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
+
     public static DefaultAttributeContainer.Builder createActorAttributes()
     {
         return LivingEntity.createLivingAttributes()
@@ -36,12 +52,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             .add(EntityAttributes.LUCK);
     }
 
-    private boolean despawn;
-    private MCEntity entity = new MCEntity(this);
-    private Form form;
-
-    private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
-
     public ActorEntity(EntityType<? extends LivingEntity> entityType, World world)
     {
         super(entityType, world);
@@ -50,6 +60,88 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     public MCEntity getWrappingEntity()
     {
         return this.entity;
+    }
+
+    public ActorPlaybackState getPlaybackState()
+    {
+        return this.playbackState;
+    }
+
+    public ActorInventory getActorInventory()
+    {
+        return this.inventory;
+    }
+
+    public void setReplayDriven(boolean driven)
+    {
+        this.replayDriven = driven;
+    }
+
+    public void setReplayInteractions(boolean interactions)
+    {
+        this.replayInteractions = interactions;
+    }
+
+    public boolean hasReplayInteractions()
+    {
+        return this.replayInteractions;
+    }
+
+    @Override
+    public void travel(Vec3d input)
+    {
+        if (!this.replayDriven)
+        {
+            super.travel(input);
+        }
+    }
+
+    @Override
+    public void takeKnockback(double strength, double x, double z)
+    {
+        if (!this.replayDriven)
+        {
+            super.takeKnockback(strength, x, z);
+        }
+    }
+
+    @Override
+    protected void dropInventory(ServerWorld world)
+    {
+        super.dropInventory(world);
+        this.inventory.drop(this, true);
+    }
+
+    @Override
+    protected void initDataTracker(DataTracker.Builder builder)
+    {
+        super.initDataTracker(builder);
+        builder.add(ANIMATION, new NbtCompound());
+    }
+
+    public void syncPlayerAnimation()
+    {
+        this.updateAnimationPose();
+        this.dataTracker.set(ANIMATION, ActorAnimationAdapter.capture(this.entity));
+    }
+
+    @Override
+    public void onTrackedDataSet(TrackedData<?> data)
+    {
+        super.onTrackedDataSet(data);
+
+        if (ANIMATION.equals(data) && this.getEntityWorld().isClient() && this.entity != null)
+        {
+            ActorAnimationAdapter.apply(this.dataTracker.get(ANIMATION), this.entity);
+            this.updateAnimationPose();
+        }
+    }
+
+    public void updateAnimationPose()
+    {
+        PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
+
+        this.setPose(state == null ? (this.isSneaking() ? EntityPose.CROUCHING : EntityPose.STANDING) : PlayerAnimationAdapter.getPose(state));
     }
 
     @Override
@@ -110,19 +202,35 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     @Override
     public void equipStack(EquipmentSlot slot, ItemStack stack)
     {
-        this.equipment.put(slot, stack == null ? ItemStack.EMPTY : stack);
+        this.equipment.put(slot, stack == null ? ItemStack.EMPTY : stack.copy());
     }
 
     @Override
     public Arm getMainArm()
     {
-        return Arm.RIGHT;
+        PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
+
+        return state != null && state.has(PlayerAnimationState.LEFT_HANDED) ? Arm.LEFT : Arm.RIGHT;
     }
 
     @Override
     public void tick()
     {
+        float yaw = this.getYaw();
+        float pitch = this.getPitch();
+        float headYaw = this.headYaw;
+        float bodyYaw = this.bodyYaw;
+
         super.tick();
+
+        if (this.replayDriven)
+        {
+            this.setYaw(yaw);
+            this.setPitch(pitch);
+            this.headYaw = headYaw;
+            this.bodyYaw = bodyYaw;
+            this.updateAnimationPose();
+        }
 
         this.tickHandSwing();
 
@@ -136,24 +244,18 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             return;
         }
 
-        /* Pickup items */
-        Box box = this.getBoundingBox().expand(1D, 0.5D, 1D);
-        List<Entity> list = this.getEntityWorld().getOtherEntities(this, box);
+        this.inventory.pickup(this);
+    }
 
-        for (Entity entity : list)
+    @Override
+    public void remove(RemovalReason reason)
+    {
+        if (this.inventory != null && reason != RemovalReason.KILLED)
         {
-            if (entity instanceof ItemEntity itemEntity)
-            {
-                ItemStack itemStack = itemEntity.getStack();
-                int i = itemStack.getCount();
-
-                if (!entity.isRemoved() && !itemEntity.cannotPickup())
-                {
-                    ((ServerWorld) this.getEntityWorld()).getChunkManager().sendToOtherNearbyPlayers(entity, new ItemPickupAnimationS2CPacket(entity.getId(), this.getId(), i));
-                    entity.discard();
-                }
-            }
+            this.inventory.drop(this, false);
         }
+
+        super.remove(reason);
     }
 
     @Override

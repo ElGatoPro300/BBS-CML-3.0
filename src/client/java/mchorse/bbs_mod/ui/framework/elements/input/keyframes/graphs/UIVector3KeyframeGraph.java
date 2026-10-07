@@ -89,6 +89,11 @@ public class UIVector3KeyframeGraph extends UIKeyframeGraph
     @Override
     protected void renderGraph(UIContext context)
     {
+        if (this.sheet == null || this.sheet.channel == null || this.sheet.channel.isEmpty())
+        {
+            return;
+        }
+
         KeyframeSegment segment = new KeyframeSegment();
 
         /* Render graph lines */

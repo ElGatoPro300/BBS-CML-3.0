@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -220,7 +221,7 @@ public class StencilFormFramebuffer
     {
         this.bindForPick();
 
-        try (MemoryStack stack = MemoryStack.stackPush())
+        try (PixelReadScope scope = new PixelReadScope(); MemoryStack stack = MemoryStack.stackPush())
         {
             FloatBuffer floats = stack.mallocFloat(4);
 
@@ -282,7 +283,10 @@ public class StencilFormFramebuffer
         FloatBuffer floats = this.pickBuffer;
 
         floats.clear();
-        GL11.glReadPixels(x0, y0, w, h, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+        try (PixelReadScope scope = new PixelReadScope())
+        {
+            GL11.glReadPixels(x0, y0, w, h, GL11.GL_RGBA, GL11.GL_FLOAT, floats);
+        }
 
         {
             int centerId = 0;

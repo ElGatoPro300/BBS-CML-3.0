@@ -25,7 +25,7 @@ import java.util.WeakHashMap;
  */
 public final class AdoptedTexture extends AbstractTexture
 {
-    private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING;
+    private static final int USAGE = GpuTexture.USAGE_TEXTURE_BINDING | GpuTexture.USAGE_RENDER_ATTACHMENT;
 
     private static final Map<Texture, Cached> REGISTRY = new WeakHashMap<>();
     private static final Map<Integer, Cached> GLID_REGISTRY = new HashMap<>();

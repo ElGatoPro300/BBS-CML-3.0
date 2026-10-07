@@ -26,6 +26,19 @@ public class Inventory extends BaseValue
         return Collections.unmodifiableList(this.stacks);
     }
 
+    public void setStacks(List<ItemStack> stacks)
+    {
+        this.preNotify();
+        this.stacks.clear();
+
+        for (ItemStack stack : stacks)
+        {
+            this.stacks.add(stack.copy());
+        }
+
+        this.postNotify();
+    }
+
     public void fromPlayer(PlayerEntity player)
     {
         this.stacks.clear();

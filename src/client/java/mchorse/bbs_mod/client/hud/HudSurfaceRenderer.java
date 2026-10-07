@@ -1,0 +1,79 @@
+package mchorse.bbs_mod.client.hud;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.clips.hud.HudLayout;
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.Renderbuffer;
+import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.film.UIImageRenderer;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
+
+import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.ProjectionType;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
+import java.util.function.Consumer;
+
+/** Composes a vanilla HUD surface through the existing image overlay pipeline. */
+public final class HudSurfaceRenderer
+{
+    private HudSurfaceRenderer()
+    {}
+
+    private static Framebuffer surface(Link link)
+    {
+        return BBSModClient.getFramebuffers().getFramebuffer(link, framebuffer ->
+        {
+            Texture texture = BBSModClient.getTextures().createTexture(link);
+            texture.setFilter(GL11.GL_NEAREST);
+            framebuffer.deleteTextures();
+            framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.attach(new Renderbuffer());
+            framebuffer.unbind();
+        });
+    }
+
+    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    {
+        BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
+    }
+
+    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    {
+        batcher.flush();
+        try (HudRenderScope scope = new HudRenderScope(stack))
+        {
+            Framebuffer framebuffer = surface(link);
+            if (framebuffer.getMainTexture().width != layout.nativeWidth * 2 || framebuffer.getMainTexture().height != layout.nativeHeight * 2)
+            {
+                framebuffer.resize(layout.nativeWidth * 2, layout.nativeHeight * 2);
+            }
+            GlStateManager._disableScissorTest();
+            GlStateManager._depthMask(true);
+            GlStateManager._colorMask(true, true, true, true);
+            GL11.glClearColor(0F, 0F, 0F, 0F);
+            framebuffer.applyClear();
+            BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            scope.bindSurface(framebuffer);
+            FormRenderCommands.get().getHudGui().render(framebuffer,
+                layout.nativeWidth, layout.nativeHeight, local -> painter.accept(local.getContext()));
+            scope.restoreTarget();
+            layout.overlay.texture = link;
+            UIImageRenderer.renderImage(stack, batcher, layout.overlay);
+            batcher.flush();
+        }
+    }
+}

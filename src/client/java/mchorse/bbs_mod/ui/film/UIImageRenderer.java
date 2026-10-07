@@ -5,6 +5,8 @@ import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.hud.HudRenderScope;
+import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Quad;
@@ -22,7 +24,6 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
-import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -42,163 +43,134 @@ public class UIImageRenderer
             return;
         }
 
-        Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-        int width = fb.textureWidth;
-        int height = fb.textureHeight;
-
-        ProjectionType oldType = RenderSystem.getProjectionType();
-        Matrix4f cache = new Matrix4f(BBSRendering.getProjectionMatrix());
-
-        width /= 2;
-        height /= 2;
-
-        float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-        Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
-
-        BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-        GlStateManager._depthFunc(GL11.GL_ALWAYS);
-        GlStateManager._disableCull();
-        GlStateManager._enableBlend();
-        GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-
-        BBSModClient.getVideos().startFrame();
-
-        for (ImageOverlay overlay : images)
+        batcher.flush();
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
-            if (overlay.texture == null || overlay.color.a <= 0F || overlay.opacity <= 0F)
+            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+            int width = fb.textureWidth;
+            int height = fb.textureHeight;
+
+
+            width /= 2;
+            height /= 2;
+
+            float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
+            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
+
+            BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
+            GlStateManager._depthFunc(GL11.GL_ALWAYS);
+            GlStateManager._disableCull();
+            GlStateManager._enableBlend();
+            GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+
+            BBSModClient.getVideos().startFrame();
+
+            for (ImageOverlay overlay : images)
             {
-                continue;
-            }
-
-            float widthPercent = overlay.width / 100F;
-            float heightPercent = overlay.height / 100F;
-            float fw = widthPercent == 0F ? 0F : width * widthPercent;
-            float fh = heightPercent == 0F ? 0F : height * heightPercent;
-
-            if (fw == 0F || fh == 0F)
-            {
-                continue;
-            }
-
-            float x = width * overlay.windowX + overlay.x;
-            float y = height * overlay.windowY + overlay.y;
-
-            Texture texture;
-
-            if (overlay instanceof VideoOverlay video)
-            {
-                VideoPlayer player = BBSModClient.getVideos().getPlayer(video, video.video);
-
-                texture = player != null ? player.getFrame(video.seconds) : null;
-            }
-            else
-            {
-                texture = BBSModClient.getTextures().getTexture(overlay.texture);
-            }
-
-            if (texture == null)
-            {
-                continue;
-            }
-
-            float[] uv = computeUV(overlay, texture);
-            Color drawColor = overlay.color.copy();
-
-            drawColor.a *= overlay.opacity;
-
-            int color = drawColor.getARGBColor();
-            float drawX = -fw * overlay.anchorX;
-            float drawY = -fh * overlay.anchorY;
-
-            stack.push();
-            stack.translate(x, y, 0);
-
-            if (overlay.rotationX != 0F)
-            {
-                stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(overlay.rotationX));
-            }
-
-            if (overlay.rotationY != 0F)
-            {
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(overlay.rotationY));
-            }
-
-            if (overlay.rotation != 0F)
-            {
-                stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(overlay.rotation));
-            }
-
-            texture.setFilterMipmap(overlay.linear, overlay.mipmap);
-
-            ShaderProgram program = BBSShaders.getImageOverlay();
-
-            if (program != null && program.getGlRef() > 0)
-            {
-                BBSShaders.withProgram(program, prog ->
+                if (overlay.texture == null || overlay.color.a <= 0F || overlay.opacity <= 0F)
                 {
-                    int blendModeLoc = GL20.glGetUniformLocation(prog.getGlRef(), "BlendMode");
-                    if (blendModeLoc != -1)
-                    {
-                        GL20.glUniform1i(blendModeLoc, overlay.blendMode);
-                    }
-                });
-            }
-
-            if (overlay.blendMode != 0)
-            {
-                batcher.flush();
-
-                switch (overlay.blendMode)
-                {
-                    case 1: /* Multiply */
-                        GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_ZERO, GL11.GL_DST_COLOR, GL11.GL_ZERO);
-                        break;
-                    case 2: /* Screen */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
-                        break;
-                    case 3: /* Add / Linear Dodge */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ONE);
-                        break;
-                    case 4: /* Saturation */
-                        GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
-                        break;
-                    case 5: /* Incrustation (Silhouette Luma) */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
-                        break;
-                    case 6: /* Exclusion */
-                        GlStateManager._blendFuncSeparate(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR, GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
-                        break;
-                    case 7: /* Overlay */
-                        GlStateManager._blendFuncSeparate(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR, GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
-                        break;
-                    case 8: /* Color Dodge */
-                        GlStateManager._blendFuncSeparate(GL11.GL_SRC_COLOR, GL11.GL_ONE, GL11.GL_SRC_COLOR, GL11.GL_ONE);
-                        break;
+                    continue;
                 }
-            }
 
-            if (program != null)
-            {
-                batcher.texturedBox(() -> BBSShaders.imageOverlayPipeline, texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
-            }
-            else
-            {
-                batcher.texturedBox(texture.id, color, drawX, drawY, fw, fh, uv[0], uv[1], uv[2], uv[3], texture.width, texture.height);
-            }
+                float widthPercent = overlay.width / 100F;
+                float heightPercent = overlay.height / 100F;
+                float fw = widthPercent == 0F ? 0F : width * widthPercent;
+                float fh = heightPercent == 0F ? 0F : height * heightPercent;
 
-            if (overlay.blendMode != 0)
-            {
+                if (fw == 0F || fh == 0F)
+                {
+                    continue;
+                }
+
+                float x = width * overlay.windowX + overlay.x;
+                float y = height * overlay.windowY + overlay.y;
+
+                Texture texture;
+
+                if (overlay instanceof VideoOverlay video)
+                {
+                    VideoPlayer player = BBSModClient.getVideos().getPlayer(video, video.video);
+
+                    texture = player != null ? player.getFrame(video.seconds) : null;
+                }
+                else
+                {
+                    texture = BBSModClient.getTextures().getTexture(overlay.texture);
+                }
+
+                if (texture == null)
+                {
+                    continue;
+                }
+
+                float[] uv = computeUV(overlay, texture);
+                Color drawColor = overlay.color.copy();
+
+                drawColor.a *= overlay.opacity;
+
+                int color = drawColor.getARGBColor();
+                float drawX = -fw * overlay.anchorX;
+                float drawY = -fh * overlay.anchorY;
+
+                /* Record rendered bounds in ortho frame units for 2D placement gizmo */
+                overlay.box.set(x - fw * overlay.anchorX, y - fh * overlay.anchorY, fw, fh, width, height);
+
+                stack.push();
+                stack.translate(x, y, 0);
+
+                if (overlay.rotationX != 0F)
+                {
+                    stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(overlay.rotationX));
+                }
+
+                if (overlay.rotationY != 0F)
+                {
+                    stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(overlay.rotationY));
+                }
+
+                if (overlay.rotation != 0F)
+                {
+                    stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(overlay.rotation));
+                }
+
+                texture.setFilterMipmap(overlay.linear, overlay.mipmap);
+
+                ShaderProgram program = BBSShaders.getImageOverlay();
+
+                if (program != null)
+                {
+                    int location = GL20.glGetUniformLocation(program.getGlRef(), "BlendMode");
+                    if (location >= 0)
+                    {
+                        BBSShaders.withProgram(program, bound -> GL20.glUniform1i(location, overlay.blendMode));
+                    }
+                }
+
+                if (overlay.blendMode != 0)
+                {
+                    batcher.flush();
+
+                    configureBlendMode(overlay.blendMode);
+                }
+
+                Draw.texturedQuad(stack, BBSShaders.imageOverlayPipeline, program,
+                    texture.id, color, drawX, drawY, fw, fh, uv[0] / texture.width, uv[1] / texture.height,
+                    uv[2] / texture.width, uv[3] / texture.height);
+
+                if (overlay.blendMode != 0)
+                {
+                    batcher.flush();
+                    GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                }
+
                 batcher.flush();
-                GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
+                texture.setFilterMipmap(false, false);
+
+                stack.pop();
             }
 
-            texture.setFilterMipmap(false, false);
-
-            stack.pop();
+            batcher.flush();
         }
-
-        BBSRendering.setProjectionMatrix(cache, oldType);
-        GlStateManager._enableCull();
     }
 
     public static void renderImage(MatrixStack stack, Batcher2D batcher, ImageOverlay overlay)
@@ -209,6 +181,38 @@ public class UIImageRenderer
         }
 
         renderImages(stack, batcher, Collections.singletonList(overlay));
+    }
+
+
+    private static void configureBlendMode(int mode)
+    {
+        switch (mode)
+        {
+            case 1: /* Multiply */
+                GL11.glBlendFunc(GL11.GL_DST_COLOR, GL11.GL_ZERO);
+                break;
+            case 2: /* Screen */
+                GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_COLOR);
+                break;
+            case 3: /* Add / Linear Dodge */
+                GL11.glBlendFunc(GL11.GL_ONE, GL11.GL_ONE);
+                break;
+            case 4: /* Saturation */
+                GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                break;
+            case 5: /* Incrustation (Silhouette Luma) */
+                GL11.glBlendFunc(GL11.GL_ZERO, GL11.GL_ONE_MINUS_SRC_COLOR);
+                break;
+            case 6: /* Exclusion */
+                GL11.glBlendFunc(GL11.GL_ONE_MINUS_DST_COLOR, GL11.GL_ONE_MINUS_SRC_COLOR);
+                break;
+            case 7: /* Overlay */
+                GL11.glBlendFunc(GL11.GL_DST_COLOR, GL11.GL_SRC_COLOR);
+                break;
+            case 8: /* Color Dodge */
+                GL11.glBlendFunc(GL11.GL_SRC_COLOR, GL11.GL_ONE);
+                break;
+        }
     }
 
     private static float[] computeUV(ImageOverlay overlay, Texture texture)
@@ -254,6 +258,6 @@ public class UIImageRenderer
         float u2 = Math.max(Math.max(uvQuad.p1.x, uvQuad.p2.x), Math.max(uvQuad.p3.x, uvQuad.p4.x)) * w;
         float v2 = Math.max(Math.max(uvQuad.p1.y, uvQuad.p2.y), Math.max(uvQuad.p3.y, uvQuad.p4.y)) * h;
 
-        return new float[] {u1, v1, u2, v2};
+        return overlay.flipTextureY ? new float[] {u1, v2, u2, v1} : new float[] {u1, v1, u2, v2};
     }
 }

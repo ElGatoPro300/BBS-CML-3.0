@@ -6,6 +6,7 @@ import java.util.Collection;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Objects;
 
 /**
  * Basic implementation of factory based on a map of
@@ -24,8 +25,11 @@ public class MapFactory <T, D> implements IFactory<T, D>
 
         for (Map.Entry<Link, Class<? extends T>> entry : this.factory.entrySet())
         {
-            factory.register(entry.getKey(), entry.getValue(), this.data.get(entry.getValue()));
+            factory.register(entry.getKey(), entry.getValue(), this.data.get(entry.getKey()));
         }
+
+        factory.factoryInverse.clear();
+        factory.factoryInverse.putAll(this.factoryInverse);
 
         return factory;
     }
@@ -37,7 +41,15 @@ public class MapFactory <T, D> implements IFactory<T, D>
 
     public MapFactory<T, D> register(Link type, Class<? extends T> clazz, D data)
     {
-        this.factory.put(type, clazz);
+        Objects.requireNonNull(type, "Type ID");
+        Objects.requireNonNull(clazz, "Type class");
+        Class<? extends T> previous = this.factory.put(type, clazz);
+
+        if (previous != null && previous != clazz)
+        {
+            this.refreshInverse(previous);
+        }
+
         this.factoryInverse.put(clazz, type);
         this.data.put(type, data);
 
@@ -46,12 +58,33 @@ public class MapFactory <T, D> implements IFactory<T, D>
 
     public MapFactory<T, D> unregister(String key)
     {
+        return this.unregister(Link.create(key));
+    }
+
+    public MapFactory<T, D> unregister(Link key)
+    {
         Class<? extends T> clazz = this.factory.remove(key);
 
-        this.factoryInverse.remove(clazz);
-        this.data.remove(clazz);
+        if (clazz != null)
+        {
+            this.refreshInverse(clazz);
+        }
+        this.data.remove(key);
 
         return this;
+    }
+
+    private void refreshInverse(Class<? extends T> clazz)
+    {
+        this.factoryInverse.remove(clazz);
+
+        for (Map.Entry<Link, Class<? extends T>> entry : this.factory.entrySet())
+        {
+            if (entry.getValue() == clazz)
+            {
+                this.factoryInverse.put(clazz, entry.getKey());
+            }
+        }
     }
 
     public Link getTypeSilent(T object)
@@ -94,7 +127,9 @@ public class MapFactory <T, D> implements IFactory<T, D>
                 return clazz.getConstructor().newInstance();
             }
             catch (Exception e)
-            {}
+            {
+                throw new IllegalStateException("Failed to create registered type " + type + " (" + clazz.getName() + ")", e);
+            }
         }
 
         throw new IllegalStateException("Object type " + type + " is not part of this factory!");

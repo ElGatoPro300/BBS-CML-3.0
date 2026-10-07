@@ -21,6 +21,7 @@ import net.minecraft.component.type.DyedColorComponent;
 import net.minecraft.component.type.EquippableComponent;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
 import net.minecraft.item.equipment.EquipmentAsset;
 import net.minecraft.item.equipment.trim.ArmorTrim;
 import net.minecraft.registry.RegistryKey;
@@ -50,7 +51,7 @@ public class ArmorRenderer
         ItemStack itemStack = entity.getEquipmentStack(armorSlot);
         EquippableComponent equippable = itemStack.get(DataComponentTypes.EQUIPPABLE);
 
-        if (equippable != null && equippable.slot() == armorSlot)
+        if (!itemStack.isOf(Items.ELYTRA) && equippable != null && equippable.slot() == armorSlot)
         {
             boolean innerModel = this.usesInnerModel(armorSlot);
             BipedEntityModel<?> bipedModel = this.getModel(armorSlot);

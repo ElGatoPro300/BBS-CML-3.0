@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.actions.types;
 
+import mchorse.bbs_mod.actions.ActionExecution;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clip;
 
@@ -15,15 +18,26 @@ import net.minecraft.util.Hand;
 public abstract class ActionClip extends Clip
 {
     public final ValueInt frequency = new ValueInt("frequency", 0, 0, 1000);
+    public final Inventory consumedItems = new Inventory("consumed_items");
+    public final ValueBoolean capturedSpawns = new ValueBoolean("captured_spawns", false);
+    public final ValueBoolean capturedSounds = new ValueBoolean("captured_sounds", false);
 
     public ActionClip()
     {
         this.add(this.frequency);
+        this.add(this.consumedItems);
+        this.add(this.capturedSpawns);
+        this.add(this.capturedSounds);
     }
 
     public boolean isClient()
     {
         return false;
+    }
+
+    public boolean canApplyOnSeek()
+    {
+        return true;
     }
 
     public final void applyClient(IEntity entity, Film film, Replay replay, int tick)
@@ -66,12 +80,12 @@ public abstract class ActionClip extends Clip
         {
             if (relaive == 0)
             {
-                this.applyAction(actor, player, film, replay, tick);
+                ActionExecution.run(player, actor, this, () -> this.applyAction(actor, player, film, replay, tick));
             }
         }
         else if (relaive % frequency == 0)
         {
-            this.applyAction(actor, player, film, replay, tick);
+            ActionExecution.run(player, actor, this, () -> this.applyAction(actor, player, film, replay, tick));
         }
     }
 

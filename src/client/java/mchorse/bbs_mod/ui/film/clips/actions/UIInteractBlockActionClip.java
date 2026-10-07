@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIBlockHitResult;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
-import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 
 public class UIInteractBlockActionClip extends UIActionClip<InteractBlockActionClip>
 {
@@ -36,8 +36,8 @@ public class UIInteractBlockActionClip extends UIActionClip<InteractBlockActionC
     {
         super.registerPanels();
 
-        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.hit.x, this.hit.y, this.hit.z));
-        this.hitSection = new UISection(UIKeys.ACTIONS_BLOCK_HIT, UI.row(this.hit.hitX, this.hit.hitY, this.hit.hitZ));
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, new UITransformRow(this.hit.x, this.hit.y, this.hit.z));
+        this.hitSection = new UISection(UIKeys.ACTIONS_BLOCK_HIT, new UITransformRow(this.hit.hitX, this.hit.hitY, this.hit.hitZ));
         this.directionSection = new UISection(UIKeys.ACTIONS_BLOCK_DIRECTION, this.hit.direction, this.hit.inside, this.hand);
 
         this.panels.add(this.positionSection, this.hitSection, this.directionSection);

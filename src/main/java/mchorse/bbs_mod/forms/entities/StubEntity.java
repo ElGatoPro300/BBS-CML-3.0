@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.utils.AABB;
 
@@ -17,6 +18,9 @@ import java.util.Map;
 public class StubEntity implements IEntity
 {
     private World world;
+    private PlayerAnimationState playerAnimation;
+    private PlayerAnimationState previousAnimation;
+    private Vec3d previousVelocity = Vec3d.ZERO;
     private int age;
 
     private Form form;
@@ -65,6 +69,19 @@ public class StubEntity implements IEntity
         {
             this.items.put(value, ItemStack.EMPTY);
         }
+    }
+
+    @Override
+    public PlayerAnimationState getPlayerAnimationState()
+    {
+        return this.playerAnimation == null ? PlayerAnimationState.DEFAULT : this.playerAnimation;
+    }
+
+    @Override
+    public void setPlayerAnimationState(PlayerAnimationState state)
+    {
+        this.previousAnimation = this.playerAnimation;
+        this.playerAnimation = state;
     }
 
     @Override
@@ -159,6 +176,13 @@ public class StubEntity implements IEntity
     @Override
     public float getHandSwingProgress(float tickDelta)
     {
+        if (this.playerAnimation != null)
+        {
+            float previous = this.previousAnimation == null ? this.playerAnimation.swingProgress() : this.previousAnimation.swingProgress();
+
+            return PlayerAnimationState.interpolateSwing(previous, this.playerAnimation.swingProgress(), tickDelta);
+        }
+
         return this.armSwing <= 0 ? 0F : 1F - (this.armSwing - tickDelta) / 6F;
     }
 
@@ -275,7 +299,14 @@ public class StubEntity implements IEntity
     @Override
     public void setVelocity(float x, float y, float z)
     {
+        this.previousVelocity = this.velocity;
         this.velocity = new Vec3d(x, y, z);
+    }
+
+    @Override
+    public void setPreviousVelocity(float x, float y, float z)
+    {
+        this.previousVelocity = new Vec3d(x, y, z);
     }
 
     @Override
@@ -466,31 +497,33 @@ public class StubEntity implements IEntity
     @Override
     public float getLeaningPitch(float tickDelta)
     {
-        return 0;
+        float current = this.getPlayerAnimationState().leaningPitch();
+
+        return MathHelper.lerp(tickDelta, this.previousAnimation == null ? current : this.previousAnimation.leaningPitch(), current);
     }
 
     @Override
     public boolean isTouchingWater()
     {
-        return false;
+        return this.getPlayerAnimationState().has(PlayerAnimationState.TOUCHING_WATER);
     }
 
     @Override
     public EntityPose getEntityPose()
     {
-        return EntityPose.STANDING;
+        return this.playerAnimation == null && this.sneaking ? EntityPose.CROUCHING : PlayerAnimationAdapter.getPose(this.getPlayerAnimationState());
     }
 
     @Override
     public int getRoll()
     {
-        return 0;
+        return this.getPlayerAnimationState().flightTicks();
     }
 
     @Override
     public boolean isFallFlying()
     {
-        return false;
+        return this.getPlayerAnimationState().isFlying();
     }
 
     @Override
@@ -501,18 +534,18 @@ public class StubEntity implements IEntity
     @Override
     public Vec3d getRotationVec(float transition)
     {
-        return Vec3d.ZERO;
+        return Vec3d.fromPolar(MathHelper.lerp(transition, this.prevPitch, this.pitch), MathHelper.lerpAngleDegrees(transition, this.prevYaw, this.yaw));
     }
 
     @Override
     public Vec3d lerpVelocity(float transition)
     {
-        return Vec3d.ZERO;
+        return this.previousVelocity.lerp(this.velocity, transition);
     }
 
     @Override
     public boolean isUsingRiptide()
     {
-        return false;
+        return this.getPlayerAnimationState().has(PlayerAnimationState.RIPTIDE);
     }
 }
