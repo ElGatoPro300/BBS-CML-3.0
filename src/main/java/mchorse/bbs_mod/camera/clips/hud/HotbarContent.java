@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.camera.clips.hud;
 
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -11,7 +10,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Engine-independent HUD properties; items store their serialized data, never engine objects. */
-public final class HotbarContent extends ValueGroup
+public final class HotbarContent extends HudContent
 {
     private final List<HotbarProperty<?>> properties = new ArrayList<>();
 

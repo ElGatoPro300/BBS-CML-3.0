@@ -427,8 +427,17 @@ public class Batcher2D
 
     public void texturedArea(Texture texture, int color, float x, float y, float w, float h, float u, float v, float tileW, float tileH, int tw, int th)
     {
+        if (!(w > 0F) || !(h > 0F) || !(tileW > 0F) || !(tileH > 0F))
+        {
+            return;
+        }
+
         int countX = (int) (((w - 1) / tileW) + 1);
         int countY = (int) (((h - 1) / tileH) + 1);
+        if (countX <= 0 || countY <= 0)
+        {
+            return;
+        }
         float fillerX = w - (countX - 1) * tileW;
         float fillerY = h - (countY - 1) * tileH;
 

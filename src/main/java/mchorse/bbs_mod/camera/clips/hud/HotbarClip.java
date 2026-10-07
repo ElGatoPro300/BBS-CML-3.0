@@ -1,24 +1,18 @@
 package mchorse.bbs_mod.camera.clips.hud;
 
-import mchorse.bbs_mod.camera.clips.CameraClip;
-import mchorse.bbs_mod.camera.clips.misc.IImageOverlayClip;
-import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
-import mchorse.bbs_mod.camera.clips.misc.ImageUniform;
 import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
-import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /** HUD timeline model. Runtime adapters resolve replay snapshots and draw the evaluated state. */
-public final class HotbarClip extends CameraClip implements IImageOverlayClip
+public final class HotbarClip extends HudOverlayClip
 {
-    public final ValueString id = new ValueString("id", "");
     public final ValueInt source = new ValueInt("source", 0, 0, 1);
     public final ValueString replayId = new ValueString("replay", "");
     public final ValueBoolean overrideItems = new ValueBoolean("override_items", false);
@@ -68,114 +62,19 @@ public final class HotbarClip extends CameraClip implements IImageOverlayClip
     }
 
     @Override
-    public ValueString getOverlayId()
+    public HudLayout getHudLayout()
     {
-        return this.id;
+        return this.layout;
+    }
+    @Override
+    public HudContent getHudContent()
+    {
+        return this.content;
     }
 
     @Override
-    public ImageOverlay getOverlay()
+    public ValueBoolean getAnimateContent()
     {
-        return this.layout.overlay;
+        return this.animateContent;
     }
-
-    @Override
-    public ValueBoolean getUniformSize()
-    {
-        return this.layout.uniformSize;
-    }
-
-    @Override
-    public ValueBoolean getUseKeyframes()
-    {
-        return this.layout.useKeyframes;
-    }
-
-    @Override
-    public ValueBoolean getUniformSeeded()
-    {
-        return this.layout.uniformSeeded;
-    }
-
-    @Override
-    public ImageUniform getUniform()
-    {
-        return this.layout.uniform;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelX()
-    {
-        return this.layout.x;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelY()
-    {
-        return this.layout.y;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelWidth()
-    {
-        return this.layout.width;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelHeight()
-    {
-        return this.layout.height;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelAnchorX()
-    {
-        return this.layout.anchorX;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelAnchorY()
-    {
-        return this.layout.anchorY;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelWindowX()
-    {
-        return this.layout.windowX;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelWindowY()
-    {
-        return this.layout.windowY;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelRotation()
-    {
-        return this.layout.rotation;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelRotationX()
-    {
-        return this.layout.rotationX;
-    }
-
-    @Override
-    public KeyframeChannel<Double> getChannelRotationY()
-    {
-        return this.layout.rotationY;
-    }
-
-    @Override
-    public void ensureChannelsSeeded(float tick)
-    {
-        this.layout.seed();
-    }
-
-    @Override
-    public void ensureUniformSeeded(float tick)
-    {}
 }

@@ -1623,5 +1623,7 @@ public class UIKeys
     public static final IKey UI_CREATOR_IMAGE_STRETCH = L10n.lang("bbs.ui.creator.image_stretch");
     public static final IKey UI_CREATOR_NO_IMAGE = L10n.lang("bbs.ui.creator.no_image");
     public static final IKey UI_CREATOR_TEXT_FIELD = L10n.lang("bbs.ui.creator.text_field");
+    public static final KeyCollection BOSS_BAR = new KeyCollection("bbs.ui.boss_bar.^");
+
     public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");
 }

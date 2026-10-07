@@ -15,15 +15,7 @@ public final class HotbarTracks
 
     public static void register(TrackPresentationRegistry registry)
     {
-        int order = 0;
-        for (KeyframeChannel<Double> channel : new HotbarLayout("layout").channels())
-        {
-            String id = channel.getId();
-            String group = id.startsWith("rotation") ? "rotation" : id.equals("opacity") ? "visibility" : "layout";
-            int color = id.startsWith("rotation") ? 0xCC88FF : id.equals("opacity") ? 0xFFFFFF
-                : id.equals("x") ? 0xFF5555 : id.equals("y") ? 0x55DD88 : 0x55CCAA;
-            register(registry, "layout", id, group, color, order++);
-        }
+        int order = registerLayout(registry, "hud");
         for (HotbarProperty<?> property : new HotbarContent("content").properties())
         {
             int color = switch (property.category)
@@ -35,14 +27,28 @@ public final class HotbarTracks
                 case "mount" -> 0xBB88FF;
                 default -> 0xFFFFFF;
             };
-            register(registry, "content", property.getId(), property.category, color, order++);
+            register(registry, "hud", "content", property.getId(), property.category, color, order++);
         }
     }
 
-    private static void register(TrackPresentationRegistry registry, String path, String id, String group, int color, int order)
+    public static int registerLayout(TrackPresentationRegistry registry, String family)
+    {
+        int order = 0;
+        for (KeyframeChannel<Double> channel : new HotbarLayout("layout").channels())
+        {
+            String id = channel.getId();
+            String group = id.startsWith("rotation") ? "rotation" : id.equals("opacity") ? "visibility" : "layout";
+            int color = id.startsWith("rotation") ? 0xCC88FF : id.equals("opacity") ? 0xFFFFFF
+                : id.equals("x") ? 0xFF5555 : id.equals("y") ? 0x55DD88 : 0x55CCAA;
+            register(registry, family, "layout", id, group, color, order++);
+        }
+        return order;
+    }
+
+    private static void register(TrackPresentationRegistry registry, String family, String path, String id, String group, int color, int order)
     {
         String groupKey = group.equals("rotation") ? "bbs.ui.keyframes.track_group.rotation" : "bbs.ui.hotbar." + group;
-        registry.register(new TrackPresentation("hud/" + path + "/" + id, "bbs.ui.hotbar." + id,
-            color, "bbs:hud_" + group, groupKey, "", order));
+        registry.register(new TrackPresentation(family + "/" + path + "/" + id, "bbs.ui.hotbar." + id,
+            color, "bbs:" + family + "_" + group, groupKey, "", order));
     }
 }

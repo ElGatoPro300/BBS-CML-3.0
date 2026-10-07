@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.hud;
 
+import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
 import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
@@ -17,7 +18,7 @@ import java.util.List;
 /** Keeps HUD and image overlays in the same timeline layer order. */
 public final class ScreenOverlayRenderer
 {
-    private record Layer(int order, ImageOverlay image, HotbarClip.Frame hud)
+    private record Layer(int order, ImageOverlay image, HotbarClip.Frame hud, BossBarClip.Frame boss)
     {}
 
     private ScreenOverlayRenderer()
@@ -26,7 +27,8 @@ public final class ScreenOverlayRenderer
     public static void render(MatrixStack stack, Batcher2D batcher, ClipContext context, Film film)
     {
         List<HotbarClip.Frame> hud = HotbarClip.frames(context);
-        if (hud.isEmpty())
+        List<BossBarClip.Frame> bosses = BossBarClip.frames(context);
+        if (hud.isEmpty() && bosses.isEmpty())
         {
             UIImageRenderer.renderImages(stack, batcher, ImageClip.getImages(context));
             return;
@@ -34,11 +36,15 @@ public final class ScreenOverlayRenderer
         List<Layer> layers = new ArrayList<>();
         for (ImageOverlay image : ImageClip.getImages(context))
         {
-            layers.add(new Layer(image.renderOrder, image, null));
+            layers.add(new Layer(image.renderOrder, image, null, null));
         }
         for (HotbarClip.Frame frame : hud)
         {
-            layers.add(new Layer(frame.order(), null, frame));
+            layers.add(new Layer(frame.order(), null, frame, null));
+        }
+        for (BossBarClip.Frame frame : bosses)
+        {
+            layers.add(new Layer(frame.order(), null, null, frame));
         }
         layers.sort(Comparator.comparingInt(Layer::order));
         for (Layer layer : layers)
@@ -46,6 +52,10 @@ public final class ScreenOverlayRenderer
             if (layer.hud() != null)
             {
                 HotbarRenderer.renderFrame(stack, batcher, layer.hud(), film);
+            }
+            else if (layer.boss() != null)
+            {
+                BossBarRenderer.renderFrame(stack, batcher, layer.boss());
             }
             else
             {
