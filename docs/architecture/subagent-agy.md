@@ -133,20 +133,33 @@ In **`agy --print` / headless** mode there is no approval UI. If the model tries
 
 Replace `User` with your account name and set `read_file(...)` / `command(regex:...)` paths to **your** clone of BBS CML 3.0. Official syntax: [Headless mode](https://antigravity.google/docs/cli/headless/), [Permissions](https://antigravity.google/docs/cli/permissions/).
 
-**Example — scoped allow rules (illustrative):**
+**Example — preferred scoped allow rules (illustrative):**
+
+Replace `User` / path with your account and clone. Dual `read_file` casings help on Windows. This template lets headless `agy` **read and search** the repo (including PowerShell shapes Gemini invents) without granting unrestricted shell or writes.
 
 ```json
 {
   "permissions": {
     "allow": [
+      "read_file(c:/Users/User/path/to/BBS-CML-3.0/)",
       "read_file(C:/Users/User/path/to/BBS-CML-3.0/)",
-      "command(regex:^rg )",
+      "command(regex:^rg(\\s|$))",
+      "command(regex:^rg\\.exe(\\s|$))",
+      "command(regex:^findstr(\\s|$))",
+      "command(regex:^Get-ChildItem(\\s|$))",
+      "command(regex:^Get-Content(\\s|$))",
+      "command(regex:^Select-String(\\s|$))",
+      "command(regex:^Select-Object(\\s|$))",
+      "command(regex:^type(\\s|$))",
+      "command(regex:^cat(\\s|$))",
       "command(regex:^python tools/)",
-      "command(regex:^\\.\\\\gradlew )"
+      "command(regex:^\\.\\\\gradlew(\\s|$))",
+      "command(regex:^git (status|diff|log|show|ls-files|grep)(\\s|$))"
     ],
     "deny": [
       "command(regex:.*--dangerously-skip-permissions.*)",
-      "write_file(.git/)"
+      "write_file(.git/)",
+      "command(regex:^(Remove-Item|rm|del|rmdir|Move-Item|Copy-Item|Set-Content|Out-File|Add-Content|New-Item|echo\\s.*>) )"
     ]
   }
 }
@@ -154,11 +167,12 @@ Replace `User` with your account name and set `read_file(...)` / `command(regex:
 
 Notes for anyone copying this template:
 
-- **`read_file(...)`** — optional; workspace reads are often auto-allowed when `cwd` is the repo, but an explicit prefix can help on some setups.
-- **`command(regex:...)`** — `command(git)` does **not** match `git status`; use prefix or `regex:` as in the Antigravity docs. Avoid `command(*)` unless you accept any shell command.
+- **`read_file(...)`** — workspace reads are often auto-allowed when `cwd` is the repo; explicit prefixes (both drive-letter casings on Windows) make intent clear.
+- **`command(regex:...)`** — matching is on the **full command line**, not “any search tool”. `command(git)` does **not** match `git status`. Prefer the read/search regexes above; add a **narrow** rule only for a newly diagnosed soft-deny. Avoid `command(*)`.
+- **Shell vs path scope:** `read_file(prefix)` is limited to that tree; allowed `command(...)` lines are **not** path-scoped — the model could pass paths outside the clone. Keep deny rules for destructive / write-ish shells; do not grant broad write tools.
 - **Do not** add `--dangerously-skip-permissions` to Cursor-driven `agy` calls; BBS CLI mode forbids it (approves all tools, including writes).
 - If **`ask`** lists contain `command(*)`, they can override **`allow`** (Deny > Ask > Allow). Keep `ask` minimal or omit broad `command(*)` when using headless `agy`.
-- Some older CLI builds had headless bugs ignoring `permissions.allow`; update `agy` if rules have no effect. Prefer **context pack + no tools** when in doubt.
+- Some older CLI builds had headless bugs ignoring `permissions.allow`; update `agy` if rules have no effect.
 
 This repository does **not** ship a project-level `settings.json` for `agy`; each developer maintains their own global file locally.
 
@@ -170,17 +184,16 @@ Even with a good context pack and *“do not use tools”*, the model may still 
 - exit code often still **`0`**
 - **stdout can be empty** (no Findings), so Cursor must treat this as a failed research call and continue Cursor-only (do not retry `agy` in a loop — §7)
 
-**Why the scoped example above may still fail:** the allow list only matches a few prefixes (`rg`, `python tools/`, `gradlew`). Gemini on Windows often invents something else first, e.g.:
+**Why soft-deny can still happen with the preferred template:** matching is exact/regex on the **command line**. Pipelines that start with an unlisted verb, wrapped `powershell -Command "…"`, or other shapes Gemini invents will still soft-deny even if `Get-ChildItem` / `rg` alone would match. Example of a previously common shape (now covered when it **starts** with `Get-ChildItem`):
 
 ```text
 Get-ChildItem -Recurse -Filter "Form.java" | Select-Object -ExpandProperty FullName
 ```
 
-That is a `command` soft-deny even if `rg` would have been allowed. Matching is exact/regex on the **command line**, not “any file search tool”.
+**Two workable modes**
 
-**Preferred mitigation (BBS default):** Cursor gathers facts; pass a context pack; tell `agy` explicitly: *do not invoke `run_command`, shell, or file tools — answer only from Context*. When the model obeys, no allow rules are needed.
-
-**If you still want `agy` to inspect the repo:** either (a) broaden `permissions.allow` carefully for the shells you actually see denied (diagnose first — do not jump to `command(*)`), or (b) accept soft-deny and keep Cursor as the filesystem agent.
+1. **Context pack (always safe):** Cursor gathers facts; tell `agy` explicitly: *do not invoke `run_command`, shell, or file tools — answer only from Context*.
+2. **Repo self-inspect (preferred local allow above):** allow `read_file` + narrow read/search commands so `agy` can open and search files itself. Still not `command(*)`. On a new soft-deny, diagnose and add one regex — or fall back to (1).
 
 **Diagnose the denied command** (local, optional):
 
