@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.DamageActionClip;
+import mchorse.bbs_mod.actions.types.InteractEntityActionClip;
+import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.blocks.BreakBlockActionClip;
 import mchorse.bbs_mod.actions.types.blocks.InteractBlockActionClip;
@@ -10,9 +12,14 @@ import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
 import mchorse.bbs_mod.actions.types.chat.ChatActionClip;
 import mchorse.bbs_mod.actions.types.chat.CommandActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
+import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
+import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 import mchorse.bbs_mod.camera.clips.effects.EffectsClientClip;
+import mchorse.bbs_mod.camera.clips.hud.BossBarClip;
+import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
 import mchorse.bbs_mod.camera.clips.misc.AudioClientClip;
 import mchorse.bbs_mod.camera.clips.misc.CurveClientClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
@@ -45,11 +52,17 @@ import mchorse.bbs_mod.ui.film.clips.actions.UIChatActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UICommandActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIDamageActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIInteractBlockActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UIInteractEntityActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIItemDropActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UIItemPickupActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIPlaceBlockActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UIProjectileActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UISoundActionClip;
+import mchorse.bbs_mod.ui.film.clips.actions.UISpawnEntityActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UISwipeActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIUseBlockItemActionClip;
 import mchorse.bbs_mod.ui.film.clips.actions.UIUseItemActionClip;
+import mchorse.bbs_mod.ui.film.clips.widgets.UIClipProperties;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIEnvelope;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -59,9 +72,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
-import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -110,6 +121,8 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(AudioClientClip.class, UIAudioClip::new);
         register(SubtitleClip.class, UISubtitleClip::new);
         register(ImageClip.class, UIImageClip::new);
+        register(HotbarClip.class, UIHotbarClip::new);
+        register(BossBarClip.class, UIBossBarClip::new);
         register(CurveClientClip.class, UICurveClip::new);
         register(DollyZoomClip.class, UIDollyZoomClip::new);
         register(VideoClientClip.class, UIVideoClip::new);
@@ -125,6 +138,11 @@ public abstract class UIClip <T extends Clip> extends UIElement
         register(AttackActionClip.class, UIAttackActionClip::new);
         register(DamageActionClip.class, UIDamageActionClip::new);
         register(ItemDropActionClip.class, UIItemDropActionClip::new);
+        register(SpawnEntityActionClip.class, UISpawnEntityActionClip::new);
+        register(SoundActionClip.class, UISoundActionClip::new);
+        register(ProjectileActionClip.class, UIProjectileActionClip::new);
+        register(ItemPickupActionClip.class, UIItemPickupActionClip::new);
+        register(InteractEntityActionClip.class, UIInteractEntityActionClip::new);
         register(SwipeActionClip.class, UISwipeActionClip::new);
     }
 
@@ -168,7 +186,7 @@ public abstract class UIClip <T extends Clip> extends UIElement
         {
             value.set(b.getValue());
         }));
-        this.title = new UITextbox(1000, (t) -> this.clip.title.set(t));
+        this.title = new UITextbox(1000, (t) -> this.editor.editMultiple(this.clip.title, value -> value.set(t)));
         this.title.tooltip(UIKeys.CAMERA_PANELS_TITLE_TOOLTIP);
         this.layer = new UITrackpad((v) -> this.editor.editMultiple(this.clip.layer, v.intValue()));
         this.layer.limit(0, Integer.MAX_VALUE, true).tooltip(UIKeys.CAMERA_PANELS_LAYER);
@@ -185,20 +203,13 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
         boolean horizontal = BBSSettings.isHorizontalClipEditorEffective();
 
-        this.panels = new UIScrollView(horizontal ? ScrollDirection.HORIZONTAL : ScrollDirection.VERTICAL);
-        this.panels.scroll.cancelScrolling();
-
-        if (horizontal)
-        {
-            this.panels.full(this).column(UIConstants.MARGIN).scroll().width(140).padding(UIConstants.SCROLL_PADDING);
-        }
-        else
-        {
-            this.panels.full(this).column(UIConstants.MARGIN).scroll().vertical().stretch().padding(UIConstants.SCROLL_PADDING);
-        }
+        UIClipProperties properties = new UIClipProperties(horizontal);
+        properties.full(this);
+        this.panels = properties;
 
         this.registerUI();
         this.registerPanels();
+        properties.finish();
 
         this.add(this.panels);
     }

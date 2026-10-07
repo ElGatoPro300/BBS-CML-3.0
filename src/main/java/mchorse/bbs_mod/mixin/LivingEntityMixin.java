@@ -23,6 +23,7 @@ public class LivingEntityMixin
     public void onApplyDamage(ServerWorld world, DamageSource source, float amount, CallbackInfo info)
     {
         Entity attacker = source.getAttacker();
+        BBSMod.getActions().changedEntity((Entity) (Object) this);
 
         if (source.isDirect() && attacker != null && attacker.getClass() == ServerPlayerEntity.class)
         {
@@ -31,6 +32,7 @@ public class LivingEntityMixin
                 AttackActionClip clip = new AttackActionClip();
 
                 clip.damage.set(amount);
+                clip.target.capture((Entity) (Object) this);
 
                 return clip;
             });

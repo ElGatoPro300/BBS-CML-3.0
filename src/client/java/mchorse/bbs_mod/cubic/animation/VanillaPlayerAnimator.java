@@ -1,0 +1,156 @@
+package mchorse.bbs_mod.cubic.animation;
+
+import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.IModelInstance;
+import mchorse.bbs_mod.cubic.RigBone;
+import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import net.minecraft.client.model.Dilation;
+import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.render.entity.model.BipedEntityModel;
+import net.minecraft.util.math.MathHelper;
+import net.minecraft.util.math.Vec3d;
+
+/** Evaluates vanilla limb poses once, then maps them onto either supported rig. */
+public final class VanillaPlayerAnimator extends ProceduralAnimator
+{
+    private final BipedEntityModel<PlayerAnimationRenderState> biped = new BipedEntityModel<>(BipedEntityModel.getModelData(Dilation.NONE, 0F).getRoot().createPart(64, 64));
+    private final PlayerAnimationRenderState renderState = new PlayerAnimationRenderState();
+    private PlayerAnimationEntity entity;
+
+    @Override
+    public void applyActions(IEntity target, IModelInstance armature, float transition)
+    {
+        if (target == null || target.getWorld() == null)
+        {
+            return;
+        }
+
+        if (this.entity == null || this.entity.getWorld() != target.getWorld())
+        {
+            this.entity = new PlayerAnimationEntity(target);
+        }
+
+        this.entity.prepare(target);
+        IModel model = armature.getModel();
+        PlayerAnimationState state = target.getPlayerAnimationState();
+
+        model.resetPose();
+
+        if (this.basePre != null)
+        {
+            this.basePre.apply(target, model, transition, 1F, false);
+        }
+
+        this.prepareBiped(target, transition);
+        this.applyPart(model, "head", this.biped.head, 0F, 0F, 0F);
+        this.applyPart(model, "torso", this.biped.body, 0F, 0F, 0F);
+        this.applyPart(model, "right_arm", this.biped.rightArm, -5F, 2F, 0F);
+        this.applyPart(model, "left_arm", this.biped.leftArm, 5F, 2F, 0F);
+        this.applyPart(model, "right_leg", this.biped.rightLeg, -1.9F, 12F, 0F);
+        this.applyPart(model, "left_leg", this.biped.leftLeg, 1.9F, 12F, 0F);
+        this.applyRoot(target, model, state, transition);
+
+        if (this.basePost != null)
+        {
+            this.basePost.postApply(target, model, transition);
+        }
+    }
+
+    private void prepareBiped(IEntity target, float transition)
+    {
+        this.renderState.prepare(this.entity, target, transition);
+        this.biped.setAngles(this.renderState);
+    }
+
+    private void applyPart(IModel model, String name, ModelPart part, float restX, float restY, float restZ)
+    {
+        RigBone bone = model.getBone(name);
+
+        if (bone == null)
+        {
+            return;
+        }
+
+        Transform transform = bone.getBoneTransform();
+        boolean flipped = model.isFacingFlipped();
+        float factor = bone.isRotationInDegrees() ? (float) (180D / Math.PI) : 1F;
+        float units = bone.isRotationInDegrees() ? 1F : 1F / 16F;
+
+        transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -part.yaw * factor, (flipped ? -part.roll : part.roll) * factor);
+        transform.translate.add(-(part.pivotX - restX) * units, -(part.pivotY - restY) * units, (part.pivotZ - restZ) * units);
+    }
+
+    private void applyRoot(IEntity target, IModel model, PlayerAnimationState state, float transition)
+    {
+        RigBone root = model.getBone("anchor");
+
+        if (root == null)
+        {
+            return;
+        }
+
+        Transform transform = root.getBoneTransform();
+        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        float degrees = root.fromDegrees();
+        float units = root.isRotationInDegrees() ? 1F : 1F / 16F;
+
+        if (state.isDead())
+        {
+            /* World actors already receive this rotation in ActorEntityRenderer. */
+            if (!(target instanceof MCEntity entity && entity.getMcEntity() instanceof ActorEntity actor && actor.deathTime > 0))
+            {
+                transform.rotate.z += Math.min(1F, MathHelper.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;
+            }
+        }
+        else if (state.isSleeping())
+        {
+            /* Sleeping entity coordinates already sit above the bed. Rotate face-up,
+             * remove the rig's standing pivot height and keep the head at that origin. */
+            float pivotHeight = root.getRestTranslation().y;
+            float bodyYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevBodyYaw(), target.getBodyYaw());
+            float yaw = state.sleepYaw() + bodyYaw + 180F;
+            float headOffset = 28F * units - pivotHeight;
+
+            transform.rotate.x += 90F * degrees;
+            transform.rotate.y += yaw * degrees;
+            transform.translate.y += 3F * units - pivotHeight;
+            transform.translate.x += MathHelper.sin(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
+            transform.translate.z -= MathHelper.cos(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
+        }
+        else if (state.has(PlayerAnimationState.RIPTIDE))
+        {
+            transform.rotate.x += (-90F - pitch) * degrees;
+            transform.rotate.y += (target.getAge() + transition) * -75F * degrees;
+        }
+        else if (state.isFlying())
+        {
+            float ticks = state.flightTicks() + transition;
+
+            transform.rotate.x += MathHelper.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
+            Vec3d look = target.getRotationVec(transition);
+            Vec3d velocity = target.lerpVelocity(transition);
+            double length = look.horizontalLengthSquared() * velocity.horizontalLengthSquared();
+
+            if (length > 0D)
+            {
+                double dot = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(length);
+                double cross = velocity.x * look.z - velocity.z * look.x;
+
+                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(MathHelper.clamp(dot, -1D, 1D))) * degrees;
+            }
+        }
+        else if (target.getLeaningPitch(transition) > 0F)
+        {
+            transform.rotate.x += target.getLeaningPitch(transition) * (target.isTouchingWater() ? -90F - pitch : -90F) * degrees;
+
+            if (state.isSwimming())
+            {
+                transform.translate.add(0F, -8F * units, 4.8F * units);
+            }
+        }
+    }
+}

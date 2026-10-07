@@ -1,0 +1,198 @@
+package mchorse.bbs_mod.ui.framework.elements.input.keyframes;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.api.replays.TrackPresentation;
+import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.utils.KeyframeTrackCatalog;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/** Groups existing sheets without replacing their channels or pose relationships. */
+public final class UIKeyframeTrackLayout
+{
+    public static final class TrackGroup extends UIKeyframeGroup
+    {
+        public final String id;
+
+        private TrackGroup(String id, IKey title, int color, boolean collapsed)
+        {
+            super(title);
+            this.id = id;
+            this.color = color;
+            this.collapsed = collapsed;
+        }
+    }
+
+    private final Map<String, Boolean> collapsed = new HashMap<>();
+    private List<UIKeyframeElement> elements = List.of();
+
+    public static void remember(List<UIKeyframeElement> elements, Map<String, Boolean> collapsed)
+    {
+        for (UIKeyframeElement element : elements)
+        {
+            if (element instanceof TrackGroup group)
+            {
+                collapsed.put(group.id, group.collapsed);
+                remember(group.children, collapsed);
+            }
+        }
+    }
+
+    public static List<UIKeyframeElement> arrange(List<UIKeyframeSheet> sheets, Map<String, Boolean> collapsed)
+    {
+        List<UIKeyframeElement> elements = new ArrayList<>();
+        Map<String, TrackGroup> groups = new LinkedHashMap<>();
+
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            Form form = sheet.property == null ? null : FormUtils.getForm(sheet.property);
+            String path = bodyPath(sheet.id);
+            List<UIKeyframeElement> container = elements;
+            String prefix = "";
+
+            if (!path.isEmpty())
+            {
+                for (String index : path.split("/"))
+                {
+                    prefix = prefix.isEmpty() ? index : prefix + "/" + index;
+                    String id = "body:" + prefix;
+                    TrackGroup body = groups.get(id);
+
+                    if (body == null)
+                    {
+                        String name = bodyName(form, prefix);
+                        IKey title = () -> name + " · " + L10n.lang("bbs.ui.forms.editor.body_part").get();
+                        int color = Colors.HSVtoRGB(Math.floorMod(prefix.hashCode() * 137, 360) / 360F, 0.45F, 0.9F).getRGBColor();
+                        body = new TrackGroup(id, title, color, collapsed.getOrDefault(id, false));
+                        groups.put(id, body);
+                        container.add(body);
+                    }
+
+                    container = body.children;
+                }
+            }
+
+            KeyframeTrackCatalog.Family family = KeyframeTrackCatalog.family(sheet.id, sheet.isBoneTrack);
+            String effect = sheet.property == null && sheet.id.contains(".") ? sheet.id.substring(0, sheet.id.indexOf('.')) : "";
+
+            if (!EffectsClip.CATEGORY_ORDER.contains(effect))
+            {
+                effect = "";
+            }
+            TrackPresentation custom = BBSModClient.getTrackPresentations().get(sheet.id);
+            String id = prefix + ":" + (custom != null ? custom.groupId() : effect.isEmpty() ? family.id() : "effect:" + effect);
+            TrackGroup group = groups.get(id);
+
+            if (group == null)
+            {
+                IKey title = L10n.lang(custom != null ? custom.groupLabelKey() : effect.isEmpty() ? "bbs.ui.keyframes.track_group." + family.id()
+                    : "bbs.ui.camera.panels.effects.group." + effect);
+                group = new TrackGroup(id, title, custom != null ? custom.color() : effect.isEmpty() ? family.color : sheet.color, collapsed.getOrDefault(id, false));
+                groups.put(id, group);
+                container.add(group);
+            }
+
+            if (!sheet.isBoneTrack && family != KeyframeTrackCatalog.Family.ACTIONS)
+            {
+                sheet.color = effect.isEmpty() ? KeyframeTrackCatalog.color(sheet.id) : KeyframeTrackCatalog.shade(group.color, sheet.id);
+            }
+
+            if (custom != null)
+            {
+                sheet.color = custom.color();
+                sheet.title = L10n.lang(custom.labelKey());
+            }
+
+            sheet.separator = false;
+            group.add(sheet);
+        }
+
+        groups.values().forEach(group -> AddonTrackPresentation.order(group.children));
+
+        return elements;
+    }
+
+    private static String bodyPath(String id)
+    {
+        StringBuilder path = new StringBuilder();
+
+        for (String segment : id.split("/"))
+        {
+            if (segment.isEmpty() || !segment.chars().allMatch(Character::isDigit))
+            {
+                break;
+            }
+            if (!path.isEmpty())
+            {
+                path.append('/');
+            }
+            path.append(segment);
+        }
+
+        return path.toString();
+    }
+
+    private static String bodyName(Form form, String path)
+    {
+        while (form != null && !path.equals(FormUtils.getPath(form)))
+        {
+            form = form.getParentForm();
+        }
+
+        if (form != null && form.getParent() instanceof BodyPart part)
+        {
+            String name = form.trackName.get().isEmpty() ? form.getDisplayName() : form.trackName.get();
+
+            if (name.isEmpty())
+            {
+                name = form.getFormId();
+            }
+
+            name += " [" + path + "]";
+
+            if (!part.bone.get().isEmpty())
+            {
+                name += " / " + part.bone.get();
+            }
+
+            return name;
+        }
+
+        return path;
+    }
+
+    public void remember()
+    {
+        remember(this.elements, this.collapsed);
+    }
+
+    public void clear()
+    {
+        this.remember();
+        this.elements = List.of();
+    }
+
+    public void copyState(UIKeyframeTrackLayout previous)
+    {
+        previous.remember();
+        this.collapsed.putAll(previous.collapsed);
+    }
+
+    public List<UIKeyframeElement> organize(List<UIKeyframeSheet> sheets)
+    {
+        this.remember();
+        this.elements = arrange(sheets, this.collapsed);
+
+        return this.elements;
+    }
+}

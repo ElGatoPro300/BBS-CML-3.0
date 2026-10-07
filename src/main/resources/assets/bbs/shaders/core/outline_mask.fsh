@@ -3,6 +3,7 @@
 uniform sampler2D Sampler0;
 uniform vec4 OutlineColor;
 uniform vec4 OutlineStyle;
+uniform float DepthSampleRadius;
 
 in vec2 uv;
 in float alpha;
@@ -12,6 +13,10 @@ out vec4 fragColor[2];
 
 void main()
 {
+    /* Evaluate derivatives before alpha discard. Account for a half-pixel TAA
+       sampling footprint per axis; preserve visibility of the same
+       sloping surface without a distance-dependent constant depth allowance. */
+    float depthAllowance = DepthSampleRadius * fwidth(gl_FragCoord.z);
     if (texture(Sampler0, uv).a * alpha < 0.1)
     {
         discard;
@@ -27,4 +32,5 @@ void main()
 
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
+    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance);
 }

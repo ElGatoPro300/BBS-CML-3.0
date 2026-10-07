@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.effects;
 
 import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
+import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -20,11 +21,18 @@ import java.util.Map;
 
 public class UIEffectsRenderer
 {
-    private static final ColorTintPass colorTintPass = new ColorTintPass();
-    private static final EyeMaskPass eyeMaskPass = new EyeMaskPass();
-    private static final LetterboxPass letterboxPass = new LetterboxPass();
+    private final ColorTintPass colorTintPass = new ColorTintPass();
+    private final EyeMaskPass eyeMaskPass = new EyeMaskPass();
+    private final LetterboxPass letterboxPass = new LetterboxPass();
 
-    public static void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
+    private final EffectsShader shader = new EffectsShader();
+
+    public void delete()
+    {
+        this.shader.delete();
+    }
+
+    public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
         {
@@ -42,37 +50,37 @@ public class UIEffectsRenderer
             return;
         }
 
-        /* 1. GPU Post-processing shader pass */
-        EffectsShader.apply(values, colorValues);
-
-        /* 2. 2D geometric and color overlay passes */
-        Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-        int width = fb.textureWidth / 2;
-        int height = fb.textureHeight / 2;
-
-        if (width <= 0 || height <= 0)
+        batcher.flush();
+        try (HudRenderScope scope = new HudRenderScope(stack))
         {
-            width = MinecraftClient.getInstance().getWindow().getScaledWidth();
-            height = MinecraftClient.getInstance().getWindow().getScaledHeight();
+            /* 1. GPU Post-processing shader pass */
+            this.shader.apply(values, colorValues);
+
+            /* 2. 2D geometric and color overlay passes */
+            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
+            int width = fb.textureWidth / 2;
+            int height = fb.textureHeight / 2;
+
+            if (width <= 0 || height <= 0)
+            {
+                width = MinecraftClient.getInstance().getWindow().getScaledWidth();
+                height = MinecraftClient.getInstance().getWindow().getScaledHeight();
+            }
+
+            float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
+            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
+
+            RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
+            RenderSystem.depthFunc(GL11.GL_ALWAYS);
+            RenderSystem.disableCull();
+            RenderSystem.enableBlend();
+            RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+
+            this.colorTintPass.render(batcher, width, height, values, colorValues);
+            this.eyeMaskPass.render(batcher, width, height, values, colorValues);
+            this.letterboxPass.render(batcher, width, height, values, colorValues);
+
+            batcher.flush();
         }
-
-        ProjectionType oldType = RenderSystem.getProjectionType();
-        Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
-        float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-        Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
-
-        RenderSystem.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.disableCull();
-        RenderSystem.enableBlend();
-        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
-
-        colorTintPass.render(batcher, width, height, values, colorValues);
-        eyeMaskPass.render(batcher, width, height, values, colorValues);
-        letterboxPass.render(batcher, width, height, values, colorValues);
-
-        RenderSystem.setProjectionMatrix(cache, oldType);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-        RenderSystem.enableCull();
     }
 }

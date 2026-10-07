@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 
@@ -20,7 +21,13 @@ public class RenderLayerMixin
     @Inject(method = "draw", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/RenderLayer;startDrawing()V", ordinal = 0, shift = At.Shift.AFTER))
     public void onDraw(BuiltBuffer buffer, CallbackInfo info)
     {
+        HudRenderScope.rebindSurface();
         CustomVertexConsumerProvider.drawLayer((RenderLayer) (Object) this);
         ModelOutlineRenderer.get().captureLayer(buffer);
+    }
+    @Inject(method = "draw", at = @At("RETURN"))
+    private void restoreHudSurface(BuiltBuffer buffer, CallbackInfo info)
+    {
+        HudRenderScope.rebindSurface();
     }
 }

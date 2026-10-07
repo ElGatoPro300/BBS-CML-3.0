@@ -106,8 +106,8 @@ public class VideoClientClip extends VideoClip
         this.overlay.updateLayout(
             (float) this.valueDouble(this.x, this.uniform.x, t, 0D),
             (float) this.valueDouble(this.y, this.uniform.y, t, 0D),
-            (float) this.valueDouble(this.width, this.uniform.width, t, 100D),
-            (float) this.valueDouble(this.height, this.uniform.height, t, 100D),
+            (float) this.valueDouble(this.width, this.uniform.width, t, 75D),
+            (float) this.valueDouble(this.height, this.uniform.height, t, 75D),
             (float) this.valueDouble(this.anchorX, this.uniform.anchorX, t, 0.5D),
             (float) this.valueDouble(this.anchorY, this.uniform.anchorY, t, 0.5D),
             (float) this.valueDouble(this.windowX, this.uniform.windowX, t, 0.5D),

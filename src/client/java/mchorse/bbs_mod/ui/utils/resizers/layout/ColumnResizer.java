@@ -108,6 +108,12 @@ public class ColumnResizer extends AutomaticResizer
     {
         Margin margin = child.element.margin;
         int w = resizer == null ? this.width : resizer.getW();
+
+        if (this.stretch)
+        {
+            child.element.area.w = Math.max(1, this.parent.area.w - this.padding * 2);
+        }
+
         int h = resizer == null ? this.height : resizer.getH();
 
         if (w == 0)
@@ -173,6 +179,11 @@ public class ColumnResizer extends AutomaticResizer
 
             for (ChildResizer child : this.getResizers())
             {
+                if (this.stretch && this.parent.area.w > 0)
+                {
+                    child.element.area.w = Math.max(1, this.parent.area.w - this.padding * 2);
+                }
+
                 int h = child.resizer == null ? 0 : child.resizer.getH();
 
                 y += (h == 0 ? this.height : h) + this.margin + child.element.margin.vertical();

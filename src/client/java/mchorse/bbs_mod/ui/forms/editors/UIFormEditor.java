@@ -72,6 +72,7 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
+import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -1162,6 +1163,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         this.updateStatesEditorLayout();
         super.resize();
+    }
+
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+        EditorSidebarSizing.apply(this, this.rightSidebar, 180);
     }
 
     @Override

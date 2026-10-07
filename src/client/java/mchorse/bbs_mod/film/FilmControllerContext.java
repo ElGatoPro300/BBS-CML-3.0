@@ -43,6 +43,7 @@ public class FilmControllerContext
 
     public String nameTag = "";
     public boolean relative;
+    public boolean replayGizmo;
 
     private FilmControllerContext()
     {}
@@ -60,21 +61,12 @@ public class FilmControllerContext
         this.view = null;
         this.nameTag = "";
         this.relative = false;
+        this.replayGizmo = false;
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
     {
-        this.reset();
-
-        this.entities = entities;
-        this.entity = entity;
-        this.replay = replay;
-        this.camera = context.camera();
-        this.stack = context.matrixStack();
-        this.consumers = context.consumers();
-        this.transition = context.tickCounter().getTickDelta(false);
-
-        return this;
+        return this.setup(entities, entity, replay, context.camera(), context.matrixStack(), context.consumers(), context.tickCounter().getTickDelta(false));
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, Camera camera, MatrixStack stack, VertexConsumerProvider consumers, float transition)
@@ -131,6 +123,13 @@ public class FilmControllerContext
     {
         this.bone = bone;
         this.local = local;
+
+        return this;
+    }
+
+    public FilmControllerContext replayGizmo(boolean enabled)
+    {
+        this.replayGizmo = enabled;
 
         return this;
     }

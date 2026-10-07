@@ -19,6 +19,7 @@ import net.minecraft.client.gl.ShaderProgramKey;
 import net.minecraft.client.gl.ShaderProgramKeys;
 import net.minecraft.client.render.BufferBuilder;
 import net.minecraft.client.render.BufferRenderer;
+import net.minecraft.client.render.BuiltBuffer;
 import net.minecraft.client.render.Tessellator;
 import net.minecraft.client.render.VertexFormat;
 import net.minecraft.client.render.VertexFormats;
@@ -463,10 +464,15 @@ public class ParticleEmitter
                 render.renderUI(this.uiParticle, builder, matrix, transition);
             }
 
-            RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
-            RenderSystem.disableCull();
-            BufferRenderer.drawWithGlobalProgram(builder.end());
-            RenderSystem.enableCull();
+            BuiltBuffer built = builder.endNullable();
+
+            if (built != null)
+            {
+                RenderSystem.setShader(ShaderProgramKeys.POSITION_TEX_COLOR);
+                RenderSystem.disableCull();
+                BufferRenderer.drawWithGlobalProgram(built);
+                RenderSystem.enableCull();
+            }
         }
     }
 
@@ -505,11 +511,16 @@ public class ParticleEmitter
                 }
             }
 
-            RenderSystem.setShader(program);
-            RenderSystem.disableBlend();
-            RenderSystem.disableCull();
-            BufferRenderer.drawWithGlobalProgram(builder.end());
-            RenderSystem.enableCull();
+            BuiltBuffer built = builder.endNullable();
+
+            if (built != null)
+            {
+                RenderSystem.setShader(program);
+                RenderSystem.disableBlend();
+                RenderSystem.disableCull();
+                BufferRenderer.drawWithGlobalProgram(built);
+                RenderSystem.enableCull();
+            }
         }
 
         for (IComponentParticleRender component : renders)

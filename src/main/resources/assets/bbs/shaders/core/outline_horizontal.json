@@ -18,6 +18,12 @@
     ],
     "uniforms": [
         {
+            "name": "SceneSampleRadius",
+            "type": "int",
+            "count": 1,
+            "values": [0]
+        },
+        {
             "name": "Radius",
             "type": "int",
             "count": 1,

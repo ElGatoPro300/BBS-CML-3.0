@@ -14,6 +14,9 @@ import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ClientNetwork;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.film.UIFilmPanel;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
@@ -48,6 +51,17 @@ public class Films
     public Map<String, Map<String, Integer>> actors = new HashMap<>();
 
     /* Static helpers */
+
+    public static BaseFilmController getActiveEditor()
+    {
+        if (UIScreen.getCurrentMenu() instanceof UIDashboard dashboard
+            && dashboard.getPanels().panel instanceof UIFilmPanel panel)
+        {
+            return panel.getController().editorController;
+        }
+
+        return null;
+    }
 
     public static void playFilm(String filmId, boolean withCamera)
     {

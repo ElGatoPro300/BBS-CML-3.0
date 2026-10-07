@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.entities;
 
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.utils.AABB;
@@ -11,13 +12,18 @@ import net.minecraft.entity.LimbAnimator;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.Arm;
 import net.minecraft.util.Hand;
+import net.minecraft.util.math.Direction;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
 public class MCEntity implements IEntity
 {
     private Entity mcEntity;
+    private PlayerAnimationState recordedAnimation;
+    private PlayerAnimationState previousAnimation;
+    private int recordedHurtTimer;
 
     private float prevPrevBodyYaw;
     private Vec3d lastVelocity = Vec3d.ZERO;
@@ -33,6 +39,61 @@ public class MCEntity implements IEntity
     public Entity getMcEntity()
     {
         return this.mcEntity;
+    }
+
+    @Override
+    public PlayerAnimationState getPlayerAnimationState()
+    {
+        if (this.recordedAnimation != null)
+        {
+            return this.recordedAnimation;
+        }
+
+        int flags = this.mcEntity.isTouchingWater() ? PlayerAnimationState.TOUCHING_WATER : 0;
+        flags |= this.mcEntity.hasVehicle() ? PlayerAnimationState.RIDING : 0;
+
+        if (this.mcEntity instanceof PlayerEntity player && player.getAbilities().flying)
+        {
+            flags |= PlayerAnimationState.CREATIVE_FLYING;
+        }
+
+        if (this.mcEntity instanceof LivingEntity living)
+        {
+            flags |= living.isUsingItem() ? PlayerAnimationState.USING_ITEM : 0;
+            flags |= living.isUsingRiptide() ? PlayerAnimationState.RIPTIDE : 0;
+            flags |= living.getMainArm() == Arm.LEFT ? PlayerAnimationState.LEFT_HANDED : 0;
+            flags |= living.getActiveHand() == Hand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
+            flags |= living.preferredHand == Hand.OFF_HAND ? PlayerAnimationState.SWINGING_OFFHAND : 0;
+            Direction direction = living.getSleepingDirection();
+
+            return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getItemUseTime() : 0,
+                living.getGlidingTicks(), living.deathTime, living.getLeaningPitch(1F),
+                living.handSwingProgress, direction == null ? 0F : direction.getPositiveHorizontalDegrees());
+        }
+
+        return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);
+    }
+
+    @Override
+    public void setPlayerAnimationState(PlayerAnimationState state)
+    {
+        this.previousAnimation = this.recordedAnimation;
+        this.recordedAnimation = state;
+    }
+
+    public PlayerAnimationState getRecordedPlayerAnimationState()
+    {
+        return this.recordedAnimation;
+    }
+
+    public PlayerAnimationState getPreviousPlayerAnimationState()
+    {
+        return this.previousAnimation;
+    }
+
+    public void setRecordedHurtTimer(int hurtTimer)
+    {
+        this.recordedHurtTimer = hurtTimer;
     }
 
     @Override
@@ -143,6 +204,14 @@ public class MCEntity implements IEntity
     @Override
     public float getHandSwingProgress(float tickDelta)
     {
+        if (this.recordedAnimation != null)
+        {
+            float current = this.recordedAnimation.swingProgress();
+            float previous = this.previousAnimation == null ? current : this.previousAnimation.swingProgress();
+
+            return PlayerAnimationState.interpolateSwing(previous, current, tickDelta);
+        }
+
         if (this.mcEntity instanceof LivingEntity living)
         {
             return living.getHandSwingProgress(tickDelta);
@@ -180,7 +249,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.hurtTime;
+            return Math.max(living.hurtTime, this.recordedHurtTimer);
         }
 
         return 0;
@@ -271,6 +340,12 @@ public class MCEntity implements IEntity
     public void setVelocity(float x, float y, float z)
     {
         this.mcEntity.setVelocity(x, y, z);
+    }
+
+    @Override
+    public void setPreviousVelocity(float x, float y, float z)
+    {
+        this.lastVelocity = new Vec3d(x, y, z);
     }
 
     @Override
@@ -479,6 +554,11 @@ public class MCEntity implements IEntity
     @Override
     public float getLeaningPitch(float tickDelta)
     {
+        if (this.recordedAnimation != null)
+        {
+            return this.interpolateAnimation(this.previousAnimation == null ? this.recordedAnimation.leaningPitch() : this.previousAnimation.leaningPitch(), this.recordedAnimation.leaningPitch(), tickDelta);
+        }
+
         if (this.mcEntity instanceof LivingEntity living)
         {
             return living.getLeaningPitch(tickDelta);
@@ -490,30 +570,25 @@ public class MCEntity implements IEntity
     @Override
     public boolean isTouchingWater()
     {
-        return this.mcEntity.isTouchingWater();
+        return this.recordedAnimation == null ? this.mcEntity.isTouchingWater() : this.recordedAnimation.has(PlayerAnimationState.TOUCHING_WATER);
     }
 
     @Override
     public EntityPose getEntityPose()
     {
-        return this.mcEntity.getPose();
+        return this.recordedAnimation == null ? this.mcEntity.getPose() : PlayerAnimationAdapter.getPose(this.recordedAnimation);
     }
 
     @Override
     public int getRoll()
     {
-        return 0;
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living ? living.getGlidingTicks() : 0) : this.recordedAnimation.flightTicks();
     }
 
     @Override
     public boolean isFallFlying()
     {
-        if (this.mcEntity instanceof LivingEntity living)
-        {
-            return living.isGliding();
-        }
-
-        return false;
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isGliding()) : this.recordedAnimation.isFlying();
     }
 
     @Override
@@ -531,11 +606,11 @@ public class MCEntity implements IEntity
     @Override
     public boolean isUsingRiptide()
     {
-        if (this.mcEntity instanceof LivingEntity living)
-        {
-            return living.isUsingRiptide();
-        }
+        return this.recordedAnimation == null ? (this.mcEntity instanceof LivingEntity living && living.isUsingRiptide()) : this.recordedAnimation.has(PlayerAnimationState.RIPTIDE);
+    }
 
-        return false;
+    private float interpolateAnimation(float previous, float current, float tickDelta)
+    {
+        return previous + (current - previous) * tickDelta;
     }
 }

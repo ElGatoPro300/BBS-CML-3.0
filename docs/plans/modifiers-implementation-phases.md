@@ -1,0 +1,352 @@
+# Modifiers & Variables — Implementation Phases
+
+> **Spanish copy (lectura rápida):** [`modifiers-implementation-phases.es.md`](modifiers-implementation-phases.es.md)  
+> Keep both files in sync when changing subtasks or power tiers.
+>
+> **Living plan** for landing Block **J** (prerequisite for Block **B** color-mask modifiers) with **maximum Auto / minimum premium API**, accepting more PRs and wall-clock time.
+>
+> **Product / behavior:** [`docs/architecture/bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)  
+> **Package / class map (M1–M6):** [`docs/architecture/modifiers-core-blueprint.md`](../architecture/modifiers-core-blueprint.md)  
+> **Authoring checklist:** [`docs/architecture/how-to-modifier.md`](../architecture/how-to-modifier.md)  
+> **Port roadmap:** [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md) (Block **J**, phase **P1**)
+
+**Rule:** Do not re-litigate ownership, scopes, stack order, or dual add entry points (form **and** timeline). Those are **decided**. Open items stay open until the phase that needs them.
+
+---
+
+## 0. Cost / power policy (Auto-first)
+
+### 0.1 Power tiers
+
+| Potencia | Cursor usage | Cuándo |
+|----------|--------------|--------|
+| **Auto** (normal / Composer) | **Default** for most subtasks | Wiring, stubs, UIKeys, feature gates, mirror UI, copy patterns, organize imports, DoD checklists, small follow-ups |
+| **Media** | Occasional | UI non-trivial but pattern exists; thin glue across 3–5 files; first pass that Auto failed once |
+| **Fuerte** | **Few** core slices | New Domain API, Value persistence contracts, evaluate loop, keyframe resolver, first DATA type skeleton |
+| **Muy fuerte** | **Rare** | First RENDER/Iris path; parser profile if Media/Fuerte stall; only after lower tiers fail or table says so |
+
+**Target mix (ideal):** ~60–70% Auto · ~15–25% Media · ~10–15% Fuerte · ≤5% Muy fuerte.
+
+### 0.2 Escalation ladder (do not skip)
+
+```text
+Auto (try 1) → Auto (try 2, tighter brief) → Media (short) → Fuerte (short) → Muy fuerte (last resort)
+```
+
+- After **2 Auto failures** on the same subtask → **Media**, not Fuerte.
+- After **1 Media failure** (or Media clearly out of depth) → **Fuerte**.
+- **Muy fuerte** only if: (a) table marks it, or (b) Fuerte failed twice on the same core slice.
+- Never “stay on Auto for a week” rewriting the same API.
+
+### 0.3 Chat hygiene (mandatory)
+
+1. **One subtask = one PR / one claim** (`port(J): 3d-mirror-tracks`).
+2. **Minimal context:** this file’s subtask row + 1 blueprint § + ≤5 files. Never paste the full 1400-line architecture doc.
+3. **No redesign** in implementation chats; one clarifying question then stop if blocked.
+4. Prefer **many small Auto PRs** over one large Fuerte PR (except Domain 1a).
+5. Cold-start each chat; flip status table + roadmap icons when merged.
+6. Block **B** (paint/glow/grade) stays **out** until film skeleton (through **3g**) is usable.
+
+### 0.4 Why more Auto is OK
+
+Trade **calendar time** (more PRs, more merges) for **less premium API**. Quality stays high if Fuerte/Muy fuerte only **set contracts** that Auto then fills.
+
+---
+
+## 1. Mental model (how modifiers are used)
+
+Modifiers are a **non-destructive stack** on the **form** (slots + static defaults). Film animation of those parameters lives on the **replay** as sparse keyframes. One evaluation pass walks the stack **bottom → top**.
+
+**Scopes (v1):** `FORM` | `LIMB` | `BODY_PART` — never replay-root world pose.
+
+**Selection:** one scope per modifier instance; Limb/BodyPart multi-select via whitelist/blacklist on a rig mini-tree. Form + limb with different params → **two** stack rows.
+
+**UI surfaces (dual create)**
+
+| Surface | What you do |
+|---------|-------------|
+| Form editor → **Modifiers** | Add / remove / reorder; edit defaults — works offline |
+| Film → **Modifiers timeline** | Same stack: **Add modifier** via context menu (categories, like curve-clip tracks), reorder/remove, **key** on replay |
+| Animation state (later) | Same dual entry + keys on the state |
+
+Adding from the timeline **writes `Form.ModifierStack`** (single ownership); no film-only parallel stack.
+
+### Example A — Shake on both arms
+
+1. Form Modifiers **or** film timeline → **Add modifier → Shake**.
+2. Scope **Limb**, whitelist `left_arm` + `right_arm`.
+3. Set static amount/speed; no keys → form defaults everywhere.
+4. Different amount per arm → two Shake rows.
+
+### Example B — Create + animate from film only
+
+1. Timeline → Add modifier → Shake (form row + empty track).
+2. Inspector: scope/limbs; scrub and key `amount`.
+3. Playback: `FILM_REPLAY` keys if present, else defaults.
+
+### Example C — Stack order
+
+Bottom Translate (Form) then top Shake (head): translate first, then shake in that context.
+
+### Example D — Not modifiers
+
+World actor motion → replay tracks. Color paint/glow/grade → later Block **B** types on this same stack.
+
+---
+
+## 2. Phase map (Auto-heavy subdivision)
+
+Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium cores**; everything else should start on **Auto**.
+
+| Fase | ID | Entrega | ≈ | Potencia **inicial** | Notas |
+|------|-----|---------|---|----------------------|--------|
+| **1 Domain** | **1a** ★ | `Modifier` / `Stack` / `Context` / `Registry` / `Evaluator` contracts + empty evaluate loop | M1 | **Fuerte** | Una sola base; no diluir |
+| | **1b** | `ShakeModifier` + `ShakeModifierType` implementing 1a | M1 | **Auto** → Media | Tras 1a estable |
+| | **1c** | Package polish, constants, feature-flag stub constant | M1 | **Auto** | |
+| **2 Form** | **2a** | `Form.modifiers` field + serialize empty stack | M2 | **Auto** | |
+| | **2b** | Feature gate + `UIKeys` stubs | M2 | **Auto** | |
+| | **2c** | `UIModifierStackPanel` list + reorder only | M2 | **Auto** → Media | Pattern from other lists |
+| | **2d** | Shared **Add modifier** picker shell (categories) | M2 | **Media** | Camera/curve-clip pattern |
+| | **2e** | `UIShakeModifierPanel`: scope + limb tree + defaults | M2 | **Media** → Fuerte | Escalate if rig tree hard |
+| | **2f** | Wire picker → stack; save/load smoke | M2 | **Auto** | |
+| **3 Film** | **3a** ★ | `ModifierKeyframeMaps` + float/bool hold resolver (domain) | M3 | **Fuerte** | Sin UI |
+| | **3b** | `Replay.modifierKeyframes` field wire | M3 | **Auto** | |
+| | **3c** | Mount `UIModifiersTimelinePanel` shell in film dock | M4 | **Auto** → Media | Collaborator pattern |
+| | **3d** | Mirror tracks from form stack (read-only lanes) | M4 | **Auto** | |
+| | **3e** | Timeline context **Add modifier** → form stack + new track | M4 | **Media** | Same picker as 2d |
+| | **3f** | Keyframe write/read for Shake `amount` in UI | M4 | **Auto** → Media | |
+| | **3g** ★ | Playback hook `FILM_REPLAY` only | M5 | **Fuerte** (try **Media** first if call site obvious) | Short chat |
+| | **3h** | In-game DoD checklist / small fixes | M5 | **Auto** | |
+| **4 States** | **4a** | `AnimationState.modifierKeyframes` field | M6 | **Auto** | |
+| | **4b** | Reuse timeline widgets in state editor (Base/Modifiers) | M6 | **Media** | |
+| | **4c** | Smoke: key on state; film ignores state maps | M6 | **Auto** | |
+| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | MVP numeric only |
+| | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
+| | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
+| | **5d** | Bind parser into one stub formula field | — | **Auto** → Media | |
+| **6 Beyond** | **6a** ★ | Outline RENDER type + adapter | post | **Muy fuerte** | Acotar Iris scope |
+| | **6b** | Outline UI descriptor + picker row | post | **Auto** → Media | After 6a API |
+| | **6c** | Math DATA modifier using 5c | post | **Media** → Fuerte | |
+| *(later)* | **B\*** | Paint / glow / grade modifier types | Block B | **Muy fuerte** | Separate plan |
+
+**Skeleton usable in film** = through **3h**.  
+**J ready for addons / Block B** ≈ through **3h** + preferably **5a**; Appearance needs **6a**.
+
+---
+
+## 3. Per-subtask briefs
+
+### 1a — Domain contracts ★ (Fuerte)
+
+- **In:** blueprint §§1–7. **Out:** UI, Replay, MC.  
+- **DoD:** packages compile; evaluate walks stack; no Minecraft imports in domain.
+
+### 1b — Shake type (Auto)
+
+- **In:** 1a interfaces. **Out:** form UI.  
+- **DoD:** Shake registers; evaluate writes delta for amount/speed stub.
+
+### 1c — Polish (Auto)
+
+- **DoD:** imports organized; flag/constant named; no behavior change.
+
+### 2a — Form field (Auto)
+
+- **DoD:** form NBT/JSON round-trip empty `modifiers`.
+
+### 2b — Gate + keys (Auto)
+
+- **DoD:** gate hides panel; keys resolve (even placeholder EN).
+
+### 2c — Stack list (Auto → Media)
+
+- **DoD:** list shows instances; reorder updates stack order.
+
+### 2d — Picker shell (Media)
+
+- **DoD:** categories + disabled incompatible rows; click adds Shake.
+
+### 2e — Shake panel (Media → Fuerte)
+
+- **DoD:** Limb whitelist two arms; defaults editable; save/load.
+
+### 2f — Wire (Auto)
+
+- **DoD:** end-to-end form add Shake without film.
+
+### 3a — Key maps ★ (Fuerte)
+
+- **DoD:** channels by `instanceId`; empty → defaults; bool hold.
+
+### 3b — Replay wire (Auto)
+
+- **DoD:** field on Replay serializes.
+
+### 3c — Timeline shell (Auto → Media)
+
+- **DoD:** panel mounts in film layout when gate on.
+
+### 3d — Mirror tracks (Auto)
+
+- **DoD:** one track per stack instance; reorder syncs.
+
+### 3e — Timeline Add modifier (Media)
+
+- **DoD:** context menu adds to **form stack** + new empty track (curve-clip style).
+
+### 3f — Key UI (Auto → Media)
+
+- **DoD:** set/read `amount` keys on replay map from UI.
+
+### 3g — Playback ★ (Media first, else Fuerte)
+
+- **DoD:** `runClient` keyed Shake affects limbs; no state blend.
+
+### 3h — Fixes (Auto)
+
+- **DoD:** checklist from blueprint §13; tiny fixes only.
+
+### 4a–4c — States (Auto / Media / Auto)
+
+- **DoD:** state keys work off-film; film path unchanged.
+
+### 5a — Variables storage ★ (Fuerte)
+
+- **DoD:** `bbs.global` / `bbs.local` numeric tracks persist.
+
+### 5b — Variables UI (Auto → Media)
+
+- **DoD:** create/key visible in panel.
+
+### 5c — Parser ★ (Fuerte)
+
+- **DoD:** Modifier Math profile resolves `math.*` + `bbs.*`; camera profile separate.
+
+### 5d — Bind stub (Auto → Media)
+
+- **DoD:** one field evaluates expression via 5c.
+
+### 6a — Outline ★ (Muy fuerte)
+
+- **DoD:** silhouette; shaders on/off smoke; stack order documented.
+
+### 6b — Outline UI (Auto → Media)
+
+- **DoD:** picker + panel for Outline params.
+
+### 6c — Math modifier (Media → Fuerte)
+
+- **DoD:** formula drives a component; uses 5c.
+
+---
+
+## 4. Suggested Cursor workflow
+
+```text
+# Default
+Chat: Auto · "port(J): 3d only. Read modifiers-implementation-phases.md §3d
+      + blueprint track-binding. Touch only listed files."
+
+# After 2 Auto fails
+Chat: Media · same brief + "previous failure: <one paragraph>"
+
+# Core only
+Chat: Fuerte · "port(J): 1a only. …"
+```
+
+**Do not** start 2e/3e/5c/6a on Auto hoping it invents the architecture — use the marked ★ tier.
+
+Never paste full `bbs-3.0-modifiers-and-variables.md`; cite section anchors.
+
+---
+
+## 5. Dependency diagram
+
+```mermaid
+flowchart TB
+  subgraph domain [1 Domain]
+    A1a[1a Fuerte ★]
+    A1b[1b Auto]
+    A1c[1c Auto]
+    A1a --> A1b --> A1c
+  end
+
+  subgraph form [2 Form]
+    B2a[2a Auto]
+    B2b[2b Auto]
+    B2c[2c Auto/Media]
+    B2d[2d Media]
+    B2e[2e Media]
+    B2f[2f Auto]
+    B2a --> B2c --> B2d --> B2e --> B2f
+    B2b --> B2c
+  end
+
+  subgraph film [3 Film]
+    C3a[3a Fuerte ★]
+    C3b[3b Auto]
+    C3c[3c Auto/Media]
+    C3d[3d Auto]
+    C3e[3e Media]
+    C3f[3f Auto/Media]
+    C3g[3g Media/Fuerte ★]
+    C3h[3h Auto]
+    C3a --> C3b --> C3d
+    C3c --> C3d --> C3e --> C3f --> C3g --> C3h
+  end
+
+  A1c --> B2a
+  A1c --> C3a
+  B2f --> C3e
+  C3h --> D4[4 Auto/Media]
+  C3h --> E5a[5a Fuerte ★]
+  E5a --> E5c[5c Fuerte ★]
+  C3h --> F6a[6a Muy fuerte ★]
+```
+
+Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats; **3e** needs **2d** picker + **3d** mirror.
+
+---
+
+## 6. Out of scope
+
+- ShapeForm / ScreenNodeClip.  
+- Full modifier catalog.  
+- Color-masks ownership rewrite (Block **B** claim time).  
+- Custom shaders modifier (research).
+
+---
+
+## 7. Status tracking
+
+| ID | Potencia inicial | Status |
+|----|------------------|--------|
+| 1a ★ | Fuerte | 🔳 |
+| 1b | Auto | 🔳 |
+| 1c | Auto | 🔳 |
+| 2a | Auto | 🔳 |
+| 2b | Auto | 🔳 |
+| 2c | Auto | 🔳 |
+| 2d | Media | 🔳 |
+| 2e | Media | 🔳 |
+| 2f | Auto | 🔳 |
+| 3a ★ | Fuerte | 🔳 |
+| 3b | Auto | 🔳 |
+| 3c | Auto | 🔳 |
+| 3d | Auto | 🔳 |
+| 3e | Media | 🔳 |
+| 3f | Auto | 🔳 |
+| 3g ★ | Media→Fuerte | 🔳 |
+| 3h | Auto | 🔳 |
+| 4a | Auto | 🔳 |
+| 4b | Media | 🔳 |
+| 4c | Auto | 🔳 |
+| 5a ★ | Fuerte | 🔳 |
+| 5b | Auto | 🔳 |
+| 5c ★ | Fuerte | 🔳 |
+| 5d | Auto | 🔳 |
+| 6a ★ | Muy fuerte | 🔳 |
+| 6b | Auto | 🔳 |
+| 6c | Media | 🔳 |
+
+Also update Block **J** in [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md).

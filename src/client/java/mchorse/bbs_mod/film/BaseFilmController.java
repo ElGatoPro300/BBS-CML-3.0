@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
-import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.mixin.client.ClientPlayerEntityAccessor;
 import mchorse.bbs_mod.morphing.Morph;
+import mchorse.bbs_mod.ui.film.controller.ReplayGizmoRenderer;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -158,12 +159,19 @@ public abstract class BaseFilmController
         }
 
         MatrixStackUtils.multiply(stack, target);
-        FormUtilsClient.render(form, formContext);
+        if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
+        {
+            FormUtilsClient.render(form, formContext);
+        }
 
         if (UIBaseMenu.renderAxes)
         {
             if (context.bone != null) renderAxes(context.bone, context.local, context.space, context.map, form, entity, transition, stack, context.view);
             if (context.bone2 != null && context.map == null) renderAxes(context.bone2, context.local2, TransformSpace.LOCAL, context.map, form, entity, transition, stack, context.view);
+            if (context.replayGizmo)
+            {
+                ReplayGizmoRenderer.render(stack, context.map, context.view);
+            }
         }
 
         stack.pop();
@@ -458,10 +466,10 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                ticks = replay.getTick(ticks);
+                int localTick = replay.getTick(ticks);
 
-                this.updateEntityAndForm(entity, ticks);
-                this.applyReplay(replay, ticks, entity);
+                this.updateEntityAndForm(entity, localTick);
+                this.applyReplay(replay, localTick, entity);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -473,23 +481,26 @@ public abstract class BaseFilmController
                     {
                         Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
 
-                        if (anEntity instanceof ActorEntity actor)
+                        if (anEntity instanceof ActorEntity actor && actor.isAlive())
                         {
                             /* Force synchronize entity angles */
-                            actor.setYaw(replay.keyframes.yaw.interpolate(ticks).floatValue());
-                            actor.setHeadYaw(replay.keyframes.headYaw.interpolate(ticks).floatValue());
-                            actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(ticks).floatValue());
-                            actor.setPitch(replay.keyframes.pitch.interpolate(ticks).floatValue());
-                            replay.applyClientActions(ticks, new MCEntity(anEntity), this.film);
+                            actor.setYaw(replay.keyframes.yaw.interpolate(localTick).floatValue());
+                            actor.setHeadYaw(replay.keyframes.headYaw.interpolate(localTick).floatValue());
+                            actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(localTick).floatValue());
+                            actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
+                            actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
+                            actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
+                            ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
+                            replay.applyClientActions(localTick, actor.getEntity(), this.film);
                         }
                         else if (anEntity instanceof PlayerEntity player)
                         {
-                            double x = replay.keyframes.x.interpolate(ticks);
-                            double y = replay.keyframes.y.interpolate(ticks);
-                            double z = replay.keyframes.z.interpolate(ticks);
-                            double prevX = replay.keyframes.x.interpolate(ticks - 1);
-                            double prevY = replay.keyframes.y.interpolate(ticks - 1);
-                            double prevZ = replay.keyframes.z.interpolate(ticks - 1);
+                            double x = replay.keyframes.x.interpolate(localTick);
+                            double y = replay.keyframes.y.interpolate(localTick);
+                            double z = replay.keyframes.z.interpolate(localTick);
+                            double prevX = replay.keyframes.x.interpolate(localTick - 1);
+                            double prevY = replay.keyframes.y.interpolate(localTick - 1);
+                            double prevZ = replay.keyframes.z.interpolate(localTick - 1);
 
                             player.setVelocity(x - prevX, y - prevY, z - prevZ);
                         }
@@ -519,7 +530,7 @@ public abstract class BaseFilmController
 
             if (replay != null)
             {
-                ticks = replay.getTick(ticks);
+                int localTick = replay.getTick(ticks);
 
                 Map<String, Integer> actors = this.getActors();
 
@@ -533,10 +544,10 @@ public abstract class BaseFilmController
 
                         if (anEntity instanceof PlayerEntity player)
                         {
-                            double x = replay.keyframes.x.interpolate(ticks);
-                            double y = replay.keyframes.y.interpolate(ticks);
-                            double z = replay.keyframes.z.interpolate(ticks);
-                            boolean sneaking = replay.keyframes.sneaking.interpolate(ticks) > 0;
+                            double x = replay.keyframes.x.interpolate(localTick);
+                            double y = replay.keyframes.y.interpolate(localTick);
+                            double z = replay.keyframes.z.interpolate(localTick);
+                            boolean sneaking = replay.keyframes.sneaking.interpolate(localTick) > 0;
 
                             Vec3d pos = player.getPos();
 
@@ -544,7 +555,7 @@ public abstract class BaseFilmController
                             player.setPosition(x, y, z);
 
                             player.setSneaking(sneaking);
-                            player.setOnGround(replay.keyframes.grounded.interpolate(ticks) > 0);
+                            player.setOnGround(replay.keyframes.grounded.interpolate(localTick) > 0);
 
                             if (player instanceof ClientPlayerEntityAccessor accessor)
                             {
@@ -557,7 +568,7 @@ public abstract class BaseFilmController
                                 playerEntity.input.playerInput = new PlayerInput(current.forward(), current.backward(), current.left(), current.right(), current.jump(), sneaking, current.sprint());
                             }
 
-                            player.fallDistance = replay.keyframes.fall.interpolate(ticks).floatValue();
+                            player.fallDistance = replay.keyframes.fall.interpolate(localTick).floatValue();
                         }
                     }
                 }
@@ -611,7 +622,7 @@ public abstract class BaseFilmController
                 {
                     Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
 
-                    if (anEntity instanceof ActorEntity actor)
+                    if (anEntity instanceof ActorEntity actor && actor.isAlive())
                     {
                         Form form = actor.getForm();
                         replay.properties.applyProperties(form, tick + delta);
@@ -647,6 +658,33 @@ public abstract class BaseFilmController
     protected float getTransition(IEntity entity, float transition)
     {
         return this.paused ? 0F : transition;
+    }
+
+    public ActorReplayPresentation.Sample getActorSample(ActorEntity actor, float transition)
+    {
+        Map<String, Integer> actors = this.getActors();
+
+        if (actors == null)
+        {
+            return null;
+        }
+
+        List<Replay> replays = this.film.replays.getList();
+
+        for (int i = 0; i < replays.size(); i++)
+        {
+            Replay replay = replays.get(i);
+            Integer id = actors.get(replay.getId());
+            IEntity entity = this.entities.get(i);
+
+            if (id != null && id == actor.getId() && replay.enabled.get() && entity != null
+                && this.canUpdate(i, replay, entity, UpdateMode.RENDER))
+            {
+                return new ActorReplayPresentation.Sample(replay, entity, this.entities, this.getTransition(entity, transition));
+            }
+        }
+
+        return null;
     }
 
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)

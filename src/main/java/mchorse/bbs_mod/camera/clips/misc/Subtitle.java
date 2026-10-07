@@ -5,6 +5,12 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 public class Subtitle
 {
+    public SubtitleClip clip;
+    public float tick;
+    public int order;
+    public float alignment = 0.5F;
+    public float surfaceWidth = 480F;
+    public float surfaceHeight = 100F;
     public String label = "";
     public int x;
     public int y;
@@ -29,6 +35,8 @@ public class Subtitle
     public Link image;
     public boolean imageRight;
     public float imageScale;
+
+    public final OverlayBox box = new OverlayBox();
 
     public void update(String label, int x, int y, float size, float anchorX, float anchorY, int color, boolean textShadow)
     {

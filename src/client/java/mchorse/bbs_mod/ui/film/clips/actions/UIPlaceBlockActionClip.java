@@ -7,10 +7,12 @@ import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBlockStateEditor;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
-import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
 public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
 {
+    private UITextbox data;
     public UITrackpad x;
     public UITrackpad y;
     public UITrackpad z;
@@ -30,6 +32,7 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     {
         super.registerUI();
 
+        this.data = new UITextbox(65536, value -> this.editor.editMultiple(this.clip.blockEntityData, field -> field.set(value)));
         this.x = new UITrackpad((v) -> this.editor.editMultiple(this.clip.x, (x) -> x.set(v.intValue())));
         this.x.integer();
         this.y = new UITrackpad((v) -> this.editor.editMultiple(this.clip.y, (x) -> x.set(v.intValue())));
@@ -53,10 +56,10 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     {
         super.registerPanels();
 
-        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.x, this.y, this.z), this.drop);
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, new UITransformRow(this.x, this.y, this.z), this.drop);
         this.blockStateSection = new UISection(UIKeys.ACTIONS_BLOCK_STATE, this.blockState);
 
-        this.panels.add(this.positionSection, this.blockStateSection);
+        this.panels.add(this.positionSection, this.blockStateSection, new UISection(UIKeys.ACTIONS_ENTITY_DATA, this.data));
     }
 
     @Override
@@ -64,6 +67,7 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     {
         super.fillData();
 
+        this.data.setText(this.clip.blockEntityData.get());
         this.x.setValue(this.clip.x.get());
         this.y.setValue(this.clip.y.get());
         this.z.setValue(this.clip.z.get());

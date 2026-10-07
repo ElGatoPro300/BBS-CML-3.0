@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * Editor-owned callbacks for the shared dock layout controller.
@@ -44,6 +45,15 @@ public interface DockLayoutHost
     default void onDockPanelActivated(String panelId)
     {}
 
+    Set<String> getHiddenDockPanels();
+
+    void setHiddenDockPanels(Set<String> hidden);
+
+    /** When false, maximize and drag/drop are ignored (e.g. no scheme open). */
+    default boolean isDockLayoutInteractionEnabled()
+    {
+        return true;
+    }
 
     /** After bounds/handles/tabs change (visibility, film empty-state, etc.). */
     void onDockLayoutApplied();

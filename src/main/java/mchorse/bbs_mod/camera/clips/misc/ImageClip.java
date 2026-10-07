@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.misc.ValueVector4f;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -21,13 +22,14 @@ import org.joml.Vector4f;
 import java.util.ArrayList;
 import java.util.List;
 
-public class ImageClip extends CameraClip
+public class ImageClip extends CameraClip implements IImageOverlayClip
 {
     public static final double OPACITY_MIN = 0D;
     public static final double OPACITY_MAX = 1D;
 
     private static final Color DEFAULT_COLOR = Color.white();
 
+    public final ValueString id = new ValueString("id", "");
     public final ValueLink texture = new ValueLink("texture", null);
     public final ValueVector4f crop = new ValueVector4f("crop", new Vector4f(0F, 0F, 0F, 0F));
     public final ValueInt blendMode = new ValueInt("blend_mode", 0);
@@ -91,6 +93,7 @@ public class ImageClip extends CameraClip
             this.rotation
         };
 
+        this.add(this.id);
         this.add(this.texture);
         this.add(this.crop);
         this.add(this.blendMode);
@@ -162,8 +165,8 @@ public class ImageClip extends CameraClip
         this.overlay.updateLayout(
             (float) this.valueDouble(this.x, this.uniform.x, t, 0D),
             (float) this.valueDouble(this.y, this.uniform.y, t, 0D),
-            (float) this.valueDouble(this.width, this.uniform.width, t, 100D),
-            (float) this.valueDouble(this.height, this.uniform.height, t, 100D),
+            (float) this.valueDouble(this.width, this.uniform.width, t, 75D),
+            (float) this.valueDouble(this.height, this.uniform.height, t, 75D),
             (float) this.valueDouble(this.anchorX, this.uniform.anchorX, t, 0.5D),
             (float) this.valueDouble(this.anchorY, this.uniform.anchorY, t, 0.5D),
             (float) this.valueDouble(this.windowX, this.uniform.windowX, t, 0.5D),
@@ -173,6 +176,107 @@ public class ImageClip extends CameraClip
 
         this.overlay.renderOrder = context.count;
         images.add(this.overlay);
+    }
+
+    @Override
+    public ValueString getOverlayId()
+    {
+        return this.id;
+    }
+
+    public ImageOverlay getOverlay()
+    {
+        return this.overlay;
+    }
+
+    @Override
+    public ValueBoolean getUniformSize()
+    {
+        return this.uniformSize;
+    }
+
+    @Override
+    public ValueBoolean getUseKeyframes()
+    {
+        return this.useKeyframes;
+    }
+
+    @Override
+    public ValueBoolean getUniformSeeded()
+    {
+        return this.uniformSeeded;
+    }
+
+    @Override
+    public ImageUniform getUniform()
+    {
+        return this.uniform;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelX()
+    {
+        return this.x;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelY()
+    {
+        return this.y;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWidth()
+    {
+        return this.width;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelHeight()
+    {
+        return this.height;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorX()
+    {
+        return this.anchorX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelAnchorY()
+    {
+        return this.anchorY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowX()
+    {
+        return this.windowX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelWindowY()
+    {
+        return this.windowY;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotation()
+    {
+        return this.rotation;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationX()
+    {
+        return this.rotationX;
+    }
+
+    @Override
+    public KeyframeChannel<Double> getChannelRotationY()
+    {
+        return this.rotationY;
     }
 
     public void ensureUniformSeeded(float tick)
@@ -192,8 +296,8 @@ public class ImageClip extends CameraClip
         this.uniform.rotation.set(this.interp(this.rotation, tick, 0D));
         this.uniform.x.set(this.interp(this.x, tick, 0D));
         this.uniform.y.set(this.interp(this.y, tick, 0D));
-        this.uniform.width.set(this.interp(this.width, tick, 100D));
-        this.uniform.height.set(this.interp(this.height, tick, 100D));
+        this.uniform.width.set(this.interp(this.width, tick, 75D));
+        this.uniform.height.set(this.interp(this.height, tick, 75D));
         this.uniform.anchorX.set(this.interp(this.anchorX, tick, 0.5D));
         this.uniform.anchorY.set(this.interp(this.anchorY, tick, 0.5D));
         this.uniform.windowX.set(this.interp(this.windowX, tick, 0.5D));

@@ -53,7 +53,7 @@ public class LongKeyframeFactory implements IKeyframeFactory<Long>
     @Override
     public Long interpolate(Long preA, Long a, Long b, Long postB, IInterp interpolation, float x)
     {
-        return (long) interpolation.interpolate(IInterp.context.set(preA, a, b, postB, x));
+        return (long) interpolation.interpolate(preA, a, b, postB, x);
     }
 
     @Override

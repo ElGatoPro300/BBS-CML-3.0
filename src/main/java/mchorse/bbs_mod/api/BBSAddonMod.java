@@ -7,4 +7,17 @@ package mchorse.bbs_mod.api;
  * and {@code bbs-client-addon} keys.</p>
  */
 public interface BBSAddonMod
-{}
+{
+    default int requiredApiVersion()
+    {
+        return 1;
+    }
+
+    /** Called before subscription. Use registration events to obtain initialized services. */
+    default void initialize(AddonContext context)
+    {}
+
+    /** Called at process shutdown, once for each successfully loaded entrypoint. */
+    default void shutdown(AddonContext context)
+    {}
+}

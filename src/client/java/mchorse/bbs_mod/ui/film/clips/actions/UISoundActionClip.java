@@ -1,0 +1,83 @@
+package mchorse.bbs_mod.ui.film.clips.actions;
+
+import mchorse.bbs_mod.actions.types.SoundActionClip;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.utils.UI;
+
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.text.Text;
+
+public class UISoundActionClip extends UIActionClip<SoundActionClip>
+{
+    private UITextbox sound;
+    private UIDropdown category;
+    private UITrackpad volume;
+    private UITrackpad pitch;
+    private UITrackpad x;
+    private UITrackpad y;
+    private UITrackpad z;
+
+    public UISoundActionClip(SoundActionClip clip, IUIClipsDelegate editor)
+    {
+        super(clip, editor);
+    }
+
+    @Override
+    protected void registerUI()
+    {
+        super.registerUI();
+        this.sound = new UITextbox(256, value -> this.editor.editMultiple(this.clip.sound, field -> field.set(value)));
+        this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundCategory.values()[value.getValue()].name())));
+
+        for (SoundCategory category : SoundCategory.values())
+        {
+            this.category.addLabel(IKey.raw(Text.translatable("soundCategory." + category.getName()).getString()));
+        }
+
+        this.volume = new UITrackpad(value -> this.editor.editMultiple(this.clip.volume, field -> field.set(value.floatValue())));
+        this.volume.limit(0D, 16D).tooltip(UIKeys.CAMERA_PANELS_AUDIO_VOLUME);
+        this.pitch = new UITrackpad(value -> this.editor.editMultiple(this.clip.pitch, field -> field.set(value.floatValue())));
+        this.pitch.limit(0D, 4D).tooltip(UIKeys.ACTIONS_SOUND_PITCH);
+        this.x = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().x = value));
+        this.y = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().y = value));
+        this.z = new UITrackpad(value -> this.editor.editMultiple(this.clip.position, field -> field.get().z = value));
+    }
+
+    @Override
+    protected void registerPanels()
+    {
+        super.registerPanels();
+        this.panels.add(new UISection(UIKeys.OVERLAYS_SOUNDS_MAIN, this.sound, this.category, UI.row(this.volume, this.pitch)),
+            new UISection(UIKeys.ACTIONS_ITEM_POSITION, new UITransformRow(this.x, this.y, this.z)));
+    }
+
+    @Override
+    public void fillData()
+    {
+        super.fillData();
+        this.sound.setText(this.clip.sound.get());
+        int category = 0;
+
+        for (SoundCategory value : SoundCategory.values())
+        {
+            if (value.name().equals(this.clip.category.get()))
+            {
+                category = value.ordinal();
+            }
+        }
+
+        this.category.setValue(category);
+        this.volume.setValue(this.clip.volume.get());
+        this.pitch.setValue(this.clip.pitch.get());
+        this.x.setValue(this.clip.position.get().x);
+        this.y.setValue(this.clip.position.get().y);
+        this.z.setValue(this.clip.position.get().z);
+    }
+}

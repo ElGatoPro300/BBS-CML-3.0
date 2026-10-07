@@ -39,6 +39,10 @@ Before implementing or contributing any subsystem to BBS CML 3.0, you **must** c
 3. [`docs/architecture/ui-shell-alignment-plan.md`](docs/architecture/ui-shell-alignment-plan.md) — Wave plan to align the recent dashboard / CML UI shell (`9d8dabc` and follow-ups) with 3.0 rules.
 4. `.cursor/rules/PROJECT-STRUCTURE.mdc` (or `.agents/rules/project-structure.md`) — Short feature map; **populated over time** when the developer asks to document a landed subsystem. Also see [`docs/architecture/README.md`](docs/architecture/README.md).
 
+### Optional: Cursor + Antigravity CLI (`agy`) mode
+
+When the user explicitly asks for **CLI mode** / **CLI + Cursor** / **modo CLI** (or similar), follow [`docs/architecture/subagent-agy.md`](docs/architecture/subagent-agy.md) and attach the matching stub (`.cursor/rules/SUBAGENT-AGY.mdc` or `.agents/rules/subagent-agy.md`). Default remains Cursor-only. After `agy` work, report remaining Gemini and Claude+GPT quota percentages when readable.
+
 ## Build Commands
 
 ```bash
@@ -63,9 +67,19 @@ There is no automated test suite yet — testing is done by running the mod in-g
 - No `var` keyword; no redundant generic type args: use `new ArrayList<>()` not `new ArrayList<String>()`
 - Comments in English; inline body comments use `/* */` not `//`
 - Field/method order per class: constants → static fields → instance fields → static constructor → static methods → constructors → instance methods
-- 100% language key parity across all 19 JSON translations (`python tools/organize_lang.py --parity`)
 - Mandatory import organization: always run `python tools/organize_imports.py` on every code change to enforce strict import ordering.
 - No pure AI-generated code (must be understood, architected, and manually tested)
+
+## Mandatory Localization Rule - All AI Assistants
+
+This rule applies to all AI assistants and developers, including generated UI templates and exported code.
+
+- All developer-authored user-facing labels, tooltips, dialogs, notifications, default content, and enum descriptions must use centralized `UIKeys` / `IKey` backed by localization JSON files. Never hardcode displayed English or other natural-language text in Java, concatenate translated sentence fragments, or use literal `IKey.raw(...)` to bypass localization.
+- Every added or changed translation key must be supplied in **every supported language** in the same change. English-only fallback copies, empty translations, and placeholders in non-English locales are prohibited.
+- Review each translation in its actual target language: meaning, terminology, grammar, native script, formatting, and substitution placeholders. Parity checks do not establish linguistic correctness. If a translation cannot be verified confidently, explicitly report the uncertainty; never mark an English copy as a completed translation.
+- Run `python tools/organize_lang.py --parity`, check JSON validity and placeholder parity, and inspect the changed strings for accidental English contamination. Verify language switching and translated UI labels in the client before reporting a localization change complete.
+- Proper names, standard technical identifiers, file paths, serialized keys, and text supplied or imported by the user are data rather than developer-authored UI messages. Preserve these values; localize the surrounding labels and built-in defaults. Exported templates must preserve localization keys for built-in UI text instead of flattening them into English literals.
+- These requirements override any older guidance treating translations outside `en_us` as optional or contributor-only.
 
 ## Core Architectural Boundaries
 

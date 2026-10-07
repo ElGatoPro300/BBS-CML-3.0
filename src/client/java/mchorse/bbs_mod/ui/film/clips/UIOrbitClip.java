@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.camera.clips.modifiers.OrbitClip;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -9,8 +10,8 @@ import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIAnchorKeyframeFactory;
-import mchorse.bbs_mod.ui.utils.UI;
 
 public class UIOrbitClip extends UIClip<OrbitClip>
 {
@@ -65,7 +66,7 @@ public class UIOrbitClip extends UIClip<OrbitClip>
         super.registerPanels();
 
         this.targetSection = new UISection(UIKeys.CAMERA_PANELS_TARGET, this.selector, this.absolute, this.copy);
-        this.orbitSection = new UISection(UIKeys.CAMERA_PANELS_DISTANCE, this.distance, UI.row(5, 0, 20, this.yaw, this.pitch));
+        this.orbitSection = new UISection(UIKeys.CAMERA_PANELS_DISTANCE, this.distance, new UITransformRow(new IKey[] {UIKeys.CAMERA_PANELS_PITCH, UIKeys.CAMERA_PANELS_YAW}, this.pitch.degrees(), this.yaw.degrees()));
 
         this.panels.add(this.targetSection, this.orbitSection, this.offset);
     }

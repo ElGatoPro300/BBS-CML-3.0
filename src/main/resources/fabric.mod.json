@@ -40,6 +40,9 @@
     "license": "MIT",
     "icon": "assets/bbs/icon.png",
     "environment": "*",
+    "custom": {
+        "bbs:fork_id": "CML"
+    },
     "entrypoints": {
         "main": [
             "mchorse.bbs_mod.BBSMod"

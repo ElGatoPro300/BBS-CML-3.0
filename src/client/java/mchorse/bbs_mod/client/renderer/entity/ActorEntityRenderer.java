@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
+import mchorse.bbs_mod.film.ActorReplayPresentation;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.OverlayTexture;
 import net.minecraft.client.render.VertexConsumerProvider;
 import net.minecraft.client.render.entity.EntityRenderer;
@@ -22,6 +24,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
 
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {
@@ -52,6 +56,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
         super.updateRenderState(livingEntity, state, tickDelta);
 
         state.form = livingEntity.getForm();
+        state.actor = livingEntity;
         state.entity = livingEntity.getEntity();
         state.bodyYaw = MathHelper.lerpAngleDegrees(tickDelta, livingEntity.prevBodyYaw, livingEntity.bodyYaw);
         state.deathTime = livingEntity.deathTime;
@@ -64,6 +69,34 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     public void render(ActorEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
     {
+        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+
+        try
+        {
+            /* Iris may enter entity rendering with depth testing disabled; immediate meshes need it to write shadows. */
+            RenderSystem.enableDepthTest();
+            this.renderActor(state, matrices, vertexConsumers, light);
+        }
+        finally
+        {
+            if (depth)
+            {
+                RenderSystem.enableDepthTest();
+            }
+            else
+            {
+                RenderSystem.disableDepthTest();
+            }
+        }
+    }
+
+    private void renderActor(ActorEntityRenderState state, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
+    {
+        if (state.actor != null && ActorReplayPresentation.render(state.actor, matrices, vertexConsumers, state.tickDelta))
+        {
+            return;
+        }
+
         matrices.push();
 
         this.setupTransforms(state, matrices);
@@ -78,12 +111,25 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
                 .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
         }
 
-        RenderSystem.disableDepthTest();
         RenderSystem.disableBlend();
 
         matrices.pop();
 
         super.render(state, matrices, vertexConsumers, light);
+    }
+
+    @Override
+    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z)
+    {
+        /* Replay anchors can lie outside the network entity's bounding box. */
+        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z);
+    }
+
+    @Override
+    protected float getShadowRadius(ActorEntityRenderState state)
+    {
+        return state.actor != null && ActorReplayPresentation.find(state.actor, state.tickDelta) != null
+            ? 0F : super.getShadowRadius(state);
     }
 
     protected void setupTransforms(ActorEntityRenderState state, MatrixStack matrices)
@@ -103,6 +149,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
 
     public static class ActorEntityRenderState extends EntityRenderState
     {
+        public ActorEntity actor;
         public Form form;
         public IEntity entity;
         public float bodyYaw;
