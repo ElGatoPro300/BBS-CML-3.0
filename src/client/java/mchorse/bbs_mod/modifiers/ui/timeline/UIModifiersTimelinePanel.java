@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
@@ -227,6 +228,7 @@ public class UIModifiersTimelinePanel extends UIElement
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
                     {
                         form.modifiers.removeModifier(modifier);
+                        ModifierKeyframeUiCleanup.removeChannelsForModifier(this.getContext(), form, modifier);
                         this.lastFingerprint = "";
                         this.syncFromFilm();
                     });

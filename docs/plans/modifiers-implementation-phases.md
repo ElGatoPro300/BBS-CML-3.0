@@ -216,6 +216,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 ### 3h — Fixes (Auto)
 
 - **DoD:** checklist from blueprint §13; tiny fixes only.
+- **Landed:** `ModifierKeyframeMaps.removeChannelsForInstance` uses `instances/<id>/` prefix; form-editor remove (`UIModifierStackPanel`) and timeline remove share `ModifierKeyframeUiCleanup` so orphan replay channels are cleared when the open film replay shares the same `Form` reference.
 
 ### 4a–4c — States (Auto / Media / Auto)
 
@@ -348,7 +349,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 3e | Media | ✅ |
 | 3f | Auto | ✅ |
 | 3g ★ | Media→Fuerte | ✅ |
-| 3h | Auto | 🔳 |
+| 3h | Auto | ✅ |
 | 4a | Auto | 🔳 |
 | 4b | Media | 🔳 |
 | 4c | Auto | 🔳 |

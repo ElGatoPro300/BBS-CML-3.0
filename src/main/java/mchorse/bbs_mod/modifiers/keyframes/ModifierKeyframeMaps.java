@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.Map;
 
 /**
@@ -81,6 +82,39 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         return this.channels.get(path);
+    }
+
+    /**
+     * Removes all keyframe channels associated with {@code instanceId}.
+     *
+     * @param instanceId canonical modifier instance id
+     */
+    public void removeChannelsForInstance(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        if (prefix.isEmpty())
+        {
+            return;
+        }
+
+        Iterator<Map.Entry<String, KeyframeChannel<?>>> iterator = this.channels.entrySet().iterator();
+
+        while (iterator.hasNext())
+        {
+            Map.Entry<String, KeyframeChannel<?>> entry = iterator.next();
+
+            if (entry.getKey().startsWith(prefix))
+            {
+                this.remove(entry.getValue());
+                iterator.remove();
+            }
+        }
     }
 
     /* -------------------------------------------------------------------

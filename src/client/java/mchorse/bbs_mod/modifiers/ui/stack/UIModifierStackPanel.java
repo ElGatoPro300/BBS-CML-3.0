@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -127,6 +128,7 @@ public class UIModifierStackPanel extends UIElement
         }
 
         this.form.modifiers.removeModifier(current);
+        ModifierKeyframeUiCleanup.removeChannelsForModifier(this.getContext(), this.form, current);
         this.clearInspector();
         this.refresh();
         this.list.deselect();

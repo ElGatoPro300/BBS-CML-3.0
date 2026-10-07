@@ -42,6 +42,21 @@ public final class ModifierKeyframePaths
     }
 
     /**
+     * Prefix shared by all channels of one instance: {@code instances/<instanceId>/}.
+     *
+     * @return prefix, or {@code ""} if {@code instanceId} is null or blank
+     */
+    public static String instancePrefix(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR;
+    }
+
+    /**
      * Extracts the modifier {@code instanceId} from a canonical channel path.
      *
      * @param path canonical path formatted as {@code instances/<instanceId>/<paramId>}

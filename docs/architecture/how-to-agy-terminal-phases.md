@@ -105,9 +105,13 @@ Authorized writes: yes, only within this phase scope under the repo clone.
 
 ---
 
-## 6. Example: phase **3f** (for later — after 3e in Cursor)
+## 6. Example prompt (illustrative only)
 
-Use this **after** phase **3e** is ✅ (timeline Add modifier → form stack). Until then, do **not** run this prompt.
+**Do not add more phase-specific example prompts to this file.** Keep one sample below so the template shape stays clear; for later phases, copy §5 and fill placeholders (or keep prompts outside the repo under a local `agy-prompts/` folder). Agents and humans must not grow this how-to into a catalog of plan-row prompts.
+
+### Sample: phase **3f** (historical shape after 3e)
+
+Use the same structure for other Auto rows; do **not** paste new full prompts here.
 
 ```text
 Role: implementation agent for BBS CML 3.0 using the Antigravity CLI in this repo clone.

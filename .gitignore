@@ -66,4 +66,5 @@ translation_workspace/
 __pycache__/
 
 # Agy prompts
-agy-prompts/agy-prompt.txt
+agy-prompts/*
+!agy-prompts/agy-prompt-command-base.txt
