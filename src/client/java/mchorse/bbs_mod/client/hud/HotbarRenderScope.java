@@ -1,0 +1,42 @@
+package mchorse.bbs_mod.client.hud;
+
+import mchorse.bbs_mod.graphics.RenderPassState;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.VertexSorter;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
+
+/** Extends the shared offscreen state guard with HUD projection and clear color. */
+final class HotbarRenderScope implements AutoCloseable
+{
+    private final Matrix4f projection = new Matrix4f(RenderSystem.getProjectionMatrix());
+    private final float[] color = RenderSystem.getShaderColor().clone();
+    private final float[] clearColor = new float[4];
+    private final RenderPassState state = new RenderPassState();
+
+    HotbarRenderScope()
+    {
+        GL11.glGetFloatv(GL11.GL_COLOR_CLEAR_VALUE, this.clearColor);
+    }
+
+    void restoreTarget()
+    {
+        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
+        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        this.state.restoreViewport();
+        RenderSystem.setProjectionMatrix(this.projection, VertexSorter.BY_Z);
+    }
+
+    @Override
+    public void close()
+    {
+        this.state.close();
+        RenderSystem.setProjectionMatrix(this.projection, VertexSorter.BY_Z);
+        RenderSystem.setShaderColor(this.color[0], this.color[1], this.color[2], this.color[3]);
+        RenderSystem.clearColor(this.clearColor[0], this.clearColor[1], this.clearColor[2], this.clearColor[3]);
+    }
+}

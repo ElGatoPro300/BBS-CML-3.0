@@ -1,0 +1,89 @@
+package mchorse.bbs_mod.camera.clips.hud;
+
+import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.ImageUniform;
+import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import java.util.List;
+
+/** Shares the screen placement contract with images while keeping HUD evaluation separate. */
+public final class HotbarLayout extends ValueGroup
+{
+    public static final int WIDTH = 244;
+    public static final int HEIGHT = 120;
+    public final ImageUniform uniform = new ImageUniform("uniform");
+    public final ValueBoolean useKeyframes = new ValueBoolean("use_keyframes", false);
+    public final ValueBoolean uniformSeeded = new ValueBoolean("uniform_seeded", true);
+    public final ValueBoolean uniformSize = new ValueBoolean("uniform_size", true);
+    public final ImageOverlay overlay = new ImageOverlay();
+    public final KeyframeChannel<Double> x = new KeyframeChannel<>("x", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> y = new KeyframeChannel<>("y", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> width = new KeyframeChannel<>("width", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> height = new KeyframeChannel<>("height", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> anchorX = new KeyframeChannel<>("anchorX", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> anchorY = new KeyframeChannel<>("anchorY", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> windowX = new KeyframeChannel<>("windowX", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> windowY = new KeyframeChannel<>("windowY", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> rotation = new KeyframeChannel<>("rotation", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> rotationX = new KeyframeChannel<>("rotationX", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> rotationY = new KeyframeChannel<>("rotationY", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> opacity = new KeyframeChannel<>("opacity", KeyframeFactories.DOUBLE);
+
+    public HotbarLayout(String id)
+    {
+        super(id);
+        this.overlay.color.set(1F, 1F, 1F, 1F);
+        this.overlay.flipTextureY = true;
+        this.uniform.width.set(WIDTH / 960D * 100D);
+        this.uniform.height.set(HEIGHT / 540D * 100D);
+        this.uniform.anchorY.set(1D);
+        this.uniform.windowY.set(1D);
+        this.uniform.y.set(-2D);
+        this.add(this.uniform);
+        this.add(this.useKeyframes);
+        this.add(this.uniformSeeded);
+        this.add(this.uniformSize);
+        for (KeyframeChannel<Double> channel : this.channels())
+        {
+            this.add(channel);
+        }
+    }
+
+    public List<KeyframeChannel<Double>> channels()
+    {
+        return List.of(this.x, this.y, this.width, this.height, this.anchorX, this.anchorY, this.windowX, this.windowY, this.rotation, this.rotationX, this.rotationY, this.opacity);
+    }
+
+    public double value(KeyframeChannel<Double> channel, float tick)
+    {
+        ValueDouble value = (ValueDouble) this.uniform.get(channel.getId());
+        return this.useKeyframes.get() && !channel.isEmpty() ? channel.interpolate(tick, value.get()) : value.get();
+    }
+
+    public void seed()
+    {
+        for (KeyframeChannel<Double> channel : this.channels())
+        {
+            if (channel.isEmpty())
+            {
+                channel.insert(0F, ((ValueDouble) this.uniform.get(channel.getId())).get());
+            }
+        }
+    }
+
+    public void evaluate(float tick, float envelope)
+    {
+        this.overlay.updateLayout((float) this.value(this.x, tick), (float) this.value(this.y, tick),
+            (float) this.value(this.width, tick), (float) this.value(this.height, tick),
+            (float) this.value(this.anchorX, tick), (float) this.value(this.anchorY, tick),
+            (float) this.value(this.windowX, tick), (float) this.value(this.windowY, tick),
+            (float) Math.max(0D, Math.min(1D, this.value(this.opacity, tick))) * envelope);
+        this.overlay.rotation = (float) this.value(this.rotation, tick);
+        this.overlay.rotationX = (float) this.value(this.rotationX, tick);
+        this.overlay.rotationY = (float) this.value(this.rotationY, tick);
+    }
+}

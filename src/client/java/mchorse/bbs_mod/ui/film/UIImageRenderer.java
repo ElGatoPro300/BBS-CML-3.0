@@ -250,6 +250,6 @@ public class UIImageRenderer
         float u2 = Math.max(Math.max(uvQuad.p1.x, uvQuad.p2.x), Math.max(uvQuad.p3.x, uvQuad.p4.x)) * w;
         float v2 = Math.max(Math.max(uvQuad.p1.y, uvQuad.p2.y), Math.max(uvQuad.p3.y, uvQuad.p4.y)) * h;
 
-        return new float[] {u1, v1, u2, v2};
+        return overlay.flipTextureY ? new float[] {u1, v2, u2, v1} : new float[] {u1, v1, u2, v2};
     }
 }

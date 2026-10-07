@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.ui.film.gizmo;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.clips.hud.HotbarClip;
+import mchorse.bbs_mod.camera.clips.hud.HotbarLayout;
 import mchorse.bbs_mod.camera.clips.misc.IImageOverlayClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
@@ -388,6 +390,11 @@ public class ImageOverlayPlaceable implements IPlaceable2D
     @Override
     public double getOriginalAspectRatio()
     {
+        if (this.clip instanceof HotbarClip)
+        {
+            return HotbarLayout.WIDTH / (double) HotbarLayout.HEIGHT;
+        }
+
         ImageOverlay overlay = this.clip.getOverlay();
 
         if (overlay instanceof VideoOverlay videoOverlay && videoOverlay.video != null)
@@ -507,6 +514,12 @@ public class ImageOverlayPlaceable implements IPlaceable2D
             }
         }
 
+        if (this.clip instanceof HotbarClip)
+        {
+            origW = HotbarLayout.WIDTH;
+            origH = HotbarLayout.HEIGHT;
+        }
+
         if (origW <= 0 || origH <= 0)
         {
             if (this.clip instanceof ImageClip imageClip && imageClip.texture.get() != null)
@@ -581,6 +594,12 @@ public class ImageOverlayPlaceable implements IPlaceable2D
                 origW = tex.width;
                 origH = tex.height;
             }
+        }
+
+        if (this.clip instanceof HotbarClip)
+        {
+            origW = HotbarLayout.WIDTH;
+            origH = HotbarLayout.HEIGHT;
         }
 
         if (origW <= 0 || origH <= 0)
