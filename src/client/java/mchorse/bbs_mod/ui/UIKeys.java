@@ -12,6 +12,21 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
+    public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
+    public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");
+    public static final IKey ADDONS_ID = L10n.lang("bbs.ui.addons.id");
+    public static final IKey ADDONS_VERSION = L10n.lang("bbs.ui.addons.version");
+    public static final IKey ADDONS_AUTHORS = L10n.lang("bbs.ui.addons.authors");
+    public static final IKey ADDONS_COMMON = L10n.lang("bbs.ui.addons.common");
+    public static final IKey ADDONS_CLIENT = L10n.lang("bbs.ui.addons.client");
+    public static final IKey ADDONS_LOADING = L10n.lang("bbs.ui.addons.loading");
+    public static final IKey ADDONS_LOADED = L10n.lang("bbs.ui.addons.loaded");
+    public static final IKey ADDONS_FAILED = L10n.lang("bbs.ui.addons.failed");
+    public static final IKey ADDONS_STOPPED = L10n.lang("bbs.ui.addons.stopped");
+    public static final IKey ADDONS_ENTRY = L10n.lang("bbs.ui.addons.entry");
+    public static final IKey ADDONS_API = L10n.lang("bbs.ui.addons.api");
+    public static final IKey ADDONS_ERROR = L10n.lang("bbs.ui.addons.error");
     public static final IKey ACTIONS_INVENTORY = L10n.lang("bbs.ui.actions.inventory.inventory");
     public static final IKey ACTIONS_INVENTORY_BASELINE = L10n.lang("bbs.ui.actions.inventory.baseline");
     public static final IKey ACTIONS_INVENTORY_SELECTED = L10n.lang("bbs.ui.actions.inventory.selected");

@@ -69,6 +69,7 @@ import mchorse.bbs_mod.selectors.EntitySelectors;
 import mchorse.bbs_mod.settings.ui.UIValueMap;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
+import mchorse.bbs_mod.ui.dashboard.addons.AddonIconSourcePack;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.clips.UIClip;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
@@ -425,6 +426,7 @@ public class BBSModClient implements ClientModInitializer
         AddonLoader.load(BBSMod.events, "bbs-client-addon", AddonContext.Side.CLIENT);
 
         AssetProvider provider = BBSMod.getProvider();
+        provider.register(new AddonIconSourcePack());
 
         textures = new TextureManager(provider);
         framebuffers = new FramebufferManager();
