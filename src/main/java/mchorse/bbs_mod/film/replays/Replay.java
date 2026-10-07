@@ -9,6 +9,7 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -27,6 +28,7 @@ public class Replay extends ValueGroup
     public final ValueForm form = new ValueForm("form");
     public final ReplayKeyframes keyframes = new ReplayKeyframes("keyframes");
     public final FormProperties properties = new FormProperties("properties");
+    public final ModifierKeyframeMaps modifierKeyframes = new ModifierKeyframeMaps("modifier_keyframes");
     public final Clips actions = new Clips("actions", BBSMod.getFactoryActionClips());
 
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
@@ -56,6 +58,7 @@ public class Replay extends ValueGroup
         this.add(this.form);
         this.add(this.keyframes);
         this.add(this.properties);
+        this.add(this.modifierKeyframes);
         this.add(this.actions);
 
         this.add(this.enabled);
