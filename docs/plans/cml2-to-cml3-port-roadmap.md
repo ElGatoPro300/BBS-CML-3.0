@@ -262,8 +262,8 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 
 | Status | Feature | Docs / 2.2 | 3.0 notes |
 |--------|---------|------------|-----------|
-| 🔳 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | Not landed — **claim soon** (phased M1–M6 + vars) |
-| 🔳 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Not landed |
+| 🟨 | Modifier registry + descriptors (Domain + Client) | `bbs-3.0-modifiers-and-variables.md`, `modifiers-core-blueprint.md`, `how-to-modifier.md`, [`modifiers-implementation-phases.md`](modifiers-implementation-phases.md) | Through **2f**: Shake + client descriptors; more types later |
+| 🟨 | Form modifier stack (slots + static defaults) + form-editor subsection | same | Through **2f**: picker → stack → Shake inspector; film path still open |
 | 🔳 | Replay modifier keyframes timeline (film) | same | Not landed |
 | 🔳 | Animation-state modifier keyframes (non-film path) | same | Not landed |
 | 🔳 | Variables tracks (film-global / replay-local) | same | Not landed |

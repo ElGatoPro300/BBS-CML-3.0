@@ -49,6 +49,12 @@ public class UIShakeModifierPanel extends UIModifierPanel
             }
         });
 
+        this.mountLayout();
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
         this.add(
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SPEED, this.speed)

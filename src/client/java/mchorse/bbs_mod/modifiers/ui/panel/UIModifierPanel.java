@@ -86,14 +86,29 @@ public abstract class UIModifierPanel extends UIElement
         this.bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
 
         this.column(4).vertical().stretch();
+    }
+
+    /**
+     * Builds the column after the subclass has created type-specific widgets.
+     * Subclasses must call this at the end of their constructor.
+     */
+    protected final void mountLayout()
+    {
         this.add(
             this.enabled,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope),
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton),
-            this.whitelist,
-            this.limbsLabel,
-            this.bones
+            this.whitelist
         );
+        this.addTypeControls();
+        this.add(this.limbsLabel, this.bones);
+    }
+
+    /**
+     * Type-specific rows (e.g. amount/speed) go between filter mode and the limb tree.
+     */
+    protected void addTypeControls()
+    {
     }
 
     public void setForm(Form form)
@@ -188,6 +203,8 @@ public abstract class UIModifierPanel extends UIElement
 
     private void fillBoneTree()
     {
+        boolean previous = this.suppressTargetSync;
+
         this.suppressTargetSync = true;
 
         try
@@ -210,7 +227,7 @@ public abstract class UIModifierPanel extends UIElement
         }
         finally
         {
-            this.suppressTargetSync = false;
+            this.suppressTargetSync = previous;
         }
     }
 

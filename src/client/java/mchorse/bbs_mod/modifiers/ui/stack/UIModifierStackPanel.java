@@ -101,12 +101,15 @@ public class UIModifierStackPanel extends UIElement
             return;
         }
 
-        Modifier created = ModifierRegistry.INSTANCE.create(type);
-
-        this.form.modifiers.addModifier(created);
+        this.form.modifiers.addModifier(ModifierRegistry.INSTANCE.create(type));
         this.refresh();
-        this.list.setCurrentScroll(created);
-        this.onSelection(this.list.getCurrent());
+
+        int index = this.form.modifiers.size() - 1;
+
+        if (index >= 0)
+        {
+            this.list.pick(index);
+        }
     }
 
     private void removeSelected()
@@ -126,6 +129,8 @@ public class UIModifierStackPanel extends UIElement
         this.form.modifiers.removeModifier(current);
         this.clearInspector();
         this.refresh();
+        this.list.deselect();
+        this.updateEmptyHint();
     }
 
     private void onSelection(List<Modifier> selected)
