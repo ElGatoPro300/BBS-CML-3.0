@@ -24,8 +24,8 @@ state UI are **out of scope** for the first skeleton PR unless noted.
 | `ModifierKeyframeContext` resolver (film = replay only) | Variables timeline integration |
 | `ModifierRegistry` + one reference type (**Shake**) | Outline / Array / RENDER passes |
 | `evaluate()` pipeline (DATA only) | Export-specific modifier baking |
-| Form editor: add/remove/reorder + defaults | Compact/expanded track polish |
-| Film: mirrored tracks + key on replay; **Add modifier** from timeline mutates form stack | Addon docs beyond event stubs |
+| Form editor: add/remove/reorder + defaults | Limb multi-check sticky, drop blacklist (**4d**); Limb↔BP subtree nav (**4g**) |
+| Film: mirrored tracks + key on replay; **Add modifier** from timeline mutates form stack | Drag + compact/expanded (**4e**); component mask (**4f**); addon docs beyond stubs |
 
 ---
 
@@ -332,6 +332,7 @@ the replay / animation state immediately after.
 | **M4 — Film UI** | `UIModifiersTimelinePanel`, mirrored tracks, keyframe write/read, **Add modifier** context menu → form stack |
 | **M5 — Playback** | Hook evaluator into replay morph evaluate (film path only) |
 | **M6 — State** | `AnimationState.modifierKeyframes`, dual Base/Modifiers in state editor |
+| **M6b — UX catch-up** | Plan phases **4d–4g**: sticky multi-check (no blacklist), timeline drag/compact, component mask, Limb hybrid BP nav + orphans — see product doc scopes section |
 
 M1–M5 = **core skeleton** referenced in the architecture doc.
 

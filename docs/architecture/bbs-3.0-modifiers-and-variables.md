@@ -361,9 +361,11 @@ Replay
 
 **Supported scopes (v1):**
 
-* `FORM`
-* `LIMB`
-* `BODY_PART`
+* `FORM` — whole form root transform / form-level targets.
+* `LIMB` — hybrid rig selection: bones **and** nested body parts via one tree
+  (see below). There is **no** separate `BODY_PART` scope.
+
+**Removed / not used as a modifier scope:** `BODY_PART` (folded into `LIMB`).
 
 **Not supported as a modifier scope:** Replay/entity root world position.
 
@@ -375,42 +377,69 @@ needs to remap or override form XYZ via modifiers, use:
 
 ### One scope per modifier track
 
-A modifier with scope **Limb** can select **multiple limbs** (e.g. `left_arm` +
-`right_arm`), but it cannot mix Limb with Form in the same track.
+A modifier with scope **Limb** can select **multiple** targets at once (several
+bones and/or nested body parts). It cannot mix Limb with Form in the same track.
 
-> **Rule**: If you want the same effect on the whole Form AND on a specific
-> limb with different parameters, use **two separate modifier tracks**.
+> **Rule**: If you want the same effect on the whole Form AND on specific
+> limbs/body parts with different parameters, use **two separate modifier tracks**.
 
-### Visual rig mini-tree for selection
+### Visual rig mini-tree for selection (Limb scope)
 
-Instead of only flat checkboxes, the UI shows a visual outline of the model's
-rig where the user can select and deselect elements:
+The Limb inspector shows a rig outline. Selection is **checkbox-only** (no
+whitelist/blacklist mode). Multi-select is required.
 
 ```
 ┌─ Modifier: Shake ──────────────────────────────┐
 │  Scope: [Limb ▾]                                │
 │  ┌─ Rig Selection ──────────────────────────┐   │
-│  │  Mode: [● Whitelist  ○ Blacklist]        │   │
-│  │   root                                   │   │
-│  │    ├─ body                               │   │
-│  │    │   ├─ head             ☐             │   │
-│  │    │   ├─ left_arm         ☑             │   │
-│  │    │   ├─ right_arm        ☑             │   │
-│  │    │   └─ ...                            │   │
-│  │    └─ [Body Parts]                       │   │
+│  │ ☑ │ [+] left_arm                         │   │
+│  │ ☑ │     right_arm                        │   │
+│  │ ☐ │     head                             │   │
+│  │ ⚠ │     (missing) old_bp…   [red row]    │   │
 │  │  [Select All] [Clear All] [Invert]       │   │
 │  └──────────────────────────────────────────┘   │
 └─────────────────────────────────────────────────┘
 ```
 
-Tree behavior:
+**Checkbox chrome**
 
-* Built dynamically from the model/rig assigned to the form.
-* Only shows interactive checkboxes for elements relevant to the current scope.
-* **Whitelist** (default): only selected elements receive the effect.
-* **Blacklist**: all elements receive the effect except selected ones.
-* Scope **Form**: applies to the whole form root, with an optional
-  "Include child body parts" toggle.
+* One checkbox per row, **pinned to the far left** of the row.
+* When the tree scrolls **horizontally**, checkboxes stay visually fixed; the
+  name / drill icon scroll with the content.
+
+**Drill-down into nested body parts (replaces BODY_PART scope)**
+
+* When a limb has nested body parts, show a **[+]** (or limb) icon **immediately
+  left of the limb title** (this icon **does** scroll horizontally with the
+  title — it is not sticky like the checkbox).
+* Clicking the icon **replaces** the current tree with that limb’s **subtree**
+  (full substitution, not an in-place expand). A breadcrumb / back control
+  returns to the parent tree.
+* **Future alternative (not v1):** true drill-down / folder history UX may be
+  considered later; v1 is replace-subtree + back.
+* Inside a limb submenu, the **base limb appears as a parent row** and can be
+  checked independently of its children. Parent unchecked + children checked is
+  valid: evaluation applies **only to checked targets** (parent is not implied).
+* Selections **persist across navigation**: root-tree checks remain while the
+  user browses a subtree; mixed root + nested selections are allowed on one
+  modifier.
+
+**Missing / orphan selections**
+
+* If a previously selected path no longer resolves (body part or limb removed),
+  keep it listed as a selected orphan: red background + “not found” label (IKey).
+* User may clear the checkbox manually, or leave it so the effect returns if the
+  same path/id is reintroduced later.
+* **ID strategy (v1):** prefer stable paths such as
+  `limb/<bonePath>/bp/<bodyPartValueId>/…` (and plain `limb/<bonePath>` for
+  bones). Body-part **list index** alone is not enough (reorder). Exact path
+  grammar is an implementation detail of phase **4g**; collisions of bare bone
+  names across nested forms are solved by path depth, not blacklist mode.
+
+**Form scope**
+
+* No per-limb tree. Component mask (below) still applies to the form root
+  transform fields available for that modifier type.
 
 ### Target filter data model
 
@@ -418,39 +447,43 @@ Tree behavior:
 public enum ModifierScope
 {
     FORM,
-    LIMB,
-    BODY_PART
+    LIMB
+    /* BODY_PART removed — nested BPs selected under LIMB */
 }
 
 /**
- * Domain-pure filter determining which elements within a scope
- * are affected by the parent modifier.
+ * Domain-pure filter: scope + explicit selected target paths.
+ * No whitelist/blacklist flag — presence in selectedIds is the whitelist.
  * Serializes via the Value system. No Minecraft imports.
  */
 public class ModifierTargetFilter extends ValueGroup
 {
     public final ValueEnum<ModifierScope> scope;
-    public final ValueBoolean useBlacklist;       /* false = whitelist (default) */
-    public final ValueStringList selectedIds;     /* limb names or body part IDs */
-    public final ValueBoolean inheritChildren;    /* Form scope: propagate to child BPs */
+    public final ValueStringList selectedIds; /* path ids: limb/… and limb/…/bp/… */
 
     public boolean matches(String elementId)
     {
-        boolean listed = this.selectedIds.contains(elementId);
-
-        return this.useBlacklist.get() ? !listed : listed;
+        return this.scope.get() == ModifierScope.FORM
+            || this.selectedIds.contains(elementId);
     }
 }
 ```
 
+Migration note: existing stacks that used `BODY_PART` scope or a blacklist flag
+should be migrated once in the phase that lands the domain change (**4d** /
+**4g** as scheduled).
+
 ### Component selection
 
-Within a chosen scope, modifiers may still select numeric/transform components
-(`x` / `y` / `z`, rotation axes, shape-key value, etc.):
+Within a chosen scope, modifiers may select which numeric/transform **components**
+receive the effect (`translate` X/Y/Z, `scale` axes, `rotation` axes, etc.):
 
-* UI checkboxes generated from the target metadata.
+* UI checkboxes generated from **target metadata** (Form root vs limb pose
+  channels may expose different sets).
+* Defaults for **Shake**: translate X, Y, and Z selected.
+* Applies to **DATA modifiers such as Shake now** — not deferred to Math-only.
 * Efficient internal representation (flags / stable component IDs).
-
+* Implementation phase: **4f**.
 ---
 
 ## Modifiers Timeline
@@ -552,9 +585,10 @@ Expanded-mode parent track:
 * Parent may still expose shared controls (`enabled`, `envelope`) when useful;
   animatable parameters live on child tracks.
 
-Persistence: compact vs expanded is **per modifier instance** on the replay
-timeline (or form defaults where applicable), stored in modifier/timeline UI
-state without changing evaluation semantics.
+Persistence: compact vs expanded is **per modifier instance** on the **film
+replay** modifiers timeline **and** on the **animation state** Modifiers view
+(same UX). Stored in modifier/timeline UI state without changing evaluation
+semantics. Implementation phase: **4e** (drag handle + compact/expanded icons).
 
 ### Modifier parameter keyframes (numeric and boolean)
 
@@ -819,11 +853,11 @@ a stack owned by that child (future UI detail; root replay uses replay form).
 1. **Form type** — `IModifierType.getCompatibleFormTypeIds()`. Empty = any type.
    Example: deform modifier lists only `model` → disabled on `billboard`.
 2. **Scope availability on this form** — Let `S` = scopes the modifier type
-   supports (`FORM`, `LIMB`, `BODY_PART`). Let `A` = scopes **available** on the
-   form:
+   supports (`FORM`, `LIMB`). Let `A` = scopes **available** on the form:
    * `FORM` ∈ `A` always for any form root.
-   * `LIMB` ∈ `A` only if `hasBoneRig` (bones count; **not** "every limb has mesh").
-   * `BODY_PART` ∈ `A` only if `hasBodyParts`.
+   * `LIMB` ∈ `A` if `hasBoneRig` **or** `hasBodyParts` (nested BPs are selected
+     under Limb; there is no separate `BODY_PART` scope). Bones count for rig
+     presence — **not** "every limb has mesh".
    * If `S ∩ A` is **empty**, the modifier is **incompatible** (e.g. LIMB-only
      type on a Label/Billboard with no rig — even if form type is loosely
      "allowed").
@@ -856,8 +890,8 @@ public enum LimbTargetRequirement
 
 | Phase | `BONE_TRANSFORM` | `LIMB_WITH_GEOMETRY` |
 |---|---|---|
-| **Add-modifier menu** | Enabled if `hasBoneRig` when LIMB ∈ `S` | Same (rig exists; geometry checked per limb later) |
-| **Rig selection (whitelist)** | All listed bones selectable | User **may check** empty limbs; on hover, **red tooltip** explains no geometry; modifier **does not run** on those ids at runtime |
+| **Add-modifier menu** | Enabled if LIMB ∈ `A` when LIMB ∈ `S` | Same (rig/BP presence; geometry checked per limb later) |
+| **Rig selection (checkboxes)** | All listed bones/BP paths selectable | User **may check** empty limbs; on hover, **red tooltip** explains no geometry; modifier **does not run** on those ids at runtime |
 | **Runtime evaluation** | Applies to bone transform even if mesh empty | Skips per limb id not in `limbsWithGeometry` |
 
 **Rig mini-tree UX (v1):** prefer **activatable checkbox + red hover tooltip** on
@@ -890,7 +924,7 @@ Twisted on that same bone → **blocked for that limb** with tooltip/warning
 | `ModelForm` with rig | Twisted, `LIMB_WITH_GEOMETRY` | Enabled; empty bones warn when selected |
 | `ModelForm` without loaded model / no bones | Shake, LIMB-only | Disabled, tooltip *requires rig* |
 | Billboard | Twisted, LIMB-only, model-only | Disabled (fails form type and/or scope) |
-| Model with body parts | Modifier BODY_PART-only | Enabled if `hasBodyParts` |
+| Model with body parts (no separate BP scope) | Shake, LIMB | Enabled if `hasBoneRig` or `hasBodyParts` |
 
 **Suggested localization keys (client)**
 
@@ -899,9 +933,10 @@ Twisted on that same bone → **blocked for that limb** with tooltip/warning
 | `bbs.ui.modifiers.incompatible.generic` | Not compatible with this target |
 | `bbs.ui.modifiers.incompatible.form_type` | Not supported for this form type |
 | `bbs.ui.modifiers.incompatible.requires_rig` | Requires a model with an armature / bones |
-| `bbs.ui.modifiers.incompatible.requires_body_parts` | Requires body parts on this form |
-| `bbs.ui.modifiers.incompatible.scope` | No valid scope for this form (LIMB/BODY_PART unavailable) |
+| `bbs.ui.modifiers.incompatible.requires_limb_targets` | Requires bones or body parts on this form |
+| `bbs.ui.modifiers.incompatible.scope` | No valid scope for this form (LIMB unavailable) |
 | `bbs.ui.modifiers.warning.limb_no_geometry` | This limb has no geometry; this modifier needs mesh to affect |
+| `bbs.ui.modifiers.warning.target_missing` | Selected target not found on this form (orphan checkbox row) |
 
 `IModifierClientDescriptor.getIncompatibilityTooltip(...)` receives the resolved
 `ModifierCompatibility` reason; return a specific key when possible, else generic.
@@ -914,7 +949,7 @@ becomes invalid:
 * **No rig / wrong form type** — non-blocking inspector warning; evaluation
   skips per modifier spec.
 * **LIMB_WITH_GEOMETRY on empty bone** — warning on that limb in the rig
-  mini-tree; modifier continues on other whitelisted limbs that qualify.
+  mini-tree; modifier continues on other checked limbs that qualify.
 * Do not corrupt saved data silently.
 
 ---
@@ -985,7 +1020,7 @@ public enum ModifierCompatibilityReason
     OK,
     INCOMPATIBLE_FORM_TYPE,
     NO_VIABLE_SCOPE,       /* S ∩ A empty — e.g. LIMB-only on form without rig */
-    REQUIRES_BODY_PARTS,
+    REQUIRES_LIMB_TARGETS, /* rig and/or nested body parts — was REQUIRES_BODY_PARTS */
     TYPE_SPECIFIC          /* use descriptor tooltip */
 }
 ```
@@ -1456,7 +1491,7 @@ overlay with a hybrid ownership model:
 * Add-modifier menus mirror **camera clip** context UI (categories, color bar +
   gradient); incompatible form types show **disabled** rows with red tooltips.
 * `IModifierType.evaluateCompatibility(FormCapabilities)` gates the picker (form
-  type + LIMB requires rig + BODY_PART requires parts).
+  type + LIMB requires rig and/or body parts under the hybrid Limb tree).
 * **One keyframe context per pass**; **film = `FILM_REPLAY` only** (option B,
   aligned with animation states not driving film today); state maps for model
   block / state editor; empty channels → form defaults.

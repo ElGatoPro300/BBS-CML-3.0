@@ -68,9 +68,9 @@ When **naming the next** Media/Fuerte/Muy fuerte subtask, the agent should **bri
 
 Modifiers are a **non-destructive stack** on the **form** (slots + static defaults). Film animation of those parameters lives on the **replay** as sparse keyframes. One evaluation pass walks the stack **bottom → top**.
 
-**Scopes (v1):** `FORM` | `LIMB` | `BODY_PART` — never replay-root world pose.
+**Scopes (v1):** `FORM` | `LIMB` — never replay-root world pose. **`BODY_PART` scope removed**; nested body parts are selected under **Limb** (drill/replace subtree).
 
-**Selection:** one scope per modifier instance; Limb/BodyPart multi-select via whitelist/blacklist on a rig mini-tree. Form + limb with different params → **two** stack rows.
+**Selection:** one scope per modifier; Limb multi-select via **sticky checkboxes** + path ids (no whitelist/blacklist). Form + limb with different params → **two** stack rows.
 
 **UI surfaces (dual create)**
 
@@ -85,7 +85,7 @@ Adding from the timeline **writes `Form.ModifierStack`** (single ownership); no 
 ### Example A — Shake on both arms
 
 1. Form Modifiers **or** film timeline → **Add modifier → Shake**.
-2. Scope **Limb**, whitelist `left_arm` + `right_arm`.
+2. Scope **Limb**, check `left_arm` + `right_arm` (multi-select).
 3. Set static amount/speed; no keys → form defaults everywhere.
 4. Different amount per arm → two Shake rows.
 
@@ -131,6 +131,10 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | **4 States** | **4a** | `AnimationState.modifierKeyframes` field | M6 | **Auto** | |
 | | **4b** | Reuse timeline widgets in state editor (Base/Modifiers) | M6 | **Media** | |
 | | **4c** | Smoke: key on state; film ignores state maps | M6 | **Auto** | |
+| **4 UX catch-up** | **4d** | Limb multi-check (sticky) + remove blacklist from domain/UI | — | **Media** | After 4c |
+| | **4e** | Timeline drag handle + compact/expanded (film **and** state) | — | **Media** | |
+| | **4f** | Component mask (Shake default translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
+| | **4g** | Limb subtree replace-nav for nested BPs; orphan “not found” rows | — | **Media** | Paths `limb/…/bp/…` |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | MVP numeric only |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -179,7 +183,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 ### 2e — Shake panel (Media → Fuerte)
 
-- **DoD:** Limb whitelist two arms; defaults editable; save/load.
+- **DoD:** Limb selection UI + defaults editable; save/load. (Multi-check sticky / no blacklist → **4d**; BP subtree → **4g**.)
 
 ### 2f — Wire (Auto)
 
@@ -232,8 +236,28 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 - **DoD:** key on state; film ignores state maps; state-editor / in-world state preview apply.
 - **Landed:** shared domain `ModifierPosePlayback` (context + maps); `FilmModifierPlayback` = `FILM_REPLAY` + replay maps only; `UIFormEditor` preview + `StatePlayer.assignValues` use `ANIMATION_STATE` + `state.modifierKeyframes`.
-- **Follow-up (post-4c UX):** compact modifier tracks titled by type (not `· Amount`); picking a key mounts the same `UIModifierPanel` as the form editor. **Deferred:** compact/expanded nested param tracks (doc track-header control) — after this skeleton, not required for 6a–c Outline/Math.
+- **Follow-up (landed UX):** compact modifier tracks titled by type (not `· Amount`); picking a key mounts the same `UIModifierPanel` as the form editor.
 - **Shake visual fix:** apply on model render pose *copy* with limbs ensured (`ModelFormRenderer`); `Form.modifierPlayback` arms film/state/form-default context (empty stored `pose.transforms` was a silent no-op).
+
+### 4d — Limb multi-select + drop blacklist (Media)
+
+- **DoD:** sticky left checkboxes; multi-select limbs; remove blacklist/whitelist mode from domain + UI; `selectedIds` is the only filter list.
+- **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
+
+### 4e — Track drag + compact/expanded (Media)
+
+- **DoD:** hover drag handle + compact/expanded icon on modifiers timeline; works in **film and state** editors; compact = one package track, expanded = nested param tracks.
+- **Spec:** track header controls section in the architecture doc.
+
+### 4f — Component mask (Media → Fuerte)
+
+- **DoD:** dynamic component checkboxes for Form and Limb; Shake defaults to translate X/Y/Z; playback respects mask.
+- **Spec:** Component selection section (not Math-only).
+
+### 4g — Limb↔body-part subtree nav (Media)
+
+- **DoD:** no `BODY_PART` scope; [+] on limbs with nested BPs replaces tree with subtree + back; cross-view selection retained; orphan red “not found” rows for missing paths; path ids `limb/…/bp/…`.
+- **Out:** full folder-history drill-down (future alternative only).
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -323,10 +347,15 @@ flowchart TB
   A1c --> B2a
   A1c --> C3a
   B2f --> C3e
-  C3h --> D4[4 Auto/Media]
-  C3h --> E5a[5a Fuerte ★]
+  C3h --> D4a[4a–4c States]
+  D4a --> D4d[4d Media]
+  D4d --> D4e[4e Media]
+  D4e --> D4f[4f Media/Fuerte]
+  D4d --> D4g[4g Media]
+  D4f --> E5a[5a Fuerte ★]
+  D4g --> E5a
   E5a --> E5c[5c Fuerte ★]
-  C3h --> F6a[6a Muy fuerte ★]
+  D4a --> F6a[6a Muy fuerte ★]
 ```
 
 Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats; **3e** needs **2d** picker + **3d** mirror.
@@ -366,6 +395,10 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
+| 4d | Media | 🔳 |
+| 4e | Media | 🔳 |
+| 4f | Media→Fuerte | 🔳 |
+| 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

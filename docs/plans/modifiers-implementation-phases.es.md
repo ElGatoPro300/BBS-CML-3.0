@@ -69,9 +69,9 @@ Al **nombrar la siguiente** subtarea Media/Fuerte/Muy fuerte, el agente debe **s
 
 Los modifiers son una **pila no destructiva** en el **form** (slots + valores estáticos por defecto). La animación en film de esos parámetros vive en el **replay** como keyframes dispersos. Una pasada de evaluación recorre la pila de **abajo → arriba**.
 
-**Scopes (v1):** `FORM` | `LIMB` | `BODY_PART` — nunca la pose mundial del replay.
+**Scopes (v1):** `FORM` | `LIMB` — nunca la pose mundial del replay. **Scope `BODY_PART` eliminado**; los body parts anidados se eligen bajo **Limb** (subárbol que sustituye la vista).
 
-**Selección:** un scope por instancia; en Limb/BodyPart, multi-selección con whitelist/blacklist en el mini-árbol del rig. Form + limb con params distintos → **dos** filas en el stack.
+**Selección:** un scope por instancia; en Limb, multi-selección con **checkboxes fijos a la izquierda** + path ids (sin whitelist/blacklist). Form + limb con params distintos → **dos** filas en el stack.
 
 **Superficies de UI (creación dual)**
 
@@ -86,7 +86,7 @@ Añadir desde la timeline **escribe `Form.modifierStack`** (un solo ownership); 
 ### Ejemplo A — Shake en ambos brazos
 
 1. Form Modifiers **o** timeline del film → **Add modifier → Shake**.
-2. Scope **Limb**, whitelist `left_arm` + `right_arm`.
+2. Scope **Limb**, marcar `left_arm` + `right_arm` (multi-select).
 3. Amount/speed estáticos; sin keys → defaults del form en todas partes.
 4. Amount distinto por brazo → dos filas Shake.
 
@@ -132,6 +132,10 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | **4 States** | **4a** | Campo `AnimationState.modifierKeyframes` | M6 | **Auto** | |
 | | **4b** | Reutilizar widgets de timeline en state editor (Base/Modifiers) | M6 | **Media** | |
 | | **4c** | Smoke: key en state; el film ignora maps del state | M6 | **Auto** | |
+| **4 UX catch-up** | **4d** | Multi-check Limb (sticky) + quitar blacklist del dominio/UI | — | **Media** | Tras 4c |
+| | **4e** | Drag handle + compact/expanded en timeline (film **y** state) | — | **Media** | |
+| | **4f** | Máscara de componentes (Shake: translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
+| | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | MVP solo numérico |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -180,7 +184,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 ### 2e — Panel Shake (Media → Fuerte)
 
-- **DoD:** whitelist Limb dos brazos; defaults editables; save/load.
+- **DoD:** UI de selección Limb + defaults editables; save/load. (Multi-check sticky / sin blacklist → **4d**; subárbol BP → **4g**.)
 
 ### 2f — Cableado (Auto)
 
@@ -233,8 +237,28 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 - **DoD:** key en state; el film ignora maps del state; apply en preview del state editor / in-world.
 - **Aterrizado:** `ModifierPosePlayback` de dominio (context + maps); `FilmModifierPlayback` = solo `FILM_REPLAY` + maps del replay; preview de `UIFormEditor` + `StatePlayer.assignValues` usan `ANIMATION_STATE` + `state.modifierKeyframes`.
-- **Follow-up (UX post-4c):** tracks compactos titulados por tipo (no `· Cantidad`); al pick de un key se monta el mismo `UIModifierPanel` que el form editor. **Diferido:** tracks anidados compact/expanded por param (icono del doc) — después de este esqueleto; no bloquea 6a–c Outline/Math.
+- **Follow-up (UX aterrizado):** tracks compactos titulados por tipo (no `· Cantidad`); al pick de un key se monta el mismo `UIModifierPanel` que el form editor.
 - **Fix visual Shake:** apply sobre la *copia* de pose de render con limbs asegurados (`ModelFormRenderer`); `Form.modifierPlayback` arma film/state/defaults (el `pose.transforms` vacío en el form era un no-op silencioso).
+
+### 4d — Multi-select Limb + quitar blacklist (Media)
+
+- **DoD:** checkboxes sticky a la izquierda; multi-select; eliminar modo blacklist/whitelist del dominio y la UI; solo `selectedIds`.
+- **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
+
+### 4e — Drag + compact/expanded (Media)
+
+- **DoD:** icono drag + compact/expanded en timeline modifiers; film **y** state; compact = un track paquete, expanded = tracks anidados por param.
+- **Spec:** controles de cabecera de track en la doc de arquitectura.
+
+### 4f — Máscara de componentes (Media → Fuerte)
+
+- **DoD:** checkboxes dinámicas Form y Limb; Shake por defecto translate X/Y/Z; el playback respeta la máscara.
+- **Spec:** sección Component selection (no solo Math).
+
+### 4g — Nav Limb↔body-part (Media)
+
+- **DoD:** sin scope `BODY_PART`; [+] en limbs con BP anidados sustituye el árbol + volver; selección cruzada; huérfanos en rojo “no encontrado”; paths `limb/…/bp/…`.
+- **Fuera:** drill-down con historial de carpetas (alternativa futura).
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -324,10 +348,15 @@ flowchart TB
   A1c --> B2a
   A1c --> C3a
   B2f --> C3e
-  C3h --> D4[4 Auto/Media]
-  C3h --> E5a[5a Fuerte ★]
+  C3h --> D4a[4a–4c States]
+  D4a --> D4d[4d Media]
+  D4d --> D4e[4e Media]
+  D4e --> D4f[4f Media/Fuerte]
+  D4d --> D4g[4g Media]
+  D4f --> E5a[5a Fuerte ★]
+  D4g --> E5a
   E5a --> E5c[5c Fuerte ★]
-  C3h --> F6a[6a Muy fuerte ★]
+  D4a --> F6a[6a Muy fuerte ★]
 ```
 
 Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d** + espejo **3d**.
@@ -367,6 +396,10 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
+| 4d | Media | 🔳 |
+| 4e | Media | 🔳 |
+| 4f | Media→Fuerte | 🔳 |
+| 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
