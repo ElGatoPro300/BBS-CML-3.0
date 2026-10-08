@@ -6,7 +6,6 @@ import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
-import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
@@ -26,6 +25,9 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Matrix4f;
+import org.joml.Quaternionfc;
 
 import org.objectweb.asm.Opcodes;
 
@@ -78,11 +80,10 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
     private void bbs$bobReplayCamera(GameRenderer renderer, MatrixStack matrices, float tickDelta, Operation<Void> original)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        FirstPersonHandBobbing.Sample sample = Films.getActiveEditor() == null
-            ? FirstPersonHandBobbing.find(client.player, tickDelta) : null;
+        FirstPersonHandBobbing.Sample sample = BBSRendering.isIrisShadersEnabled()
+            ? null : FirstPersonHandBobbing.findCamera(tickDelta);
 
-        if (sample != null && client.options.getBobView().getValue() && !BBSRendering.isIrisShadowPass())
+        if (sample != null)
         {
             FirstPersonHandBobbing.apply(sample, matrices);
         }
@@ -90,6 +91,28 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         {
             original.call(renderer, matrices, tickDelta);
         }
+    }
+
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;"))
+    private Matrix4f bbs$bobReplayShaderView(Matrix4f matrix, Quaternionfc rotation, Operation<Matrix4f> original)
+    {
+        Matrix4f view = original.call(matrix, rotation);
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta();
+            FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
+
+            if (sample != null)
+            {
+                /* Iris keeps view bobbing out of projection for world-position reconstruction. */
+                MatrixStack bobbing = new MatrixStack();
+                FirstPersonHandBobbing.apply(sample, bobbing);
+                view.mulLocal(bobbing.peek().getPositionMatrix());
+            }
+        }
+
+        return view;
     }
 
     /**
