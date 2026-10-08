@@ -7,8 +7,8 @@ import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIBlockStateEditor;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.utils.UI;
 
 public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
 {
@@ -56,7 +56,7 @@ public class UIPlaceBlockActionClip extends UIActionClip<PlaceBlockActionClip>
     {
         super.registerPanels();
 
-        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, UI.row(this.x, this.y, this.z), this.drop);
+        this.positionSection = new UISection(UIKeys.ACTIONS_BLOCK_POSITION, new UITransformRow(this.x, this.y, this.z), this.drop);
         this.blockStateSection = new UISection(UIKeys.ACTIONS_BLOCK_STATE, this.blockState);
 
         this.panels.add(this.positionSection, this.blockStateSection, new UISection(UIKeys.ACTIONS_ENTITY_DATA, this.data));

@@ -17,7 +17,13 @@ import java.util.Map;
 public class CurveClip extends CameraClip
 {
     public static final String SHADER_CURVES_PREFIX = "curve.";
+    public static final String SUN_PATH_ROTATION = "sun_path_rotation";
 
+    public static final String CHROMA_SKY = "chroma_sky";
+    public static final String CHROMA_SKY_ENABLED = "chroma_sky_enabled";
+    public static final String CHROMA_SKY_TERRAIN = "chroma_sky_terrain";
+    public static final String CHROMA_SKY_CLOUDS = "chroma_sky_clouds";
+    public static final String CHROMA_SKY_BILLBOARD = "chroma_sky_billboard";
     public static final String CHROMA_SKY_COLOR = "chroma_sky_color";
 
     public static boolean isColorChannelId(String id)
@@ -41,6 +47,7 @@ public class CurveClip extends CameraClip
     {
         this.add(this.channels);
         this.channels.addChannel("sun_rotation");
+        this.channels.addChannel(SUN_PATH_ROTATION);
     }
 
     @Override
@@ -56,13 +63,21 @@ public class CurveClip extends CameraClip
             }
         }
 
+        for (KeyframeChannel<Boolean> channel : this.channels.getBooleanChannels())
+        {
+            if (!channel.isEmpty())
+            {
+                values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition, false) ? 1D : 0D);
+            }
+        }
+
         Map<String, Integer> colorValues = getColorValues(context);
 
         for (KeyframeChannel<Color> channel : this.channels.getColorChannels())
         {
             if (!channel.isEmpty())
             {
-                var color = channel.interpolate(context.relativeTick + context.transition, null);
+                Color color = channel.interpolate(context.relativeTick + context.transition, null);
 
                 if (color != null)
                 {

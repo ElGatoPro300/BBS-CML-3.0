@@ -44,6 +44,11 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
         super(clip, editor);
     }
 
+    protected boolean hasExecutionSettings()
+    {
+        return true;
+    }
+
     @Override
     protected void registerUI()
     {
@@ -61,6 +66,11 @@ public abstract class UIActionClip <T extends ActionClip> extends UIClip<T>
     protected void registerPanels()
     {
         super.registerPanels();
+
+        if (!this.hasExecutionSettings())
+        {
+            return;
+        }
 
         this.frequencySection = new UISection(UIKeys.ACTIONS_FREQUENCY, this.frequency);
         this.panels.add(this.frequencySection);

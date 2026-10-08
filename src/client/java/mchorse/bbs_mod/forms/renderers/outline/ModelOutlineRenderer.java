@@ -85,7 +85,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             view = new OutlineView();
         }
 
-        this.active = new Group(view, model, offscreen);
+        this.active = new Group(view, model, offscreen, inWorld);
 
         return new Scope(previous, inWorld ? null : view);
     }
@@ -187,13 +187,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final float thickness;
         private final float speed;
         private final float scale;
+        private final float depthSampleRadius;
 
         private static float finite(float value, float fallback, float min, float max)
         {
             return Float.isFinite(value) ? Math.clamp(value, min, max) : fallback;
         }
 
-        private Group(OutlineView view, ModelForm form, boolean offscreen)
+        private Group(OutlineView view, ModelForm form, boolean offscreen, boolean inWorld)
         {
             this.view = view;
             this.offscreen = offscreen;
@@ -201,7 +202,8 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.thickness = finite(form.outlineThickness.get(), 2F, 0F, 16F);
             this.speed = form.outlineRainbow.get() ? finite(form.outlineRainbowSpeed.get(), 1F, 0F, 10F) : -1F;
             this.scale = finite(form.outlineRainbowScale.get(), 1F, 0.1F, 10F);
-            this.id = view.addGroup(this.thickness);
+            this.depthSampleRadius = inWorld && BBSRendering.isIrisShadersEnabled() ? 0.5F : 0F;
+            this.id = view.addGroup(this.thickness, this.depthSampleRadius > 0F);
         }
 
 
@@ -209,6 +211,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a);
             shader.getUniform("OutlineStyle").set((float) this.id, this.thickness, this.speed, this.scale);
+            shader.getUniform("DepthSampleRadius").set(this.depthSampleRadius);
         }
     }
 }

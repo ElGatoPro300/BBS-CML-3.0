@@ -3,6 +3,8 @@ package mchorse.bbs_mod.film.replays;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.actions.types.ActionClip;
+import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
+import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
 import mchorse.bbs_mod.film.Film;
@@ -21,7 +23,11 @@ import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.entity.LivingEntity;
 
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class Replay extends ValueGroup
 {
@@ -42,6 +48,8 @@ public class Replay extends ValueGroup
     public final ValueFloat shadowSize = new ValueFloat("shadow_size", 0.5F);
     public final ValueInt looping = new ValueInt("looping", 0);
 
+    public final ValueBoolean faithfulInventory = new ValueBoolean("faithful_inventory", false);
+    public final ValueBoolean faithfulItems = new ValueBoolean("faithful_items", false);
     public final ValueBoolean actor = new ValueBoolean("actor", false);
     public final ValueBoolean fp = new ValueBoolean("fp", false);
     public final ValueBoolean relative = new ValueBoolean("relative", false);
@@ -49,6 +57,10 @@ public class Replay extends ValueGroup
 
     public final ValueBoolean axesPreview = new ValueBoolean("axes_preview", false);
     public final ValueString axesPreviewBone = new ValueString("axes_preview_bone", "");
+    private long actionRevision;
+    private long indexedActions = -1L;
+    private final Map<Integer, List<Clip>> pointActions = new HashMap<>();
+    private final List<Clip> rangedActions = new ArrayList<>();
     private final HandBobbingTimeline handBobbing = new HandBobbingTimeline();
 
     public Replay(String id)
@@ -69,6 +81,8 @@ public class Replay extends ValueGroup
         this.add(this.shadowSize);
         this.add(this.looping);
 
+        this.add(this.faithfulInventory);
+        this.add(this.faithfulItems);
         this.add(this.actor);
         this.add(this.fp);
         this.add(this.relative);
@@ -76,7 +90,48 @@ public class Replay extends ValueGroup
 
         this.add(this.axesPreview);
         this.add(this.axesPreviewBone);
+        this.actions.postCallback((value, flag) -> this.actionRevision++);
         this.keyframes.postCallback((value, flag) -> this.handBobbing.clear());
+    }
+
+    public long getActionRevision()
+    {
+        return this.actionRevision;
+    }
+
+    private List<Clip> getEventClips(int tick)
+    {
+        if (this.indexedActions != this.actionRevision)
+        {
+            this.pointActions.clear();
+            this.rangedActions.clear();
+            for (Clip clip : this.actions.get())
+            {
+                if (clip instanceof WorldItemActionClip)
+                {
+                    continue;
+                }
+                if (clip.duration.get() == 1 && !clip.isGlobal())
+                {
+                    this.pointActions.computeIfAbsent(clip.tick.get(), key -> new ArrayList<>()).add(clip);
+                }
+                else
+                {
+                    this.rangedActions.add(clip);
+                }
+            }
+            this.indexedActions = this.actionRevision;
+        }
+        List<Clip> clips = new ArrayList<>(this.pointActions.getOrDefault(tick, List.of()));
+        for (Clip clip : this.rangedActions)
+        {
+            if (clip.isGlobal() || clip.isInside(tick))
+            {
+                clips.add(clip);
+            }
+        }
+        clips.sort(Comparator.comparingInt(clip -> clip.layer.get()));
+        return clips;
     }
 
     public HandBobbingTimeline getHandBobbing()
@@ -150,16 +205,35 @@ public class Replay extends ValueGroup
     public void applyActions(LivingEntity actor, SuperFakePlayer fakePlayer, Film film, int tick, boolean seeking, boolean skipSeekActions)
     {
         tick = this.getTick(tick);
-        List<Clip> clips = this.actions.getClips(tick);
+        List<Clip> clips = this.getEventClips(tick);
 
+        if (!seeking)
+        {
+            fakePlayer.getRecordedSession().prepareInventory(this, actor, tick);
+        }
         for (Clip clip : clips)
         {
             ActionClip action = (ActionClip) clip;
+            if (action instanceof InventoryActionClip)
+            {
+                continue;
+            }
 
             if (seeking ? action.canApplyOnSeek() : !skipSeekActions || !action.canApplyOnSeek())
             {
                 action.apply(actor, fakePlayer, film, this, tick);
             }
+        }
+        if (!seeking)
+        {
+            for (Clip clip : clips)
+            {
+                if (clip instanceof InventoryActionClip inventory)
+                {
+                    inventory.apply(actor, fakePlayer, film, this, tick);
+                }
+            }
+            fakePlayer.getRecordedSession().finishInventory(this, actor, tick);
         }
     }
 
@@ -167,7 +241,7 @@ public class Replay extends ValueGroup
     {
         tick = this.getTick(tick);
 
-        List<Clip> clips = this.actions.getClips(tick);
+        List<Clip> clips = this.getEventClips(tick);
 
         for (Clip clip : clips)
         {

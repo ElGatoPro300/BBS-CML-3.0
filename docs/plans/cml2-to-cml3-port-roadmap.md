@@ -11,7 +11,7 @@
 
 **Related:** [`bbs-3.0-bootstrap-plan.md`](../architecture/bbs-3.0-bootstrap-plan.md), [`code-organization.md`](../architecture/code-organization.md), [`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md), [`master_color_masks_plan.md`](../architecture/master_color_masks_plan.md), [`model-color-effects-plan.md`](../architecture/model-color-effects-plan.md).
 
-**Audit snapshot:** 2026-10-05 (third pass: modifiers-first + color masks as modifier types). Re-audit when claiming a block.
+**Audit snapshot:** 2026-10-06 (restored implementation progress against landed commits; modifiers-first decisions preserved). Completed capabilities below do not imply full parity for an entire legacy subsystem. Re-audit when claiming a block.
 
 ### Port decisions (product)
 
@@ -159,8 +159,8 @@ flowchart TB
 | ✅ | Curve clip | `CurveClip` | Present |
 | ✅ | Image clip | `ImageClip` | Present |
 | ✅ | Video clip | `VideoClip` | Present |
-| 🔳 | BossBar clip (+ renderer) | `BossBarClip`, `UIBossBarRenderer` | Missing |
-| 🔳 | Hotbar clip (+ renderer) | `HotbarClip`, `UIHotbarRenderer` | Missing |
+| ✅ | BossBar clip (+ renderer) | `BossBarClip`, `BossBarRenderer`, `UIBossBarClip` | Authored HUD with vanilla palettes/segments, text, transforms, animated properties and shared overlay composition; [documentation](../BOSS_BAR_CLIP.md) |
+| ✅ | Hotbar clip (+ renderer) | `HotbarClip`, `UIHotbarRenderer` | Rebuilt as an animated HUD clip: inventory, stats, replay source, vanilla animations, overlay gizmo and compact editor (`4e94f1c`, `ee270b1`) |
 | ✅ | EffectsClip (3.0 consolidated screen FX) | — / `EffectsClip` | 3.0 improvement covering many 2.2 discrete FX |
 | ❌ | ScreenNodeClip | `ScreenNodeClip` | Excluded |
 | 🟨 | Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic clips | 2.2 screen package | Capability via EffectsClip; separate clip types not re-added |
@@ -187,7 +187,7 @@ flowchart TB
 | ✅ | Attack / Damage / Swipe | present both | Done |
 | 🔳 | Close container | `CloseContainerActionClip` | Missing |
 | 🔳 | Mob death | `MobDeathActionClip` | Missing |
-| 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Verify behaviour parity |
+| 🟨 | Projectile attack vs 3.0 `ProjectileActionClip` | `ProjectileAttackActionClip` | Recorded launches, item state and projectile data expanded in `747fa9b`; full legacy attack parity still requires comparison |
 | ✅ | 3.0-only extras to keep | `SpawnEntity`, `Sound`, `ItemPickup`, `InteractEntity` | Keep |
 
 ### 🔳 Block F — Model block editor parity
@@ -223,7 +223,7 @@ flowchart TB
 | 🔳 | Cross-world film scanner / loader / browser | `CrossWorldFilm*`, `UIWorldFilmsBrowserPanel` | Missing |
 | 🔳 | World list grid (cross-world chrome) | `UIWorldListGrid` | Missing |
 | 🟨 | Project zip / asset pack import-export / home DnD | home flows | Audit 3.0 home / open-asset |
-| 🟨 | Actor mode / onion / first-person film control | actor docs, `FilmActorControl` | Shell waves landed; full parity audit |
+| 🟨 | Actor mode / onion / first-person film control | actor docs, `FilmActorControl` | Actor action playback, interpolation, lifecycle, item interactions, external playback and shader shadows landed (`4fde5c2`, `079aec8`, `5dcb313`); onion/legacy preference parity remains open |
 | 🟨 | Texture manager / painter / pixels undo | `ui/dashboard/textures/*` | Present; parity audit |
 | 🔳 | Texture inline color picker | `UITextureInlineColorPicker` | Missing |
 | 🔳 | Adjust colors overlay (texture / banner) | `UIAdjustColorsOverlayPanel` | Missing |
@@ -234,7 +234,7 @@ flowchart TB
 | ✅ | Undo history overlay | `UIUndoHistoryOverlay` | Present |
 | ✅ | Notifications framework | `UINotifications` | Present |
 | 🔳 | World properties overlay (time / weather / mobs / gamma) | `UIWorldPropertiesOverlayPanel` | Missing |
-| 🔳 | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Missing |
+| ✅ | World dropdown menu (2.2 main-menu World button) | `UIWorldDropdownMenu` | Reimplemented as cascading World menu with controls adapter and state-aware entries (`ac95787`) |
 | 🔳 | Debug panel | `UIDebugPanel` | Missing (low priority) |
 | 🔳 | About overlay | `UIAboutOverlayPanel` | Missing |
 | 🟨 | Graph panel / canvas (dashboard utils) | `UIGraphPanel`, `UIGraphCanvas` | Present in 3.0 package — confirm menu entry |
@@ -315,7 +315,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🟨 | Screenplay / audio player in film | `ui/film/screenplay/UIAudioPlayer` | Present; confirm full screenplay suite |
 | ✅ | Film recorder + video settings entry points | `UIFilmRecorder` | Present |
 | 🟨 | Editor mode cycle (camera / replay / action focus) | 2.2 controller / 3.0 `FilmEditorModeController` | Present; not the same as timeline toolbar |
-| 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Present; deep tool parity still open |
+| 🟨 | Clip timeline editors | `UIClipsPanel`, clip UI classes | Shared transform controls, responsive horizontal/vertical properties, inventory slots and persisted sections landed (`ee270b1`, `5f4b5f6`); legacy toolbar/tool parity remains open |
 | 🟨 | Replay timeline editor shell | `UIReplaysEditor` | Present; see Block N for overlays |
 
 ### 🔳 Block L — Dashboard / shell extras (2.2 chrome outside film)
@@ -429,7 +429,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Mute render audio clips / simplify animations | `editorMuteRenderAudioClips`, `editorSimplifyAnimations` | Missing |
 | ✅ | Periodic save / minutes backup | `editorPeriodicSave`, `editorMinutesBackup` | Present |
 | 🔳 | Import mode / time mode | `editorImportMode`, `editorTimeMode` | Missing |
-| 🔳 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Missing |
+| 🟨 | UI layout preferences value | `ValueUILayoutPreferences` / `uiLayoutPreferences` | Existing `ValueEditorLayout` persists docks, splitters and all `UISection` expansion choices (`5f4b5f6`); other legacy preferences require mapping |
 | 🟨 | Dock layout persistence | `ValueEditorLayout` | Present; parity audit |
 | ✅ | Keystroke / cursor / mouse-button OSD | `enableKeystrokeRendering`, `enableCursorRendering`, `enableMouseButtonRendering` | Present (+ offset/mode) |
 | 🟨 | Chroma sky global settings | `chromaSky*` | Core present; **clouds / modelBlocks** missing |
@@ -445,7 +445,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Auto spectator in editors | `autoSpectatorInEditors` | Missing |
 | 🔳 | Default interpolations (camera / path / model / keyframe shape) | `default*Interpolation`, `defaultKeyframeShape` | 3.0 has `keyframeDefaultShape`; others missing |
 | 🔳 | Keyframe preview color / opacity | `keyframePreviewColor`, `keyframePreviewOpacity` | Missing |
-| 🔳 | Replay FP bobbing prefs | `replayFpBobbing*` | Missing |
+| 🟨 | Replay FP bobbing prefs | `replayFpBobbing*` | Recorded first-person hand/item bobbing and camera bobbing outside Films landed (`d58b3fc`); legacy configurable preference set not ported |
 | 🔳 | Replay marked-bones-only | `replayMarkedBonesOnly` | Missing |
 | 🔳 | Pose bones filter marked | `poseBonesFilterMarked` | Missing |
 | 🔳 | Disable pivot transform | `disablePivotTransform` | Missing |
@@ -505,7 +505,8 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | Translate / Angle / Drag / Shake / Math / Look / Orbit / Remapper / Tracker / DollyZoom / Entity | ✅ |
 | Audio / Subtitle / Curve / Image / Video | ✅ |
 | EffectsClip (3.0) | ✅ |
-| BossBar / Hotbar | 🔳 |
+| Hotbar / HUD | ✅ (`4e94f1c`, `ee270b1`) |
+| BossBar | ✅ ([clip documentation](../BOSS_BAR_CLIP.md)) |
 | ScreenNode | ❌ |
 | Discrete Color / Vignette / Letterbox / Grain / Eye / Cinematic | 🟨 (via EffectsClip) |
 
@@ -548,3 +549,31 @@ These were easy to bury inside larger groups; they are now first-class rows:
 | Mob-capture recording overlays + auto-capture prefs | Replay acquisition workflow | **N** |
 | News / supporters / title films / addons | Shell marketing & community chrome | **L** |
 | Particle status icons + discoverability | Particles exist but are hard to find | **L** |
+
+## 10. Restored progress ledger (2026-10-06)
+
+This ledger restores the previously requested progress audit using commit evidence. Rows describe the capability actually implemented; missing legacy settings, toolbar variants and unrelated features remain open above. The Git history and available stash do not contain the earlier uncommitted roadmap edits, so this is a reconstruction rather than an exact recovered blob.
+
+| Status | Landed capability | Evidence | Block / scope |
+|--------|-------------------|----------|---------------|
+| ✅ | Vanilla player action/pose tracks, categorized editable actions and elytra rendering | `f950bd6` | N / replay and morph |
+| ✅ | Actor playback of vanilla actions | `4fde5c2` | H / N |
+| ✅ | Semantic track categories/colors, body-part hierarchy and model labels | `13beb04` | M / N |
+| ✅ | Replay position/rotation editing with current-frame gizmo keyframes | `7d212f7` | N |
+| ✅ | Blinking deferred pose pre-keyframes and default-enabled preference | `9210bbb` | M / O |
+| ✅ | Addon API v2 and reusable addon template | `11c8a15` | Addon infrastructure; separate from L's addons overlay |
+| ✅ | CML fork identifier for portable addons | `deccded` | Addon infrastructure |
+| ✅ | Film model picking without viewport truncation | `0fedc02` | K / N |
+| ✅ | Actor synchronization, lifecycle and item interactions | `079aec8` | H / N |
+| ✅ | First-person hand/item and external camera bobbing | `d58b3fc` | N; legacy preference parity remains partial |
+| ✅ | Expanded recorded actions, projectile launches, pickup/inventory state and action menu organization | `747fa9b` | E / N; does not complete Close container or Mob death clip rows |
+| ✅ | Sodium 0.8 / Iris 1.8.14 adapter compatibility on Minecraft 1.21.1 | `1e01d21` | Rendering adapter compatibility |
+| ✅ | Actor model shadows in shader passes | `5dcb313` | H / rendering adapters |
+| ✅ | Localized UI Creator labels | `25c595c` | L / localization |
+| ✅ | Animated Hotbar/HUD clip and compact inventory properties | `4e94f1c` | C |
+| ✅ | Shared transform editor and improved clip property layouts | `ee270b1` | C / K; [clip property architecture](../CLIP_PROPERTIES.md) |
+| ✅ | Persistent expansion preferences for every `UISection`, including body parts | `5f4b5f6` | M / O; [section preference architecture](../UI_SECTION_PREFERENCES.md) |
+
+| ✅ | Authored BossBar/HUD clip, reusable HUD layout/content bindings and scoped renderer | Current implementation; [BossBar documentation](../BOSS_BAR_CLIP.md) | C |
+
+**BossBar delivered:** Block C now includes its model, renderer, editor, localization and client verification. See [BossBar clip plan](bossbar-clip-plan.md). Remaining unrelated Block C clips stay pending.

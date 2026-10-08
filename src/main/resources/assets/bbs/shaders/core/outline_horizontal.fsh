@@ -6,6 +6,7 @@ uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform int Radius;
+uniform int SceneSampleRadius;
 in vec2 uv;
 out vec4 fragColor;
 
@@ -45,7 +46,7 @@ void main()
 
         if (outlineInside(samplePixel, size)
             && texelFetch(Sampler0, samplePixel, 0).x > 0.0
-            && outlineSourceVisible(texelFetch(Sampler1, samplePixel, 0).r, texelFetch(Sampler2, samplePixel, 0).r))
+            && outlineSourceVisible(texelFetch(Sampler1, samplePixel, 0).r, outlineSceneDepth(Sampler2, samplePixel, size, SceneSampleRadius)))
         {
             occupied = 1.0;
             if (texelFetch(Sampler0, samplePixel, 0).x != selfId)
@@ -57,5 +58,7 @@ void main()
     }
 
     /* Store support at this pixel, independently of the horizontally expanded occupancy. */
-    fragColor = vec4(occupied, different, silhouetteSupport(pixel, size, selfId), 1.0);
+    float visible = selfId > 0.0 && outlineSourceVisible(texelFetch(Sampler1, pixel, 0).r,
+        outlineSceneDepth(Sampler2, pixel, size, SceneSampleRadius)) ? 1.0 : 0.0;
+    fragColor = vec4(occupied, different, silhouetteSupport(pixel, size, selfId), visible);
 }

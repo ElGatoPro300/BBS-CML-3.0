@@ -11,6 +11,7 @@ public class ImageOverlay
     public boolean linear;
     public boolean mipmap;
     public boolean resizeCrop;
+    public boolean flipTextureY;
     public Vector4f crop = new Vector4f();
     public Color color = new Color();
     public float offsetX;

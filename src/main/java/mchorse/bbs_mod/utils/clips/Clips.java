@@ -6,6 +6,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.replays.runtime.RecordedClipLayers;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.factory.IFactory;
@@ -185,7 +186,8 @@ public class Clips extends ValueGroup
         this.preNotify();
 
         this.clips.add(clip);
-        this.sync();
+        clip.setId(String.valueOf(this.clips.size() - 1));
+        this.add(clip);
 
         this.postNotify();
     }
@@ -211,10 +213,16 @@ public class Clips extends ValueGroup
             Clip copy = clip.copy();
 
             copy.tick.set(tick + copy.tick.get());
-            this.addClip(copy);
+            this.clips.add(copy);
         }
 
-        this.sortLayers();
+        RecordedClipLayers layers = new RecordedClipLayers();
+        List<Clip> ordered = new ArrayList<>(this.clips);
+        ordered.sort(Comparator.comparingInt(clip -> clip.tick.get()));
+        for (Clip clip : ordered)
+        {
+            clip.layer.set(layers.assign(clip.tick.get(), clip.duration.get()));
+        }
         this.sync();
         this.postNotify();
     }

@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.joml.Matrix4f;
@@ -24,13 +25,22 @@ import org.lwjgl.opengl.GL11;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @ModifyVariable(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private Matrix4f bbs$rotateSkyView(Matrix4f view)
+    {
+        float degrees = BBSRendering.getSunPathRotationDegrees();
+
+        return degrees == 0F ? view : new Matrix4f(view).rotateY((float) Math.toRadians(degrees));
+    }
+
     @Shadow
     public Framebuffer entityOutlinesFramebuffer;
 
     @Inject(method = "renderSky(Lorg/joml/Matrix4f;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get())
+        if (BBSRendering.isChromaSkyEnabled())
         {
             Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
             int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
@@ -44,12 +54,21 @@ public class WorldRendererMixin
         }
     }
 
+    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(CallbackInfo info)
+    {
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds()) info.cancel();
+    }
+
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
+            if (renderLayer == RenderLayer.getSolid())
+            {
+                BBSRendering.onRenderChunkLayer(positionMatrix);
+            }
 
             info.cancel();
         }

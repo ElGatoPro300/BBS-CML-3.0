@@ -47,7 +47,7 @@ public class FloatKeyframeFactory implements IKeyframeFactory<Float>
             );
         }
 
-        return IKeyframeFactory.super.interpolate(preA, a, b, postB, interpolation, x);
+        return (float) NumericSplineSampling.sample(preA, a, b, postB, interpolation, x);
     }
 
     @Override

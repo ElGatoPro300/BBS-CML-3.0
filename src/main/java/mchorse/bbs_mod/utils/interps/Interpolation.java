@@ -39,6 +39,14 @@ public class Interpolation extends BaseValue implements IInterp
     @Override
     public double interpolate(InterpContext context)
     {
+        if (this.interp == Interpolations.NURBS)
+        {
+            context.weights(this.args.v3 == 0D ? context.w0 : SplineMath.weight(this.args.v3),
+                this.args.v1 == 0D ? context.w1 : SplineMath.weight(this.args.v1),
+                this.args.v2 == 0D ? context.w2 : SplineMath.weight(this.args.v2),
+                this.args.v4 == 0D ? context.w3 : SplineMath.weight(this.args.v4));
+        }
+
         return this.interp.interpolate(context.extra(this.args));
     }
 
@@ -167,6 +175,8 @@ public class Interpolation extends BaseValue implements IInterp
         {
             return;
         }
+
+        this.args.v1 = this.args.v2 = this.args.v3 = this.args.v4 = 0D;
 
         if (data.isList())
         {

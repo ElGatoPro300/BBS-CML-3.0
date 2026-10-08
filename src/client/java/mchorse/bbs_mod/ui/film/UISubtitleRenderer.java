@@ -1,15 +1,16 @@
 package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.Subtitle;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
-import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -19,6 +20,7 @@ import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -28,206 +30,191 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL30;
 
-import java.util.Arrays;
 import java.util.List;
-import java.util.function.Supplier;
 
-public class UISubtitleRenderer
+/** Subtitle orchestration shares offscreen state and overlay placement contracts. */
+public final class UISubtitleRenderer
 {
-    private static Framebuffer getTextFramebuffer()
+    private static Framebuffer surface()
     {
-        return BBSModClient.getFramebuffers().getFramebuffer(Link.bbs("camera_subtitles"), (f) ->
+        Link link = Link.bbs("camera_subtitles");
+        return BBSModClient.getFramebuffers().getFramebuffer(link, framebuffer ->
         {
-            Texture texture = BBSModClient.getTextures().createTexture(Link.bbs("test"));
-
+            Texture texture = BBSModClient.getTextures().createTexture(link);
             texture.setFilter(GL11.GL_NEAREST);
             texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-
-            f.deleteTextures();
-            f.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
-
-            f.unbind();
+            framebuffer.deleteTextures();
+            framebuffer.attach(texture, GL30.GL_COLOR_ATTACHMENT0);
+            framebuffer.unbind();
         });
     }
 
     public static int getCanvasWidth()
     {
-        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-
-        if (fb != null && fb.textureWidth > 0)
-        {
-            return fb.textureWidth / 2;
-        }
-
-        return MinecraftClient.getInstance().getWindow().getFramebufferWidth() / 2;
+        return Math.max(1, MinecraftClient.getInstance().getFramebuffer().textureWidth / 2);
     }
 
     public static int getCanvasHeight()
     {
-        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-
-        if (fb != null && fb.textureHeight > 0)
-        {
-            return fb.textureHeight / 2;
-        }
-
-        return MinecraftClient.getInstance().getWindow().getFramebufferHeight() / 2;
+        return Math.max(1, MinecraftClient.getInstance().getFramebuffer().textureHeight / 2);
     }
 
     public static void renderSubtitles(MatrixStack stack, Batcher2D batcher, List<Subtitle> subtitles)
     {
-        if (subtitles.isEmpty())
-        {
-            return;
-        }
-
-        ShaderProgram program = BBSShaders.getSubtitlesProgram();
-        GlUniform blur = program.getUniform("Blur");
-        GlUniform textureSize = program.getUniform("TextureSize");
-        Supplier<ShaderProgram> supplier = () -> program;
-
-        int width = getCanvasWidth();
-        int height = getCanvasHeight();
-
-        Matrix4f cache = new Matrix4f(RenderSystem.getProjectionMatrix());
-        net.minecraft.client.gl.Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-
-        Framebuffer framebuffer = getTextFramebuffer();
-        Texture texture = framebuffer.getMainTexture();
-        Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -100, 100);
-        FontRenderer font = Batcher2D.getDefaultTextRenderer();
-
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-        RenderSystem.disableCull();
-
         for (Subtitle subtitle : subtitles)
         {
-            float alpha = Colors.getA(subtitle.color);
+            renderSubtitle(stack, batcher, subtitle);
+        }
+    }
 
-            if (alpha <= 0)
+    public static void renderSubtitle(MatrixStack stack, Batcher2D batcher, Subtitle subtitle)
+    {
+        subtitle.clip.evaluate(subtitle);
+        BBSRendering.renderOffscreen(() -> renderFrame(stack, batcher, subtitle));
+    }
+
+    private static void renderFrame(MatrixStack stack, Batcher2D batcher, Subtitle subtitle)
+    {
+        batcher.flush();
+        try (HudRenderScope scope = new HudRenderScope())
+        {
+            FontRenderer font = Batcher2D.getDefaultTextRenderer();
+            SubtitleTextLayout measured = SubtitleTextLayout.measure(subtitle, font);
+            boolean legacy = subtitle.clip.legacyLayout.get();
+            float unitsW = legacy ? measured.width() + measured.padding() * 2F : (float) subtitle.clip.nativeWidth() / subtitle.size;
+            float unitsH = legacy ? measured.height() + measured.padding() * 2F : (float) subtitle.clip.nativeHeight() / subtitle.size;
+            unitsW = Math.max(unitsW, measured.width() + measured.padding() * 2F);
+            unitsH = Math.max(unitsH, measured.height() + measured.padding() * 2F);
+            subtitle.surfaceWidth = unitsW * subtitle.size;
+            subtitle.surfaceHeight = unitsH * subtitle.size;
+            int limit = Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
+            int pixelsW = Math.max(1, Math.min(limit, (int) Math.ceil(unitsW * subtitle.size * 2F)));
+            int pixelsH = Math.max(1, Math.min(limit, (int) Math.ceil(unitsH * subtitle.size * 2F)));
+            Framebuffer framebuffer = surface();
+            Texture texture = framebuffer.getMainTexture();
+            if (texture.width != pixelsW || texture.height != pixelsH)
             {
-                continue;
+                framebuffer.resize(pixelsW, pixelsH);
             }
-
-            String label = StringUtils.processColoredText(subtitle.label);
-            int w = 0;
-            int h = 0;
-            int x = (int) (width * subtitle.windowX + subtitle.x);
-            int y = (int) (height * subtitle.windowY + subtitle.y);
-            float scale = subtitle.size;
-            int subColor = subtitle.color;
-
-            List<String> strings = subtitle.maxWidth <= 10 ? Arrays.asList(label) : font.wrap(label, subtitle.maxWidth);
-
-            for (String string : strings)
-            {
-                w = Math.max(w, font.getWidth(string.trim()));
-            }
-
-            h = (strings.size() - 1) * subtitle.lineHeight + font.getHeight();
-
-            Texture imgTex = null;
-            float gap = 6F;
-            float imgW = 0F;
-            float imgH = 0F;
-
-            if (subtitle.image != null && BBSModClient.getTextures().has(subtitle.image))
-            {
-                imgTex = BBSModClient.getTextures().getTexture(subtitle.image);
-
-                if (imgTex != BBSModClient.getTextures().getError())
-                {
-                    int base = subtitle.lineHeight > 0 ? subtitle.lineHeight : font.getHeight();
-                    imgH = base * subtitle.imageScale;
-                    if (imgH <= 0) imgH = 0;
-                    if (imgTex.height > 0)
-                    {
-                        imgW = imgTex.width * (imgH / imgTex.height);
-                    }
-                }
-            }
-
-            float contentW = w + (imgTex != null && imgH > 0 ? (gap + imgW) : 0);
-            float contentH = Math.max(h, imgH);
-
-            int fw = (int) ((contentW + 10) * scale);
-            int fh = (int) ((contentH + 10) * scale);
-
-            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0, contentW + 10, 0, contentH + 10, -100, 100), VertexSorter.BY_Z);
-
-            framebuffer.resize(fw, fh);
+            RenderSystem.disableScissor();
+            RenderSystem.disableDepthTest();
+            RenderSystem.disableCull();
+            RenderSystem.depthMask(false);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.clearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-
-            float baseX = 5F;
-            float baseY = 5F;
-            float textLeft = baseX + ((imgTex != null && imgH > 0 && !subtitle.imageRight) ? (imgW + gap) : 0F);
-            float textAreaW = w;
-            float yy = baseY + (contentH - h) / 2F;
-
-            if (Colors.getA(subtitle.backgroundColor) > 0)
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, unitsW, 0F, unitsH, -1000F, 1000F), VertexSorter.BY_Z);
+            blend();
+            paint(batcher, font, subtitle, measured, unitsW, unitsH);
+            batcher.flush();
+            scope.restoreTarget();
+            ImageOverlay overlay = subtitle.clip.layout.overlay;
+            if (legacy)
             {
-                float o = subtitle.backgroundOffset;
-                float bgX1 = baseX - o;
-                float bgY1 = yy - o;
-                float bgX2 = baseX + contentW + o - 1F;
-                float bgY2 = yy + h + o;
-
-                batcher.box(bgX1, bgY1, bgX2, bgY2, Colors.mulA(subtitle.backgroundColor, alpha));
+                overlay.updateLayout(subtitle.x, subtitle.y, unitsW * subtitle.size * 100F / getCanvasWidth(),
+                    unitsH * subtitle.size * 100F / getCanvasHeight(), subtitle.anchorX, subtitle.anchorY,
+                    subtitle.windowX, subtitle.windowY, subtitle.factor);
             }
+            compose(stack, batcher, subtitle, overlay, texture);
+            batcher.flush();
+        }
+    }
 
-            if (imgTex != null && imgH > 0)
+    private static void paint(Batcher2D batcher, FontRenderer font, Subtitle subtitle, SubtitleTextLayout measured, float width, float height)
+    {
+        float x = (width - measured.width()) / 2F;
+        float y = (height - measured.height()) / 2F;
+        if (Colors.getA(subtitle.backgroundColor) > 0F)
+        {
+            float padding = subtitle.backgroundOffset;
+            batcher.box(x - padding, y - padding, x + measured.width() + padding, y + measured.height() + padding, subtitle.backgroundColor);
+        }
+        if (measured.image() != null && measured.imageHeight() > 0F)
+        {
+            Texture image = measured.image();
+            float imageX = subtitle.imageRight ? x + measured.width() - measured.imageWidth() : x;
+            batcher.texturedBox(image, Colors.WHITE, imageX, y + (measured.height() - measured.imageHeight()) / 2F,
+                measured.imageWidth(), measured.imageHeight(), 0F, 0F, image.width, image.height, image.width, image.height);
+        }
+        float textX = x + (!subtitle.imageRight && measured.imageHeight() > 0F ? measured.imageWidth() + 6F : 0F);
+        float textY = y + (measured.height() - measured.textHeight()) / 2F;
+        for (String line : measured.lines())
+        {
+            /* Vanilla text rendering substitutes opaque alpha for values below four. */
+            if (!line.isEmpty() && Colors.getA(subtitle.color) > 3F / 255F)
             {
-                float imgX = subtitle.imageRight ? baseX + contentW - imgW : baseX;
-                float imgY = baseY + (contentH - imgH) / 2F;
-
-                batcher.texturedBox(imgTex, Colors.setA(Colors.WHITE, 1F), imgX, imgY, imgW, imgH, 0, 0, imgTex.width, imgTex.height, imgTex.width, imgTex.height);
+                batcher.text(line, (int) (textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment),
+                    (int) textY, subtitle.color, subtitle.textShadow);
             }
+            textY += subtitle.lineHeight;
+        }
+    }
 
-            for (String string : strings)
-            {
-                string = string.trim();
-
-                int xx = (int) (textLeft + (textAreaW - font.getWidth(string)) / 2F);
-                batcher.text(string, xx, (int) yy, Colors.setA(subColor, 1F), subtitle.textShadow);
-
-                yy += subtitle.lineHeight;
-            }
-
-            /* Record rendered bounds in ortho frame units for the 2D placement gizmo */
-            subtitle.box.set(x - fw * subtitle.anchorX, y - fh * subtitle.anchorY, fw, fh, width, height);
-
-            /* Render the texture */
-            fb.beginWrite(true);
-
-            RenderSystem.setProjectionMatrix(ortho, VertexSorter.BY_Z);
-
-            Transform transform = new Transform();
-
-            transform.lerp(subtitle.transform, 1F - subtitle.factor);
-
-            stack.push();
-            stack.translate(x, y, 0);
-            MatrixStackUtils.applyTransform(stack, transform);
-
-            if (blur != null)
-            {
-                blur.set(subtitle.shadow, subtitle.shadowOpaque ? 1F : 0F);
-            }
-
-            if (textureSize != null)
-            {
-                textureSize.set((float) texture.width, (float) texture.height);
-            }
-
-            RenderSystem.enableBlend();
-            RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA, GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
-
-            batcher.texturedBox(supplier, texture.id, Colors.setA(Colors.WHITE, alpha), -fw * subtitle.anchorX, -fh * subtitle.anchorY, texture.width, texture.height, 0, 0, texture.width, texture.height, texture.width, texture.height);
-
+    private static void compose(MatrixStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture)
+    {
+        int width = getCanvasWidth();
+        int height = getCanvasHeight();
+        float fw = overlay.width * width / 100F;
+        float fh = overlay.height * height / 100F;
+        float x = overlay.windowX * width + overlay.x;
+        float y = overlay.windowY * height + overlay.y;
+        Transform transition = new Transform();
+        transition.lerp(subtitle.transform, 1F - subtitle.factor);
+        Matrix4f matrix = new Matrix4f().translate(x, y, 0F)
+            .rotateXYZ((float) Math.toRadians(overlay.rotationX), (float) Math.toRadians(overlay.rotationY), (float) Math.toRadians(overlay.rotation));
+        transition.setupMatrix(matrix);
+        bounds(overlay, matrix, fw, fh, width, height);
+        RenderSystem.setProjectionMatrix(new Matrix4f().ortho(0F, width, height, 0F, -10000F, 10000F), VertexSorter.BY_Z);
+        ShaderProgram program = BBSShaders.getSubtitlesProgram();
+        GlUniform blur = program.getUniform("Blur");
+        GlUniform size = program.getUniform("TextureSize");
+        if (blur != null)
+        {
+            blur.set(Math.min(32F, subtitle.shadow * 2F), subtitle.shadowOpaque ? 1F : 0F);
+        }
+        if (size != null)
+        {
+            size.set((float) texture.width, (float) texture.height);
+        }
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
+            GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
+        stack.push();
+        try
+        {
+            stack.multiplyPositionMatrix(matrix);
+            batcher.texturedBox(() -> program, texture.id, Colors.setA(Colors.WHITE, overlay.opacity),
+                -fw * overlay.anchorX, -fh * overlay.anchorY, fw, fh, 0F, 0F, texture.width, texture.height, texture.width, texture.height);
+        }
+        finally
+        {
             stack.pop();
         }
+    }
 
-        RenderSystem.setProjectionMatrix(cache, VertexSorter.BY_Z);
-        RenderSystem.enableCull();
+    private static void bounds(ImageOverlay overlay, Matrix4f matrix, float width, float height, int canvasW, int canvasH)
+    {
+        float minX = Float.POSITIVE_INFINITY;
+        float minY = Float.POSITIVE_INFINITY;
+        float maxX = Float.NEGATIVE_INFINITY;
+        float maxY = Float.NEGATIVE_INFINITY;
+        for (int corner = 0; corner < 4; corner++)
+        {
+            Vector3f point = matrix.transformPosition(new Vector3f(((corner & 1) - overlay.anchorX) * width,
+                ((corner >> 1) - overlay.anchorY) * height, 0F));
+            minX = Math.min(minX, point.x);
+            minY = Math.min(minY, point.y);
+            maxX = Math.max(maxX, point.x);
+            maxY = Math.max(maxY, point.y);
+        }
+        overlay.box.set(minX, minY, maxX - minX, maxY - minY, canvasW, canvasH);
+    }
+
+    private static void blend()
+    {
+        RenderSystem.enableBlend();
+        RenderSystem.blendFuncSeparate(GlStateManager.SrcFactor.SRC_ALPHA, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA,
+            GlStateManager.SrcFactor.ONE, GlStateManager.DstFactor.ONE_MINUS_SRC_ALPHA);
     }
 }

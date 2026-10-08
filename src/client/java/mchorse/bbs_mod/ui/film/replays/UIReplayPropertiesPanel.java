@@ -32,6 +32,8 @@ public class UIReplayPropertiesPanel extends UIElement
     public UITrackpad shadowSize;
     public UITrackpad looping;
     public UIToggle actor;
+    public UIToggle faithfulInventory;
+    public UIToggle faithfulItems;
     public UIToggle fp;
     public UIToggle relative;
     public UITrackpad relativeOffsetX;
@@ -78,6 +80,8 @@ public class UIReplayPropertiesPanel extends UIElement
         this.looping.limit(0).integer().tooltip(UIKeys.FILM_REPLAY_LOOPING_TOOLTIP);
         this.actor = new UIToggle(UIKeys.FILM_REPLAY_ACTOR, (b) -> this.edit((replay) -> replay.actor.set(b.getValue())));
         this.actor.tooltip(UIKeys.FILM_REPLAY_ACTOR_TOOLTIP);
+        this.faithfulInventory = new UIToggle(UIKeys.ACTIONS_FAITHFUL_INVENTORY, toggle -> this.edit(replay -> replay.faithfulInventory.set(toggle.getValue())));
+        this.faithfulItems = new UIToggle(UIKeys.ACTIONS_FAITHFUL_ITEMS, toggle -> this.edit(replay -> replay.faithfulItems.set(toggle.getValue())));
         this.fp = new UIToggle(UIKeys.FILM_REPLAY_FP, (b) ->
         {
             if (filmPanel.getData() != null)
@@ -123,7 +127,7 @@ public class UIReplayPropertiesPanel extends UIElement
             this.label, this.nameTag,
             this.shadow, this.shadowSize,
             UI.label(UIKeys.FILM_REPLAY_LOOPING),
-            this.looping, this.actor, this.fp,
+            this.looping, this.actor, this.fp, this.faithfulInventory, this.faithfulItems,
             this.relative, UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ),
             this.axesPreview, this.pickAxesPreviewBone
         );
@@ -175,6 +179,8 @@ public class UIReplayPropertiesPanel extends UIElement
             this.shadowSize.setValue(replay.shadowSize.get());
             this.looping.setValue(replay.looping.get());
             this.actor.setValue(replay.actor.get());
+            this.faithfulInventory.setValue(replay.faithfulInventory.get());
+            this.faithfulItems.setValue(replay.faithfulItems.get());
             this.fp.setValue(replay.fp.get());
             this.relative.setValue(replay.relative.get());
             this.relativeOffsetX.setValue(replay.relativeOffset.get().x);

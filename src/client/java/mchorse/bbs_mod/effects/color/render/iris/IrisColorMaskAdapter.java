@@ -14,8 +14,10 @@ public final class IrisColorMaskAdapter
 {
     public static Map<PatchShaderType, String> patch(String name, Map<PatchShaderType, String> sources)
     {
+        String pack = Iris.getCurrentPackName();
+        boolean bsl = pack.startsWith("BSL_v10.");
         if (sources == null || name == null || !name.startsWith("entities_")
-            || !Iris.getCurrentPackName().startsWith("ComplementaryReimagined_r5.8.1")
+            || !(bsl || pack.startsWith("ComplementaryReimagined_r5.8.1"))
             || sources.get(PatchShaderType.VERTEX) == null || sources.get(PatchShaderType.FRAGMENT) == null
             || sources.get(PatchShaderType.GEOMETRY) != null || sources.get(PatchShaderType.TESS_CONTROL) != null
             || sources.get(PatchShaderType.TESS_EVAL) != null)
@@ -26,7 +28,7 @@ public final class IrisColorMaskAdapter
         try
         {
             ColorMaskShaderTransformer.Sources patched = ColorMaskShaderTransformer.transform(
-                sources.get(PatchShaderType.VERTEX), sources.get(PatchShaderType.FRAGMENT));
+                sources.get(PatchShaderType.VERTEX), sources.get(PatchShaderType.FRAGMENT), bsl);
             Map<PatchShaderType, String> result = new EnumMap<>(sources);
 
             result.put(PatchShaderType.VERTEX, patched.vertex());

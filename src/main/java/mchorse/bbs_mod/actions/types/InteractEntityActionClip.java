@@ -50,7 +50,7 @@ public final class InteractEntityActionClip extends ItemActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
-        Entity entity = this.target.find(player.getServerWorld());
+        Entity entity = this.target.find(player, value -> true);
 
         if (entity == null)
         {

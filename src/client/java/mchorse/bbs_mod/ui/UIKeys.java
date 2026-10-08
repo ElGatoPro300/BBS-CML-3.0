@@ -12,6 +12,30 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
+    public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
+    public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");
+    public static final IKey ADDONS_ID = L10n.lang("bbs.ui.addons.id");
+    public static final IKey ADDONS_VERSION = L10n.lang("bbs.ui.addons.version");
+    public static final IKey ADDONS_AUTHORS = L10n.lang("bbs.ui.addons.authors");
+    public static final IKey ADDONS_COMMON = L10n.lang("bbs.ui.addons.common");
+    public static final IKey ADDONS_CLIENT = L10n.lang("bbs.ui.addons.client");
+    public static final IKey ADDONS_LOADING = L10n.lang("bbs.ui.addons.loading");
+    public static final IKey ADDONS_LOADED = L10n.lang("bbs.ui.addons.loaded");
+    public static final IKey ADDONS_FAILED = L10n.lang("bbs.ui.addons.failed");
+    public static final IKey ADDONS_STOPPED = L10n.lang("bbs.ui.addons.stopped");
+    public static final IKey ADDONS_ENTRY = L10n.lang("bbs.ui.addons.entry");
+    public static final IKey ADDONS_API = L10n.lang("bbs.ui.addons.api");
+    public static final IKey ADDONS_ERROR = L10n.lang("bbs.ui.addons.error");
+    public static final IKey ACTIONS_INVENTORY = L10n.lang("bbs.ui.actions.inventory.inventory");
+    public static final IKey ACTIONS_INVENTORY_BASELINE = L10n.lang("bbs.ui.actions.inventory.baseline");
+    public static final IKey ACTIONS_INVENTORY_SELECTED = L10n.lang("bbs.ui.actions.inventory.selected");
+    public static final IKey ACTIONS_INVENTORY_SLOT = L10n.lang("bbs.ui.actions.inventory.slot");
+    public static final IKey ACTIONS_INVENTORY_BEFORE = L10n.lang("bbs.ui.actions.inventory.before");
+    public static final IKey ACTIONS_INVENTORY_AFTER = L10n.lang("bbs.ui.actions.inventory.after");
+    public static final IKey ACTIONS_WORLD_ITEM_REMOVED = L10n.lang("bbs.ui.actions.inventory.removed");
+    public static final IKey ACTIONS_FAITHFUL_INVENTORY = L10n.lang("bbs.ui.actions.inventory.faithful_inventory");
+    public static final IKey ACTIONS_FAITHFUL_ITEMS = L10n.lang("bbs.ui.actions.inventory.faithful_items");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_BLOCKS = L10n.lang("bbs.ui.action.clips.tabs.blocks");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_COMBAT = L10n.lang("bbs.ui.action.clips.tabs.combat");
     public static final IKey ACTION_TIMELINE_CLIPS_TABS_ITEMS = L10n.lang("bbs.ui.action.clips.tabs.items");
@@ -122,6 +146,12 @@ public class UIKeys
     public static final IKey CAMERA_PANELS_CURVES_BRIGHTNESS = L10n.lang("bbs.ui.camera.panels.curves.brightness");
     public static final IKey CAMERA_PANELS_CURVES_SUN_ROTATION = L10n.lang("bbs.ui.camera.panels.curves.sun_rotation");
     public static final IKey CAMERA_PANELS_CURVES_WEATHER = L10n.lang("bbs.ui.camera.panels.curves.weather");
+    public static final IKey CHROMA_SKY_COLOR = L10n.lang("bbs.config.chroma_sky.color");
+    public static final IKey CHROMA_SKY_TITLE = L10n.lang("bbs.config.chroma_sky.title");
+    public static final IKey CHROMA_SKY_ENABLED = L10n.lang("bbs.config.chroma_sky.enabled");
+    public static final IKey CHROMA_SKY_TERRAIN = L10n.lang("bbs.config.chroma_sky.terrain");
+    public static final IKey CHROMA_SKY_CLOUDS = L10n.lang("bbs.config.chroma_sky.clouds");
+    public static final IKey CHROMA_SKY_BILLBOARD = L10n.lang("bbs.config.chroma_sky.billboard");
     public static final IKey CAMERA_PANELS_CURVES_CHROMA_SKY_COLOR = L10n.lang("bbs.ui.camera.panels.curves.chroma_sky_color");
     public static final IKey CAMERA_PANELS_CURVE_ADD = L10n.lang("bbs.ui.camera.panels.curve.add");
     public static final IKey CAMERA_PANELS_CURVE_REMOVE = L10n.lang("bbs.ui.camera.panels.curve.remove");
@@ -632,6 +662,10 @@ public class UIKeys
     public static final IKey MODEL_COLOR_EFFECTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.color_effects.title");
     public static final IKey MODEL_COLOR_EFFECTS_RESET = L10n.lang("bbs.ui.forms.editors.model.color_effects.reset");
     public static final IKey MODEL_COLOR_EFFECTS_BRIGHTNESS = L10n.lang("bbs.ui.forms.editors.model.color_effects.brightness");
+    public static final IKey MODEL_COLOR_PAINT = L10n.lang("bbs.ui.forms.editors.model.color_effects.paint");
+    public static final IKey MODEL_COLOR_GLOW = L10n.lang("bbs.ui.forms.editors.model.color_effects.glow");
+    public static final IKey MODEL_GLOW_RADIUS = L10n.lang("bbs.ui.forms.editors.model.colors.glow_radius");
+    public static final IKey MODEL_COLOR_INTENSITY = L10n.lang("bbs.ui.camera.panels.effects.intensity");
     public static final IKey MODEL_COLOR_EFFECTS_CONTRAST = L10n.lang("bbs.ui.forms.editors.model.color_effects.contrast");
     public static final IKey MODEL_COLOR_EFFECTS_HUE = L10n.lang("bbs.ui.forms.editors.model.color_effects.hue");
     public static final IKey MODEL_COLOR_EFFECTS_SATURATION = L10n.lang("bbs.ui.forms.editors.model.color_effects.saturation");
@@ -988,6 +1022,7 @@ public class UIKeys
     public static final IKey KEYFRAMES_SHAPES_TRIANGLE = L10n.lang("bbs.ui.keyframes.shapes.triangle");
     public static final IKey KEYFRAMES_SHAPES_TRI_STAR = L10n.lang("bbs.ui.keyframes.shapes.tri_star");
     public static final IKey KEYFRAMES_TICK = L10n.lang("bbs.ui.keyframes.tick");
+    public static final IKey KEYFRAMES_TRACK_GROUP_TRANSFORMS = L10n.lang("bbs.ui.keyframes.track_group.transforms");
     public static final IKey KEYFRAMES_VALUE = L10n.lang("bbs.ui.keyframes.value");
     public static final IKey KEYFRAMES_RECORD_VALUE = L10n.lang("bbs.ui.keyframes.record_value");
     public static final IKey KEYS_LIST = L10n.lang("bbs.ui.keys.list");
@@ -1649,4 +1684,9 @@ public class UIKeys
     public static final IKey UI_CREATOR_IMAGE_STRETCH = L10n.lang("bbs.ui.creator.image_stretch");
     public static final IKey UI_CREATOR_NO_IMAGE = L10n.lang("bbs.ui.creator.no_image");
     public static final IKey UI_CREATOR_TEXT_FIELD = L10n.lang("bbs.ui.creator.text_field");
+    public static final KeyCollection BOSS_BAR = new KeyCollection("bbs.ui.boss_bar.^");
+    public static final KeyCollection EFFECT_PROPERTIES = new KeyCollection("bbs.ui.camera.panels.effects.^");
+    public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
+
+    public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");
 }
