@@ -14,6 +14,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UILabelListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -35,6 +36,7 @@ public class UICurveClip extends UIClip<CurveClip>
     public UIKeyframeEditor keyframes;
     public UIButton edit;
     public UISection curveSection;
+    private UIKeyframeGroup chromaGroup;
 
     public UICurveClip(CurveClip clip, IUIClipsDelegate editor)
     {
@@ -69,7 +71,7 @@ public class UICurveClip extends UIClip<CurveClip>
         if (!existing.contains(ShaderCurves.SUN_ROTATION)) list.add(new Label<>(UIKeys.CAMERA_PANELS_CURVES_SUN_ROTATION, ShaderCurves.SUN_ROTATION));
         if (!existing.contains(CurveClip.SUN_PATH_ROTATION)) list.add(new Label<>(UIKeys.WORLD_SUN_PATH_ROTATION, CurveClip.SUN_PATH_ROTATION));
         if (!existing.contains(ShaderCurves.WEATHER)) list.add(new Label<>(UIKeys.CAMERA_PANELS_CURVES_WEATHER, ShaderCurves.WEATHER));
-        if (!existing.contains(CurveClip.CHROMA_SKY_COLOR)) list.add(new Label<>(UIKeys.CAMERA_PANELS_CURVES_CHROMA_SKY_COLOR, CurveClip.CHROMA_SKY_COLOR));
+        if (!existing.containsAll(List.of(CurveClip.CHROMA_SKY_ENABLED, CurveClip.CHROMA_SKY_COLOR, CurveClip.CHROMA_SKY_TERRAIN, CurveClip.CHROMA_SKY_CLOUDS, CurveClip.CHROMA_SKY_BILLBOARD))) list.add(new Label<>(UIKeys.CHROMA_SKY_TITLE, CurveClip.CHROMA_SKY));
 
         UILabelListOverlayPanel panel = new UILabelListOverlayPanel(UIKeys.CAMERA_PANELS_PICK_KEY, list, callback);
 
@@ -104,7 +106,11 @@ public class UICurveClip extends UIClip<CurveClip>
 
                 offerCurveKeys(this.getContext(), existing, (s) ->
                 {
-                    if (CurveClip.isColorChannelId(s))
+                    if (CurveClip.CHROMA_SKY.equals(s))
+                    {
+                        this.addChromaChannels(existing);
+                    }
+                    else if (CurveClip.isColorChannelId(s))
                     {
                         this.clip.channels.addChannel(s, KeyframeFactories.COLOR);
                     }
@@ -138,9 +144,17 @@ public class UICurveClip extends UIClip<CurveClip>
         this.edit.keys().register(Keys.FORMS_EDIT, () -> this.edit.clickItself());
     }
 
-    private void addKeyframeSheet(KeyframeChannel<?> channel)
+    private UIKeyframeSheet createKeyframeSheet(KeyframeChannel<?> channel)
     {
-        int sheetColor = channel.getId().hashCode() & Colors.RGB;
+        int sheetColor = switch (channel.getId())
+        {
+            case CurveClip.CHROMA_SKY_ENABLED -> 0xEEEEEE;
+            case CurveClip.CHROMA_SKY_COLOR -> 0xEA80FC;
+            case CurveClip.CHROMA_SKY_TERRAIN -> 0x74C66A;
+            case CurveClip.CHROMA_SKY_CLOUDS -> 0x84C9EF;
+            case CurveClip.CHROMA_SKY_BILLBOARD -> 0xE9B45A;
+            default -> channel.getId().hashCode() & Colors.RGB;
+        };
 
         IKey label = switch (channel.getId())
         {
@@ -148,10 +162,24 @@ public class UICurveClip extends UIClip<CurveClip>
             case ShaderCurves.SUN_ROTATION -> UIKeys.CAMERA_PANELS_CURVES_SUN_ROTATION;
             case ShaderCurves.BRIGHTNESS -> UIKeys.CAMERA_PANELS_CURVES_BRIGHTNESS;
             case ShaderCurves.WEATHER -> UIKeys.CAMERA_PANELS_CURVES_WEATHER;
-            case CurveClip.CHROMA_SKY_COLOR -> UIKeys.CAMERA_PANELS_CURVES_CHROMA_SKY_COLOR;
+            case CurveClip.CHROMA_SKY_ENABLED -> UIKeys.CHROMA_SKY_ENABLED;
+            case CurveClip.CHROMA_SKY_TERRAIN -> UIKeys.CHROMA_SKY_TERRAIN;
+            case CurveClip.CHROMA_SKY_CLOUDS -> UIKeys.CHROMA_SKY_CLOUDS;
+            case CurveClip.CHROMA_SKY_BILLBOARD -> UIKeys.CHROMA_SKY_BILLBOARD;
+            case CurveClip.CHROMA_SKY_COLOR -> UIKeys.CHROMA_SKY_COLOR;
             default -> IKey.constant(channel.getId());
         };
-        this.keyframes.view.addSheet(new UIKeyframeSheet(channel.getId(), label, sheetColor, false, channel, null));
+        return new UIKeyframeSheet(channel.getId(), label, sheetColor, false, channel, null);
+    }
+
+    private void addChromaChannels(List<String> existing)
+    {
+        for (String id : List.of(CurveClip.CHROMA_SKY_ENABLED, CurveClip.CHROMA_SKY_TERRAIN, CurveClip.CHROMA_SKY_CLOUDS))
+        {
+            if (!existing.contains(id)) this.clip.channels.addChannel(id, KeyframeFactories.BOOLEAN);
+        }
+        if (!existing.contains(CurveClip.CHROMA_SKY_COLOR)) this.clip.channels.addChannel(CurveClip.CHROMA_SKY_COLOR, KeyframeFactories.COLOR);
+        if (!existing.contains(CurveClip.CHROMA_SKY_BILLBOARD)) this.clip.channels.addChannel(CurveClip.CHROMA_SKY_BILLBOARD, KeyframeFactories.DOUBLE);
     }
 
     @Override
@@ -170,12 +198,21 @@ public class UICurveClip extends UIClip<CurveClip>
 
         this.keyframes.view.removeAllSheets();
 
+        boolean collapsed = this.chromaGroup == null || this.chromaGroup.collapsed;
+        this.chromaGroup = new UIKeyframeGroup(UIKeys.CHROMA_SKY_TITLE);
+        this.chromaGroup.collapsed = collapsed;
         for (KeyframeChannel<?> channel : this.clip.channels.getAllKeyframeChannels())
         {
-            this.addKeyframeSheet(channel);
+            UIKeyframeSheet sheet = this.createKeyframeSheet(channel);
+            if (channel.getId().startsWith(CurveClip.CHROMA_SKY + "_")) this.chromaGroup.add(sheet);
+            else this.keyframes.view.addSheet(sheet);
         }
-
+        List<String> chromaOrder = List.of(CurveClip.CHROMA_SKY_ENABLED, CurveClip.CHROMA_SKY_COLOR,
+            CurveClip.CHROMA_SKY_TERRAIN, CurveClip.CHROMA_SKY_CLOUDS, CurveClip.CHROMA_SKY_BILLBOARD);
+        this.chromaGroup.children.sort((a, b) -> Integer.compare(
+            chromaOrder.indexOf(((UIKeyframeSheet) a).channel.getId()), chromaOrder.indexOf(((UIKeyframeSheet) b).channel.getId())));
         this.keyframes.view.organizeTracks();
+        if (!this.chromaGroup.children.isEmpty()) this.keyframes.view.addElement(this.chromaGroup);
     }
 
     @Override

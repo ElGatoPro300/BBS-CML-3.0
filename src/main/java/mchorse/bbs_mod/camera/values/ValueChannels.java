@@ -17,6 +17,7 @@ import java.util.Set;
 public class ValueChannels extends ValueGroup
 {
     private final List<KeyframeChannel<Double>> doubleChannels = new ArrayList<>();
+    private final List<KeyframeChannel<Boolean>> booleanChannels = new ArrayList<>();
     private final List<KeyframeChannel<Color>> colorChannels = new ArrayList<>();
 
     public ValueChannels(String id)
@@ -60,6 +61,11 @@ public class ValueChannels extends ValueGroup
     public List<KeyframeChannel<Color>> getColorChannels()
     {
         return this.collectInto(KeyframeFactories.COLOR, this.colorChannels);
+    }
+
+    public List<KeyframeChannel<Boolean>> getBooleanChannels()
+    {
+        return this.collectInto(KeyframeFactories.BOOLEAN, this.booleanChannels);
     }
 
     /**

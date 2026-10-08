@@ -724,6 +724,41 @@ public class BBSRendering
         return null;
     }
 
+    private static Double getChromaSkyValue(String id)
+    {
+        if (MinecraftClient.getInstance().isOnThread()
+            && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
+        {
+            Double value = CurveClip.getValues(controller.getContext()).get(id);
+            if (value != null && Double.isFinite(value)) return value;
+        }
+        return null;
+    }
+
+    public static boolean isChromaSkyEnabled()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_ENABLED);
+        return value == null ? BBSSettings.chromaSkyEnabled.get() : value != 0D;
+    }
+
+    public static boolean isChromaSkyTerrain()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_TERRAIN);
+        return value == null ? BBSSettings.chromaSkyTerrain.get() : value != 0D;
+    }
+
+    public static boolean isChromaSkyClouds()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_CLOUDS);
+        return value == null ? BBSSettings.chromaSkyClouds.get() : value != 0D;
+    }
+
+    public static float getChromaSkyBillboard()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_BILLBOARD);
+        return value == null ? BBSSettings.chromaSkyBillboard.get() : (float) Math.clamp(value, 0D, 256D);
+    }
+
     public static Integer getChromaSkyColorArgb()
     {
         if (!MinecraftClient.getInstance().isOnThread())

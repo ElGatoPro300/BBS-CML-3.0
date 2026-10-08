@@ -19,6 +19,11 @@ public class CurveClip extends CameraClip
     public static final String SHADER_CURVES_PREFIX = "curve.";
     public static final String SUN_PATH_ROTATION = "sun_path_rotation";
 
+    public static final String CHROMA_SKY = "chroma_sky";
+    public static final String CHROMA_SKY_ENABLED = "chroma_sky_enabled";
+    public static final String CHROMA_SKY_TERRAIN = "chroma_sky_terrain";
+    public static final String CHROMA_SKY_CLOUDS = "chroma_sky_clouds";
+    public static final String CHROMA_SKY_BILLBOARD = "chroma_sky_billboard";
     public static final String CHROMA_SKY_COLOR = "chroma_sky_color";
 
     public static boolean isColorChannelId(String id)
@@ -55,6 +60,14 @@ public class CurveClip extends CameraClip
             if (!channel.isEmpty())
             {
                 values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition));
+            }
+        }
+
+        for (KeyframeChannel<Boolean> channel : this.channels.getBooleanChannels())
+        {
+            if (!channel.isEmpty())
+            {
+                values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition, false) ? 1D : 0D);
             }
         }
 
