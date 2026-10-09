@@ -248,7 +248,7 @@ flowchart TB
 | 🔳 | UV editor | `UIModelUVEditor` | Missing |
 | 🔳 | PhysBone runtime + panel | `cubic/physics/*`, `UIModelPhysBonePanel` | Missing |
 | 🔳 | IK solver / chains + panel | `cubic/ik/*`, `UIModelIKPanel` | Missing |
-| 🟨 | ModelForm IK / physics **form panels** (3.0 early peel) | — / `UIModelIKFormPanel`, `UIModelPhysicsFormPanel` | Physics present; **Form Editor IK tab gated off** until Block I (`BBSFeatures.MODEL_FORM_IK_UI`) — see [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) |
+| 🟨 | ModelForm IK / physics **form panels** (3.0 early peel) | — / `UIModelIKFormPanel`, `UIModelPhysicsFormPanel` | Classes kept on disk; **both Form Editor tabs gated off** until Block I (`MODEL_FORM_IK_UI` + `MODEL_FORM_PHYSICS_UI`) — see [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) |
 | 🔳 | LookAt / eyes sections | `UIModelLookAtSection`, … | Missing |
 | 🔳 | Sneak / hands / armor / items / first-person transform editors | various `UIModel*Section` / `*TransformEditor` | Missing |
 | 🔳 | Gecko animations section | `UIModelGeckoAnimationsSection` | Missing |
@@ -344,8 +344,8 @@ Form-editor chrome that is easy to forget when only listing form *types*. Many o
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| 🟨 | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler` | Present; **dual-sidebar + clipboard icons** planned — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) |
-| 🔳 | Dual sidebars (left outliner / right inspector) + body-part clipboard icons | `UIFormEditor` left `forms` + header COPY/PASTE/REMOVE | Single right stack today; restore 2.2 ergonomics (gizmo toolbar still separate) |
+| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler`, `UIFormOutliner` | Dual-sidebar + clipboard chrome landed — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) (gizmo toolbar still Block M/K) |
+| ✅ | Dual sidebars (left outliner / right inspector) + body-part clipboard icons | `UIFormEditor` left `forms` + header ADD/COPY/PASTE/REMOVE | Done; body-part props on left split; IK/Physics tabs gated (`BBSFeatures`) |
 | ✅ | Body-part editor / nested edit | `UIBodyPartEditor`, `UINestedEdit` | Present |
 | ✅ | Animation states overlay + editors | `UIAnimationStatesOverlayPanel`, … | Present |
 | ✅ | Crop editor / overlay | `UICropEditor`, `UICropOverlayPanel` | Present |

@@ -1116,12 +1116,20 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void undo()
     {
-        if (this.form != null && this.undoHandler.getUndoManager().undo(this.form)) UIUtils.playClick();
+        if (this.form != null && this.undoHandler.getUndoManager().undo(this.form))
+        {
+            UIUtils.playClick();
+            this.refreshFormList();
+        }
     }
 
     public void redo()
     {
-        if (this.form != null && this.undoHandler.getUndoManager().redo(this.form)) UIUtils.playClick();
+        if (this.form != null && this.undoHandler.getUndoManager().redo(this.form))
+        {
+            UIUtils.playClick();
+            this.refreshFormList();
+        }
     }
 
     public void refreshFormList()
