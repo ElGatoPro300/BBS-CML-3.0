@@ -72,7 +72,6 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
-import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -106,15 +105,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
-    private static final String SPLIT_TREE_WIDTH = "form_editor.tree_width";
-    private static final String SPLIT_INSPECTOR_WIDTH = "form_editor.inspector_width";
-    private static final String SPLIT_OUTLINER = "form_editor.outliner_split";
-
-    private static boolean TOGGLED = true;
-
-    private float treeWidth = 0.22F;
-    private float inspectorWidth = 0.22F;
-
     /* Palette for picking a form for body parts */
     public UIFormPalette palette;
 
@@ -140,6 +130,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public UIIcon formModeBtn;
     public UIIcon keyframeModeBtn;
     public UIElement keyframeEditorContainer;
+    public UIFormEditorSidebars sidebars;
     private UILabel keyframePlaceholder;
     private InspectorMode inspectorMode = InspectorMode.FORM;
 
@@ -241,7 +232,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                 return current != null && current.getForm() != null;
             });
 
-        this.loadSidebarSplits();
+        this.sidebars = new UIFormEditorSidebars(this);
+        this.sidebars.loadSplits();
 
         this.formModeBtn = new UIIcon(Icons.PROPERTIES, (b) -> this.setInspectorMode(InspectorMode.FORM));
         this.formModeBtn.tooltip(UIKeys.FORMS_EDITOR_FORM, Direction.BOTTOM);
@@ -257,7 +249,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         /* Left column: form tree (top) + body-part props (bottom when a part is selected). */
         this.forms = new UIElement();
-        this.forms.relative(this).x(0).w(this.treeWidth).minW(160).h(1F);
+        this.forms.relative(this).x(0).w(this.sidebars.getTreeWidth()).minW(160).h(1F);
 
         this.outliner = new UIFormOutliner(this, this.copyPasteController, modeSwitch);
         this.outliner.relative(this.forms).w(1F).h(1F);
@@ -269,29 +261,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.bodyPartEditor.relative(this.forms).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
         this.bodyPartEditor.setVisible(false);
 
-        this.outlinerSplitter = new UIDraggable((context) ->
-        {
-            int diff = context.mouseY - this.forms.area.y;
-            float f = diff / (float) this.forms.area.h;
-
-            this.outlinerSplitRatio = MathUtils.clamp(f, 0.2F, 0.8F);
-            this.updateLeftSplit();
-        });
-        this.outlinerSplitter.rendering((context) ->
-        {
-            float alpha = (this.outlinerSplitter.isDragging() || this.outlinerSplitter.area.isInside(context)) ? 0.75F : 0.45F;
-            int color = Colors.setA(BBSSettings.primaryColor.get(), alpha);
-
-            context.batcher.box(this.outlinerSplitter.area.x, this.outlinerSplitter.area.y + 2, this.outlinerSplitter.area.ex(), this.outlinerSplitter.area.ey() - 2, color);
-        }).dragEnd(() -> this.persistSplit(SPLIT_OUTLINER, this.outlinerSplitRatio));
-        this.outlinerSplitter.relative(this.forms).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
-        this.outlinerSplitter.setVisible(false);
-
+        this.outlinerSplitter = this.sidebars.createOutlinerSplitter();
         this.forms.add(this.outliner, this.bodyPartEditor, this.outlinerSplitter);
 
         /* Right column: form / keyframe inspector only. */
         this.rightSidebar = new UIElement();
-        this.rightSidebar.relative(this).x(1F).w(this.inspectorWidth).minW(180).h(1F).anchorX(1F);
+        this.rightSidebar.relative(this).x(1F).w(this.sidebars.getInspectorWidth()).minW(180).h(1F).anchorX(1F);
 
         this.keyframeEditorContainer = new UIElement()
         {
@@ -383,9 +358,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             return open ? Icons.LEFTLOAD : Icons.RIGHTLOAD;
         }, (b) ->
         {
-            this.toggleSidebar();
-
-            TOGGLED = !TOGGLED;
+            this.sidebars.toggleSidebar();
+            UIFormEditorSidebars.setToggled(!UIFormEditorSidebars.isToggled());
         });
         this.toggleSidebar.tooltip(UIKeys.FORMS_EDITOR_TOGGLE_TREE, Direction.RIGHT);
         this.openStateEditor = new UIIcon(Icons.GALLERY, (b) -> this.toggleStateEditor());
@@ -417,74 +391,17 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         /* Gutter just to the right of the left outliner. */
         this.icons.relative(this.forms).x(1F, 8).y(1F, -8).w(20).h(3 * 20).anchorY(1F);
 
-        UIRenderable sidebarsBackground = new UIRenderable((context) ->
-        {
-            int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
+        UIRenderable sidebarsBackground = this.sidebars.createBackground();
 
-            if (this.forms.isVisible())
-            {
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.forms.area);
-                }
-                else
-                {
-                    this.forms.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.forms.area.ex() - 1, this.forms.area.y, this.forms.area.ex(), this.forms.area.ey(), outline);
-            }
-
-            if (this.rightSidebar.isVisible())
-            {
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.rightSidebar.area);
-                }
-                else
-                {
-                    this.rightSidebar.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.rightSidebar.area.x, this.rightSidebar.area.y, this.rightSidebar.area.x + 1, this.rightSidebar.area.ey(), outline);
-            }
-        });
-
-        this.treeResizer = new UIDraggable((context) ->
-        {
-            int diff = context.mouseX - this.forms.area.x;
-            float f = diff / (float) this.area.w;
-
-            this.treeWidth = MathUtils.clamp(f, 0.12F, 0.4F);
-            this.forms.w(this.treeWidth).resize();
-            this.updateLeftSplit();
-            this.updateStatesEditorLayout();
-            this.resize();
-        }).dragEnd(() -> this.persistSplit(SPLIT_TREE_WIDTH, this.treeWidth));
-        this.treeResizer.relative(this.forms).x(1F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
-
-        this.inspectorResizer = new UIDraggable((context) ->
-        {
-            int diff = this.area.ex() - context.mouseX;
-            float f = diff / (float) this.area.w;
-
-            this.inspectorWidth = MathUtils.clamp(f, 0.15F, 0.45F);
-            this.rightSidebar.w(this.inspectorWidth).resize();
-            this.updateStatesEditorLayout();
-            this.resize();
-        }).dragEnd(() -> this.persistSplit(SPLIT_INSPECTOR_WIDTH, this.inspectorWidth));
-        this.inspectorResizer.relative(this.rightSidebar).x(0F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
+        this.treeResizer = this.sidebars.createTreeResizer();
+        this.inspectorResizer = this.sidebars.createInspectorResizer();
 
         this.forms.add(this.treeResizer);
         this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
         this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
-        if (!TOGGLED)
-        {
-            this.forms.setVisible(false);
-            this.rightSidebar.setVisible(false);
-        }
+        this.sidebars.applyInitialVisibility();
 
         this.keys().register(Keys.FORMS_OPEN_STATES_EDITOR, () ->
         {
@@ -504,7 +421,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             UIUtils.playClick();
         });
 
-        this.updateStatesEditorLayout();
+        this.sidebars.updateStatesEditorLayout();
         this.setUndoId("form_editor");
     }
 
@@ -651,58 +568,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void updateStatesEditorLayout()
     {
-        if (this.statesEditor == null)
+        if (this.sidebars != null)
         {
-            return;
-        }
-
-        float vSize = BBSSettings.editorLayoutSettings.getStateEditorSizeV();
-        boolean leftOpen = this.forms != null && this.forms.isVisible();
-        boolean rightOpen = this.rightSidebar != null && this.rightSidebar.isVisible();
-        int leftInset = leftOpen ? Math.max(0, this.forms.area.ex() - this.area.x) : 0;
-
-        this.statesEditor.resetFlex().relative(this).x(leftInset).y(1F).h(vSize).anchorY(1F);
-
-        if (rightOpen)
-        {
-            this.statesEditor.wTo(this.rightSidebar.area);
-        }
-        else
-        {
-            this.statesEditor.w(1F, -leftInset);
-        }
-
-        if (this.icons != null)
-        {
-            this.icons.post(null);
-
-            if (this.statesEditor.isVisible())
-            {
-                this.icons.row(0);
-                this.icons.relative(this.forms).x(1F, 8).y(1F - vSize, -8).w(3 * 20).h(20).anchorY(1F);
-            }
-            else
-            {
-                this.icons.column(0).vertical().stretch().height(20);
-                this.icons.relative(this.forms).x(1F, 8).y(1F, -8).w(20).h(3 * 20).anchorY(1F);
-            }
-
-            this.icons.resize();
-        }
-
-        if (this.keyframeModeBtn != null)
-        {
-            this.keyframeModeBtn.setEnabled(this.statesEditor.isVisible());
-
-            if (!this.statesEditor.isVisible() && this.inspectorMode == InspectorMode.KEYFRAME)
-            {
-                this.setInspectorMode(InspectorMode.FORM);
-            }
-        }
-
-        if (this.openStateEditor != null)
-        {
-            this.openStateEditor.active(this.statesEditor.isVisible());
+            this.sidebars.updateStatesEditorLayout();
         }
     }
 
@@ -713,34 +581,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.resize();
     }
 
-    private void toggleSidebar()
+    public InspectorMode getInspectorMode()
     {
-        boolean visible = !(this.forms.isVisible() || this.rightSidebar.isVisible());
-
-        this.forms.setVisible(visible);
-        this.rightSidebar.setVisible(visible);
-        this.updateStatesEditorLayout();
-        this.resize();
-    }
-
-    private void loadSidebarSplits()
-    {
-        if (BBSSettings.editorLayoutSettings == null)
-        {
-            return;
-        }
-
-        this.treeWidth = MathUtils.clamp(BBSSettings.editorLayoutSettings.getSplitSize(SPLIT_TREE_WIDTH, this.treeWidth), 0.12F, 0.4F);
-        this.inspectorWidth = MathUtils.clamp(BBSSettings.editorLayoutSettings.getSplitSize(SPLIT_INSPECTOR_WIDTH, this.inspectorWidth), 0.15F, 0.45F);
-        this.outlinerSplitRatio = MathUtils.clamp(BBSSettings.editorLayoutSettings.getSplitSize(SPLIT_OUTLINER, this.outlinerSplitRatio), 0.15F, 0.85F);
-    }
-
-    private void persistSplit(String key, float value)
-    {
-        if (BBSSettings.editorLayoutSettings != null)
-        {
-            BBSSettings.editorLayoutSettings.setSplitSize(key, value);
-        }
+        return this.inspectorMode;
     }
 
     void createFormContextMenu(ContextMenuManager menu)
@@ -996,40 +839,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.outlinerSplitter.setVisible(false);
         }
 
-        this.updateLeftSplit();
+        this.sidebars.updateLeftSplit();
         this.switchEditor(entry.getForm());
 
         if (this.outliner != null)
         {
             this.outliner.syncSelectionChrome();
         }
-    }
-
-    /**
-     * When a body part is selected, tree / body share {@link #outlinerSplitRatio};
-     * otherwise the outliner fills the left rail.
-     */
-    private void updateLeftSplit()
-    {
-        boolean showBody = this.bodyPartEditor != null && this.bodyPartEditor.isVisible();
-
-        if (showBody)
-        {
-            this.outliner.h(this.outlinerSplitRatio);
-            this.outlinerSplitter.y(this.outlinerSplitRatio).setVisible(true);
-            this.bodyPartEditor.y(this.outlinerSplitRatio).h(1F - this.outlinerSplitRatio);
-        }
-        else
-        {
-            this.outliner.h(1F);
-
-            if (this.outlinerSplitter != null)
-            {
-                this.outlinerSplitter.setVisible(false);
-            }
-        }
-
-        this.forms.resize();
     }
 
 
@@ -1085,9 +901,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
             this.pickState(main);
 
-            if (TOGGLED != this.forms.isVisible())
+            if (UIFormEditorSidebars.isToggled() != this.forms.isVisible())
             {
-                this.toggleSidebar();
+                this.sidebars.toggleSidebar();
             }
 
             this.palette.accept(form);
@@ -1099,7 +915,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             /* Root form has no body-part — keep the lower half collapsed. */
             this.bodyPartEditor.setVisible(false);
             this.outlinerSplitter.setVisible(false);
-            this.updateLeftSplit();
+            this.sidebars.updateLeftSplit();
 
             if (this.outliner != null)
             {
@@ -1215,17 +1031,10 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         super.afterResizeApplied();
 
-        if (this.forms != null)
+        if (this.sidebars != null)
         {
-            EditorSidebarSizing.apply(this, this.forms, 160);
+            this.sidebars.applySidebarSizing();
         }
-
-        if (this.rightSidebar != null)
-        {
-            EditorSidebarSizing.apply(this, this.rightSidebar, 180);
-        }
-
-        this.updateStatesEditorLayout();
     }
 
     @Override

@@ -1,6 +1,6 @@
 # Form editor shell refactor — `UIFormEditor` orchestrator peel
 
-Status: **decisions locked — ready for R1** (awaiting “go” to implement).  
+Status: **R1 done** — sidebars collaborator landed; R2 next.  
 Branch: **`master`**.  
 Depends on: [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) (**done**).  
 Structural model: film shell peels — [`../architecture/film-shell-alignment-plan.md`](../architecture/film-shell-alignment-plan.md), [`../architecture/code-organization.md`](../architecture/code-organization.md).  
@@ -123,8 +123,8 @@ Leave `forms` / `formsList` / `bodyPartEditor` / etc. **public** during peels to
 
 | Piece | Today (approx.) | After R1–R3 (target) |
 |-------|-----------------|----------------------|
-| `UIFormEditor` | ~1420 | ≤ ~800 |
-| Sidebars | ~250–350 inline | ~250–350 new class |
+| `UIFormEditor` | ~1420 → **~1230** after R1 | ≤ ~800 after R3 |
+| Sidebars | inline → **`UIFormEditorSidebars` ~287** | done (R1) |
 | Body-part actions | ~200–280 inline | ~200–280 new class |
 | Gizmo / cursor | ~200–250 inline | ~200–250 new class |
 | `UIFormOutliner` | ~208 | unchanged unless tiny follow-ups |
@@ -147,7 +147,7 @@ graph TD
 | Wave | Work | Effort | Exit criteria |
 |------|------|--------|---------------|
 | **R0** | Blueprint + Phase 2 answers; freeze behavior | — | **Done** (decisions locked) |
-| **R1** | Extract sidebar layout/persist/left-split/states insets | Media | Editor ≤ ~1100; dual rails identical |
+| **R1** | Extract `UIFormEditorSidebars` (persist, left split, resizers, states insets, toggle, sizing) | Media | **Done** — editor ~1230 LOC (was ~1420); sidebars ~287; ctor still mounts chrome (R2/R3 shrink further) |
 | **R2** | Extract body-part CRUD + menu + setupFace | Media | Outliner/actions still work; editor ≤ ~950 |
 | **R3** | Extract gizmo/pick/cursor math | Media | Viewport pick + gizmo parity; editor ≤ ~800 |
 | **R4** | **Skip by default** — only if R3 leaves editor clearly ≫ 800 | Small–Media | ≤ ~800 |
