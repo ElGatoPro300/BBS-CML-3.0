@@ -30,10 +30,23 @@ public class BBSShaders
     public static final ShaderProgramKey PICKER_PARTICLES_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_particles"), VertexFormats.POSITION_COLOR_TEXTURE_LIGHT, Defines.EMPTY);
     public static final ShaderProgramKey PICKER_MODELS_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/picker_models"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
 
+    public static final ShaderProgramKey GLOW_CAPTURE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_capture"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey GLOW_VISIBILITY_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_visibility"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey GLOW_BLUR_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_blur"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey GLOW_COMPOSITE_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/glow_composite"), VertexFormats.POSITION_TEXTURE, Defines.EMPTY);
+    public static final ShaderProgramKey SURFACE_EMISSION_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+    public static final ShaderProgramKey SURFACE_DARKENING_KEY = new ShaderProgramKey(Identifier.of(BBSMod.MOD_ID, "core/surface_darkening"), VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, Defines.EMPTY);
+
     private static final List<Runnable> LOADERS = new ArrayList<>();
 
     private static ShaderProgram model;
     private static ShaderProgram colorEffects;
+    private static ShaderProgram glowCapture;
+    private static ShaderProgram glowVisibility;
+    private static ShaderProgram glowBlur;
+    private static ShaderProgram glowComposite;
+    private static ShaderProgram surfaceEmission;
+    private static ShaderProgram surfaceDarkening;
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
@@ -56,6 +69,12 @@ public class BBSShaders
     {
         if (model != null) model.close();
         if (colorEffects != null) colorEffects.close();
+        if (glowCapture != null) glowCapture.close();
+        if (glowVisibility != null) glowVisibility.close();
+        if (glowBlur != null) glowBlur.close();
+        if (glowComposite != null) glowComposite.close();
+        if (surfaceEmission != null) surfaceEmission.close();
+        if (surfaceDarkening != null) surfaceDarkening.close();
         if (multiLink != null) multiLink.close();
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
@@ -73,6 +92,12 @@ public class BBSShaders
 
         model = loader.getOrCreateProgram(MODEL_KEY);
         colorEffects = loader.getOrCreateProgram(COLOR_EFFECTS_KEY);
+        glowCapture = loader.getOrCreateProgram(GLOW_CAPTURE_KEY);
+        glowVisibility = loader.getOrCreateProgram(GLOW_VISIBILITY_KEY);
+        glowBlur = loader.getOrCreateProgram(GLOW_BLUR_KEY);
+        glowComposite = loader.getOrCreateProgram(GLOW_COMPOSITE_KEY);
+        surfaceEmission = loader.getOrCreateProgram(SURFACE_EMISSION_KEY);
+        surfaceDarkening = loader.getOrCreateProgram(SURFACE_DARKENING_KEY);
         multiLink = loader.getOrCreateProgram(MULTILINK_KEY);
         subtitles = loader.getOrCreateProgram(SUBTITLES_KEY);
         imageOverlay = loader.getOrCreateProgram(IMAGE_OVERLAY_KEY);
@@ -105,6 +130,31 @@ public class BBSShaders
     public static ShaderProgram getColorEffects()
     {
         return colorEffects;
+    }
+
+    public static ShaderProgram getGlowCapture()
+    {
+        return glowCapture;
+    }
+
+    public static ShaderProgram getGlowVisibility()
+    {
+        return glowVisibility;
+    }
+
+    public static ShaderProgram getGlowBlur()
+    {
+        return glowBlur;
+    }
+
+    public static ShaderProgram getGlowComposite()
+    {
+        return glowComposite;
+    }
+
+    public static ShaderProgram getSurfaceEmission(boolean darkening)
+    {
+        return darkening ? surfaceDarkening : surfaceEmission;
     }
 
     public static ShaderProgram getMultilinkProgram()

@@ -2,6 +2,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.data.types.StringType;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.ColorEffectsKeyframeFactory;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.utils.interps.IInterp;
@@ -70,6 +71,27 @@ public final class ColorEffectsCheck
         check(middle.equals(new ColorEffects(0.125F, 1.5F, 360F, 0.75F)), "Interpolation preserves authored hue turns");
         ColorEffects maskedMiddle = factory.interpolate(null, masked, masked, null, linear, 0.5F);
         check(maskedMiddle.equals(masked), "Composite keyframes retain the mask");
+        SurfaceColor paint = new SurfaceColor(0.2F, 0.4F, 0.6F, 0.5F, mask);
+        SurfaceColor glow = new SurfaceColor(1F, 0.5F, 0F, 2F, SpatialColorMask.DISABLED);
+        check(new SurfaceColor(1F, 1F, 1F, 1000F, null).intensity() == 1000F, "Glow can exceed the former limit");
+        check(new SurfaceColor(1F, 1F, 1F, Float.POSITIVE_INFINITY, null).intensity() == 0F, "Infinite emission is rejected");
+        ColorEffects surfaces = new ColorEffects(0F, 1F, 0F, 1F, SpatialColorMask.DISABLED, paint, glow);
+        check(factory.fromData(factory.toData(surfaces)).equals(surfaces), "Version 3 preserves independent paint and glow masks");
+        ColorEffects faded = factory.interpolate(null, ColorEffects.DEFAULT, surfaces, null, linear, 0.5F);
+        check(faded.paint().intensity() == 0.25F && faded.glow().intensity() == 1F, "Independent surface intensities interpolate");
+        SurfaceColor halo = new SurfaceColor(1F, 0.5F, 0F, 80F, mask, 64F);
+        check(SurfaceColor.decode(halo.encode()).equals(halo), "Halo radius persists with masks");
+        check(SurfaceColor.interpolate(SurfaceColor.DISABLED, SurfaceColor.DISABLED, halo, halo, linear, 0.5F).radius() == 32F,
+            "Halo radius interpolates independently");
+        check(SurfaceColor.decode(new MapType()).radius() == 0F, "Legacy films keep the halo disabled");
+        check(new SurfaceColor(1F, 1F, 1F, 1F, null, Float.NaN).radius() == 0F, "Invalid halo radius is disabled");
+        check(new SurfaceColor(1F, 1F, 1F, 1F, null, 1000F).radius() == 128F, "Halo allocation radius is bounded");
+        check(!surfaces.isNeutral(), "Surface effects prevent neutral bypass");
+        MapType old = factory.toData(surfaces).asMap();
+        old.putInt("version", 2);
+        check(factory.fromData(old).isNeutral(), "Version 2 does not interpret future surface fields");
+        check(new SurfaceColor(Float.NaN, -1F, 100F, Float.NaN, null).equals(
+            new SurfaceColor(1F, 0F, 1F, 0F, SpatialColorMask.DISABLED)), "Invalid surface inputs are sanitized");
         factory.interpolate(null, ColorEffects.DEFAULT, authored, null, linear, 0.9F);
         check(middle.hue() == 360F, "Later interpolation must not mutate an earlier draw snapshot");
         check(factory.copy(authored).equals(authored), "Immutable copy");

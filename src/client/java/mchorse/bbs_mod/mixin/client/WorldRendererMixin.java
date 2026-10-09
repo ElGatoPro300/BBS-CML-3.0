@@ -11,12 +11,15 @@ import net.minecraft.client.render.FogShape;
 import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 import net.minecraft.util.math.Vec3d;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.joml.Matrix4f;
@@ -28,13 +31,26 @@ import org.lwjgl.opengl.GL11;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @ModifyVariable(method = "method_62215", at = @At("STORE"), ordinal = 0)
+    private MatrixStack bbs$rotateSkyView(MatrixStack matrices)
+    {
+        float degrees = BBSRendering.getSunPathRotationDegrees();
+
+        if (degrees != 0F)
+        {
+            matrices.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(degrees));
+        }
+
+        return matrices;
+    }
+
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 
     @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get())
+        if (BBSRendering.isChromaSkyEnabled())
         {
             Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
             int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
@@ -48,12 +64,21 @@ public class WorldRendererMixin
         }
     }
 
+    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(CallbackInfo info)
+    {
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds()) info.cancel();
+    }
+
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, Matrix4f projectionMatrix, CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
-            BBSRendering.onRenderChunkLayer(positionMatrix);
+            if (renderLayer == RenderLayer.getSolid())
+            {
+                BBSRendering.onRenderChunkLayer(positionMatrix);
+            }
 
             info.cancel();
         }

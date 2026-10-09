@@ -1,0 +1,24 @@
+{
+    "vertex": "bbs:core/outline_screen",
+    "fragment": "bbs:core/glow_blur",
+    "attributes": [
+        "Position",
+        "UV0"
+    ],
+    "samplers": [
+        {
+            "name": "Sampler0"
+        }
+    ],
+    "uniforms": [
+        {
+            "name": "Direction",
+            "type": "float",
+            "count": 2,
+            "values": [
+                0,
+                0
+            ]
+        }
+    ]
+}

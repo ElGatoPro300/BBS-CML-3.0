@@ -91,6 +91,11 @@ public class UIInterpolationContextMenu extends UIContextMenu
         INTERP_ICON_MAP.put(Interpolations.BSPLINE, Icons.INTERP_BSPLINE);
         INTERP_ICON_MAP.put(Interpolations.SMOOTHSTEP, Icons.INTERP_CUBIC_INOUT);
         INTERP_ICON_MAP.put(Interpolations.SMOOTHERSTEP, Icons.INTERP_QUINT_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.AKIMA, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.TCB, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.NURBS, Icons.INTERP_BSPLINE);
+        INTERP_ICON_MAP.put(Interpolations.MAKIMA, Icons.INTERP_CUBIC_INOUT);
+        INTERP_ICON_MAP.put(Interpolations.MONOTONE, Icons.INTERP_CUBIC_INOUT);
     }
 
     public UIInterpolationContextMenu(Interpolation interpolation)
@@ -126,6 +131,7 @@ public class UIInterpolationContextMenu extends UIContextMenu
         this.v2.setValue(interpolation.getV2());
         this.v3.setValue(interpolation.getV3());
         this.v4.setValue(interpolation.getV4());
+        this.updateParameterHints();
 
         this.copy = new UIIcon(Icons.COPY, (b) ->
         {
@@ -146,6 +152,11 @@ public class UIInterpolationContextMenu extends UIContextMenu
             }
 
             BaseValue.edit(this.interpolation, (v) -> v.fromData(copy.get("interp")));
+            this.v1.setValue(this.interpolation.getV1());
+            this.v2.setValue(this.interpolation.getV2());
+            this.v3.setValue(this.interpolation.getV3());
+            this.v4.setValue(this.interpolation.getV4());
+            this.updateParameterHints();
 
             if (this.callback != null)
             {
@@ -162,6 +173,7 @@ public class UIInterpolationContextMenu extends UIContextMenu
             UIIcon icon = new UIIcon(INTERP_ICON_MAP.getOrDefault(value, Icons.INTERP_LINEAR), (b) ->
             {
                 this.interpolation.setInterp(value);
+                this.updateParameterHints();
                 this.accept();
             });
 
@@ -177,6 +189,21 @@ public class UIInterpolationContextMenu extends UIContextMenu
 
         this.wh(w + PADDING * 2, gridY + h + PADDING);
         this.add(vs, this.grid);
+    }
+
+    private void updateParameterHints()
+    {
+        String[] keys = this.interpolation.has(Interpolations.TCB)
+            ? new String[] {"tension", "continuity", "bias", "unused"}
+            : this.interpolation.has(Interpolations.NURBS)
+                ? new String[] {"current_weight", "next_weight", "previous_weight", "following_weight"}
+                : new String[] {"v1", "v2", "v3", "v4"};
+        UITrackpad[] controls = {this.v1, this.v2, this.v3, this.v4};
+
+        for (int i = 0; i < controls.length; i++)
+        {
+            controls[i].tooltip(UIKeys.C_INTERPOLATION.get("parameters." + keys[i]));
+        }
     }
 
     private void accept()

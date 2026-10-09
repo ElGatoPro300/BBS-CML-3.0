@@ -8,6 +8,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.projects.ProjectTrail;
 import mchorse.bbs_mod.ui.ContentType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.addons.UIAddonsOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDataDashboardPanel;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIDropdown;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
@@ -390,6 +392,8 @@ public class UIMenuBar extends UIElement
 
     private void toolsMenu(ContextMenuManager menu)
     {
+        this.row(menu, Icons.BLOCK, UIKeys.ADDONS_TITLE, () ->
+            UIOverlay.addOverlay(this.getContext(), new UIAddonsOverlayPanel(), 0.85F, 0.8F));
         this.film((film) ->
         {
             if (film.getData() != null)

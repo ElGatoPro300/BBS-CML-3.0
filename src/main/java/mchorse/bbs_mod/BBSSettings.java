@@ -48,7 +48,6 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
-	public static ValueBoolean modelColorEffectsEnabled;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -90,6 +89,7 @@ public class BBSSettings {
 	public static ValueBoolean chromaSkyEnabled;
 	public static ValueInt chromaSkyColor;
 	public static ValueBoolean chromaSkyTerrain;
+	public static ValueBoolean chromaSkyClouds;
 	public static ValueFloat chromaSkyBillboard;
 
 	public static ValueInt scrollbarShadow;
@@ -421,6 +421,7 @@ public class BBSSettings {
 		chromaSkyEnabled = builder.getBoolean("enabled", false);
 		chromaSkyColor = builder.getInt("color", Colors.A75).color();
 		chromaSkyTerrain = builder.getBoolean("terrain", true);
+		chromaSkyClouds = builder.getBoolean("clouds", true);
 		chromaSkyBillboard = builder.getFloat("billboard", 0F, 0F, 256F);
 
 		builder.category("scrollbars");
@@ -477,9 +478,6 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
-
-		builder.category("color_effects");
-		modelColorEffectsEnabled = builder.getBoolean("enabled", false);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

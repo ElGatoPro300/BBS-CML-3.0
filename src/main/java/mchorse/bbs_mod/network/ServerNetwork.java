@@ -6,10 +6,12 @@ import mchorse.bbs_mod.actions.ActionPlayer;
 import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.actions.PlayerType;
+import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ByteType;
+import mchorse.bbs_mod.data.types.IntType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.entity.GunProjectileEntity;
@@ -339,7 +341,16 @@ public class ServerNetwork
                 String id = data.getString("id");
                 Film film = films.load(id);
 
-                sendManagerData(player, callbackId, op, film.toData());
+                if (film == null)
+                {
+                    sendManagerData(player, callbackId, op, new IntType(0));
+                }
+                else
+                {
+                    MapType loaded = film.toData().asMap();
+                    loaded.putString(FilmLoadEvent.LOADED_ID, film.getId());
+                    sendManagerData(player, callbackId, op, loaded);
+                }
             }
             else if (op == RepositoryOperation.SAVE)
             {

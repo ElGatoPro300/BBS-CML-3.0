@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.actions.values;
 
+import mchorse.bbs_mod.actions.SuperFakePlayer;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
@@ -47,6 +48,16 @@ public final class EntityActionTarget extends ValueGroup
     public boolean matches(Entity entity)
     {
         return !entity.isRemoved() && EntityType.getId(entity.getType()).toString().equals(this.type.get());
+    }
+
+    public Entity find(SuperFakePlayer player, Predicate<Entity> filter)
+    {
+        Entity mapped = player.getRecordedSession().find(this.uuid.get());
+        if (mapped != null)
+        {
+            return this.matches(mapped) && filter.test(mapped) ? mapped : null;
+        }
+        return this.find(player.getServerWorld(), filter);
     }
 
     public Entity find(ServerWorld world)

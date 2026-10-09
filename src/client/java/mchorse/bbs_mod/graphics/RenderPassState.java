@@ -44,7 +44,6 @@ public final class RenderPassState implements AutoCloseable
     private final int equationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
     private final int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-    private final int elementBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final ShaderProgram shader = RenderSystem.getShader();
     private final boolean[] colorMask = new boolean[4];
@@ -162,7 +161,8 @@ public final class RenderPassState implements AutoCloseable
         BufferRenderer.resetCurrentVertexBuffer();
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
-        GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
+        /* Element buffers belong to their VAO. Minecraft may have updated its shared
+         * index-buffer cache during this pass; restoring an old binding breaks that cache. */
     }
 
     public void restoreViewport()

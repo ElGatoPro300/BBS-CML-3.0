@@ -47,7 +47,7 @@ public class IntegerKeyframeFactory implements IKeyframeFactory<Integer>
             );
         }
 
-        return IKeyframeFactory.super.interpolate(preA, a, b, postB, interpolation, x);
+        return (int) NumericSplineSampling.sample(preA, a, b, postB, interpolation, x);
     }
 
     @Override
