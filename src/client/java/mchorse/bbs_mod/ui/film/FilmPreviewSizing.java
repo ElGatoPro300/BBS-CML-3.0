@@ -94,7 +94,7 @@ public final class FilmPreviewSizing
         w = ensureEven(w);
         h = ensureEven(h);
 
-        boolean applied = w != BBSRendering.getVideoWidth() || h != BBSRendering.getVideoHeight();
+        boolean applied = !BBSRendering.isCustomSize() || w != BBSRendering.getVideoWidth() || h != BBSRendering.getVideoHeight();
 
         LOGGER.info("[BBS film] applyPreviewSizeToBBS mode={} cameraEditor={} -> w={} h={} applied={}",
             previewMode, cameraEditorVisible, w, h, applied);

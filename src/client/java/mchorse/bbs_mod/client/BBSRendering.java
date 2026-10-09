@@ -320,7 +320,7 @@ public class BBSRendering
 
             reassignFramebuffer(framebuffer);
 
-            mc.worldRenderer.onResized(w, h);
+            /* A preview target is not a window resize. Its attachments were resized above only if needed. */
 
             framebuffer.beginWrite(true);
         }
