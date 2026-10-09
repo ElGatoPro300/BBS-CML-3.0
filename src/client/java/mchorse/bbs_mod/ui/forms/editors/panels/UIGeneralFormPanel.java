@@ -107,7 +107,7 @@ public class UIGeneralFormPanel extends UIFormPanel
         );
         this.displaySection = new UISection(UIKeys.FORMS_EDITORS_GENERAL, displayContent);
 
-        this.transformSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS, this.transform);
+        this.transformSection = new UISection(UIKeys.FORMS_EDITORS_TRANSFORMS, this.transform);
 
         UIElement hitboxContent = UI.column(5, 0,
             this.hitbox,

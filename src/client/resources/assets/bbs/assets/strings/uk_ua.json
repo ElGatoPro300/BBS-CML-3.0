@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Нещодавні",
     "bbs.ui.forms.editors.item.title": "Предмет",
-    "bbs.ui.forms.editors.item.transforms": "Параметри предмету",
+    "bbs.ui.forms.editors.item.transforms": "Трансформації",
     "bbs.ui.forms.editors.label.anchor": "Якірна точка тексту",
     "bbs.ui.forms.editors.label.anchor_lines": "Центрування",
     "bbs.ui.forms.editors.label.background": "Тло",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт"
+    "studio.ui.utility.title": "Панель утиліт",
+    "bbs.ui.forms.editors.transforms": "Трансформації",
+    "bbs.ui.forms.editor.limb_transforms": "Трансформації кінцівки"
 }

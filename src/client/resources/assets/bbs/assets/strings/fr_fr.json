@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Récents",
     "bbs.ui.forms.editors.item.title": "Objet",
-    "bbs.ui.forms.editors.item.transforms": "Transformation de l'objet",
+    "bbs.ui.forms.editors.item.transforms": "Transformations",
     "bbs.ui.forms.editors.label.anchor": "Ancre du texte",
     "bbs.ui.forms.editors.label.anchor_lines": "Lignes de l'ancre",
     "bbs.ui.forms.editors.label.background": "Arrière-plan",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Redimentionner la fenêtre",
-    "studio.ui.utility.title": "Panneau d'utilitée"
+    "studio.ui.utility.title": "Panneau d'utilitée",
+    "bbs.ui.forms.editors.transforms": "Transformations",
+    "bbs.ui.forms.editor.limb_transforms": "Transformations du membre"
 }

@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "Ərazi",
     "studio.ui.utility.reload_textures": "Teksturalar",
     "studio.ui.utility.resize": "Pəncərəni yenidən ölçüləndir",
-    "studio.ui.utility.title": "Köməkçi elementlər paneli"
+    "studio.ui.utility.title": "Köməkçi elementlər paneli",
+    "bbs.ui.forms.editors.transforms": "Transformasiyalar",
+    "bbs.ui.forms.editor.limb_transforms": "Əza transformasiyaları"
 }

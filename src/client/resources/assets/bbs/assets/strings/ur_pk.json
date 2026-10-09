@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "حالیہ",
     "bbs.ui.forms.editors.item.title": "شے",
-    "bbs.ui.forms.editors.item.transforms": "آئٹم ٹرانسفارمز",
+    "bbs.ui.forms.editors.item.transforms": "ٹرانسفارمز",
     "bbs.ui.forms.editors.label.anchor": "لیبل اینکر",
     "bbs.ui.forms.editors.label.anchor_lines": "اینکر لکیریں",
     "bbs.ui.forms.editors.label.background": "پس منظر",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "ٹیرین",
     "studio.ui.utility.reload_textures": "ٹیکسچرز",
     "studio.ui.utility.resize": "ونڈو کا سائز تبدیل کریں",
-    "studio.ui.utility.title": "یوٹیلٹی پینل"
+    "studio.ui.utility.title": "یوٹیلٹی پینل",
+    "bbs.ui.forms.editors.transforms": "ٹرانسفارمز",
+    "bbs.ui.forms.editor.limb_transforms": "لِمب ٹرانسفارمز"
 }

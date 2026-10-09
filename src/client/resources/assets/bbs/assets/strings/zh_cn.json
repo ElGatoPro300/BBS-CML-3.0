@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "最近",
     "bbs.ui.forms.editors.item.title": "物品",
-    "bbs.ui.forms.editors.item.transforms": "物品变换",
+    "bbs.ui.forms.editors.item.transforms": "变换",
     "bbs.ui.forms.editors.label.anchor": "锚点",
     "bbs.ui.forms.editors.label.anchor_lines": "沿锚点对齐",
     "bbs.ui.forms.editors.label.background": "背景",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "纹理",
     "studio.ui.utility.resize": "调整窗口大小",
-    "studio.ui.utility.title": "实用工具面板"
+    "studio.ui.utility.title": "实用工具面板",
+    "bbs.ui.forms.editors.transforms": "变换",
+    "bbs.ui.forms.editor.limb_transforms": "肢体变换"
 }

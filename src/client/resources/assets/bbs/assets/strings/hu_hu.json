@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Legutóbbiak",
     "bbs.ui.forms.editors.item.title": "Tárgy",
-    "bbs.ui.forms.editors.item.transforms": "Tárgy átalakítása",
+    "bbs.ui.forms.editors.item.transforms": "Transzformációk",
     "bbs.ui.forms.editors.label.anchor": "Címke rögzítés",
     "bbs.ui.forms.editors.label.anchor_lines": "Sávok rögzítése",
     "bbs.ui.forms.editors.label.background": "Háttér",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel"
+    "studio.ui.utility.title": "Hasznos panel",
+    "bbs.ui.forms.editors.transforms": "Transzformációk",
+    "bbs.ui.forms.editor.limb_transforms": "Végtag-transzformációk"
 }

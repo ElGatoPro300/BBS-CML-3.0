@@ -1184,7 +1184,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "الأخيرة",
     "bbs.ui.forms.editors.item.title": "العنصر",
-    "bbs.ui.forms.editors.item.transforms": "تحولات العنصر",
+    "bbs.ui.forms.editors.item.transforms": "التحويلات",
     "bbs.ui.forms.editors.label.anchor": "مرساة التسمية",
     "bbs.ui.forms.editors.label.anchor_lines": "خطوط المرساة",
     "bbs.ui.forms.editors.label.background": "الخلفية",
@@ -2258,5 +2258,7 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة"
+    "studio.ui.utility.title": "أدوات مساعدة",
+    "bbs.ui.forms.editors.transforms": "التحويلات",
+    "bbs.ui.forms.editor.limb_transforms": "تحولات الطرف"
 }
