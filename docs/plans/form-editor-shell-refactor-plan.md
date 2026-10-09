@@ -1,10 +1,21 @@
 # Form editor shell refactor — `UIFormEditor` orchestrator peel
 
-Status: **blueprint (awaiting sign-off)** — no implementation until Phase 2 answers + developer approval.  
-Branch: **`master`** (same track as dual-sidebar).  
+Status: **decisions locked — ready for R1** (awaiting “go” to implement).  
+Branch: **`master`**.  
 Depends on: [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) (**done**).  
 Structural model: film shell peels — [`../architecture/film-shell-alignment-plan.md`](../architecture/film-shell-alignment-plan.md), [`../architecture/code-organization.md`](../architecture/code-organization.md).  
 Roadmap: Block **M** residual (shell hygiene), not Block I / gizmo toolbar.
+
+### Baseline after foreign merges (2026-10-09)
+
+`master` includes merge `21f84e7` bringing in:
+
+| Commit | Topic | Overlap with this track |
+|--------|-------|-------------------------|
+| `2d9b6d2` | Color effects always on (drop experimental gate) | Touches `UIModelFormPanel` + locales + render passes — **not** `UIFormEditor` |
+| `7751665` | Iris Complementary emission | `IrisColorMaskAdapter` only |
+
+**Rule for R1–R3:** peel only `UIFormEditor` (+ new collaborator classes under `ui/forms/editors/`). Do **not** restyle or drive-by-edit `UIModelFormPanel` / color-effects / locale keys unless a compile break forces a one-line fix. Rebase/pull before each wave if `master` moves again.
 
 ---
 
@@ -31,20 +42,21 @@ Roadmap: Block **M** residual (shell hygiene), not Block I / gizmo toolbar.
 
 ### Goals
 
-1. `UIFormEditor` becomes a true **orchestrator**: wire collaborators, visibility/mode, high-level edit lifecycle. Target **≤ ~800 LOC** (prefer ~600–700 if peels land cleanly).
+1. `UIFormEditor` becomes a true **orchestrator**: wire collaborators, visibility/mode, high-level edit lifecycle. Target **≤ ~800 LOC** after **R1–R3** (R4 only if still clearly over budget).
 2. One cohesive role per new collaborator; methods stay under ~150 LOC.
 3. **Behavior parity** with post–dual-sidebar UX (no intentional UX change).
-4. Keep public touchpoints used by palette / form panels / renderer / states (`edit`, `finish`, `setInspectorMode`, `buildHotkeyDrag`, `ICursor`, etc.) — either on the orchestrator as thin facades or documented host interfaces.
+4. Keep public touchpoints used by palette / form panels / renderer / states (`edit`, `finish`, `setInspectorMode`, `buildHotkeyDrag`, `ICursor`, etc.) as thin facades on the orchestrator.
 5. Adapter/UI only; no Domain IK/physics changes; no new user-facing strings unless unavoidable (prefer existing `UIKeys`).
+6. Close-out docs: this plan + roadmap + [`../architecture/form-shell.md`](../architecture/form-shell.md) + PROJECT-STRUCTURE feature-map entry.
 
 ### Non-goals
 
-- Migrating form editor onto the **shared film dock** (`EditorLayoutNode` / `DockLayoutHost`) — separate, larger track.
+- Migrating form editor onto the **shared film dock** (`EditorLayoutNode` / `DockLayoutHost`) — **out of this track**.
 - Form-editor **gizmo toolbar** overlay (Block M/K).
 - Re-enabling IK / Physics tabs (Block I / `BBSFeatures`).
-- Rewriting `UIModelIKFormPanel` / physics / per-form panels.
+- Rewriting `UIModelIKFormPanel` / physics / per-form panels / color-effects panel.
 - Copy-pasting 2.2’s monolithic `UIFormEditor`.
-- Populating `PROJECT-STRUCTURE` form deep-dive unless the developer asks after peels land.
+- Mass visibility/API cleanup of public fields outside what each peel needs.
 
 ---
 
@@ -92,23 +104,26 @@ UIFormEditor (orchestrator)
 | **GizmoController** | `clickViewport`, `startGizmo`, `buildGizmoDrag` / hotkey drag, `getOrigin*`, space, body-part vs pose target | `isBodyPartGizmoMode` may stay as one-liner facade |
 | **Orchestrator** | ctor wire, `edit`/`finish`/`exit`/`switchEditor`, inspector mode, states pick/plause, sampling/playhead, `IUIFormList` accept path, undo facades | — |
 
-### Public API / host pattern
+### Wiring style (decision: concrete first)
 
-Prefer **package-local Host interfaces** (film-style) when a collaborator needs many editor fields, instead of making every field public forever:
+**Plain-language:** a “Host” is a small interface so a collaborator can call back into the editor without taking 15 constructor arguments. Film used Hosts heavily; here we **start simpler**.
 
-```text
-FormEditorSidebarHost  → forms, rightSidebar, statesEditor, area, persist, resize hooks
-FormEditorBodyPartHost → formsList, form, refreshFormList, pickForm, openFormList, …
-FormEditorGizmoHost    → formsList, bodyPartEditor, editor (UIForm), renderer, ICursor bits
-```
+| Approach | When |
+|----------|------|
+| **Default for R1–R3** | New class takes `UIFormEditor editor` (or a few package-private refs) and calls package-visible methods/fields — same pattern as `UIFormOutliner` today |
+| **Introduce Host** | Only if a collaborator’s constructor/`editor.` surface gets messy (many unrelated callbacks) — then add a **narrow** package-local Host for that peel |
 
-Orchestrator implements hosts (or a single package-local `FormEditorHosts` holder). External callers (`UIFormPalette`, `UIForm`, `UIAnimationStateEditor`) keep using `UIFormEditor` methods — **no drive-by API break** outside `editors` package unless Phase 2 opts into a wider cleanup.
+External callers (`UIFormPalette`, `UIForm`, `UIAnimationStateEditor`) keep using `UIFormEditor` public methods — **no API break** outside `editors`.
+
+### Field visibility (decision: keep public for R1–R3)
+
+Leave `forms` / `formsList` / `bodyPartEditor` / etc. **public** during peels to avoid churn and merge fights. Optional package-private tightening is a **post-R3** nicety only if cheap and conflict-free.
 
 ### LOC budget (indicative)
 
-| Piece | Today (approx.) | After peels (target) |
+| Piece | Today (approx.) | After R1–R3 (target) |
 |-------|-----------------|----------------------|
-| `UIFormEditor` | ~1420 | ≤ ~800 (stretch ≤ ~650) |
+| `UIFormEditor` | ~1420 | ≤ ~800 |
 | Sidebars | ~250–350 inline | ~250–350 new class |
 | Body-part actions | ~200–280 inline | ~200–280 new class |
 | Gizmo / cursor | ~200–250 inline | ~200–250 new class |
@@ -131,14 +146,14 @@ graph TD
 
 | Wave | Work | Effort | Exit criteria |
 |------|------|--------|---------------|
-| **R0** | Blueprint + Phase 2 answers; freeze behavior | — | Sign-off |
+| **R0** | Blueprint + Phase 2 answers; freeze behavior | — | **Done** (decisions locked) |
 | **R1** | Extract sidebar layout/persist/left-split/states insets | Media | Editor ≤ ~1100; dual rails identical |
 | **R2** | Extract body-part CRUD + menu + setupFace | Media | Outliner/actions still work; editor ≤ ~950 |
 | **R3** | Extract gizmo/pick/cursor math | Media | Viewport pick + gizmo parity; editor ≤ ~800 |
-| **R4** | Only if still over budget: states chrome / static registry | Small–Media | ≤ ~700 |
-| **R5** | Imports, roadmap note, optional architecture deep-dive **if asked** | Small | DoD below |
+| **R4** | **Skip by default** — only if R3 leaves editor clearly ≫ 800 | Small–Media | ≤ ~800 |
+| **R5** | Imports; roadmap; write `docs/architecture/form-shell.md` + PROJECT-STRUCTURE entry | Small | DoD below |
 
-Suggested commits: one wave per commit (or R1; R2; R3; R4–R5).
+Suggested commits: one wave per commit on **`master`** (R1; R2; R3; R5). Pull/rebase before each wave.
 
 ---
 
@@ -146,8 +161,9 @@ Suggested commits: one wave per commit (or R1; R2; R3; R4–R5).
 
 | Risk | Mitigation |
 |------|------------|
-| Host interfaces proliferate / over-abstract | Start with **concrete collaborator + package methods**; introduce Host only when ctor arg lists explode |
-| Public fields keep editor “fat” by reference | Prefer package-private + accessors after peels; don’t mass-rename in R1 |
+| Host interfaces proliferate / over-abstract | Concrete `UIFormEditor` ref first (like `UIFormOutliner`); Host only if needed |
+| Public fields keep editor “fat” by reference | Accept for R1–R3; no mass visibility rename mid-peel |
+| Conflict with color-effects / panel work | Do not edit `UIModelFormPanel` / color pipeline in this track |
 | Gizmo math entangled with UI | Extract controller first; peel zero-UI math only if method sizes demand it |
 | Temptation to mount shared dock mid-refactor | Explicit non-goal; dual-sidebar collaborator only |
 | Behavior regressions on undo/selection | Keep `refreshFormList` / `syncSelectionChrome` call sites; smoke each wave |
@@ -173,22 +189,25 @@ Suggested commits: one wave per commit (or R1; R2; R3; R4–R5).
 - [ ] `python tools/organize_imports.py` on touched files
 - [ ] In-game smoke: open form editor, select body part, resize rails, toggle sidebars, edit pose gizmo
 - [ ] Roadmap Block M note updated when track closes
+- [ ] `docs/architecture/form-shell.md` + PROJECT-STRUCTURE feature-map entry written at R5
 
 ---
 
-## 9. Phase 2 — open questions (block implementation)
+## 9. Phase 2 — decisions locked
 
-Answers required before R1 code:
-
-1. **Target LOC for this track:** stop at ~800 after R1–R3, or push R4 to try ≤ ~650?
-2. **Host style:** package-local Host interfaces from R1, or concrete collaborators + package-private methods first (Hosts only if needed)?
-3. **Public field cleanup:** keep `forms` / `formsList` / `bodyPartEditor` public for now, or tighten visibility inside `editors` as peels land?
-4. **Shared dock:** confirm **out of scope** for this track (recommended yes)?
-5. **Docs:** update only this plan + roadmap when done, or also ask later for a `docs/architecture/form-shell.md` + PROJECT-STRUCTURE entry?
-6. **Branch:** continue on `master`, or a short-lived `refactor/form-editor-shell` branch?
+| # | Topic | Decision |
+|---|-------|----------|
+| 1 | LOC target | **R1–R3** sufficient if editor ≤ ~800; R4 only if still clearly over |
+| 2 | Wiring / “Host” | **Concrete collaborators** taking `UIFormEditor` (same as `UIFormOutliner`); add a Host interface only if a peel’s callback surface gets messy |
+| 3 | Public fields | **Keep public** during R1–R3; no aggressive visibility cleanup |
+| 4 | Shared dock | **Out of scope** |
+| 5 | Docs at close | Plan + roadmap + **`form-shell.md`** + **PROJECT-STRUCTURE** entry |
+| 6 | Branch | **`master`** |
 
 ---
 
 ## 10. Research notes
 
 Dual-sidebar track already extracted `UIFormOutliner` and gated IK/Physics. This plan is **shell hygiene only** — residual Block M organization debt called out in the dual-sidebar close-out.
+
+Foreign `master` merges (color-effects always-on + Iris emission) are orthogonal; peels stay away from those files.
