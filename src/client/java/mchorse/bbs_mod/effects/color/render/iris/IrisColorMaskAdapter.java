@@ -16,8 +16,10 @@ public final class IrisColorMaskAdapter
     {
         String pack = Iris.getCurrentPackName();
         boolean bsl = pack.startsWith("BSL_v10.");
+        boolean complementary = pack.startsWith("ComplementaryReimagined_r5.8.1")
+            || pack.startsWith("ComplementaryReimagined_r5.9");
         if (sources == null || name == null || !name.startsWith("entities_")
-            || !(bsl || pack.startsWith("ComplementaryReimagined_r5.8.1"))
+            || !(bsl || complementary)
             || sources.get(PatchShaderType.VERTEX) == null || sources.get(PatchShaderType.FRAGMENT) == null
             || sources.get(PatchShaderType.GEOMETRY) != null || sources.get(PatchShaderType.TESS_CONTROL) != null
             || sources.get(PatchShaderType.TESS_EVAL) != null)

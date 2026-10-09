@@ -666,7 +666,6 @@ public class UIKeys
     public static final IKey MODEL_COLOR_EFFECTS_CONTRAST = L10n.lang("bbs.ui.forms.editors.model.color_effects.contrast");
     public static final IKey MODEL_COLOR_EFFECTS_HUE = L10n.lang("bbs.ui.forms.editors.model.color_effects.hue");
     public static final IKey MODEL_COLOR_EFFECTS_SATURATION = L10n.lang("bbs.ui.forms.editors.model.color_effects.saturation");
-    public static final IKey MODEL_COLOR_EFFECTS_DISABLED = L10n.lang("bbs.ui.forms.editors.model.color_effects.disabled");
     public static final IKey MODEL_COLOR_MASK_ENABLED = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.enabled");
     public static final IKey MODEL_COLOR_MASK_BOX = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.box");
     public static final IKey MODEL_COLOR_MASK_ELLIPSOID = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.ellipsoid");
