@@ -156,7 +156,7 @@ public class UIFormOutliner extends UIElement
 
         if (modeSwitch != null)
         {
-            modeSwitch.relative(this.header).x(1F).y(0).w(60).h(20).anchorX(1F);
+            modeSwitch.relative(this.header).x(1F).y(0).w(40).h(20).anchorX(1F);
             this.header.add(treeActions, modeSwitch);
         }
         else
@@ -165,7 +165,7 @@ public class UIFormOutliner extends UIElement
         }
 
         this.add(this.header, this.formsList);
-        this.updateBodyPartListButtons();
+        /* Button enablement runs after UIFormEditor wires formsList (see editor ctor). */
     }
 
     public boolean isBodyPartGizmo()

@@ -97,7 +97,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 {
     public enum InspectorMode
     {
-        FORM, BODY_PART, KEYFRAME
+        FORM,
+        /** Body-part props live on the left split; {@link UIFormEditor#setInspectorMode} maps this to {@link #FORM}. */
+        @Deprecated
+        BODY_PART,
+        KEYFRAME
     }
 
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
@@ -132,9 +136,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public UIDraggable outlinerSplitter;
     public UIDraggable treeResizer;
     public UIDraggable inspectorResizer;
-    public float outlinerSplitRatio = 0.35F;
+    public float outlinerSplitRatio = 0.5F;
     public UIIcon formModeBtn;
-    public UIIcon bodyPartModeBtn;
     public UIIcon keyframeModeBtn;
     public UIElement keyframeEditorContainer;
     private UILabel keyframePlaceholder;
@@ -216,12 +219,23 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             .consumer(this::pasteBodyPart)
             .canCopy(() ->
             {
+                /* formsList is wired after UIFormOutliner construction; guard ctor chrome updates. */
+                if (this.formsList == null)
+                {
+                    return false;
+                }
+
                 UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
                 return current != null && current.part != null;
             })
             .canPaste(() ->
             {
+                if (this.formsList == null)
+                {
+                    return false;
+                }
+
                 UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
                 return current != null && current.getForm() != null;
@@ -234,19 +248,14 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.formModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
         this.formModeBtn.active(true);
 
-        this.bodyPartModeBtn = new UIIcon(Icons.LIMB, (b) -> this.setInspectorMode(InspectorMode.BODY_PART));
-        this.bodyPartModeBtn.tooltip(UIKeys.FORMS_EDITOR_BODY_PART, Direction.BOTTOM);
-        this.bodyPartModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
-        this.bodyPartModeBtn.setEnabled(false);
-
         this.keyframeModeBtn = new UIIcon(Icons.GRAPH, (b) -> this.setInspectorMode(InspectorMode.KEYFRAME));
         this.keyframeModeBtn.tooltip(UIKeys.FORMS_EDITOR_KEYFRAME, Direction.BOTTOM);
         this.keyframeModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
         this.keyframeModeBtn.setEnabled(false);
 
-        UIElement modeSwitch = UI.row(0, this.formModeBtn, this.bodyPartModeBtn, this.keyframeModeBtn);
+        UIElement modeSwitch = UI.row(0, this.formModeBtn, this.keyframeModeBtn);
 
-        /* Left column: form tree (+ body-part split in Phase 4). */
+        /* Left column: form tree (top) + body-part props (bottom when a part is selected). */
         this.forms = new UIElement();
         this.forms.relative(this).x(0).w(this.treeWidth).minW(160).h(1F);
 
@@ -254,35 +263,35 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.outliner.relative(this.forms).w(1F).h(1F);
         this.formsList = this.outliner.formsList;
         this.bodyPartGizmoIcon = this.outliner.bodyPartGizmoIcon;
+        this.outliner.updateBodyPartListButtons();
 
-        /* Kept for Phase 4 left body-part split; hidden until then. */
+        this.bodyPartEditor = new UIBodyPartEditor(this);
+        this.bodyPartEditor.relative(this.forms).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
+        this.bodyPartEditor.setVisible(false);
+
         this.outlinerSplitter = new UIDraggable((context) ->
         {
             int diff = context.mouseY - this.forms.area.y;
             float f = diff / (float) this.forms.area.h;
 
-            this.outlinerSplitRatio = MathUtils.clamp(f, 0.15F, 0.85F);
-            this.persistSplit(SPLIT_OUTLINER, this.outlinerSplitRatio);
+            this.outlinerSplitRatio = MathUtils.clamp(f, 0.2F, 0.8F);
+            this.updateLeftSplit();
         });
         this.outlinerSplitter.rendering((context) ->
         {
-            int mx = this.outlinerSplitter.area.mx();
-            int my = this.outlinerSplitter.area.my();
+            float alpha = (this.outlinerSplitter.isDragging() || this.outlinerSplitter.area.isInside(context)) ? 0.75F : 0.45F;
+            int color = Colors.setA(BBSSettings.primaryColor.get(), alpha);
 
-            context.batcher.box(mx - 15, my, mx + 15, my + 1, Colors.A50 | Colors.WHITE);
-        });
-        this.outlinerSplitter.hoverOnly().relative(this.forms).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
+            context.batcher.box(this.outlinerSplitter.area.x, this.outlinerSplitter.area.y + 2, this.outlinerSplitter.area.ex(), this.outlinerSplitter.area.ey() - 2, color);
+        }).dragEnd(() -> this.persistSplit(SPLIT_OUTLINER, this.outlinerSplitRatio));
+        this.outlinerSplitter.relative(this.forms).y(this.outlinerSplitRatio).w(1F).h(6).anchor(0F, 0.5F);
         this.outlinerSplitter.setVisible(false);
 
-        this.forms.add(this.outliner, this.outlinerSplitter);
+        this.forms.add(this.outliner, this.bodyPartEditor, this.outlinerSplitter);
 
-        /* Right column: form / body-part / keyframe inspector (full height). */
+        /* Right column: form / keyframe inspector only. */
         this.rightSidebar = new UIElement();
         this.rightSidebar.relative(this).x(1F).w(this.inspectorWidth).minW(180).h(1F).anchorX(1F);
-
-        this.bodyPartEditor = new UIBodyPartEditor(this);
-        this.bodyPartEditor.relative(this.rightSidebar).w(1F).h(1F);
-        this.bodyPartEditor.setVisible(false);
 
         this.keyframeEditorContainer = new UIElement()
         {
@@ -448,6 +457,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
             this.treeWidth = MathUtils.clamp(f, 0.12F, 0.4F);
             this.forms.w(this.treeWidth).resize();
+            this.updateLeftSplit();
             this.updateStatesEditorLayout();
             this.resize();
         }).dragEnd(() -> this.persistSplit(SPLIT_TREE_WIDTH, this.treeWidth));
@@ -466,7 +476,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.inspectorResizer.relative(this.rightSidebar).x(0F).y(0.5F).w(6).h(40).anchor(0.5F, 0.5F);
 
         this.forms.add(this.treeResizer);
-        this.rightSidebar.add(this.formEditor, this.bodyPartEditor, this.keyframeEditorContainer, this.inspectorResizer);
+        this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
         this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
@@ -931,14 +941,19 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public void setInspectorMode(InspectorMode mode)
     {
+        /* Body-part props live on the left split; right rail is FORM | KEYFRAME only. */
+        if (mode == InspectorMode.BODY_PART)
+        {
+            mode = InspectorMode.FORM;
+        }
+
         this.inspectorMode = mode;
 
         boolean isForm = mode == InspectorMode.FORM;
-        boolean isBodyPart = mode == InspectorMode.BODY_PART;
         boolean isKeyframe = mode == InspectorMode.KEYFRAME;
 
         this.formEditor.setVisible(isForm);
-        this.bodyPartEditor.setVisible(isBodyPart);
+
         if (this.keyframeEditorContainer != null)
         {
             this.keyframeEditorContainer.setVisible(isKeyframe);
@@ -952,11 +967,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         if (this.formModeBtn != null)
         {
             this.formModeBtn.active(isForm);
-        }
-
-        if (this.bodyPartModeBtn != null)
-        {
-            this.bodyPartModeBtn.active(isBodyPart);
         }
 
         if (this.keyframeModeBtn != null)
@@ -974,29 +984,52 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             return;
         }
 
-        boolean hasPart = entry.part != null;
+        if (entry.part != null)
+        {
+            this.bodyPartEditor.setPart(entry.part, entry.form);
+            this.bodyPartEditor.setVisible(true);
+            this.outlinerSplitter.setVisible(true);
+        }
+        else
+        {
+            this.bodyPartEditor.setVisible(false);
+            this.outlinerSplitter.setVisible(false);
+        }
+
+        this.updateLeftSplit();
+        this.switchEditor(entry.getForm());
 
         if (this.outliner != null)
         {
             this.outliner.syncSelectionChrome();
         }
+    }
 
-        if (hasPart)
+    /**
+     * When a body part is selected, tree / body share {@link #outlinerSplitRatio};
+     * otherwise the outliner fills the left rail.
+     */
+    private void updateLeftSplit()
+    {
+        boolean showBody = this.bodyPartEditor != null && this.bodyPartEditor.isVisible();
+
+        if (showBody)
         {
-            this.bodyPartEditor.setPart(entry.part, entry.form);
-            this.bodyPartModeBtn.setEnabled(true);
+            this.outliner.h(this.outlinerSplitRatio);
+            this.outlinerSplitter.y(this.outlinerSplitRatio).setVisible(true);
+            this.bodyPartEditor.y(this.outlinerSplitRatio).h(1F - this.outlinerSplitRatio);
         }
         else
         {
-            this.bodyPartModeBtn.setEnabled(false);
+            this.outliner.h(1F);
 
-            if (this.inspectorMode == InspectorMode.BODY_PART)
+            if (this.outlinerSplitter != null)
             {
-                this.setInspectorMode(InspectorMode.FORM);
+                this.outlinerSplitter.setVisible(false);
             }
         }
 
-        this.switchEditor(entry.getForm());
+        this.forms.resize();
     }
 
 
@@ -1062,6 +1095,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.renderer.form = form;
             this.refreshFormList();
             this.formsList.setIndex(0);
+
+            /* Root form has no body-part — keep the lower half collapsed. */
+            this.bodyPartEditor.setVisible(false);
+            this.outlinerSplitter.setVisible(false);
+            this.updateLeftSplit();
+
+            if (this.outliner != null)
+            {
+                this.outliner.updateBodyPartListButtons();
+            }
 
             this.form.clearStatePlayers();
 

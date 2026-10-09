@@ -14,6 +14,14 @@ public final class BBSFeatures
      */
     public static final boolean MODEL_FORM_IK_UI = false;
 
+    /**
+     * Form-editor {@code ModelForm} Physics Chains tab ({@code UIModelPhysicsFormPanel}).
+     *
+     * <p>Off with the IK gate for now — same unfinished model-suite surface; will
+     * return with Block I / secondary-physics work. Panel source stays on disk.
+     */
+    public static final boolean MODEL_FORM_PHYSICS_UI = false;
+
     private BBSFeatures()
     {}
 }
