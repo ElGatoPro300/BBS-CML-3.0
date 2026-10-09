@@ -47,6 +47,13 @@ public class WorldRendererMixin
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
+    {
+        /* Frame graph getters are empty between frames. Clearing this persistent target also sets the entity viewport. */
+        BBSRendering.resizeFramebuffer(this.entityOutlineFramebuffer);
+    }
+
     @Inject(method = "renderSky(Lnet/minecraft/client/render/FrameGraphBuilder;Lnet/minecraft/client/render/Camera;FLnet/minecraft/client/render/Fog;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, float tickDelta, Fog fog, CallbackInfo info)
     {
