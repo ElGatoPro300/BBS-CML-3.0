@@ -122,8 +122,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     /* Right Sidebar (Blender-style Outliner + Inspector) */
     public UIElement rightSidebar;
-    public UIElement outliner;
-    public UIElement outlinerHeader;
+    public UIFormOutliner outliner;
     public UIDraggable outlinerSplitter;
     public float outlinerSplitRatio = 0.35F;
     public UIIcon formModeBtn;
@@ -138,7 +137,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public UIForms formsList;
     public UIBodyPartEditor bodyPartEditor;
     public UIIcon bodyPartGizmoIcon;
-    private boolean bodyPartGizmo;
 
     /* Sidebar icons */
     public UIElement icons;
@@ -226,32 +224,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.rightSidebar.relative(this).x(1F).w(treeWidth).minW(180).h(1F).anchorX(1F);
         this.forms = this.rightSidebar;
 
-        /* Outliner zone (Top) */
-        this.outliner = new UIElement();
-        this.outliner.relative(this.rightSidebar).w(1F).h(this.outlinerSplitRatio);
-
-        UIIcon addPart = new UIIcon(Icons.ADD, (b) ->
-        {
-            UIForms.FormEntry current = this.formsList.getCurrentFirst();
-
-            if (current != null && current.getForm() != null)
-            {
-                this.addBodyPart(new BodyPart(""));
-            }
-        });
-        addPart.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_ADD, Direction.BOTTOM);
-
-        this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) ->
-        {
-            this.bodyPartGizmo = !this.bodyPartGizmo;
-            b.active(this.bodyPartGizmo);
-        });
-        this.bodyPartGizmoIcon.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
-        this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
-        this.bodyPartGizmoIcon.tooltip(UIKeys.FORMS_EDITOR_BODY_PART_GIZMO, Direction.BOTTOM);
-        this.bodyPartGizmoIcon.keys().register(Keys.FORMS_TOGGLE_BODY_PART_GIZMO, this.bodyPartGizmoIcon::clickItself);
-        this.bodyPartGizmoIcon.setEnabled(false);
-
         this.formModeBtn = new UIIcon(Icons.PROPERTIES, (b) -> this.setInspectorMode(InspectorMode.FORM));
         this.formModeBtn.tooltip(UIKeys.FORMS_EDITOR_FORM, Direction.BOTTOM);
         this.formModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
@@ -267,57 +239,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.keyframeModeBtn.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
         this.keyframeModeBtn.setEnabled(false);
 
-        this.outlinerHeader = new UIElement()
-        {
-            @Override
-            public void render(UIContext context)
-            {
-                int outline = BBSSettings.outlineFor(BBSSettings.surfaceDark());
-
-                if (BBSSettings.isSurfaceBlur())
-                {
-                    UIHomeBackground.renderAuroraSurface(context, this.area);
-                }
-                else
-                {
-                    this.area.render(context.batcher, BBSSettings.surfaceDark());
-                }
-
-                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 1, outline);
-                context.batcher.box(this.area.x, this.area.ey() - 1, this.area.ex(), this.area.ey(), outline);
-                super.render(context);
-            }
-        };
-        this.outlinerHeader.relative(this.outliner).w(1F).h(20);
-
-        addPart.relative(this.outlinerHeader).x(0).y(0).w(20).h(20);
-        this.bodyPartGizmoIcon.relative(this.outlinerHeader).x(20).y(0).w(20).h(20);
-
         UIElement modeSwitch = UI.row(0, this.formModeBtn, this.bodyPartModeBtn, this.keyframeModeBtn);
-        modeSwitch.relative(this.outlinerHeader).x(1F).y(0).w(60).h(20).anchorX(1F);
 
-        this.outlinerHeader.add(addPart, this.bodyPartGizmoIcon, modeSwitch);
-
-        this.formsList = new UIForms((l) ->
-        {
-            if (!l.isEmpty())
-            {
-                this.pickForm(l.get(0));
-            }
-        });
-        this.formsList.relative(this.outliner).y(20).w(1F).h(1F, -20);
-        this.formsList.context(this::createFormContextMenu);
-        this.formsList.keys().register(Keys.COPY, () -> this.copyPasteController.copy())
-            .inside().label(UIKeys.FORMS_EDITOR_CONTEXT_COPY).active(this.copyPasteController::canCopy);
-        this.formsList.keys().register(Keys.PASTE, () -> this.copyPasteController.paste(0, 0))
-            .inside().label(UIKeys.FORMS_EDITOR_CONTEXT_PASTE).active(this.copyPasteController::canPaste);
-        this.formsList.keys().register(Keys.DELETE, this::removeBodyPart)
-            .inside().label(UIKeys.FORMS_EDITOR_CONTEXT_REMOVE)
-            .active(() ->
-            {
-                UIForms.FormEntry current = this.formsList.getCurrentFirst();
-                return current != null && current.part != null;
-            });
+        /* Outliner zone (Top) — clipboard icons live here; dual-sidebar mount is Phase 3. */
+        this.outliner = new UIFormOutliner(this, this.copyPasteController, modeSwitch);
+        this.outliner.relative(this.rightSidebar).w(1F).h(this.outlinerSplitRatio);
+        this.formsList = this.outliner.formsList;
+        this.bodyPartGizmoIcon = this.outliner.bodyPartGizmoIcon;
 
         this.bodyPartEditor = new UIBodyPartEditor(this);
         this.bodyPartEditor.relative(this.rightSidebar).y(this.outlinerSplitRatio).w(1F).h(1F - this.outlinerSplitRatio);
@@ -341,8 +269,6 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.keyframePlaceholder.relative(this.keyframeEditorContainer).x(0.5F).y(0.5F).anchor(0.5F, 0.5F);
         this.keyframeEditorContainer.add(this.keyframePlaceholder);
         this.keyframeEditorContainer.setVisible(false);
-
-        this.outliner.add(this.outlinerHeader, this.formsList);
 
         /* Outliner horizontal splitter */
         this.outlinerSplitter = new UIDraggable((context) ->
@@ -566,7 +492,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     {
         UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
-        return this.bodyPartGizmo && current != null && current.part != null && current.getForm() != null;
+        return this.outliner != null && this.outliner.isBodyPartGizmo()
+            && current != null && current.part != null && current.getForm() != null;
     }
 
     private GizmoDrag buildGizmoDrag(UIPropTransform transform, float transition)
@@ -731,7 +658,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.resize();
     }
 
-    private void createFormContextMenu(ContextMenuManager menu)
+    void createFormContextMenu(ContextMenuManager menu)
     {
         UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
@@ -884,7 +811,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.refillState();
     }
 
-    private void addBodyPart(BodyPart part)
+    void addBodyPart(BodyPart part)
     {
         UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
@@ -906,7 +833,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.refillState();
     }
 
-    private void removeBodyPart()
+    void removeBodyPart()
     {
         UIForms.FormEntry current = this.formsList.getCurrentFirst();
 
@@ -965,7 +892,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.rightSidebar.resize();
     }
 
-    private void pickForm(UIForms.FormEntry entry)
+    void pickForm(UIForms.FormEntry entry)
     {
         if (entry == null)
         {
@@ -974,9 +901,9 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         boolean hasPart = entry.part != null;
 
-        if (this.bodyPartGizmoIcon != null)
+        if (this.outliner != null)
         {
-            this.bodyPartGizmoIcon.setEnabled(hasPart && entry.getForm() != null);
+            this.outliner.syncSelectionChrome();
         }
 
         if (hasPart)
@@ -1098,6 +1025,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         this.formsList.setForm(this.form);
         this.formsList.setCurrentScroll(current);
+
+        if (this.outliner != null)
+        {
+            this.outliner.updateBodyPartListButtons();
+        }
     }
 
     public boolean switchEditor(Form form)
