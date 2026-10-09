@@ -27,6 +27,7 @@ public abstract class SpawnActionClip extends ItemActionClip
     public final ValueFloat velocityY = new ValueFloat("vy", 0F);
     public final ValueFloat velocityZ = new ValueFloat("vz", 0F);
     public final ValueBoolean relative = new ValueBoolean("relative", false);
+    public final ValueString recordedIdentity = new ValueString("recorded_identity", "");
     public final ValueString entityData = new ValueString("entity_data", "");
 
     public SpawnActionClip()
@@ -38,11 +39,13 @@ public abstract class SpawnActionClip extends ItemActionClip
         this.add(this.velocityY);
         this.add(this.velocityZ);
         this.add(this.relative);
+        this.add(this.recordedIdentity);
         this.add(this.entityData);
     }
 
     public void capture(Entity entity)
     {
+        this.recordedIdentity.set(entity.getUuidAsString());
         Vec3d velocity = entity.getVelocity();
         this.posX.set(entity.getX());
         this.posY.set(entity.getY());

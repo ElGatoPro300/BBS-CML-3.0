@@ -55,7 +55,6 @@ public final class RenderPassState implements AutoCloseable
     private final int equationAlpha = GL11.glGetInteger(GL20.GL_BLEND_EQUATION_ALPHA);
     private final int vao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
     private final int arrayBuffer = GL11.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
-    private final int elementBuffer = GL11.glGetInteger(GL15.GL_ELEMENT_ARRAY_BUFFER_BINDING);
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final boolean[] colorMask = new boolean[4];
 
@@ -180,10 +179,7 @@ public final class RenderPassState implements AutoCloseable
         GlStateManager._glUseProgram(this.program);
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.arrayBuffer);
-        if (this.vao != 0)
-        {
-            GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, this.elementBuffer);
-        }
+        /* Element-buffer bindings belong to their VAO and the engine index-buffer cache. */
     }
 
     public void restoreViewport()

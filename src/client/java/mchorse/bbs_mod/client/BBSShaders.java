@@ -42,6 +42,13 @@ public class BBSShaders
 
     public static final List<Runnable> LOADERS = new ArrayList<>();
 
+    public static RenderPipeline glowCapturePipeline;
+    public static RenderPipeline glowVisibilityPipeline;
+    public static RenderPipeline glowBlurPipeline;
+    public static RenderPipeline glowCompositePipeline;
+    public static RenderPipeline surfaceEmissionPipeline;
+    public static RenderPipeline surfaceDarkeningPipeline;
+
     public static RenderPipeline modelPipeline;
     public static RenderPipeline colorEffectsPipeline;
     public static RenderPipeline multiLinkPipeline;
@@ -80,6 +87,63 @@ public class BBSShaders
             .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/color_effects"))
             .withSampler("Sampler0")
             .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        glowCapturePipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/glow_capture"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/glow_capture"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withSampler("Sampler2")
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        glowVisibilityPipeline = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/glow_visibility"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/glow_visibility"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withSampler("Sampler2")
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        glowBlurPipeline = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/glow_blur"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/glow_blur"))
+            .withSampler("Sampler0")
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        glowCompositePipeline = RenderPipelines.register(RenderPipeline.builder()
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/glow_composite"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/outline_screen"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/glow_composite"))
+            .withSampler("Sampler0")
+            .withVertexFormat(VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        surfaceEmissionPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/surface_emission"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withSampler("Sampler2")
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
+            .build());
+
+        surfaceDarkeningPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
+            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/surface_darkening"))
+            .withVertexShader(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"))
+            .withFragmentShader(Identifier.of(BBSMod.MOD_ID, "core/surface_emission"))
+            .withSampler("Sampler0")
+            .withSampler("Sampler1")
+            .withSampler("Sampler2")
+            .withShaderDefine("BBS_SURFACE_DARKENING")
+            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS)
             .build());
 
         multiLinkPipeline = RenderPipelines.register(RenderPipeline.builder(RenderPipelines.TRANSFORMS_AND_PROJECTION_SNIPPET)
@@ -228,6 +292,60 @@ public class BBSShaders
     public static ShaderProgram getColorEffects()
     {
         return getProgram(colorEffectsPipeline);
+    }
+
+    public static ShaderProgram getGlowCapture()
+    {
+        return getProgram(glowCapturePipeline);
+    }
+
+    public static ShaderProgram getGlowVisibility()
+    {
+        return getProgram(glowVisibilityPipeline);
+    }
+
+    public static ShaderProgram getGlowBlur()
+    {
+        return getProgram(glowBlurPipeline);
+    }
+
+    public static ShaderProgram getGlowComposite()
+    {
+        return getProgram(glowCompositePipeline);
+    }
+
+    public static ShaderProgram getSurfaceEmission(boolean darkening)
+    {
+        return getProgram(darkening ? surfaceDarkeningPipeline : surfaceEmissionPipeline);
+    }
+
+    public static void uniform(ShaderProgram shader, String name, float... values)
+    {
+        withProgram(shader, program ->
+        {
+            int location = GL20.glGetUniformLocation(program.getGlRef(), name);
+            if (location < 0)
+            {
+                return;
+            }
+            if (values.length == 1)
+            {
+                GL20.glUniform1f(location, values[0]);
+            }
+            else if (values.length == 2)
+            {
+                GL20.glUniform2f(location, values[0], values[1]);
+            }
+            else if (values.length == 4)
+            {
+                GL20.glUniform4f(location, values[0], values[1], values[2], values[3]);
+            }
+        });
+    }
+
+    public static void uniformInt(ShaderProgram shader, String name, int value)
+    {
+        withProgram(shader, program -> GL20.glUniform1i(GL20.glGetUniformLocation(program.getGlRef(), name), value));
     }
 
     public static ShaderProgram getMultiLink()

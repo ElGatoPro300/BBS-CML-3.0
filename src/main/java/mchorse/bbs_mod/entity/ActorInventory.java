@@ -38,6 +38,38 @@ public final class ActorInventory
         }
     }
 
+    public void changeSlot(int index, ItemStack before, ItemStack after, boolean force)
+    {
+        if (index < 36)
+        {
+            ItemStack owned = this.collected.getStack(index);
+            if (force || ItemStack.areEqual(owned, before))
+            {
+                this.collected.setStack(index, after.copy());
+            }
+        }
+        else
+        {
+            EquipmentSlot slot = switch (index)
+            {
+                case 36 -> EquipmentSlot.FEET;
+                case 37 -> EquipmentSlot.LEGS;
+                case 38 -> EquipmentSlot.CHEST;
+                case 39 -> EquipmentSlot.HEAD;
+                default -> EquipmentSlot.OFFHAND;
+            };
+            if (force || ItemStack.areEqual(this.equipment.getOrDefault(slot, ItemStack.EMPTY), before))
+            {
+                this.equipment.put(slot, after.copy());
+            }
+        }
+        if (force)
+        {
+            this.seeded = true;
+            this.equipment.remove(EquipmentSlot.MAINHAND);
+        }
+    }
+
     public void pickup(ActorEntity actor)
     {
         if (!(actor.getEntityWorld() instanceof ServerWorld world) || !actor.isAlive() || !actor.hasReplayInteractions())

@@ -1,9 +1,9 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -25,14 +25,28 @@ public final class MaskedModelColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
     {
-        if (!effects.mask().enabled())
+        render(effects, SurfaceColor.DISABLED, 0, picking, root, programSupplier, geometry);
+    }
+
+    public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
+        Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+    {
+        render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programSupplier, geometry);
+    }
+
+    private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking,
+        MatrixStack root, Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+    {
+        if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
         {
-            ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(programSupplier));
+            if (mode == 0) ModelColorEffectsPass.render(effects, picking, () -> geometry.accept(programSupplier));
+            else ModelColorEffectsPass.renderSurface(surface, mode, () -> geometry.accept(programSupplier));
 
             return;
         }
 
-        if (picking || effects.isNeutral() || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
+        if (picking || (effects.isNeutral() && surface.intensity() == 0F)
+            || BBSRendering.isIrisShadowPass())
         {
             geometry.accept(programSupplier);
 
@@ -40,7 +54,7 @@ public final class MaskedModelColorPass
         }
 
         Supplier<ShaderProgram> supplier = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
-            ? programSupplier : BBSShaders::getModel;
+            ? programSupplier : mode == 2 ? () -> BBSShaders.getSurfaceEmission(surface.intensity() < 0F) : BBSShaders::getModel;
         ShaderProgram shader = supplier.get();
 
         if (shader == null || shader.getGlRef() <= 0)
@@ -67,14 +81,14 @@ public final class MaskedModelColorPass
         if (!ColorMaskUniformScope.supports(shader.getGlRef()))
         {
             /* An unsupported mask must never turn into a global adjustment. */
-            geometry.accept(programSupplier);
+            if (mode != 2) geometry.accept(programSupplier);
 
             return;
         }
 
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView, surface, mode))
         {
             geometry.accept(supplier);
         }

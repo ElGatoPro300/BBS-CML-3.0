@@ -3,6 +3,7 @@
 #moj_import <minecraft:fog.glsl>
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <bbs:bbs_color_adjustments.glsl>
+#moj_import <bbs:bbs_surface_color.glsl>
 #moj_import <bbs:bbs_color_mask.glsl>
 
 uniform sampler2D Sampler0;

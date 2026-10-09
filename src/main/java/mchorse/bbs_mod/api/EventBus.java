@@ -25,6 +25,12 @@ public class EventBus
 
     private final Map<Class<?>, CopyOnWriteArrayList<Subscription>> subscribers = new ConcurrentHashMap<>();
     private final Set<Object> registered = Collections.newSetFromMap(new IdentityHashMap<>());
+    private final AddonCatalog addons = new AddonCatalog();
+
+    public AddonCatalog getAddons()
+    {
+        return this.addons;
+    }
 
     /** Registers once by identity. Invalid annotated methods reject the registration atomically. */
     public synchronized void register(Object subscriber)

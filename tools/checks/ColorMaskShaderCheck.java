@@ -1,4 +1,5 @@
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask.Shape;
 import mchorse.bbs_mod.effects.color.mask.SpatialColorMask.Vector;
@@ -76,6 +77,30 @@ public final class ColorMaskShaderCheck
     public static void main(String[] args) throws Exception
     {
         ColorMaskShaderTransformer.Sources sources = ColorMaskShaderTransformer.transform(VERTEX, FRAGMENT);
+        String dynamicVertex = VERTEX.replace("#version 150", "#version 330")
+            .replace("uniform mat4 iris_ModelViewMat;", """
+                layout(std140) uniform iris_DynamicTransforms {
+                    mat4 ModelViewMat;
+                    vec4 ColorModulator;
+                    vec3 ModelOffset;
+                    mat4 TextureMat;
+                } iris_transforms;
+                """);
+        ColorMaskShaderTransformer.Sources dynamic = ColorMaskShaderTransformer.transform(dynamicVertex, FRAGMENT);
+        require(dynamic.vertex().contains("iris_transforms.ModelViewMat * vec4(iris_Position"), "Iris dynamic model-view missing");
+        String offsetVertex = dynamicVertex.replace("void main()", "mat4 _iris_internal_translate(vec3 offset) { return mat4(1.0); } void main()");
+        ColorMaskShaderTransformer.Sources offset = ColorMaskShaderTransformer.transform(offsetVertex, FRAGMENT);
+        require(offset.vertex().contains("iris_Position + iris_transforms.ModelOffset"), "Iris chunk offset missing");
+        String bslFragment = FRAGMENT.replace("sampler2D tex;", "sampler2D gtexture;")
+            .replace("vec4 color = texture(tex, texCoord); fragColor = color;",
+                "vec4 albedo = texture(gtexture, texCoord) * vec4(1.0); fragColor = albedo;");
+        ColorMaskShaderTransformer.Sources bsl = ColorMaskShaderTransformer.transform(VERTEX, bslFragment, true);
+        require(bsl.fragment().contains("bbsApplyColorMask(texture(gtexture"), "BSL albedo was not patched");
+        require(bsl.fragment().contains("texture(normals"), "BSL normal-map sample changed");
+        String bslParallax = bslFragment.replace("fragColor = albedo;",
+            "albedo = textureGrad(gtexture, texCoord, vec2(0.0), vec2(0.0)) * vec4(1.0); fragColor = albedo;");
+        ColorMaskShaderTransformer.Sources parallax = ColorMaskShaderTransformer.transform(VERTEX, bslParallax, true);
+        require(parallax.fragment().contains("bbsApplyColorMask(textureGrad(gtexture"), "BSL parallax albedo was not patched");
         require(sources.fragment().contains("texture(normals"), "Normal-map sample changed");
 
         try
@@ -98,7 +123,11 @@ public final class ColorMaskShaderCheck
         {
             GLFW.glfwMakeContextCurrent(window);
             GL.createCapabilities();
+            checkRealProgram(dynamic);
+            checkRealProgram(offset);
             checkGPU(sources);
+            checkGPU(bsl);
+            checkGPU(parallax);
 
             if (args.length == 2)
             {
@@ -179,6 +208,26 @@ public final class ColorMaskShaderCheck
             catch (IllegalStateException expected)
             {}
             pixels(true);
+        }
+        pixels(false);
+        SpatialColorMask rightMask = new SpatialColorMask(true, Shape.BOX, new Vector(0.5F, 0F, 0F),
+            Vector.ZERO, new Vector(1F, 2F, 2F), 0F);
+        SurfaceColor paint = new SurfaceColor(0F, 0F, 1F, 1F, rightMask);
+        ColorEffects independent = new ColorEffects(0F, 1F, 120F, 1F, mask, paint, SurfaceColor.DISABLED);
+
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(program, independent, new Matrix4f()))
+        {
+            GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 6);
+            ByteBuffer colored = BufferUtils.createByteBuffer(16);
+            GL11.glReadPixels(0, 0, 2, 2, GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, colored);
+
+            for (int pixel = 0; pixel < 4; pixel++)
+            {
+                require(Byte.toUnsignedInt(colored.get(pixel * 4)) == 0, "Paint/grade isolated red");
+                require(Byte.toUnsignedInt(colored.get(pixel * 4 + 1)) == (pixel % 2 == 0 ? 255 : 0), "Left grade mask");
+                require(Byte.toUnsignedInt(colored.get(pixel * 4 + 2)) == (pixel % 2 == 0 ? 0 : 255), "Right paint mask");
+                require(Byte.toUnsignedInt(colored.get(pixel * 4 + 3)) == 128, "Independent paint alpha preserved");
+            }
         }
         pixels(false);
         GL30.glDeleteFramebuffers(fbo);

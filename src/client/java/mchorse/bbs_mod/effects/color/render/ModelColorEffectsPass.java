@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
@@ -24,7 +24,18 @@ public final class ModelColorEffectsPass
 {
     public static void render(ColorEffects effects, boolean picking, Runnable geometry)
     {
-        if (picking || effects.isNeutral() || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
+        render(effects, SurfaceColor.DISABLED, 0, picking, geometry);
+    }
+
+    public static void renderSurface(SurfaceColor surface, int mode, Runnable geometry)
+    {
+        render(ColorEffects.DEFAULT, surface, mode, false, geometry);
+    }
+
+    private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking, Runnable geometry)
+    {
+        if (picking || (effects.isNeutral() && surface.intensity() == 0F)
+            || BBSRendering.isIrisShadowPass())
         {
             geometry.run();
 
@@ -53,7 +64,7 @@ public final class ModelColorEffectsPass
             target = pool.get(sampling.width, sampling.height);
             Framebuffer output = target;
 
-            BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects));
+            BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects, surface, mode));
             state.restore();
             GlStateManager._bindTexture(target.getMainTexture().id);
             geometry.run();
@@ -67,7 +78,8 @@ public final class ModelColorEffectsPass
         }
     }
 
-    private static void grade(int source, Framebuffer target, ColorTextureSampling sampling, ColorEffects effects)
+    private static void grade(int source, Framebuffer target, ColorTextureSampling sampling,
+        ColorEffects effects, SurfaceColor surface, int mode)
     {
         ShaderProgram shader = BBSShaders.getColorEffects();
 
@@ -95,6 +107,9 @@ public final class ModelColorEffectsPass
                 }
             });
         }
+        SurfaceColor tint = mode == 0 ? effects.paint() : surface;
+        BBSShaders.uniform(shader, "SurfaceTint", tint.red(), tint.green(), tint.blue(), tint.intensity());
+        BBSShaders.uniformInt(shader, "SurfaceMode", mode);
         FullscreenPass.draw(BBSShaders.getColorEffectsLayer());
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());

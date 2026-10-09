@@ -23,6 +23,7 @@ public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T
     public UIItemStack itemStack;
 
     public UITextbox entityData;
+    private UITextbox identity;
 
     public UISection positionSection;
     public UISection velocitySection;
@@ -43,6 +44,8 @@ public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T
     {
         super.registerUI();
 
+        this.identity = new UITextbox(64, text -> this.editor.editMultiple(this.clip.recordedIdentity, value -> value.set(text)));
+        this.identity.placeholder(UIKeys.ACTIONS_ENTITY_TARGET);
         this.entityData = new UITextbox(65536, text -> this.editor.editMultiple(this.clip.entityData, data -> data.set(text)));
         this.posX = new UITrackpad((v) -> this.editor.editMultiple(this.clip.posX, (posX) -> posX.set(v)));
         this.posY = new UITrackpad((v) -> this.editor.editMultiple(this.clip.posY, (posY) -> posY.set(v)));
@@ -70,7 +73,7 @@ public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T
             this.panels.add(this.itemStackSection);
         }
 
-        this.panels.add(new UISection(UIKeys.ACTIONS_ENTITY_DATA, this.entityData));
+        this.panels.add(new UISection(UIKeys.ACTIONS_ENTITY_DATA, this.identity, this.entityData));
     }
 
     @Override
@@ -78,6 +81,7 @@ public class UISpawnActionClip<T extends SpawnActionClip> extends UIActionClip<T
     {
         super.fillData();
 
+        this.identity.setText(this.clip.recordedIdentity.get());
         this.entityData.setText(this.clip.entityData.get());
         this.posX.setValue(this.clip.posX.get());
         this.posY.setValue(this.clip.posY.get());

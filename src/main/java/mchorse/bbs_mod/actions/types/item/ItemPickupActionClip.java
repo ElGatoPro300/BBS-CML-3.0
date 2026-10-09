@@ -36,7 +36,11 @@ public final class ItemPickupActionClip extends ItemActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
-        Entity entity = this.target.find(player.getEntityWorld(), value -> value instanceof ItemEntity item
+        if (player.getRecordedSession().isFaithfulItems())
+        {
+            return;
+        }
+        Entity entity = this.target.find(player, value -> value instanceof ItemEntity item
             && ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get()));
 
         if (!(entity instanceof ItemEntity item) || !ItemStack.areItemsAndComponentsEqual(item.getStack(), this.itemStack.get())

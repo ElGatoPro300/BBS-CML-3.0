@@ -44,7 +44,7 @@ public class AttackActionClip extends ActionClip
 
         if (!this.target.type.get().isEmpty())
         {
-            Entity victim = this.target.find(player.getEntityWorld());
+            Entity victim = this.target.find(player, value -> true);
 
             if (victim != null)
             {

@@ -349,6 +349,9 @@ public class ModelInstance implements IModelInstance
             return;
         }
 
+        boolean surfacePass = program == BBSShaders.getGlowCapture()
+            || program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true);
+
         if (this.model instanceof Model model)
         {
             boolean isVao = this.isVAORendered();
@@ -360,7 +363,7 @@ public class ModelInstance implements IModelInstance
 
             if (isVao)
             {
-                if (!BBSRendering.isIrisShadersEnabled())
+                if (!BBSRendering.isIrisShadersEnabled() || surfacePass)
                 {
                     try (ShaderDrawScope scope = new ShaderDrawScope(program,
                         new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix())))
@@ -382,9 +385,9 @@ public class ModelInstance implements IModelInstance
                 if (built != null)
                 {
                     /* Offscreen captures select their own shader; world draws retain Iris routing. */
-                    if (BBSRendering.isRenderingOffscreen())
+                    if (BBSRendering.isRenderingOffscreen() || surfacePass)
                     {
-                        ImmediateDraw.draw(built, BBSShaders.modelPipeline, program);
+                        ImmediateDraw.draw(built, BBSShaders.modelPipeline, program, surfacePass);
                     }
                     else
                     {

@@ -32,6 +32,12 @@ public class SuperFakePlayer extends ServerPlayerEntity
     private static final Map<SuperFakePlayer.FakePlayerKey, SuperFakePlayer> FAKE_PLAYER_MAP = new MapMaker().weakValues().makeMap();
 
     private LivingEntity replayActor;
+    private final RecordedActionSession recordedSession = new RecordedActionSession();
+
+    public RecordedActionSession getRecordedSession()
+    {
+        return this.recordedSession;
+    }
 
     public static SuperFakePlayer get(ServerWorld world)
     {

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
@@ -19,28 +20,6 @@ final class OutlineTargets implements AutoCloseable
     int width;
     int height;
 
-    private static Texture texture(int width, int height, TextureFormat format)
-    {
-        Texture texture = new Texture();
-        texture.setFormat(format);
-        texture.setSize(width, height);
-        texture.setFilter(GL11.GL_NEAREST);
-        texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
-        texture.setParameter(GL30.GL_TEXTURE_MAX_LEVEL, 0);
-
-        return texture;
-    }
-
-    private static void check()
-    {
-        int status = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
-
-        if (status != GL30.GL_FRAMEBUFFER_COMPLETE)
-        {
-            throw new IllegalStateException("Incomplete outline framebuffer: " + status);
-        }
-    }
-
     void ensure(int width, int height)
     {
         if (this.mask != null && this.width == width && this.height == height)
@@ -52,15 +31,15 @@ final class OutlineTargets implements AutoCloseable
         this.width = width;
         this.height = height;
         this.mask = new Framebuffer().deleteTextures();
-        this.mask.attach(texture(width, height, TextureFormat.RGBA_U8), GL30.GL_COLOR_ATTACHMENT0);
-        this.mask.attach(texture(width, height, TextureFormat.RGBA_F32), GL30.GL_COLOR_ATTACHMENT1);
-        this.mask.attach(texture(width, height, TextureFormat.DEPTH_F24), GL30.GL_DEPTH_ATTACHMENT);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_F32, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT1);
+        this.mask.attach(OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST), GL30.GL_DEPTH_ATTACHMENT);
         this.mask.attachments(2);
-        check();
+        OffscreenTextures.check();
         this.horizontal = new Framebuffer().deleteTextures();
-        this.horizontal.attach(texture(width, height, TextureFormat.RGBA_U8), GL30.GL_COLOR_ATTACHMENT0);
-        check();
-        this.sceneDepth = texture(width, height, TextureFormat.DEPTH_F24);
+        this.horizontal.attach(OffscreenTextures.create(width, height, TextureFormat.RGBA_U8, GL11.GL_NEAREST), GL30.GL_COLOR_ATTACHMENT0);
+        OffscreenTextures.check();
+        this.sceneDepth = OffscreenTextures.create(width, height, TextureFormat.DEPTH_F24, GL11.GL_NEAREST);
     }
 
     void clear()

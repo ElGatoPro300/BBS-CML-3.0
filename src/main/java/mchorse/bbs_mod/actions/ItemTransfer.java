@@ -22,7 +22,7 @@ public final class ItemTransfer
     public static int pickup(LivingEntity collector, ItemEntity item, int requested)
     {
         if (!(collector.getEntityWorld() instanceof ServerWorld world) || !collector.isAlive()
-            || item.isRemoved() || item.cannotPickup() || requested <= 0)
+            || ((RecordedWorldItem) item).bbs$isRecorded() || item.isRemoved() || item.cannotPickup() || requested <= 0)
         {
             return 0;
         }

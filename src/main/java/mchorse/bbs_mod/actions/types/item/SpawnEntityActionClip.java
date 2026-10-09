@@ -25,6 +25,10 @@ public final class SpawnEntityActionClip extends SpawnActionClip
         {
             this.place(entity, player, replay, tick);
             player.getEntityWorld().spawnEntityAndPassengers(entity);
+            if (!entity.isRemoved())
+            {
+                player.getRecordedSession().bind(this.recordedIdentity.get(), entity);
+            }
         }
     }
 

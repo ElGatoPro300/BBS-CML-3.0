@@ -7,12 +7,17 @@ import mchorse.bbs_mod.actions.types.AttackActionClip;
 import mchorse.bbs_mod.actions.types.SoundActionClip;
 import mchorse.bbs_mod.actions.types.SwipeActionClip;
 import mchorse.bbs_mod.actions.types.blocks.PlaceBlockActionClip;
+import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
+import mchorse.bbs_mod.actions.types.item.ItemActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.actions.types.item.ProjectileActionClip;
 import mchorse.bbs_mod.actions.types.item.SpawnActionClip;
 import mchorse.bbs_mod.actions.types.item.SpawnEntityActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
+import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.runtime.RecordedClipLayers;
+import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
 import net.minecraft.entity.Entity;
@@ -22,6 +27,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -35,7 +42,10 @@ public class ActionRecorder
     private int countdown;
     private int initialTick;
     private ActionCapture capture;
+    private final WorldItemRecorder worldItems = new WorldItemRecorder();
+    private final InventoryRecorder inventory = new InventoryRecorder();
     private int lastAttackTick = -1;
+    private boolean itemActionAtTick;
 
     public ActionRecorder(Film film, ServerPlayerEntity entity, int tick, int countdown)
     {
@@ -44,6 +54,11 @@ public class ActionRecorder
         this.tick = tick;
         this.countdown = countdown;
         this.initialTick = tick;
+        if (countdown == 0)
+        {
+            this.append(this.inventory.sample(entity));
+            this.worldItems.sample(entity).forEach(this::append);
+        }
     }
 
     public Film getFilm()
@@ -63,9 +78,27 @@ public class ActionRecorder
 
     public Clips composeClips()
     {
+        if (this.countdown == 0)
+        {
+            InventoryActionClip last = this.inventory.sample(this.entity);
+            if (last != null)
+            {
+                this.append(last);
+            }
+        }
+        if (this.countdown == 0)
+        {
+            this.worldItems.sample(this.entity).forEach(this::append);
+        }
         Clips clips = this.clips;
 
-        clips.sortLayers();
+        RecordedClipLayers layers = new RecordedClipLayers();
+        List<Clip> ordered = new ArrayList<>(clips.getClips(Clip.class));
+        ordered.sort(Comparator.comparingInt(clip -> clip.tick.get()));
+        for (Clip clip : ordered)
+        {
+            clip.layer.set(layers.assign(clip.tick.get(), clip.duration.get()));
+        }
 
         return clips;
     }
@@ -94,6 +127,11 @@ public class ActionRecorder
             return;
         }
 
+        if (clip instanceof InventoryActionClip inventory && !inventory.baseline.get())
+        {
+            inventory.worldTransfer.set(this.itemActionAtTick);
+        }
+        this.itemActionAtTick |= clip instanceof ItemActionClip && !(clip instanceof WorldItemActionClip);
         clip.tick.set(this.tick);
         clip.duration.set(1);
 
@@ -163,6 +201,18 @@ public class ActionRecorder
         }
     }
 
+    public void observeItem(ItemEntity item)
+    {
+        if (this.countdown == 0)
+        {
+            WorldItemActionClip frame = this.worldItems.observe(item);
+            if (frame != null)
+            {
+                this.add(frame);
+            }
+        }
+    }
+
     public void projectile(ActionClip action)
     {
         if (this.capture == null)
@@ -203,6 +253,7 @@ public class ActionRecorder
 
         if (entity instanceof ItemEntity item)
         {
+            this.observeItem(item);
             clip.itemStack.set(item.getStack().copy());
             ((ItemDropActionClip) clip).consumeOwnership.set(false);
 
@@ -243,7 +294,11 @@ public class ActionRecorder
         if (this.countdown > 0)
         {
             this.countdown -= 1;
-
+            if (this.countdown == 0)
+            {
+                this.append(this.inventory.sample(player));
+                this.worldItems.sample(player).forEach(this::append);
+            }
             return;
         }
 
@@ -260,6 +315,14 @@ public class ActionRecorder
             }
         }
 
+        InventoryActionClip inventory = this.inventory.sample(player);
+        if (inventory != null)
+        {
+            this.append(inventory);
+        }
+
+        this.worldItems.sample(player).forEach(this::append);
         this.tick += 1;
+        this.itemActionAtTick = false;
     }
 }

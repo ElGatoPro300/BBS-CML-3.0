@@ -43,6 +43,7 @@ final class ActionExecutionScope implements AutoCloseable
             this.inventory.add(player.getInventory().getStack(i).copy());
         }
 
+        player.getRecordedSession().fillProxy(player);
         GunItem.actor = actor;
         player.setReplayActor(actor);
     }

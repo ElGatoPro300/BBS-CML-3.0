@@ -47,7 +47,10 @@ final class FilmRecordingMerge
                 }
             }
 
-            f.inventory.fromData(recorder.inventory.toData());
+            if (rp.fp.get())
+            {
+                f.inventory.fromData(recorder.inventory.toData());
+            }
             f.hp.set(recorder.hp);
             f.hunger.set(recorder.hunger);
             f.xpLevel.set(recorder.xpLevel);

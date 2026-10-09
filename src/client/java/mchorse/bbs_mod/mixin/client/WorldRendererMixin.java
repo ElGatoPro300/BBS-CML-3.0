@@ -35,7 +35,7 @@ public class WorldRendererMixin
     @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get())
+        if (BBSRendering.isChromaSkyEnabled())
         {
             Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
             int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
@@ -48,10 +48,19 @@ public class WorldRendererMixin
         }
     }
 
+    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(CallbackInfo info)
+    {
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        {
+            info.cancel();
+        }
+    }
+
     @Inject(method = "renderBlockLayers", at = @At("HEAD"), cancellable = true)
     public void onRenderBlockLayers(Matrix4fc positionMatrix, double cameraX, double cameraY, double cameraZ, CallbackInfoReturnable<SectionRenderState> info)
     {
-        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
             Matrix4f pos = new Matrix4f(positionMatrix);
             BBSRendering.onRenderChunkLayer(pos);
