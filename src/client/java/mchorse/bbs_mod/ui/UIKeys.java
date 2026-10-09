@@ -639,6 +639,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_VISIBLE = L10n.lang("bbs.ui.forms.editors.general.visible");
     public static final IKey FORMS_EDITORS_ITEM_TITLE = L10n.lang("bbs.ui.forms.editors.item.title");
     public static final IKey FORMS_EDITORS_ITEM_TRANSFORMS = L10n.lang("bbs.ui.forms.editors.item.transforms");
+    public static final IKey FORMS_EDITORS_TRANSFORMS = L10n.lang("bbs.ui.forms.editors.transforms");
+    public static final IKey FORMS_EDITOR_LIMB_TRANSFORMS = L10n.lang("bbs.ui.forms.editor.limb_transforms");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_FAVORITES = L10n.lang("bbs.ui.forms.editors.item.picker.favorites");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_RECENT = L10n.lang("bbs.ui.forms.editors.item.picker.recent");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_ALL = L10n.lang("bbs.ui.forms.editors.item.picker.all");
@@ -669,7 +671,6 @@ public class UIKeys
     public static final IKey MODEL_COLOR_EFFECTS_CONTRAST = L10n.lang("bbs.ui.forms.editors.model.color_effects.contrast");
     public static final IKey MODEL_COLOR_EFFECTS_HUE = L10n.lang("bbs.ui.forms.editors.model.color_effects.hue");
     public static final IKey MODEL_COLOR_EFFECTS_SATURATION = L10n.lang("bbs.ui.forms.editors.model.color_effects.saturation");
-    public static final IKey MODEL_COLOR_EFFECTS_DISABLED = L10n.lang("bbs.ui.forms.editors.model.color_effects.disabled");
     public static final IKey MODEL_COLOR_MASK_ENABLED = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.enabled");
     public static final IKey MODEL_COLOR_MASK_BOX = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.box");
     public static final IKey MODEL_COLOR_MASK_ELLIPSOID = L10n.lang("bbs.ui.forms.editors.model.color_effects.mask.ellipsoid");

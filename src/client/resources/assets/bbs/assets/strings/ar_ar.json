@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "ما إذا كانت التضاريس ستظهر عند تفعيل سماء الكروما.",
     "bbs.config.chroma_sky.title": "سماء الكروما",
     "bbs.config.chroma_sky.tooltip": "Options related to chroma sky",
-    "bbs.config.color_effects.enabled": "تفعيل تأثيرات الألوان التجريبية",
-    "bbs.config.color_effects.enabled-comment": "يضبط ألوان نسيج النموذج قبل الإضاءة. أعد فتح محرر الأشكال بعد تغيير هذا الإعداد.",
-    "bbs.config.color_effects.title": "تأثيرات ألوان النموذج",
-    "bbs.config.color_effects.tooltip": "يضبط ألوان نسيج النموذج قبل الإضاءة. أعد فتح محرر الأشكال بعد تغيير هذا الإعداد.",
     "bbs.config.dc.enabled": "ممكّن",
     "bbs.config.dc.enabled-comment": "ﻣﺎ ﺇﺫﺍ ﻛﺎﻥ ﺍﻟﺘﺤﻜﻢ ﻓﻲ ﺍﻷﺿﺮﺍﺭ ﻣﻔﻌﻼ",
     "bbs.config.dc.title": "السيطرة على الأضرار",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "الأخيرة",
     "bbs.ui.forms.editors.item.title": "العنصر",
-    "bbs.ui.forms.editors.item.transforms": "تحولات العنصر",
+    "bbs.ui.forms.editors.item.transforms": "التحويلات",
     "bbs.ui.forms.editors.label.anchor": "مرساة التسمية",
     "bbs.ui.forms.editors.label.anchor_lines": "خطوط المرساة",
     "bbs.ui.forms.editors.label.background": "الخلفية",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "الإجراءات",
     "bbs.ui.forms.editors.model.color_effects.brightness": "السطوع",
     "bbs.ui.forms.editors.model.color_effects.contrast": "التباين",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "فعّل تأثيرات ألوان النموذج في الإعدادات.",
     "bbs.ui.forms.editors.model.color_effects.glow": "التوهج",
     "bbs.ui.forms.editors.model.color_effects.hue": "إزاحة تدرج اللون (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "صندوق",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة"
+    "studio.ui.utility.title": "أدوات مساعدة",
+    "bbs.ui.forms.editors.transforms": "التحويلات",
+    "bbs.ui.forms.editor.limb_transforms": "تحولات الطرف"
 }

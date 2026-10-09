@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "ให้แสดงภูมิประเทศหรือไม่ ในขณะที่เปิดใช้งานท้องฟ้าโครมาอยู่",
     "bbs.config.chroma_sky.title": "ท้องฟ้าโครมา",
     "bbs.config.chroma_sky.tooltip": "ตัวเลือกที่เกี่ยวข้องกับท้องฟ้าโครมา",
-    "bbs.config.color_effects.enabled": "เปิดใช้เอฟเฟกต์สีแบบทดลอง",
-    "bbs.config.color_effects.enabled-comment": "ปรับสีพื้นผิวของโมเดลก่อนคำนวณแสง เปิดตัวแก้ไขฟอร์มอีกครั้งหลังเปลี่ยนการตั้งค่านี้",
-    "bbs.config.color_effects.title": "เอฟเฟกต์สีโมเดล",
-    "bbs.config.color_effects.tooltip": "ปรับสีพื้นผิวของโมเดลก่อนคำนวณแสง เปิดตัวแก้ไขฟอร์มอีกครั้งหลังเปลี่ยนการตั้งค่านี้",
     "bbs.config.dc.enabled": "เปิดใช้งาน",
     "bbs.config.dc.enabled-comment": "การควบคุมความเสียหายถูกเปิดใช้งานหรือไม่",
     "bbs.config.dc.title": "การควบคุมความเสียหาย",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "ที่ใช้ล่าสุด",
     "bbs.ui.forms.editors.item.title": "ไอเทม",
-    "bbs.ui.forms.editors.item.transforms": "ไอเทมเปลื่ยนร่าง",
+    "bbs.ui.forms.editors.item.transforms": "การแปลง",
     "bbs.ui.forms.editors.label.anchor": "ป้ายยึด",
     "bbs.ui.forms.editors.label.anchor_lines": "เส้นยึด",
     "bbs.ui.forms.editors.label.background": "พื้นหลัง",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "การกระทำ",
     "bbs.ui.forms.editors.model.color_effects.brightness": "ความสว่าง",
     "bbs.ui.forms.editors.model.color_effects.contrast": "คอนทราสต์",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "เปิดใช้เอฟเฟกต์สีโมเดลในการตั้งค่า",
     "bbs.ui.forms.editors.model.color_effects.glow": "การเรืองแสง",
     "bbs.ui.forms.editors.model.color_effects.hue": "การเปลี่ยนเฉดสี (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "กล่อง",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ"
+    "studio.ui.utility.title": "แผงเครื่องมือ",
+    "bbs.ui.forms.editors.transforms": "การแปลง",
+    "bbs.ui.forms.editor.limb_transforms": "การแปลงส่วนแขนขา"
 }

@@ -49,7 +49,6 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
-	public static ValueBoolean modelColorEffectsEnabled;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
@@ -481,9 +480,6 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
-
-		builder.category("color_effects");
-		modelColorEffectsEnabled = builder.getBoolean("enabled", false);
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);

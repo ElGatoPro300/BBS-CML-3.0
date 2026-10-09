@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Définit si le terrain doit être affiché lorsque le ciel chromatique est activé.",
     "bbs.config.chroma_sky.title": "Ciel chromatique",
     "bbs.config.chroma_sky.tooltip": "Options par rapport au ciel chromatique",
-    "bbs.config.color_effects.enabled": "Activer les effets de couleur expérimentaux",
-    "bbs.config.color_effects.enabled-comment": "Ajuste les couleurs de la texture du modèle avant l’éclairage. Rouvrez l’éditeur de formes après avoir modifié ce réglage.",
-    "bbs.config.color_effects.title": "Effets de couleur du modèle",
-    "bbs.config.color_effects.tooltip": "Ajuste les couleurs de la texture du modèle avant l’éclairage. Rouvrez l’éditeur de formes après avoir modifié ce réglage.",
     "bbs.config.dc.enabled": "Activé",
     "bbs.config.dc.enabled-comment": "Si le contrôle de dégâts est activé",
     "bbs.config.dc.title": "Contrôle de dégâts",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Récents",
     "bbs.ui.forms.editors.item.title": "Objet",
-    "bbs.ui.forms.editors.item.transforms": "Transformation de l'objet",
+    "bbs.ui.forms.editors.item.transforms": "Transformations",
     "bbs.ui.forms.editors.label.anchor": "Ancre du texte",
     "bbs.ui.forms.editors.label.anchor_lines": "Lignes de l'ancre",
     "bbs.ui.forms.editors.label.background": "Arrière-plan",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Actions",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Luminosité d'étalonnage",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Contraste d'étalonnage",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Activez les effets de couleur du modèle dans les paramètres.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Lueur",
     "bbs.ui.forms.editors.model.color_effects.hue": "Décalage de teinte (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Boîte",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Redimentionner la fenêtre",
-    "studio.ui.utility.title": "Panneau d'utilitée"
+    "studio.ui.utility.title": "Panneau d'utilitée",
+    "bbs.ui.forms.editors.transforms": "Transformations",
+    "bbs.ui.forms.editor.limb_transforms": "Transformations du membre"
 }

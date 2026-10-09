@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Meghatározza, hogy a terep megjelenjen-e a chroma égbolt engedélyezésekor.",
     "bbs.config.chroma_sky.title": "Chroma égbolt",
     "bbs.config.chroma_sky.tooltip": "Chroma égbolt beállításai",
-    "bbs.config.color_effects.enabled": "Kísérleti színeffektusok engedélyezése",
-    "bbs.config.color_effects.enabled-comment": "A modell textúrájának színeit a megvilágítás előtt módosítja. A beállítás módosítása után nyisd meg újra a formaszerkesztőt.",
-    "bbs.config.color_effects.title": "Modell színeffektusai",
-    "bbs.config.color_effects.tooltip": "A modell textúrájának színeit a megvilágítás előtt módosítja. A beállítás módosítása után nyisd meg újra a formaszerkesztőt.",
     "bbs.config.dc.enabled": "Engedélyezve",
     "bbs.config.dc.enabled-comment": "A sérülésvezérlés engedélyezve van-e",
     "bbs.config.dc.title": "Sérülés vezérlés",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Legutóbbiak",
     "bbs.ui.forms.editors.item.title": "Tárgy",
-    "bbs.ui.forms.editors.item.transforms": "Tárgy átalakítása",
+    "bbs.ui.forms.editors.item.transforms": "Transzformációk",
     "bbs.ui.forms.editors.label.anchor": "Címke rögzítés",
     "bbs.ui.forms.editors.label.anchor_lines": "Sávok rögzítése",
     "bbs.ui.forms.editors.label.background": "Háttér",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Tevékenységek",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Fényerő",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontraszt",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Engedélyezd a modell színeffektusait a beállításokban.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Ragyogás",
     "bbs.ui.forms.editors.model.color_effects.hue": "Színárnyalat eltolás (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Doboz",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel"
+    "studio.ui.utility.title": "Hasznos panel",
+    "bbs.ui.forms.editors.transforms": "Transzformációk",
+    "bbs.ui.forms.editor.limb_transforms": "Végtag-transzformációk"
 }

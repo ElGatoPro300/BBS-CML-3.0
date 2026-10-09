@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Чи відображається місцевість, коли увімкнено функцію Хрома неба",
     "bbs.config.chroma_sky.title": "Хромо небо",
     "bbs.config.chroma_sky.tooltip": "Опції щодо Хромо неба",
-    "bbs.config.color_effects.enabled": "Увімкнути експериментальні колірні ефекти",
-    "bbs.config.color_effects.enabled-comment": "Змінює кольори текстури моделі до розрахунку освітлення. Після зміни налаштування знову відкрийте редактор форм.",
-    "bbs.config.color_effects.title": "Колірні ефекти моделі",
-    "bbs.config.color_effects.tooltip": "Змінює кольори текстури моделі до розрахунку освітлення. Після зміни налаштування знову відкрийте редактор форм.",
     "bbs.config.dc.enabled": "Увімкнено",
     "bbs.config.dc.enabled-comment": "Чи ввімкнено контроль шкоди",
     "bbs.config.dc.title": "Контроль шкоди",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Нещодавні",
     "bbs.ui.forms.editors.item.title": "Предмет",
-    "bbs.ui.forms.editors.item.transforms": "Параметри предмету",
+    "bbs.ui.forms.editors.item.transforms": "Трансформації",
     "bbs.ui.forms.editors.label.anchor": "Якірна точка тексту",
     "bbs.ui.forms.editors.label.anchor_lines": "Центрування",
     "bbs.ui.forms.editors.label.background": "Тло",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Дії",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Яскравість",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Контрастність",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Увімкніть колірні ефекти моделі в налаштуваннях.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Світіння",
     "bbs.ui.forms.editors.model.color_effects.hue": "Зсув колірного тону (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Паралелепіпед",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт"
+    "studio.ui.utility.title": "Панель утиліт",
+    "bbs.ui.forms.editors.transforms": "Трансформації",
+    "bbs.ui.forms.editor.limb_transforms": "Трансформації кінцівки"
 }

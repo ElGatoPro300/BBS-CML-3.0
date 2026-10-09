@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Apakah medan dirender saat langit kroma diaktifkan",
     "bbs.config.chroma_sky.title": "Langit Kroma",
     "bbs.config.chroma_sky.tooltip": "Opsi terkait langit kroma",
-    "bbs.config.color_effects.enabled": "Aktifkan efek warna eksperimental",
-    "bbs.config.color_effects.enabled-comment": "Menyesuaikan warna tekstur model sebelum pencahayaan. Buka kembali editor bentuk setelah mengubah pengaturan ini.",
-    "bbs.config.color_effects.title": "Efek warna model",
-    "bbs.config.color_effects.tooltip": "Menyesuaikan warna tekstur model sebelum pencahayaan. Buka kembali editor bentuk setelah mengubah pengaturan ini.",
     "bbs.config.dc.enabled": "Diaktifkan",
     "bbs.config.dc.enabled-comment": "Apakah kontrol kerusakan diaktifkan",
     "bbs.config.dc.title": "Kontrol kerusakan",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Terbaru",
     "bbs.ui.forms.editors.item.title": "Item",
-    "bbs.ui.forms.editors.item.transforms": "Transformasi item",
+    "bbs.ui.forms.editors.item.transforms": "Transformasi",
     "bbs.ui.forms.editors.label.anchor": "Jangkar teks",
     "bbs.ui.forms.editors.label.anchor_lines": "Garis jangkar",
     "bbs.ui.forms.editors.label.background": "Latar belakang",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Tindakan",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Kecerahan",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontras",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Aktifkan efek warna model di pengaturan.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Pendar",
     "bbs.ui.forms.editors.model.color_effects.hue": "Pergeseran Rona (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Kotak",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas"
+    "studio.ui.utility.title": "Panel utilitas",
+    "bbs.ui.forms.editors.transforms": "Transformasi",
+    "bbs.ui.forms.editor.limb_transforms": "Transformasi ekstremitas"
 }

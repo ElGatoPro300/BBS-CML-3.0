@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "האם השטח מעובד כאשר chroma sky מופעל",
     "bbs.config.chroma_sky.title": "שמיים Chroma",
     "bbs.config.chroma_sky.tooltip": "אפשרויות הקשורות ל-chroma sky",
-    "bbs.config.color_effects.enabled": "הפעלת אפקטי צבע ניסיוניים",
-    "bbs.config.color_effects.enabled-comment": "משנה את צבעי מרקם המודל לפני התאורה. יש לפתוח מחדש את עורך הצורות לאחר שינוי הגדרה זו.",
-    "bbs.config.color_effects.title": "אפקטי צבע למודל",
-    "bbs.config.color_effects.tooltip": "משנה את צבעי מרקם המודל לפני התאורה. יש לפתוח מחדש את עורך הצורות לאחר שינוי הגדרה זו.",
     "bbs.config.dc.enabled": "מופעל",
     "bbs.config.dc.enabled-comment": "האם בקרת נזקים מופעלת",
     "bbs.config.dc.title": "בקרת נזקים",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "לאחרונה",
     "bbs.ui.forms.editors.item.title": "פריט",
-    "bbs.ui.forms.editors.item.transforms": "פריט משתנה",
+    "bbs.ui.forms.editors.item.transforms": "טרנספורמציות",
     "bbs.ui.forms.editors.label.anchor": "עוגן תווית",
     "bbs.ui.forms.editors.label.anchor_lines": "קווי עוגן",
     "bbs.ui.forms.editors.label.background": "רקע",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "פעולות",
     "bbs.ui.forms.editors.model.color_effects.brightness": "דרג בהירות",
     "bbs.ui.forms.editors.model.color_effects.contrast": "ניגודיות ציונים",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "יש להפעיל את אפקטי הצבע למודל בהגדרות.",
     "bbs.ui.forms.editors.model.color_effects.glow": "זוהר",
     "bbs.ui.forms.editors.model.color_effects.hue": "שינוי גוון כיתה (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "תיבה",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות"
+    "studio.ui.utility.title": "לוח שירות",
+    "bbs.ui.forms.editors.transforms": "טרנספורמציות",
+    "bbs.ui.forms.editor.limb_transforms": "טרנספורמציות גפה"
 }

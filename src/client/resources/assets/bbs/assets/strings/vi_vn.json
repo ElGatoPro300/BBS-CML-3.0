@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Có hiển thị địa hình khi bật chroma sky không",
     "bbs.config.chroma_sky.title": "Chroma Sky",
     "bbs.config.chroma_sky.tooltip": "Cài đặt về chroma sky",
-    "bbs.config.color_effects.enabled": "Bật hiệu ứng màu thử nghiệm",
-    "bbs.config.color_effects.enabled-comment": "Điều chỉnh màu kết cấu mô hình trước khi chiếu sáng. Mở lại trình chỉnh sửa hình dạng sau khi thay đổi cài đặt này.",
-    "bbs.config.color_effects.title": "Hiệu ứng màu mô hình",
-    "bbs.config.color_effects.tooltip": "Điều chỉnh màu kết cấu mô hình trước khi chiếu sáng. Mở lại trình chỉnh sửa hình dạng sau khi thay đổi cài đặt này.",
     "bbs.config.dc.enabled": "Bật",
     "bbs.config.dc.enabled-comment": "Bật tính năng kiểm soát sát thương",
     "bbs.config.dc.title": "Kiểm soát sát thương (Damage Control)",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Gần đây",
     "bbs.ui.forms.editors.item.title": "Vật phẩm",
-    "bbs.ui.forms.editors.item.transforms": "Biến đổi vật phẩm",
+    "bbs.ui.forms.editors.item.transforms": "Biến đổi",
     "bbs.ui.forms.editors.label.anchor": "Neo nhãn",
     "bbs.ui.forms.editors.label.anchor_lines": "Đường neo",
     "bbs.ui.forms.editors.label.background": "Nền",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Hành động",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Độ sáng",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Độ tương phản",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Bật hiệu ứng màu mô hình trong phần cài đặt.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Phát sáng",
     "bbs.ui.forms.editors.model.color_effects.hue": "Chuyển đổi sắc độ (Hue) (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Hộp",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Địa hình",
     "studio.ui.utility.reload_textures": "texture",
     "studio.ui.utility.resize": "Thay đổi kích thước cửa sổ",
-    "studio.ui.utility.title": "Bảng tiện ích"
+    "studio.ui.utility.title": "Bảng tiện ích",
+    "bbs.ui.forms.editors.transforms": "Biến đổi",
+    "bbs.ui.forms.editor.limb_transforms": "Biến đổi chi"
 }

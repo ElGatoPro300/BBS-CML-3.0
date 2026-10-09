@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Chroma gökyüzü etkinken arazinin görünüp görünmeyeceğini belirler",
     "bbs.config.chroma_sky.title": "Chroma gökyüzü",
     "bbs.config.chroma_sky.tooltip": "Chroma gökyüzü ile ilgili seçenekler",
-    "bbs.config.color_effects.enabled": "Deneysel renk efektlerini etkinleştir",
-    "bbs.config.color_effects.enabled-comment": "Model dokusunun renklerini aydınlatmadan önce ayarlar. Bu ayarı değiştirdikten sonra form düzenleyicisini yeniden açın.",
-    "bbs.config.color_effects.title": "Model renk efektleri",
-    "bbs.config.color_effects.tooltip": "Model dokusunun renklerini aydınlatmadan önce ayarlar. Bu ayarı değiştirdikten sonra form düzenleyicisini yeniden açın.",
     "bbs.config.dc.enabled": "Etkin",
     "bbs.config.dc.enabled-comment": "Hasar kontrolü etkinleştirilsin mi",
     "bbs.config.dc.title": "Hasar kontrolü",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Son kullanılanlar",
     "bbs.ui.forms.editors.item.title": "Eşya",
-    "bbs.ui.forms.editors.item.transforms": "Eşya dönüşümleri",
+    "bbs.ui.forms.editors.item.transforms": "Dönüşümler",
     "bbs.ui.forms.editors.label.anchor": "Etiket merkezi",
     "bbs.ui.forms.editors.label.anchor_lines": "Satırları ortala",
     "bbs.ui.forms.editors.label.background": "Arka plan",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Eylemler",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Parlaklık",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Ayarlardan model renk efektlerini etkinleştirin.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Parlama",
     "bbs.ui.forms.editors.model.color_effects.hue": "Renk Tonu Kayması (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Kutu",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli",
+    "bbs.ui.forms.editors.transforms": "Dönüşümler",
+    "bbs.ui.forms.editor.limb_transforms": "Ekstremite dönüşümleri"
 }

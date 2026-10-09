@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "کرومہ اسکائی فعال ہونے پر کیا ٹیرین رینڈر ہو",
     "bbs.config.chroma_sky.title": "کرومہ اسکائی",
     "bbs.config.chroma_sky.tooltip": "کرومہ اسکائی سے متعلق اختیارات",
-    "bbs.config.color_effects.enabled": "تجرباتی رنگوں کے اثرات فعال کریں",
-    "bbs.config.color_effects.enabled-comment": "روشنی لگانے سے پہلے ماڈل کی ساخت کے رنگ درست کرتا ہے۔ اس ترتیب کو بدلنے کے بعد فارم ایڈیٹر دوبارہ کھولیں۔",
-    "bbs.config.color_effects.title": "ماڈل کے رنگوں کے اثرات",
-    "bbs.config.color_effects.tooltip": "روشنی لگانے سے پہلے ماڈل کی ساخت کے رنگ درست کرتا ہے۔ اس ترتیب کو بدلنے کے بعد فارم ایڈیٹر دوبارہ کھولیں۔",
     "bbs.config.dc.enabled": "فعال",
     "bbs.config.dc.enabled-comment": "کیا ڈیمیج کنٹرول فعال ہے",
     "bbs.config.dc.title": "ڈیمیج کنٹرول",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "حالیہ",
     "bbs.ui.forms.editors.item.title": "شے",
-    "bbs.ui.forms.editors.item.transforms": "آئٹم ٹرانسفارمز",
+    "bbs.ui.forms.editors.item.transforms": "ٹرانسفارمز",
     "bbs.ui.forms.editors.label.anchor": "لیبل اینکر",
     "bbs.ui.forms.editors.label.anchor_lines": "اینکر لکیریں",
     "bbs.ui.forms.editors.label.background": "پس منظر",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "اعمال",
     "bbs.ui.forms.editors.model.color_effects.brightness": "چمک",
     "bbs.ui.forms.editors.model.color_effects.contrast": "کنٹراسٹ",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "ترتیبات میں ماڈل کے رنگوں کے اثرات فعال کریں۔",
     "bbs.ui.forms.editors.model.color_effects.glow": "چمک",
     "bbs.ui.forms.editors.model.color_effects.hue": "رنگت کی تبدیلی (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "ڈبہ",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "ٹیرین",
     "studio.ui.utility.reload_textures": "ٹیکسچرز",
     "studio.ui.utility.resize": "ونڈو کا سائز تبدیل کریں",
-    "studio.ui.utility.title": "یوٹیلٹی پینل"
+    "studio.ui.utility.title": "یوٹیلٹی پینل",
+    "bbs.ui.forms.editors.transforms": "ٹرانسفارمز",
+    "bbs.ui.forms.editor.limb_transforms": "لِمب ٹرانسفارمز"
 }

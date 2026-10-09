@@ -9,6 +9,8 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | Doc | Topic |
 |-----|--------|
 | [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) | **Live** 2.2→3.0 port checklist (parallel blocks, phases, exclusions) |
+| [../plans/form-editor-dual-sidebar-plan.md](../plans/form-editor-dual-sidebar-plan.md) | Form editor dual-sidebar + clipboard + IK/Physics gates (**done**) |
+| [../plans/form-editor-shell-refactor-plan.md](../plans/form-editor-shell-refactor-plan.md) | `UIFormEditor` orchestrator peels R1–R3 (**done**; R4 skipped) |
 | [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md) | Modifiers/variables implementation phases (subtasks + model power / API cost) |
 | [../plans/modifiers-implementation-phases.es.md](../plans/modifiers-implementation-phases.es.md) | Same plan — **Spanish** copy |
 | [bbs-3.0-bootstrap-plan.md](bbs-3.0-bootstrap-plan.md) | Phases A–D, dependency order, DoD, anti-patterns |
@@ -38,6 +40,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [asset-browser.md](asset-browser.md) | Open Asset overlay + `openasset.*` |
 | [shared-dock.md](shared-dock.md) | `EditorLayoutNode` + `FilmDockLayout` / applier |
 | [film-shell.md](film-shell.md) | Film editor orchestrator + F0–F6 + F7a–F7d / Phase D hygiene D0–D7 |
+| [form-shell.md](form-shell.md) | Form palette editor orchestrator + dual-sidebar + R1–R3 peels |
 | [ui-creator.md](ui-creator.md) | UI Creator & Inspector subsystem (modes, canvas, 2D gizmo, export/import) |
 
 ## Functional specs (live in BBS CML 2.2)

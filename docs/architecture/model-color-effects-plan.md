@@ -1,7 +1,8 @@
 # Model color effects: CML 3.0
 
-Status: global effects and shared spatial masks implemented behind the existing
-experimental setting. The developer confirmed global effects visually with Iris
+Status: global effects and shared spatial masks are always available. The former
+`color_effects.enabled` setting has been removed; legacy values no longer gate
+rendering or editor controls. The developer confirmed global effects visually with Iris
 and Complementary Reimagined r5.8.1 IRLights. Mask runtime validation is described
 below; compatibility is deliberately limited, not universal.
 
@@ -122,14 +123,14 @@ Trade-offs: each affected draw adds a texture-sized pass and may regenerate
 mipmaps. Output is RGBA8, and mipmaps are regenerated from the graded base image.
 Large textures and many affected actors require measurement. Spatial masks use the separate geometry-aware adapter described below.
 
-## Enabling the experimental stage
+## Editing color effects
 
-In BBS settings, open **Model color effects** and enable **Enable experimental
-color effects**, then reopen the form editor. The model panel places the adjustment controls
-inside **Colors**, below the RGBA picker; the `color_effects` track has the same controls and a reset
-button. The persistent feature gate is `color_effects.enabled`, default `false`.
-Disabling it bypasses rendering and hides model controls without discarding saved
-effect settings. The keyframe editor displays a localized settings reminder.
+Open **Colors** in the model editor. The adjustment controls appear below the
+RGBA picker; the `color_effects` track has the same controls and a reset button.
+Controls and rendering are always available, including in new installations and
+instances with a previously disabled `color_effects.enabled` setting. Removing
+this preference does not change saved form or keyframe payloads. Neutral effects,
+picking and shadow passes still bypass unnecessary processing.
 
 All new labels are present in the 22 UI language files currently in the repository.
 Gradle configuration has not been changed.
@@ -155,11 +156,11 @@ defaults, invalid input, interpolation, copies and runtime overrides.
 
 An additional temporary render-thread probe in the launched Minecraft client
 verified the actual adapter: graded pixels, mipmaps, wrapping, repeated use of a
-shared source, sampler/state restoration, exception cleanup, and neutral/picking/
-feature-gate bypass. This was an adapter smoke check with shader packs disabled;
+shared source, sampler/state restoration, exception cleanup, neutral/picking bypass
+and the former feature-gate bypass (historical check). This was an adapter smoke check with shader packs disabled;
 it is not a substitute for visual model or shader-pack validation.
 
-Still required before removing the experimental gate:
+Additional validation cases:
 
 - Visual preview/world/first-person checks, including CPU/shape-key, cubic VAO,
   and BOBJ models.
@@ -248,7 +249,7 @@ vertices remain acceptance cases to examine.
 
 ### Trying the controls
 
-Enable the existing experimental color-effects setting and open **Colors**.
+Open **Colors** in the model editor.
 Below the four adjustments, enable **Shared color mask**, choose box or ellipsoid,
 and edit position, rotation, full size and soft edge. Vector fields are X/Y/Z.
 For a player-sized model, start at position `(0, 1.25, 0)`, size `(2, 0.8, 2)`
@@ -283,7 +284,7 @@ in `build/color-mask-ui-smoke`. The original run directory and user world were
 not modified. The configured pack reports existing unknown-variable warnings
 (`BIOME_PALE_GARDEN`, `endFlashIntensity`); this is not a clean-pack validation claim.
 
-Before removing the experimental gate, verify animated shape-key and BOBJ parity,
+Further validation includes animated shape-key and BOBJ parity,
 preview/arms, keyframe authoring and undo, PBR/parallax variants, transparency,
 outlines, shadow/picking bypass, reloads and performance across multiple actors.
 Do not claim universal shader-pack compatibility from these checks.
@@ -299,7 +300,7 @@ is preserved. `ModelSurfaceColorPass` draws the graded/painted base and an
 additional fullbright emission pass, excluding selection and Iris shadows.
 Native emission/darkening use separate blend descriptors and restore render state.
 
-The existing opt-in setting and Iris adapter boundaries still apply. Surface
+The Iris adapter boundaries still apply; color effects no longer require opt-in. Surface
 emission does not recreate CML 2's glow-radius halo, paint-only/sync options,
 per-limb surface settings or non-model forms. A shader pack's bloom is separate
 from this geometry redraw. Legacy migration is not implied by payload compatibility.

@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Czy teren jest renderowany, gdy włączona jest funkcja chromatycznego nieba",
     "bbs.config.chroma_sky.title": "Chromatyczne niebo",
     "bbs.config.chroma_sky.tooltip": "Opcje związane z chromatycznym niebem",
-    "bbs.config.color_effects.enabled": "Włącz eksperymentalne efekty kolorów",
-    "bbs.config.color_effects.enabled-comment": "Dostosowuje kolory tekstury modelu przed oświetleniem. Po zmianie ustawienia otwórz ponownie edytor form.",
-    "bbs.config.color_effects.title": "Efekty kolorów modelu",
-    "bbs.config.color_effects.tooltip": "Dostosowuje kolory tekstury modelu przed oświetleniem. Po zmianie ustawienia otwórz ponownie edytor form.",
     "bbs.config.dc.enabled": "Włączony",
     "bbs.config.dc.enabled-comment": "Czy kontrola obrażeń jest włączona",
     "bbs.config.dc.title": "Kontrola obrażeń",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Ostatnie",
     "bbs.ui.forms.editors.item.title": "Przedmiot",
-    "bbs.ui.forms.editors.item.transforms": "Przekształcenia elementów",
+    "bbs.ui.forms.editors.item.transforms": "Transformacje",
     "bbs.ui.forms.editors.label.anchor": "Punkt odniesienia napisu",
     "bbs.ui.forms.editors.label.anchor_lines": "Punkt odniesienia linii",
     "bbs.ui.forms.editors.label.background": "Tło",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Akcje",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Jasność",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Włącz efekty kolorów modelu w ustawieniach.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Blask",
     "bbs.ui.forms.editors.model.color_effects.hue": "Przesunięcie odcienia (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Prostopadłościan",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Teren",
     "studio.ui.utility.reload_textures": "Tekstury",
     "studio.ui.utility.resize": "Zmiana rozmiaru okna",
-    "studio.ui.utility.title": "Panel użytkowy"
+    "studio.ui.utility.title": "Panel użytkowy",
+    "bbs.ui.forms.editors.transforms": "Transformacje",
+    "bbs.ui.forms.editor.limb_transforms": "Transformacje kończyny"
 }

@@ -89,10 +89,6 @@
     "bbs.config.chroma_sky.terrain-comment": "Ob Terrain gerendert werden soll, wenn der Chroma-Himmel aktiviert ist.",
     "bbs.config.chroma_sky.title": "Chroma-Himmel",
     "bbs.config.chroma_sky.tooltip": "Optionen zum Chroma-Himmel",
-    "bbs.config.color_effects.enabled": "Experimentelle Farbeffekte aktivieren",
-    "bbs.config.color_effects.enabled-comment": "Passt die Farben der Modelltextur vor der Beleuchtung an. Öffne den Formeditor nach einer Änderung dieser Einstellung erneut.",
-    "bbs.config.color_effects.title": "Modellfarbeffekte",
-    "bbs.config.color_effects.tooltip": "Passt die Farben der Modelltextur vor der Beleuchtung an. Öffne den Formeditor nach einer Änderung dieser Einstellung erneut.",
     "bbs.config.dc.enabled": "Aktiviert",
     "bbs.config.dc.enabled-comment": "Ob Zerstörungs-Kontrolle aktiviert sein soll",
     "bbs.config.dc.title": "Zerstörungs-Kontrolle",
@@ -1191,7 +1187,7 @@
     "bbs.ui.forms.editors.item.picker.item_nbt": "NBT",
     "bbs.ui.forms.editors.item.picker.recent": "Zuletzt verwendet",
     "bbs.ui.forms.editors.item.title": "Gegenstand",
-    "bbs.ui.forms.editors.item.transforms": "Gegenstand Transformationen",
+    "bbs.ui.forms.editors.item.transforms": "Transformationen",
     "bbs.ui.forms.editors.label.anchor": "Text Anker",
     "bbs.ui.forms.editors.label.anchor_lines": "Anker Linien",
     "bbs.ui.forms.editors.label.background": "Hintergrund",
@@ -1203,7 +1199,6 @@
     "bbs.ui.forms.editors.model.actions": "Aktionen",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Helligkeit",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
-    "bbs.ui.forms.editors.model.color_effects.disabled": "Aktiviere Modellfarbeffekte in den Einstellungen.",
     "bbs.ui.forms.editors.model.color_effects.glow": "Leuchten",
     "bbs.ui.forms.editors.model.color_effects.hue": "Farbtonverschiebung (°)",
     "bbs.ui.forms.editors.model.color_effects.mask.box": "Quader",
@@ -2266,5 +2261,7 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Texturen",
     "studio.ui.utility.resize": "Fenstergröße ändern",
-    "studio.ui.utility.title": "Funktions Panel"
+    "studio.ui.utility.title": "Funktions Panel",
+    "bbs.ui.forms.editors.transforms": "Transformationen",
+    "bbs.ui.forms.editor.limb_transforms": "Gliedmaßen-Transformationen"
 }
