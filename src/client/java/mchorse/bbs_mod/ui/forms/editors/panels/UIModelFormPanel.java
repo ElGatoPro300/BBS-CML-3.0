@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.effects.color.ui.UIColorEffectsEditor;
 import mchorse.bbs_mod.forms.forms.ModelForm;
@@ -131,10 +130,7 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.colorEffects.setValue(form.colorEffects.get());
         this.colorEffects.removeFromParent();
 
-        if (BBSSettings.modelColorEffectsEnabled.get())
-        {
-            this.colorSection.addFields(this.colorEffects);
-        }
+        this.colorSection.addFields(this.colorEffects);
 
         ModelInstance model = ModelFormRenderer.getModel(this.form);
 

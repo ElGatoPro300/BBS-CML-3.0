@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.effects.color.render;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
@@ -29,7 +28,7 @@ public final class ModelSurfaceColorPass
     public static void render(ColorEffects effects, boolean picking, MatrixStack root,
         Supplier<ShaderProgram> program, Color color, int light, Draw draw)
     {
-        if (picking || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
+        if (picking || BBSRendering.isIrisShadowPass())
         {
             draw.render(program, color, light);
 

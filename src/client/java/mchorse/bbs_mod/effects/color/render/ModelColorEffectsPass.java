@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
@@ -36,7 +35,7 @@ public final class ModelColorEffectsPass
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking, Runnable geometry)
     {
         if (picking || (effects.isNeutral() && surface.intensity() == 0F)
-            || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
+            || BBSRendering.isIrisShadowPass())
         {
             geometry.run();
 
