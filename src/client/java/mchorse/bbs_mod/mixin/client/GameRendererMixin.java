@@ -93,14 +93,14 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
 
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE",
         target = "Lnet/minecraft/client/util/math/MatrixStack;multiply(Lorg/joml/Quaternionf;)V", ordinal = 1))
-    private void bbs$bobReplayShaderView(MatrixStack view, Quaternionf rotation, Operation<Void> original)
+    private void bbs$bobReplayShaderView(MatrixStack view, Quaternionf rotation, Operation<Void> original,
+        float tickDelta, long limitTime, MatrixStack matrices)
     {
         original.call(view, rotation);
 
         if (BBSRendering.isIrisShadersEnabled())
         {
-            float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta();
-            FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
+            FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(tickDelta);
 
             if (sample != null)
             {
