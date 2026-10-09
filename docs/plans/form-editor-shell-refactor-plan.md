@@ -1,6 +1,6 @@
 # Form editor shell refactor — `UIFormEditor` orchestrator peel
 
-Status: **R2 done** — sidebars + body-part actions landed; R3 next.  
+Status: **R3 done** — R1–R3 peels landed; R4 skipped (editor ~867 ≈ target); R5 docs next when requested.  
 Branch: **`master`**.  
 Depends on: [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) (**done**).  
 Structural model: film shell peels — [`../architecture/film-shell-alignment-plan.md`](../architecture/film-shell-alignment-plan.md), [`../architecture/code-organization.md`](../architecture/code-organization.md).  
@@ -123,10 +123,10 @@ Leave `forms` / `formsList` / `bodyPartEditor` / etc. **public** during peels to
 
 | Piece | Today (approx.) | After R1–R3 (target) |
 |-------|-----------------|----------------------|
-| `UIFormEditor` | ~1420 → ~1230 (R1) → **~1008** (R2) | ≤ ~800 after R3 |
+| `UIFormEditor` | ~1420 → ~1230 → ~1008 → **~867** (R3) | met soft band (~800); R4 skipped |
 | Sidebars | **`UIFormEditorSidebars` ~287** | done (R1) |
 | Body-part actions | **`FormEditorBodyPartActions` ~281** | done (R2) |
-| Gizmo / cursor | ~200–250 inline | ~200–250 new class |
+| Gizmo / pick | **`FormEditorGizmoController` ~226** | done (R3) |
 | `UIFormOutliner` | ~208 | unchanged unless tiny follow-ups |
 
 ---
@@ -148,9 +148,9 @@ graph TD
 |------|------|--------|---------------|
 | **R0** | Blueprint + Phase 2 answers; freeze behavior | — | **Done** (decisions locked) |
 | **R1** | Extract `UIFormEditorSidebars` (persist, left split, resizers, states insets, toggle, sizing) | Media | **Done** — editor ~1230; sidebars ~287 |
-| **R2** | Extract `FormEditorBodyPartActions` (CRUD, clipboard, context menu, setupFace) | Media | **Done** — editor ~1008; body-part actions ~281; thin facades keep outliner API |
-| **R3** | Extract gizmo/pick/cursor math | Media | Viewport pick + gizmo parity; editor ≤ ~800 |
-| **R4** | **Skip by default** — only if R3 leaves editor clearly ≫ 800 | Small–Media | ≤ ~800 |
+| **R2** | Extract `FormEditorBodyPartActions` (CRUD, clipboard, context menu, setupFace) | Media | **Done** — editor ~1008; body-part actions ~281 |
+| **R3** | Extract `FormEditorGizmoController` (viewport pick, gizmo drag, origins/space) | Media | **Done** — editor **~867**; gizmo ~226; sampling/playhead stays on orchestrator |
+| **R4** | **Skipped** — ~867 is near ≤800; further peels optional | — | n/a |
 | **R5** | Imports; roadmap; write `docs/architecture/form-shell.md` + PROJECT-STRUCTURE entry | Small | DoD below |
 
 Suggested commits: one wave per commit on **`master`** (R1; R2; R3; R5). Pull/rebase before each wave.

@@ -19,12 +19,10 @@ import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
-import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.film.ICursor;
-import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
 import mchorse.bbs_mod.ui.forms.IUIFormList;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.forms.UIFormPalette;
@@ -55,7 +53,6 @@ import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -64,12 +61,10 @@ import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 
 import java.util.HashMap;
 import java.util.List;
@@ -135,6 +130,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     private Consumer<Form> callback;
     public FormEditorBodyPartActions bodyPartActions;
+    public FormEditorGizmoController gizmo;
     private UIFormUndoHandler undoHandler;
 
     private int lastTick;
@@ -191,6 +187,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         this.undoHandler = new UIFormUndoHandler(this);
         this.bodyPartActions = new FormEditorBodyPartActions(this);
+        this.gizmo = new FormEditorGizmoController(this);
         this.sidebars = new UIFormEditorSidebars(this);
         this.sidebars.loadSplits();
 
@@ -386,125 +383,27 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public boolean clickViewport(UIContext context, StencilFormFramebuffer stencil)
     {
-        if (this.renderer.getGizmoInteraction().mouseClicked(context))
-        {
-            return true;
-        }
-
-        if (this.statesEditor.isVisible() && this.statesKeyframes.clickViewport(context, stencil))
-        {
-            return true;
-        }
-        else if (stencil.hasPicked() && context.mouseButton == 0)
-        {
-            Pair<Form, String> pair = stencil.getPicked();
-
-            if (pair != null)
-            {
-                this.pickFormFromRenderer(pair);
-
-                return true;
-            }
-        }
-
-        return false;
+        return this.gizmo.clickViewport(context, stencil);
     }
 
     public boolean startGizmo(UIContext context, int stencilIndex)
     {
-        if (this.statesEditor.isVisible())
-        {
-            return this.statesKeyframes.startGizmo(context, stencilIndex);
-        }
-
-        UIPropTransform transform = this.isBodyPartGizmoMode() ? this.bodyPartEditor.transform : (this.editor == null ? null : this.editor.getEditableTransform());
-        GizmoDrag drag = this.buildGizmoDrag(transform, context.getTransition());
-
-        return Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, transform, drag);
+        return this.gizmo.startGizmo(context, stencilIndex);
     }
 
     public boolean isBodyPartGizmoMode()
     {
-        UIForms.FormEntry current = this.formsList.getCurrentFirst();
-
-        return this.outliner != null && this.outliner.isBodyPartGizmo()
-            && current != null && current.part != null && current.getForm() != null;
-    }
-
-    private GizmoDrag buildGizmoDrag(UIPropTransform transform, float transition)
-    {
-        if (transform == null || transform.getTransform() == null)
-        {
-            return null;
-        }
-
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.renderer.camera, this.renderer.area);
-
-        if (drag != null)
-        {
-            drag.setGlobalAxes(this.renderer.getSceneAxes());
-            drag.setJacobian(GizmoDrag.computeTranslateJacobian(
-                transform.getTransform(),
-                () ->
-                {
-                    Matrix4f origin = this.getOrigin(transition);
-
-                    return origin == null ? new Vector3f() : this.renderer.toSceneMatrix(origin).getTranslation(new Vector3f());
-                }
-            ));
-            drag.setRotateAxes(GizmoDrag.computeRotateAxes(
-                transform.getTransform(),
-                () ->
-                {
-                    Matrix4f origin = this.getOriginMatrix(transition);
-
-                    return origin == null ? new Matrix4f() : MatrixStackUtils.stripScale(this.renderer.toSceneMatrix(origin));
-                }
-            ));
-            drag.setAdditiveRotationBase(this.poseRotationBase(transform, transition));
-            drag.setFrameAxes(
-                this.renderer.toSceneMatrix(this.getOriginMatrix(transition)),
-                this.renderer.toSceneMatrix(this.getParentOriginMatrix(transition))
-            );
-        }
-
-        return drag;
-    }
-
-    private Vector3f poseRotationBase(UIPropTransform transform, float transition)
-    {
-        if (this.isBodyPartGizmoMode() || this.statesEditor.isVisible() || this.editor == null)
-        {
-            return null;
-        }
-
-        return this.editor.poseRotationBase(transform, transition);
+        return this.gizmo.isBodyPartGizmoMode();
     }
 
     public GizmoDrag buildHotkeyDrag(UIPropTransform transform)
     {
-        UIContext context = this.getContext();
-
-        return this.buildGizmoDrag(transform, context == null ? 0F : context.getTransition());
+        return this.gizmo.buildHotkeyDrag(transform);
     }
 
     public void pickFormFromRenderer(Pair<Form, String> pair)
     {
-        if (Window.isCtrlPressed() && !pair.b.isEmpty()) this.bodyPartEditor.pickBone(pair);
-        else if (Window.isAltPressed()) UIReplaysEditorUtils.offerAdjacent(this.getContext(), pair.a, pair.b, (bone) -> this.pickFormBone(pair.a, bone));
-        else if (Window.isShiftPressed()) UIReplaysEditorUtils.offerHierarchy(this.getContext(), pair.a, pair.b, (bone) -> this.pickFormBone(pair.a, bone));
-        else this.pickFormBone(pair.a, pair.b);
-    }
-
-    private void pickFormBone(Form form, String bone)
-    {
-        this.formsList.setCurrentForm(form);
-        this.pickForm(this.formsList.getCurrentFirst());
-
-        if (!bone.isEmpty())
-        {
-            this.editor.pickBone(bone);
-        }
+        this.gizmo.pickFormFromRenderer(pair);
     }
 
     public void refillState()
@@ -909,62 +808,22 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     public TransformSpace getGizmoSpace()
     {
-        if (this.statesEditor.isVisible())
-        {
-            return this.statesKeyframes.getGizmoSpace();
-        }
-
-        if (this.isBodyPartGizmoMode())
-        {
-            return this.bodyPartEditor.transform.getSpace();
-        }
-
-        return this.editor == null ? TransformSpace.LOCAL : this.editor.getGizmoSpace();
+        return this.gizmo.getGizmoSpace();
     }
 
     public Matrix4f getOrigin(float transition)
     {
-        if (this.statesEditor.isVisible())
-        {
-            return this.statesKeyframes.getOrigin(transition);
-        }
-
-        if (this.isBodyPartGizmoMode())
-        {
-            return this.editor == null ? null : this.editor.getBodyPartGizmoOrigin(transition, this.bodyPartEditor.transform.getSpace());
-        }
-
-        return this.editor == null ? null : this.editor.getOrigin(transition);
+        return this.gizmo.getOrigin(transition);
     }
 
     public Matrix4f getOriginMatrix(float transition)
     {
-        if (this.statesEditor.isVisible())
-        {
-            return this.statesKeyframes.getOriginMatrix(transition);
-        }
-
-        if (this.isBodyPartGizmoMode())
-        {
-            return this.editor == null ? null : this.editor.getBodyPartGizmoOrigin(transition, TransformSpace.LOCAL);
-        }
-
-        return this.editor == null ? null : this.editor.getOriginMatrix(transition);
+        return this.gizmo.getOriginMatrix(transition);
     }
 
     public Matrix4f getParentOriginMatrix(float transition)
     {
-        if (this.statesEditor.isVisible())
-        {
-            return this.statesKeyframes.getParentOriginMatrix(transition);
-        }
-
-        if (this.isBodyPartGizmoMode())
-        {
-            return this.editor == null ? null : this.editor.getBodyPartGizmoOrigin(transition, TransformSpace.PARENT);
-        }
-
-        return this.editor == null ? null : this.editor.getParentOriginMatrix(transition);
+        return this.gizmo.getParentOriginMatrix(transition);
     }
 
     public float getCursor(float transition)
