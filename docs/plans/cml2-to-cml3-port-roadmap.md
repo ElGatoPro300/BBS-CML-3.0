@@ -344,7 +344,7 @@ Form-editor chrome that is easy to forget when only listing form *types*. Many o
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler`, `UIFormOutliner` | Dual-sidebar + clipboard chrome landed — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md) (gizmo toolbar still Block M/K) |
+| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler`, `UIFormOutliner`, sidebars / body-part / gizmo collaborators | Dual-sidebar + clipboard + R1–R3 peels — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md), [`form-editor-shell-refactor-plan.md`](form-editor-shell-refactor-plan.md), [`../architecture/form-shell.md`](../architecture/form-shell.md) (gizmo toolbar still Block M/K) |
 | ✅ | Dual sidebars (left outliner / right inspector) + body-part clipboard icons | `UIFormEditor` left `forms` + header ADD/COPY/PASTE/REMOVE | Done; body-part props on left split; IK/Physics tabs gated (`BBSFeatures`) |
 | ✅ | Body-part editor / nested edit | `UIBodyPartEditor`, `UINestedEdit` | Present |
 | ✅ | Animation states overlay + editors | `UIAnimationStatesOverlayPanel`, … | Present |
