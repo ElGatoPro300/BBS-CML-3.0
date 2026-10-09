@@ -1,6 +1,6 @@
 # Form editor dual-sidebar + clipboard chrome (2.2 → 3.0)
 
-Status: **planned** (research complete; implementation not started).  
+Status: **in progress** — Phase 1 landed (IK form tab gated off).  
 Branch: **`master`**.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `UIFormEditor` / `UIModelForm`.  
 Roadmap: Block **M** (form editor UX) in [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md). IK full rewrite stays Block **I** (deferred).
@@ -109,7 +109,7 @@ Keep `UIModelIKFormPanel.java` on disk. Leave Physics registered.
 | Phase | Work | Effort |
 |-------|------|--------|
 | **0** | This plan + roadmap notes | Done (research) |
-| **1** | Add `BBSFeatures.MODEL_FORM_IK_UI = false` and gate `UIModelForm` IK registration | Auto |
+| **1** | Add `BBSFeatures.MODEL_FORM_IK_UI = false` and gate `UIModelForm` IK registration | **Done** |
 | **2** | Extract `UIFormOutliner` + clipboard icon row + button enablement (still single sidebar OK for compile) | Media |
 | **3** | Split left/right mounting, dual resizers, persist splits, fix states-editor bounds + toggle-both | Media–Fuerte |
 | **4** | Remove/repurpose `InspectorMode.BODY_PART` on the right; wire selection → left body-part split | Media |
@@ -126,7 +126,7 @@ Suggested commit granularity: Phase 1 alone; then 2; then 3–4; then polish.
 - [ ] Body-part gizmo toggle still works
 - [ ] Both sidebars resize; widths/split survive restart via `editorLayoutSettings`
 - [ ] Toggle hides/shows both sidebars; states timeline does not draw under rails
-- [ ] ModelForm inspector tabs: Pose / Physics / Actions / defaults — **no IK tab**
+- [x] ModelForm inspector tabs: Pose / Physics / Actions / defaults — **no IK tab** (Phase 1 compile gate; in-game smoke still recommended)
 - [ ] Undo/redo + viewport pick refresh clipboard buttons
 - [ ] `python tools/organize_imports.py` on touched Java files
 - [ ] Smoke at high GUI scale / narrow window (viewport still usable)
