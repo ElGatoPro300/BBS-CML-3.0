@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
+import mchorse.bbs_mod.graphics.GuiShadowMesh;
 import mchorse.bbs_mod.graphics.PickerPreviewRenderState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
@@ -76,6 +77,7 @@ public class Batcher2D
     private Runnable flushAction;
     private DrawContext context;
     private FontRenderer font;
+    private float opacity = 1F;
 
     private static RenderPipeline.Builder guiColorBuilder(String name, VertexFormat.DrawMode mode)
     {
@@ -163,7 +165,7 @@ public class Batcher2D
 
     public void drawQuadMesh(GuiQuadMesh mesh)
     {
-        if (mesh == null || mesh.isEmpty())
+        if (mesh == null || mesh.isEmpty() || this.opacity <= 0F)
         {
             return;
         }
@@ -176,10 +178,50 @@ public class Batcher2D
             return;
         }
 
+        int[] colors = mesh.colors();
+        if (this.opacity < 1F)
+        {
+            colors = colors.clone();
+            for (int i = 0; i < mesh.count(); i++)
+            {
+                colors[i] = this.applyOpacity(colors[i]);
+            }
+        }
         this.context.state.addSimpleElement(new GuiQuadMesh.State(
             RenderPipelines.GUI, TextureSetup.empty(),
-            mesh.xs(), mesh.ys(), mesh.colors(), mesh.count(),
+            mesh.xs(), mesh.ys(), colors, mesh.count(),
             scissor, bounds));
+    }
+
+    public OpacityScope opacity(float multiplier)
+    {
+        return new OpacityScope(Float.isFinite(multiplier) ? Math.max(0F, Math.min(1F, multiplier)) : 0F);
+    }
+
+    private int applyOpacity(int color)
+    {
+        return (color & Colors.RGB) | ((int) ((color >>> 24) * this.opacity) << 24);
+    }
+
+    public final class OpacityScope implements AutoCloseable
+    {
+        private final float previous = Batcher2D.this.opacity;
+        private boolean closed;
+
+        private OpacityScope(float multiplier)
+        {
+            Batcher2D.this.opacity *= multiplier;
+        }
+
+        @Override
+        public void close()
+        {
+            if (!this.closed)
+            {
+                Batcher2D.this.opacity = this.previous;
+                this.closed = true;
+            }
+        }
     }
 
     public void newRootLayer()
@@ -291,11 +333,11 @@ public class Batcher2D
 
         if (color1 == color2 && color1 == color3 && color1 == color4)
         {
-            this.context.fill(x1, y1, x2, y2, color1);
+            this.context.fill(x1, y1, x2, y2, this.applyOpacity(color1));
         }
         else if (color1 == color2 && color3 == color4)
         {
-            this.context.fillGradient(x1, y1, x2, y2, color1, color3);
+            this.context.fillGradient(x1, y1, x2, y2, this.applyOpacity(color1), this.applyOpacity(color3));
         }
         else
         {
@@ -352,12 +394,7 @@ public class Batcher2D
             return;
         }
 
-        for (int i = 1; i <= offset; i++)
-        {
-            int color = Colors.lerp(opaque, shadow, (float) i / offset);
-
-            this.outline(left - i, top - i, right + i, bottom + i, color, 1);
-        }
+        this.drawQuadMesh(GuiShadowMesh.rectangle(this.matrix(), left, top, right, bottom, offset, opaque, shadow));
     }
 
     /* Gradients */
@@ -374,10 +411,14 @@ public class Batcher2D
 
     public void dropCircleShadow(int x, int y, int radius, int segments, int opaque, int shadow)
     {
+        this.dropCircleShadow(x, y, radius, 0, segments, opaque, shadow);
     }
 
     public void dropCircleShadow(int x, int y, int radius, int offset, int segments, int opaque, int shadow)
     {
+        /* Legacy callers use offset >= radius to request a center-to-edge gradient. */
+        int inner = offset >= radius ? 0 : offset;
+        this.drawQuadMesh(GuiShadowMesh.circle(this.matrix(), x, y, radius, inner, segments, opaque, shadow));
     }
 
     /* Outline methods */
@@ -514,7 +555,7 @@ public class Batcher2D
 
         this.context.drawTexture(RenderPipelines.GUI_TEXTURED, id,
             (int) x, (int) y, u1, v1, (int) w, (int) h,
-            (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, color);
+            (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, this.applyOpacity(color));
     }
 
     public void texturedBox(GpuTextureView texture, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
@@ -528,7 +569,7 @@ public class Batcher2D
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
         TexturedQuadGuiElementRenderState state = new TexturedQuadGuiElementRenderState(RenderPipelines.GUI_TEXTURED,
             setup, new Matrix3x2f(this.context.getMatrices()), (int) x, (int) y, (int) (x + w), (int) (y + h),
-            u1 / textureW, u2 / textureW, v1 / textureH, v2 / textureH, color, this.context.scissorStack.peekLast());
+            u1 / textureW, u2 / textureW, v1 / textureH, v2 / textureH, this.applyOpacity(color), this.context.scissorStack.peekLast());
 
         if (state.bounds() != null)
         {
@@ -568,7 +609,7 @@ public class Batcher2D
 
         this.context.drawTexture(RenderPipelines.GUI_TEXTURED, id,
             (int) x, (int) y, u1, v1, (int) w, (int) h,
-            (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, color);
+            (int) (u2 - u1), (int) (v2 - v1), textureW, textureH, this.applyOpacity(color));
     }
 
     private void fillTexturedBox(BufferBuilder builder, Matrix3x2fc matrix, int color, float x, float y, float w, float h, float u1, float v1, float u2, float v2, int textureW, int textureH)
@@ -637,12 +678,7 @@ public class Batcher2D
 
     private void drawTextDirect(String label, float x, float y, int color, boolean shadow)
     {
-        if (Colors.getA(color) <= 0F)
-        {
-            color = Colors.opaque(color);
-        }
-
-        this.context.drawText(this.font.getRenderer(), label, (int) x, (int) y, color, shadow);
+        this.text(this.font, label, x, y, color, shadow);
     }
 
     /* Text helpers */
@@ -718,7 +754,12 @@ public class Batcher2D
             color = Colors.opaque(color);
         }
 
-        this.context.drawText(font.getRenderer(), label, (int) x, (int) y, color, shadow);
+        color = this.applyOpacity(color);
+        /* TextRenderer promotes alpha below four back to opaque. */
+        if ((color >>> 24) >= 4)
+        {
+            this.context.drawText(font.getRenderer(), label, (int) x, (int) y, color, shadow);
+        }
     }
 
     public void highlight(Area area, Direction direction)

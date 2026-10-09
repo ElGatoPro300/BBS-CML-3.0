@@ -8,6 +8,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -262,23 +263,8 @@ public class UIWelcomeOverlayPanel extends UIElement
 
             if (reveal > 0.01F)
             {
-                float cardAlpha = reveal;
                 float dy = (1.0F - reveal) * 16.0F;
-
-                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
-                matrices.pushMatrix();
-                matrices.translate(0F, dy);
-
-                int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
-                context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
-                    this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
-                context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
-                    this.slideContainer.area.ex(), this.slideContainer.area.ey(),
-                    ((int) (0x24 * cardAlpha) << 24) | 0x44aaff);
-
-                super.render(context);
-
-                matrices.popMatrix();
+                this.renderCard(context, reveal, 1F, dy);
             }
 
             this.intro.area.copy(this.area);
@@ -301,36 +287,35 @@ public class UIWelcomeOverlayPanel extends UIElement
                 float scale = 1.0F - 0.05F * cardProgress;
                 float dy = cardProgress * 18.0F;
 
-                float cx = this.slideContainer.area.mx();
-                float cy = this.slideContainer.area.my();
-
-                Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
-                matrices.pushMatrix();
-                matrices.translate(cx, cy);
-                matrices.scale(scale, scale);
-                matrices.translate(-cx, -cy + dy);
-
-                int cardBg = ((int) (0x88 * cardAlpha) << 24) | 0x070c14;
-                context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
-                    this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
-                context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
-                    this.slideContainer.area.ex(), this.slideContainer.area.ey(),
-                    ((int) (0x24 * cardAlpha) << 24) | 0x44aaff);
-
-                super.render(context);
-
-                matrices.popMatrix();
+                this.renderCard(context, cardAlpha, scale, dy);
             }
         }
         else
         {
-            int cardBg = 0x88070c14;
+            this.renderCard(context, 1F, 1F, 0F);
+        }
+    }
+
+    private void renderCard(UIContext context, float alpha, float scale, float dy)
+    {
+        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        float cx = this.slideContainer.area.mx();
+        float cy = this.slideContainer.area.my();
+        matrices.pushMatrix();
+        try (Batcher2D.OpacityScope opacity = context.batcher.opacity(alpha))
+        {
+            matrices.translate(cx, cy);
+            matrices.scale(scale, scale);
+            matrices.translate(-cx, -cy + dy);
             context.batcher.box(this.slideContainer.area.x, this.slideContainer.area.y,
-                this.slideContainer.area.ex(), this.slideContainer.area.ey(), cardBg);
+                this.slideContainer.area.ex(), this.slideContainer.area.ey(), 0x88070c14);
             context.batcher.outline(this.slideContainer.area.x, this.slideContainer.area.y,
                 this.slideContainer.area.ex(), this.slideContainer.area.ey(), 0x2444aaff);
-
             super.render(context);
+        }
+        finally
+        {
+            matrices.popMatrix();
         }
     }
 
