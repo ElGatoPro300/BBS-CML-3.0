@@ -4,6 +4,8 @@
     "attributes": ["Position", "UV0"],
     "samplers": [{ "name": "Sampler0" }],
     "uniforms": [
-        { "name": "Adjustments", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 1.0] }
+        { "name": "Adjustments", "type": "float", "count": 4, "values": [0.0, 1.0, 0.0, 1.0] },
+        { "name": "SurfaceTint", "type": "float", "count": 4, "values": [1.0, 1.0, 1.0, 0.0] },
+        { "name": "SurfaceMode", "type": "int", "count": 1, "values": [0] }
     ]
 }

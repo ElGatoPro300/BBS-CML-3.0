@@ -47,7 +47,7 @@ public class DoubleKeyframeFactory implements IKeyframeFactory<Double>
             );
         }
 
-        return IKeyframeFactory.super.interpolate(preA, a, b, postB, interpolation, x);
+        return NumericSplineSampling.sample(preA, a, b, postB, interpolation, x);
     }
 
     @Override

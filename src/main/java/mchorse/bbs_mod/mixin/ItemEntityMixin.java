@@ -1,24 +1,153 @@
 package mchorse.bbs_mod.mixin;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.actions.types.item.ItemPickupActionClip;
 
 import net.minecraft.entity.ItemEntity;
+import net.minecraft.entity.damage.DamageSource;
+import net.minecraft.entity.data.DataTracker;
+import net.minecraft.entity.data.TrackedData;
+import net.minecraft.entity.data.TrackedDataHandlerRegistry;
 import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
+import net.minecraft.nbt.NbtCompound;
 import net.minecraft.server.network.ServerPlayerEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
 @Mixin(ItemEntity.class)
-public class ItemEntityMixin
+public class ItemEntityMixin implements RecordedWorldItem
 {
+    @Unique
+    private static final TrackedData<Boolean> BBS_RECORDED = DataTracker.registerData(ItemEntity.class, TrackedDataHandlerRegistry.BOOLEAN);
+    @Unique
+    private static final TrackedData<Integer> BBS_RECORDED_AGE = DataTracker.registerData(ItemEntity.class, TrackedDataHandlerRegistry.INTEGER);
+    @Unique
+    private NbtCompound bbs$restoreData;
+    @Unique
+    private boolean bbs$discardOnLoad;
+
+    @Inject(method = "initDataTracker", at = @At("TAIL"))
+    private void bbs$initRecorded(CallbackInfo info)
+    {
+        ((ItemEntity) (Object) this).getDataTracker().startTracking(BBS_RECORDED, false);
+        ((ItemEntity) (Object) this).getDataTracker().startTracking(BBS_RECORDED_AGE, 0);
+    }
+
+    @Override
+    public boolean bbs$isRecorded()
+    {
+        return ((ItemEntity) (Object) this).getDataTracker().get(BBS_RECORDED);
+    }
+
+    @Override
+    public void bbs$setRecorded(boolean value)
+    {
+        ((ItemEntity) (Object) this).getDataTracker().set(BBS_RECORDED, value);
+    }
+
+    @Override
+    public void bbs$setRecordedAge(int age)
+    {
+        ((ItemEntity) (Object) this).getDataTracker().set(BBS_RECORDED_AGE, age);
+    }
+
+    @Inject(method = "getItemAge", at = @At("HEAD"), cancellable = true)
+    private void bbs$sampleAnimationAge(CallbackInfoReturnable<Integer> info)
+    {
+        if (this.bbs$isRecorded())
+        {
+            info.setReturnValue(((ItemEntity) (Object) this).getDataTracker().get(BBS_RECORDED_AGE));
+        }
+    }
+
+    @Inject(method = "tick", at = @At("HEAD"), cancellable = true)
+    private void bbs$freezeRecorded(CallbackInfo info)
+    {
+        ItemEntity item = (ItemEntity) (Object) this;
+        if (this.bbs$discardOnLoad)
+        {
+            item.discard();
+            info.cancel();
+        }
+        else if (this.bbs$isRecorded())
+        {
+            item.prevX = item.getX();
+            item.prevY = item.getY();
+            item.prevZ = item.getZ();
+            info.cancel();
+        }
+    }
+
+    @Override
+    public void bbs$setRestoreData(NbtCompound data)
+    {
+        this.bbs$restoreData = data;
+    }
+
+    @Inject(method = "writeCustomDataToNbt", at = @At("TAIL"))
+    private void bbs$saveRecovery(NbtCompound data, CallbackInfo info)
+    {
+        if (this.bbs$isRecorded())
+        {
+            data.putBoolean("BBSRecordedItem", true);
+            if (this.bbs$restoreData != null)
+            {
+                data.put("BBSOriginalItem", this.bbs$restoreData.copy());
+            }
+        }
+    }
+
+    @Inject(method = "readCustomDataFromNbt", at = @At("TAIL"))
+    private void bbs$loadRecovery(NbtCompound data, CallbackInfo info)
+    {
+        if (data.getBoolean("BBSRecordedItem"))
+        {
+            if (data.contains("BBSOriginalItem", 10))
+            {
+                ((ItemEntity) (Object) this).readNbt(data.getCompound("BBSOriginalItem"));
+            }
+            else
+            {
+                this.bbs$discardOnLoad = true;
+            }
+        }
+    }
+
+    @Inject(method = "canMerge()Z", at = @At("HEAD"), cancellable = true)
+    private void bbs$preventRecordedMerge(CallbackInfoReturnable<Boolean> info)
+    {
+        if (this.bbs$isRecorded())
+        {
+            info.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "damage", at = @At("HEAD"), cancellable = true)
+    private void bbs$protectRecorded(DamageSource source, float amount, CallbackInfoReturnable<Boolean> info)
+    {
+        if (this.bbs$isRecorded())
+        {
+            info.setReturnValue(false);
+        }
+    }
+
     @WrapMethod(method = "onPlayerCollision")
     private void bbs$recordPickup(PlayerEntity user, Operation<Void> original)
     {
+        if (this.bbs$isRecorded())
+        {
+            return;
+        }
         ItemEntity item = (ItemEntity) (Object) this;
 
         if (!(user instanceof ServerPlayerEntity player))
@@ -40,6 +169,7 @@ public class ItemEntityMixin
             return;
         }
 
+        BBSMod.getActions().getRecorder(player).observeItem(item);
         ItemStack stack = item.getStack().copy();
         ItemPickupActionClip clip = new ItemPickupActionClip();
         clip.target.capture(item);

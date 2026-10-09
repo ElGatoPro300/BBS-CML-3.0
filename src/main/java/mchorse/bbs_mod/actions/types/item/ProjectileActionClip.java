@@ -55,7 +55,10 @@ public final class ProjectileActionClip extends SpawnActionClip
 
         projectile.setOwner(projectile instanceof FishingBobberEntity ? player : actor == null ? player : actor);
         this.place(projectile, player, replay, tick);
-        player.getServerWorld().spawnEntity(projectile);
+        if (player.getServerWorld().spawnEntity(projectile))
+        {
+            player.getRecordedSession().bind(this.recordedIdentity.get(), projectile);
+        }
     }
 
     @Override

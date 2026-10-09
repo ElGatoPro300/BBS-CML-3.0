@@ -42,6 +42,8 @@ def main():
         parser.error("Expected three LWJGL libraries and their matching cached natives; run gradlew runClient first.")
     subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, jars)),
                     "tools/checks/ColorEffectsShaderCheck.java"], cwd=root, check=True)
+    subprocess.run([java, "--enable-native-access=ALL-UNNAMED", "-cp", os.pathsep.join(map(str, jars)),
+                    "tools/checks/GlowShaderCheck.java"], cwd=root, check=True)
     support = [Path(entry) for entry in classpath_file.read_text().strip().split(os.pathsep)
                if any(name in Path(entry).name for name in ("glsl-transformer-", "antlr4-runtime-", "joml-"))]
     mask_classpath = [root / "build/classes/java/main", root / "build/classes/java/client", root / "src/main/resources", *jars, *support]

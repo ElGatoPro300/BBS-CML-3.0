@@ -8,11 +8,13 @@ import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.RotationAxis;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import org.joml.Matrix4f;
@@ -24,13 +26,32 @@ import org.lwjgl.opengl.GL11;
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
+    @ModifyVariable(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V",
+        at = @At("HEAD"), argsOnly = true, ordinal = 0)
+    private MatrixStack bbs$rotateSkyView(MatrixStack view)
+    {
+        float degrees = BBSRendering.getSunPathRotationDegrees();
+
+        if (degrees == 0F)
+        {
+            return view;
+        }
+
+        MatrixStack rotated = new MatrixStack();
+        rotated.peek().getPositionMatrix().set(view.peek().getPositionMatrix());
+        rotated.peek().getNormalMatrix().set(view.peek().getNormalMatrix());
+        rotated.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(degrees));
+
+        return rotated;
+    }
+
     @Shadow
     public Framebuffer entityOutlinesFramebuffer;
 
     @Inject(method = "renderSky(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FLnet/minecraft/client/render/Camera;ZLjava/lang/Runnable;)V", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get())
+        if (BBSRendering.isChromaSkyEnabled())
         {
             Integer fromCurve = BBSRendering.getChromaSkyColorArgb();
             int argb = fromCurve != null ? fromCurve : BBSSettings.chromaSkyColor.get();
@@ -44,12 +65,21 @@ public class WorldRendererMixin
         }
     }
 
+    @Inject(method = "renderClouds(Lnet/minecraft/client/util/math/MatrixStack;Lorg/joml/Matrix4f;FDDD)V", at = @At("HEAD"), cancellable = true)
+    private void bbs$chromaClouds(CallbackInfo info)
+    {
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds()) info.cancel();
+    }
+
     @Inject(method = "renderLayer", at = @At("HEAD"), cancellable = true)
     public void onRenderLayer(RenderLayer renderLayer, MatrixStack matrices, double cameraX, double cameraY, double cameraZ, Matrix4f positionMatrix, CallbackInfo info)
     {
-        if (BBSSettings.chromaSkyEnabled.get() && !BBSSettings.chromaSkyTerrain.get())
+        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
-            BBSRendering.onRenderChunkLayer(matrices);
+            if (renderLayer == RenderLayer.getSolid())
+            {
+                BBSRendering.onRenderChunkLayer(matrices);
+            }
 
             info.cancel();
         }

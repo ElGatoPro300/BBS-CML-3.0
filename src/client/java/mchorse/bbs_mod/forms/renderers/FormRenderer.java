@@ -106,32 +106,35 @@ public abstract class FormRenderer <T extends Form>
         boolean isPicking = context.stencilMap != null;
 
         context.stack.push();
-        this.applyTransforms(context.stack, false, context.getTransition());
-
-        float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
-        int u = context.light & '\uffff';
-        int v = context.light >> 16 & '\uffff';
-
-        u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
-        context.light = u | v << 16;
-
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
+        try
         {
-            this.render3D(context);
+            this.applyTransforms(context.stack, false, context.getTransition());
 
-            if (isPicking)
+            float lf = 1F - MathUtils.clamp(this.form.lighting.get(), 0F, 1F);
+            int u = context.light & '\uffff';
+            int v = context.light >> 16 & '\uffff';
+
+            u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
+            context.light = u | v << 16;
+
+            try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
             {
-                this.updateStencilMap(context);
+                this.render3D(context);
+
+                if (isPicking)
+                {
+                    this.updateStencilMap(context);
+                }
+
+                this.renderBodyParts(context);
             }
-
-            this.renderBodyParts(context);
         }
-
-        context.stack.pop();
-
-        context.light = light;
-
-        this.form.unapplyStates();
+        finally
+        {
+            context.stack.pop();
+            context.light = light;
+            this.form.unapplyStates();
+        }
     }
 
     protected void applyTransforms(MatrixStack stack, boolean origin, float transition)

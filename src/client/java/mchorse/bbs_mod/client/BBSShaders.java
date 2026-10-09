@@ -17,6 +17,12 @@ public class BBSShaders
 {
     private static ShaderProgram model;
     private static ShaderProgram colorEffects;
+    private static ShaderProgram glowCapture;
+    private static ShaderProgram glowVisibility;
+    private static ShaderProgram glowBlur;
+    private static ShaderProgram glowComposite;
+    private static ShaderProgram surfaceEmission;
+    private static ShaderProgram surfaceDarkening;
     private static ShaderProgram multiLink;
     private static ShaderProgram subtitles;
     private static ShaderProgram imageOverlay;
@@ -39,6 +45,12 @@ public class BBSShaders
     {
         if (model != null) model.close();
         if (colorEffects != null) colorEffects.close();
+        if (glowCapture != null) glowCapture.close();
+        if (glowVisibility != null) glowVisibility.close();
+        if (glowBlur != null) glowBlur.close();
+        if (glowComposite != null) glowComposite.close();
+        if (surfaceEmission != null) surfaceEmission.close();
+        if (surfaceDarkening != null) surfaceDarkening.close();
         if (multiLink != null) multiLink.close();
         if (subtitles != null) subtitles.close();
         if (imageOverlay != null) imageOverlay.close();
@@ -58,6 +70,12 @@ public class BBSShaders
 
             model = new ShaderProgram(factory, "model", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             colorEffects = new ShaderProgram(factory, "color_effects", VertexFormats.POSITION_TEXTURE);
+            glowCapture = new ShaderProgram(factory, "glow_capture", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            glowVisibility = new ShaderProgram(factory, "glow_visibility", VertexFormats.POSITION_TEXTURE);
+            glowBlur = new ShaderProgram(factory, "glow_blur", VertexFormats.POSITION_TEXTURE);
+            glowComposite = new ShaderProgram(factory, "glow_composite", VertexFormats.POSITION_TEXTURE);
+            surfaceEmission = new ShaderProgram(factory, "surface_emission", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
+            surfaceDarkening = new ShaderProgram(factory, "surface_darkening", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             multiLink = new ShaderProgram(factory, "multilink", VertexFormats.POSITION_TEXTURE_COLOR);
             subtitles = new ShaderProgram(factory, "subtitles", VertexFormats.POSITION_TEXTURE_COLOR);
             imageOverlay = new ShaderProgram(factory, "image_overlay", VertexFormats.POSITION_TEXTURE_COLOR);
@@ -85,6 +103,31 @@ public class BBSShaders
     public static ShaderProgram getColorEffects()
     {
         return colorEffects;
+    }
+
+    public static ShaderProgram getGlowCapture()
+    {
+        return glowCapture;
+    }
+
+    public static ShaderProgram getGlowVisibility()
+    {
+        return glowVisibility;
+    }
+
+    public static ShaderProgram getGlowBlur()
+    {
+        return glowBlur;
+    }
+
+    public static ShaderProgram getGlowComposite()
+    {
+        return glowComposite;
+    }
+
+    public static ShaderProgram getSurfaceEmission(boolean darkening)
+    {
+        return darkening ? surfaceDarkening : surfaceEmission;
     }
 
     public static ShaderProgram getOutlineMask()

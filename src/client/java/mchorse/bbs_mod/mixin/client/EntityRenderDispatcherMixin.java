@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
+import mchorse.bbs_mod.actions.RecordedWorldItem;
 import mchorse.bbs_mod.client.renderer.MorphRenderer;
 
 import net.minecraft.client.render.VertexConsumerProvider;
@@ -12,6 +13,8 @@ import net.minecraft.entity.LivingEntity;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
@@ -19,6 +22,16 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 @Mixin(EntityRenderDispatcher.class)
 public class EntityRenderDispatcherMixin
 {
+    @Inject(method = "render", at = @At("HEAD"), cancellable = true)
+    private void bbs$hideRemovedRecordedItem(Entity entity, double x, double y, double z,
+        float yaw, float tickDelta, MatrixStack matrices, VertexConsumerProvider consumers, int light, CallbackInfo info)
+    {
+        if (entity instanceof RecordedWorldItem recorded && recorded.bbs$isRecorded() && entity.isInvisible())
+        {
+            info.cancel();
+        }
+    }
+
     @WrapOperation(
         method = "render",
         at = @At(

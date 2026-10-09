@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.utils.repos;
 
+import mchorse.bbs_mod.api.events.FilmLoadEvent;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
@@ -18,7 +19,7 @@ public class FilmRepository implements IRepository<Film>
     {
         Film film = new Film();
 
-        film.setId(id);
+        film.setId(data == null ? id : data.getString(FilmLoadEvent.LOADED_ID, id));
 
         if (data != null)
         {
@@ -36,6 +37,10 @@ public class FilmRepository implements IRepository<Film>
             if (data.isMap())
             {
                 callback.accept(this.create(id, data.asMap()));
+            }
+            else
+            {
+                callback.accept(null);
             }
         });
     }

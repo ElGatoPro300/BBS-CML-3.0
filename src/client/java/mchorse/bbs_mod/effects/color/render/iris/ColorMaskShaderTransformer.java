@@ -16,7 +16,7 @@ import io.github.douira.glsl_transformer.ast.print.ASTPrinter;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.SingleASTTransformer;
 
-/** Recognizes Complementary's initial entity albedo declaration, never arbitrary texture reads. */
+/** Recognizes each supported pack's entity albedo declaration, never arbitrary texture reads. */
 public final class ColorMaskShaderTransformer
 {
     public record Sources(String vertex, String fragment)
@@ -24,8 +24,14 @@ public final class ColorMaskShaderTransformer
 
     public static Sources transform(String vertex, String fragment) throws IOException
     {
+        return transform(vertex, fragment, false);
+    }
+
+    public static Sources transform(String vertex, String fragment, boolean bsl) throws IOException
+    {
         SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
-        String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_color_mask.glsl");
+        String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_surface_color.glsl")
+            + "\n" + read("bbs_color_mask.glsl");
 
         fragmentParser.setTransformation((unit, root) ->
         {
@@ -35,21 +41,20 @@ public final class ColorMaskShaderTransformer
             }
 
             List<DeclarationMember> candidates = root.nodeIndex.getStream(DeclarationMember.class)
-                .filter(member -> member.getName().getName().equals("color")
+                .filter(member -> member.getName().getName().equals(bsl ? "albedo" : "color")
                     && member.hasAncestor(unit.getOneMainDefinitionBody())).toList();
 
             if (candidates.size() != 1
                 || !(candidates.get(0).getInitializer() instanceof ExpressionInitializer initializer)
-                || !(initializer.getExpression() instanceof FunctionCallExpression call)
-                || call.getFunctionName() == null || !call.getFunctionName().getName().equals("texture")
-                || call.getParameters().size() != 2
-                || !(call.getParameters().get(0) instanceof ReferenceExpression sampler)
-                || !sampler.getIdentifier().getName().equals("tex")
-                || !(call.getParameters().get(1) instanceof ReferenceExpression uv)
-                || !uv.getIdentifier().getName().equals("texCoord"))
+                || initializer.getExpression() == null)
             {
                 throw new IllegalArgumentException("Unrecognized entity albedo expression");
             }
+
+            List<FunctionCallExpression> samples = root.nodeIndex.getStream(FunctionCallExpression.class)
+                .filter(sample -> sample.hasAncestor(candidates.get(0)) && isAlbedoSample(sample, bsl, false)).toList();
+            if (samples.size() != 1) throw new IllegalArgumentException("Ambiguous entity albedo sample");
+            FunctionCallExpression call = samples.get(0);
 
             String original = ASTPrinter.printSimple(call);
 
@@ -57,13 +62,10 @@ public final class ColorMaskShaderTransformer
 
             /* POM can replace albedo in GetCustomMaterials; preserve its gradient sampling. */
             List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
-                .filter(sample -> sample.getFunctionName() != null && sample.getFunctionName().getName().equals("textureGrad")
-                    && sample.getParameters().size() == 4
-                    && sample.getParameters().get(0) instanceof ReferenceExpression reference
-                    && reference.getIdentifier().getName().equals("tex")
-                    && sample.getParent() instanceof AssignmentExpression assignment
-                    && assignment.getLeft() instanceof ReferenceExpression destination
-                    && destination.getIdentifier().getName().equals("color")).toList();
+                .filter(sample -> isAlbedoSample(sample, bsl, true)
+                    && root.nodeIndex.getStream(AssignmentExpression.class).anyMatch(assignment ->
+                        sample.hasAncestor(assignment) && assignment.getLeft() instanceof ReferenceExpression destination
+                            && destination.getIdentifier().getName().equals(bsl ? "albedo" : "color"))).toList();
 
             for (FunctionCallExpression sample : parallax)
             {
@@ -88,6 +90,17 @@ public final class ColorMaskShaderTransformer
         });
 
         return new Sources(vertexParser.transform(vertex), patchedFragment);
+    }
+
+    private static boolean isAlbedoSample(FunctionCallExpression sample, boolean bsl, boolean gradient)
+    {
+        if (sample.getFunctionName() == null || sample.getParameters().size() != (gradient ? 4 : 2)
+            || !sample.getFunctionName().getName().equals(gradient ? "textureGrad" : "texture")
+            || !(sample.getParameters().get(0) instanceof ReferenceExpression sampler)) return false;
+        String name = sampler.getIdentifier().getName();
+        boolean supportedSampler = bsl ? name.equals("gtexture") || name.equals("texture") : name.equals("tex");
+        return supportedSampler && (gradient || sample.getParameters().get(1) instanceof ReferenceExpression uv
+            && uv.getIdentifier().getName().equals("texCoord"));
     }
 
     private static String read(String file) throws IOException
