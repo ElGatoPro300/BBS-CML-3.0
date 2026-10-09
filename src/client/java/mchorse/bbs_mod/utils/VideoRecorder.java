@@ -9,6 +9,8 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.MinecraftClient;
 
+import com.mojang.blaze3d.platform.GlStateManager;
+
 import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryUtil;
 
@@ -283,6 +285,10 @@ public class VideoRecorder
             return;
         }
 
+        int texture = GL30.glGetInteger(GL30.GL_TEXTURE_BINDING_2D);
+        int packBuffer = GL30.glGetInteger(GL30.GL_PIXEL_PACK_BUFFER_BINDING);
+        int alignment = GL30.glGetInteger(GL30.GL_PACK_ALIGNMENT);
+
         try
         {
             int pbo = this.pboIndex;
@@ -290,26 +296,42 @@ public class VideoRecorder
 
             GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, 1);
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[pbo]);
-            GL30.glBindTexture(GL30.GL_TEXTURE_2D, this.textureId);
+            GlStateManager._bindTexture(this.textureId);
             GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0);
 
             GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[nextPbo]);
 
             ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
 
-            if (mappedBuffer != null && this.counter != 0)
+            if (mappedBuffer != null)
             {
-                this.channel.write(mappedBuffer);
+                try
+                {
+                    if (this.counter != 0)
+                    {
+                        while (mappedBuffer.hasRemaining())
+                        {
+                            this.channel.write(mappedBuffer);
+                        }
+                    }
+                }
+                finally
+                {
+                    GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
+                }
             }
-
-            GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
 
             this.pboIndex = nextPbo;
         }
         catch (Exception e)
         {
             e.printStackTrace();
+        }
+        finally
+        {
+            GlStateManager._bindTexture(texture);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, packBuffer);
+            GL30.glPixelStorei(GL30.GL_PACK_ALIGNMENT, alignment);
         }
 
         this.counter += 1;
