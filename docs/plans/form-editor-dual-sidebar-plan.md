@@ -1,6 +1,6 @@
 # Form editor dual-sidebar + clipboard chrome (2.2 → 3.0)
 
-Status: **in progress** — Phases 1–2 landed (IK gated; `UIFormOutliner` + clipboard icons).  
+Status: **in progress** — Phases 1–3 landed (IK gated; outliner+clipboard; dual-sidebar mount).  
 Branch: **`master`**.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `UIFormEditor` / `UIModelForm`.  
 Roadmap: Block **M** (form editor UX) in [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md). IK full rewrite stays Block **I** (deferred).
@@ -111,7 +111,7 @@ Keep `UIModelIKFormPanel.java` on disk. Leave Physics registered.
 | **0** | This plan + roadmap notes | Done (research) |
 | **1** | Add `BBSFeatures.MODEL_FORM_IK_UI = false` and gate `UIModelForm` IK registration | **Done** |
 | **2** | Extract `UIFormOutliner` + clipboard icon row + button enablement (still single sidebar OK for compile) | **Done** |
-| **3** | Split left/right mounting, dual resizers, persist splits, fix states-editor bounds + toggle-both | Media–Fuerte |
+| **3** | Split left/right mounting, dual resizers, persist splits, fix states-editor bounds + toggle-both | **Done** |
 | **4** | Remove/repurpose `InspectorMode.BODY_PART` on the right; wire selection → left body-part split | Media |
 | **5** | In-game verification + imports | Auto |
 
@@ -120,12 +120,12 @@ Suggested commit granularity: Phase 1 alone; then 2; then 3–4; then polish.
 ## Verification (DoD)
 
 - [ ] `./gradlew compileJava compileClientJava` clean
-- [ ] Form editor: left tree + right inspector; preview center
-- [ ] Body-part selection shows props in **left** split; form props remain on **right**
+- [x] Form editor: left tree + right inspector; preview center (Phase 3 compile; in-game smoke recommended)
+- [ ] Body-part selection shows props in **left** split; form props remain on **right** (Phase 4)
 - [x] Header ADD / COPY / PASTE / REMOVE enable correctly; context + hotkeys still work (Phase 2 compile; in-game smoke recommended)
 - [x] Body-part gizmo toggle still works (Phase 2; in-game smoke recommended)
-- [ ] Both sidebars resize; widths/split survive restart via `editorLayoutSettings`
-- [ ] Toggle hides/shows both sidebars; states timeline does not draw under rails
+- [x] Both sidebars resize; widths/split survive restart via `editorLayoutSettings` (Phase 3 compile)
+- [x] Toggle hides/shows both sidebars; states timeline does not draw under rails (Phase 3 compile)
 - [x] ModelForm inspector tabs: Pose / Physics / Actions / defaults — **no IK tab** (Phase 1 compile gate; in-game smoke still recommended)
 - [ ] Undo/redo + viewport pick refresh clipboard buttons
 - [ ] `python tools/organize_imports.py` on touched Java files
