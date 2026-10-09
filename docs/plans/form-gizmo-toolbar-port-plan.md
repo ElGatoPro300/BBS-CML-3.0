@@ -1,6 +1,6 @@
 # Form / shared gizmo modes + gizmo toolbar (2.2 → 3.0)
 
-Status: **G0 locked** — Phase 2 decisions recorded; ready for G1+ implementation after explicit go.  
+Status: **G1 done** — draw modes + default setting + C→Combined; G2+ next.  
 Branch: current feature / master as agreed when coding starts.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `Gizmo.Mode`, form gizmo toolbar, translate cones.  
 Structural base: keep 3.0 FS-derived `ui/utils/Gizmo*` (not 2.2 monolith).  
@@ -141,7 +141,7 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | Wave | Work | Depends | Effort (guide) |
 |------|------|---------|----------------|
 | **G0** | Lock Phase 2 answers; update this plan “Decisions” | — | **Done** |
-| **G1** | `GizmoDrawMode` + `setMode` filter on FS handles; setting `gizmoDefaultMode`; wire **C** → Combined | G0 | Media |
+| **G1** | `GizmoDrawMode` + `setMode` filter on FS handles; setting `gizmoDefaultMode`; wire **C** → Combined | G0 | **Done** |
 | **G2** | Hotkey hybrid: couple `enableMode` ↔ draw mode; reorder `HotkeyTarget.steps` (axes→special) | G1 | Media |
 | **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | Media |
 | **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | Media–Fuerte |
@@ -149,7 +149,13 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | Auto |
 | **G7** *(later)* | Film `ValueGizmoToolbar` strip reuse | G4–G5 | Fuerte |
 
-Suggested coding order: **G1 → G3 → G2 → G4 → G5 → G6** (mode + arrows before full toolbar). Next implementation row is **Media** — prefer **CLI eco** when coding starts.
+Suggested coding order: **G1 → G3 → G2 → G4 → G5 → G6** (mode + arrows before full toolbar). Next: **G3** or **G2** (Media — CLI eco).
+
+### G1 wave notes
+
+- 2.2 seeds: `Gizmo.Mode` / `setMode` / lazy `gizmoDefaultMode` apply; C → `setMode(COMBINED)`.
+- 3.0 land: `GizmoDrawMode` + `Gizmo.getMode`/`setMode`; filter via `Element.isVisible()` ∩ mode; setting under `gizmos` category.
+- Inconsistency: default mode **Combined (3)** so existing 3.0 all-handles UX is preserved; 2.2 defaulted to Translate (0).
 
 ---
 

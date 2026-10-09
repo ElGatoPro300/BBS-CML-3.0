@@ -109,8 +109,53 @@ public class Gizmo
     private int lastMaskH;
     private boolean maskValid;
 
+    /* COMBINED until settings load — preserves pre-mode all-handles UX (2.2 defaulted to TRANSLATE). */
+    private GizmoDrawMode mode = GizmoDrawMode.COMBINED;
+    private boolean appliedDefaultMode;
+
     private Gizmo()
     {}
+
+    public GizmoDrawMode getMode()
+    {
+        this.ensureDefaultMode();
+
+        return this.mode;
+    }
+
+    /**
+     * Sets the draw mode. Returns {@code true} when the mode changed (2.2 {@code Gizmo#setMode} contract).
+     */
+    public boolean setMode(GizmoDrawMode mode)
+    {
+        if (!BBSSettings.gizmos.get() || mode == null)
+        {
+            return false;
+        }
+
+        this.ensureDefaultMode();
+
+        boolean changed = this.mode != mode;
+
+        this.mode = mode;
+
+        return changed;
+    }
+
+    private void ensureDefaultMode()
+    {
+        if (this.appliedDefaultMode)
+        {
+            return;
+        }
+
+        this.appliedDefaultMode = true;
+
+        if (BBSSettings.gizmoDefaultMode != null)
+        {
+            this.mode = GizmoDrawMode.fromOrdinal(BBSSettings.gizmoDefaultMode.get());
+        }
+    }
 
     public boolean computeWorldOrigin(Camera camera, Vector3d out)
     {
@@ -500,6 +545,7 @@ public class Gizmo
             return;
         }
 
+        this.ensureDefaultMode();
         this.mask = mask == null ? HandleMask.ALL : mask;
 
         stack.push();
@@ -521,6 +567,7 @@ public class Gizmo
             return;
         }
 
+        this.ensureDefaultMode();
         this.mask = mask == null ? HandleMask.ALL : mask;
 
         stack.push();
@@ -1049,6 +1096,11 @@ public class Gizmo
 
         public boolean isVisible()
         {
+            if (!Gizmo.INSTANCE.getMode().allows(this))
+            {
+                return false;
+            }
+
             ValueBoolean value = this.setting.get();
 
             return value == null || value.get();
