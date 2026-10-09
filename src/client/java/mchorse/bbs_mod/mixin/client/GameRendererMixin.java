@@ -5,7 +5,7 @@ import mchorse.bbs_mod.camera.controller.CameraController;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.film.Films;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.items.GunZoom;
@@ -25,13 +25,24 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
+import org.joml.Quaternionf;
+
 import org.objectweb.asm.Opcodes;
 
 @Mixin(GameRenderer.class)
-public class GameRendererMixin implements ModelOutlineRenderer.Host
+public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRenderer.Host
 {
     @Unique
     private final ModelOutlineRenderer bbs$modelOutlines = new ModelOutlineRenderer();
+
+    @Unique
+    private final ModelGlowRenderer bbs$modelGlow = new ModelGlowRenderer();
+
+    @Override
+    public ModelGlowRenderer bbs$getModelGlow()
+    {
+        return this.bbs$modelGlow;
+    }
 
     @Override
     public ModelOutlineRenderer bbs$getModelOutlines()
@@ -43,6 +54,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void bbs$closeOutlines(CallbackInfo info)
     {
         this.bbs$modelOutlines.close();
+        this.bbs$modelGlow.close();
     }
 
     @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/WorldRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;FJZLnet/minecraft/client/render/Camera;Lnet/minecraft/client/render/GameRenderer;Lnet/minecraft/client/render/LightmapTextureManager;Lorg/joml/Matrix4f;)V", shift = At.Shift.AFTER))
@@ -66,17 +78,38 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
     private void bbs$bobReplayCamera(GameRenderer renderer, MatrixStack matrices, float tickDelta, Operation<Void> original)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        FirstPersonHandBobbing.Sample sample = Films.getActiveEditor() == null
-            ? FirstPersonHandBobbing.find(client.player, tickDelta) : null;
+        FirstPersonHandBobbing.Sample sample = BBSRendering.isIrisShadersEnabled()
+            ? null : FirstPersonHandBobbing.findCamera(tickDelta);
 
-        if (sample != null && client.options.getBobView().getValue() && !BBSRendering.isIrisShadowPass())
+        if (sample != null)
         {
             FirstPersonHandBobbing.apply(sample, matrices);
         }
         else
         {
             original.call(renderer, matrices, tickDelta);
+        }
+    }
+
+    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE",
+        target = "Lnet/minecraft/client/util/math/MatrixStack;multiply(Lorg/joml/Quaternionf;)V", ordinal = 1))
+    private void bbs$bobReplayShaderView(MatrixStack view, Quaternionf rotation, Operation<Void> original)
+    {
+        original.call(view, rotation);
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickDelta();
+            FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
+
+            if (sample != null)
+            {
+                /* Apply bobbing to the completed camera view, before Iris captures its inverse. */
+                MatrixStack bobbing = new MatrixStack();
+                FirstPersonHandBobbing.apply(sample, bobbing);
+                view.peek().getPositionMatrix().mulLocal(bobbing.peek().getPositionMatrix());
+                view.peek().getNormalMatrix().mulLocal(bobbing.peek().getNormalMatrix());
+            }
         }
     }
 
@@ -134,6 +167,7 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
         this.bbs$modelOutlines.beginWorld();
+        this.bbs$modelGlow.beginWorld();
         BBSRendering.onWorldRenderBegin();
     }
 

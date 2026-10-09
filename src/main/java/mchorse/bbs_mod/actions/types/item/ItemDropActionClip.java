@@ -54,10 +54,17 @@ public class ItemDropActionClip extends SpawnActionClip
         }
 
         this.place(entity, player, replay, tick);
-        if (player.getWorld().spawnEntity(entity) && this.consumeOwnership.get() && this.consumedItems.getStacks().isEmpty()
-            && actor instanceof ActorEntity replayActor)
+        if (player.getRecordedSession().isFaithfulItems())
         {
-            replayActor.getActorInventory().consume(this.itemStack.get());
+            return;
+        }
+        if (player.getWorld().spawnEntity(entity))
+        {
+            player.getRecordedSession().bind(this.recordedIdentity.get(), entity);
+            if (this.consumeOwnership.get() && this.consumedItems.getStacks().isEmpty() && actor instanceof ActorEntity replayActor)
+            {
+                replayActor.getActorInventory().consume(this.itemStack.get());
+            }
         }
     }
 

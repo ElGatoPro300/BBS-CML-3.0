@@ -39,12 +39,12 @@ public class ActionManager
     private Map<ServerWorld, DamageControl> dc = new HashMap<>();
     private final Deque<Execution> executions = new ArrayDeque<>();
 
-    private record Execution(ServerWorld world, ActionClip clip)
+    private record Execution(ServerWorld world, ActionClip clip, RecordedActionSession session)
     {}
 
     public void beginExecution(SuperFakePlayer player, ActionClip clip)
     {
-        this.executions.push(new Execution(player.getServerWorld(), clip));
+        this.executions.push(new Execution(player.getServerWorld(), clip, player.getRecordedSession()));
     }
 
     public void endExecution()
@@ -60,6 +60,10 @@ public class ActionManager
             return false;
         }
 
+        if (entity instanceof ItemEntity && current.session().isFaithfulItems())
+        {
+            return true;
+        }
         if (current.clip().capturedSpawns.get())
         {
             return true;

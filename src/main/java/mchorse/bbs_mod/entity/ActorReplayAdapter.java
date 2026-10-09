@@ -15,7 +15,7 @@ public final class ActorReplayAdapter
     public static void apply(ActorEntity actor, Replay replay, int tick, boolean playing)
     {
         actor.setReplayDriven(true);
-        actor.setReplayInteractions(playing);
+        actor.setReplayInteractions(playing && !replay.faithfulItems.get());
 
         if (!actor.isAlive() || actor.isRemoved())
         {

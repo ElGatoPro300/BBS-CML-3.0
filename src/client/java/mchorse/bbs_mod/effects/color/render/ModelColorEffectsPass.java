@@ -5,6 +5,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
@@ -24,7 +25,18 @@ public final class ModelColorEffectsPass
 {
     public static void render(ColorEffects effects, boolean picking, Runnable geometry)
     {
-        if (picking || effects.isNeutral() || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
+        render(effects, SurfaceColor.DISABLED, 0, picking, geometry);
+    }
+
+    public static void renderSurface(SurfaceColor surface, int mode, Runnable geometry)
+    {
+        render(ColorEffects.DEFAULT, surface, mode, false, geometry);
+    }
+
+    private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking, Runnable geometry)
+    {
+        if (picking || (effects.isNeutral() && surface.intensity() == 0F)
+            || !BBSSettings.modelColorEffectsEnabled.get() || BBSRendering.isIrisShadowPass())
         {
             geometry.run();
 
@@ -54,7 +66,7 @@ public final class ModelColorEffectsPass
             target = pool.get(sampling.width, sampling.height);
             Framebuffer output = target;
 
-            BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects));
+            BBSRendering.renderOffscreen(() -> grade(source, output, sampling, effects, surface, mode));
             state.restore();
             RenderSystem.setShaderTexture(0, target.getMainTexture().id);
             geometry.run();
@@ -68,7 +80,8 @@ public final class ModelColorEffectsPass
         }
     }
 
-    private static void grade(int source, Framebuffer target, ColorTextureSampling sampling, ColorEffects effects)
+    private static void grade(int source, Framebuffer target, ColorTextureSampling sampling,
+        ColorEffects effects, SurfaceColor surface, int mode)
     {
         ShaderProgram shader = BBSShaders.getColorEffects();
 
@@ -88,6 +101,9 @@ public final class ModelColorEffectsPass
         GL11.glBindTexture(GL11.GL_TEXTURE_2D, source);
         GlStateManager._bindTexture(source);
         shader.getUniform("Adjustments").set(effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
+        SurfaceColor tint = mode == 0 ? effects.paint() : surface;
+        shader.getUniform("SurfaceTint").set(tint.red(), tint.green(), tint.blue(), tint.intensity());
+        shader.getUniform("SurfaceMode").set(mode);
         FullscreenPass.draw(shader);
         RenderSystem.activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());

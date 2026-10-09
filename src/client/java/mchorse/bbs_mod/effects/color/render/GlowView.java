@@ -1,0 +1,75 @@
+package mchorse.bbs_mod.effects.color.render;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.effects.color.ColorEffects;
+import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.render.LightmapTextureManager;
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
+
+/** Captures a radius group immediately, preserving animated geometry and model-space masks. */
+final class GlowView implements AutoCloseable
+{
+    final GlowTargets targets = new GlowTargets(true);
+    boolean populated;
+
+    void capture(SurfaceColor surface, MatrixStack root, Color color, ModelSurfaceColorPass.Draw draw)
+    {
+        BBSRendering.renderOffscreen(() ->
+        {
+            try (RenderPassState state = new RenderPassState())
+            {
+                int width = state.viewport[2];
+                int height = state.viewport[3];
+                if (width <= 0 || height <= 0)
+                {
+                    return;
+                }
+                if (width != this.targets.width || height != this.targets.height)
+                {
+                    this.populated = false;
+                }
+                this.targets.ensure(width, height);
+                if (!this.populated)
+                {
+                    this.targets.clear();
+                }
+                this.populated = true;
+                this.targets.buffer.bind();
+                state.prepareMask(width, height);
+                RenderSystem.activeTexture(GL13.GL_TEXTURE0);
+                GL11.glBindTexture(GL11.GL_TEXTURE_2D, RenderSystem.getShaderTexture(0));
+                ShaderProgram shader = BBSShaders.getGlowCapture();
+                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+                Color radiance = color.copy();
+                /* Compress radiance before half-float storage; high intensities remain finite. */
+                float strength = (float) Math.log1p(surface.intensity());
+                radiance.r *= strength;
+                radiance.g *= strength;
+                radiance.b *= strength;
+                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getGlRef(),
+                    new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2))
+                {
+                    draw.render(() -> shader, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                }
+            }
+        });
+    }
+
+    @Override
+    public void close()
+    {
+        this.targets.close();
+    }
+}

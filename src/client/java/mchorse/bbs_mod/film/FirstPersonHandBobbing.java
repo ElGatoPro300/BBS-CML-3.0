@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
@@ -27,6 +28,15 @@ public final class FirstPersonHandBobbing
 
     private FirstPersonHandBobbing()
     {}
+
+    public static Sample findCamera(float transition)
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        return Films.getActiveEditor() == null && client.options.getBobView().getValue()
+            && !BBSRendering.isIrisShadowPass()
+            ? find(client.player, transition) : null;
+    }
 
     public static Sample find(ClientPlayerEntity player, float transition)
     {

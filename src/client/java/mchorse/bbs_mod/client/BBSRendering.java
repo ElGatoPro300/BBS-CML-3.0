@@ -11,6 +11,7 @@ import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
+import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -398,6 +399,7 @@ public class BBSRendering
     /** Runs after Iris final composition, before vanilla clears depth for the first-person hand. */
     public static void onWorldGeometryComplete()
     {
+        ModelGlowRenderer.get().finishWorld();
         ModelOutlineRenderer.get().finishWorld();
 
         VideoRecorder recorder = BBSModClient.getVideoRecorder();
@@ -621,6 +623,21 @@ public class BBSRendering
 
     /* Curves */
 
+    public static float getSunPathRotationDegrees()
+    {
+        if (MinecraftClient.getInstance().isOnThread()
+            && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
+        {
+            Map<String, Double> values = CurveClip.getValues(controller.getContext());
+            Double value = values.get(CurveClip.SUN_PATH_ROTATION);
+
+            if (value == null) value = values.get(CurveClip.SHADER_CURVES_PREFIX + CurveClip.SUN_PATH_ROTATION);
+            if (value != null && Double.isFinite(value)) return (float) (value % 360D);
+        }
+
+        return WorldControlHelper.getSunPathRotation();
+    }
+
     public static Long getTimeOfDay()
     {
         if (!MinecraftClient.getInstance().isOnThread())
@@ -689,6 +706,41 @@ public class BBSRendering
         }
 
         return null;
+    }
+
+    private static Double getChromaSkyValue(String id)
+    {
+        if (MinecraftClient.getInstance().isOnThread()
+            && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
+        {
+            Double value = CurveClip.getValues(controller.getContext()).get(id);
+            if (value != null && Double.isFinite(value)) return value;
+        }
+        return null;
+    }
+
+    public static boolean isChromaSkyEnabled()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_ENABLED);
+        return value == null ? BBSSettings.chromaSkyEnabled.get() : value != 0D;
+    }
+
+    public static boolean isChromaSkyTerrain()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_TERRAIN);
+        return value == null ? BBSSettings.chromaSkyTerrain.get() : value != 0D;
+    }
+
+    public static boolean isChromaSkyClouds()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_CLOUDS);
+        return value == null ? BBSSettings.chromaSkyClouds.get() : value != 0D;
+    }
+
+    public static float getChromaSkyBillboard()
+    {
+        Double value = getChromaSkyValue(CurveClip.CHROMA_SKY_BILLBOARD);
+        return value == null ? BBSSettings.chromaSkyBillboard.get() : (float) Math.max(0D, Math.min(value, 256D));
     }
 
     public static Integer getChromaSkyColorArgb()
