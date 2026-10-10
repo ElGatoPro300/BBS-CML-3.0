@@ -1,13 +1,14 @@
 package mchorse.bbs_mod.modifiers.types.shake;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 /**
- * DATA reference modifier. Phase 1b only stubs amount/speed into the context
- * delta buffer; real oscillation math lands when a form/playback hook exists.
+ * DATA modifier: procedural oscillation on selected transform components
+ * (form root or limb pose), gated by {@link #componentMask}.
  */
 public class ShakeModifier extends Modifier
 {
@@ -21,6 +22,7 @@ public class ShakeModifier extends Modifier
 
     public ShakeModifier()
     {
+        this.componentMask.setSelected(ModifierTransformComponent.SHAKE_DEFAULT_IDS);
         this.add(this.amount);
         this.add(this.speed);
     }

@@ -251,10 +251,11 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **Spec:** track header controls section in the architecture doc.
 - **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); `ModifierKeyframeSheetBuilder` compact package vs `ModifierTrackGroup` + param children; hover chrome via `IKeyframeTrackHeaderChrome` / `ModifierTrackHeaderChrome` (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag reorder → `moveModifier` with slot highlight; expanded set persisted in `ValueEditorLayout.expanded_modifier_tracks`.
 
-### 4f — Component mask (Media → Fuerte)
+### 4f — Component mask (Media → Fuerte) ✅
 
 - **DoD:** dynamic component checkboxes for Form and Limb; Shake defaults to translate X/Y/Z; playback respects mask.
 - **Spec:** Component selection section (not Math-only).
+- **Landed:** `Modifier.componentMask` (`ValueStringKeys`); Shake options = full transform axes; UI short X/Y/Z rows (opt-in via `getComponentMaskOptions`); FORM Shake → root `Form.transform` copy; LIMB → selected bones; empty mask falls back to TX/TY/TZ; future “apply to all bones” under FORM documented in architecture.
 
 ### 4g — Limb↔body-part subtree nav (Media)
 
@@ -399,7 +400,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4c | Auto | ✅ |
 | 4d | Media | 🔳 |
 | 4e | Media | ✅ |
-| 4f | Media→Fuerte | 🔳 |
+| 4f | Media→Fuerte | ✅ |
 | 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |

@@ -7,6 +7,10 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -178,7 +182,44 @@ public abstract class FormRenderer <T extends Form>
             this.applyTransform(transform, t.get());
         }
 
+        this.applyModifiersToFormTransform(transform);
+
         return transform;
+    }
+
+    /**
+     * Ephemeral Form-scope Shake (and future DATA modifiers) on the root
+     * transform copy — never mutates persisted {@link Form#transform}.
+     */
+    private void applyModifiersToFormTransform(Transform transform)
+    {
+        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        {
+            return;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToFormTransform(
+                transform,
+                this.form,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick()
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToFormTransform(
+                transform,
+                this.form,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                0F
+            );
+        }
     }
 
     private void applyTransform(Transform transform, Transform overlay)

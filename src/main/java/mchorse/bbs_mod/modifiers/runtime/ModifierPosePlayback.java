@@ -9,15 +9,20 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
+import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.pose.Transform;
 
+import java.util.List;
 import java.util.Map;
 
 /**
- * Applies ephemeral Shake offsets onto a pose. Prefer applying to a
- * <em>render copy</em> (see model renderer), not the persisted form pose.
+ * Applies ephemeral Shake offsets. Limb scope writes into a pose copy; Form
+ * scope writes into a form-root transform copy (see form renderer).
  */
 public final class ModifierPosePlayback
 {
@@ -26,9 +31,8 @@ public final class ModifierPosePlayback
     }
 
     /**
-     * Apply enabled Shake modifiers for {@code tick} onto {@code pose}.
-     * No-op when the feature gate is off or {@code pose} has no transforms
-     * (callers should ensure limb entries for FORM scope).
+     * Limb-scoped Shake onto {@code pose}. Form-scoped instances are ignored
+     * here (see {@link #applyToFormTransform}).
      */
     public static void applyToPose(
         Pose pose,
@@ -55,31 +59,118 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            float envelope = shake.envelope.get();
-
-            if (envelope <= 0F)
+            if (shake.targetFilter.getScope() != ModifierScope.LIMB)
             {
                 continue;
             }
 
-            if (envelope > 1F)
+            ShakeSample sample = sampleShake(shake, context, maps, tick);
+
+            if (sample == null)
             {
-                envelope = 1F;
+                continue;
             }
 
-            applyShake(pose, shake, context, maps, tick, envelope);
+            ModifierTargetFilter filter = shake.targetFilter;
+            List<String> defaults = defaultsFor(shake);
+
+            for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
+            {
+                if (!filter.matches(ModifierScope.LIMB, entry.getKey()))
+                {
+                    continue;
+                }
+
+                ModifierTransformShakeApply.apply(
+                    entry.getValue(),
+                    shake.componentMask,
+                    defaults,
+                    sample.dx,
+                    sample.dy,
+                    sample.dz
+                );
+            }
         }
     }
 
-    private static void applyShake(
-        Pose pose,
+    /**
+     * Form-scoped Shake onto a <em>copy</em> of the form root transform.
+     * Limb-scoped instances are ignored here.
+     */
+    public static void applyToFormTransform(
+        Transform transform,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || transform == null || form == null || context == null)
+        {
+            return;
+        }
+
+        if (form.modifiers.size() == 0)
+        {
+            return;
+        }
+
+        for (Modifier modifier : form.modifiers.getAllTyped())
+        {
+            if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
+            {
+                continue;
+            }
+
+            if (shake.targetFilter.getScope() != ModifierScope.FORM)
+            {
+                continue;
+            }
+
+            ShakeSample sample = sampleShake(shake, context, maps, tick);
+
+            if (sample == null)
+            {
+                continue;
+            }
+
+            ModifierTransformShakeApply.apply(
+                transform,
+                shake.componentMask,
+                defaultsFor(shake),
+                sample.dx,
+                sample.dy,
+                sample.dz
+            );
+        }
+    }
+
+    private static List<String> defaultsFor(ShakeModifier shake)
+    {
+        IModifierType type = ModifierRegistry.INSTANCE.get(shake.getType());
+
+        return type == null ? ModifierTransformComponent.SHAKE_DEFAULT_IDS : type.getDefaultComponentMask();
+    }
+
+    private static ShakeSample sampleShake(
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        float envelope
+        float tick
     )
     {
+        float envelope = shake.envelope.get();
+
+        if (envelope <= 0F)
+        {
+            return null;
+        }
+
+        if (envelope > 1F)
+        {
+            envelope = 1F;
+        }
+
         String instanceId = shake.instanceId.get();
         String amountPath = ModifierKeyframePaths.path(instanceId, "amount");
         String speedPath = ModifierKeyframePaths.path(instanceId, "speed");
@@ -103,7 +194,7 @@ public final class ModifierPosePlayback
 
         if (amount == 0F)
         {
-            return;
+            return null;
         }
 
         float phase = (instanceId.hashCode() & 0xFFFF) / 65535F * ((float) Math.PI * 2F);
@@ -112,19 +203,20 @@ public final class ModifierPosePlayback
         float dy = (float) (Math.cos(angle) * amount * 0.5F);
         float dz = (float) (Math.sin(angle * 0.5F) * amount * 0.5F);
 
-        ModifierTargetFilter filter = shake.targetFilter;
-        ModifierScope scope = filter.getScope();
+        return new ShakeSample(dx, dy, dz);
+    }
 
-        for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
+    private static final class ShakeSample
+    {
+        private final float dx;
+        private final float dy;
+        private final float dz;
+
+        private ShakeSample(float dx, float dy, float dz)
         {
-            String bone = entry.getKey();
-
-            if (!filter.matches(scope, bone))
-            {
-                continue;
-            }
-
-            entry.getValue().translate.add(dx, dy, dz);
+            this.dx = dx;
+            this.dy = dy;
+            this.dz = dz;
         }
     }
 }

@@ -252,10 +252,11 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **Spec:** controles de cabecera de track en la doc de arquitectura.
 - **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); builder compact vs `ModifierTrackGroup` + hijos; chrome hover (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag → `moveModifier` con highlight de slot; expanded persistido en `ValueEditorLayout.expanded_modifier_tracks`.
 
-### 4f — Máscara de componentes (Media → Fuerte)
+### 4f — Máscara de componentes (Media → Fuerte) ✅
 
 - **DoD:** checkboxes dinámicas Form y Limb; Shake por defecto translate X/Y/Z; el playback respeta la máscara.
 - **Spec:** sección Component selection (no solo Math).
+- **Landed:** `Modifier.componentMask` (`ValueStringKeys`); Shake = todos los ejes del transform; UI X/Y/Z corta (opt-in `getComponentMaskOptions`); FORM → root `Form.transform`; LIMB → huesos; vacío → TX/TY/TZ; idea futura “aplicar a todos los huesos” documentada.
 
 ### 4g — Nav Limb↔body-part (Media)
 
@@ -400,7 +401,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4c | Auto | ✅ |
 | 4d | Media | 🔳 |
 | 4e | Media | ✅ |
-| 4f | Media→Fuerte | 🔳 |
+| 4f | Media→Fuerte | ✅ |
 | 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |

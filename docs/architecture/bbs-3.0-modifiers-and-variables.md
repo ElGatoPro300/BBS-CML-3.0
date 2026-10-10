@@ -438,8 +438,14 @@ whitelist/blacklist mode). Multi-select is required.
 
 **Form scope**
 
-* No per-limb tree. Component mask (below) still applies to the form root
-  transform fields available for that modifier type.
+* Applies to the **form root** transform (`Form.transform`) only — not every
+  bone in the pose. Component mask (below) selects which root channels receive
+  the effect for that modifier type.
+* **Future (not 4f):** optional Form-scope mode **“Apply to all bones”** that
+  would fan the same DATA effect across pose limbs, with an explicit
+  whitelist/blacklist of bone ids (separate from Limb-scope target picking).
+  Documented here so 4f stays root-only and does not reintroduce per-bone FORM
+  shake by accident.
 
 ### Target filter data model
 
@@ -476,13 +482,15 @@ should be migrated once in the phase that lands the domain change (**4d** /
 ### Component selection
 
 Within a chosen scope, modifiers may select which numeric/transform **components**
-receive the effect (`translate` X/Y/Z, `scale` axes, `rotation` axes, etc.):
+receive the effect (`translate` / `rotate` / `scale` / `pivot` × X/Y/Z):
 
-* UI checkboxes generated from **target metadata** (Form root vs limb pose
-  channels may expose different sets).
-* Defaults for **Shake**: translate X, Y, and Z selected.
-* Applies to **DATA modifiers such as Shake now** — not deferred to Math-only.
-* Efficient internal representation (flags / stable component IDs).
+* Persisted as `ValueStringKeys` of stable ids (`translate_x`, …) on
+  `Modifier.componentMask` (base field). Types that do not need a mask (e.g.
+  future Leash) leave `IModifierType.getComponentMaskOptions` empty → no UI.
+* UI: short X/Y/Z toggles under Translate / Rotate / Scale / Pivot rows.
+* Defaults for **Shake**: translate X, Y, and Z selected (empty stored set also
+  falls back to those defaults at evaluate time for legacy stacks).
+* **Shake FORM** → form root transform; **Shake LIMB** → selected bone poses.
 * Implementation phase: **4f**.
 ---
 

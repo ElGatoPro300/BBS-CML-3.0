@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
 import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.resources.Link;
 
@@ -34,6 +35,24 @@ public interface IModifierType
      * value ids on the modifier instance. Default: none.
      */
     public default List<String> getAnimatableParams()
+    {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Component ids offered in the inspector mask UI for {@code scope}. Empty
+     * → no component-mask chrome (e.g. future Leash). Default: none.
+     */
+    public default List<String> getComponentMaskOptions(ModifierScope scope)
+    {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Defaults used when {@link mchorse.bbs_mod.modifiers.model.ModifierComponentMask}
+     * is empty (new or legacy instances). Default: none.
+     */
+    public default List<String> getDefaultComponentMask()
     {
         return Collections.emptyList();
     }

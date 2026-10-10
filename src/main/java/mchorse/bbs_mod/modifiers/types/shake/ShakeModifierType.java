@@ -2,6 +2,8 @@ package mchorse.bbs_mod.modifiers.types.shake;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.resources.Link;
@@ -42,5 +44,17 @@ public class ShakeModifierType implements IModifierType
     public List<String> getAnimatableParams()
     {
         return ANIMATABLE;
+    }
+
+    @Override
+    public List<String> getComponentMaskOptions(ModifierScope scope)
+    {
+        return ModifierTransformComponent.ALL_IDS;
+    }
+
+    @Override
+    public List<String> getDefaultComponentMask()
+    {
+        return ModifierTransformComponent.SHAKE_DEFAULT_IDS;
     }
 }

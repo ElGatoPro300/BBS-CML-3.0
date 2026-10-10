@@ -7,6 +7,8 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -34,6 +36,7 @@ public abstract class UIModifierPanel extends UIElement
     public final UIToggle enabled;
     public final UITrackpad envelope;
     public final UIButton scopeButton;
+    public final UIModifierComponentMaskSection componentMask;
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
 
@@ -75,6 +78,7 @@ public abstract class UIModifierPanel extends UIElement
         });
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
+        this.componentMask = new UIModifierComponentMaskSection();
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
         this.bones = new UIBoneTreeList((selected) -> this.writeTargets(selected));
@@ -94,14 +98,15 @@ public abstract class UIModifierPanel extends UIElement
         this.add(
             this.enabled,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton)
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton),
+            this.componentMask
         );
         this.addTypeControls();
         this.add(this.limbsLabel, this.bones);
     }
 
     /**
-     * Type-specific rows go between scope and the limb tree.
+     * Type-specific rows go between component mask and the limb tree.
      */
     protected void addTypeControls()
     {
@@ -166,6 +171,7 @@ public abstract class UIModifierPanel extends UIElement
         ModifierScope scope = this.modifier.targetFilter.getScope();
 
         this.scopeButton.label = this.scopeLabel(scope);
+        this.refreshComponentMask(scope);
 
         boolean limb = scope == ModifierScope.LIMB;
 
@@ -179,6 +185,24 @@ public abstract class UIModifierPanel extends UIElement
         else
         {
             this.bones.clear();
+        }
+    }
+
+    private void refreshComponentMask(ModifierScope scope)
+    {
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+        List<String> options = type == null ? List.of() : type.getComponentMaskOptions(scope);
+        List<String> defaults = type == null ? List.of() : type.getDefaultComponentMask();
+
+        if (options.isEmpty())
+        {
+            this.componentMask.clearMask();
+            this.componentMask.setVisible(false);
+        }
+        else
+        {
+            this.componentMask.setVisible(true);
+            this.componentMask.bind(this.modifier, options, defaults);
         }
     }
 

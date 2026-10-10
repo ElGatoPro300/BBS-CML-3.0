@@ -20,6 +20,12 @@ public abstract class Modifier extends ValueGroup
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
     public final ValueFloat envelope = new ValueFloat("envelope", 1F, 0F, 1F);
     public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
+    /**
+     * Transform-channel mask for DATA-style modifiers. Always persisted; UI is
+     * shown only when {@link mchorse.bbs_mod.modifiers.registry.IModifierType#getComponentMaskOptions}
+     * is non-empty for the active scope.
+     */
+    public final ModifierComponentMask componentMask = new ModifierComponentMask("components");
 
     public Modifier()
     {
@@ -29,6 +35,7 @@ public abstract class Modifier extends ValueGroup
         this.add(this.enabled);
         this.add(this.envelope);
         this.add(this.targetFilter);
+        this.add(this.componentMask);
     }
 
     public abstract Link getType();
