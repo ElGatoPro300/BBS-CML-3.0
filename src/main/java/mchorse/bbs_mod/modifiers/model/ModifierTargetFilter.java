@@ -1,17 +1,20 @@
 package mchorse.bbs_mod.modifiers.model;
 
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 
+import java.util.Collections;
+
 /**
- * One scope per modifier instance; limb / body part scopes filter target
- * names through a whitelist or blacklist.
+ * One scope per modifier instance. Limb targets are an explicit selected-id
+ * set ({@link #targets}); there is no whitelist/blacklist mode.
  */
 public class ModifierTargetFilter extends ValueGroup
 {
     public final ValueString scope = new ValueString("scope", ModifierScope.FORM.id);
-    public final ValueString mode = new ValueString("mode", ModifierFilterMode.WHITELIST.id);
     public final ValueStringKeys targets = new ValueStringKeys("targets");
 
     public ModifierTargetFilter(String id)
@@ -19,7 +22,6 @@ public class ModifierTargetFilter extends ValueGroup
         super(id);
 
         this.add(this.scope);
-        this.add(this.mode);
         this.add(this.targets);
     }
 
@@ -28,9 +30,40 @@ public class ModifierTargetFilter extends ValueGroup
         return ModifierScope.fromId(this.scope.get());
     }
 
-    public ModifierFilterMode getMode()
+    /**
+     * Legacy stacks may still carry a {@code mode} key. Blacklist cannot be
+     * inverted without the full bone set, so those targets are cleared.
+     * Legacy {@code body_part} scope is rewritten to {@link ModifierScope#LIMB}.
+     */
+    @Override
+    public void fromData(BaseType data)
     {
-        return ModifierFilterMode.fromId(this.mode.get());
+        boolean clearTargets = false;
+
+        if (data != null && data.isMap())
+        {
+            MapType map = data.asMap();
+
+            if (map.has("mode") && "blacklist".equals(map.getString("mode")))
+            {
+                clearTargets = true;
+            }
+        }
+
+        super.fromData(data);
+
+        String raw = this.scope.get();
+        ModifierScope resolved = ModifierScope.fromId(raw);
+
+        if (!resolved.id.equals(raw))
+        {
+            this.scope.set(resolved.id);
+        }
+
+        if (clearTargets)
+        {
+            this.targets.set(Collections.emptySet());
+        }
     }
 
     public boolean matches(ModifierScope scope, String target)
@@ -47,8 +80,6 @@ public class ModifierTargetFilter extends ValueGroup
             return true;
         }
 
-        boolean listed = this.targets.get().contains(target);
-
-        return this.getMode() == ModifierFilterMode.WHITELIST ? listed : !listed;
+        return this.targets.get().contains(target);
     }
 }

@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
@@ -35,6 +36,9 @@ public class UIBoneTreeList extends UIStringList
     public static final int INDENT = 8;
     private static final int ROW_PADDING = 4;
     private static final int GUIDE_COLOR = 0x33ffffff;
+    private static final int CHECK_COL = 14;
+    private static final int CHECK_SIZE = 8;
+    private static final int CHECK_PAD = 3;
 
     private static final int MARKER = 4;
     private static final int MARKER_GAP = 2;
@@ -48,6 +52,7 @@ public class UIBoneTreeList extends UIStringList
     private Function<String, Marker[]> markers;
     private int laneX = Integer.MAX_VALUE;
     private boolean flat;
+    private boolean checks;
 
     public UIBoneTreeList(Consumer<List<String>> callback)
     {
@@ -83,6 +88,51 @@ public class UIBoneTreeList extends UIStringList
     public void flat(boolean flat)
     {
         this.flat = flat;
+    }
+
+    /**
+     * Sticky left checkbox column; plain click toggles membership without Ctrl.
+     * Enables multi-select. Default callers (IK / pose) leave this off.
+     */
+    public UIBoneTreeList checks()
+    {
+        this.checks = true;
+        this.multi();
+
+        return this;
+    }
+
+    public boolean hasChecks()
+    {
+        return this.checks;
+    }
+
+    @Override
+    protected void applySelectionOnClick(int index)
+    {
+        if (!this.checks)
+        {
+            super.applySelectionOnClick(index);
+
+            return;
+        }
+
+        if (this.multi && Window.isShiftPressed() && this.isSelected())
+        {
+            int first = this.current.get(0);
+            int increment = first > index ? -1 : 1;
+
+            for (int i = first + increment; i != index + increment; i += increment)
+            {
+                this.addIndex(i);
+            }
+
+            this.addIndex(index);
+        }
+        else
+        {
+            this.toggleIndex(index);
+        }
     }
 
     public String getFirstVisible()
@@ -285,9 +335,14 @@ public class UIBoneTreeList extends UIStringList
         return meta == null ? 0 : meta.depth * INDENT;
     }
 
+    protected int checkColumnWidth()
+    {
+        return this.checks ? CHECK_COL : 0;
+    }
+
     protected int rowContentX(String element)
     {
-        return ROW_PADDING + this.indent(element);
+        return this.checkColumnWidth() + ROW_PADDING + this.indent(element);
     }
 
     @Override
@@ -297,10 +352,16 @@ public class UIBoneTreeList extends UIStringList
         Meta meta = this.shownMeta(element);
         int depth = meta == null ? 0 : meta.depth;
         int h = this.scroll.scrollItemSize;
+        int guideX = x + this.checkColumnWidth();
+
+        if (this.checks)
+        {
+            this.renderCheckbox(context, x, y, h, selected);
+        }
 
         if (meta != null)
         {
-            TreeGuides.render(context.batcher, x, y, h, depth, meta.lines, meta.last, x + this.rowContentX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
+            TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.rowContentX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
         }
 
         String label = meta == null
@@ -317,6 +378,21 @@ public class UIBoneTreeList extends UIStringList
         }
 
         context.batcher.textShadow(label, textX, y + (h - context.batcher.getFont().getHeight()) / 2, color);
+    }
+
+    private void renderCheckbox(UIContext context, int x, int y, int h, boolean checked)
+    {
+        int left = x + CHECK_PAD;
+        int top = y + (h - CHECK_SIZE) / 2;
+        int right = left + CHECK_SIZE;
+        int bottom = top + CHECK_SIZE;
+
+        context.batcher.outline(left, top, right, bottom, Colors.LIGHTEST_GRAY);
+
+        if (checked)
+        {
+            context.batcher.box(left + 2, top + 2, right - 2, bottom - 2, Colors.ACTIVE);
+        }
     }
 
     private int renderMarkers(UIContext context, String element, int x, int y, int h)

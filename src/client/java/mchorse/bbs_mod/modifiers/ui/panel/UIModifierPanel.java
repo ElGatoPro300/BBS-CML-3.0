@@ -6,7 +6,6 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierFilterMode;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -26,7 +25,7 @@ import java.util.Set;
 
 /**
  * Shared inspector chrome for a modifier instance (enabled, envelope, scope,
- * limb filter). Type-specific fields live in subclasses.
+ * limb targets). Type-specific fields live in subclasses.
  */
 public abstract class UIModifierPanel extends UIElement
 {
@@ -35,7 +34,6 @@ public abstract class UIModifierPanel extends UIElement
     public final UIToggle enabled;
     public final UITrackpad envelope;
     public final UIButton scopeButton;
-    public final UIToggle whitelist;
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
 
@@ -77,11 +75,10 @@ public abstract class UIModifierPanel extends UIElement
         });
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
-        this.whitelist = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_MODE_WHITELIST, true, (b) -> this.writeMode(b.getValue()));
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
         this.bones = new UIBoneTreeList((selected) -> this.writeTargets(selected));
-        this.bones.multi();
+        this.bones.checks();
         this.bones.background();
         this.bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
 
@@ -97,15 +94,14 @@ public abstract class UIModifierPanel extends UIElement
         this.add(
             this.enabled,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton),
-            this.whitelist
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton)
         );
         this.addTypeControls();
         this.add(this.limbsLabel, this.bones);
     }
 
     /**
-     * Type-specific rows (e.g. amount/speed) go between filter mode and the limb tree.
+     * Type-specific rows go between scope and the limb tree.
      */
     protected void addTypeControls()
     {
@@ -143,24 +139,11 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope[] values = ModifierScope.values();
         ModifierScope current = this.modifier.targetFilter.getScope();
-        int next = (current.ordinal() + 1) % values.length;
+        ModifierScope next = current == ModifierScope.FORM ? ModifierScope.LIMB : ModifierScope.FORM;
 
-        this.modifier.targetFilter.scope.set(values[next].id);
+        this.modifier.targetFilter.scope.set(next.id);
         this.refreshScopeChrome();
-    }
-
-    private void writeMode(boolean whitelistMode)
-    {
-        if (this.modifier == null || this.suppressTargetSync)
-        {
-            return;
-        }
-
-        this.modifier.targetFilter.mode.set(whitelistMode
-            ? ModifierFilterMode.WHITELIST.id
-            : ModifierFilterMode.BLACKLIST.id);
     }
 
     private void writeTargets(List<String> selected)
@@ -183,15 +166,13 @@ public abstract class UIModifierPanel extends UIElement
         ModifierScope scope = this.modifier.targetFilter.getScope();
 
         this.scopeButton.label = this.scopeLabel(scope);
-        this.whitelist.setValue(this.modifier.targetFilter.getMode() == ModifierFilterMode.WHITELIST);
 
-        boolean filterVisible = scope == ModifierScope.LIMB || scope == ModifierScope.BODY_PART;
+        boolean limb = scope == ModifierScope.LIMB;
 
-        this.whitelist.setVisible(filterVisible);
-        this.limbsLabel.setVisible(scope == ModifierScope.LIMB);
-        this.bones.setVisible(scope == ModifierScope.LIMB);
+        this.limbsLabel.setVisible(limb);
+        this.bones.setVisible(limb);
 
-        if (scope == ModifierScope.LIMB)
+        if (limb)
         {
             this.fillBoneTree();
         }
@@ -233,15 +214,11 @@ public abstract class UIModifierPanel extends UIElement
 
     private IKey scopeLabel(ModifierScope scope)
     {
-        switch (scope)
+        if (scope == ModifierScope.LIMB)
         {
-            case LIMB:
-                return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
-            case BODY_PART:
-                return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_BODY_PART;
-            case FORM:
-            default:
-                return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
+            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
         }
+
+        return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
     }
 }

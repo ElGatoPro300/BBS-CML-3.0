@@ -239,10 +239,11 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **Follow-up (landed UX):** compact modifier tracks titled by type (not `· Amount`); picking a key mounts the same `UIModifierPanel` as the form editor.
 - **Shake visual fix:** apply on model render pose *copy* with limbs ensured (`ModelFormRenderer`); `Form.modifierPlayback` arms film/state/form-default context (empty stored `pose.transforms` was a silent no-op).
 
-### 4d — Limb multi-select + drop blacklist (Media)
+### 4d — Limb multi-select + drop blacklist (Media) ✅
 
 - **DoD:** sticky left checkboxes; multi-select limbs; remove blacklist/whitelist mode from domain + UI; `selectedIds` is the only filter list.
 - **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
+- **Landed:** deleted `ModifierFilterMode`; `ModifierTargetFilter` is scope + `targets` only (legacy `mode=blacklist` clears targets; `body_part` → `LIMB`); scope cycle FORM↔LIMB; `UIBoneTreeList.checks()` sticky checkbox column + plain-click toggle; whitelist toggle removed from `UIModifierPanel`.
 
 ### 4e — Track drag + compact/expanded (Media)
 

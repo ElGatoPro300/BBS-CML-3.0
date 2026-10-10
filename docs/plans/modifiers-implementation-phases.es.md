@@ -240,10 +240,11 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **Follow-up (UX aterrizado):** tracks compactos titulados por tipo (no `· Cantidad`); al pick de un key se monta el mismo `UIModifierPanel` que el form editor.
 - **Fix visual Shake:** apply sobre la *copia* de pose de render con limbs asegurados (`ModelFormRenderer`); `Form.modifierPlayback` arma film/state/defaults (el `pose.transforms` vacío en el form era un no-op silencioso).
 
-### 4d — Multi-select Limb + quitar blacklist (Media)
+### 4d — Multi-select Limb + quitar blacklist (Media) ✅
 
 - **DoD:** checkboxes sticky a la izquierda; multi-select; eliminar modo blacklist/whitelist del dominio y la UI; solo `selectedIds`.
 - **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
+- **Landed:** eliminado `ModifierFilterMode`; `ModifierTargetFilter` = scope + `targets` (legacy `mode=blacklist` vacía targets; `body_part` → `LIMB`); ciclo de scope FORM↔LIMB; `UIBoneTreeList.checks()` columna sticky + toggle al clic; sin toggle whitelist en `UIModifierPanel`.
 
 ### 4e — Drag + compact/expanded (Media)
 
