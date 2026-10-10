@@ -1,6 +1,9 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
+import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
@@ -95,6 +98,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     @Override
     public VertexConsumer getBuffer(RenderLayer renderLayer)
     {
+        if (MobPoseRenderContext.isCollecting())
+        {
+            return DiscardingVertexConsumer.INSTANCE;
+        }
+
         VertexConsumer buffer = super.getBuffer(renderLayer);
 
         if (this.substitute != null)
@@ -116,7 +124,14 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         try (RenderPassState state = new RenderPassState())
         {
             this.drawState = state;
-            layer.draw(buffer);
+            if (MobPoseRenderContext.isPicking())
+            {
+                MobPickingDraw.draw(layer, buffer);
+            }
+            else
+            {
+                layer.draw(buffer);
+            }
         }
         finally
         {

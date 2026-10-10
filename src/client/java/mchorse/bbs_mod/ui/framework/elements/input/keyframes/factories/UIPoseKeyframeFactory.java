@@ -57,7 +57,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 if (model != null)
                 {
                     this.poseEditor.setPose(keyframe.getValue(), model.poseGroup);
-                    this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.disabledBones);
+                    this.poseEditor.fillGroups(model.model, model.flippedParts, false, model.getEffectiveDisabledBones());
                     filled = true;
                 }
             }
@@ -67,6 +67,8 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
                 this.poseEditor.setPose(keyframe.getValue(), "");
                 this.poseEditor.fillGroups(bones, false);
+                this.poseEditor.color.setVisible(false);
+                this.poseEditor.lighting.setVisible(false);
                 filled = true;
             }
         }

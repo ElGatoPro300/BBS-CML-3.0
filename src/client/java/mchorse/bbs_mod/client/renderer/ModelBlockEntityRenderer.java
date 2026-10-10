@@ -187,6 +187,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
                 Camera camera = mc.gameRenderer.getCamera();
 
                 GlStateManager._enableDepthTest();
+                BBSRendering.setupMatchingWorldDiffuseLighting();
                 FormUtilsClient.render(properties.getForm(), new FormRenderingContext()
                     .set(FormRenderType.MODEL_BLOCK, entity.getEntity(), matrices, lightAbove, OverlayTexture.DEFAULT_UV, tickDelta)
                     .camera(camera));

@@ -51,6 +51,11 @@ public final class FormLighting implements AutoCloseable
         this.apply(first, second);
     }
 
+    public void world()
+    {
+        this.apply(new Vector3f(0.2F, 1F, -0.7F).normalize(), new Vector3f(-0.2F, 1F, 0.7F).normalize());
+    }
+
     public void entity()
     {
         this.apply(new Vector3f(0.85F, 0.85F, -1F).normalize(), new Vector3f(-0.85F, 0.85F, 1F).normalize());

@@ -1,47 +1,97 @@
 package mchorse.bbs_mod.ui.utils;
 
-import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 
-import net.minecraft.client.MinecraftClient;
-
+import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
+import org.joml.Vector4f;
 
-/** Uniform gizmo scale measured in UI pixels using the scene projection. */
+/**
+ * Uniform gizmo distance scale (2.2 {@code Gizmo#computeScale}) plus FOV compensation.
+ *
+ * <p>2.2 used {@code dist * 0.12} only. That keeps angular size constant, so a wider film
+ * FOV draws a smaller gizmo on screen than the form preview ({@code Camera} default 70°).
+ * Multiplying by {@code tan(fov/2) / tan(ref/2)} from the active projection matches
+ * on-screen size across FOVs. {@link BBSSettings#axesScale} stays in {@link GizmoHandleLayout}.</p>
+ */
 public final class GizmoSize
 {
-    /* Pixels per unit of handle geometry, before the user's axes scale. */
-    private static final float PIXELS_PER_UNIT = 80F;
+    /** 2.2 base multiplier in front of the distance factor / fixed size. */
+    private static final float BASE = 1.4F;
+    /** 2.2 fixed-size factor when keep-screen-size is off ({@code 0.5} of {@link #BASE}). */
+    private static final float FIXED_DISTANCE_FACTOR = 0.5F;
+    /** 2.2 {@code dist * 0.12} keep-screen-size factor. */
+    private static final float DISTANCE_FACTOR = 0.12F;
+    /** {@link mchorse.bbs_mod.camera.Camera} default FOV — form preview baseline. */
+    private static final float REF_HALF_FOV_TAN = (float) Math.tan(Math.toRadians(70.0) * 0.5);
 
     private GizmoSize()
     {}
 
+    /**
+     * @param modelView       gizmo model-view (after placement normalize)
+     * @param projection      used for FOV compensation when keep-screen-size is on
+     * @param viewportHeight  unused; kept for call-site compatibility
+     */
     public static float getScale(Matrix4fc modelView, Matrix4fc projection, float viewportHeight)
     {
         if (BBSSettings.gizmoKeepScreenSize != null && !BBSSettings.gizmoKeepScreenSize.get())
         {
+            return BASE * FIXED_DISTANCE_FACTOR;
+        }
+
+        float dist = distanceToCamera(modelView);
+        float minFloor = BBSSettings.gizmoKeepScreenSizeMin == null ? 0.5F : BBSSettings.gizmoKeepScreenSizeMin.get();
+        float distanceFactor = dist * DISTANCE_FACTOR;
+        float scale = minFloor <= 0F
+            ? BASE * distanceFactor
+            : BASE * Math.max(minFloor, distanceFactor);
+
+        return scale * fovCompensation(projection);
+    }
+
+    /**
+     * Enlarge world scale when the projection FOV is wider than the form-preview baseline
+     * so keep-screen-size lands on similar on-screen pixels.
+     */
+    private static float fovCompensation(Matrix4fc projection)
+    {
+        if (projection == null || REF_HALF_FOV_TAN <= 1.0E-6F)
+        {
             return 1F;
         }
 
-        if (!(viewportHeight > 0F) || !Float.isFinite(viewportHeight))
+        /* JOML / MC perspective: m11 = 1 / tan(fovY/2). */
+        float m11 = Math.abs(projection.m11());
+
+        if (m11 <= 1.0E-6F)
         {
-            viewportHeight = MinecraftClient.getInstance().getWindow().getFramebufferHeight() / (float) BBSModClient.getGUIScale();
+            return 1F;
         }
 
-        return projectedScale(modelView, projection, viewportHeight, PIXELS_PER_UNIT);
+        float tanHalf = 1F / m11;
+        float factor = tanHalf / REF_HALF_FOV_TAN;
+
+        if (!Float.isFinite(factor) || factor < 0.25F || factor > 4F)
+        {
+            return 1F;
+        }
+
+        return factor;
     }
 
-    /** Convert a target pixel length to world units at the handle's origin. */
-    public static float projectedScale(Matrix4fc modelView, Matrix4fc projection, float viewportHeight, float pixels)
+    /** Camera distance to the gizmo origin in model space (2.2 inverse-MV path). */
+    public static float distanceToCamera(Matrix4fc modelView)
     {
-        float x = modelView.m30();
-        float y = modelView.m31();
-        float z = modelView.m32();
-        float clipY = projection.m01() * x + projection.m11() * y + projection.m21() * z + projection.m31();
-        float clipW = projection.m03() * x + projection.m13() * y + projection.m23() * z + projection.m33();
-        float derivative = Math.abs(projection.m11() * clipW - clipY * projection.m13());
-        float scale = 2F * pixels * clipW * clipW / (viewportHeight * derivative);
+        if (modelView == null)
+        {
+            return 0F;
+        }
 
-        return Float.isFinite(scale) ? Math.max(scale, 0.0001F) : 0.0001F;
+        Matrix4f inv = new Matrix4f(modelView).invert();
+        Vector4f camPos = new Vector4f(0F, 0F, 0F, 1F).mul(inv);
+        float distSq = camPos.x * camPos.x + camPos.y * camPos.y + camPos.z * camPos.z;
+
+        return distSq > 0F ? (float) Math.sqrt(distSq) : 0F;
     }
 }

@@ -372,7 +372,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
-            case PANEL_MAIN_ID: return Icons.FILM;
+            case PANEL_MAIN_ID: return Icons.FRUSTUM;
             case "replayTimeline": return Icons.SCENE;
             case "actionTimeline": return Icons.ACTION;
             default: return Icons.FILE;

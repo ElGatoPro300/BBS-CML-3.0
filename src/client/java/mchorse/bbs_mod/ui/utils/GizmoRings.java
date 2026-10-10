@@ -27,19 +27,21 @@ import com.mojang.blaze3d.vertex.VertexFormat;
  */
 public class GizmoRings
 {
-    public final static float VIEW_RING_SCALE = 1.2F;
+    public final static float VIEW_RING_SCALE = 1.18F;
 
     private final static float RING_FACE_ON_BIAS = 0.18F;
     private final static float RING_TAPER_DEGREES = 22F;
-
-    private static final MatrixStack IDENTITY = new MatrixStack();
 
     private final Vector2f arcScratch = new Vector2f();
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection)
     {
-        float scale = BBSSettings.axesScale.get();
-        float radius = 0.22F * scale;
+        this.drawSphere(modelView, projection, 1F, 1F, 1F, 1F, 1F);
+    }
+
+    public void drawSphere(Matrix4f modelView, Matrix4f projection, float r, float g, float b, float a, float radiusScale)
+    {
+        float radius = 0.22F * BBSSettings.axesScale.get() * radiusScale;
 
         MatrixStack stack = new MatrixStack();
 
@@ -47,14 +49,14 @@ public class GizmoRings
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        Draw.sphere(builder, stack, radius, 24, 24, Gizmo.STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
+        Draw.sphere(builder, stack, radius, 24, 24, r, g, b, a);
         try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(projection, ProjectionType.PERSPECTIVE);
             RenderSystem.getModelViewStack().pushMatrix().identity();
             try
             {
-                Draw.flush(builder, Draw.getPositionColorLayer());
+                Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
             }
             finally
             {
@@ -64,6 +66,11 @@ public class GizmoRings
     }
 
     public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
+    {
+        this.drawOccluded(stack, axis, radius, thickness, r, g, b, 1F);
+    }
+
+    public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float alpha)
     {
         Vector2f arc = this.arcScratch;
 
@@ -85,11 +92,11 @@ public class GizmoRings
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
         Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
-            64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F);
+            64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F, alpha);
         Draw.flush(builder, Draw.getPositionColorLayer());
     }
 
-    public void drawBillboard(MatrixStack stack, float r, float g, float b, float a)
+    public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
         stack.push();
 
@@ -108,14 +115,9 @@ public class GizmoRings
             stack.multiply(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
-        stack.scale(VIEW_RING_SCALE, VIEW_RING_SCALE, VIEW_RING_SCALE);
-
-        float scale = BBSSettings.axesScale.get();
-        float thicknessRing = 0.02F * scale * BBSSettings.axesThickness.get();
-
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        Draw.arc3D(builder, stack, Axis.Y, 0.22F * scale, thicknessRing, r, g, b, 0F, 360F);
+        Draw.arc3D(builder, stack, Axis.Y, radius, thickness, r, g, b, 0F, 360F, 64, 12, 0F, a);
         Draw.flush(builder, Draw.getPositionColorLayer());
 
         stack.pop();
@@ -123,6 +125,22 @@ public class GizmoRings
 
     private void visibleArc(MatrixStack stack, Axis axis, Vector2f out)
     {
+        if (BBSSettings.gizmoFullRotationRings != null && BBSSettings.gizmoFullRotationRings.get())
+        {
+            out.set(0F, 360F);
+
+            return;
+        }
+
+        /* When flip-axes is off, keep half-rings fixed on +side (2.2). */
+        if (BBSSettings.gizmoFlipAxes != null && !BBSSettings.gizmoFlipAxes.get())
+        {
+            out.set(0F, 180F);
+
+            return;
+        }
+
+
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
         Vector3f camera = matrix.getTranslation(new Vector3f()).negate();

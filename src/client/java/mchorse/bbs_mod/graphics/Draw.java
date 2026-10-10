@@ -350,6 +350,11 @@ public class Draw
      */
     public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV, float taperDeg)
     {
+        arc3D(builder, stack, axis, radius, thickness, r, g, b, startDeg, sweepDeg, segU, segV, taperDeg, 1F);
+    }
+
+    public static void arc3D(BufferBuilder builder, MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float startDeg, float sweepDeg, int segU, int segV, float taperDeg, float alpha)
+    {
         double u0 = Math.toRadians(startDeg);
         double uStep = Math.toRadians(sweepDeg / (double) segU);
         double vStep = Math.PI * 2D / (double) segV;
@@ -423,17 +428,127 @@ public class Draw
                 float x22 = (float) (r22 * cosU2);
                 float z22 = (float) (r22 * sinU2);
 
-                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F);
-                builder.vertex(mat, x12, y2 * width1, z12).color(r, g, b, 1F);
-                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F);
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, alpha);
+                builder.vertex(mat, x12, y2 * width1, z12).color(r, g, b, alpha);
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, alpha);
 
-                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, 1F);
-                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, 1F);
-                builder.vertex(mat, x21, y1 * width2, z21).color(r, g, b, 1F);
+                builder.vertex(mat, x11, y1 * width1, z11).color(r, g, b, alpha);
+                builder.vertex(mat, x22, y2 * width2, z22).color(r, g, b, alpha);
+                builder.vertex(mat, x21, y1 * width2, z21).color(r, g, b, alpha);
             }
         }
 
         stack.pop();
+    }
+
+    /**
+     * Solid cone (with capped base) between apex and base — gizmo translate arrow tips (2.2).
+     * Base circle is perpendicular to the apex→base axis.
+     */
+    public static void cone(BufferBuilder builder, MatrixStack stack, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, float r, float g, float b, float a)
+    {
+        if (segments < 3 || segments >= SCRATCH_COS_U.length)
+        {
+            return;
+        }
+
+        Matrix4f mat = stack.peek().getPositionMatrix();
+
+        float dx = baseX - apexX;
+        float dy = baseY - apexY;
+        float dz = baseZ - apexZ;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        if (len < 1.0E-6F)
+        {
+            return;
+        }
+
+        dx /= len;
+        dy /= len;
+        dz /= len;
+
+        float upx = 0F;
+        float upy = 1F;
+        float upz = 0F;
+
+        if (Math.abs(dy) > 0.99F)
+        {
+            upx = 1F;
+            upy = 0F;
+            upz = 0F;
+        }
+
+        float rx = dy * upz - dz * upy;
+        float ry = dz * upx - dx * upz;
+        float rz = dx * upy - dy * upx;
+        float rl = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+
+        if (rl < 1.0E-6F)
+        {
+            return;
+        }
+
+        rx /= rl;
+        ry /= rl;
+        rz /= rl;
+
+        float ux = ry * dz - rz * dy;
+        float uy = rz * dx - rx * dz;
+        float uz = rx * dy - ry * dx;
+
+        float[] cosA = SCRATCH_COS_U;
+        float[] sinA = SCRATCH_SIN_U;
+
+        for (int i = 0; i < segments; i++)
+        {
+            double ang = Math.PI * 2D * i / segments;
+
+            cosA[i] = (float) Math.cos(ang);
+            sinA[i] = (float) Math.sin(ang);
+        }
+
+        for (int i = 0; i < segments; i++)
+        {
+            int i2 = (i + 1) % segments;
+            float c1 = cosA[i];
+            float s1 = sinA[i];
+            float c2 = cosA[i2];
+            float s2 = sinA[i2];
+
+            float x1 = baseX + (rx * c1 + ux * s1) * radius;
+            float y1 = baseY + (ry * c1 + uy * s1) * radius;
+            float z1 = baseZ + (rz * c1 + uz * s1) * radius;
+
+            float x2 = baseX + (rx * c2 + ux * s2) * radius;
+            float y2 = baseY + (ry * c2 + uy * s2) * radius;
+            float z2 = baseZ + (rz * c2 + uz * s2) * radius;
+
+            builder.vertex(mat, apexX, apexY, apexZ).color(r, g, b, a);
+            builder.vertex(mat, x1, y1, z1).color(r, g, b, a);
+            builder.vertex(mat, x2, y2, z2).color(r, g, b, a);
+
+            /* Base cap */
+            builder.vertex(mat, x1, y1, z1).color(r, g, b, a);
+            builder.vertex(mat, baseX, baseY, baseZ).color(r, g, b, a);
+            builder.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        }
+    }
+
+    public static void cone(BufferBuilder builder, MatrixStack stack, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, int color)
+    {
+        float a = ((color >> 24) & 0xff) / 255F;
+
+        if (a <= 0F)
+        {
+            a = 1F;
+        }
+
+        cone(builder, stack, apexX, apexY, apexZ, baseX, baseY, baseZ, radius, segments,
+            ((color >> 16) & 0xff) / 255F,
+            ((color >> 8) & 0xff) / 255F,
+            (color & 0xff) / 255F,
+            a);
     }
 
     public static void sphere(BufferBuilder builder, MatrixStack stack, float radius, int rings, int sectors, float r, float g, float b, float a)

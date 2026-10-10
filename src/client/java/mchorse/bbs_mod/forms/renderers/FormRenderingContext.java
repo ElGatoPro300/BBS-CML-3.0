@@ -22,6 +22,11 @@ public class FormRenderingContext
     public int color;
     public boolean modelRenderer;
     public boolean captureAlbedo;
+    /**
+     * F7 / world-preview gizmos: orbit stack still has {@code camera.view}, but look-at
+     * content (Framebuffer camera-content, etc.) must match the live world ENTITY draw.
+     */
+    public boolean matchWorldLookAt;
 
     public FormRenderingContext()
     {}
@@ -38,6 +43,8 @@ public class FormRenderingContext
         this.ui = false;
         this.captureAlbedo = false;
         this.color = 0xffffffff;
+        this.modelRenderer = false;
+        this.matchWorldLookAt = false;
 
         return this;
     }
@@ -84,6 +91,13 @@ public class FormRenderingContext
     public FormRenderingContext modelRenderer()
     {
         this.modelRenderer = true;
+
+        return this;
+    }
+
+    public FormRenderingContext matchWorldLookAt()
+    {
+        this.matchWorldLookAt = true;
 
         return this;
     }

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.drag;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoJacobian;
+import mchorse.bbs_mod.ui.utils.GizmoTranslateSpeed;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -89,10 +90,12 @@ public class TranslateDrag extends DragStrategy
             this.accumulateAlongAxis(delta, this.axis2, result);
         }
 
+        float speed = GizmoTranslateSpeed.multiplier();
+
         this.ctx.writeTranslate(
-            this.startTranslate.x + result.x,
-            this.startTranslate.y + result.y,
-            this.startTranslate.z + result.z
+            this.startTranslate.x + result.x * speed,
+            this.startTranslate.y + result.y * speed,
+            this.startTranslate.z + result.z * speed
         );
     }
 

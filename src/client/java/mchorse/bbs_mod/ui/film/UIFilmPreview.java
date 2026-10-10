@@ -69,6 +69,7 @@ public class UIFilmPreview extends UIElement
     private UIPlacementGizmo2D placementGizmo;
 
     public UIElement icons;
+    public FilmGizmoToolbar gizmoToolbar;
 
     public UIIcon onionSkin;
     public UIIcon plause;
@@ -233,7 +234,10 @@ public class UIFilmPreview extends UIElement
         });
 
         this.icons.add(this.onionSkin, this.plause, this.teleport, this.flight, this.control, this.perspective, this.recordReplay, this.recordVideo);
-        this.add(this.icons);
+
+        this.gizmoToolbar = new FilmGizmoToolbar(this);
+
+        this.add(this.icons, this.gizmoToolbar.getRoot());
 
         for (Function<UIFilmPreview, UIElement> factory : OVERLAYS)
         {

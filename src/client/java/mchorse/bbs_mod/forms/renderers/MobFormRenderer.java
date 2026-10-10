@@ -10,7 +10,10 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.resources.Link;
@@ -20,7 +23,6 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.entity.LivingEntityRenderer;
 import net.minecraft.client.render.entity.model.EntityModel;
@@ -46,20 +48,12 @@ import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
-import java.lang.reflect.Field;
 import java.util.ArrayList;
-import java.util.HashMap;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
-import java.util.Set;
 import java.util.UUID;
 
 public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
-    /* Reflection memo: Class → bone name → ModelPart (not per-draw state). */
-    private static final Map<Class, Map<String, ModelPart>> parts = new HashMap<>();
-
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
 
@@ -73,72 +67,100 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     private float prevYawHead;
     private float prevPitch;
 
-    public static Map<Class, Map<String, ModelPart>> getParts()
-    {
-        return parts;
-    }
+    private EntityModel<?> skeletonModel;
+    private MobSkeleton skeleton;
 
     public MobFormRenderer(MobForm form)
     {
         super(form);
     }
 
-    @Override
-    public List<String> getBones()
+    public MobSkeleton getSkeleton()
     {
         this.ensureEntity();
 
-        if (this.entity != null)
+        if (this.entity != null && MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(this.entity) instanceof LivingEntityRenderer renderer)
         {
-            Map<String, ModelPart> stringModelPartMap = parts.get(this.entity.getClass());
+            EntityModel<?> model = renderer.getModel();
 
-            if (stringModelPartMap == null)
+            if (this.skeletonModel != model)
             {
-                stringModelPartMap = new HashMap<>();
-
-                if (MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(this.entity) instanceof LivingEntityRenderer renderer)
-                {
-                    EntityModel model = renderer.getModel();
-                    Set<Field> fields = new HashSet<>();
-                    Class aClass = model.getClass();
-
-                    while (aClass != Object.class)
-                    {
-                        for (Field field : aClass.getDeclaredFields())
-                        {
-                            fields.add(field);
-                        }
-
-                        aClass = aClass.getSuperclass();
-                    }
-
-                    for (Field declaredField : fields)
-                    {
-                        if (declaredField.getType().equals(ModelPart.class))
-                        {
-                            try
-                            {
-                                declaredField.setAccessible(true);
-
-                                ModelPart part = (ModelPart) declaredField.get(model);
-
-                                stringModelPartMap.put(declaredField.getName(), part);
-                            }
-                            catch (Exception e)
-                            {
-                                e.printStackTrace();
-                            }
-                        }
-                    }
-                }
-
-                parts.put(this.entity.getClass(), stringModelPartMap);
+                this.skeletonModel = model;
+                this.skeleton = new MobSkeleton(model);
             }
-
-            return new ArrayList<>(stringModelPartMap.keySet());
+        }
+        else
+        {
+            this.skeletonModel = null;
+            this.skeleton = null;
         }
 
-        return super.getBones();
+        return this.skeleton;
+    }
+
+    public boolean supportsAnimation(String property)
+    {
+        this.ensureEntity();
+        return MobAnimationRenderScope.supports(this.entity, property);
+    }
+
+    @Override
+    public List<String> getBones()
+    {
+        MobSkeleton skeleton = this.getSkeleton();
+
+        return skeleton == null ? super.getBones() : new ArrayList<>(skeleton.getParts().keySet());
+    }
+
+    @Override
+    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    {
+        super.collectMatrices(entity, stack, matrices, prefix, transition);
+        MobSkeleton skeleton = this.getSkeleton();
+
+        if (skeleton == null || !(this.entity instanceof LivingEntity living))
+        {
+            return;
+        }
+
+        stack.push();
+        this.applyTransforms(stack, false, transition);
+        MobPoseRenderContext.enter(skeleton, this.form.pose.get(), this.form.poseOverlay.get(), matrices, prefix);
+
+        try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, transition))
+        {
+            if (this.entity instanceof PlayerAnimationEntity player)
+            {
+                player.prepare(entity);
+                MobPoseRenderContext.animation(entity, transition);
+            }
+
+            EntityPreviewRenderHelper.renderEntity(this.entity, stack, transition, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+        }
+        finally
+        {
+            if (this.entity instanceof PlayerAnimationEntity player)
+            {
+                player.clearAnimationTarget();
+            }
+
+            MobPoseRenderContext.exit();
+            stack.pop();
+        }
+    }
+
+    @Override
+    protected void updateStencilMap(FormRenderingContext context)
+    {
+        super.updateStencilMap(context);
+
+        if (context.stencilMap.increment)
+        {
+            for (String bone : this.getBones())
+            {
+                context.stencilMap.addPicking(this.form, bone);
+            }
+        }
     }
 
     private void bindTexture()
@@ -165,7 +187,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             this.entity = null;
         }
 
-        if (this.entity != null)
+        if (this.entity != null && this.entity.getEntityWorld() == MinecraftClient.getInstance().world)
         {
             return;
         }
@@ -249,9 +271,17 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             try
             {
                 consumers.setUI(true);
-                EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
-                consumers.draw();
-                consumers.setUI(false);
+                MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
+                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
+                {
+                    EntityPreviewRenderHelper.renderEntity(this.entity, stack, context.getTransition(), LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    consumers.draw();
+                }
+                finally
+                {
+                    MobPoseRenderContext.exit();
+                    consumers.setUI(false);
+                }
             }
             finally
             {
@@ -287,10 +317,10 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     if (!first.bool)
                     {
                         this.bindTexture();
-                        this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-
                         first.bool = true;
                     }
+
+                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
                 });
 
                 light = 0;
@@ -334,7 +364,14 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     entity.hurtTime = v != 10 ? 100 : 0;
                 }
 
-                MobPoseRenderContext.enter(this.form.pose.get(), this.form.poseOverlay.get());
+                if (context.isPicking())
+                {
+                    MobPoseRenderContext.enterPicking(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get(), context.stencilMap);
+                }
+                else
+                {
+                    MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
+                }
 
                 if (this.entity instanceof PlayerAnimationEntity player)
                 {
@@ -342,7 +379,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     MobPoseRenderContext.animation(context.entity, context.getTransition());
                 }
 
-                try
+                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
                 {
                     EntityPreviewRenderHelper.renderEntity(this.entity, context.stack, context.getTransition(), context.light);
                 }

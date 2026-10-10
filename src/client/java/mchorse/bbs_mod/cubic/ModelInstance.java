@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -48,6 +49,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -76,6 +78,7 @@ public class ModelInstance implements IModelInstance
     public List<ArmorSlot> itemsMain = new ArrayList<>();
     public List<ArmorSlot> itemsOff = new ArrayList<>();
     public List<String> disabledBones = new ArrayList<>();
+    public Map<String, String> pickingOverrides = new HashMap<>();
     public Map<String, String> flippedParts = new HashMap<>();
     public Map<ArmorType, ArmorSlot> armorSlots = new HashMap<>();
 
@@ -127,6 +130,25 @@ public class ModelInstance implements IModelInstance
         }
 
         return this.anchorGroup;
+    }
+
+    /**
+     * Bones hidden from pose trees / pickers when {@link BBSSettings#applyModelBoneFilters} is on.
+     * Empty when the setting is off so every bone stays selectable.
+     */
+    public List<String> getEffectiveDisabledBones()
+    {
+        if (!this.appliesBoneFilters())
+        {
+            return Collections.emptyList();
+        }
+
+        return this.disabledBones;
+    }
+
+    public boolean appliesBoneFilters()
+    {
+        return BBSSettings.applyModelBoneFilters != null && BBSSettings.applyModelBoneFilters.get();
     }
 
     public void applyConfig(MapType config)
@@ -184,6 +206,20 @@ public class ModelInstance implements IModelInstance
             for (BaseType type : list)
             {
                 this.disabledBones.add(type.asString());
+            }
+        }
+        if (config.has("picking_overrides"))
+        {
+            MapType map = config.getMap("picking_overrides");
+
+            for (String key : map.keys())
+            {
+                String string = map.getString(key);
+
+                if (!string.trim().isEmpty())
+                {
+                    this.pickingOverrides.put(key, string);
+                }
             }
         }
         if (config.has("flipped_parts"))
@@ -283,16 +319,31 @@ public class ModelInstance implements IModelInstance
         {
             for (ModelGroup group : model.getOrderedGroups())
             {
-                stencilMap.addPicking(form, group.id);
+                stencilMap.addPicking(form, this.getPickingBone(group.id));
             }
         }
         else if (this.model instanceof BOBJModel model)
         {
             for (BOBJBone orderedBone : model.getArmature().orderedBones)
             {
-                stencilMap.addPicking(form, orderedBone.name);
+                stencilMap.addPicking(form, this.getPickingBone(orderedBone.name));
             }
         }
+    }
+
+    /**
+     * Resolve a bone name for stencil picking, redirecting when {@code picking_overrides}
+     * maps a mesh bone (e.g. {@code torso}) to an editable bone (e.g. {@code low_body}).
+     * Skipped when {@link BBSSettings#applyModelBoneFilters} is off.
+     */
+    private String getPickingBone(String bone)
+    {
+        if (!this.appliesBoneFilters())
+        {
+            return bone;
+        }
+
+        return this.pickingOverrides.getOrDefault(bone, bone);
     }
 
     public void captureMatrices(MatrixCache bones)

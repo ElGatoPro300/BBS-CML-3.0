@@ -13,6 +13,7 @@ import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
@@ -51,8 +52,11 @@ import net.minecraft.client.gl.WindowFramebuffer;
 import net.minecraft.client.gui.DrawContext;
 import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.dimension.DimensionType;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
@@ -617,6 +621,48 @@ public class BBSRendering
     public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
     {
         return !shaderShadowEnabled && isIrisShadowPass();
+    }
+
+    /** Vanilla level diffuse basis shared by morphs and editor previews. */
+    public static void setupWorldLevelDiffuseLighting()
+    {
+        FormLighting.get().world();
+    }
+
+    /**
+     * Same diffuse choice {@link WorldRenderer} uses before entities:
+     * The native level uniform in darkened dimensions, otherwise the shared
+     * {@link #setupWorldLevelDiffuseLighting()} basis.
+     * Keeps model-block F7 world draws and editor UI previews on one lighting basis.
+     */
+    public static void setupMatchingWorldDiffuseLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.world != null && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
+        {
+            MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+
+            return;
+        }
+
+        setupWorldLevelDiffuseLighting();
+    }
+
+    /**
+     * Block/sky lightmap at an entity position, or {@code fallback} when the entity has no world
+     * (pure UI stubs). Used so form editor / model-block previews match F7 world shading.
+     */
+    public static int resolveEntityBlockLight(IEntity entity, int fallback)
+    {
+        if (entity == null || entity.getWorld() == null)
+        {
+            return fallback;
+        }
+
+        BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+
+        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
     }
 
     /**

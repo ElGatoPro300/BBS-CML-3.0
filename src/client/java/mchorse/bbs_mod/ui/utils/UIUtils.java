@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.utils.OS;
@@ -127,6 +128,35 @@ public class UIUtils
         GL11.glViewport(vx, vy, vw, vh);
 
         return new int[] {vx, vy, vw, vh};
+    }
+
+    /**
+     * Same GL viewport mapping as {@code UIModelRenderer#setupViewport} / 2.2
+     * {@code Gizmo#renderInterface}: window→menu ratio × {@link BBSModClient#getOriginalFramebufferScale()}.
+     * Use for world-preview gizmo overlays so film/model-block match form-preview on-screen size.
+     * {@link #viewportArea(Area)} only applies GUI {@code scaleFactor} and undersizes overlays ~2× on HiDPI.
+     */
+    public static int[] viewportAreaModelPreview(Area area, int menuWidth, int menuHeight)
+    {
+        MinecraftClient mc = MinecraftClient.getInstance();
+        int menuW = Math.max(1, menuWidth);
+        int menuH = Math.max(1, menuHeight);
+        float rx = (float) Math.round(mc.getWindow().getWidth() / (double) menuW);
+        float ry = (float) Math.round(mc.getWindow().getHeight() / (double) menuH);
+        float size = BBSModClient.getOriginalFramebufferScale();
+
+        int vx = (int) (area.x * rx);
+        int vy = (int) (mc.getWindow().getHeight() - (area.y + area.h) * ry);
+        int vw = (int) (area.w * rx);
+        int vh = (int) (area.h * ry);
+        int fbx = (int) (vx * size);
+        int fby = (int) (vy * size);
+        int fbw = (int) (vw * size);
+        int fbh = (int) (vh * size);
+
+        GL11.glViewport(fbx, fby, fbw, fbh);
+
+        return new int[] {fbx, fby, fbw, fbh};
     }
 
     public static void setEnabledDeep(UIElement container, boolean enabled)
