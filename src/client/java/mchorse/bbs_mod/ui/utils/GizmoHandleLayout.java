@@ -6,18 +6,34 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
  * Handle and rotation-ring geometry for the 3D transform gizmo (visual + stencil passes).
+ *
+ * <p>Combined-mode relative sizing (move &lt; scale cubes &lt; rotate cage) follows BBS CML 2.2
+ * Style&nbsp;1 so translate tips and scale cubes do not stack on the same tip.</p>
  */
 public final class GizmoHandleLayout
 {
-    private static final float AXIS_SIZE = 0.25F;
-    private static final float AXIS_OFFSET = 0.008F;
-    private static final float SCALE_CUBE_HALF = 0.032F;
+    private static final float RING_RADIUS = 0.22F;
+    private static final float SOLO_ROTATE_RING = 0.30F;
+
+    /** 2.2 {@code COMBINED_MOVE_SCALE} — shrinks shafts/planes vs the rotate cage. */
+    private static final float COMBINED_MOVE_SCALE = 0.85F;
+    /** 2.2 {@code COMBINED_ROTATE_SCALE} — enlarges colored orbits in combined. */
+    private static final float COMBINED_ROTATE_SCALE = 1.55F;
+    /** 2.2 Style&nbsp;1 shaft length as a fraction of the rotate-cage radius. */
+    private static final float COMBINED_AXIS_LENGTH_FACTOR = 0.50F;
+
+    private static final float AXIS_OFFSET_BASE = 0.0075F;
+    private static final float SCALE_CUBE_HALF_BASE = 0.016F;
     private static final float SCREEN_CUBE_HALF = 0.03F;
-    /** Tip length as fraction of |axisSize| — shorter when scale cubes share the tip (2.2). */
+
     private static final float MOVE_TIP_LENGTH = 0.35F;
     private static final float MOVE_TIP_LENGTH_WITH_SCALE = 0.18F;
     private static final float MOVE_TIP_RADIUS_FACTOR = 2.4F;
+    private static final float TIP_CUBE_GAP_FACTOR = 1.35F;
     private static final int MOVE_TIP_SEGMENTS = 10;
+
+    /** 2.2 trackball radius factor vs cage/ring ({@code modeFactor * 0.5} with scale setting 1). */
+    public static final float TRACKBALL_RADIUS_FACTOR = 1.85F * 0.5F;
 
     private GizmoHandleLayout()
     {}
@@ -34,15 +50,23 @@ public final class GizmoHandleLayout
             : SCREEN_CUBE_HALF * layout.scale * layout.thickness;
     }
 
+    public static float trackballRadius(Layout layout)
+    {
+        float base = Gizmo.INSTANCE.getMode() == GizmoDrawMode.TOP
+            ? RING_RADIUS * layout.scale
+            : layout.ringRadius;
+
+        return base * TRACKBALL_RADIUS_FACTOR;
+    }
+
     public static void collectRings(Layout layout, RingSink sink)
     {
         Gizmo.Handle active = layout.active;
 
         if (layout.showRings)
         {
-            float scale = BBSSettings.axesScale.get();
-            float radius = 0.22F * scale;
-            float ringThickness = 0.02F * scale * BBSSettings.axesThickness.get();
+            float radius = layout.ringRadius;
+            float ringThickness = 0.010F * layout.scale * layout.thickness;
 
             if (layout.mask.allowsRotateAxis(Axis.Z) && (active == null || active == Gizmo.Handle.ROTATE_Z))
             {
@@ -71,11 +95,13 @@ public final class GizmoHandleLayout
         Gizmo.Handle active = layout.active;
         boolean showMove = layout.showMove;
         boolean showScale = layout.showScale;
+        boolean combined = layout.combined;
         float axisSize = layout.axisSize;
         float axisOffset = layout.axisOffset;
         float scale = layout.scale;
         float thickness = layout.thickness;
         float planeSize = layout.planeSize;
+        float cubeHalf = layout.cubeHalf;
 
         Gizmo.Handle barX = showMove ? Gizmo.Handle.MOVE_X : Gizmo.Handle.SCALE_X;
         Gizmo.Handle barY = showMove ? Gizmo.Handle.MOVE_Y : Gizmo.Handle.SCALE_Y;
@@ -84,8 +110,12 @@ public final class GizmoHandleLayout
         Gizmo.Handle planeXY = showMove ? Gizmo.Handle.MOVE_XY : Gizmo.Handle.SCALE_XY;
         Gizmo.Handle planeZY = showMove ? Gizmo.Handle.MOVE_ZY : Gizmo.Handle.SCALE_ZY;
 
-        float tipLength = Math.abs(axisSize) * (showMove && showScale ? MOVE_TIP_LENGTH_WITH_SCALE : MOVE_TIP_LENGTH);
+        float tipLength = Math.abs(axisSize) * (combined ? MOVE_TIP_LENGTH_WITH_SCALE : MOVE_TIP_LENGTH);
         float tipRadius = axisOffset * MOVE_TIP_RADIUS_FACTOR;
+        float tipCubeGap = cubeHalf * TIP_CUBE_GAP_FACTOR;
+        float cubeCenter = combined
+            ? Math.abs(axisSize) + tipLength + tipCubeGap + cubeHalf
+            : Math.abs(axisSize);
 
         if (active == null || active == barX)
         {
@@ -155,21 +185,19 @@ public final class GizmoHandleLayout
 
         if (showScale)
         {
-            float cubeHalf = SCALE_CUBE_HALF * scale * thickness;
-
             if (active == null || active == Gizmo.Handle.SCALE_X)
             {
-                sink.box(Gizmo.Handle.SCALE_X, axisSize - cubeHalf, -cubeHalf, -cubeHalf, axisSize + cubeHalf, cubeHalf, cubeHalf, Colors.RED);
+                sink.box(Gizmo.Handle.SCALE_X, cubeCenter - cubeHalf, -cubeHalf, -cubeHalf, cubeCenter + cubeHalf, cubeHalf, cubeHalf, Colors.RED);
             }
 
             if (active == null || active == Gizmo.Handle.SCALE_Y)
             {
-                sink.box(Gizmo.Handle.SCALE_Y, -cubeHalf, axisSize - cubeHalf, -cubeHalf, cubeHalf, axisSize + cubeHalf, cubeHalf, Colors.GREEN);
+                sink.box(Gizmo.Handle.SCALE_Y, -cubeHalf, cubeCenter - cubeHalf, -cubeHalf, cubeHalf, cubeCenter + cubeHalf, cubeHalf, Colors.GREEN);
             }
 
             if (active == null || active == Gizmo.Handle.SCALE_Z)
             {
-                sink.box(Gizmo.Handle.SCALE_Z, -cubeHalf, -cubeHalf, axisSize - cubeHalf, cubeHalf, cubeHalf, axisSize + cubeHalf, Colors.BLUE);
+                sink.box(Gizmo.Handle.SCALE_Z, -cubeHalf, -cubeHalf, cubeCenter - cubeHalf, cubeHalf, cubeHalf, cubeCenter + cubeHalf, Colors.BLUE);
             }
         }
     }
@@ -206,13 +234,16 @@ public final class GizmoHandleLayout
         public final boolean showMove;
         public final boolean showScale;
         public final boolean showRotate;
+        public final boolean combined;
 
         public final float scale;
         public final float thickness;
         public final float planeSize;
 
+        public final float ringRadius;
         public final float axisSize;
         public final float axisOffset;
+        public final float cubeHalf;
 
         private Layout(Gizmo.Handle active, Gizmo.HandleMask mask, float innerScale)
         {
@@ -225,13 +256,19 @@ public final class GizmoHandleLayout
             this.showMove = Gizmo.Element.TRANSLATE.isVisible() && mask.allows(Gizmo.Op.MOVE) && (active == null || active.op == Gizmo.Op.MOVE || active.op == Gizmo.Op.SCREEN);
             this.showScale = Gizmo.Element.SCALE.isVisible() && mask.allows(Gizmo.Op.SCALE) && (active == null || active.op == Gizmo.Op.SCALE || active.op == Gizmo.Op.SCALE_ALL);
             this.showRotate = this.showRings || this.showViewRing;
+            this.combined = this.showMove && this.showScale;
 
             this.scale = BBSSettings.axesScale.get();
             this.thickness = BBSSettings.axesThickness.get();
             this.planeSize = BBSSettings.gizmoPlaneSize.get();
 
-            this.axisSize = AXIS_SIZE * this.scale * innerScale;
-            this.axisOffset = AXIS_OFFSET * this.scale * this.thickness;
+            boolean rotateOnly = this.showRotate && !this.showMove && !this.showScale;
+            float cage = RING_RADIUS * this.scale * COMBINED_ROTATE_SCALE;
+
+            this.ringRadius = rotateOnly ? SOLO_ROTATE_RING * this.scale : cage;
+            this.axisSize = cage * COMBINED_AXIS_LENGTH_FACTOR * innerScale;
+            this.axisOffset = AXIS_OFFSET_BASE * this.scale * COMBINED_MOVE_SCALE * this.thickness;
+            this.cubeHalf = SCALE_CUBE_HALF_BASE * this.scale;
         }
 
         public boolean showsBoxes()

@@ -89,11 +89,35 @@ public class GizmoRings
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection)
     {
+        this.drawSphere(modelView, projection, 1F, 1F, 1F, 1F, 1F);
+    }
+
+    /**
+     * Draws the trackball sphere. {@code radiusScale} is relative to the cached ring radius
+     * ({@code 0.22 * axesScale}) so rotate/combined/top can use 2.2-sized frosted balls.
+     */
+    public void drawSphere(Matrix4f modelView, Matrix4f projection, float r, float g, float b, float a, float radiusScale)
+    {
         this.update();
 
+        float[] shaderColor = RenderSystem.getShaderColor();
+        float pr = shaderColor[0];
+        float pg = shaderColor[1];
+        float pb = shaderColor[2];
+        float pa = shaderColor[3];
+
+        Matrix4f matrix = new Matrix4f(modelView);
+
+        if (radiusScale != 1F)
+        {
+            matrix.scale(radiusScale, radiusScale, radiusScale);
+        }
+
+        RenderSystem.setShaderColor(r, g, b, a);
         this.sphereVbo.bind();
-        this.sphereVbo.draw(modelView, projection, GameRenderer.getPositionColorProgram());
+        this.sphereVbo.draw(matrix, projection, GameRenderer.getPositionColorProgram());
         VertexBuffer.unbind();
+        RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
 
     public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)

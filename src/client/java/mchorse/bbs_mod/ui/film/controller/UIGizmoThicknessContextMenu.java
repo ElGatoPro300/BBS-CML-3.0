@@ -20,7 +20,7 @@ public class UIGizmoThicknessContextMenu extends UIContextMenu
     public UIGizmoThicknessContextMenu()
     {
         this.thickness = new UITrackpad((v) -> BBSSettings.axesThickness.set(v.floatValue()));
-        this.thickness.limit(BBSSettings.axesThickness).increment(0.1D).values(0.1D, 0.05D, 1D);
+        this.thickness.limit(BBSSettings.axesThickness).increment(0.1D).values(0.1D, 0.05D, 0.5D);
         this.thickness.setValue(BBSSettings.axesThickness.get());
 
         this.column = UI.column(5, 10,

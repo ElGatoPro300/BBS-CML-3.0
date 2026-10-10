@@ -394,8 +394,9 @@ public class BBSSettings {
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
 		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
 		gizmos = builder.getBoolean("gizmos", true);
-		axesScale = builder.getFloat("axes_scale", 2F, 0F, 10F);
-		axesThickness = builder.getFloat("axes_thickness", 0.35F, 0.25F, 3F);
+		/* Defaults match BBS CML 2.2 so translate arrows / rings read at intended weight. */
+		axesScale = builder.getFloat("axes_scale", 1.5F, 0F, 10F);
+		axesThickness = builder.getFloat("axes_thickness", 1.2F, 0.25F, 6F);
 		gizmoPlaneSize = builder.getFloat("gizmo_plane_size", 2F, 0.25F, 3F);
 		gizmoOpacity = builder.getFloat("gizmo_opacity", 1F, 0.05F, 1F);
 		gizmoHoverTolerance = builder.getInt("gizmo_hover_tolerance", 4, 0, 40);

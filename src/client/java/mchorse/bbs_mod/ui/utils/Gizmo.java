@@ -398,7 +398,11 @@ public class Gizmo
 
             RenderSystem.disableDepthTest();
             RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
-            this.rings.drawSphere(this.lastSphereMatrix, projection);
+
+            float baseRing = 0.22F * BBSSettings.axesScale.get();
+            float radiusScale = baseRing > 1.0E-6F ? this.lastSphereLocalRadius / baseRing : 1F;
+
+            this.rings.drawSphere(this.lastSphereMatrix, projection, 1F, 1F, 1F, 1F, radiusScale);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.enableDepthTest();
 
@@ -629,7 +633,10 @@ public class Gizmo
 
         if (BBSSettings.gizmos.get())
         {
-            this.lastSphereLocalRadius = 0.22F * BBSSettings.axesScale.get() * distanceScale;
+            GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
+
+            /* Local radius in the already distance-scaled stack (2.2 frosted trackball size). */
+            this.lastSphereLocalRadius = GizmoHandleLayout.trackballRadius(layout);
             this.lastSphereMatrix.set(stack.peek().getPositionMatrix());
             this.hasLastSphereMatrix = true;
             this.drawOccludedGizmo(stack);
@@ -664,6 +671,9 @@ public class Gizmo
         RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
         this.drawAxes(stack);
 
+        /* Frosted trackball after handles — visual only, never in the depth-prime pass. */
+        this.drawFrostedTrackball(stack, opacity);
+
         RenderSystem.depthMask(false);
         RenderSystem.depthFunc(GL11.GL_ALWAYS);
         RenderSystem.setShaderColor(1F, 1F, 1F, opacity);
@@ -672,6 +682,38 @@ public class Gizmo
 
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.depthFunc(GL11.GL_LEQUAL);
+    }
+
+    /**
+     * 2.2-style translucent white trackball (idle 0.14 / hover-or-drag 0.28).
+     * Kept out of stencil so bones under the sphere stay pickable.
+     */
+    private void drawFrostedTrackball(MatrixStack stack, float opacity)
+    {
+        if (!Element.SPHERE.isVisible() || !this.mask.allows(Op.TRACKBALL))
+        {
+            return;
+        }
+
+        float baseRing = 0.22F * BBSSettings.axesScale.get();
+
+        if (baseRing <= 1.0E-6F || this.lastSphereLocalRadius <= 1.0E-6F)
+        {
+            return;
+        }
+
+        float alpha = (this.isSphereDragging() || this.sphereHovered) ? 0.28F : 0.14F;
+
+        RenderSystem.enableBlend();
+        RenderSystem.defaultBlendFunc();
+        RenderSystem.depthMask(false);
+        this.rings.drawSphere(
+            stack.peek().getPositionMatrix(),
+            RenderSystem.getProjectionMatrix(),
+            0.92F, 0.92F, 0.92F, alpha * opacity,
+            this.lastSphereLocalRadius / baseRing
+        );
+        RenderSystem.depthMask(true);
     }
 
     private float getDistanceScale(MatrixStack stack)
@@ -1025,8 +1067,13 @@ public class Gizmo
                 public void viewRing(Handle handle, int color)
                 {
                     float alpha = Colors.getA(color) * BBSSettings.gizmoOpacity.get() * (constrained ? 0.35F : 1F);
+                    float base = 0.22F * BBSSettings.axesScale.get();
+                    float factor = base > 1.0E-6F ? layout.ringRadius / base : 1F;
 
+                    stack.push();
+                    stack.scale(factor, factor, factor);
                     Gizmo.this.rings.drawBillboard(stack, Colors.getR(color), Colors.getG(color), Colors.getB(color), alpha);
+                    stack.pop();
                 }
             });
         }
@@ -1099,7 +1146,13 @@ public class Gizmo
                 @Override
                 public void viewRing(Handle handle, int color)
                 {
+                    float base = 0.22F * BBSSettings.axesScale.get();
+                    float factor = base > 1.0E-6F ? layout.ringRadius / base : 1F;
+
+                    stack.push();
+                    stack.scale(factor, factor, factor);
                     Gizmo.this.rings.drawBillboard(stack, handle.index / 255F, 0F, 0F, 1F);
+                    stack.pop();
                 }
             });
         }
