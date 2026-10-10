@@ -10,6 +10,7 @@ import net.minecraft.inventory.Inventory;
 import net.minecraft.network.packet.c2s.common.SyncedClientOptions;
 import net.minecraft.scoreboard.Team;
 import net.minecraft.screen.NamedScreenHandlerFactory;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.stat.Stat;
@@ -73,6 +74,13 @@ public class SuperFakePlayer extends ServerPlayerEntity
     public PermissionPredicate getPermissions()
     {
         return PermissionPredicate.ALL;
+    }
+
+    @Override
+    public ServerCommandSource getCommandSource()
+    {
+        /* Replay commands must not broadcast feedback to connected operators. */
+        return super.getCommandSource().withSilent();
     }
 
     @Override

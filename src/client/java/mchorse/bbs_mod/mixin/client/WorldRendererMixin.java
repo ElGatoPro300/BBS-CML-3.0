@@ -32,6 +32,13 @@ public class WorldRendererMixin
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
 
+    @Inject(method = "render", at = @At("HEAD"))
+    private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
+    {
+        /* Frame graph handles are unavailable before render; resize the persistent target only when needed. */
+        BBSRendering.resizeFramebuffer(this.entityOutlineFramebuffer);
+    }
+
     @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo info)
     {

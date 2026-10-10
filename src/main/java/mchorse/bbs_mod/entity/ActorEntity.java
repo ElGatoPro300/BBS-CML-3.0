@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 
+import net.minecraft.command.permission.PermissionPredicate;
 import net.minecraft.entity.EntityPose;
 import net.minecraft.entity.EntityType;
 import net.minecraft.entity.EquipmentSlot;
@@ -17,6 +18,7 @@ import net.minecraft.entity.data.DataTracker;
 import net.minecraft.entity.data.TrackedData;
 import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
+import net.minecraft.server.command.ServerCommandSource;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
 import net.minecraft.storage.ReadView;
@@ -293,8 +295,9 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
         view.putBoolean("despawn", true);
     }
 
-    protected int getPermissionLevel()
+    @Override
+    public ServerCommandSource getCommandSource(ServerWorld world)
     {
-        return 4;
+        return super.getCommandSource(world).withPermissions(PermissionPredicate.ALL);
     }
 }

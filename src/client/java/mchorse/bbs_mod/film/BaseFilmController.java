@@ -161,7 +161,9 @@ public abstract class BaseFilmController
         }
 
         MatrixStackUtils.multiply(stack, target);
-        if (!(context.replayGizmo && context.replay.actor.get() && context.map == null))
+        boolean actorPresentation = context.replayGizmo && context.replay.actor.get() && context.map == null;
+
+        if (!actorPresentation)
         {
             FormUtilsClient.render(form, formContext);
         }
@@ -178,7 +180,8 @@ public abstract class BaseFilmController
 
         stack.pop();
 
-        if (!relative && context.map == null && opacity > 0F && context.shadowRadius > 0F)
+        /* Bound actors own both their form and shadow through ActorReplayPresentation. */
+        if (!actorPresentation && !relative && context.map == null && opacity > 0F && context.shadowRadius > 0F)
         {
             stack.push();
             stack.translate(position.x - cx, position.y - cy, position.z - cz);
