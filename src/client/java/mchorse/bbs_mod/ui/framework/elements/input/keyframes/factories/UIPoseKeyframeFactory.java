@@ -67,6 +67,8 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
 
                 this.poseEditor.setPose(keyframe.getValue(), "");
                 this.poseEditor.fillGroups(bones, false);
+                this.poseEditor.color.setVisible(false);
+                this.poseEditor.lighting.setVisible(false);
                 filled = true;
             }
         }

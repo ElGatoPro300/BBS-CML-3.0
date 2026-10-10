@@ -12,6 +12,8 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
+
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
     public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
     public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");

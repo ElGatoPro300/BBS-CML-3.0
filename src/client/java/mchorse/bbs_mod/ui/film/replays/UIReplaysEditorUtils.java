@@ -9,9 +9,13 @@ import mchorse.bbs_mod.film.replays.FormProperties;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -45,10 +49,12 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class UIReplaysEditorUtils
 {
@@ -86,36 +92,72 @@ public class UIReplaysEditorUtils
         });
     }
 
-    public static void addBoneTrackSheets(ModelForm modelForm, FormProperties properties, List<UIKeyframeSheet> out)
+    public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out)
     {
         addBoneTrackSheets(modelForm, properties, out, null);
     }
 
     public static void addBoneTrackSheets(
-        ModelForm modelForm,
+        Form modelForm,
         FormProperties properties,
         List<UIKeyframeSheet> out,
         Map<String, TreeGuides.Meta> metaBySheetId
     )
     {
-        if (!modelForm.boneTracks.get())
+        if (!(modelForm instanceof IPosedForm posedForm) || !posedForm.hasBoneTracks())
         {
             return;
         }
 
-        ModelInstance model = ModelFormRenderer.getModel(modelForm);
+        List<BoneNode> rootNodes;
+        Function<String, String> parentOf;
 
-        if (model == null)
+        if (modelForm instanceof ModelForm cubicForm)
+        {
+            ModelInstance model = ModelFormRenderer.getModel(cubicForm);
+
+            if (model == null)
+            {
+                return;
+            }
+
+            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), model.getEffectiveDisabledBones());
+            parentOf = model.model::getParentGroupKey;
+        }
+        else if (modelForm instanceof MobForm mobForm)
+        {
+            Map<String, BoneNode> nodes = new LinkedHashMap<>();
+            rootNodes = new ArrayList<>();
+            parentOf = bone -> bone.contains(".") ? bone.substring(0, bone.lastIndexOf('.')) : nodes.containsKey("root") && !bone.equals("root") ? "root" : null;
+
+            for (String bone : ((MobFormRenderer) FormUtilsClient.getRenderer(mobForm)).getBones())
+            {
+                nodes.put(bone, new BoneNode(bone));
+            }
+
+            for (BoneNode node : nodes.values())
+            {
+                BoneNode parent = nodes.get(parentOf.apply(node.id));
+
+                if (parent == null)
+                {
+                    rootNodes.add(node);
+                }
+                else
+                {
+                    parent.children.add(node);
+                }
+            }
+        }
+        else
         {
             return;
         }
 
-        IModel iModel = model.model;
-        List<BoneNode> rootNodes = buildBoneNodes(iModel, iModel.getRootGroupKeys(), model.getEffectiveDisabledBones());
         Map<String, Integer> parentToColor = new HashMap<>();
         int[] hueIndex = {0};
 
-        emitBoneSheets(rootNodes, 1, 0, modelForm, iModel, properties, parentToColor, hueIndex, out, metaBySheetId);
+        emitBoneSheets(rootNodes, 1, 0, modelForm, parentOf, properties, parentToColor, hueIndex, out, metaBySheetId);
     }
 
     private static List<BoneNode> buildBoneNodes(IModel model, Collection<String> bones, Collection<String> disabledBones)
@@ -146,8 +188,8 @@ public class UIReplaysEditorUtils
         List<BoneNode> nodes,
         int depth,
         int lines,
-        ModelForm modelForm,
-        IModel iModel,
+        Form modelForm,
+        Function<String, String> parentOf,
         FormProperties properties,
         Map<String, Integer> parentToColor,
         int[] hueIndex,
@@ -161,7 +203,7 @@ public class UIReplaysEditorUtils
             boolean last = i == nodes.size() - 1;
             String bone = node.id;
 
-            String parent = iModel.getParentGroupKey(bone);
+            String parent = parentOf.apply(bone);
             int color = parentToColor.computeIfAbsent(parent, (p) ->
                 Colors.HSVtoRGB((hueIndex[0]++ % BONE_TRACK_HUE_COUNT) / (float) BONE_TRACK_HUE_COUNT, 0.7F, 0.7F).getRGBColor()
             );
@@ -187,7 +229,7 @@ public class UIReplaysEditorUtils
                 depth + 1,
                 childLines,
                 modelForm,
-                iModel,
+                parentOf,
                 properties,
                 parentToColor,
                 hueIndex,

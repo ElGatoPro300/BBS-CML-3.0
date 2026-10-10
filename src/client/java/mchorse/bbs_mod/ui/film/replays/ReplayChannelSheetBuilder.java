@@ -6,8 +6,11 @@ import mchorse.bbs_mod.api.replays.ReplayTrack;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
+import mchorse.bbs_mod.forms.forms.MobForm;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -142,12 +145,16 @@ public final class ReplayChannelSheetBuilder
                     lastForm = form;
                 }
 
-                UIKeyframeSheet sheet = new UIKeyframeSheet(
-                    UIReplaysEditor.getColor(key),
-                    false,
-                    property,
-                    formProperty
-                );
+                boolean mobAnimation = form instanceof MobForm && name.startsWith("mob_") && !name.equals("mobId") && !name.equals("mobNbt");
+
+                if (mobAnimation && !((MobFormRenderer) FormUtilsClient.getRenderer(form)).supportsAnimation(name))
+                {
+                    continue;
+                }
+
+                UIKeyframeSheet sheet = mobAnimation
+                    ? new UIKeyframeSheet(property.getId(), UIKeys.MOB_ANIMATION.get(name), UIReplaysEditor.getColor(key), false, property, formProperty)
+                    : new UIKeyframeSheet(UIReplaysEditor.getColor(key), false, property, formProperty);
 
                 formSheets.add(sheet.icon(UIReplaysEditor.getIcon(key)));
             }
@@ -238,11 +245,11 @@ public final class ReplayChannelSheetBuilder
         formSheets.clear();
 
         if ((!tabsEnabled || category == UIReplaysEditor.ReplayCategory.POSE)
-            && form instanceof ModelForm modelForm)
+            && form instanceof IPosedForm)
         {
             List<UIKeyframeSheet> boneSheets = new ArrayList<>();
             Map<String, TreeGuides.Meta> metaBySheetId = new HashMap<>();
-            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, replay.properties, boneSheets, metaBySheetId);
+            UIReplaysEditorUtils.addBoneTrackSheets(form, replay.properties, boneSheets, metaBySheetId);
 
             for (UIKeyframeSheet boneSheet : boneSheets)
             {
