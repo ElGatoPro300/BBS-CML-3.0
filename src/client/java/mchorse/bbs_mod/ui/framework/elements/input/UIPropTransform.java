@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.GizmoTranslateSpeed;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -350,8 +351,14 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public float additiveFactor(TransformOp op)
     {
         UITrackpad reference = op == TransformOp.TRANSLATE ? this.tx : (op == TransformOp.SCALE ? this.sx : this.rx);
+        float factor = (float) reference.getValueModifier();
 
-        return (float) reference.getValueModifier();
+        if (op == TransformOp.TRANSLATE)
+        {
+            factor *= GizmoTranslateSpeed.multiplier();
+        }
+
+        return factor;
     }
 
     public UIPropTransform enableHotkeys()

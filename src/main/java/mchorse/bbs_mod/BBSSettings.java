@@ -9,6 +9,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
+import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
@@ -61,6 +63,10 @@ public class BBSSettings {
 	public static ValueBoolean gizmoShowSphere;
 	/** 0 Translate, 1 Scale, 2 Rotate, 3 Combined, 4 Top — ordinals match {@code GizmoDrawMode}. */
 	public static ValueInt gizmoDefaultMode;
+	/** 1..20; neutral 5 matches baseline translate drag (2.2). */
+	public static ValueInt gizmoTranslateSpeed;
+	public static ValueGizmoToolbar editorGizmoToolbar;
+	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
 	public static ValueInt rotate3dSphereMode;
@@ -393,6 +399,9 @@ public class BBSSettings {
 		gizmoShowSphere = builder.getBoolean("gizmo_show_sphere", true);
 		/* Default Combined (3) keeps pre-mode 3.0 all-handles UX; 2.2 used Translate (0). */
 		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
+		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
+		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
+		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);
 		trackballSensitivity = builder.getFloat("trackball_sensitivity", 1F, 0.05F, 5F);
