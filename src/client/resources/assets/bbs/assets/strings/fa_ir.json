@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "اعمال فیلترهای استخوان مدل",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "در صورت فعال بودن، پیکربندی مدل disabledBones را در ویرایشگر فرم پنهان می‌کند و picking_overrides را اعمال می‌کند (مثلاً torso بازیکن به low_body). برای انتخاب همه استخوان‌ها از جمله body و torso خاموش کنید.",
     "bbs.config.appearance.click_sound": "صداهای کلیک",
     "bbs.config.appearance.click_sound-comment": "با فعال کردن این گزینه، کلیک دکمه‌ها صدای افکت کلیک سفارشی BBS Studio را پخش می‌کند",
     "bbs.config.appearance.clip_auto_name": "نام کلیپ خودکار",

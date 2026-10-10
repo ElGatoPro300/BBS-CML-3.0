@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "تطبيق مرشحات عظام النموذج",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "عند التفعيل، يخفي إعداد النموذج disabledBones ويطبّق picking_overrides في محرر الأشكال (مثل torso اللاعب إلى low_body). عطّله لاختيار كل العظام بما فيها body وtorso.",
     "bbs.config.appearance.click_sound": "نقرات الأصوات",
     "bbs.config.appearance.click_sound-comment": "BBS Studio ﻋﻨﺪ ﺗﻤﻜﻴﻦ ﻫﺬﺍ ﺍﻟﺨﻴﺎﺭ، ﺳﻴﺘﻢ ﺗﺸﻐﻴﻞ ﺗﺄﺛﻴﺮ ﺻﻮﺗﻲ ﻣﺨﺼﺺ ﻋﻨﺪ ﺍﻟﻨﻘﺮ ﻓﻲ",
     "bbs.config.appearance.clip_auto_name": "اسم المقطع التلقائي",

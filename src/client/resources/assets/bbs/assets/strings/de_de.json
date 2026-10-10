@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "Modell-Knochenfilter anwenden",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "Wenn aktiviert, blendet die Modell-Config disabledBones aus und wendet picking_overrides im Form-Editor an (z. B. Spieler-Torso zu low_body). Deaktivieren, um jeden Knochen auszuwählen, auch body und torso.",
     "bbs.config.appearance.click_sound": "Klick Geräusche",
     "bbs.config.appearance.click_sound-comment": "Wenn aktiviert werden eigene BBS Klick Geräusche abgespielt wenn Knöpfe geklickt werden",
     "bbs.config.appearance.clip_auto_name": "Automatischer Clip-Name",

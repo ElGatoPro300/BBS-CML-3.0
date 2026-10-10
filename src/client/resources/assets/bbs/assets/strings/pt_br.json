@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "Aplicar filtros de ossos do modelo",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "Quando ativado, a config do modelo oculta disabledBones e remapeia picking_overrides no editor de formas (por exemplo torso do jogador para low_body). Desative para selecionar todos os ossos, incluindo body e torso.",
     "bbs.config.appearance.click_sound": "Sons de clique",
     "bbs.config.appearance.click_sound-comment": "Ao habilitar esta opção, os cliques nos botões reproduzirão o som de efeito de clique personalizado do BBS Studio",
     "bbs.config.appearance.clip_auto_name": "Nome automático de clips",

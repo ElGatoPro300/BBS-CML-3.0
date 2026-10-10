@@ -50,6 +50,11 @@ public class BBSSettings {
 	public static ValueBoolean hsvColorPicker;
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
+	/**
+	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
+	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
+	 */
+	public static ValueBoolean applyModelBoneFilters;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
@@ -370,6 +375,7 @@ public class BBSSettings {
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
 		freezeModels = builder.getBoolean("freeze_models", false);
+		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);

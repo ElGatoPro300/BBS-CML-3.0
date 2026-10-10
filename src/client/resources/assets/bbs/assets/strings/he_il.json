@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "החל מסנני עצמות מודל",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "כשמופעל, הגדרת המודל מסתירה disabledBones ומחילה picking_overrides בעורך הצורות (למשל torso של שחקן ל-low_body). כבו כדי לבחור כל עצם, כולל body ו-torso.",
     "bbs.config.appearance.click_sound": "צלילי קליק",
     "bbs.config.appearance.click_sound-comment": "על ידי הפעלת אפשרות זו, לחיצות על כפתור ינגנו את אפקט הלחיצה המותאם אישית של BBS Studio",
     "bbs.config.appearance.clip_auto_name": "שם קליפ אוטומטי",

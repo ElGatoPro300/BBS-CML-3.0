@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "Áp dụng bộ lọc xương mô hình",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "Khi bật, cấu hình mô hình ẩn disabledBones và áp dụng picking_overrides trong trình sửa form (ví dụ torso người chơi → low_body). Tắt để chọn mọi xương, gồm body và torso.",
     "bbs.config.appearance.click_sound": "Âm thanh nhấp chuột",
     "bbs.config.appearance.click_sound-comment": "Khi bật, âm thanh nhấp chuột trong giao diện sẽ được thay thế bằng âm thanh của BBS",
     "bbs.config.appearance.clip_auto_name": "Tên đoạn phim tự động",

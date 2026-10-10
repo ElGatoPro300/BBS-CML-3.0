@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "ใช้ตัวกรองกระดูกของโมเดล",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "เมื่อเปิด ไฟล์ config ของโมเดลจะซ่อน disabledBones และแมป picking_overrides ในตัวแก้ไขฟอร์ม (เช่น torso ของผู้เล่นเป็น low_body) ปิดเพื่อเลือกกระดูกทุกชิ้น รวมถึง body และ torso",
     "bbs.config.appearance.click_sound": "เสียงคลิก",
     "bbs.config.appearance.click_sound-comment": "เมื่อเปิดใช้งานตัวเลือกนี้ การคลิกปุ่มจะเล่นเสียงคลิกพิเศษของ BBS Studio",
     "bbs.config.appearance.clip_auto_name": "ชื่อคลิปอัตโนมัติ",

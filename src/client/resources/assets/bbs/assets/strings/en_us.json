@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "Apply model bone filters",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "When enabled, each model's config hides disabledBones and remaps picking_overrides in the form editor (for example player torso to low_body). Turn off to select every bone, including body and torso.",
     "bbs.config.appearance.click_sound": "Click sounds",
     "bbs.config.appearance.click_sound-comment": "By enabling this option, button clicks will play BBS Studio's custom clicking sound effect",
     "bbs.config.appearance.clip_auto_name": "Auto clip name",

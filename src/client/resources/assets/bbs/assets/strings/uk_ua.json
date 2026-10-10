@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "Застосовувати фільтри кісток моделі",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "Якщо увімкнено, конфіг моделі ховає disabledBones і застосовує picking_overrides у редакторі форм (наприклад torso гравця → low_body). Вимкніть, щоб вибирати всі кістки, зокрема body і torso.",
     "bbs.config.appearance.click_sound": "Звук клацання мишею",
     "bbs.config.appearance.click_sound-comment": "Якщо ця опція увімкнена, то звук клацання буде програватись як з ББС Студії",
     "bbs.config.appearance.clip_auto_name": "Автоматична назва кліпу",

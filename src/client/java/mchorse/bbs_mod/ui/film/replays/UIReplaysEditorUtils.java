@@ -111,7 +111,7 @@ public class UIReplaysEditorUtils
         }
 
         IModel iModel = model.model;
-        List<BoneNode> rootNodes = buildBoneNodes(iModel, iModel.getRootGroupKeys(), model.disabledBones);
+        List<BoneNode> rootNodes = buildBoneNodes(iModel, iModel.getRootGroupKeys(), model.getEffectiveDisabledBones());
         Map<String, Integer> parentToColor = new HashMap<>();
         int[] hueIndex = {0};
 
@@ -592,7 +592,7 @@ public class UIReplaysEditorUtils
 
         List<String> bones = new ArrayList<>(model.model.getGroupKeysInHierarchyOrder());
 
-        bones.removeIf(model.disabledBones::contains);
+        bones.removeIf(model.getEffectiveDisabledBones()::contains);
 
         List<Keyframe<Pose>> selectedKeyframes = (List<Keyframe<Pose>>) (List<?>) poseSheet.selection.getSelected();
 
@@ -665,7 +665,7 @@ public class UIReplaysEditorUtils
             {
                 for (String modelGroup : model.model.getAdjacentGroups(bone))
                 {
-                    if (model.disabledBones.contains(modelGroup))
+                    if (model.getEffectiveDisabledBones().contains(modelGroup))
                     {
                         continue;
                     }
@@ -698,7 +698,7 @@ public class UIReplaysEditorUtils
             {
                 for (String modelGroup : model.model.getHierarchyGroups(bone))
                 {
-                    if (model.disabledBones.contains(modelGroup))
+                    if (model.getEffectiveDisabledBones().contains(modelGroup))
                     {
                         continue;
                     }

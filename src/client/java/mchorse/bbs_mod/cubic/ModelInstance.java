@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -46,6 +47,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -126,6 +128,25 @@ public class ModelInstance implements IModelInstance
         }
 
         return this.anchorGroup;
+    }
+
+    /**
+     * Bones hidden from pose trees / pickers when {@link BBSSettings#applyModelBoneFilters} is on.
+     * Empty when the setting is off so every bone stays selectable.
+     */
+    public List<String> getEffectiveDisabledBones()
+    {
+        if (!this.appliesBoneFilters())
+        {
+            return Collections.emptyList();
+        }
+
+        return this.disabledBones;
+    }
+
+    public boolean appliesBoneFilters()
+    {
+        return BBSSettings.applyModelBoneFilters != null && BBSSettings.applyModelBoneFilters.get();
     }
 
     public void applyConfig(MapType config)
@@ -311,9 +332,15 @@ public class ModelInstance implements IModelInstance
     /**
      * Resolve a bone name for stencil picking, redirecting when {@code picking_overrides}
      * maps a mesh bone (e.g. {@code torso}) to an editable bone (e.g. {@code low_body}).
+     * Skipped when {@link BBSSettings#applyModelBoneFilters} is off.
      */
     private String getPickingBone(String bone)
     {
+        if (!this.appliesBoneFilters())
+        {
+            return bone;
+        }
+
         return this.pickingOverrides.getOrDefault(bone, bone);
     }
 

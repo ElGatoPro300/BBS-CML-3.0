@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "ماڈل ہڈی فلٹرز لاگو کریں",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "فعال ہونے پر ماڈل کنفگ فارم ایڈیٹر میں disabledBones چھپاتی ہے اور picking_overrides لگاتی ہے (مثلاً پلیئر torso سے low_body)۔ body اور torso سمیت ہر ہڈی منتخب کرنے کے لیے بند کریں۔",
     "bbs.config.appearance.click_sound": "کلک کی آوازیں",
     "bbs.config.appearance.click_sound-comment": "اس اختیار کو فعال کرنے پر بٹن کلک کرنے پر BBS اسٹوڈیو کی مخصوص کلک کی آواز بجے گی",
     "bbs.config.appearance.clip_auto_name": "خودکار کلپ نام",

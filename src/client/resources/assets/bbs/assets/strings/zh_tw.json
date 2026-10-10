@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "套用模型骨骼過濾",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "啟用後，模型設定會在形態編輯器中隱藏 disabledBones，並套用 picking_overrides（例如玩家 torso 對應到 low_body）。關閉後可選取所有骨骼，包括 body 與 torso。",
     "bbs.config.appearance.click_sound": "點擊音效",
     "bbs.config.appearance.click_sound-comment": "啟用該選項後，按鈕點擊聲將變為 BBS Studio 的獨特點擊音效",
     "bbs.config.appearance.clip_auto_name": "自动片段名称",

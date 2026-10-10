@@ -1,4 +1,6 @@
 {
+    "bbs.config.appearance.apply_model_bone_filters": "모델 본 필터 적용",
+    "bbs.config.appearance.apply_model_bone_filters-comment": "켜면 모델 설정이 폼 편집기에서 disabledBones를 숨기고 picking_overrides를 적용합니다(예: 플레이어 torso → low_body). body와 torso를 포함해 모든 본을 선택하려면 끄세요.",
     "bbs.config.appearance.click_sound": "클릭 사운드",
     "bbs.config.appearance.click_sound-comment": "이 옵션을 활성화하면 버튼 클릭으로 BBS Studio의 맞춤형 클릭 사운드 효과가 재생됩니다",
     "bbs.config.appearance.clip_auto_name": "클립 자동 이름 지정",
