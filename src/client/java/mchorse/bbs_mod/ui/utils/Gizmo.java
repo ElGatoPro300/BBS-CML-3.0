@@ -525,11 +525,21 @@ public class Gizmo
     {
         this.index = -1;
 
-        if (this.currentGesture != null)
+        TransformGesture gesture = this.currentGesture;
+
+        if (gesture == null)
         {
-            this.currentGesture.accept();
+            return;
         }
 
+        /* Hotkey modal (G/S/R) confirms only via LMB / Enter. Generic mouse-up
+         * (orbit, UI chrome, menu release) must not commit the preview. */
+        if (gesture.isHotkeyMode())
+        {
+            return;
+        }
+
+        gesture.accept();
         this.currentGesture = null;
     }
 
