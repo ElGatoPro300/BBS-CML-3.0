@@ -74,6 +74,7 @@ public class ModelInstance implements IModelInstance
     public List<ArmorSlot> itemsMain = new ArrayList<>();
     public List<ArmorSlot> itemsOff = new ArrayList<>();
     public List<String> disabledBones = new ArrayList<>();
+    public Map<String, String> pickingOverrides = new HashMap<>();
     public Map<String, String> flippedParts = new HashMap<>();
     public Map<ArmorType, ArmorSlot> armorSlots = new HashMap<>();
 
@@ -184,6 +185,20 @@ public class ModelInstance implements IModelInstance
                 this.disabledBones.add(type.asString());
             }
         }
+        if (config.has("picking_overrides"))
+        {
+            MapType map = config.getMap("picking_overrides");
+
+            for (String key : map.keys())
+            {
+                String string = map.getString(key);
+
+                if (!string.trim().isEmpty())
+                {
+                    this.pickingOverrides.put(key, string);
+                }
+            }
+        }
         if (config.has("flipped_parts"))
         {
             MapType map = config.getMap("flipped_parts");
@@ -281,16 +296,25 @@ public class ModelInstance implements IModelInstance
         {
             for (ModelGroup group : model.getOrderedGroups())
             {
-                stencilMap.addPicking(form, group.id);
+                stencilMap.addPicking(form, this.getPickingBone(group.id));
             }
         }
         else if (this.model instanceof BOBJModel model)
         {
             for (BOBJBone orderedBone : model.getArmature().orderedBones)
             {
-                stencilMap.addPicking(form, orderedBone.name);
+                stencilMap.addPicking(form, this.getPickingBone(orderedBone.name));
             }
         }
+    }
+
+    /**
+     * Resolve a bone name for stencil picking, redirecting when {@code picking_overrides}
+     * maps a mesh bone (e.g. {@code torso}) to an editable bone (e.g. {@code low_body}).
+     */
+    private String getPickingBone(String bone)
+    {
+        return this.pickingOverrides.getOrDefault(bone, bone);
     }
 
     public void captureMatrices(MatrixCache bones)

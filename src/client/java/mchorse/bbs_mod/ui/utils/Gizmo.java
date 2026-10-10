@@ -897,6 +897,39 @@ public class Gizmo
         this.lastSphereLocalRadius = 0F;
     }
 
+    /**
+     * Compose a camera-relative gizmo placement with the active view matrix.
+     * If {@code captured} already includes the view (Iris / baked MV), composing again
+     * collapses the origin toward the camera — keep the baked matrix in that case (2.2).
+     */
+    public static Matrix4f composeVisualMatrix(Matrix4f captured, Matrix4f cameraMatrix, Matrix4f dest)
+    {
+        Matrix4f baked = new Matrix4f(captured);
+        Matrix4f composed = new Matrix4f(cameraMatrix).mul(captured);
+        float bakedDist = viewOriginLengthSq(baked);
+        float composedDist = viewOriginLengthSq(composed);
+
+        if (bakedDist > 1.0E-6F && composedDist < bakedDist * 0.49F)
+        {
+            dest.set(baked);
+        }
+        else
+        {
+            dest.set(composed);
+        }
+
+        return dest;
+    }
+
+    private static float viewOriginLengthSq(Matrix4f view)
+    {
+        float x = view.m30();
+        float y = view.m31();
+        float z = view.m32();
+
+        return x * x + y * y + z * z;
+    }
+
     public void reorientForSpace(MatrixStack stack, TransformSpace space, Matrix4f cameraView, Matrix3f globalAxes)
     {
         this.hasLastCameraView = cameraView != null;
