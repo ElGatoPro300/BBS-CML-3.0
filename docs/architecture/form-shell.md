@@ -2,7 +2,7 @@
 
 Orientation for the form palette editor after dual-sidebar UX + shell peels R1–R3 + form gizmo toolbar (plan G1–G5): `UIFormEditor` is an **orchestrator**; dual-rail layout, body-part CRUD, viewport gizmo/pick, and the configurable gizmo mode strip live in focused collaborators. Shared film dock is **not** used here (private dual sidebars by design).
 
-Plans: [`../plans/form-editor-dual-sidebar-plan.md`](../plans/form-editor-dual-sidebar-plan.md) (**done**), [`../plans/form-editor-shell-refactor-plan.md`](../plans/form-editor-shell-refactor-plan.md) (R1–R3 **done**, R4 skipped, R5 docs), [`../plans/form-gizmo-toolbar-port-plan.md`](../plans/form-gizmo-toolbar-port-plan.md) (G0–G6 **done**; film twin = G7 / Block K).
+Plans: [`../plans/form-editor-dual-sidebar-plan.md`](../plans/form-editor-dual-sidebar-plan.md) (**done**), [`../plans/form-editor-shell-refactor-plan.md`](../plans/form-editor-shell-refactor-plan.md) (R1–R3 **done**, R4 skipped, R5 docs), [`../plans/form-gizmo-toolbar-port-plan.md`](../plans/form-gizmo-toolbar-port-plan.md) (G0–G7 **done**).
 
 ## Scope
 
@@ -10,7 +10,7 @@ Plans: [`../plans/form-editor-dual-sidebar-plan.md`](../plans/form-editor-dual-s
 |----|-----|
 | `UIFormEditor` orchestration + dual-sidebar layout | Migrating onto shared `EditorLayoutNode` / `DockLayoutHost` |
 | `UIFormOutliner`, sidebars, body-part actions, gizmo controller | Film gizmo strip mount (Block K / plan G7) |
-| Form gizmo toolbar strip + customize overlay (`FormEditorGizmoToolbar`, OrderEditor) | Full Block K viewport / timeline toolbars |
+| Form gizmo toolbar strip + customize overlay (`FormEditorGizmoToolbar`, OrderEditor) | Full Block K viewport / timeline toolbars (film gizmo strip = G7 on `UIFilmPreview`) |
 | IK / Physics tab gates (`BBSFeatures`) | Block I IK/physics suite rewrite; re-enabling gated tabs |
 | Undo handler + undo keys | Per-form panel rewrites (`UIModelFormPanel`, etc.) |
 
@@ -67,7 +67,6 @@ Concrete collaborators take `UIFormEditor` (same pattern as `UIFormOutliner`). T
 ## Residual / follow-ups
 
 - Optional further peel of states chrome / ctor mount if the orchestrator grows again.
-- Film gizmo toolbar strip (Block K / plan **G7**) — reuse G4 Values + menus + OrderEditor patterns; do not re-inflate `UIFilmPanel`.
 - Shared-dock migration for form editor — separate track if ever desired.
 - Re-enable IK/Physics UI under Block I with FS-coherent design.
 

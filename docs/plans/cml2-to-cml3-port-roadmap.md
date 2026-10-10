@@ -289,9 +289,9 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
 | 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
 | 🔳 | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | Missing with configurable bars |
-| 🔳 | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons` | **Value + prefs landed (G4)**; film strip mount still missing — plan **G7** / [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md) |
-| 🔳 | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Shared `GizmoDrawMode` + form strip done; film bar still missing (G7) |
-| 🔳 | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus + speed pref shared (G4); film bar still missing (G7) |
+| ✅ | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons`, `FilmGizmoToolbar` | Done (G4 Value + G7 film strip) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md) |
+| ✅ | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Shared `GizmoDrawMode` + form (G5) + film (G7) strips |
+| ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
 | ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
 | 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/*` (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |

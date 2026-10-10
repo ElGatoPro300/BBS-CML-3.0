@@ -1,0 +1,239 @@
+package mchorse.bbs_mod.ui.film;
+
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.controller.UIGizmoSizeContextMenu;
+import mchorse.bbs_mod.ui.film.controller.UIGizmoThicknessContextMenu;
+import mchorse.bbs_mod.ui.film.controller.UIGizmoTranslateSpeedContextMenu;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * Film viewport gizmo mode strip — 2.2 {@code UIFilmPreview} gizmo bar peeled into a collaborator.
+ * Reuses G4 Values/menus and G5 OrderEditor overlay pattern (no TARGET).
+ */
+public class FilmGizmoToolbar
+{
+    private static final int GIZMO_ICON_IDLE = Colors.setA(Colors.WHITE, 0.5F);
+    private static final int GIZMO_ICON_HOVER = Colors.WHITE;
+
+    private final UIFilmPreview preview;
+    private final UIElement root;
+    private final Map<String, UIIcon> buttonMap = new HashMap<>();
+
+    private final UIIcon moveBtn;
+    private final UIIcon scaleBtn;
+    private final UIIcon rotateBtn;
+    private final UIIcon combinedBtn;
+    private final UIIcon topBtn;
+    private final UIIcon sizeBtn;
+    private final UIIcon thicknessBtn;
+    private final UIIcon translateSpeedBtn;
+
+    public FilmGizmoToolbar(UIFilmPreview preview)
+    {
+        this.preview = preview;
+
+        this.moveBtn = this.createModeButton(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE);
+        this.scaleBtn = this.createModeButton(Icons.SCALE, GizmoDrawMode.SCALE, UIKeys.FILM_GIZMO_SCALE);
+        this.rotateBtn = this.createModeButton(Icons.ARC, GizmoDrawMode.ROTATE, UIKeys.FILM_GIZMO_ROTATE);
+        this.combinedBtn = this.createModeButton(Icons.SHAPES, GizmoDrawMode.COMBINED, UIKeys.FILM_GIZMO_COMBINED);
+        this.topBtn = this.createModeButton(Icons.SPHERE, GizmoDrawMode.TOP, UIKeys.FILM_GIZMO_TOP);
+
+        this.sizeBtn = new UIIcon(Icons.MAXIMIZE, (b) ->
+        {
+            if (this.preview.getContext() != null)
+            {
+                this.preview.getContext().replaceContextMenu(new UIGizmoSizeContextMenu());
+            }
+        });
+        this.sizeBtn.tooltip(UIKeys.FILM_GIZMO_SIZE);
+        this.styleIcon(this.sizeBtn);
+
+        this.thicknessBtn = new UIIcon(Icons.LINE, (b) ->
+        {
+            if (this.preview.getContext() != null)
+            {
+                this.preview.getContext().replaceContextMenu(new UIGizmoThicknessContextMenu());
+            }
+        });
+        this.thicknessBtn.tooltip(UIKeys.FILM_GIZMO_THICKNESS);
+        this.styleIcon(this.thicknessBtn);
+
+        this.translateSpeedBtn = new UIIcon(Icons.FORWARD, (b) ->
+        {
+            if (this.preview.getContext() != null)
+            {
+                this.preview.getContext().replaceContextMenu(new UIGizmoTranslateSpeedContextMenu());
+            }
+        });
+        this.translateSpeedBtn.tooltip(UIKeys.FILM_GIZMO_TRANSLATE_SPEED);
+        this.styleIcon(this.translateSpeedBtn);
+
+        this.buttonMap.put(ValueGizmoToolbar.MOVE, this.moveBtn);
+        this.buttonMap.put(ValueGizmoToolbar.SCALE, this.scaleBtn);
+        this.buttonMap.put(ValueGizmoToolbar.ROTATE, this.rotateBtn);
+        this.buttonMap.put(ValueGizmoToolbar.COMBINED, this.combinedBtn);
+        this.buttonMap.put(ValueGizmoToolbar.TOP, this.topBtn);
+        this.buttonMap.put(ValueGizmoToolbar.SIZE, this.sizeBtn);
+        this.buttonMap.put(ValueGizmoToolbar.THICKNESS, this.thicknessBtn);
+        this.buttonMap.put(ValueGizmoToolbar.TRANSLATE_SPEED, this.translateSpeedBtn);
+
+        this.root = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                FilmGizmoToolbar.this.refreshActiveStates();
+                super.render(context);
+            }
+
+            @Override
+            protected boolean subMouseClicked(UIContext context)
+            {
+                if (context.mouseButton == 1 && this.area.isInside(context))
+                {
+                    FilmGizmoToolbar.this.openCustomizer();
+                    UIUtils.playClick();
+
+                    return true;
+                }
+
+                return super.subMouseClicked(context);
+            }
+        };
+        this.root.relative(this.preview).x(4).y(4);
+
+        this.rebuild();
+
+        if (BBSSettings.editorGizmoToolbar != null)
+        {
+            BBSSettings.editorGizmoToolbar.postCallback((v, f) -> this.rebuild());
+        }
+
+        if (BBSSettings.editorGizmoToolbarHorizontal != null)
+        {
+            BBSSettings.editorGizmoToolbarHorizontal.postCallback((v, f) -> this.rebuild());
+        }
+    }
+
+    public UIElement getRoot()
+    {
+        return this.root;
+    }
+
+    public void rebuild()
+    {
+        this.root.removeAll();
+
+        if (BBSSettings.editorGizmoToolbar == null)
+        {
+            return;
+        }
+
+        for (String id : BBSSettings.editorGizmoToolbar.getVisibleOrder())
+        {
+            UIIcon button = this.buttonMap.get(id);
+
+            if (button == null)
+            {
+                continue;
+            }
+
+            button.setVisible(true);
+            this.root.add(button);
+        }
+
+        int count = this.root.getChildren().size();
+        boolean horizontal = BBSSettings.editorGizmoToolbarHorizontal == null
+            || BBSSettings.editorGizmoToolbarHorizontal.get();
+
+        this.root.post(null);
+
+        if (horizontal)
+        {
+            this.root.row(0);
+            this.root.w(Math.max(20, count * 20));
+            this.root.h(20);
+        }
+        else
+        {
+            this.root.column(0).vertical().stretch().height(20);
+            this.root.w(20);
+            this.root.h(Math.max(20, count * 20));
+        }
+
+        this.root.relative(this.preview).x(4).y(4);
+        this.root.resize();
+    }
+
+    private void refreshActiveStates()
+    {
+        GizmoDrawMode mode = Gizmo.INSTANCE.getMode();
+
+        this.moveBtn.active(mode == GizmoDrawMode.TRANSLATE);
+        this.scaleBtn.active(mode == GizmoDrawMode.SCALE);
+        this.rotateBtn.active(mode == GizmoDrawMode.ROTATE);
+        this.combinedBtn.active(mode == GizmoDrawMode.COMBINED);
+        this.topBtn.active(mode == GizmoDrawMode.TOP);
+    }
+
+    private void openCustomizer()
+    {
+        if (this.preview.getContext() == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(this.preview.getContext(), new UIFilmGizmoToolbarOverlayPanel(this::rebuild), 320, 180);
+    }
+
+    private UIIcon createModeButton(Icon icon, GizmoDrawMode mode, IKey tooltip)
+    {
+        UIIcon button = new UIIcon(icon, (b) ->
+        {
+            Gizmo.INSTANCE.setMode(mode);
+            UIUtils.playClick();
+        })
+        {
+            @Override
+            protected void renderSkin(UIContext context)
+            {
+                int previous = this.iconColor;
+
+                if (this.isActive())
+                {
+                    this.iconColor = GIZMO_ICON_HOVER;
+                }
+
+                super.renderSkin(context);
+                this.iconColor = previous;
+            }
+        };
+
+        button.tooltip(tooltip);
+        this.styleIcon(button);
+        button.activeBackground(Colors.A50 | Colors.BLUE);
+
+        return button;
+    }
+
+    private void styleIcon(UIIcon button)
+    {
+        button.iconColor(GIZMO_ICON_IDLE);
+        button.hoverColor(GIZMO_ICON_HOVER);
+    }
+}

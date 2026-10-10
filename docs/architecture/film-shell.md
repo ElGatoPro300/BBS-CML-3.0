@@ -121,9 +121,9 @@ F7d kickoff (I0–I4) plus Phase D **hygiene** D0–D7 (D6 skipped). Heavy FPS /
 
 **Iris (F7d + Phase D hygiene D0–D7):** curves + shadow/world gates; recolor / ModelForm / mob pose / particles / RenderLayer hijack; film `hidePlayer` accessors; D6 skipped; D7 checklist closed. `PassPipelineExecutor` / heavy FPS still deferred (evidence-only).
 
-## Residual (gizmo chrome)
+## Gizmo chrome
 
-Configurable **film gizmo toolbar** strip is still open (Block K). Shared Values/menus/`GizmoDrawMode` already landed via form track G1–G5 — film mount is plan **G7** ([`../plans/form-gizmo-toolbar-port-plan.md`](../plans/form-gizmo-toolbar-port-plan.md)); do not re-inflate `UIFilmPanel`.
+Film viewport gizmo strip: `FilmGizmoToolbar` mounted on `UIFilmPreview` (plan **G7**). Reuses G4 Values/menus and G5 OrderEditor overlay. Remaining Block K work is **viewport / timeline** toolbars — not this strip.
 
 ## Related
 

@@ -1,11 +1,11 @@
 # Form / shared gizmo modes + gizmo toolbar (2.2 → 3.0)
 
-Status: **G6 done** — docs/roadmap/`form-shell` updated; next optional **G7** (film strip).  
+Status: **G7 done** — form + film gizmo strips landed (G0–G7).  
 Branch: current feature / master as agreed when coding starts.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `Gizmo.Mode`, form gizmo toolbar, translate cones.  
 Structural base: keep 3.0 FS-derived `ui/utils/Gizmo*` (not 2.2 monolith).  
-Deep-dive: [`../architecture/form-shell.md`](../architecture/form-shell.md).  
-Roadmap: Block **M** form gizmo toolbar **landed**; Block **K** film gizmo strip still open (reuse G4 Values/menus — plan **G7**).
+Deep-dive: [`../architecture/form-shell.md`](../architecture/form-shell.md), [`../architecture/film-shell.md`](../architecture/film-shell.md).  
+Roadmap: Block **M** form strip ✅; Block **K** film gizmo strip ✅ (viewport/timeline toolbars still open).
 
 ---
 
@@ -147,9 +147,9 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | **Done** |
 | **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | **Done** |
 | **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | **Done** |
-| **G7** *(later)* | Film `ValueGizmoToolbar` strip reuse | G4–G5 | Fuerte |
+| **G7** | Film `ValueGizmoToolbar` strip reuse | G4–G5 | **Done** |
 
-Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Form+shared track complete through G6. Optional next: **G7** film strip (Fuerte — CLI eco for 2.2 research).
+Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6 → G7**. Plan complete for form+film gizmo strips; remaining Block K = viewport/timeline toolbars (separate).
 
 ### G1 wave notes
 
@@ -188,6 +188,13 @@ Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Form+shared t
 - Updated [`form-shell.md`](../architecture/form-shell.md): gizmo toolbar in scope + responsibility table; residual = film twin G7 / Block K.
 - Updated [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md) Block M strip/overlay ✅; Block K shared menus/Values annotated for G7 reuse (film mount still 🔳).
 - `PROJECT-STRUCTURE` form-shell blurb refreshed (toolbar no longer “deferred”).
+
+### G7 wave notes
+
+- 2.2 seeds: `UIFilmPreview` inline gizmos strip + `GizmoToolbarButtons`; `editorGizmoToolbar` + `editorGizmoToolbarHorizontal`; settings UI OrderEditor (no dedicated film RMB overlay in 2.2).
+- 3.0 land: `FilmGizmoToolbar` collaborator + thin mount on `UIFilmPreview` (top-left `x(4).y(4)`); `GizmoToolbarButtons`; `UIFilmGizmoToolbarOverlayPanel` (RMB customize — G5 parity); `editorGizmoToolbarHorizontal` in `BBSSettings`.
+- Reuse: G4 Values/menus/`GizmoDrawMode`; G5 `UIIconToolbarOrderEditor`. No TARGET on film strip.
+- Adaptations: peel out of preview (2.2 was monolith-inline); half-transparent idle icons like 2.2 letterbox style.
 
 ---
 
