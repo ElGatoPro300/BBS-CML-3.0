@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -651,6 +652,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private boolean clickElements(UIContext context, List<UIKeyframeElement> elements, int offset, int y)
     {
         int labelWidth = this.keyframes.getLabelWidth();
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
 
         for (UIKeyframeElement element : elements)
         {
@@ -658,6 +660,17 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             {
                 if (context.mouseY >= y && context.mouseY < y + this.trackHeight)
                 {
+                    if (chrome != null && chrome.applies(group))
+                    {
+                        if (this.handleChromeClick(context, chrome, group, y, labelWidth))
+                        {
+                            return true;
+                        }
+
+                        /* Header chrome owns the row; do not fold via title click. */
+                        return true;
+                    }
+
                     group.collapsed = !group.collapsed;
                     this.updateScrollSize();
 
@@ -681,6 +694,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
                 if (context.mouseY >= y && context.mouseY < y + this.trackHeight)
                 {
+                    if (chrome != null && chrome.applies(sheet) && this.handleChromeClick(context, chrome, sheet, y, labelWidth))
+                    {
+                        return true;
+                    }
+
                     if (this.isPoseTabParent(sheet) && this.isPoseTabArrowHit(context, y, labelWidth))
                     {
                         this.togglePoseTab(sheet);
@@ -696,6 +714,32 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             }
 
             y += this.getElementHeight(element);
+        }
+
+        return false;
+    }
+
+    private boolean handleChromeClick(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int y, int labelWidth)
+    {
+        int lx = this.keyframes.area.x;
+        int relX = context.mouseX - lx;
+        int chromeW = chrome.hasDragHandle(element) ? 36 : 18;
+
+        if (relX < 0 || relX >= chromeW)
+        {
+            return false;
+        }
+
+        if (chrome.hasDragHandle(element) && relX < 18)
+        {
+            return chrome.onBeginDrag(element, context.mouseY, this.getDopeSheetY());
+        }
+
+        int expandStart = chrome.hasDragHandle(element) ? 18 : 0;
+
+        if (relX >= expandStart && relX < expandStart + 18)
+        {
+            return chrome.onToggleExpand(element);
         }
 
         return false;
@@ -742,6 +786,18 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     public void handleMouse(UIContext context, int lastX, int lastY)
     {
         this.dopeSheet.drag(context);
+
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
+
+        if (chrome != null && chrome.isDragging())
+        {
+            chrome.onDragMove(context.mouseY, this.trackHeight);
+
+            if (!Window.isMouseButtonPressed(0))
+            {
+                chrome.onEndDrag();
+            }
+        }
 
         if (this.keyframes.isNavigating())
         {
@@ -1013,6 +1069,8 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int th = (int) this.trackHeight;
         int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
+        int chromePad = (chrome != null && chrome.applies(group) && hover) ? 36 : 0;
 
         if (laneBg != 0 && !hover)
         {
@@ -1024,20 +1082,33 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(group.color, 0.35F), Colors.setA(group.color, 0.08F));
         }
 
+        if (chrome != null && chrome.applies(group))
+        {
+            chrome.renderExtras(context, group, lx, y, w, th);
+        }
+
         /* Subtle row divider at bottom */
         context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
         context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, group.color | Colors.A100);
 
+        if (chromePad > 0)
+        {
+            this.renderChromeIcons(context, chrome, group, lx, my, hover);
+        }
+
         FontRenderer font = context.batcher.getFont();
         String label = group.title.get();
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
-        context.batcher.textShadow(label, lx + 5 + offset, my - font.getHeight() / 2, textColor);
+        context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
 
-        /* Render toggle */
-        int ty = my - 8;
+        /* Render toggle — hidden when modifier chrome owns expand */
+        if (chrome == null || !chrome.applies(group))
+        {
+            int ty = my - 8;
 
-        context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
+            context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
+        }
     }
 
     private void renderSheetLabel(UIContext context, Area area, UIKeyframeSheet sheet, int offset, int y, int w)
@@ -1054,6 +1125,8 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int th = (int) this.trackHeight;
         int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
+        IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
+        int chromePad = (chrome != null && chrome.applies(sheet) && hover) ? 36 : 0;
 
         if (laneBg != 0 && !hover)
         {
@@ -1065,18 +1138,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
         }
 
+        if (chrome != null && chrome.applies(sheet))
+        {
+            chrome.renderExtras(context, sheet, lx, y, w, th);
+        }
+
         /* Subtle row divider at bottom */
         context.batcher.box(lx, y + th - 1, lx + w, y + th, 0x0cffffff);
 
         context.batcher.box(lx, y, lx + 2, y + (int) this.trackHeight, sheet.color | Colors.A100);
 
+        if (chromePad > 0)
+        {
+            this.renderChromeIcons(context, chrome, sheet, lx, my, hover);
+        }
+
         TreeGuides.Meta meta = this.poseTabMetas.get(sheet);
-        int textOffset = offset + this.getSheetIndent(sheet);
+        int textOffset = offset + this.getSheetIndent(sheet) + chromePad;
 
         if (meta != null && meta.depth() > 0)
         {
             int textX = lx + 4 + textOffset;
-            TreeGuides.render(context.batcher, lx, y, (int) this.trackHeight, meta, textX);
+            TreeGuides.render(context.batcher, lx + chromePad, y, (int) this.trackHeight, meta, textX);
         }
 
         FontRenderer font = context.batcher.getFont();
@@ -1102,6 +1185,24 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         {
             context.batcher.icon(icon, lx + w - 16, my - icon.h / 2);
         }
+    }
+
+    private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
+    {
+        int dragX = lx + 1;
+        int expandX = lx + 19;
+        boolean dragHover = rowHover && context.mouseX >= dragX && context.mouseX < dragX + 18;
+        boolean expandHover = rowHover && context.mouseX >= expandX && context.mouseX < expandX + 18;
+        int muted = Colors.setA(Colors.WHITE, 0.5F);
+        int dragTint = dragHover ? Colors.WHITE : muted;
+        int expandTint = expandHover ? Colors.WHITE : muted;
+
+        if (chrome.hasDragHandle(element))
+        {
+            context.batcher.icon(chrome.dragIcon(), dragTint, dragX, my - 8);
+        }
+
+        context.batcher.icon(chrome.expandIcon(chrome.isExpanded(element)), expandTint, expandX, my - 8);
     }
 
     private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)

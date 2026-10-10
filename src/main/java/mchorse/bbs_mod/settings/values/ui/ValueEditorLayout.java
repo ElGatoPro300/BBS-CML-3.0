@@ -40,6 +40,8 @@ public class ValueEditorLayout extends BaseValue
     private final Map<String, Set<String>> hiddenByLayout = new LinkedHashMap<>();
     /** Docks left in layout-editing mode, so unlock survives a restart. */
     private final Set<String> unlockedDocks = new HashSet<>();
+    /** Modifier timeline tracks shown in expanded (per-param) mode, by instance id. */
+    private final Set<String> expandedModifierTracks = new HashSet<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
@@ -206,6 +208,38 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
+    public boolean isModifierTrackExpanded(String instanceId)
+    {
+        return instanceId != null && this.expandedModifierTracks.contains(instanceId);
+    }
+
+    public void setModifierTrackExpanded(String instanceId, boolean expanded)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        boolean currently = this.expandedModifierTracks.contains(instanceId);
+
+        if (currently == expanded)
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) ->
+        {
+            if (expanded)
+            {
+                this.expandedModifierTracks.add(instanceId);
+            }
+            else
+            {
+                this.expandedModifierTracks.remove(instanceId);
+            }
+        });
+    }
+
     /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
 
     public void setStateEditorSizeH(float stateEditorSizeH)
@@ -334,6 +368,18 @@ public class ValueEditorLayout extends BaseValue
             data.put("unlocked_docks", unlocked);
         }
 
+        ListType expandedTracks = new ListType();
+
+        for (String id : this.expandedModifierTracks)
+        {
+            expandedTracks.addString(id);
+        }
+
+        if (!expandedTracks.isEmpty())
+        {
+            data.put("expanded_modifier_tracks", expandedTracks);
+        }
+
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
@@ -360,6 +406,7 @@ public class ValueEditorLayout extends BaseValue
         this.bound.clear();
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
+        this.expandedModifierTracks.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
 
@@ -431,6 +478,14 @@ public class ValueEditorLayout extends BaseValue
             if (id != null && id.isString())
             {
                 this.unlockedDocks.add(id.asString());
+            }
+        }
+
+        for (BaseType id : map.getList("expanded_modifier_tracks"))
+        {
+            if (id != null && id.isString())
+            {
+                this.expandedModifierTracks.add(id.asString());
             }
         }
 

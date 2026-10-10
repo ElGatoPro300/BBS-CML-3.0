@@ -7,6 +7,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.resources.Link;
 
+import java.util.Collections;
+import java.util.List;
+
 /**
  * Common-side definition of a modifier type. Client descriptors (icon, panel)
  * are registered separately.
@@ -24,6 +27,16 @@ public interface IModifierType
      * {@link #getId()}.
      */
     public Modifier create();
+
+    /**
+     * Serialized parameter ids that appear as keyframe channels / expanded
+     * timeline tracks (e.g. {@code amount}, {@code speed}). Must match child
+     * value ids on the modifier instance. Default: none.
+     */
+    public default List<String> getAnimatableParams()
+    {
+        return Collections.emptyList();
+    }
 
     /**
      * Picker gate against a form capability snapshot. Default: always compatible

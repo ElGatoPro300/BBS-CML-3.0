@@ -246,10 +246,11 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
 - **Landed:** eliminado `ModifierFilterMode`; `ModifierTargetFilter` = scope + `targets` (legacy `mode=blacklist` vacía targets; `body_part` → `LIMB`); ciclo de scope FORM↔LIMB; `UIBoneTreeList.checks()` columna sticky + toggle al clic; sin toggle whitelist en `UIModifierPanel`.
 
-### 4e — Drag + compact/expanded (Media)
+### 4e — Drag + compact/expanded (Media) ✅
 
 - **DoD:** icono drag + compact/expanded en timeline modifiers; film **y** state; compact = un track paquete, expanded = tracks anidados por param.
 - **Spec:** controles de cabecera de track en la doc de arquitectura.
+- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); builder compact vs `ModifierTrackGroup` + hijos; chrome hover (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag → `moveModifier` con highlight de slot; expanded persistido en `ValueEditorLayout.expanded_modifier_tracks`.
 
 ### 4f — Máscara de componentes (Media → Fuerte)
 
@@ -398,7 +399,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
 | 4d | Media | 🔳 |
-| 4e | Media | 🔳 |
+| 4e | Media | ✅ |
 | 4f | Media→Fuerte | 🔳 |
 | 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |

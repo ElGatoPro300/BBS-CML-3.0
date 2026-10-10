@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.client;
 
+import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -29,4 +30,14 @@ public interface IModifierClientDescriptor
      * Inspector for one stack instance. Null if this type has no editor yet.
      */
     public UIModifierPanel createEditorPanel(Modifier modifier);
+
+    /**
+     * Label for an animatable param id from
+     * {@link mchorse.bbs_mod.modifiers.registry.IModifierType#getAnimatableParams()}.
+     * Default: {@code bbs.ui.forms.editors.modifiers.<paramId>}.
+     */
+    public default IKey getAnimatableParamLabel(String paramId)
+    {
+        return L10n.lang("bbs.ui.forms.editors.modifiers." + paramId);
+    }
 }

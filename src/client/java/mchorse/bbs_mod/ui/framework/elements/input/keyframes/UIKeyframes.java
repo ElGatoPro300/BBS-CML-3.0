@@ -97,6 +97,8 @@ public class UIKeyframes extends UIElement
 
     private SheetCache cache;
 
+    private IKeyframeTrackHeaderChrome trackHeaderChrome;
+
     private UICopyPasteController copyPasteController;
 
     private UIDraggable labelResizer;
@@ -905,6 +907,18 @@ public class UIKeyframes extends UIElement
         this.dopeSheet.addElement(element);
     }
 
+    public UIKeyframes trackHeaderChrome(IKeyframeTrackHeaderChrome chrome)
+    {
+        this.trackHeaderChrome = chrome;
+
+        return this;
+    }
+
+    public IKeyframeTrackHeaderChrome getTrackHeaderChrome()
+    {
+        return this.trackHeaderChrome;
+    }
+
     public void pickKeyframe(Keyframe keyframe)
     {
         this.posePending.picked(keyframe);
@@ -1171,6 +1185,11 @@ public class UIKeyframes extends UIElement
     @Override
     protected boolean subMouseReleased(UIContext context)
     {
+        if (this.trackHeaderChrome != null && this.trackHeaderChrome.isDragging())
+        {
+            this.trackHeaderChrome.onEndDrag();
+        }
+
         this.currentGraph.mouseReleased(context);
 
         if (this.selecting)

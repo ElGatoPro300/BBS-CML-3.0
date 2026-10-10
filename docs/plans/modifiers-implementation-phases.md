@@ -245,10 +245,11 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **Spec:** `bbs-3.0-modifiers-and-variables.md` (rig mini-tree / target filter).
 - **Landed:** deleted `ModifierFilterMode`; `ModifierTargetFilter` is scope + `targets` only (legacy `mode=blacklist` clears targets; `body_part` → `LIMB`); scope cycle FORM↔LIMB; `UIBoneTreeList.checks()` sticky checkbox column + plain-click toggle; whitelist toggle removed from `UIModifierPanel`.
 
-### 4e — Track drag + compact/expanded (Media)
+### 4e — Track drag + compact/expanded (Media) ✅
 
 - **DoD:** hover drag handle + compact/expanded icon on modifiers timeline; works in **film and state** editors; compact = one package track, expanded = nested param tracks.
 - **Spec:** track header controls section in the architecture doc.
+- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); `ModifierKeyframeSheetBuilder` compact package vs `ModifierTrackGroup` + param children; hover chrome via `IKeyframeTrackHeaderChrome` / `ModifierTrackHeaderChrome` (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag reorder → `moveModifier` with slot highlight; expanded set persisted in `ValueEditorLayout.expanded_modifier_tracks`.
 
 ### 4f — Component mask (Media → Fuerte)
 
@@ -397,7 +398,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
 | 4d | Media | 🔳 |
-| 4e | Media | 🔳 |
+| 4e | Media | ✅ |
 | 4f | Media→Fuerte | 🔳 |
 | 4g | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |

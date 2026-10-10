@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -17,6 +18,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -42,6 +44,7 @@ public class UIModifiersTimelineView extends UIElement
     public final UIKeyframeEditor keyframeEditor;
 
     private final ModifierTimelineHost host;
+    private final ModifierTrackHeaderChrome headerChrome;
 
     private Form lastForm;
     private ModifierKeyframeMaps lastMaps;
@@ -51,6 +54,11 @@ public class UIModifiersTimelineView extends UIElement
     {
         this.host = host;
         this.trackModel = new ModifierTrackListModel();
+        this.headerChrome = new ModifierTrackHeaderChrome(
+            () -> this.trackModel.getStack(),
+            this::forceResync,
+            this::afterStackChange
+        );
 
         this.emptyHint = UI.label(UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY).background();
 
@@ -73,6 +81,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor = editor;
         this.keyframeEditor.setUndoId(this.host.getUndoId());
         this.keyframeEditor.view.duration(this.host.getDuration());
+        this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
         );
@@ -105,7 +114,7 @@ public class UIModifiersTimelineView extends UIElement
 
         this.trackModel.bind(form == null ? null : form.modifiers);
 
-        String fingerprint = this.trackModel.orderFingerprint();
+        String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint();
 
         if (form == this.lastForm && maps == this.lastMaps && fingerprint.equals(this.lastFingerprint))
         {
@@ -149,14 +158,39 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        List<UIKeyframeSheet> sheets = ModifierKeyframeSheetBuilder.buildSheets(form.modifiers, maps);
+        List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
+            form.modifiers,
+            maps,
+            (instanceId) -> BBSSettings.editorLayoutSettings != null
+                && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId)
+        );
 
-        for (UIKeyframeSheet sheet : sheets)
+        for (UIKeyframeElement element : elements)
         {
-            this.keyframeEditor.view.addSheet(sheet);
+            this.keyframeEditor.view.addElement(element);
+        }
+    }
+
+    private String expandFingerprint()
+    {
+        if (BBSSettings.editorLayoutSettings == null || this.trackModel.isEmpty())
+        {
+            return "";
         }
 
-        this.keyframeEditor.view.organizeTracks();
+        StringBuilder builder = new StringBuilder();
+
+        for (Modifier modifier : this.trackModel.getStack().getAllTyped())
+        {
+            String id = modifier.instanceId.get();
+
+            if (BBSSettings.editorLayoutSettings.isModifierTrackExpanded(id))
+            {
+                builder.append(id).append('\n');
+            }
+        }
+
+        return builder.toString();
     }
 
     /**
@@ -246,6 +280,12 @@ public class UIModifiersTimelineView extends UIElement
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
                     {
                         form.modifiers.removeModifier(modifier);
+
+                        if (BBSSettings.editorLayoutSettings != null)
+                        {
+                            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
+                        }
+
                         ModifierKeyframeUiCleanup.removeChannelsForModifier(this.getContext(), form, modifier);
                         this.afterStackChange();
                     });
