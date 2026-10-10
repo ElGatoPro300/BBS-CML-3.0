@@ -174,11 +174,39 @@ Omit unused fields only if the tool does not expose them; do not invent numbers.
 
 ## 7. Failure handling
 
-If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
+If `agy` is missing, auth fails, rate-limits, hangs, permission-denies, or returns unusable / empty output:
 
-1. Emit a **short non-blocking warning** in the Cursor reply.
-2. **Continue** with Cursor-only behavior for the rest of the turn.
-3. Do not retry `agy` in a loop on the same failure.
+1. **Continue** with Cursor-only behavior for the rest of the turn (do not block the user’s task).
+2. Do not retry `agy` in a loop on the same failure.
+3. **At the end of the Cursor reply** (after the work summary / quota footer when present), always include a short **`agy` failure report** with three parts:
+   - **That it failed** — state clearly that `agy` did not complete usefully this turn.
+   - **Why** — the concrete cause from stderr / exit (e.g. missing CLI, auth, rate limit, hang/timeout, empty stdout, headless `read_file` auto-deny, invalid `--model`).
+   - **How to fix** — one actionable next step when known (examples below). If the cause is unknown, say so and suggest the smallest diagnostic (`agy --help`, `agy --print "/usage"`, check `~/.gemini/antigravity-cli/settings.json`).
+
+Do **not** hide a failed `agy` call behind a silent Cursor-only fallback. The developer should see failure + reason + fix even when the turn’s code/docs work still finished via Cursor.
+
+### Common causes and fixes
+
+| Symptom | Likely cause | Fix |
+|---------|--------------|-----|
+| `read_file` / “headless mode cannot prompt” / empty stdout after jetski permission deny | Path not in `permissions.allow`; print mode cannot interactively approve | Add `read_file(<path>/)` under `permissions.allow` in `~/.gemini/antigravity-cli/settings.json` for every tree `agy` must read (e.g. this repo **and** a sibling 2.2 clone). Prefer both `c:/...` and `C:/...` forms on Windows. Or pass a Cursor-verified context pack so `agy` needs no filesystem reads. Do **not** use `--dangerously-skip-permissions` (repo policy + often denied in settings). |
+| `invalid model selection` / model not recognized | Wrong `--model` label for this CLI build | Use a label from the error’s “Available models” list (e.g. `Gemini 3.8 Flash (Medium)`). Avoid unsupported `--effort` combos for that model. |
+| Auth / login errors | Session expired or Credential Manager gap on Windows | Re-auth with the Antigravity CLI login flow; prefer `agy --print "/usage"` to verify the same session. |
+| Rate limit / quota exhausted | Gemini or Claude+GPT bucket empty | Wait for reset (times from `/usage`); switch to a model group with remaining quota, or Cursor-only until reset. |
+| `agy` missing / command not found | CLI not on `PATH` | Install / fix Antigravity CLI; confirm `agy --help` from repo root. |
+| Hang / timeout / no output | Stuck tool or network | Kill the hung process; retry once with a **narrower** prompt and denser context pack; otherwise Cursor-only. |
+
+### Suggested failure footer
+
+Place after the quota footer (or alone if quota was not collected):
+
+```text
+---
+agy: failed this turn.
+Reason: <exact/summarized stderr or classification from the table above>
+Fix: <one concrete step, or "unknown — try …">
+Work continued with Cursor-only for the rest of the turn.
+```
 
 ---
 
@@ -200,3 +228,4 @@ If `agy` is missing, auth fails, rate-limits, hangs, or returns unusable output:
 - [ ] Docs / code edits done by Cursor (or only within explicit user-authorized `agy` scope)
 - [ ] FEATURE-RULES still obeyed
 - [ ] Quota footer (Gemini + Claude/GPT) or non-blocking unavailable note
+- [ ] If `agy` failed: end-of-reply report with **failed** + **reason** + **fix** (see §7); work may still continue Cursor-only

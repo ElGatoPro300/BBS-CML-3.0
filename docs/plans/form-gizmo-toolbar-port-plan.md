@@ -180,7 +180,7 @@ Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6 → G7**. Plan c
 
 - 2.2 seeds: inline `UIFormEditor` gizmo strip + `FormEditorGizmoToolbarButtons` + `UIFormEditorGizmoToolbarOverlayPanel` + `UIIconToolbarOrderEditor`; TARGET cycle FORM/POSE with model-settings hooks.
 - 3.0 land: `FormEditorGizmoToolbar` collaborator (modes → `GizmoDrawMode`, prefs menus, RMB overlay); `UIIconToolbarOrderEditor` under `settings/ui/`; thin mount on `UIFormEditor` + layout hook in `UIFormEditorSidebars.updateStatesEditorLayout`; anchor `forms.x(1F, 8).y(8)`.
-- TARGET adaptation (Q4): toggles shared `UIFormOutliner.bodyPartGizmo` (`toggleBodyPartGizmo`) — not a parallel FORM/POSE enum / modelSettingsEditor path (absent in 3.0 dual-sidebar shell). Icon/tooltip: body-part → pose, else transform.
+- TARGET adaptation (Q4): restored 2.2 `GizmoTarget` FORM↔POSE on `FormEditorGizmoController` (enabled for `UIModelForm`); outliner body-part gizmo stays separate. Icon/tooltip: FORM→transform, POSE→pose.
 - Locales: `FILM_GIZMO_POSE|TARGET|TRANSFORM`, `FORMS_EDITOR_GIZMO_TOOLBAR_HINT`, `bbs.config.gizmos.form_gizmo_toolbar(+-comment)`.
 
 ### G6 wave notes

@@ -35,7 +35,7 @@ Plans: [`../plans/form-editor-dual-sidebar-plan.md`](../plans/form-editor-dual-s
 | Dual sidebars | `UIFormEditorSidebars` | Split persist, left outliner/body split, rail resizers, states insets, toggle-both, `EditorSidebarSizing`; notifies gizmo toolbar on states layout |
 | Body-part actions | `FormEditorBodyPartActions` | CRUD, clipboard controller, context menu, setup-face |
 | Gizmo / pick | `FormEditorGizmoController` | Viewport click, gizmo/hotkey drag, origins/space; public facades on editor |
-| Gizmo toolbar | `FormEditorGizmoToolbar` (+ buttons / overlay / `UIIconToolbarOrderEditor`) | Draw-mode strip, size/thickness/speed menus, TARGET ↔ outliner body-part gizmo, RMB customize; anchored next to left rail |
+| Gizmo toolbar | `FormEditorGizmoToolbar` (+ buttons / overlay / `UIIconToolbarOrderEditor`) | Draw-mode strip, size/thickness/speed menus, TARGET FORM↔POSE (`FormEditorGizmoController.GizmoTarget`), RMB customize; anchored next to left rail |
 | Undo | `UIFormUndoHandler`, `UIFormEditorUndoKeys` | Value undo stack + key bindings |
 | Preview | `UIPickableFormRenderer` | Stencil pick + gizmo viewport bridge |
 | Body-part props UI | `UIBodyPartEditor` | Left-rail props when a part is selected |

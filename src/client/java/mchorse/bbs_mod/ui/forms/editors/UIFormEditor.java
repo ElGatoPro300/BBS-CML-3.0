@@ -399,6 +399,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         return this.gizmo.isBodyPartGizmoMode();
     }
 
+    public void enableFormTransformGizmoFromGeneralPanel()
+    {
+        this.gizmo.enableFormTransformGizmoFromGeneralPanel();
+    }
+
+    public void disableFormTransformGizmo()
+    {
+        this.gizmo.disableFormTransformGizmo();
+    }
+
     public GizmoDrag buildHotkeyDrag(UIPropTransform transform)
     {
         return this.gizmo.buildHotkeyDrag(transform);
@@ -664,6 +674,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.setEditor(this);
         this.editor.startEdit(form);
         this.editor.full(this.formEditor).resize();
+        this.gizmo.syncTargetToEditor();
         this.refillState();
 
         return true;

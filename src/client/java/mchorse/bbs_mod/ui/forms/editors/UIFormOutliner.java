@@ -169,7 +169,7 @@ public class UIFormOutliner extends UIElement
         return this.bodyPartGizmo;
     }
 
-    /** Shared with form gizmo toolbar TARGET (Q4 — one state, not a parallel flag). */
+    /** Outliner-only body-part gizmo toggle (independent of toolbar FORM↔POSE TARGET). */
     public void toggleBodyPartGizmo()
     {
         this.bodyPartGizmo = !this.bodyPartGizmo;

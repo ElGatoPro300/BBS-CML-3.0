@@ -24,7 +24,8 @@ import java.util.Map;
 
 /**
  * Form-editor gizmo mode strip (2.2 mount peeled out of {@link UIFormEditor}).
- * TARGET toggles the existing outliner body-part gizmo flag (Q4).
+ * TARGET cycles FORM ↔ POSE like 2.2 ({@link FormEditorGizmoController.GizmoTarget});
+ * outliner body-part gizmo remains a separate control.
  */
 public class FormEditorGizmoToolbar
 {
@@ -226,37 +227,31 @@ public class FormEditorGizmoToolbar
 
     private void cycleTarget()
     {
-        if (this.editor.outliner == null)
-        {
-            return;
-        }
-
-        this.editor.outliner.toggleBodyPartGizmo();
+        this.editor.gizmo.cycleGizmoTarget();
         this.refreshTargetButton();
     }
 
     private Icon getTargetIcon()
     {
-        if (this.editor.outliner != null && this.editor.outliner.isBodyPartGizmo())
+        if (this.editor.gizmo.isGizmoTargetingFormTransform())
         {
-            return Icons.POSE;
+            return Icons.GEAR;
         }
 
-        return Icons.GEAR;
+        return Icons.POSE;
     }
 
     private void refreshTargetButton()
     {
-        boolean bodyPart = this.editor.outliner != null && this.editor.outliner.isBodyPartGizmo();
-        IKey tooltip = bodyPart ? UIKeys.FILM_GIZMO_POSE : UIKeys.FILM_GIZMO_TRANSFORM;
+        this.editor.gizmo.syncTargetToEditor();
+
+        IKey tooltip = this.editor.gizmo.isGizmoTargetingFormTransform()
+            ? UIKeys.FILM_GIZMO_TRANSFORM
+            : UIKeys.FILM_GIZMO_POSE;
 
         this.targetBtn.tooltip(tooltip, Direction.RIGHT);
-        this.targetBtn.active(bodyPart);
-
-        UIForms.FormEntry current = this.editor.formsList == null ? null : this.editor.formsList.getCurrentFirst();
-        boolean canTarget = current != null && current.part != null && current.getForm() != null;
-
-        this.targetBtn.setEnabled(canTarget);
+        this.targetBtn.active(false);
+        this.targetBtn.setEnabled(this.editor.gizmo.supportsPoseGizmoTarget());
     }
 
     private void openCustomizer()
