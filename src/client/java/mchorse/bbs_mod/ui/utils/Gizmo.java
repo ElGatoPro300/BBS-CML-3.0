@@ -994,8 +994,21 @@ public class Gizmo
             building = true;
 
             final BufferBuilder b = builder;
-            GizmoHandleLayout.collectHandles(layout, (handle, x1, y1, z1, x2, y2, z2, color) ->
-                Draw.fillBox(b, stack, x1, y1, z1, x2, y2, z2, color));
+
+            GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
+            {
+                @Override
+                public void box(Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color)
+                {
+                    Draw.fillBox(b, stack, x1, y1, z1, x2, y2, z2, color);
+                }
+
+                @Override
+                public void cone(Handle handle, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, int color)
+                {
+                    Draw.cone(b, stack, apexX, apexY, apexZ, baseX, baseY, baseZ, radius, segments, color);
+                }
+            });
         }
 
         if (active == null)

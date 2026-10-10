@@ -1,6 +1,6 @@
 # Form / shared gizmo modes + gizmo toolbar (2.2 → 3.0)
 
-Status: **G2 done** — hotkey hybrid G/R/S ↔ draw mode + axes-first cycle; G3+ next.  
+Status: **G3 done** — translate arrow cones (visual-only); G4+ next.  
 Branch: current feature / master as agreed when coding starts.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `Gizmo.Mode`, form gizmo toolbar, translate cones.  
 Structural base: keep 3.0 FS-derived `ui/utils/Gizmo*` (not 2.2 monolith).  
@@ -143,13 +143,13 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | **G0** | Lock Phase 2 answers; update this plan “Decisions” | — | **Done** |
 | **G1** | `GizmoDrawMode` + `setMode` filter on FS handles; setting `gizmoDefaultMode`; wire **C** → Combined | G0 | **Done** |
 | **G2** | Hotkey hybrid: couple `enableMode` ↔ draw mode; reorder `HotkeyTarget.steps` (axes→special) | G1 | **Done** |
-| **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | Media |
+| **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | **Done** |
 | **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | Media–Fuerte |
 | **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | Fuerte |
 | **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | Auto |
 | **G7** *(later)* | Film `ValueGizmoToolbar` strip reuse | G4–G5 | Fuerte |
 
-Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G3** arrows (Media — CLI eco).
+Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G4** Values/menus (Media–Fuerte — CLI eco).
 
 ### G1 wave notes
 
@@ -162,6 +162,12 @@ Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G3** 
 - 2.2 seeds: `UIPropTransform.enableMode` early-return when `setMode` changes mode; axis cycle while editing.
 - 3.0 land: `TransformGesture.enableMode(op)` calls `Gizmo.setMode(fromTransformOp)` first; `HotkeyTarget.steps` = axes then SCREEN/ALL/VIEW·SPHERE.
 - Cancel/ESC does **not** revert draw mode (stays on last G/R/S/C choice). Handle-drag overloads unchanged.
+
+### G3 wave notes
+
+- 2.2 seeds: `Draw.cone`, translate tip length 0.35 / 0.18 with scale cubes, tipRadius = axisOffset×2.4.
+- 3.0 land: `Draw.cone` + `HandleSink.cone` (default no-op); visual sink draws cones; stencil stays boxes only.
+- Tip shorter when Combined shows move+scale to reduce cube overlap.
 
 ---
 

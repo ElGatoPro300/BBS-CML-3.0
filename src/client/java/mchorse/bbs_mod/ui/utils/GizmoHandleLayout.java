@@ -13,6 +13,11 @@ public final class GizmoHandleLayout
     private static final float AXIS_OFFSET = 0.008F;
     private static final float SCALE_CUBE_HALF = 0.032F;
     private static final float SCREEN_CUBE_HALF = 0.03F;
+    /** Tip length as fraction of |axisSize| — shorter when scale cubes share the tip (2.2). */
+    private static final float MOVE_TIP_LENGTH = 0.35F;
+    private static final float MOVE_TIP_LENGTH_WITH_SCALE = 0.18F;
+    private static final float MOVE_TIP_RADIUS_FACTOR = 2.4F;
+    private static final int MOVE_TIP_SEGMENTS = 10;
 
     private GizmoHandleLayout()
     {}
@@ -79,19 +84,38 @@ public final class GizmoHandleLayout
         Gizmo.Handle planeXY = showMove ? Gizmo.Handle.MOVE_XY : Gizmo.Handle.SCALE_XY;
         Gizmo.Handle planeZY = showMove ? Gizmo.Handle.MOVE_ZY : Gizmo.Handle.SCALE_ZY;
 
+        float tipLength = Math.abs(axisSize) * (showMove && showScale ? MOVE_TIP_LENGTH_WITH_SCALE : MOVE_TIP_LENGTH);
+        float tipRadius = axisOffset * MOVE_TIP_RADIUS_FACTOR;
+
         if (active == null || active == barX)
         {
             sink.box(barX, 0, -axisOffset, -axisOffset, axisSize, axisOffset, axisOffset, Colors.RED);
+
+            if (showMove)
+            {
+                /* Apex outward; base meets shaft end — visual only (stencil HandleSink no-ops cone). */
+                sink.cone(barX, axisSize + tipLength, 0F, 0F, axisSize, 0F, 0F, tipRadius, MOVE_TIP_SEGMENTS, Colors.RED);
+            }
         }
 
         if (active == null || active == barY)
         {
             sink.box(barY, -axisOffset, 0, -axisOffset, axisOffset, axisSize, axisOffset, Colors.GREEN);
+
+            if (showMove)
+            {
+                sink.cone(barY, 0F, axisSize + tipLength, 0F, 0F, axisSize, 0F, tipRadius, MOVE_TIP_SEGMENTS, Colors.GREEN);
+            }
         }
 
         if (active == null || active == barZ)
         {
             sink.box(barZ, -axisOffset, -axisOffset, 0, axisOffset, axisOffset, axisSize, Colors.BLUE);
+
+            if (showMove)
+            {
+                sink.cone(barZ, 0F, 0F, axisSize + tipLength, 0F, 0F, axisSize, tipRadius, MOVE_TIP_SEGMENTS, Colors.BLUE);
+            }
         }
 
         sink.centreMask(axisOffset);
@@ -153,6 +177,12 @@ public final class GizmoHandleLayout
     public interface HandleSink
     {
         void box(Gizmo.Handle handle, float x1, float y1, float z1, float x2, float y2, float z2, int color);
+
+        /**
+         * Translate arrow tip (visual). Default no-op so stencil/hit sinks keep box picking only.
+         */
+        default void cone(Gizmo.Handle handle, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, int color)
+        {}
 
         default void centreMask(float half)
         {}
