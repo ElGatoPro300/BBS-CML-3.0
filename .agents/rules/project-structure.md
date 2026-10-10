@@ -79,7 +79,7 @@ Detail: `docs/architecture/film-shell.md`
 
 ### Form shell
 
-Form palette editor orchestrator (`UIFormEditor`) after dual-sidebar UX + R1–R3 peels: `UIFormOutliner`, `UIFormEditorSidebars`, `FormEditorBodyPartActions`, `FormEditorGizmoController`. Private dual rails (not film dock); IK/Physics tabs gated. Gizmo toolbar still deferred.
+Form palette editor orchestrator (`UIFormEditor`) after dual-sidebar UX + R1–R3 peels + form gizmo toolbar (G1–G5): `UIFormOutliner`, `UIFormEditorSidebars`, `FormEditorBodyPartActions`, `FormEditorGizmoController`, `FormEditorGizmoToolbar`. Private dual rails (not film dock); IK/Physics tabs gated. Film gizmo strip = plan G7 / Block K.
 
 Detail: `docs/architecture/form-shell.md`
 
