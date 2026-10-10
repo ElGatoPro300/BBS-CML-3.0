@@ -216,10 +216,9 @@ public abstract class BaseFilmController
 
             if (stencilMap == null)
             {
-                /* Vanilla keeps the camera view outside this stack. Capture the full view before orienting the gizmo. */
-                Matrix4f placement = stack.peek().getPositionMatrix();
-
-                RenderSystem.getModelViewMatrix().mul(placement, placement);
+                /* Vanilla keeps the camera view outside this stack; Iris may already bake it.
+                 * Safe compose avoids double-MV (halves keep-screen-size distance). */
+                Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
             }
 
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));

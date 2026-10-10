@@ -67,18 +67,24 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, this::cyclePanels);
     }
 
+    /**
+     * Form-level (General) transform the gizmo edits when TARGET is FORM.
+     * Forms with a pose editor expose pose separately (see {@link UIModelForm#getPoseGizmoTransform()}).
+     */
     public UIPropTransform getEditableTransform()
     {
-        UIPoseEditor poseEditor = this.getPoseEditor();
-
-        if (poseEditor != null)
-        {
-            return poseEditor.transform;
-        }
-
-        this.setPanel(this.generalPanel);
-
         return this.general;
+    }
+
+    @Override
+    public void setPanel(UIFormPanel<T> panel)
+    {
+        super.setPanel(panel);
+
+        if (panel == this.generalPanel && this.editor != null)
+        {
+            this.editor.enableFormTransformGizmoFromGeneralPanel();
+        }
     }
 
     /**

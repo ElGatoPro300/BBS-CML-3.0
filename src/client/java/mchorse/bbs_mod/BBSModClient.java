@@ -509,6 +509,20 @@ public class BBSModClient implements ClientModInitializer
             UIKeys.ENGINE_ROTATE_3D_SPHERE_MODE_ARCBALL
         );
 
+        BBSSettings.gizmoDefaultMode.modes(
+            UIKeys.FILM_GIZMO_MOVE,
+            UIKeys.FILM_GIZMO_SCALE,
+            UIKeys.FILM_GIZMO_ROTATE,
+            UIKeys.FILM_GIZMO_COMBINED,
+            UIKeys.FILM_GIZMO_TOP
+        );
+
+        BBSSettings.gizmoStyle.modes(
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_1,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_2,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_3
+        );
+
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());
         UIKeys.C_KEYBIND_CATGORIES_TOOLTIP.load(KeyCombo.getCategoryKeys());
 

@@ -121,6 +121,10 @@ F7d kickoff (I0–I4) plus Phase D **hygiene** D0–D7 (D6 skipped). Heavy FPS /
 
 **Iris (F7d + Phase D hygiene D0–D7):** curves + shadow/world gates; recolor / ModelForm / mob pose / particles / RenderLayer hijack; film `hidePlayer` accessors; D6 skipped; D7 checklist closed. `PassPipelineExecutor` / heavy FPS still deferred (evidence-only).
 
+## Gizmo chrome
+
+Film viewport gizmo strip: `FilmGizmoToolbar` mounted on `UIFilmPreview` (plan **G7**). Reuses G4 Values/menus and G5 OrderEditor overlay. Remaining Block K work is **viewport / timeline** toolbars — not this strip.
+
 ## Related
 
 - Alignment plan: [`film-shell-alignment-plan.md`](film-shell-alignment-plan.md)

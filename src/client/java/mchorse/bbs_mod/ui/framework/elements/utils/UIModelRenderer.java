@@ -248,14 +248,16 @@ public abstract class UIModelRenderer extends UIElement
         stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
         MatrixStackUtils.multiply(stack, this.transform);
 
-        Vector3f a = new Vector3f(0F, 0.85F, -1F).normalize();
-        Vector3f b = new Vector3f(0F, 0.85F, 1F).normalize();
-        Matrix3f lightMatrix = new Matrix3f(this.camera.view);
+        /* Keep diffuse normals in model/block space. Baking the orbit camera into NormalMat
+         * made face shading follow the view angle; the world / F7 pass keeps lighting tied to
+         * how the model sits in the world instead. */
+        Matrix3f lightingNormals = new Matrix3f();
 
-        lightMatrix.transform(a);
-        lightMatrix.transform(b);
+        this.transform.normal(lightingNormals);
+        stack.peek().getNormalMatrix().set(lightingNormals);
 
-        RenderSystem.setupLevelDiffuseLighting(a, b);
+        /* Match WorldRenderer's entity-pass diffuse (and F7 model-block draws). */
+        BBSRendering.setupMatchingWorldDiffuseLighting();
 
         if (this.grid)
         {

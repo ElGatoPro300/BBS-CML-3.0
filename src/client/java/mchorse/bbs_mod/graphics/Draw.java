@@ -20,6 +20,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 public class Draw
 {
+    /* Render-thread scratch for cone bases (avoids per-frame float[] allocs; size ≥ max segments). */
+    private static final float[] SCRATCH_COS_U = new float[65];
+    private static final float[] SCRATCH_SIN_U = new float[65];
+
     public static void renderBox(MatrixStack stack, double x, double y, double z, double w, double h, double d)
     {
         renderBox(stack, x, y, z, w, h, d, 1, 1, 1);
@@ -304,6 +308,116 @@ public class Draw
         }
 
         stack.pop();
+    }
+
+    /**
+     * Solid cone (with capped base) between apex and base — gizmo translate arrow tips (2.2).
+     * Base circle is perpendicular to the apex→base axis.
+     */
+    public static void cone(BufferBuilder builder, MatrixStack stack, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, float r, float g, float b, float a)
+    {
+        if (segments < 3 || segments >= SCRATCH_COS_U.length)
+        {
+            return;
+        }
+
+        Matrix4f mat = stack.peek().getPositionMatrix();
+
+        float dx = baseX - apexX;
+        float dy = baseY - apexY;
+        float dz = baseZ - apexZ;
+        float len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+        if (len < 1.0E-6F)
+        {
+            return;
+        }
+
+        dx /= len;
+        dy /= len;
+        dz /= len;
+
+        float upx = 0F;
+        float upy = 1F;
+        float upz = 0F;
+
+        if (Math.abs(dy) > 0.99F)
+        {
+            upx = 1F;
+            upy = 0F;
+            upz = 0F;
+        }
+
+        float rx = dy * upz - dz * upy;
+        float ry = dz * upx - dx * upz;
+        float rz = dx * upy - dy * upx;
+        float rl = (float) Math.sqrt(rx * rx + ry * ry + rz * rz);
+
+        if (rl < 1.0E-6F)
+        {
+            return;
+        }
+
+        rx /= rl;
+        ry /= rl;
+        rz /= rl;
+
+        float ux = ry * dz - rz * dy;
+        float uy = rz * dx - rx * dz;
+        float uz = rx * dy - ry * dx;
+
+        float[] cosA = SCRATCH_COS_U;
+        float[] sinA = SCRATCH_SIN_U;
+
+        for (int i = 0; i < segments; i++)
+        {
+            double ang = Math.PI * 2D * i / segments;
+
+            cosA[i] = (float) Math.cos(ang);
+            sinA[i] = (float) Math.sin(ang);
+        }
+
+        for (int i = 0; i < segments; i++)
+        {
+            int i2 = (i + 1) % segments;
+            float c1 = cosA[i];
+            float s1 = sinA[i];
+            float c2 = cosA[i2];
+            float s2 = sinA[i2];
+
+            float x1 = baseX + (rx * c1 + ux * s1) * radius;
+            float y1 = baseY + (ry * c1 + uy * s1) * radius;
+            float z1 = baseZ + (rz * c1 + uz * s1) * radius;
+
+            float x2 = baseX + (rx * c2 + ux * s2) * radius;
+            float y2 = baseY + (ry * c2 + uy * s2) * radius;
+            float z2 = baseZ + (rz * c2 + uz * s2) * radius;
+
+            builder.vertex(mat, apexX, apexY, apexZ).color(r, g, b, a);
+            builder.vertex(mat, x1, y1, z1).color(r, g, b, a);
+            builder.vertex(mat, x2, y2, z2).color(r, g, b, a);
+
+            /* Base cap */
+            builder.vertex(mat, x1, y1, z1).color(r, g, b, a);
+            builder.vertex(mat, baseX, baseY, baseZ).color(r, g, b, a);
+            builder.vertex(mat, x2, y2, z2).color(r, g, b, a);
+        }
+    }
+
+    public static void cone(BufferBuilder builder, MatrixStack stack, float apexX, float apexY, float apexZ, float baseX, float baseY, float baseZ, float radius, int segments, int color)
+    {
+        float a = ((color >> 24) & 0xff) / 255F;
+
+        if (a <= 0F)
+        {
+            a = 1F;
+        }
+
+        cone(builder, stack, apexX, apexY, apexZ, baseX, baseY, baseZ, radius, segments,
+            ((color >> 16) & 0xff) / 255F,
+            ((color >> 8) & 0xff) / 255F,
+            (color & 0xff) / 255F,
+            a);
     }
 
     public static void sphere(BufferBuilder builder, MatrixStack stack, float radius, int rings, int sectors, float r, float g, float b, float a)

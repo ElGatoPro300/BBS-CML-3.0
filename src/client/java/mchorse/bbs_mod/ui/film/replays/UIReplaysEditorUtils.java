@@ -121,7 +121,7 @@ public class UIReplaysEditorUtils
                 return;
             }
 
-            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), model.disabledBones);
+            rootNodes = buildBoneNodes(model.model, model.model.getRootGroupKeys(), model.getEffectiveDisabledBones());
             parentOf = model.model::getParentGroupKey;
         }
         else if (modelForm instanceof MobForm mobForm)
@@ -634,7 +634,7 @@ public class UIReplaysEditorUtils
 
         List<String> bones = new ArrayList<>(model.model.getGroupKeysInHierarchyOrder());
 
-        bones.removeIf(model.disabledBones::contains);
+        bones.removeIf(model.getEffectiveDisabledBones()::contains);
 
         List<Keyframe<Pose>> selectedKeyframes = (List<Keyframe<Pose>>) (List<?>) poseSheet.selection.getSelected();
 
@@ -707,7 +707,7 @@ public class UIReplaysEditorUtils
             {
                 for (String modelGroup : model.model.getAdjacentGroups(bone))
                 {
-                    if (model.disabledBones.contains(modelGroup))
+                    if (model.getEffectiveDisabledBones().contains(modelGroup))
                     {
                         continue;
                     }
@@ -740,7 +740,7 @@ public class UIReplaysEditorUtils
             {
                 for (String modelGroup : model.model.getHierarchyGroups(bone))
                 {
-                    if (model.disabledBones.contains(modelGroup))
+                    if (model.getEffectiveDisabledBones().contains(modelGroup))
                     {
                         continue;
                     }

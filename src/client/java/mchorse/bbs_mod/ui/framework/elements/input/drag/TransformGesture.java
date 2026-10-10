@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -108,6 +109,27 @@ public class TransformGesture implements DragContext
 
     public void enableMode(TransformOp op)
     {
+        /* 2.2 hybrid: first press that changes draw mode only switches handles; repeats cycle axes. */
+        if (Gizmo.INSTANCE.setMode(GizmoDrawMode.fromTransformOp(op)))
+        {
+            /* Discard any in-progress preview — mode switches must not confirm values. */
+            if (this.editing)
+            {
+                this.reject();
+            }
+
+            return;
+        }
+
+        /* Drop the previous step's preview before building the next drag basis.
+         * Otherwise freshHotkeyDrag() bakes axes from the unconfirmed tilt (e.g. trackball
+         * → X) and the next axis edit applies around the wrong frame. */
+        if (this.editing)
+        {
+            this.restore();
+            this.host.refreshFields();
+        }
+
         GizmoDrag drag = this.host.freshHotkeyDrag();
         boolean ray = drag != null;
         HotkeyTarget target = this.nextHotkeyTarget(op, ray);
@@ -254,6 +276,18 @@ public class TransformGesture implements DragContext
             this.restore();
         }
 
+        /* Hotkey steps must sample Jacobians/axes from the restored transform, not from
+         * an unconfirmed preview left by the previous cycle step. */
+        if (hotkeyMode)
+        {
+            GizmoDrag fresh = this.host.freshHotkeyDrag();
+
+            if (fresh != null)
+            {
+                drag = fresh;
+            }
+        }
+
         this.editing = true;
         this.axis = axis;
         this.axis2 = axis2;
@@ -393,6 +427,13 @@ public class TransformGesture implements DragContext
 
     private void restore()
     {
+        Transform live = this.host.getTransform();
+
+        if (live == null)
+        {
+            return;
+        }
+
         this.host.setT(null, this.cache.translate.x, this.cache.translate.y, this.cache.translate.z);
         this.host.setS(null, this.cache.scale.x, this.cache.scale.y, this.cache.scale.z);
 
@@ -402,6 +443,10 @@ public class TransformGesture implements DragContext
         }
         else
         {
+            /* Preview paths may have forced QUATERNION via setRQuat; put Euler back so
+             * setR writes rotate[] instead of baking degrees into quat only. */
+            live.rotationMode = Transform.RotationMode.EULER;
+            live.quat.set(this.cache.quat);
             this.host.setR(null, MathUtils.toDeg(this.cache.rotate.x), MathUtils.toDeg(this.cache.rotate.y), MathUtils.toDeg(this.cache.rotate.z));
         }
     }

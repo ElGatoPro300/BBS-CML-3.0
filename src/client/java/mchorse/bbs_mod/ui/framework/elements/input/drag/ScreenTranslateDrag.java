@@ -4,6 +4,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.GizmoJacobian;
+import mchorse.bbs_mod.ui.utils.GizmoTranslateSpeed;
 import mchorse.bbs_mod.utils.Axis;
 
 import org.joml.Matrix3f;
@@ -124,7 +125,8 @@ public class ScreenTranslateDrag extends TranslateDrag
 
         ray.div(distance);
 
-        float step = applyStepModifiers((float) (context.mouseWheel * distance * DEPTH_WHEEL_FACTOR));
+        float step = applyStepModifiers((float) (context.mouseWheel * distance * DEPTH_WHEEL_FACTOR))
+            * GizmoTranslateSpeed.multiplier();
 
         Vector3f worldStep = new Vector3f((float) (ray.x * step), (float) (ray.y * step), (float) (ray.z * step));
         Vector3f translateStep = this.screenInverseJacobian.transform(new Vector3f(worldStep));

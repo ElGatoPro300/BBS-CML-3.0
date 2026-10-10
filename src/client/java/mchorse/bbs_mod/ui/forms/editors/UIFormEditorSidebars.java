@@ -268,6 +268,11 @@ public class UIFormEditorSidebars
         {
             this.editor.openStateEditor.active(this.editor.statesEditor.isVisible());
         }
+
+        if (this.editor.gizmoToolbar != null)
+        {
+            this.editor.gizmoToolbar.onStatesLayoutChanged();
+        }
     }
 
     public void applySidebarSizing()

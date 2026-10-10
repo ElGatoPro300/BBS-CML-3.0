@@ -289,10 +289,10 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🔳 | Viewport: **restore blocks** button | `RESTORE_BLOCKS` | Not on 3.0 strip |
 | 🔳 | Viewport: **render queue** button | `RENDER_QUEUE` | Not on 3.0 strip (also Block H) |
 | 🔳 | Viewport toolbar **horizontal** preference | `editorGizmoToolbarHorizontal` pattern / viewport prefs | Missing with configurable bars |
-| 🔳 | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons` | Missing |
-| 🔳 | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Hotkeys exist elsewhere; no dedicated film gizmo bar |
-| 🔳 | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Missing bar + menus |
-| 🔳 | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Missing |
+| ✅ | Configurable **gizmo toolbar** (order + hide) | `ValueGizmoToolbar`, `GizmoToolbarButtons`, `FilmGizmoToolbar` | Done (G4 Value + G7 film strip) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md) |
+| ✅ | Gizmo toolbar: move / scale / rotate / combined modes | `MOVE`, `SCALE`, `ROTATE`, `COMBINED` | Shared `GizmoDrawMode` + form (G5) + film (G7) strips |
+| ✅ | Gizmo toolbar: top / size / thickness / translate speed | `TOP`, `SIZE`, `THICKNESS`, `TRANSLATE_SPEED` | Menus (G4) + form/film strips (G5/G7); horizontal pref `gizmo_toolbar_horizontal` |
+| ✅ | Gizmo size / thickness / translate-speed context menus | `UIGizmoSizeContextMenu`, `UIGizmoThicknessContextMenu`, `UIGizmoTranslateSpeedContextMenu` | Shared under `ui/film/controller/` (G4); form + future film reuse |
 | 🔳 | Viewport hide-overlays context menu | `UIViewportHideContextMenu` | Missing |
 | 🔳 | **Timeline toolbar** system (dockable sections, menus, registry) | `ui/film/toolbar/*` (`TimelineToolbar`, docks, wiring, interactions) | Package **absent** in 3.0 |
 | 🔳 | Timeline toolbar: clip placement interaction | `ClipPlacementInteractionState`, `UIClipPlacementInteraction` | Missing |
@@ -301,7 +301,7 @@ Land the registry + form defaults + replay/state keyframes **early**. Later VFX 
 | 🔳 | Timeline toolbar: loop marker mode | `LoopMarkerInteractionState`, `UILoopMarkerInteraction` | Missing |
 | 🔳 | Timeline toolbar: viewport interaction mode overlay | `UIInteractionModeOverlay`, `UIViewportInteraction` | Missing |
 | 🔳 | Timeline toolbar docks persistence | `ValueTimelineToolbarDocks`, `TimelineToolbarDock*` | Missing |
-| 🔳 | Form-editor gizmo toolbar value | `ValueFormEditorGizmoToolbar` | Missing |
+| ✅ | Form-editor gizmo toolbar value | `ValueFormEditorGizmoToolbar` | Landed (G4); form strip mount Block M / G5 — see below |
 | ✅ | Fullscreen playback bar | `UIFilmFullscreenPlaybackBar` | Present |
 | ✅ | Placement gizmo 2D (image/subtitle overlays) | 2.2 placeables / 3.0 `ui/film/gizmo/*` | Present (3.0 peel) |
 | 🟨 | Onion skin UI | `UIOnionSkinContextMenu` | Present; parity vs 2.2 toolbar entry |
@@ -344,7 +344,7 @@ Form-editor chrome that is easy to forget when only listing form *types*. Many o
 
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
-| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler`, `UIFormOutliner`, sidebars / body-part / gizmo collaborators | Dual-sidebar + clipboard + R1–R3 peels — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md), [`form-editor-shell-refactor-plan.md`](form-editor-shell-refactor-plan.md), [`../architecture/form-shell.md`](../architecture/form-shell.md) (gizmo toolbar still Block M/K) |
+| ✅ | Form editor shell + undo | `UIFormEditor`, `UIFormUndoHandler`, `UIFormOutliner`, sidebars / body-part / gizmo collaborators | Dual-sidebar + clipboard + R1–R3 peels + form gizmo toolbar (G5) — [`form-editor-dual-sidebar-plan.md`](form-editor-dual-sidebar-plan.md), [`form-editor-shell-refactor-plan.md`](form-editor-shell-refactor-plan.md), [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md), [`../architecture/form-shell.md`](../architecture/form-shell.md) |
 | ✅ | Dual sidebars (left outliner / right inspector) + body-part clipboard icons | `UIFormEditor` left `forms` + header ADD/COPY/PASTE/REMOVE | Done; body-part props on left split; IK/Physics tabs gated (`BBSFeatures`) |
 | ✅ | Body-part editor / nested edit | `UIBodyPartEditor`, `UINestedEdit` | Present |
 | ✅ | Animation states overlay + editors | `UIAnimationStatesOverlayPanel`, … | Present |
@@ -355,7 +355,7 @@ Form-editor chrome that is easy to forget when only listing form *types*. Many o
 | ✅ | Unified pick overlay (3.0) | `UIUnifiedPickOverlayPanel` | 3.0 improvement |
 | ✅ | Pose editor + actions config | `UIPoseEditor`, `UIActionsConfigEditor` | Present |
 | ✅ | Model pose editor | `UIModelPoseEditor` | Present |
-| 🔳 | Form-editor gizmo toolbar overlay | `UIFormEditorGizmoToolbarOverlayPanel`, `FormEditorGizmoToolbarButtons` | Missing (ties to Block K) |
+| ✅ | Form-editor gizmo toolbar strip + overlay | `FormEditorGizmoToolbar`, `UIFormEditorGizmoToolbarOverlayPanel`, `FormEditorGizmoToolbarButtons`, `UIIconToolbarOrderEditor` | Done (G1–G5) — [`form-gizmo-toolbar-port-plan.md`](form-gizmo-toolbar-port-plan.md); film twin still Block K / G7 |
 | 🔳 | Favorite category overlays (add / remove) | `UIFavoriteCategoryOverlayPanel`, `UIRemoveFavoriteCategoryOverlayPanel` | Missing |
 | 🔳 | Order categories overlay | `UIOrderCategoriesOverlayPanel` | Confirm vs 3.0 category drawers |
 | 🔳 | Creative item selector panel | `UICreativeItemSelectorPanel` | Missing |

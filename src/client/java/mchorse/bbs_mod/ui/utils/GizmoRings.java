@@ -29,7 +29,8 @@ import com.mojang.blaze3d.systems.RenderSystem;
  */
 public class GizmoRings
 {
-    public final static float VIEW_RING_SCALE = 1.2F;
+    /** Gray view ring outside the colored XYZ rings (2.2 used 1.12; slightly roomier). */
+    public final static float VIEW_RING_SCALE = 1.18F;
 
     private final static float RING_FACE_ON_BIAS = 0.18F;
     private final static float RING_TAPER_DEGREES = 22F;
@@ -40,7 +41,9 @@ public class GizmoRings
     private VertexBuffer sphereVbo;
 
     private float lastScale = -1F;
-    private float lastThickness = -1F;
+    private float lastSphereThickness = -1F;
+    private float lastViewRadius = -1F;
+    private float lastViewThickness = -1F;
 
     private final ArcSlot[] arcSlots = {new ArcSlot(), new ArcSlot(), new ArcSlot()};
     private final Vector2f arcScratch = new Vector2f();
@@ -54,56 +57,96 @@ public class GizmoRings
         float sweep;
     }
 
-    private void update()
+    private void updateSphere()
     {
         float scale = BBSSettings.axesScale.get();
         float thickness = BBSSettings.axesThickness.get();
 
-        if (this.ringVbo == null || scale != this.lastScale || thickness != this.lastThickness)
+        if (this.sphereVbo == null || scale != this.lastScale || thickness != this.lastSphereThickness)
         {
-            if (this.ringVbo != null)
+            if (this.sphereVbo != null)
             {
-                this.ringVbo.close();
                 this.sphereVbo.close();
             }
 
-            this.ringVbo = new VertexBuffer(GlUsage.STATIC_WRITE);
             this.sphereVbo = new VertexBuffer(GlUsage.STATIC_WRITE);
 
             float radius = 0.22F * scale;
-            float thicknessRing = 0.02F * scale * thickness;
-
             BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
-            Draw.arc3D(builder, new MatrixStack(), Axis.Y, radius, thicknessRing, 1F, 1F, 1F, 0F, 360F);
-            this.ringVbo.bind();
-            this.ringVbo.upload(builder.end());
 
-            builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
             Draw.sphere(builder, new MatrixStack(), radius, 24, 24, 1F, 1F, 1F, 1F);
             this.sphereVbo.bind();
             this.sphereVbo.upload(builder.end());
-
             VertexBuffer.unbind();
 
             this.lastScale = scale;
-            this.lastThickness = thickness;
+            this.lastSphereThickness = thickness;
         }
+    }
+
+    private void ensureViewRing(float radius, float thickness)
+    {
+        if (this.ringVbo != null
+            && Float.compare(radius, this.lastViewRadius) == 0
+            && Float.compare(thickness, this.lastViewThickness) == 0)
+        {
+            return;
+        }
+
+        if (this.ringVbo != null)
+        {
+            this.ringVbo.close();
+        }
+
+        this.ringVbo = new VertexBuffer(GlUsage.DYNAMIC_WRITE);
+
+        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+
+        Draw.arc3D(builder, IDENTITY, Axis.Y, radius, thickness, 1F, 1F, 1F, 0F, 360F);
+        this.ringVbo.bind();
+        this.ringVbo.upload(builder.end());
+        VertexBuffer.unbind();
+
+        this.lastViewRadius = radius;
+        this.lastViewThickness = thickness;
     }
 
     public void drawSphere(Matrix4f modelView, Matrix4f projection)
     {
-        this.update();
+        this.drawSphere(modelView, projection, 1F, 1F, 1F, 1F, 1F);
+    }
 
+    /**
+     * Draws the trackball sphere. {@code radiusScale} is relative to the cached ring radius
+     * ({@code 0.22 * axesScale}) so rotate/combined/top can use 2.2-sized frosted balls.
+     */
+    public void drawSphere(Matrix4f modelView, Matrix4f projection, float r, float g, float b, float a, float radiusScale)
+    {
+        this.updateSphere();
+
+        float[] shaderColor = RenderSystem.getShaderColor();
+        float pr = shaderColor[0];
+        float pg = shaderColor[1];
+        float pb = shaderColor[2];
+        float pa = shaderColor[3];
+
+        Matrix4f matrix = new Matrix4f(modelView);
+
+        if (radiusScale != 1F)
+        {
+            matrix.scale(radiusScale, radiusScale, radiusScale);
+        }
+
+        RenderSystem.setShaderColor(r, g, b, a);
         this.sphereVbo.bind();
         ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
-        this.sphereVbo.draw(modelView, projection, program);
+        this.sphereVbo.draw(matrix, projection, program);
         VertexBuffer.unbind();
+        RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
 
     public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
     {
-        this.update();
-
         Vector2f arc = this.arcScratch;
 
         this.visibleArc(stack, axis, arc);
@@ -159,9 +202,13 @@ public class GizmoRings
         RenderSystem.setShaderColor(pr, pg, pb, pa);
     }
 
-    public void drawBillboard(MatrixStack stack, float r, float g, float b, float a)
+    /**
+     * Camera-facing view ring at {@code radius} with the same tube {@code thickness} as XYZ rings
+     * (no matrix scale — that would fatten the tube when the ring sits outside the cage).
+     */
+    public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
-        this.update();
+        this.ensureViewRing(radius, thickness);
 
         stack.push();
 
@@ -180,8 +227,6 @@ public class GizmoRings
             stack.multiply(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
-        stack.scale(VIEW_RING_SCALE, VIEW_RING_SCALE, VIEW_RING_SCALE);
-
         RenderSystem.setShaderColor(r, g, b, a);
         this.ringVbo.bind();
         ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(ShaderProgramKeys.POSITION_COLOR);
@@ -194,6 +239,21 @@ public class GizmoRings
 
     private void visibleArc(MatrixStack stack, Axis axis, Vector2f out)
     {
+        if (BBSSettings.gizmoFullRotationRings != null && BBSSettings.gizmoFullRotationRings.get())
+        {
+            out.set(0F, 360F);
+
+            return;
+        }
+
+        /* When flip-axes is off, keep half-rings fixed on +side (2.2). */
+        if (BBSSettings.gizmoFlipAxes != null && !BBSSettings.gizmoFlipAxes.get())
+        {
+            out.set(0F, 180F);
+
+            return;
+        }
+
         Matrix4f matrix = stack.peek().getPositionMatrix();
 
         Vector3f camera = matrix.getTranslation(new Vector3f()).negate();
