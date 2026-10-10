@@ -242,7 +242,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             palette.editor.keys().register(Keys.MODEL_BLOCKS_TOGGLE_RENDERING, () -> toggleRendering = !toggleRendering);
             palette.editor.renderer.full(dashboard.getRoot());
             palette.editor.renderer.setTarget(this.modelBlock.getEntity());
-            palette.editor.renderer.setRenderForm(() -> !toggleRendering);
+            /* 2.2: F7 shows the world mesh via the entity renderer; keep gizmos/picking when
+             * gizmos_world_rendering is on, but hide the preview form mesh so it does not cover the world. */
+            palette.editor.renderer.setRenderForm(() ->
+                !toggleRendering || BBSSettings.gizmosWorldRendering.get());
+            palette.editor.renderer.setRenderFormMesh(() -> !toggleRendering);
             palette.getEvents().register(UIToggleEditorEvent.class, (e) ->
             {
                 if (e.editing)

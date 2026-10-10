@@ -50,7 +50,8 @@ public class FormEditorGizmoController
         {
             Pair<Form, String> pair = stencil.getPicked();
 
-            if (pair != null)
+            /* Handle ids are Pair(null, name) in the stencil map — never treat as a form pick. */
+            if (pair != null && pair.a != null)
             {
                 this.pickFormFromRenderer(pair);
 

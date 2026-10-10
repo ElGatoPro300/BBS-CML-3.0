@@ -16,13 +16,15 @@ import org.joml.Vector2f;
 public class GizmoInteraction
 {
     private static final int SPHERE_PICK_MIN_RADIUS_PX = 12;
-    private static final int BONE_VS_SPHERE_DRAG_THRESHOLD_PX = 4;
+    /** Drag past this (px) arms trackball; a plain click keeps limb picking. */
+    private static final int BONE_VS_SPHERE_DRAG_THRESHOLD_PX = 6;
 
     private final GizmoViewport viewport;
     private final Vector2f sphereScreenCenter = new Vector2f();
 
     private boolean sphereHovered;
     private boolean gizmoActive;
+    private boolean pendingSphere;
     private int pendingDownX;
     private int pendingDownY;
     private Form pendingPickForm;
@@ -52,14 +54,9 @@ public class GizmoInteraction
 
         StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
 
-        if (stencil.hasPicked())
+        if (stencil.hasPicked() && this.isGizmoHandlePick(stencil))
         {
-            int index = stencil.getIndex();
-
-            if (index >= Gizmo.STENCIL_X && index <= Gizmo.STENCIL_MAX)
-            {
-                return this.startGizmo(context, index);
-            }
+            return this.startGizmo(context, stencil.getIndex());
         }
 
         return false;
@@ -77,6 +74,13 @@ public class GizmoInteraction
             return false;
         }
 
+        /* Never start trackball on press — wait for drag past threshold (limb click-pick). */
+        this.pendingSphere = true;
+        this.pendingDownX = context.mouseX;
+        this.pendingDownY = context.mouseY;
+        this.pendingPickForm = null;
+        this.pendingPickBone = null;
+
         StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
 
         if (stencil.hasPicked())
@@ -85,34 +89,34 @@ public class GizmoInteraction
 
             if (pair != null && pair.a != null)
             {
-                this.pendingDownX = context.mouseX;
-                this.pendingDownY = context.mouseY;
                 this.pendingPickForm = pair.a;
                 this.pendingPickBone = pair.b == null ? "" : pair.b;
-
-                return true;
             }
-
-            return false;
         }
 
-        return this.startGizmo(context, Gizmo.STENCIL_TRACKBALL);
+        return true;
     }
 
     public boolean mouseReleased(UIContext context)
     {
-        if (this.pendingPickForm != null && context.mouseButton == 0)
+        if (!this.pendingSphere || context.mouseButton != 0)
         {
-            Form form = this.pendingPickForm;
-            String bone = this.pendingPickBone;
+            return false;
+        }
 
-            this.clearPending();
+        Form form = this.pendingPickForm;
+        String bone = this.pendingPickBone;
+
+        this.clearPending();
+
+        if (form != null)
+        {
             this.viewport.pickGizmoForm(context, form, bone);
 
             return true;
         }
 
-        return false;
+        return true;
     }
 
     public void update(UIContext context)
@@ -120,6 +124,41 @@ public class GizmoInteraction
         this.pumpDrag(context);
         this.promotePendingPick(context);
         this.updateSphereHover(context);
+    }
+
+    /**
+     * Refresh hover from the last drawn sphere + current stencil. Call before drawing the
+     * frosted ball so form-preview highlight matches the cursor in the same frame.
+     */
+    public void updateSphereHover(UIContext context)
+    {
+        boolean hover = false;
+
+        if (Gizmo.INSTANCE.isSphereInteractive())
+        {
+            if (Gizmo.INSTANCE.isSphereDragging())
+            {
+                hover = true;
+            }
+            else if (!this.stencilWouldWinSpherePick())
+            {
+                Matrix4f projection = this.viewport.getGizmoProjection();
+                Area area = this.viewport.getGizmoArea();
+
+                if (projection != null && area != null && area.isInside(context)
+                    && Gizmo.INSTANCE.computeScreenCenter(projection, area.x, area.y, area.w, area.h, this.sphereScreenCenter))
+                {
+                    float radius = Math.max(SPHERE_PICK_MIN_RADIUS_PX, Gizmo.INSTANCE.computeScreenRadius(projection, area.x, area.y, area.w, area.h));
+                    float dx = context.mouseX - this.sphereScreenCenter.x;
+                    float dy = context.mouseY - this.sphereScreenCenter.y;
+
+                    hover = dx * dx + dy * dy <= radius * radius;
+                }
+            }
+        }
+
+        this.sphereHovered = hover;
+        Gizmo.INSTANCE.setSphereHovered(hover);
     }
 
     private void pumpDrag(UIContext context)
@@ -192,7 +231,7 @@ public class GizmoInteraction
 
     private void promotePendingPick(UIContext context)
     {
-        if (this.pendingPickForm == null)
+        if (!this.pendingSphere)
         {
             return;
         }
@@ -207,53 +246,40 @@ public class GizmoInteraction
         }
     }
 
-    private void updateSphereHover(UIContext context)
-    {
-        boolean hover = false;
-
-        if (Gizmo.INSTANCE.isSphereInteractive())
-        {
-            if (Gizmo.INSTANCE.isSphereDragging())
-            {
-                hover = true;
-            }
-            else if (!this.stencilWouldWinSpherePick())
-            {
-                Matrix4f projection = this.viewport.getGizmoProjection();
-                Area area = this.viewport.getGizmoArea();
-
-                if (projection != null && area != null && area.isInside(context)
-                    && Gizmo.INSTANCE.computeScreenCenter(projection, area.x, area.y, area.w, area.h, this.sphereScreenCenter))
-                {
-                    float radius = Math.max(SPHERE_PICK_MIN_RADIUS_PX, Gizmo.INSTANCE.computeScreenRadius(projection, area.x, area.y, area.w, area.h));
-                    float dx = context.mouseX - this.sphereScreenCenter.x;
-                    float dy = context.mouseY - this.sphereScreenCenter.y;
-
-                    hover = dx * dx + dy * dy <= radius * radius;
-                }
-            }
-        }
-
-        this.sphereHovered = hover;
-        Gizmo.INSTANCE.setSphereHovered(hover);
-    }
-
+    /**
+     * True when a real gizmo handle (axes/rings/planes) is under the cursor.
+     * Form/limb picks use ids from {@link mchorse.bbs_mod.ui.framework.elements.utils.StencilMap#OBJECT_OFFSET}
+     * upward. Handle ids ({@link Gizmo#STENCIL_X}–{@link Gizmo#STENCIL_MAX}) are pre-registered
+     * in {@code StencilMap.setup()} as {@code Pair(null, name)} — so a non-null pair with a null
+     * form still means "handle", not a limb.
+     */
     private boolean stencilWouldWinSpherePick()
     {
-        StencilFormFramebuffer stencil = this.viewport.getGizmoStencil();
+        return this.isGizmoHandlePick(this.viewport.getGizmoStencil());
+    }
 
-        if (!stencil.hasPicked())
+    private boolean isGizmoHandlePick(StencilFormFramebuffer stencil)
+    {
+        if (stencil == null || !stencil.hasPicked())
         {
             return false;
         }
 
         int index = stencil.getIndex();
 
-        return index >= Gizmo.STENCIL_X && index <= Gizmo.STENCIL_MAX;
+        if (index < Gizmo.STENCIL_X || index > Gizmo.STENCIL_MAX)
+        {
+            return false;
+        }
+
+        Pair<Form, String> pair = stencil.getPicked();
+
+        return pair == null || pair.a == null;
     }
 
     private void clearPending()
     {
+        this.pendingSphere = false;
         this.pendingPickForm = null;
         this.pendingPickBone = null;
     }

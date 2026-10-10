@@ -506,6 +506,12 @@ public class BBSModClient implements ClientModInitializer
             UIKeys.FILM_GIZMO_TOP
         );
 
+        BBSSettings.gizmoStyle.modes(
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_1,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_2,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_3
+        );
+
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());
         UIKeys.C_KEYBIND_CATGORIES_TOOLTIP.load(KeyCombo.getCategoryKeys());
 

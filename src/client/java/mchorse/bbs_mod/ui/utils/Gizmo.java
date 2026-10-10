@@ -91,13 +91,21 @@ public class Gizmo
     private boolean hasLastCameraView;
 
     private final GizmoRings rings = new GizmoRings();
+    /** Trackball radius in the distance-scaled gizmo stack (visual / lastSphereMatrix). */
     private float lastSphereLocalRadius;
+    /** {@link GizmoSize} factor applied when {@link #lastSphereLocalRadius} was captured. */
+    private float lastDistanceScale = 1F;
 
     private final Matrix4f lastSphereMatrix = new Matrix4f();
     private boolean hasLastSphereMatrix;
 
     private final StencilFormFramebuffer sphereHighlight = new StencilFormFramebuffer();
     private boolean sphereHovered;
+
+    /** Camera-facing axis signs for translate/scale handles (2.2 {@code lastSx/Y/Z}). */
+    private float lastSx = 1F;
+    private float lastSy = 1F;
+    private float lastSz = 1F;
     private float viewportHeight;
     private HandleMask mask = HandleMask.ALL;
 
@@ -244,18 +252,66 @@ public class Gizmo
 
     public float getSphereWorldRadius()
     {
-        return this.hasLastRenderMatrix ? this.lastSphereLocalRadius : 0F;
+        return this.hasLastRenderMatrix ? this.lastSphereLocalRadius * this.lastDistanceScale : 0F;
     }
 
     public boolean computeScreenCenter(Matrix4f projection, float areaX, float areaY, float areaW, float areaH, Vector2f out)
     {
-        if (!this.hasLastRenderMatrix)
+        return this.projectSpherePoint(projection, areaX, areaY, areaW, areaH, 0F, 0F, 0F, out);
+    }
+
+    public float computeScreenRadius(Matrix4f projection, float areaX, float areaY, float areaW, float areaH)
+    {
+        if (!this.hasLastSphereMatrix || this.lastSphereLocalRadius <= 0F)
+        {
+            return 0F;
+        }
+
+        Vector2f center = new Vector2f();
+
+        if (!this.computeScreenCenter(projection, areaX, areaY, areaW, areaH, center))
+        {
+            return 0F;
+        }
+
+        /* lastSphereMatrix already includes distanceScale; radius is in that same space. */
+        float r = this.lastSphereLocalRadius;
+        float[] xs = {r, 0F, 0F};
+        float[] ys = {0F, r, 0F};
+        float[] zs = {0F, 0F, r};
+        float maxSq = 0F;
+
+        for (int i = 0; i < 3; i++)
+        {
+            Vector2f edge = new Vector2f();
+
+            if (!this.projectSpherePoint(projection, areaX, areaY, areaW, areaH, xs[i], ys[i], zs[i], edge))
+            {
+                continue;
+            }
+
+            float dx = edge.x - center.x;
+            float dy = edge.y - center.y;
+            float d = dx * dx + dy * dy;
+
+            if (d > maxSq)
+            {
+                maxSq = d;
+            }
+        }
+
+        return (float) Math.sqrt(maxSq);
+    }
+
+    private boolean projectSpherePoint(Matrix4f projection, float areaX, float areaY, float areaW, float areaH, float x, float y, float z, Vector2f out)
+    {
+        if (!this.hasLastSphereMatrix || projection == null)
         {
             return false;
         }
 
-        Matrix4f mvp = new Matrix4f(projection).mul(this.lastRenderMatrix);
-        Vector4f clip = mvp.transform(new Vector4f(0F, 0F, 0F, 1F));
+        Matrix4f mvp = new Matrix4f(projection).mul(this.lastSphereMatrix);
+        Vector4f clip = mvp.transform(new Vector4f(x, y, z, 1F));
 
         if (clip.w <= 0F)
         {
@@ -269,53 +325,6 @@ public class Gizmo
         out.y = areaY + (1F - (ndcY * 0.5F + 0.5F)) * areaH;
 
         return true;
-    }
-
-    public float computeScreenRadius(Matrix4f projection, float areaX, float areaY, float areaW, float areaH)
-    {
-        if (!this.hasLastRenderMatrix || this.lastSphereLocalRadius <= 0F)
-        {
-            return 0F;
-        }
-
-        Vector2f center = new Vector2f();
-
-        if (!this.computeScreenCenter(projection, areaX, areaY, areaW, areaH, center))
-        {
-            return 0F;
-        }
-
-        Matrix4f mvp = new Matrix4f(projection).mul(this.lastRenderMatrix);
-        float r = this.lastSphereLocalRadius;
-        float[] xs = {r, 0F, 0F};
-        float[] ys = {0F, r, 0F};
-        float[] zs = {0F, 0F, r};
-        float maxSq = 0F;
-
-        for (int i = 0; i < 3; i++)
-        {
-            Vector4f clip = mvp.transform(new Vector4f(xs[i], ys[i], zs[i], 1F));
-
-            if (clip.w <= 0F)
-            {
-                continue;
-            }
-
-            float ndcX = clip.x / clip.w;
-            float ndcY = clip.y / clip.w;
-            float px = areaX + (ndcX * 0.5F + 0.5F) * areaW;
-            float py = areaY + (1F - (ndcY * 0.5F + 0.5F)) * areaH;
-            float dx = px - center.x;
-            float dy = py - center.y;
-            float d = dx * dx + dy * dy;
-
-            if (d > maxSq)
-            {
-                maxSq = d;
-            }
-        }
-
-        return (float) Math.sqrt(maxSq);
     }
 
     public void renderSphereHighlight(UIContext context, Matrix4f projection, Area area)
@@ -397,13 +406,14 @@ public class Gizmo
             );
 
             RenderSystem.disableDepthTest();
-            RenderSystem.setShaderColor(STENCIL_TRACKBALL / 255F, 0F, 0F, 1F);
 
             float baseRing = 0.22F * BBSSettings.axesScale.get();
             float radiusScale = baseRing > 1.0E-6F ? this.lastSphereLocalRadius / baseRing : 1F;
 
-            this.rings.drawSphere(this.lastSphereMatrix, projection, 1F, 1F, 1F, 1F, radiusScale);
-            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+            /* drawSphere overwrites shader color — encode stencil id in the vertex tint. */
+            this.rings.drawSphere(
+                this.lastSphereMatrix, projection,
+                STENCIL_TRACKBALL / 255F, 0F, 0F, 1F, radiusScale);
             RenderSystem.enableDepthTest();
 
             this.sphereHighlight.unbind();
@@ -633,9 +643,13 @@ public class Gizmo
 
         if (BBSSettings.gizmos.get())
         {
-            GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
+            this.updateFlipSigns(stack);
 
-            /* Local radius in the already distance-scaled stack (2.2 frosted trackball size). */
+            GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
+                this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, false);
+
+            /* Visual / pick space (already distance-scaled). Hover uses lastSphereMatrix. */
+            this.lastDistanceScale = distanceScale;
             this.lastSphereLocalRadius = GizmoHandleLayout.trackballRadius(layout);
             this.lastSphereMatrix.set(stack.peek().getPositionMatrix());
             this.hasLastSphereMatrix = true;
@@ -685,8 +699,8 @@ public class Gizmo
     }
 
     /**
-     * 2.2-style translucent white trackball (idle 0.14 / hover-or-drag 0.28).
-     * Kept out of stencil so bones under the sphere stay pickable.
+     * Translucent white trackball. Kept out of stencil so bones under the sphere stay pickable.
+     * Hover (when no other handle wins the pick) brightens slightly.
      */
     private void drawFrostedTrackball(MatrixStack stack, float opacity)
     {
@@ -702,7 +716,9 @@ public class Gizmo
             return;
         }
 
-        float alpha = (this.isSphereDragging() || this.sphereHovered) ? 0.28F : 0.14F;
+        boolean lit = this.isSphereDragging() || this.sphereHovered;
+        float alpha = lit ? 0.48F : 0.14F;
+        float shade = lit ? 1.0F : 0.92F;
 
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -710,7 +726,7 @@ public class Gizmo
         this.rings.drawSphere(
             stack.peek().getPositionMatrix(),
             RenderSystem.getProjectionMatrix(),
-            0.92F, 0.92F, 0.92F, alpha * opacity,
+            shade, shade, shade, alpha * opacity,
             this.lastSphereLocalRadius / baseRing
         );
         RenderSystem.depthMask(true);
@@ -732,40 +748,107 @@ public class Gizmo
             return;
         }
 
+        float lengthMul = BBSSettings.gizmoGuideLength == null ? 2F : BBSSettings.gizmoGuideLength.get();
+        float thicknessMul = BBSSettings.gizmoGuideThickness == null ? 2F : BBSSettings.gizmoGuideThickness.get();
+        float alpha = BBSSettings.gizmoGuideOpacity == null ? 0.35F : BBSSettings.gizmoGuideOpacity.get();
+
         stack.push();
         this.orientGuide(stack);
 
         BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
 
-        float size = 10000F;
-        float t = 0.005F;
+        float size = 50F * lengthMul;
+        float t = 0.0025F * thicknessMul;
 
         if (debugIndex == STENCIL_X || debugIndex == STENCIL_XZ || debugIndex == STENCIL_XY)
         {
-            Draw.fillBox(builder, stack, -size, -t, -t, size, t, t, Colors.RED);
+            Draw.fillBox(builder, stack, -size, -t, -t, size, t, t, Colors.setA(Colors.RED, alpha));
         }
 
         if (debugIndex == STENCIL_Y || debugIndex == STENCIL_XY || debugIndex == STENCIL_ZY)
         {
-            Draw.fillBox(builder, stack, -t, -size, -t, t, size, t, Colors.GREEN);
+            Draw.fillBox(builder, stack, -t, -size, -t, t, size, t, Colors.setA(Colors.GREEN, alpha));
         }
 
         if (debugIndex == STENCIL_Z || debugIndex == STENCIL_XZ || debugIndex == STENCIL_ZY)
         {
-            Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.BLUE);
+            Draw.fillBox(builder, stack, -t, -t, -size, t, t, size, Colors.setA(Colors.BLUE, alpha));
         }
 
         BuiltBuffer built = builder.endNullable();
 
         if (built != null)
         {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
             RenderSystem.setShader(GameRenderer::getPositionColorProgram);
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             RenderSystem.depthFunc(GL11.GL_ALWAYS);
             BufferRenderer.drawWithGlobalProgram(built);
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
         }
 
         stack.pop();
+    }
+
+    /**
+     * Camera-facing axis signs. Uses gizmo-local camera position (inverse MV, same as 2.2)
+     * plus a small hysteresis band so handles do not flicker when the camera skims a plane.
+     */
+    private void updateFlipSigns(MatrixStack stack)
+    {
+        if (BBSSettings.gizmoFlipAxes != null && !BBSSettings.gizmoFlipAxes.get())
+        {
+            this.lastSx = 1F;
+            this.lastSy = 1F;
+            this.lastSz = 1F;
+
+            return;
+        }
+
+        /* Keep signs stable while a handle or trackball drag is active (2.2: index == -1). */
+        if (this.index >= STENCIL_X && this.index <= STENCIL_MAX)
+        {
+            return;
+        }
+
+        if (this.currentGesture != null && this.currentGesture.isEditing())
+        {
+            return;
+        }
+
+        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f inverse = new Matrix4f(matrix);
+
+        if (!Float.isFinite(inverse.determinant()) || Math.abs(inverse.determinant()) < 1.0E-8F)
+        {
+            return;
+        }
+
+        inverse.invert();
+
+        Vector4f cam = inverse.transform(new Vector4f(0F, 0F, 0F, 1F));
+        float dist = (float) Math.sqrt(cam.x * cam.x + cam.y * cam.y + cam.z * cam.z);
+        float band = Math.max(0.02F, dist * 0.02F);
+
+        this.lastSx = this.flipSignWithHysteresis(cam.x, this.lastSx, band);
+        this.lastSy = this.flipSignWithHysteresis(cam.y, this.lastSy, band);
+        this.lastSz = this.flipSignWithHysteresis(cam.z, this.lastSz, band);
+    }
+
+    private float flipSignWithHysteresis(float camComponent, float previous, float band)
+    {
+        if (camComponent > band)
+        {
+            return 1F;
+        }
+
+        if (camComponent < -band)
+        {
+            return -1F;
+        }
+
+        return previous;
     }
 
     private void orientGuide(MatrixStack stack)
@@ -947,6 +1030,7 @@ public class Gizmo
         this.hasLastSphereMatrix = false;
         this.hasLastCameraView = false;
         this.lastSphereLocalRadius = 0F;
+        this.lastDistanceScale = 1F;
     }
 
     /**
@@ -1041,7 +1125,8 @@ public class Gizmo
 
     private void drawAxes(MatrixStack stack)
     {
-        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
+            this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, false);
 
         Handle active = layout.active;
 
@@ -1067,13 +1152,11 @@ public class Gizmo
                 public void viewRing(Handle handle, int color)
                 {
                     float alpha = Colors.getA(color) * BBSSettings.gizmoOpacity.get() * (constrained ? 0.35F : 1F);
-                    float base = 0.22F * BBSSettings.axesScale.get();
-                    float factor = base > 1.0E-6F ? layout.ringRadius / base : 1F;
+                    float thickness = GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness;
+                    float radius = layout.ringRadius * GizmoRings.VIEW_RING_SCALE;
 
-                    stack.push();
-                    stack.scale(factor, factor, factor);
-                    Gizmo.this.rings.drawBillboard(stack, Colors.getR(color), Colors.getG(color), Colors.getB(color), alpha);
-                    stack.pop();
+                    Gizmo.this.rings.drawBillboard(stack, radius, thickness,
+                        Colors.getR(color), Colors.getG(color), Colors.getB(color), alpha);
                 }
             });
         }
@@ -1129,7 +1212,8 @@ public class Gizmo
 
     private void drawStencilHandles(MatrixStack stack)
     {
-        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(this.activeDragHandle(), this.mask, this.innerScale());
+        GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
+            this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, true);
 
         RenderSystem.disableDepthTest();
 
@@ -1146,13 +1230,10 @@ public class Gizmo
                 @Override
                 public void viewRing(Handle handle, int color)
                 {
-                    float base = 0.22F * BBSSettings.axesScale.get();
-                    float factor = base > 1.0E-6F ? layout.ringRadius / base : 1F;
+                    float thickness = GizmoHandleLayout.RING_THICKNESS_FACTOR * layout.scale * layout.thickness;
+                    float radius = layout.ringRadius * GizmoRings.VIEW_RING_SCALE;
 
-                    stack.push();
-                    stack.scale(factor, factor, factor);
-                    Gizmo.this.rings.drawBillboard(stack, handle.index / 255F, 0F, 0F, 1F);
-                    stack.pop();
+                    Gizmo.this.rings.drawBillboard(stack, radius, thickness, handle.index / 255F, 0F, 0F, 1F);
                 }
             });
         }

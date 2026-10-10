@@ -28,7 +28,15 @@ public final class GizmoSize
             viewportHeight = MinecraftClient.getInstance().getWindow().getFramebufferHeight() / (float) BBSModClient.getGUIScale();
         }
 
-        return projectedScale(modelView, projection, viewportHeight, PIXELS_PER_UNIT);
+        float scale = projectedScale(modelView, projection, viewportHeight, PIXELS_PER_UNIT);
+        float minFloor = BBSSettings.gizmoKeepScreenSizeMin == null ? 0.5F : BBSSettings.gizmoKeepScreenSizeMin.get();
+
+        if (minFloor > 0F)
+        {
+            scale = Math.max(scale, minFloor);
+        }
+
+        return scale;
     }
 
     /** Convert a target pixel length to world units at the handle's origin. */
