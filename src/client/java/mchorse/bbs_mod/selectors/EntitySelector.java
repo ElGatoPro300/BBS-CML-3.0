@@ -11,9 +11,7 @@ import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
 import net.minecraft.nbt.StringNbtReader;
 import net.minecraft.registry.Registries;
-import net.minecraft.storage.NbtWriteView;
 import net.minecraft.text.Text;
-import net.minecraft.util.ErrorReporter;
 import net.minecraft.util.Identifier;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
@@ -46,9 +44,7 @@ public class EntitySelector implements IMapSerializable
 
         if (this.nbt != null)
         {
-            NbtWriteView writeView = NbtWriteView.create(ErrorReporter.EMPTY, mcEntity.getRegistryManager());
-            mcEntity.saveSelfData(writeView);
-            NbtCompound entityCompound = writeView.getNbt();
+            NbtCompound entityCompound = EntitySelectorNbt.capture(mcEntity, true);
 
             if (!this.compare(this.nbt, entityCompound))
             {

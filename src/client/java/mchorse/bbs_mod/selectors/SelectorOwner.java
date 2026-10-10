@@ -10,8 +10,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import net.minecraft.entity.LivingEntity;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.nbt.NbtElement;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
 import net.minecraft.world.World;
 
 import java.util.HashSet;
@@ -62,14 +60,22 @@ public class SelectorOwner
     {
         EntitySelectors selectors = BBSModClient.getSelectors();
 
+        if (selectors.selectors.stream().noneMatch(selector -> selector.enabled))
+        {
+            this.form = null;
+            this.lastNbt = null;
+            this.check = 0L;
+            this.nbtCheck = 0;
+
+            return;
+        }
+
         if (this.nbtCheck <= 0)
         {
             this.nbtCheck = 10;
 
             Set<String> keys = createWhitelist();
-            NbtWriteView view = NbtWriteView.create(ErrorReporter.EMPTY, this.mcEntity.getEntityWorld().getRegistryManager());
-            this.mcEntity.writeData(view);
-            NbtCompound compound = view.getNbt();
+            NbtCompound compound = EntitySelectorNbt.capture(this.mcEntity, false);
             NbtCompound newCompound = new NbtCompound();
 
             for (String key : keys)
