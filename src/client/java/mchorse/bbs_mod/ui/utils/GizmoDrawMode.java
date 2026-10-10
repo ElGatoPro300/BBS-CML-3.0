@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.utils;
 
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
+
 /**
  * Which gizmo handle families are drawn (2.2 {@code Gizmo.Mode} adapted for the FS core).
- * Orthogonal to modal {@link mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp} gestures.
+ * Orthogonal to modal {@link TransformOp} gestures.
  */
 public enum GizmoDrawMode
 {
@@ -22,6 +24,22 @@ public enum GizmoDrawMode
         }
 
         return modes[ordinal];
+    }
+
+    /** Draw mode switched by G / R / S hotkeys (not Combined / Top). */
+    public static GizmoDrawMode fromTransformOp(TransformOp op)
+    {
+        if (op == TransformOp.SCALE)
+        {
+            return SCALE;
+        }
+
+        if (op == TransformOp.ROTATE)
+        {
+            return ROTATE;
+        }
+
+        return TRANSLATE;
     }
 
     /**

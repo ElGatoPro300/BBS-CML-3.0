@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -108,6 +109,12 @@ public class TransformGesture implements DragContext
 
     public void enableMode(TransformOp op)
     {
+        /* 2.2 hybrid: first press that changes draw mode only switches handles; repeats cycle axes. */
+        if (Gizmo.INSTANCE.setMode(GizmoDrawMode.fromTransformOp(op)))
+        {
+            return;
+        }
+
         GizmoDrag drag = this.host.freshHotkeyDrag();
         boolean ray = drag != null;
         HotkeyTarget target = this.nextHotkeyTarget(op, ray);
