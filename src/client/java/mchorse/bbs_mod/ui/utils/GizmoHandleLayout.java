@@ -324,7 +324,10 @@ public final class GizmoHandleLayout
             this.showMove = Gizmo.Element.TRANSLATE.isVisible() && mask.allows(Gizmo.Op.MOVE) && (active == null || active.op == Gizmo.Op.MOVE || active.op == Gizmo.Op.SCREEN);
             this.showScale = Gizmo.Element.SCALE.isVisible() && mask.allows(Gizmo.Op.SCALE) && (active == null || active.op == Gizmo.Op.SCALE || active.op == Gizmo.Op.SCALE_ALL);
             this.showRotate = this.showRings || this.showViewRing;
-            this.combined = this.showMove && this.showScale;
+            /* Shafts sized to the rotate cage whenever rings share the gizmo — not only
+             * move+scale. Replay/player masks omit SCALE; without this they fell back to
+             * SOLO_AXIS_LENGTH_FACTOR (~0.56) and looked tiny next to pose limbs. */
+            this.combined = this.showMove && (this.showScale || this.showRotate);
 
             this.scale = BBSSettings.axesScale.get();
             float visualThickness = BBSSettings.axesThickness.get();
