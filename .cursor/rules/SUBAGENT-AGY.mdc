@@ -26,11 +26,11 @@ When wrapping up and **naming the next** plan row that is Media / Fuerte / Muy f
 5. Expected stdout: **Digest** / Findings / Risks / Open questions / Suggested next steps — digest, not dump.
 6. **Do not re-ingest:** Cursor keeps the Digest; do not paste raw bulky stdout into the thread or re-read whole trees `agy` already covered.
 7. Cursor + FEATURE-RULES + architecture docs **win** over `agy`.
-8. If `agy` fails or soft-denies a tool (empty stdout / `jetski` notice) → short non-blocking warning → continue Cursor-only (no retry loops). For **self-inspect** turns, configure local allow **up front**: `read_file(<clone>/)` + `command(*)` + strong deny (see deep-dive §4). Prefer native `view_file` / `grep_search`; context-only turns need no shell allow.
+8. If `agy` fails or soft-denies a tool (empty stdout / `jetski` notice) → short non-blocking warning → continue Cursor-only (no retry loops); **end the reply** with failed + why + fix (deep-dive §7). For **self-inspect** turns, configure local allow **up front**: `read_file(<clone>/)` + `command(*)` + strong deny (see deep-dive §4). Prefer native `view_file` / `grep_search`; context-only turns need no shell allow.
 9. If **CLI eco**: finish prep before premium execute; skip eco ceremony on Auto-sized slices; prep prepares, it does not simulate the whole high-tier result.
 10. After any turn where `agy` **actually ran**, report remaining **Gemini** and **Claude + GPT** quota % via `agy --print "/usage"` (optional `--output-format json`). Skip the footer if no `agy` call ran.
 11. **Delete** every ephemeral `agy-*.txt` prompt file you created outside the repo once that research batch is done — before the final reply. Never commit prompt scratch files to the repo.
 
 Optional headless **`permissions.allow`** example (local `~/.gemini/antigravity-cli/settings.json`, generic paths — **not** committed to the repo): deep-dive §4 “Headless tool permissions”.
 
-Full break-even, digest, permissions, eco, and quota: see the deep-dive.
+Full break-even, digest, permissions, eco, failure footer, and quota: see the deep-dive.

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -15,6 +16,7 @@ public class AdditiveDrag extends DragStrategy
 {
     private final boolean scaleAll;
     private int lastX;
+    private int lastY;
 
     private final Vector3f quatBaseDeg = new Vector3f();
     private float quatSweepDeg;
@@ -56,6 +58,7 @@ public class AdditiveDrag extends DragStrategy
         }
 
         this.lastX = mouseX;
+        this.lastY = mouseY;
         this.hasStart = true;
     }
 
@@ -64,6 +67,25 @@ public class AdditiveDrag extends DragStrategy
         Transform transform = this.ctx.transform();
 
         return transform != null && transform.rotationMode == Transform.RotationMode.QUATERNION;
+    }
+
+    /** Mouse delta for this step — Y axis can use vertical motion when the setting is off (2.2). */
+    private float mouseDelta(int mouseX, int mouseY)
+    {
+        int dx = mouseX - this.lastX;
+        int dy = mouseY - this.lastY;
+
+        this.lastX = mouseX;
+        this.lastY = mouseY;
+
+        boolean yHorizontal = BBSSettings.gizmoYAxisHorizontal == null || BBSSettings.gizmoYAxisHorizontal.get();
+
+        if (this.axis == Axis.Y && !yHorizontal && this.axis2 == null)
+        {
+            return -dy;
+        }
+
+        return dx;
     }
 
     @Override
@@ -76,9 +98,7 @@ public class AdditiveDrag extends DragStrategy
             return;
         }
 
-        int dx = mouseX - this.lastX;
-
-        this.lastX = mouseX;
+        float delta = this.mouseDelta(mouseX, mouseY);
 
         if (this.refuseConstrainedRotation())
         {
@@ -90,15 +110,15 @@ public class AdditiveDrag extends DragStrategy
 
         if (this.op == TransformOp.TRANSLATE)
         {
-            Vector3f offset = this.spaceTranslateOffset(factor * dx, this.axis, this.axis2);
+            Vector3f offset = this.spaceTranslateOffset(factor * delta, this.axis, this.axis2);
 
             if (offset == null && this.ctx.space().isLocal())
             {
-                offset = this.ctx.localTranslateVector(factor * dx, this.axis);
+                offset = this.ctx.localTranslateVector(factor * delta, this.axis);
 
                 if (this.axis2 != null)
                 {
-                    offset.add(this.ctx.localTranslateVector(factor * dx, this.axis2));
+                    offset.add(this.ctx.localTranslateVector(factor * delta, this.axis2));
                 }
             }
 
@@ -114,7 +134,7 @@ public class AdditiveDrag extends DragStrategy
 
         if (this.op == TransformOp.ROTATE && this.isQuatRotate())
         {
-            this.quatSweepDeg += factor * dx;
+            this.quatSweepDeg += factor * delta;
 
             Vector3f rotated = new Vector3f(this.quatBaseDeg);
 
@@ -135,12 +155,12 @@ public class AdditiveDrag extends DragStrategy
             value.mul(180F / MathUtils.PI);
         }
 
-        if (this.axis == Axis.X || all) value.x += factor * dx;
-        if (this.axis == Axis.Y || all) value.y += factor * dx;
-        if (this.axis == Axis.Z || all) value.z += factor * dx;
-        if (!all && this.axis2 == Axis.X) value.x += factor * dx;
-        if (!all && this.axis2 == Axis.Y) value.y += factor * dx;
-        if (!all && this.axis2 == Axis.Z) value.z += factor * dx;
+        if (this.axis == Axis.X || all) value.x += factor * delta;
+        if (this.axis == Axis.Y || all) value.y += factor * delta;
+        if (this.axis == Axis.Z || all) value.z += factor * delta;
+        if (!all && this.axis2 == Axis.X) value.x += factor * delta;
+        if (!all && this.axis2 == Axis.Y) value.y += factor * delta;
+        if (!all && this.axis2 == Axis.Z) value.z += factor * delta;
 
         switch (this.op)
         {

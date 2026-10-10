@@ -111,11 +111,7 @@ public class UIFormOutliner extends UIElement
         });
         this.removeBodyPartBtn.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_REMOVE, Direction.BOTTOM);
 
-        this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) ->
-        {
-            this.bodyPartGizmo = !this.bodyPartGizmo;
-            b.active(this.bodyPartGizmo);
-        });
+        this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) -> this.toggleBodyPartGizmo());
         this.bodyPartGizmoIcon.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
         this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
         this.bodyPartGizmoIcon.tooltip(UIKeys.FORMS_EDITOR_BODY_PART_GIZMO, Direction.BOTTOM);
@@ -171,6 +167,19 @@ public class UIFormOutliner extends UIElement
     public boolean isBodyPartGizmo()
     {
         return this.bodyPartGizmo;
+    }
+
+    /** Outliner-only body-part gizmo toggle (independent of toolbar FORM↔POSE TARGET). */
+    public void toggleBodyPartGizmo()
+    {
+        this.bodyPartGizmo = !this.bodyPartGizmo;
+        this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
+    }
+
+    public void setBodyPartGizmo(boolean enabled)
+    {
+        this.bodyPartGizmo = enabled;
+        this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
     }
 
     public void syncSelectionChrome()

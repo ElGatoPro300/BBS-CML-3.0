@@ -132,6 +132,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     private Consumer<Form> callback;
     public FormEditorBodyPartActions bodyPartActions;
     public FormEditorGizmoController gizmo;
+    public FormEditorGizmoToolbar gizmoToolbar;
     private UIFormUndoHandler undoHandler;
 
     private int lastTick;
@@ -353,9 +354,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.treeResizer = this.sidebars.createTreeResizer();
         this.inspectorResizer = this.sidebars.createInspectorResizer();
 
+        this.gizmoToolbar = new FormEditorGizmoToolbar(this);
+
         this.forms.add(this.treeResizer);
         this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
-        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.icons);
+        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
         this.sidebars.applyInitialVisibility();
@@ -395,6 +398,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public boolean isBodyPartGizmoMode()
     {
         return this.gizmo.isBodyPartGizmoMode();
+    }
+
+    public void enableFormTransformGizmoFromGeneralPanel()
+    {
+        this.gizmo.enableFormTransformGizmoFromGeneralPanel();
+    }
+
+    public void disableFormTransformGizmo()
+    {
+        this.gizmo.disableFormTransformGizmo();
     }
 
     public GizmoDrag buildHotkeyDrag(UIPropTransform transform)
@@ -662,6 +675,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.setEditor(this);
         this.editor.startEdit(form);
         this.editor.full(this.formEditor).resize();
+        this.gizmo.syncTargetToEditor();
         this.refillState();
 
         return true;

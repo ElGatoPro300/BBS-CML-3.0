@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -45,6 +46,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
     private IEntity target;
     private Supplier<Boolean> renderForm;
+    /** When set, controls mesh/grid draw separately from gizmos (model-block F7). */
+    private Supplier<Boolean> renderFormMesh;
 
     public UIPickableFormRenderer(UIFormEditor formEditor)
     {
@@ -64,6 +67,31 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     public void setRenderForm(Supplier<Boolean> renderForm)
     {
         this.renderForm = renderForm;
+    }
+
+    /**
+     * Optional override for whether the form mesh itself is drawn in the UI preview.
+     * When null, follows {@link #isPreviewVisible()}. Model-block F7 uses this so gizmos
+     * and bone picking can stay active without double-drawing the model over the world.
+     */
+    public void setRenderFormMesh(Supplier<Boolean> renderFormMesh)
+    {
+        this.renderFormMesh = renderFormMesh;
+    }
+
+    private boolean isPreviewVisible()
+    {
+        return this.renderForm == null || this.renderForm.get();
+    }
+
+    private boolean shouldRenderFormMesh()
+    {
+        if (this.renderFormMesh != null)
+        {
+            return this.renderFormMesh.get();
+        }
+
+        return this.isPreviewVisible();
     }
 
     public IEntity getTargetEntity()
@@ -155,14 +183,34 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
             return;
         }
 
+        if (!this.isPreviewVisible())
+        {
+            this.stencil.clearPicking();
+
+            return;
+        }
+
         this.formEditor.preFormRender(context, this.form);
 
+        IEntity previewEntity = this.target == null ? this.entity : this.target;
+        int previewLight = BBSRendering.resolveEntityBlockLight(
+            previewEntity, LightmapTextureManager.pack(15, 15));
+        /* F7 / world mesh on: seed world stack like ENTITY (player/block pose) and match
+         * Framebuffer look-at to the live world draw. Orbit mesh-only keeps PREVIEW. */
+        boolean worldAlignedGizmos = !this.shouldRenderFormMesh();
+        FormRenderType previewType = worldAlignedGizmos ? FormRenderType.ENTITY : FormRenderType.PREVIEW;
+
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.target == null ? this.entity : this.target, context.batcher.getContext().getMatrices(), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(previewType, previewEntity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
             .camera(this.camera)
             .modelRenderer();
 
-        if (this.renderForm == null || this.renderForm.get())
+        if (worldAlignedGizmos)
+        {
+            formContext.matchWorldLookAt();
+        }
+
+        if (this.shouldRenderFormMesh())
         {
             FormUtilsClient.render(this.form, formContext);
 
@@ -174,6 +222,8 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
 
         Gizmo.INSTANCE.setViewportHeight(this.area.h);
 
+        /* Hover from last frame's sphere + stencil so the frosted ball lights this frame. */
+        this.gizmo.updateSphereHover(context);
         this.renderAxes(context);
 
         if (this.area.isInside(context))
@@ -301,7 +351,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     @Override
     protected void renderGrid(UIContext context)
     {
-        if (this.renderForm == null || this.renderForm.get())
+        if (this.shouldRenderFormMesh())
         {
             super.renderGrid(context);
         }

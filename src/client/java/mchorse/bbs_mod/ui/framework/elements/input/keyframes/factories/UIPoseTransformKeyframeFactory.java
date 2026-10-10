@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -71,7 +73,17 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.lighting.h(UIConstants.CONTROL_HEIGHT);
         this.lighting.setValue(keyframe.getValue().lighting == 0F);
 
-        this.scroll.add(UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.transform.marginTop(4));
+        UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
+        boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
+
+        this.scroll.add(UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix);
+
+        if (!mob)
+        {
+            this.scroll.add(UI.row(this.color, this.lighting));
+        }
+
+        this.scroll.add(this.transform.marginTop(4));
     }
 
     private void toggleFix()

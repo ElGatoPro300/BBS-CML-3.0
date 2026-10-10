@@ -10,6 +10,8 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.settings.values.ui.ValueColors;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
+import mchorse.bbs_mod.settings.values.ui.ValueFormEditorGizmoToolbar;
+import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
@@ -50,17 +52,46 @@ public class BBSSettings {
 	public static ValueBoolean forceQwerty;
 	public static ValueBoolean freezeModels;
 	public static ValueBoolean modifiersEnabled;
+	/**
+	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
+	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
+	 */
+	public static ValueBoolean applyModelBoneFilters;
 	public static ValueFloat axesScale;
 	public static ValueFloat axesThickness;
 	public static ValueBoolean uniformScale;
 	public static ValueBoolean clickSound;
 	public static ValueBoolean gizmos;
+	/** Keep form-editor gizmos / bone picking while model-block F7 world rendering is on (2.2). */
+	public static ValueBoolean gizmosWorldRendering;
 	public static ValueBoolean gizmoKeepScreenSize;
+	/** Floor for {@link #gizmoKeepScreenSize}; 0 = no floor (2.2 {@code gizmo_constant_size_min}). */
+	public static ValueFloat gizmoKeepScreenSizeMin;
+	public static ValueFloat gizmoHitbox;
+	public static ValueBoolean gizmoFlipAxes;
+	public static ValueBoolean gizmoYAxisHorizontal;
 	public static ValueBoolean gizmoShowTranslate;
 	public static ValueBoolean gizmoShowScale;
 	public static ValueBoolean gizmoShowRotate;
 	public static ValueBoolean gizmoShowViewRotate;
+	/** Free-rotate sphere (2.2 {@code gizmo_trackball} unified under this id). */
 	public static ValueBoolean gizmoShowSphere;
+	/** 1..5 size multiplier for the trackball sphere (2.2). */
+	public static ValueInt gizmoTrackballScale;
+	/** 0 Style1 / 1 Style2 / 2 Style3 combined tip layout (2.2). */
+	public static ValueInt gizmoStyle;
+	public static ValueBoolean gizmoFullRotationRings;
+	public static ValueFloat gizmoGuideLength;
+	public static ValueFloat gizmoGuideThickness;
+	public static ValueFloat gizmoGuideOpacity;
+	/** 0 Translate, 1 Scale, 2 Rotate, 3 Combined, 4 Top — ordinals match {@code GizmoDrawMode}. */
+	public static ValueInt gizmoDefaultMode;
+	/** 1..20; neutral 5 matches baseline translate drag (2.2). */
+	public static ValueInt gizmoTranslateSpeed;
+	public static ValueGizmoToolbar editorGizmoToolbar;
+	/** When true (default), film gizmo strip is a horizontal row; false = vertical column (2.2). */
+	public static ValueBoolean editorGizmoToolbarHorizontal;
+	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
 	public static ValueInt rotate3dSphereMode;
@@ -362,6 +393,7 @@ public class BBSSettings {
 		hsvColorPicker = builder.getBoolean("hsv_color_picker", true);
 		forceQwerty = builder.getBoolean("force_qwerty", false);
 		freezeModels = builder.getBoolean("freeze_models", false);
+		applyModelBoneFilters = builder.getBoolean("apply_model_bone_filters", true);
 		uniformScale = builder.getBoolean("uniform_scale", false);
 		clickSound = builder.getBoolean("click_sound", true);
 		editorTrackLines = builder.getBoolean("track_lines", true);
@@ -380,17 +412,35 @@ public class BBSSettings {
 		builder.register(ikDebug = new ValueIKDebug("ik_debug"));
 		builder.register(physicsDebug = new ValuePhysicsDebug("physics_debug"));
 		gizmos = builder.getBoolean("gizmos", true);
-		axesScale = builder.getFloat("axes_scale", 2F, 0F, 10F);
-		axesThickness = builder.getFloat("axes_thickness", 0.35F, 0.25F, 3F);
+		gizmosWorldRendering = builder.getBoolean("gizmos_world_rendering", true);
+		/* Defaults match BBS CML 2.2 so translate arrows / rings read at intended weight. */
+		axesScale = builder.getFloat("axes_scale", 1.5F, 0F, 10F);
+		axesThickness = builder.getFloat("axes_thickness", 1.2F, 0.25F, 6F);
+		gizmoHitbox = builder.getFloat("gizmo_hitbox", 1.5F, 0.25F, 5F);
 		gizmoPlaneSize = builder.getFloat("gizmo_plane_size", 2F, 0.25F, 3F);
 		gizmoOpacity = builder.getFloat("gizmo_opacity", 1F, 0.05F, 1F);
 		gizmoHoverTolerance = builder.getInt("gizmo_hover_tolerance", 4, 0, 40);
 		gizmoKeepScreenSize = builder.getBoolean("gizmo_keep_screen_size", true);
+		gizmoKeepScreenSizeMin = builder.getFloat("gizmo_keep_screen_size_min", 0.5F, 0F, 10F);
+		gizmoFlipAxes = builder.getBoolean("gizmo_flip_axes", true);
+		gizmoYAxisHorizontal = builder.getBoolean("gizmo_y_axis_horizontal", true);
 		gizmoShowTranslate = builder.getBoolean("gizmo_show_translate", true);
 		gizmoShowScale = builder.getBoolean("gizmo_show_scale", true);
 		gizmoShowRotate = builder.getBoolean("gizmo_show_rotate", true);
 		gizmoShowViewRotate = builder.getBoolean("gizmo_show_view_rotate", true);
 		gizmoShowSphere = builder.getBoolean("gizmo_show_sphere", true);
+		gizmoTrackballScale = builder.getInt("gizmo_trackball_scale", 1, 1, 5);
+		gizmoStyle = builder.getInt("gizmo_style", 0, 0, 2);
+		gizmoFullRotationRings = builder.getBoolean("gizmo_full_rotation_rings", false);
+		gizmoGuideLength = builder.getFloat("gizmo_guide_length", 2F, 0.1F, 10F);
+		gizmoGuideThickness = builder.getFloat("gizmo_guide_thickness", 2F, 0.1F, 10F);
+		gizmoGuideOpacity = builder.getFloat("gizmo_guide_opacity", 0.35F, 0.05F, 1F);
+		/* Default Combined (3) keeps pre-mode 3.0 all-handles UX; 2.2 used Translate (0). */
+		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
+		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
+		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
+		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", true);
+		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);
 		trackballSensitivity = builder.getFloat("trackball_sensitivity", 1F, 0.05F, 5F);

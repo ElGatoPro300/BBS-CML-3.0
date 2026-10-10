@@ -4,9 +4,10 @@ import mchorse.bbs_mod.settings.values.core.ValueLink;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-public class MobForm extends Form
+public class MobForm extends Form implements IPosedForm
 {
     public final ValueString mobID = new ValueString("mobId", "minecraft:chicken");
     public final ValueString mobNBT = new ValueString("mobNbt", "");
@@ -16,6 +17,16 @@ public class MobForm extends Form
 
     public final ValuePose pose = new ValuePose("pose", new Pose());
     public final ValuePose poseOverlay = new ValuePose("pose_overlay", new Pose());
+
+    public final ValueBoolean mobAnimationEnabled = new ValueBoolean("mob_animation_enabled", false);
+    public final ValueFloat mobWalkPosition = new ValueFloat("mob_walk_position", 0F);
+    public final ValueFloat mobWalkStrength = new ValueFloat("mob_walk_strength", 0F, 0F, 1F);
+    public final ValueFloat mobAttackProgress = new ValueFloat("mob_attack_progress", 0F, 0F, 1F);
+    public final ValueBoolean mobBaby = new ValueBoolean("mob_baby", false);
+    public final ValueBoolean mobSitting = new ValueBoolean("mob_sitting", false);
+    public final ValueBoolean mobSheared = new ValueBoolean("mob_sheared", false);
+    public final ValueFloat mobEatingProgress = new ValueFloat("mob_eating_progress", 0F, 0F, 1F);
+    public final ValueFloat mobSwelling = new ValueFloat("mob_swelling", 0F, 0F, 1F);
 
     public MobForm()
     {
@@ -27,6 +38,15 @@ public class MobForm extends Form
         this.add(this.poseOverlay);
         this.add(this.texture);
         this.add(this.slim);
+        this.add(this.mobAnimationEnabled);
+        this.add(this.mobWalkPosition);
+        this.add(this.mobWalkStrength);
+        this.add(this.mobAttackProgress);
+        this.add(this.mobBaby);
+        this.add(this.mobSitting);
+        this.add(this.mobSheared);
+        this.add(this.mobEatingProgress);
+        this.add(this.mobSwelling);
     }
 
     @Override
@@ -38,5 +58,23 @@ public class MobForm extends Form
     public boolean isPlayer()
     {
         return this.mobID.get().equals("minecraft:player");
+    }
+
+    @Override
+    public ValuePose getPose()
+    {
+        return this.pose;
+    }
+
+    @Override
+    public ValuePose getPoseOverlay()
+    {
+        return this.poseOverlay;
+    }
+
+    @Override
+    public boolean hasBoneTracks()
+    {
+        return true;
     }
 }

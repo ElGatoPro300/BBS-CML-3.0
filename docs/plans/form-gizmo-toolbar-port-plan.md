@@ -1,11 +1,11 @@
 # Form / shared gizmo modes + gizmo toolbar (2.2 → 3.0)
 
-Status: **G0 locked** — Phase 2 decisions recorded; ready for G1+ implementation after explicit go.  
+Status: **G7 done** — form + film gizmo strips landed (G0–G7).  
 Branch: current feature / master as agreed when coding starts.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `Gizmo.Mode`, form gizmo toolbar, translate cones.  
 Structural base: keep 3.0 FS-derived `ui/utils/Gizmo*` (not 2.2 monolith).  
-Deep-dive: [`../architecture/form-shell.md`](../architecture/form-shell.md) (residual: gizmo toolbar).  
-Roadmap: Block **M** (form gizmo toolbar) + shared foundation for Block **K** (film gizmo toolbar).
+Deep-dive: [`../architecture/form-shell.md`](../architecture/form-shell.md), [`../architecture/film-shell.md`](../architecture/film-shell.md).  
+Roadmap: Block **M** form strip ✅; Block **K** film gizmo strip ✅ (viewport/timeline toolbars still open).
 
 ---
 
@@ -141,15 +141,60 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | Wave | Work | Depends | Effort (guide) |
 |------|------|---------|----------------|
 | **G0** | Lock Phase 2 answers; update this plan “Decisions” | — | **Done** |
-| **G1** | `GizmoDrawMode` + `setMode` filter on FS handles; setting `gizmoDefaultMode`; wire **C** → Combined | G0 | Media |
-| **G2** | Hotkey hybrid: couple `enableMode` ↔ draw mode; reorder `HotkeyTarget.steps` (axes→special) | G1 | Media |
-| **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | Media |
-| **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | Media–Fuerte |
-| **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | Fuerte |
-| **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | Auto |
-| **G7** *(later)* | Film `ValueGizmoToolbar` strip reuse | G4–G5 | Fuerte |
+| **G1** | `GizmoDrawMode` + `setMode` filter on FS handles; setting `gizmoDefaultMode`; wire **C** → Combined | G0 | **Done** |
+| **G2** | Hotkey hybrid: couple `enableMode` ↔ draw mode; reorder `HotkeyTarget.steps` (axes→special) | G1 | **Done** |
+| **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | **Done** |
+| **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | **Done** |
+| **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | **Done** |
+| **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | **Done** |
+| **G7** | Film `ValueGizmoToolbar` strip reuse | G4–G5 | **Done** |
 
-Suggested coding order: **G1 → G3 → G2 → G4 → G5 → G6** (mode + arrows before full toolbar). Next implementation row is **Media** — prefer **CLI eco** when coding starts.
+Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6 → G7**. Plan complete for form+film gizmo strips; remaining Block K = viewport/timeline toolbars (separate).
+
+### G1 wave notes
+
+- 2.2 seeds: `Gizmo.Mode` / `setMode` / lazy `gizmoDefaultMode` apply; C → `setMode(COMBINED)`.
+- 3.0 land: `GizmoDrawMode` + `Gizmo.getMode`/`setMode`; filter via `Element.isVisible()` ∩ mode; setting under `gizmos` category.
+- Inconsistency: default mode **Combined (3)** so existing 3.0 all-handles UX is preserved; 2.2 defaulted to Translate (0).
+
+### G2 wave notes
+
+- 2.2 seeds: `UIPropTransform.enableMode` early-return when `setMode` changes mode; axis cycle while editing.
+- 3.0 land: `TransformGesture.enableMode(op)` calls `Gizmo.setMode(fromTransformOp)` first; `HotkeyTarget.steps` = axes then SCREEN/ALL/VIEW·SPHERE.
+- Cancel/ESC does **not** revert draw mode (stays on last G/R/S/C choice). Handle-drag overloads unchanged.
+
+### G3 wave notes
+
+- 2.2 seeds: `Draw.cone`, translate tip length 0.35 / 0.18 with scale cubes, tipRadius = axisOffset×2.4.
+- 3.0 land: `Draw.cone` + `HandleSink.cone` (default no-op); visual sink draws cones; stencil stays boxes only.
+- Tip shorter when Combined shows move+scale to reduce cube overlap.
+
+### G4 wave notes
+
+- 2.2 seeds: `IIconToolbarValue`, `ValueGizmoToolbar`, `ValueFormEditorGizmoToolbar` (TARGET + legacy body_part/transform migrate), `UIGizmoSize/Thickness/TranslateSpeedContextMenu`, `gizmoTranslateSpeed` pref + drag `/5` multiplier.
+- 3.0 land: same Value classes under `settings/values/ui/`; menus under `ui/film/controller/` (shared film/form); `GizmoTranslateSpeed.multiplier()` wired into `TranslateDrag` / `ScreenTranslateDrag` / additive scroll in `UIPropTransform`; prefs registered on gizmos category (`gizmo_translate_speed`, `gizmo_toolbar`, `form_gizmo_toolbar`).
+- Adaptations: `resetToDefault` → `BaseValue.reset()` + `isDefault()`; drop `UILabel.wrapping()` (absent in 3.0); config key path `bbs.config.gizmos.*` (not 2.2 `axes`); OrderEditor / strip mount deferred to **G5**.
+- Locales: ported `bbs.ui.film.gizmo.size|thickness|translate_speed` + config speed keys; fixed MT “translate=language” contamination on several config titles/comments.
+
+### G5 wave notes
+
+- 2.2 seeds: inline `UIFormEditor` gizmo strip + `FormEditorGizmoToolbarButtons` + `UIFormEditorGizmoToolbarOverlayPanel` + `UIIconToolbarOrderEditor`; TARGET cycle FORM/POSE with model-settings hooks.
+- 3.0 land: `FormEditorGizmoToolbar` collaborator (modes → `GizmoDrawMode`, prefs menus, RMB overlay); `UIIconToolbarOrderEditor` under `settings/ui/`; thin mount on `UIFormEditor` + layout hook in `UIFormEditorSidebars.updateStatesEditorLayout`; anchor `forms.x(1F, 8).y(8)`.
+- TARGET adaptation (Q4): restored 2.2 `GizmoTarget` FORM↔POSE on `FormEditorGizmoController` (enabled for `UIModelForm`); outliner body-part gizmo stays separate. Icon/tooltip: FORM→transform, POSE→pose.
+- Locales: `FILM_GIZMO_POSE|TARGET|TRANSFORM`, `FORMS_EDITOR_GIZMO_TOOLBAR_HINT`, `bbs.config.gizmos.form_gizmo_toolbar(+-comment)`.
+
+### G6 wave notes
+
+- Updated [`form-shell.md`](../architecture/form-shell.md): gizmo toolbar in scope + responsibility table; residual = film twin G7 / Block K.
+- Updated [`cml2-to-cml3-port-roadmap.md`](cml2-to-cml3-port-roadmap.md) Block M strip/overlay ✅; Block K shared menus/Values annotated for G7 reuse (film mount still 🔳).
+- `PROJECT-STRUCTURE` form-shell blurb refreshed (toolbar no longer “deferred”).
+
+### G7 wave notes
+
+- 2.2 seeds: `UIFilmPreview` inline gizmos strip + `GizmoToolbarButtons`; `editorGizmoToolbar` + `editorGizmoToolbarHorizontal`; settings UI OrderEditor (no dedicated film RMB overlay in 2.2).
+- 3.0 land: `FilmGizmoToolbar` collaborator + thin mount on `UIFilmPreview` (top-left `x(4).y(4)`); `GizmoToolbarButtons`; `UIFilmGizmoToolbarOverlayPanel` (RMB customize — G5 parity); `editorGizmoToolbarHorizontal` in `BBSSettings`.
+- Reuse: G4 Values/menus/`GizmoDrawMode`; G5 `UIIconToolbarOrderEditor`. No TARGET on film strip.
+- Adaptations: peel out of preview (2.2 was monolith-inline); half-transparent idle icons like 2.2 letterbox style.
 
 ---
 

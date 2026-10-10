@@ -1,79 +1,354 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
+import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.ModelTransform;
+import net.minecraft.client.util.math.MatrixStack;
 
-import java.util.HashMap;
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.IdentityHashMap;
 import java.util.Map;
 
-/**
- * Per-draw mob pose state for {@link net.minecraft.client.render.entity.LivingEntityRenderer}
- * mixin hooks. Thread-local so concurrent client draws do not bleed pose/cache.
- */
+/** Nested draw scopes restore the shared vanilla model even when rendering fails. */
 public final class MobPoseRenderContext
 {
-    private static final ThreadLocal<MobPoseRenderContext> CURRENT = new ThreadLocal<>();
+    private static final ThreadLocal<Deque<MobPoseRenderContext>> CURRENT = ThreadLocal.withInitial(ArrayDeque::new);
 
-    private Pose pose;
-    private Pose poseOverlay;
-    private final Map<ModelPart, Transform> cache = new HashMap<>();
+    private final MobSkeleton skeleton;
+    private final Pose pose;
+    private final Pose overlay;
+    private final MatrixCache matrices;
+    private final String prefix;
+    private final boolean picking;
+    private final Map<ModelPart, Integer> pickingOffsets = new IdentityHashMap<>();
+    private final Map<ModelPart, Transform> originals = new IdentityHashMap<>();
+    private final Map<ModelPart, Boolean> visibility = new IdentityHashMap<>();
+    private final Map<ModelPart, PoseTransform> transforms = new IdentityHashMap<>();
+    private final Map<ModelPart, String> names = new IdentityHashMap<>();
+    private final Map<ModelPart, MobSkeleton> layers = new IdentityHashMap<>();
+    private final Map<MobSkeleton, Boolean> preparedLayers = new IdentityHashMap<>();
+    private final Map<ModelPart, ModelPart> drivers = new IdentityHashMap<>();
+    private final Map<ModelPart, Matrix4f> origins = new IdentityHashMap<>();
 
-    private MobPoseRenderContext()
-    {}
-
-    public static void enter(Pose pose, Pose poseOverlay)
+    private MobPoseRenderContext(MobSkeleton skeleton, Pose pose, Pose overlay, MatrixCache matrices, String prefix, StencilMap pickingMap)
     {
-        MobPoseRenderContext context = CURRENT.get();
+        this.skeleton = skeleton;
+        this.pose = pose;
+        this.overlay = overlay;
+        this.matrices = matrices;
+        this.prefix = prefix;
+        this.picking = pickingMap != null;
 
-        if (context == null)
+        if (pickingMap != null && pickingMap.increment && skeleton != null)
         {
-            context = new MobPoseRenderContext();
-            CURRENT.set(context);
-        }
+            int offset = 1;
 
-        context.pose = pose;
-        context.poseOverlay = poseOverlay;
-        context.cache.clear();
+            for (ModelPart part : skeleton.getParts().values())
+            {
+                this.pickingOffsets.put(part, offset++);
+            }
+        }
+    }
+
+    public static void enter(MobSkeleton skeleton, Pose pose, Pose overlay)
+    {
+        enter(skeleton, pose, overlay, null, "");
+    }
+
+    public static void enter(MobSkeleton skeleton, Pose pose, Pose overlay, MatrixCache matrices, String prefix)
+    {
+        CURRENT.get().push(new MobPoseRenderContext(skeleton, pose, overlay, matrices, prefix, null));
+    }
+
+    public static void enterPicking(MobSkeleton skeleton, Pose pose, Pose overlay, StencilMap pickingMap)
+    {
+        CURRENT.get().push(new MobPoseRenderContext(skeleton, pose, overlay, null, "", pickingMap));
+    }
+
+    /** Carries the bone offset in the picking shader's existing light attribute. */
+    public static int pickingLight(ModelPart part, int light)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        return context == null || !context.picking ? light : context.pickingOffsets.getOrDefault(part, 0);
     }
 
     public static void exit()
     {
-        MobPoseRenderContext context = CURRENT.get();
+        Deque<MobPoseRenderContext> scopes = CURRENT.get();
+        MobPoseRenderContext context = scopes.pop();
 
-        if (context != null)
+        for (Map.Entry<ModelPart, Transform> entry : context.originals.entrySet())
         {
-            context.pose = null;
-            context.poseOverlay = null;
-            context.cache.clear();
+            ModelPart part = entry.getKey();
+            Transform original = entry.getValue();
+            part.pivotX = original.translate.x;
+            part.pivotY = original.translate.y;
+            part.pivotZ = original.translate.z;
+            part.pitch = original.rotate.x;
+            part.yaw = original.rotate.y;
+            part.roll = original.rotate.z;
+            part.xScale = original.scale.x;
+            part.yScale = original.scale.y;
+            part.zScale = original.scale.z;
+            part.visible = context.visibility.get(part);
+        }
+
+        if (scopes.isEmpty())
+        {
+            CURRENT.remove();
         }
     }
 
-    public static Pose getPose()
+    public static void apply()
     {
-        MobPoseRenderContext context = CURRENT.get();
+        MobPoseRenderContext context = CURRENT.get().peek();
 
-        return context == null ? null : context.pose;
+        if (context != null && context.skeleton != null)
+        {
+            context.applyPose();
+        }
     }
 
-    public static Pose getPoseOverlay()
+    public static boolean isActive()
     {
-        MobPoseRenderContext context = CURRENT.get();
-
-        return context == null ? null : context.poseOverlay;
+        return !CURRENT.get().isEmpty();
     }
 
-    public static Map<ModelPart, Transform> getCache()
+    private void applyPose()
     {
-        MobPoseRenderContext context = CURRENT.get();
+        if (!this.originals.isEmpty())
+        {
+            return;
+        }
+
+        this.applySkeleton(this.skeleton, true);
+    }
+
+    private void applySkeleton(MobSkeleton skeleton, boolean primary)
+    {
+        Pose combined = this.pose.copy();
+
+        for (Map.Entry<String, PoseTransform> entry : this.overlay.transforms.entrySet())
+        {
+            PoseTransform target = combined.get(entry.getKey());
+            PoseTransform value = entry.getValue();
+
+            if (value.fix != 0F)
+            {
+                target.lerp(value, value.fix);
+            }
+            else
+            {
+                target.translate.add(value.translate);
+                target.scale.mul(value.scale);
+                target.addRotation(value);
+                target.pivot.add(value.pivot);
+                target.visible &= value.visible;
+            }
+        }
+
+        for (Map.Entry<String, ModelPart> entry : skeleton.getParts().entrySet())
+        {
+            ModelPart part = entry.getValue();
+            Transform original = new Transform();
+            original.translate.set(part.pivotX, part.pivotY, part.pivotZ);
+            original.rotate.set(part.pitch, part.yaw, part.roll);
+            original.scale.set(part.xScale, part.yScale, part.zScale);
+            this.originals.put(part, original);
+            this.visibility.put(part, part.visible);
+            if (primary)
+            {
+                this.names.put(part, entry.getKey());
+            }
+
+            ModelPart driver = skeleton.getDriver(entry.getKey());
+
+            if (driver != null)
+            {
+                this.drivers.put(part, driver);
+            }
+            PoseTransform transform = combined.transforms.get(entry.getKey());
+
+            if (transform == null)
+            {
+                continue;
+            }
+
+            this.transforms.put(part, transform);
+            ModelTransform rest = part.getDefaultTransform();
+            float weight = 1F - transform.fix;
+            Vector3f rotation = transform.createRotation().getEulerAnglesZYX(new Vector3f());
+            part.pivotX = rest.pivotX + (part.pivotX - rest.pivotX) * weight + transform.translate.x;
+            part.pivotY = rest.pivotY + (part.pivotY - rest.pivotY) * weight + transform.translate.y;
+            part.pivotZ = rest.pivotZ + (part.pivotZ - rest.pivotZ) * weight + transform.translate.z;
+            part.pitch = rest.pitch + (part.pitch - rest.pitch) * weight + rotation.x;
+            part.yaw = rest.yaw + (part.yaw - rest.yaw) * weight + rotation.y;
+            part.roll = rest.roll + (part.roll - rest.roll) * weight + rotation.z;
+            part.xScale *= transform.scale.x;
+            part.yScale *= transform.scale.y;
+            part.zScale *= transform.scale.z;
+            part.visible &= transform.visible;
+        }
+    }
+
+    public static void beginFeatures(Iterable<MobSkeleton> models)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null || context.skeleton == null)
+        {
+            return;
+        }
+
+        for (MobSkeleton model : models)
+        {
+            for (Map.Entry<String, ModelPart> entry : model.getParts().entrySet())
+            {
+                ModelPart part = entry.getValue();
+
+                if (!context.names.containsKey(part))
+                {
+                    context.layers.put(part, model);
+                    ModelPart base = context.skeleton.getParts().get(entry.getKey());
+                    context.pickingOffsets.put(part, context.pickingOffsets.getOrDefault(base, 0));
+                }
+            }
+        }
+    }
+
+    public static void endFeatures()
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
 
         if (context == null)
         {
-            context = new MobPoseRenderContext();
-            CURRENT.set(context);
+            return;
         }
 
-        return context.cache;
+        for (ModelPart part : context.layers.keySet())
+        {
+            Transform original = context.originals.remove(part);
+
+            if (original != null)
+            {
+                restore(part, original);
+                part.visible = context.visibility.remove(part);
+            }
+
+            context.transforms.remove(part);
+            context.drivers.remove(part);
+            context.pickingOffsets.remove(part);
+        }
+
+        context.layers.clear();
+        context.preparedLayers.clear();
+    }
+
+    private static void restore(ModelPart part, Transform original)
+    {
+        part.pivotX = original.translate.x;
+        part.pivotY = original.translate.y;
+        part.pivotZ = original.translate.z;
+        part.pitch = original.rotate.x;
+        part.yaw = original.rotate.y;
+        part.roll = original.rotate.z;
+        part.xScale = original.scale.x;
+        part.yScale = original.scale.y;
+        part.zScale = original.scale.z;
+    }
+
+    /** Feature models must copy the native pose before adding the user's pose once. */
+    public static void copiedTransform(ModelPart target, ModelPart source)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context != null && context.layers.containsKey(target))
+        {
+            Transform original = context.originals.get(source);
+
+            if (original != null)
+            {
+                restore(target, original);
+                target.visible = context.visibility.get(source);
+
+                if (context.names.containsKey(source))
+                {
+                    /* Armor reuses the same model for several equipment slots. */
+                    context.preparedLayers.remove(context.layers.get(target));
+                }
+            }
+        }
+    }
+
+    /** Prepare before ModelPart's visibility test, including hidden feature bones. */
+    public static void prepare(ModelPart part)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context != null && context.layers.containsKey(part))
+        {
+            MobSkeleton model = context.layers.get(part);
+
+            if (context.preparedLayers.putIfAbsent(model, true) == null)
+            {
+                context.applySkeleton(model, false);
+            }
+        }
+    }
+
+    public static void beforeRotate(ModelPart part, MatrixStack stack)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null || !context.originals.containsKey(part))
+        {
+            return;
+        }
+
+        ModelPart driver = context.drivers.get(part);
+
+        if (driver != null && context.transforms.containsKey(driver))
+        {
+            MatrixStackUtils.multiply(stack, MobPoseMatrices.difference(driver, context.originals.get(driver), context.transforms.get(driver)));
+        }
+
+        PoseTransform transform = context.transforms.get(part);
+        Vector3f pivot = transform == null ? new Vector3f() : transform.pivot;
+        context.origins.put(part, new Matrix4f(stack.peek().getPositionMatrix())
+            .translate((part.pivotX + pivot.x) / 16F, (part.pivotY + pivot.y) / 16F, (part.pivotZ + pivot.z) / 16F));
+        stack.translate(pivot.x / 16F, pivot.y / 16F, pivot.z / 16F);
+    }
+
+    public static void afterRotate(ModelPart part, MatrixStack stack)
+    {
+        MobPoseRenderContext context = CURRENT.get().peek();
+
+        if (context == null || !context.originals.containsKey(part))
+        {
+            return;
+        }
+
+        PoseTransform transform = context.transforms.get(part);
+        Vector3f pivot = transform == null ? new Vector3f() : transform.pivot;
+
+        if (context.matrices != null && context.names.containsKey(part))
+        {
+            context.matrices.put(StringUtils.combinePaths(context.prefix, context.names.get(part)),
+                new Matrix4f(stack.peek().getPositionMatrix()), context.origins.get(part), new Vector3f(part.pitch, part.yaw, part.roll));
+        }
+
+        stack.translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
     }
 }

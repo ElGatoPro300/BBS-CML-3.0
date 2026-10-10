@@ -29,7 +29,8 @@ final class FilmWorkspace extends UIElement
             case "editArea" -> UIKeys.FILM_WORKSPACE_INSPECTOR;
             case "replayProps" -> UIKeys.FILM_WORKSPACE_PROPERTIES;
             case "replaysList" -> UIKeys.FILM_WORKSPACE_ACTORS;
-            default -> UIKeys.FILM_TITLE;
+            /* Unknown ids are stripped by FilmDockRequiredPanels; never label ghosts as Films. */
+            default -> UIKeys.FILM_WORKSPACE_PANELS;
         };
     }
 
