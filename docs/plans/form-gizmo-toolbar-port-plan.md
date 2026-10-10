@@ -1,6 +1,6 @@
 # Form / shared gizmo modes + gizmo toolbar (2.2 → 3.0)
 
-Status: **G4 done** — Values + size/thickness/translate-speed menus + prefs; G5 next (form toolbar strip).  
+Status: **G5 done** — form gizmo toolbar strip + overlay + TARGET↔outliner; G6 next (docs).  
 Branch: current feature / master as agreed when coding starts.  
 Functional spec: [BBS CML Edition 2.2](https://github.com/ElGatoPro300/BBS-CML-EDITION) `Gizmo.Mode`, form gizmo toolbar, translate cones.  
 Structural base: keep 3.0 FS-derived `ui/utils/Gizmo*` (not 2.2 monolith).  
@@ -145,11 +145,11 @@ Before coding a wave, list 2.2 paths + 3.0 insertion points (short bullets in th
 | **G2** | Hotkey hybrid: couple `enableMode` ↔ draw mode; reorder `HotkeyTarget.steps` (axes→special) | G1 | **Done** |
 | **G3** | `Draw.cone` (or helper) + translate arrow tips in `GizmoHandleLayout`; hitboxes unchanged | G1 | **Done** |
 | **G4** | Shared Values + `IIconToolbarValue` + size/thickness/**translate-speed** menus + prefs | G0 | **Done** |
-| **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | Fuerte |
+| **G5** | Form collaborator strip (incl. TOP + TARGET) + overlay + i18n + dual-sidebar anchor | G2–G4 | **Done** |
 | **G6** | Docs: Block M rows + `form-shell.md`; note film twin for Block K | G5 | Auto |
 | **G7** *(later)* | Film `ValueGizmoToolbar` strip reuse | G4–G5 | Fuerte |
 
-Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G5** form toolbar strip (Fuerte — CLI eco).
+Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G6** docs (Auto).
 
 ### G1 wave notes
 
@@ -175,6 +175,13 @@ Suggested coding order: **G1 → G2 → G3 → G4 → G5 → G6**. Next: **G5** 
 - 3.0 land: same Value classes under `settings/values/ui/`; menus under `ui/film/controller/` (shared film/form); `GizmoTranslateSpeed.multiplier()` wired into `TranslateDrag` / `ScreenTranslateDrag` / additive scroll in `UIPropTransform`; prefs registered on gizmos category (`gizmo_translate_speed`, `gizmo_toolbar`, `form_gizmo_toolbar`).
 - Adaptations: `resetToDefault` → `BaseValue.reset()` + `isDefault()`; drop `UILabel.wrapping()` (absent in 3.0); config key path `bbs.config.gizmos.*` (not 2.2 `axes`); OrderEditor / strip mount deferred to **G5**.
 - Locales: ported `bbs.ui.film.gizmo.size|thickness|translate_speed` + config speed keys; fixed MT “translate=language” contamination on several config titles/comments.
+
+### G5 wave notes
+
+- 2.2 seeds: inline `UIFormEditor` gizmo strip + `FormEditorGizmoToolbarButtons` + `UIFormEditorGizmoToolbarOverlayPanel` + `UIIconToolbarOrderEditor`; TARGET cycle FORM/POSE with model-settings hooks.
+- 3.0 land: `FormEditorGizmoToolbar` collaborator (modes → `GizmoDrawMode`, prefs menus, RMB overlay); `UIIconToolbarOrderEditor` under `settings/ui/`; thin mount on `UIFormEditor` + layout hook in `UIFormEditorSidebars.updateStatesEditorLayout`; anchor `forms.x(1F, 8).y(8)`.
+- TARGET adaptation (Q4): toggles shared `UIFormOutliner.bodyPartGizmo` (`toggleBodyPartGizmo`) — not a parallel FORM/POSE enum / modelSettingsEditor path (absent in 3.0 dual-sidebar shell). Icon/tooltip: body-part → pose, else transform.
+- Locales: `FILM_GIZMO_POSE|TARGET|TRANSFORM`, `FORMS_EDITOR_GIZMO_TOOLBAR_HINT`, `bbs.config.gizmos.form_gizmo_toolbar(+-comment)`.
 
 ---
 
