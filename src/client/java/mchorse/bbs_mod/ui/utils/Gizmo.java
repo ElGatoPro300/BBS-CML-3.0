@@ -617,7 +617,8 @@ public class Gizmo
         MatrixStackUtils.cacheMatrices();
         RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
 
-        UIUtils.viewportArea(area);
+        /* Match form preview / 2.2 film overlay — not UIUtils.viewportArea (GUI scale only). */
+        UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 
         MatrixStack stack = new MatrixStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
@@ -997,7 +998,7 @@ public class Gizmo
         MatrixStackUtils.cacheMatrices();
         RenderSystem.setProjectionMatrix(projection, VertexSorter.BY_Z);
 
-        UIUtils.viewportArea(area);
+        UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 
         MatrixStack stack = new MatrixStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
@@ -1055,6 +1056,24 @@ public class Gizmo
         }
 
         return dest;
+    }
+
+    /**
+     * Bake {@link RenderSystem#getModelViewMatrix()} into a world/entity placement for
+     * overlay capture. Uses {@link #composeVisualMatrix} so a second bake (Iris stack that
+     * already contains the view) cannot collapse camera distance and shrink keep-screen-size ~2×.
+     */
+    public static void bakeModelViewForCapture(Matrix4f placement)
+    {
+        if (placement == null)
+        {
+            return;
+        }
+
+        Matrix4f composed = new Matrix4f();
+
+        composeVisualMatrix(placement, new Matrix4f(RenderSystem.getModelViewMatrix()), composed);
+        placement.set(composed);
     }
 
     private static float viewOriginLengthSq(Matrix4f view)
