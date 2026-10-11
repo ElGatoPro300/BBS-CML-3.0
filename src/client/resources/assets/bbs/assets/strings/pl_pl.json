@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "Cofnij (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "Gradient pionowy",
     "bbs.ui.creator.wrapped_text": "Tekst z zawijaniem",
+    "bbs.ui.cut": "Wytnij",
     "bbs.ui.dashboard.category": "Panel sterowania",
     "bbs.ui.dashboard.context.toggle_visibility": "Przełącz widoczność panela sterowania",
     "bbs.ui.dashboard.optifine_ew-description": "WAŻNE: BBS mod nie obsługuje Optifine! Optifine może złamać określone funkcje BBS mod, UŻYWAJ NA WŁASNE RYZYKO!\n\nAlternatywnie, spróbuj zainstalować Sodium i Iris.",

@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "Visszavonás (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "Függőleges színátmenet",
     "bbs.ui.creator.wrapped_text": "Sortördelt szöveg",
+    "bbs.ui.cut": "Kivágás",
     "bbs.ui.dashboard.category": "Vezérlőpult",
     "bbs.ui.dashboard.context.toggle_visibility": "A vezérlőpult láthatóságának állítása",
     "bbs.ui.dashboard.optifine_ew-description": "**FONTOS: A BBS mod nem támogatja az Optifine-t! Az Optifine működésképtelenné teheti bizonyos BBS mod funkciókat, HASZNÁLATA SAJÁT FELELŐSSÉGRE TÖRTÉNIK!**\n\nAlternatív megoldásként próbáld meg telepíteni a Sodiumot és az Irist.",

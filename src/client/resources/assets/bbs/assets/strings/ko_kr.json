@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "실행 취소 (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "세로 그라데이션",
     "bbs.ui.creator.wrapped_text": "자동 줄바꿈 텍스트",
+    "bbs.ui.cut": "잘라내기",
     "bbs.ui.dashboard.category": "대시보드",
     "bbs.ui.dashboard.context.toggle_visibility": "대시보드 가시성 전환",
     "bbs.ui.dashboard.optifine_ew-description": "중요: BBS 모드는 Optifine을 지원하지 않습니다! Optifine은 특정 BBS 모드 기능을 손상시킬 수 있으니, 위험을 감수하고 사용하십시오!\n\n대신 Sodium 및 Iris 설치를 시도해보세요.",

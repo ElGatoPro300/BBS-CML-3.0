@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "Geri al (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "Şaquli rəng keçidi",
     "bbs.ui.creator.wrapped_text": "Sətirlərə bölünən mətn",
+    "bbs.ui.cut": "Kəs",
     "bbs.ui.dashboard.category": "Göstərici paneli",
     "bbs.ui.dashboard.context.toggle_visibility": "Göstərici panelinin görünürlüyünü seç",
     "bbs.ui.dashboard.optifine_ew-description": "MÜHÜM: BBS modu OptiFine-ı dəstəkləmir! OptiFine müəyyən BBS mod xüsusiyyətlərini poza bilər, ÖZ RİSKİNİZLƏ İSTİFADƏ EDİN!\n\nAlternativ olaraq Sodium və Iris-i yükləməyi yoxlayın.",

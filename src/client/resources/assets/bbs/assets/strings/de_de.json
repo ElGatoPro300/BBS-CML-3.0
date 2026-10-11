@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "Rückgängig (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "Vertikaler Farbverlauf",
     "bbs.ui.creator.wrapped_text": "Text mit Zeilenumbruch",
+    "bbs.ui.cut": "Ausschneiden",
     "bbs.ui.dashboard.category": "Dashboard",
     "bbs.ui.dashboard.context.toggle_visibility": "Sichtbarkeit des Dashboards umschalten",
     "bbs.ui.dashboard.optifine_ew-description": "WICHTIG: BBS mod unterstützt Optifine nicht! Optifine könnte einige spezifische BBS Mod Features zerstören, BEI EIGENEM RISIKO BENUTZEN!\n\nAls Alternative kannst du probieren Sodium und Iris zu installieren.",

@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "เลิกทำ (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "ไล่สีแนวตั้ง",
     "bbs.ui.creator.wrapped_text": "ข้อความแบบตัดบรรทัด",
+    "bbs.ui.cut": "ตัด",
     "bbs.ui.dashboard.category": "แผงหน้าปัด",
     "bbs.ui.dashboard.context.toggle_visibility": "สลับการแสดงผลของแดชบอร์ด",
     "bbs.ui.dashboard.optifine_ew-description": "สำคัญ: ม็อด BBS ไม่รองรับ Optifine! การใช้ Optifine อาจทำให้ฟีเจอร์บางอย่างของโมด BBS ไม่ทำงาน, ใช้ตามความเสี่ยงของคุณเอง! \n\nเป็นทางเลือกที่ดี ให้คุณลองติดตั้ง Sodium และ Iris มาใช่แทน",

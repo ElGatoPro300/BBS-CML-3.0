@@ -873,6 +873,7 @@
     "bbs.ui.creator.undo_ctrl_z": "ביטול פעולה (Ctrl+Z)",
     "bbs.ui.creator.vertical_gradient": "מעבר צבע אנכי",
     "bbs.ui.creator.wrapped_text": "טקסט עם גלישת שורות",
+    "bbs.ui.cut": "גזור",
     "bbs.ui.dashboard.category": "לוח מחוונים",
     "bbs.ui.dashboard.context.toggle_visibility": "החלף את החשיפה של לוח המחוונים",
     "bbs.ui.dashboard.optifine_ew-description": "חשוב: מוד BBS אינו תומך ב-Optifine! Optifine עשויה לשבור תכונות ספציפיות של BBS mod, השתמש על אחריותך!\n\nכחלופה, נסה להתקין סודיום ואיריס.",
