@@ -109,7 +109,8 @@ public abstract class UIModifierPanel extends UIElement
             this.componentMask
         );
         this.addTypeControls();
-        this.add(this.limbsLabel, this.bones);
+        /* Limb chrome is added/removed in {@link #refreshScopeChrome()} so the
+         * column does not keep reserving space for invisible children. */
     }
 
     /**
@@ -225,13 +226,9 @@ public abstract class UIModifierPanel extends UIElement
         this.scopeButton.label = this.scopeLabel(scope);
         this.refreshComponentMask(scope);
 
-        boolean limb = scope == ModifierScope.LIMB;
-
-        this.limbsLabel.setVisible(limb);
-        this.bones.setVisible(limb);
-
-        if (limb)
+        if (scope == ModifierScope.LIMB)
         {
+            this.ensureLimbChrome();
             this.fillBoneTree();
         }
         else
@@ -239,6 +236,45 @@ public abstract class UIModifierPanel extends UIElement
             this.limbNavPath = null;
             this.bones.clear();
             this.bones.clearNavChrome();
+            this.removeLimbChrome();
+        }
+
+        this.relayoutInspector();
+    }
+
+    private void ensureLimbChrome()
+    {
+        if (this.limbsLabel.getParent() != this)
+        {
+            this.add(this.limbsLabel, this.bones);
+        }
+
+        this.limbsLabel.setVisible(true);
+        this.bones.setVisible(true);
+    }
+
+    private void removeLimbChrome()
+    {
+        this.limbsLabel.removeFromParent();
+        this.bones.removeFromParent();
+    }
+
+    /**
+     * Column + outer scroll (keyframe side panel) need a full resize pass after
+     * scope-driven add/remove, or toggles vanish and gaps remain.
+     */
+    private void relayoutInspector()
+    {
+        this.resize();
+
+        UIElement node = this.getParent();
+        int depth = 0;
+
+        while (node != null && depth < 5)
+        {
+            node.resize();
+            node = node.getParent();
+            depth += 1;
         }
     }
 

@@ -43,6 +43,7 @@ public class UIModifierComponentMaskSection extends UIElement
         this.options = List.of();
         this.defaults = List.of();
         this.removeAll();
+        this.resize();
     }
 
     private void rebuild()
@@ -51,6 +52,8 @@ public class UIModifierComponentMaskSection extends UIElement
 
         if (this.modifier == null || this.options.isEmpty())
         {
+            this.resize();
+
             return;
         }
 
