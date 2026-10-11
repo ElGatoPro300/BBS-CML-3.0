@@ -190,6 +190,10 @@ public final class ModifierEvaluator
 **`ModifierContext` (per stack pass, reused each modifier)**
 
 * `filmTick` / `localTime`, `variables`, `baseValues[]`, `deltaBuffer[]`
+  (numeric Math-style channels; still typically additive)
+* Running Form/Limb transform/pose is updated by transform DATA via sequential
+  compose (see [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md));
+  not every type only writes `deltaBuffer`
 * `RenderModifierState renderState` (empty stub in skeleton)
 * Optional: `instanceIndex` for future Array (unused in skeleton)
 
@@ -197,8 +201,10 @@ public final class ModifierEvaluator
 
 1. Existing replay/form property evaluation produces base transforms.
 2. Build `ModifierEvaluationRequest` with `FILM_REPLAY` + `replay.modifierKeyframes`.
-3. `ModifierEvaluator` walks `form.modifiers` bottom → top, each `evaluate(ctx)`.
-4. Apply resolved deltas to morph/render input (adapter applies `ctx` to form pose path).
+3. Evaluator walks `form.modifiers` then context stack, bottom → top; each
+   `evaluate(ctx)` (transform types compose onto running state).
+4. Adapter consumes the running transform/pose plus any resolved numeric
+   context for morph/render input.
 
 Skeleton may **log-only** or apply Shake to a single test float until form hook exists.
 

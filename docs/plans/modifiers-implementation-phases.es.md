@@ -504,7 +504,7 @@ shared stack); revisar si el smoke muestra 2× amplitud.
 
 **Potencia:** Media. Orden: **4k-a → 4k-d → 4k-b → 4k-c**.
 
-### 4l — Composición secuencial ★ (Media → Fuerte) — en curso (4l-a ✅)
+### 4l — Composición secuencial ★ (Media → Fuerte) — en curso (4l-a/b/c ✅)
 
 Sign-off: compose local + quat mul + scale mul; Option **B**; form-then-context;
 UI sin flip; tooltip sí.
@@ -514,7 +514,7 @@ Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 ```text
 4l-a  Helper compose + Shake apply — ✅ landed
 4l-b  Limb + reorder form↔film en timeline — ✅ landed
-4l-c  Docs producto
+4l-c  Docs producto / core — ✅ landed
 4l-d  Pass unificado Form+Limb (Option B)
 ```
 
@@ -523,6 +523,9 @@ Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 **4l-b:** Limb/body-part usan `ModifierTransformShakeApply`. Drag concat + Move
 Up/Down → `moveVisual`; cruzar form/film transfiere propiedad (keys por
 `instanceId`); lista sigue form-then-context. `reorder_hint` actualizado.
+
+**4l-c:** Docs producto/core: compose transform vs `deltaBuffer` numérico;
+overlay no destructivo; drag form↔film documentado.
 
 **DoD (fase):** par con rotate distinto al reordenar; 4l-d si hace falta.
 

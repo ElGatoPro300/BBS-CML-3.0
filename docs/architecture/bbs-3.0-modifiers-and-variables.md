@@ -17,8 +17,10 @@ centralized animation control.
 
 * Existing timelines stay unchanged. Camera clips, action clips, and replay
   keyframes remain the base animation data.
-* Modifiers never rewrite base keyframes during normal playback. They act as an
-  additive runtime overlay, similar in spirit to pose overlay tracks.
+* Modifiers never rewrite base keyframes during normal playback. They act as a
+  non-destructive runtime overlay (similar in spirit to pose overlay tracks).
+  Transform DATA composes sequentially onto a running transform/pose; numeric
+  channels may still accumulate additively unless a type documents otherwise.
 * Forms can define modifier slots and static default values outside the film
   editor (form editor subsection).
 * Modifier keyframes for **film** live on the **replay**; modifier keyframes for
@@ -41,7 +43,8 @@ The proposed runtime evaluation order is:
 2. Evaluate global and local variable tracks when in a **film** context.
 3. Resolve each form's modifier stack: form defaults + **context keyframes**
    (replay in films; animation state only outside the film evaluation path).
-4. Evaluate modifiers bottom-to-top as an additive overlay.
+4. Evaluate modifiers bottom-to-top as a sequential overlay (form stack, then
+   context stack): each DATA step updates running pipeline state for steps above.
 5. Send the final runtime state to forms, actors, renderers, and export.
 
 ```mermaid
@@ -548,15 +551,20 @@ remain on the same menu as implemented for other timelines.
   grips (`bbs.ui.timeline_toolbar.drag` pattern).
 * Press-drag on the handle reorders the track in the list; release commits the
   new stack order (same data model as move up/down).
+* On film/state timelines the list is form-owned tracks then context-owned
+  tracks. Dragging across that boundary **transfers ownership** (instance moves
+  between stacks; keyframes stay keyed by `instanceId`). The list remains
+  form-then-context after commit (no interleaved persistence).
 * Dragging should not steal focus from keyframe editing on the right side of the
   panel when the gesture starts on the handle only.
 
 **Consistency**
 
-* Context menu moves and drag reorder must produce the same stack indices as
-  reordering in **Form Editor → Modifiers** when both surfaces edit the same
-  stack.
-* Form editor may use a simpler list UI, but stack order semantics stay identical.
+* Context menu moves and drag reorder must produce the same visual order as
+  each other. Form-editor list edits `Form.modifiers` only; film/state timeline
+  concat reorder may also promote/demote across ownership.
+* Form editor may use a simpler list UI; within a single owning stack, order
+  semantics stay identical.
 
 ### Track header controls (hover icons)
 
@@ -637,19 +645,28 @@ remains numeric-first in MVP (`float` / optional `int`); boolean **variable**
 tracks stay a future type and must not be conflated with boolean **modifier**
 parameters.
 
-### Additive overlay rule
+### Overlay rule (non-destructive)
 
-Default mental model:
+Default mental model — **non-destructive** relative to stored base keyframes:
 
 ```text
-finalValue = baseValue + modifierOverlay
+running = copy(base)
+for each enabled modifier (bottom → top, per stack walk):
+    running = apply(modifier, running)   // type-specific
+final = running
 ```
 
-* Transform/data modifiers contribute deltas (or documented scale semantics).
-* Root form values are not overwritten by default.
+* **Transform DATA** (e.g. Shake): sequential local-frame composition onto the
+  running transform/pose (see
+  [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
+  Not a blind world-space `+=` that ignores prior rotation.
+* **Numeric DATA** (Math and similar `deltaBuffer` channels): still typically
+  `base + sum(deltas)` unless the type documents another mode.
+* Root form / base keyframes are not overwritten during normal playback.
 * Stored base keyframes are not edited unless a future explicit bake feature is
   added.
-* Non-additive modes, if ever needed, must be explicit per modifier.
+* Other modes (replace, multiply-only, etc.), if ever needed, must be explicit
+  per modifier.
 
 ### Stack order and modifier interactions (Blender-like)
 
@@ -761,7 +778,7 @@ Determines how the modifier integrates with evaluation and rendering:
 ```java
 public enum ModifierPipelineCategory
 {
-    /** Writes numeric deltas into ModifierContext (transform, shake, math, etc.) */
+    /** Transform DATA composes running state; numeric DATA writes deltaBuffer / ops */
     DATA,
 
     /** Produces RenderModifierState consumed by client adapters (outline, array, shaders) */
@@ -774,8 +791,9 @@ public enum ModifierPipelineCategory
 
 Rules:
 
-* **DATA** modifiers write additive deltas (or documented numeric ops) through
-  `ModifierContext`.
+* **DATA** modifiers update pipeline state for later steps: transform types
+  compose onto a running transform/pose; numeric types typically write
+  `deltaBuffer` (or documented ops) through `ModifierContext`.
 * **RENDER** modifiers do **not** use the numeric delta buffer as their primary
   output. They produce / configure a `RenderModifierState` consumed later by
   `IModifierRenderer` adapters (OpenGL / Iris / compositing).
@@ -1175,7 +1193,9 @@ pipeline + UI categories.
 
 * Pipeline: **DATA**
 * UI: **Transform**
-* Scale overlay semantics TBD (additive delta vs multiply vs offset-from-identity).
+* Dedicated Scale type (if added) should document replace vs multiply. Shake’s
+  masked scale axes already **multiply** onto the running transform under
+  sequential compose (4l).
 
 ### Shake Modifier
 
@@ -1183,6 +1203,8 @@ pipeline + UI categories.
 * UI: **Transform**
 * Procedural oscillation/noise on selected components (amount, speed, phase,
   component mask, optional envelope).
+* Applies via sequential local-frame compose onto the running Form/Limb/
+  BodyPart transform (order-dependent when composition is non-commutative).
 
 ### Math Modifier
 
@@ -1198,7 +1220,8 @@ pipeline + UI categories.
 * Pipeline: **DATA**
 * UI: **Timing / Value**
 * Internal keyframe channels generated from selected target/components.
-* Result contributes as an additive overlay.
+* Result contributes into the sequential overlay (numeric channels typically
+  additive; document if a type composes transforms instead).
 
 ### Stepped Modifier
 
@@ -1297,14 +1320,14 @@ sequenceDiagram
     loop Each enabled modifier in stack order (bottom → top)
         Stack->>Stack: Filter by scope/selection
         alt DATA modifier
-            Stack->>Stack: evaluate() updates deltaBuffer / context
+            Stack->>Stack: evaluate() updates running transform/pose and/or deltaBuffer
         else RENDER / instance modifier
             Stack->>Stack: evaluate() updates RenderModifierState / instances
             Stack->>Render: optional beforeRender hooks
         end
     end
 
-    Stack->>Stack: Resolve final numeric values from context
+    Stack->>Stack: Resolve final state from running pipeline + numeric context
     Render->>Render: Draw using final state + render graph
 ```
 

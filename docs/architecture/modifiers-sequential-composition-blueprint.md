@@ -1,10 +1,9 @@
 # Modifiers — Sequential composition blueprint (Blender-style stack)
 
-> **Status:** Sign-off recorded; **4l-a** implementation in progress / landing.  
+> **Status:** Sign-off recorded; **4l-a/b** landed; **4l-c** docs aligned;
+> **4l-d** optional unified Form+Limb walk remains.  
 > **Trigger:** Post-4k observation that reordering two same-type Shakes (default
-> Form + translate XYZ) does not change the pose. Root cause: current runtime
-> uses **world/parent-space additive** `+=` on the same transform, which
-> **commutes** for pure translations.  
+> Form + translate XYZ) did not change the pose under world-space `+=`.  
 > **Product intent (confirmed):** stack order must matter even for same-type
 > DATA modifiers, Blender-style — each step sees the result of steps below.  
 > **Rejected approach:** types introspecting previous/next modifier types in the
@@ -13,8 +12,7 @@
 **Related**
 
 - Product: [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
-(§ stacking / “each sees context below” — currently also says “additive
-deltaBuffer”; this blueprint **tightens** that wording).
+  (§ overlay + stacking — transform compose vs numeric `deltaBuffer`).
 - Core skeleton: [modifiers-core-blueprint.md](modifiers-core-blueprint.md)
 - Plan row: **4l** in [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md)
 
@@ -161,8 +159,8 @@ orchestration stays client where it already lives (`ModifierPosePlayback`).
 ```text
 4l-a  Domain compose helper + Shake Form-scope sequential path — ✅
 4l-b  Limb / body-part sequential path + cross form↔film timeline reorder — ✅
-4l-c  Docs: product + core blueprint wording; optional UI tooltip/help IKey
-4l-d  (Optional) Unified Form+Limb ordered pass — only if Option B signed off
+4l-c  Docs: product + core blueprint wording; reorder_hint IKey — ✅
+4l-d  (Optional) Unified Form+Limb ordered pass — Option B signed; not landed
 ```
 
 **Potencia:** 4l-a/b **Media**; 4l-d **Fuerte** if taken.
@@ -210,7 +208,7 @@ so renderers need no churn.
 | Scale `+=` → multiply changes look of existing stacks       | One-time behavior change; note in plan; test worlds disposable                   |
 | Split Form/Limb pipes (Option A) still confuse mixed stacks | Document; offer 4l-d                                                             |
 | Perf: rotate vector per modifier per bone                   | Cheap vs pose work; keep domain alloc-light (reuse temp vectors if needed later) |
-| Doc contradiction (“additive deltaBuffer” vs sequential)    | Update product § in 4l-c                                                         |
+| Doc contradiction (“additive deltaBuffer” vs sequential)    | Product/core wording updated in **4l-c** (transform compose vs numeric buffer)   |
 
 
 ---
@@ -264,5 +262,5 @@ existing PosePlayback walks.
 1. Land answers in §10 into this file + plan EN/ES **4l** brief. ✅
 2. Implement **4l-a** only; smoke Form rotate-masked pair. ✅
 3. **4l-b** limb path + timeline cross form↔film reorder (`moveVisual`). ✅
-4. **4l-c** docs; revisit **4l-d** only if mixed-scope stacks hurt in real content.
+4. **4l-c** docs. ✅ Next: **4l-d** if mixed Form+Limb stack order hurts in content.
 

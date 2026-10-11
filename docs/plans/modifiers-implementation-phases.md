@@ -602,7 +602,7 @@ surprises. Slice order: **4k-a → 4k-d → 4k-b → 4k-c** (playback safety fir
 5. No new KEEP_KEYS regressions; organize imports; smoke with shaders optional
    (no render pass change expected beyond arming).
 
-### 4l — Sequential composition ★ (Media → Fuerte) — in progress (4l-a ✅)
+### 4l — Sequential composition ★ (Media → Fuerte) — in progress (4l-a/b/c ✅)
 
 Blender-style stack: each DATA modifier composes onto the **running**
 transform/pose (local-frame). Sign-off: local compose + quat mul + scale mul;
@@ -613,7 +613,7 @@ Detail: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 ```text
 4l-a  Domain compose helper + Shake apply path — ✅ landed
 4l-b  Limb path + cross form↔film timeline reorder — ✅ landed
-4l-c  Docs (product stacking wording)
+4l-c  Docs (product stacking wording) — ✅ landed
 4l-d  Unified Form+Limb ordered pass (Option B)
 ```
 
@@ -636,6 +636,10 @@ look similar; smoke with rotate-masked pair.
 transfers ownership (keyframes kept by `instanceId`); display remains
 form-then-context (no interleaved persistence). `reorder_hint` mentions
 form↔film ownership transfer.
+
+**4l-c landed:** Product + core docs distinguish sequential transform compose
+from additive numeric `deltaBuffer`; overlay § and Shake/Scale notes updated;
+timeline cross-ownership drag documented.
 
 **DoD (phase):** rotate-masked Shake pair differs when reordered; 4l-d if mixed
 scope order still wrong.
