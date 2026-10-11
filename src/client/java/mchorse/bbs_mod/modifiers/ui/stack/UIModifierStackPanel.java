@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 
@@ -28,9 +30,11 @@ import java.util.List;
 public class UIModifierStackPanel extends UIElement
 {
     private static final int VISIBLE_ROWS = 6;
+    private static final int LIST_INSET = 2;
 
     public final UIButton addButton;
     public final UIButton removeButton;
+    public final UIElement listZone;
     public final UIModifierList list;
     public final UILabel emptyHint;
 
@@ -43,13 +47,38 @@ public class UIModifierStackPanel extends UIElement
         this.removeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, (b) -> this.removeSelected());
 
         this.list = new UIModifierList((selected) -> this.onSelection(selected));
-        this.list.h(UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS);
         this.list.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_REORDER_HINT, Direction.LEFT);
 
-        this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY).background();
+        this.emptyHint = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY)
+            .color(Colors.GRAY)
+            .labelAnchor(0.5F, 0.5F);
+
+        this.listZone = new UIElement()
+        {
+            @Override
+            public void render(UIContext context)
+            {
+                int surface = BBSSettings.isSurfaceBlur()
+                    ? 0x22000000
+                    : BBSSettings.surfaceRecessed();
+
+                context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), surface);
+                context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(),
+                    BBSSettings.outlineFor(surface));
+
+                super.render(context);
+            }
+        };
+
+        int listH = UIStringList.DEFAULT_HEIGHT * VISIBLE_ROWS;
+
+        this.listZone.h(listH + LIST_INSET * 2);
+        this.list.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2);
+        this.emptyHint.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2);
+        this.listZone.add(this.list, this.emptyHint);
 
         this.column(4).vertical().stretch();
-        this.add(UI.row(this.addButton, this.removeButton), this.list, this.emptyHint);
+        this.add(UI.row(this.addButton, this.removeButton), this.listZone);
     }
 
     public void setForm(Form form)
@@ -214,6 +243,7 @@ public class UIModifierStackPanel extends UIElement
         this.addButton.setEnabled(hasForm);
         this.removeButton.setVisible(hasForm);
         this.removeButton.setEnabled(hasForm && hasSelection);
+        this.listZone.setVisible(hasForm);
         this.emptyHint.setVisible(hasForm && empty);
         this.list.setVisible(hasForm && !empty);
     }

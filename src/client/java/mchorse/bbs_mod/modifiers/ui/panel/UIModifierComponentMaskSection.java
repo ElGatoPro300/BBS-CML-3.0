@@ -6,8 +6,13 @@ import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.HashSet;
@@ -15,11 +20,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Short-label X/Y/Z rows for transform component groups (Translate / Rotate /
- * Scale / Pivot). Shown only when the type exposes mask options.
+ * Compact Translate / Rotate / Scale / Pivot mask rows (icon + label + X/Y/Z
+ * toggles), matching {@code UIPropTransform} density. Shown only when the type
+ * exposes mask options.
  */
 public class UIModifierComponentMaskSection extends UIElement
 {
+    private static final int AXIS_TOGGLE_WIDTH = 30;
+    private static final int GROUP_LABEL_MIN = 40;
+
     private Modifier modifier;
     private List<String> options = List.of();
     private List<String> defaults = List.of();
@@ -59,22 +68,22 @@ public class UIModifierComponentMaskSection extends UIElement
 
         Set<String> selected = this.modifier.componentMask.effectiveSelected(this.defaults);
 
-        this.addGroup(UIKeys.TRANSFORMS_TRANSLATE,
+        this.addMaskRow(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_TRANSLATE,
             ModifierTransformComponent.TRANSLATE_X,
             ModifierTransformComponent.TRANSLATE_Y,
             ModifierTransformComponent.TRANSLATE_Z,
             selected);
-        this.addGroup(UIKeys.TRANSFORMS_ROTATE,
+        this.addMaskRow(Icons.REFRESH, UIKeys.TRANSFORMS_ROTATE,
             ModifierTransformComponent.ROTATE_X,
             ModifierTransformComponent.ROTATE_Y,
             ModifierTransformComponent.ROTATE_Z,
             selected);
-        this.addGroup(UIKeys.TRANSFORMS_SCALE,
+        this.addMaskRow(Icons.SCALE, UIKeys.TRANSFORMS_SCALE,
             ModifierTransformComponent.SCALE_X,
             ModifierTransformComponent.SCALE_Y,
             ModifierTransformComponent.SCALE_Z,
             selected);
-        this.addGroup(UIKeys.TRANSFORMS_PIVOT,
+        this.addMaskRow(Icons.SPHERE, UIKeys.TRANSFORMS_PIVOT,
             ModifierTransformComponent.PIVOT_X,
             ModifierTransformComponent.PIVOT_Y,
             ModifierTransformComponent.PIVOT_Z,
@@ -83,7 +92,8 @@ public class UIModifierComponentMaskSection extends UIElement
         this.resize();
     }
 
-    private void addGroup(
+    private void addMaskRow(
+        Icon iconAsset,
         IKey groupLabel,
         ModifierTransformComponent x,
         ModifierTransformComponent y,
@@ -96,11 +106,25 @@ public class UIModifierComponentMaskSection extends UIElement
             return;
         }
 
+        UIIcon icon = new UIIcon(iconAsset, null);
+
+        icon.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
+        icon.setEnabled(false);
+        icon.disabledColor = Colors.WHITE;
+        icon.hoverColor = Colors.WHITE;
+
+        UILabel label = UI.label(groupLabel, UIConstants.CONTROL_HEIGHT).labelAnchor(0F, 0.5F);
+
+        label.minW(GROUP_LABEL_MIN);
+
         UIToggle tx = this.axisToggle(x, selected, Colors.RED);
         UIToggle ty = this.axisToggle(y, selected, Colors.GREEN);
         UIToggle tz = this.axisToggle(z, selected, Colors.BLUE);
 
-        this.add(UI.labelRow(groupLabel, UI.row(4, tx, ty, tz)));
+        UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, icon, label, tx, ty, tz);
+
+        row.row(2).preferred(1);
+        this.add(row);
     }
 
     private UIToggle axisToggle(ModifierTransformComponent component, Set<String> selected, int color)
@@ -109,6 +133,8 @@ public class UIModifierComponentMaskSection extends UIElement
         UIToggle toggle = new UIToggle(this.axisLabel(component), on, (b) -> this.write(component.id, b.getValue()));
 
         toggle.color(color, true);
+        toggle.w(AXIS_TOGGLE_WIDTH);
+        toggle.h(UIConstants.CONTROL_HEIGHT);
 
         return toggle;
     }

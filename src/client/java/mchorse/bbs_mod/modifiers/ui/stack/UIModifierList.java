@@ -1,10 +1,12 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.List;
 import java.util.function.Consumer;
@@ -15,6 +17,10 @@ import java.util.function.Consumer;
  */
 public class UIModifierList extends UIList<Modifier>
 {
+    private static final int DOT_SIZE = 4;
+    private static final int DOT_GAP = 6;
+    private static final int TEXT_INSET = 4;
+
     private ModifierStack stack;
 
     public UIModifierList(Consumer<List<Modifier>> callback)
@@ -55,13 +61,47 @@ public class UIModifierList extends UIList<Modifier>
     }
 
     @Override
+    protected void renderElementPart(UIContext context, Modifier element, int i, int x, int y, boolean hover, boolean selected)
+    {
+        int rowH = this.scroll.scrollItemSize;
+        int midY = y + rowH / 2;
+        boolean enabled = element.enabled.get();
+        int dotColor = enabled
+            ? (Colors.A100 | BBSSettings.primaryColor.get())
+            : Colors.GRAY;
+
+        context.batcher.box(
+            x + TEXT_INSET,
+            midY - DOT_SIZE / 2,
+            x + TEXT_INSET + DOT_SIZE,
+            midY + DOT_SIZE / 2,
+            dotColor
+        );
+
+        String type = element.getType().toString();
+        String id = element.instanceId.get();
+        String shortId = id.length() > 8 ? id.substring(0, 8) : id;
+        int textX = x + TEXT_INSET + DOT_SIZE + DOT_GAP;
+        int textY = y + (rowH - context.batcher.getFont().getHeight()) / 2;
+        int typeColor = hover ? Colors.HIGHLIGHT : Colors.WHITE;
+        int idColor = hover ? Colors.LIGHTER_GRAY : Colors.GRAY;
+
+        context.batcher.textShadow(type, textX, textY, typeColor);
+
+        int typeW = context.batcher.getFont().getWidth(type);
+        String idPart = " · " + shortId;
+
+        context.batcher.textShadow(idPart, textX + typeW, textY, idColor);
+    }
+
+    @Override
     protected String elementToString(UIContext context, int i, Modifier element)
     {
         String type = element.getType().toString();
         String id = element.instanceId.get();
         String shortId = id.length() > 8 ? id.substring(0, 8) : id;
-        String enabled = element.enabled.get() ? "" : " [off]";
 
-        return type + " · " + shortId + enabled;
+        /* Filter / search still matches type + id; enabled state is visual only. */
+        return type + " · " + shortId;
     }
 }
