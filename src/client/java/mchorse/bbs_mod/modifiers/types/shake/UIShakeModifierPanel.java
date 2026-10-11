@@ -9,6 +9,8 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 /**
  * Inspector for {@link ShakeModifier}: shared filter chrome + amount / speed.
+ * When {@link #animatableSink} is set (film/state timeline), amount/speed write
+ * keyframes at the playhead instead of form defaults.
  */
 public class UIShakeModifierPanel extends UIModifierPanel
 {
@@ -21,31 +23,51 @@ public class UIShakeModifierPanel extends UIModifierPanel
     {
         this.amount = new UITrackpad((v) ->
         {
-            if (this.shake != null)
+            if (this.shake == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat("amount", v.floatValue());
+            }
+            else
             {
                 this.shake.amount.set(v.floatValue());
             }
         });
-        UIValues.resettable(this.amount, () -> this.shake == null ? null : this.shake.amount, () ->
+        UIValues.resettable(this.amount, () ->
+            this.animatableSink != null || this.shake == null ? null : this.shake.amount, () ->
         {
             if (this.shake != null)
             {
-                this.amount.setValue(this.shake.amount.get());
+                this.amount.setValue(this.readAmount());
             }
         });
 
         this.speed = new UITrackpad((v) ->
         {
-            if (this.shake != null)
+            if (this.shake == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat("speed", v.floatValue());
+            }
+            else
             {
                 this.shake.speed.set(v.floatValue());
             }
         });
-        UIValues.resettable(this.speed, () -> this.shake == null ? null : this.shake.speed, () ->
+        UIValues.resettable(this.speed, () ->
+            this.animatableSink != null || this.shake == null ? null : this.shake.speed, () ->
         {
             if (this.shake != null)
             {
-                this.speed.setValue(this.shake.speed.get());
+                this.speed.setValue(this.readSpeed());
             }
         });
 
@@ -76,7 +98,27 @@ public class UIShakeModifierPanel extends UIModifierPanel
             return;
         }
 
-        this.amount.setValue(this.shake.amount.get());
-        this.speed.setValue(this.shake.speed.get());
+        this.amount.setValue(this.readAmount());
+        this.speed.setValue(this.readSpeed());
+    }
+
+    private float readAmount()
+    {
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readFloat("amount", this.shake.amount.get());
+        }
+
+        return this.shake.amount.get();
+    }
+
+    private float readSpeed()
+    {
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readFloat("speed", this.shake.speed.get());
+        }
+
+        return this.shake.speed.get();
     }
 }

@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "سرعت انفجار",
     "bbs.ui.forms.editors.model.pose": "حالت",
     "bbs.ui.forms.editors.model.title": "مدل",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "پاک‌کردن کلیدها",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",
     "bbs.ui.forms.editors.modifiers.not_found": "یافت نشد",
     "bbs.ui.forms.editors.structure.fluid": "رندر مایع‌ها",
     "bbs.ui.forms.editors.structure.hitbox": "هیت باکس جامد",

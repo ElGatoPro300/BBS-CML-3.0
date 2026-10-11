@@ -772,11 +772,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
     public static final IKey FORMS_EDITORS_MODIFIERS_AMOUNT = L10n.lang("bbs.ui.forms.editors.modifiers.amount");
+    public static final IKey FORMS_EDITORS_MODIFIERS_CLEAR_KEYS = L10n.lang("bbs.ui.forms.editors.modifiers.clear_keys");
     public static final IKey FORMS_EDITORS_MODIFIERS_DISABLED = L10n.lang("bbs.ui.forms.editors.modifiers.disabled");
     public static final IKey FORMS_EDITORS_MODIFIERS_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.empty");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENABLED = L10n.lang("bbs.ui.forms.editors.modifiers.enabled");
     public static final IKey FORMS_EDITORS_MODIFIERS_ENVELOPE = L10n.lang("bbs.ui.forms.editors.modifiers.envelope");
     public static final IKey FORMS_EDITORS_MODIFIERS_INCOMPATIBLE = L10n.lang("bbs.ui.forms.editors.modifiers.incompatible");
+    public static final IKey FORMS_EDITORS_MODIFIERS_KEEP_KEYS = L10n.lang("bbs.ui.forms.editors.modifiers.keep_keys");
     public static final IKey FORMS_EDITORS_MODIFIERS_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.limbs");
     public static final IKey FORMS_EDITORS_MODIFIERS_MODE_WHITELIST = L10n.lang("bbs.ui.forms.editors.modifiers.mode.whitelist");
     public static final IKey FORMS_EDITORS_MODIFIERS_NOT_FOUND = L10n.lang("bbs.ui.forms.editors.modifiers.not_found");

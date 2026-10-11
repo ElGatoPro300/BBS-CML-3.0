@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Széllökések sebessége",
     "bbs.ui.forms.editors.model.pose": "Póz",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Kulcsok törlése",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Ennek a módosítónak még vannak kulcsai az idővonalon. Először töröld a kulcsokat, aztán távolítsd el.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nem található",
     "bbs.ui.forms.editors.structure.fluid": "Rendeljen folyadékokat",
     "bbs.ui.forms.editors.structure.hitbox": "Szilárd hitbox",

@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Velocidade de rajadas",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modelo",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Limpar keys",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador ainda tem keys na timeline. Limpe as keys primeiro e depois remova.",
     "bbs.ui.forms.editors.modifiers.not_found": "Não encontrado",
     "bbs.ui.forms.editors.structure.fluid": "Renderizar fluidos",
     "bbs.ui.forms.editors.structure.hitbox": "Hitbox sólido",

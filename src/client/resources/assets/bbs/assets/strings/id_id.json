@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Kecepatan Hembusan",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Hapus key",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier ini masih punya key di timeline. Hapus key dulu, lalu buang.",
     "bbs.ui.forms.editors.modifiers.not_found": "Tidak ditemukan",
     "bbs.ui.forms.editors.structure.fluid": "Cairan render",
     "bbs.ui.forms.editors.structure.hitbox": "Kotak hit yang solid",

@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "מהירות משב רוח",
     "bbs.ui.forms.editors.model.pose": "תנוחה",
     "bbs.ui.forms.editors.model.title": "דגם",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "נקה מפתחות",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",
     "bbs.ui.forms.editors.modifiers.not_found": "לא נמצא",
     "bbs.ui.forms.editors.structure.fluid": "טנדר נוזלים",
     "bbs.ui.forms.editors.structure.hitbox": "בוקס מוצק",

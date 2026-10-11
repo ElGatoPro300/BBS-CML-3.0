@@ -265,61 +265,24 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **Fuera:** drill-down con historial de carpetas (alternativa futura).
 - **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` con `part.getId()`); `matchesBodyPart` + playback BP; chrome `[+]`/`..`/huérfanos en `UIBoneTreeList`; `ModifierLimbTreeFiller` root/subárbol con merge de selección; huérfanos solo en root; locale `not_found`.
 
-### 4h — Reajuste UX timeline híbrida (Media)
+### 4h — Reajuste UX timeline híbrida (Media) ✅
 
-Alinear la timeline de Modifiers (film/state) con el ownership híbrido de
-[`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)
-(form = slots + defaults; replay/state = keyframes sparse). **Sin stack
-paralelo solo-de-film.**
-
-**Problema hoy**
-
-- El inspector de la timeline monta el mismo `UIModifierPanel` que el form y
-  muta campos del form (`amount` / `speed`, etc.) al editar.
-- **Remove** del menú borra el slot del form (y canales), así que “quitar de la
-  timeline” también quita el Shake del form — al revés de “limpiar override del
-  film, conservar Shake del form.”
-- Expectativa: Shake del form permanece; keys de la timeline pisan en playback;
-  limpiar keys vuelve a defaults del form.
+Alinear film/state con ownership híbrido
+([`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)).
+**Sin stack paralelo.**
 
 **DoD**
 
-1. **Params animables** (`getAnimatableParams()`, p. ej. Shake `amount` /
-   `speed`) editados desde el inspector de Modifiers en **film o state**
-   insertan/actualizan un keyframe en el playhead sobre
-   `replay.modifierKeyframes` / `AnimationState.modifierKeyframes` — **no**
-   escriben el default del form para ese param.
-2. **Config no animable / stack** (scope, limbs, máscara, `enabled`,
-   `envelope`, add/reorder) sigue mutando el stack compartido del form.
-3. Menú contextual con acciones separadas:
-   - **Clear keys** — borra canales de keys de ese `instanceId` solo en el
-     contexto actual; el slot del form permanece; lane vacía = defaults en
-     playback.
-   - **Remove modifier** — comportamiento actual: quitar slot del form +
-     cleanup de canales (film y state).
-4. Scrub/play film: `FILM_REPLAY` + resolver ya prioriza canales no vacíos;
-   verificar Shake visible en preview con keys y con lanes vacías (solo
-   defaults).
-5. Locales para cadenas nuevas del menú/inspector en todos los idiomas.
+1. Params animables desde inspector film/state → key en playhead (no default del form).
+2. Config no animable / stack sigue en el form.
+3. Menú: **Clear keys** (maps del contexto) ≠ **Remove modifier** (slot + cleanup).
+4. Playback `FILM_REPLAY` + sync de entidad en `FilmModifierPlayback`.
+5. Locales nuevas.
 
-**Conservar**
-
-- Sync en `FilmModifierPlayback` de `replay.form.modifiers` → copia del form
-  de la entidad antes de armar playback. Las entidades son snapshots
-  (`FormUtils.copy`); sin sync, cambios de stack/defaults no llegan al
-  preview. No es un stack paralelo — ownership sigue en el form del replay.
-
-**Fuera**
-
-- Instancias de modifier “solo timeline.”
-- Meter defaults en los maps de keyframes.
-- Chrome opcional “using form default” en lane vacía (polish tras 4h).
-
-**Toques sugeridos:** inspector en `UIModifiersTimelineView`; helper de insert
-  en playhead; menú + `ModifierKeyframeUiCleanup`; hosts film/state para el
-  tick; smoke en preview del film.
-
-**Potencia:** Media (UI + glue fino; el resolver de dominio ya es correcto).
+**Landed:** `ModifierAnimatableSink` / `ModifierTimelineAnimatableSink`; Shake
+`amount`/`speed` keyean en timeline; form editor sin sink; `getKeyframeContext()`;
+**Clear keys** + Remove; locales `clear_keys`; sync de `FilmModifierPlayback`
+conservado.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -462,7 +425,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4e | Media | ✅ |
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
-| 4h | Media | 🔳 |
+| 4h | Media | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

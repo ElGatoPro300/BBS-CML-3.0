@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "돌풍 속도",
     "bbs.ui.forms.editors.model.pose": "포즈",
     "bbs.ui.forms.editors.model.title": "모델",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "키 지우기",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "이 수정자에는 타임라인 키가 남아 있습니다. 먼저 키를 지운 다음 제거하세요.",
     "bbs.ui.forms.editors.modifiers.not_found": "찾을 수 없음",
     "bbs.ui.forms.editors.structure.fluid": "렌더링 유체",
     "bbs.ui.forms.editors.structure.hitbox": "견고한 히트박스",

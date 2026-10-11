@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Prędkość porywów",
     "bbs.ui.forms.editors.model.pose": "Poza",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Wyczyść klucze",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nie znaleziono",
     "bbs.ui.forms.editors.structure.fluid": "Renderuj płyny",
     "bbs.ui.forms.editors.structure.hitbox": "Solidny hitbox",

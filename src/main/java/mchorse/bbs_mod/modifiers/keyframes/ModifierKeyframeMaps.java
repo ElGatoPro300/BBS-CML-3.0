@@ -85,6 +85,34 @@ public class ModifierKeyframeMaps extends ValueGroup
     }
 
     /**
+     * {@code true} if any non-empty channel exists for {@code instanceId}.
+     */
+    public boolean hasNonEmptyChannelsForInstance(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return false;
+        }
+
+        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        if (prefix.isEmpty())
+        {
+            return false;
+        }
+
+        for (Map.Entry<String, KeyframeChannel<?>> entry : this.channels.entrySet())
+        {
+            if (entry.getKey().startsWith(prefix) && entry.getValue() != null && !entry.getValue().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
      * Removes all keyframe channels associated with {@code instanceId}.
      *
      * @param instanceId canonical modifier instance id

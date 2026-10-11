@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Böen-Geschwindigkeit",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Keys löschen",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Dieser Modifier hat noch Timeline-Keys. Keys zuerst löschen, dann entfernen.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nicht gefunden",
     "bbs.ui.forms.editors.structure.fluid": "Flüssigkeiten rendern",
     "bbs.ui.forms.editors.structure.hitbox": "Solide Hitbox",

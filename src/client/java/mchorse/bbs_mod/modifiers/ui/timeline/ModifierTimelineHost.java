@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -29,6 +30,14 @@ public interface ModifierTimelineHost
     Supplier<Integer> getEditPanelTopOffset();
 
     String getUndoId();
+
+    /**
+     * Evaluation context for animatable inspector reads (keys vs form defaults).
+     */
+    default ModifierKeyframeContext getKeyframeContext()
+    {
+        return ModifierKeyframeContext.FILM_REPLAY;
+    }
 
     default Runnable getPickListener()
     {

@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Hamle Hızı",
     "bbs.ui.forms.editors.model.pose": "Poz",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Keyleri temizle",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",
     "bbs.ui.forms.editors.modifiers.not_found": "Bulunamadı",
     "bbs.ui.forms.editors.structure.fluid": "Sıvıları işleme",
     "bbs.ui.forms.editors.structure.hitbox": "Sağlam hitbox",

@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -42,6 +43,8 @@ public abstract class UIModifierPanel extends UIElement
 
     protected Form form;
     protected Modifier modifier;
+    /** Non-null when mounted from film/state Modifiers timeline (keys, not form defaults). */
+    protected ModifierAnimatableSink animatableSink;
     private boolean suppressTargetSync;
     /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
     private String limbNavPath;
@@ -118,6 +121,15 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.form = form;
         this.limbNavPath = null;
+    }
+
+    /**
+     * Timeline hosts set this so animatable type fields write keyframes.
+     * Form editor leaves it {@code null}.
+     */
+    public void setAnimatableSink(ModifierAnimatableSink sink)
+    {
+        this.animatableSink = sink;
     }
 
     public void fill(Modifier modifier)

@@ -12,6 +12,7 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelineView;
@@ -439,6 +440,12 @@ public class UIAnimationStateEditor extends UIElement
         public String getUndoId()
         {
             return "form_animation_state_modifier_keyframe_editor";
+        }
+
+        @Override
+        public ModifierKeyframeContext getKeyframeContext()
+        {
+            return ModifierKeyframeContext.ANIMATION_STATE;
         }
 
         @Override

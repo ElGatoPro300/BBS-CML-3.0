@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "阵风速度",
     "bbs.ui.forms.editors.model.pose": "姿态",
     "bbs.ui.forms.editors.model.title": "模型",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "清除关键帧",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在时间轴上仍有关键帧。请先清除关键帧，然后再删除。",
     "bbs.ui.forms.editors.modifiers.not_found": "未找到",
     "bbs.ui.forms.editors.structure.fluid": "渲染流体",
     "bbs.ui.forms.editors.structure.hitbox": "坚固的碰撞箱",

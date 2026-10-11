@@ -127,8 +127,22 @@ public class UIModifierStackPanel extends UIElement
             return;
         }
 
+        UIContext context = this.getContext();
+
+        /* Hybrid stack: keep the slot (and timeline track) while any film/state
+         * context still has keys for this instance. Clear keys first, then remove. */
+        if (ModifierKeyframeUiCleanup.hasKeysForModifier(context, this.form, current))
+        {
+            if (context != null)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
+            }
+
+            return;
+        }
+
         this.form.modifiers.removeModifier(current);
-        ModifierKeyframeUiCleanup.removeChannelsForModifier(this.getContext(), this.form, current);
+        ModifierKeyframeUiCleanup.removeChannelsForModifier(context, this.form, current);
         this.clearInspector();
         this.refresh();
         this.list.deselect();

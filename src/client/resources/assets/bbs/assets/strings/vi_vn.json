@@ -1351,6 +1351,8 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Tốc độ gió giật",
     "bbs.ui.forms.editors.model.pose": "Tư thế",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.clear_keys": "Xóa key",
+    "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier này vẫn còn key trên timeline. Hãy xóa key trước rồi mới gỡ.",
     "bbs.ui.forms.editors.modifiers.not_found": "Không tìm thấy",
     "bbs.ui.forms.editors.structure.fluid": "Kết xuất chất lỏng",
     "bbs.ui.forms.editors.structure.hitbox": "Hộp sát thương rắn",

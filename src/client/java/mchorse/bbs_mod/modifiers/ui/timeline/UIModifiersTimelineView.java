@@ -194,15 +194,16 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Compact-package inspector: same {@link UIModifierPanel} as the form editor
-     * (scope, filter, amount/speed defaults). Timeline keys remain on the channel.
+     * Same chrome as the form editor, but animatable params write keys at the
+     * playhead via {@link ModifierAnimatableSink} (form defaults stay intact).
      */
     private UIElement createModifierInspector(Keyframe keyframe)
     {
         Form form = this.host.getForm();
         UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
-        if (form == null || sheet == null)
+        if (form == null || sheet == null || maps == null)
         {
             return null;
         }
@@ -229,6 +230,12 @@ public class UIModifiersTimelineView extends UIElement
             return null;
         }
 
+        panel.setAnimatableSink(new ModifierTimelineAnimatableSink(
+            modifier,
+            maps,
+            this.host.getKeyframeContext(),
+            () -> this.keyframeEditor.view.getTick()
+        ));
         panel.setForm(form);
         panel.fill(modifier);
 
@@ -273,6 +280,17 @@ public class UIModifiersTimelineView extends UIElement
                         menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
                         {
                             form.modifiers.moveModifier(index, index + 1);
+                            this.afterStackChange();
+                        });
+                    }
+
+                    ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+                    if (maps != null)
+                    {
+                        menu.action(Icons.CLOSE, UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_KEYS, () ->
+                        {
+                            maps.removeChannelsForInstance(modifier.instanceId.get());
                             this.afterStackChange();
                         });
                     }
