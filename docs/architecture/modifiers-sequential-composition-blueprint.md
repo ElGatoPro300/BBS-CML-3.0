@@ -147,7 +147,7 @@ legacy `body_part` → LIMB).
 
 | Class                                            | Role                                                                                         |
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
-| `ModifierTransformCompose` (new, domain)         | Pure compose: `applyDelta(Transform running, Transform delta)` / mask-aware builders         |
+| `ModifierTransformCompose` (domain)              | Pure compose; after quat mul, sync Euler for Cubic `Model.applyPose`                         |
 | `ModifierTransformShakeApply`                    | Either thin wrapper over compose, or replaced by compose+sample call sites                   |
 | `ModifierPosePlayback`                           | StructuralWalk `applyOrdered` + `applyTo*` facades; sample Shake; compose                     |
 | `ModifierEvaluator` / `ModifierContext`          | Doc + future: align “deltaBuffer” language with sequential state; no full Math rewrite in 4l |

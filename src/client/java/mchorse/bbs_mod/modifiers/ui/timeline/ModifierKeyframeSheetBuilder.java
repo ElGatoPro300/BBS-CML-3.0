@@ -52,17 +52,24 @@ public final class ModifierKeyframeSheetBuilder
             IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
             IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
             List<String> params = type == null ? List.of() : type.getAnimatableParams();
-
-            if (params.isEmpty())
-            {
-                continue;
-            }
-
             String instanceId = modifier.instanceId.get();
             boolean isExpanded = expanded != null && expanded.test(instanceId);
             IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(modifier.getType().toString());
             int color = descriptor != null ? descriptor.getMenuAccentColor() : 0xa9b5cf;
             Icon badge = ownershipIcon == null ? null : ownershipIcon.apply(entry.ownership());
+
+            if (params.isEmpty())
+            {
+                /* Keep 1:1 row↔stack index for drag/highlight (header via enabled). */
+                UIKeyframeSheet header = createHeaderSheet(modifier, maps, title, color, badge);
+
+                if (header != null)
+                {
+                    elements.add(header);
+                }
+
+                continue;
+            }
 
             if (isExpanded)
             {
@@ -82,6 +89,15 @@ public final class ModifierKeyframeSheetBuilder
                 {
                     elements.add(group);
                 }
+                else
+                {
+                    UIKeyframeSheet header = createHeaderSheet(modifier, maps, title, color, badge);
+
+                    if (header != null)
+                    {
+                        elements.add(header);
+                    }
+                }
             }
             else
             {
@@ -93,10 +109,42 @@ public final class ModifierKeyframeSheetBuilder
                     sheet.title = title;
                     elements.add(sheet);
                 }
+                else
+                {
+                    UIKeyframeSheet header = createHeaderSheet(modifier, maps, title, color, badge);
+
+                    if (header != null)
+                    {
+                        elements.add(header);
+                    }
+                }
             }
         }
 
         return elements;
+    }
+
+    /**
+     * Compact track row backed by {@code enabled} so chrome/drag indices stay
+     * aligned when a type has no animatable params (or sheet creation failed).
+     */
+    private static UIKeyframeSheet createHeaderSheet(
+        Modifier modifier,
+        ModifierKeyframeMaps maps,
+        IKey title,
+        int color,
+        Icon ownershipIcon
+    )
+    {
+        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        UIKeyframeSheet sheet = createParamSheet(modifier, maps, "enabled", descriptor, color, false, ownershipIcon);
+
+        if (sheet != null)
+        {
+            sheet.title = title;
+        }
+
+        return sheet;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

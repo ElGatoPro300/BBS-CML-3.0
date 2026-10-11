@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.pose.Transform.RotationMode;
 
@@ -48,6 +49,8 @@ public final class ModifierTransformCompose
             composed.mul(delta.createRotation());
             running.quat.set(composed);
             running.rotationMode = RotationMode.QUATERNION;
+            /* Keep Euler in sync for Cubic Model.applyPose (reads rotate only). */
+            Matrices.toCompatibleEulerZYXRadians(composed, running.rotate, running.rotate);
         }
 
         running.scale.mul(delta.scale);

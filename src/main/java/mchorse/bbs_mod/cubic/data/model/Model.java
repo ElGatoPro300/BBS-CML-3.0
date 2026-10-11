@@ -15,6 +15,8 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import org.joml.Vector3f;
+
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -153,10 +155,12 @@ public class Model implements IMapSerializable, IModel
             group.current.scale.add(transform.scale).sub(1, 1, 1);
             group.current.translate.add(transform.pivot);
             group.current.pivot.add(transform.pivot);
+            Vector3f euler = transform.getEulerRotation(new Vector3f());
+
             group.current.rotate.add(
-                (float) Math.toDegrees(transform.rotate.x),
-                (float) Math.toDegrees(transform.rotate.y),
-                (float) Math.toDegrees(transform.rotate.z)
+                (float) Math.toDegrees(euler.x),
+                (float) Math.toDegrees(euler.y),
+                (float) Math.toDegrees(euler.z)
             );
         }
     }
