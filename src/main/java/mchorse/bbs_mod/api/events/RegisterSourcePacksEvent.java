@@ -26,10 +26,10 @@ public class RegisterSourcePacksEvent
      * {@code <modId>:...} links anywhere BBS takes one, and are read out of
      * {@code assets/<modId>/assets} in the addon's jar.
      *
-     * @param clazz any class of the addon — the source reads its files through that class.
+     * @param clazz any class of the addon — used for classpath fallback alongside the addon's Fabric roots.
      */
     public void registerAddon(String modId, Class<?> clazz)
     {
-        this.provider.register(new InternalAssetsSourcePack(modId, "assets/" + modId + "/assets", clazz));
+        this.provider.register(new InternalAssetsSourcePack(modId, "assets/" + modId + "/assets", clazz, modId));
     }
 }
