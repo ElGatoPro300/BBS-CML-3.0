@@ -1027,7 +1027,17 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     {
         super.applyUndoData(data);
 
-        this.showPanel(data.getInt("panel"));
+        /* Modifiers shares the replay editor index but its own dock tab — do not
+         * force replayTimeline via showPanel or undo jumps off Modifiers. */
+        if (PANEL_MODIFIERS_TIMELINE_ID.equals(data.getString("timeline_tab")))
+        {
+            this.dock.activateDockStackTab(PANEL_MODIFIERS_TIMELINE_ID, PANEL_MODIFIERS_TIMELINE_ID);
+        }
+        else
+        {
+            this.showPanel(data.getInt("panel"));
+        }
+
         this.setCursor(data.getInt("tick"));
         this.controller.createEntities();
     }
@@ -1039,6 +1049,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         data.putInt("panel", this.getPanelIndex());
         data.putInt("tick", this.getCursor());
+
+        if (this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
+        {
+            data.putString("timeline_tab", PANEL_MODIFIERS_TIMELINE_ID);
+        }
     }
 
     @Override
