@@ -1380,7 +1380,7 @@
     "bbs.ui.forms.editors.modifiers.not_found": "Not found",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier moved to film/state contexts that still have keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Remove",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder the stack (top = applied first). Dragging between form and film transfers ownership. Order can change the result when modifiers compose (e.g. rotate then translate).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder the stack (top = applied first). Order changes sequential compose and Shake phase (slot index). Dragging between form and film transfers ownership.",
     "bbs.ui.forms.editors.modifiers.scope": "Scope",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Body part",
     "bbs.ui.forms.editors.modifiers.scope.form": "Form",

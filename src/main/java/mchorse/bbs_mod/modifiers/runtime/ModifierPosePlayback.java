@@ -32,6 +32,11 @@ import java.util.Map;
  * {@link ModifierScope} to whichever targets are non-null — Form and Limb stay
  * independent matrices; this unifies the walk for future Array/RENDER types.
  *
+ * <p>Shake procedural phase uses the concat stack index (form then context),
+ * so timeline drag and form-editor reorder both change the sampled waveform
+ * mix (including translate-only stacks). Keyframes stay keyed by
+ * {@code instanceId}.
+ *
  * <p>Addon authors should implement {@link IModifierType} (scope + evaluate);
  * renderers keep calling the {@code applyTo*} facades. A future single-site
  * pre-pass can call {@link #applyOrdered} with form + pose together.
@@ -162,8 +167,11 @@ public final class ModifierPosePlayback
             return;
         }
 
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick);
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick);
+        /* Concat visual index (form then context); drives Shake phase. */
+        int[] stackIndex = new int[] {0};
+
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick, stackIndex);
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick, stackIndex);
     }
 
     private static void walkStack(
@@ -175,7 +183,8 @@ public final class ModifierPosePlayback
         ModifierStack skipIfAlsoIn,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick
+        float tick,
+        int[] stackIndex
     )
     {
         if (!hasModifiers(stack))
@@ -190,12 +199,15 @@ public final class ModifierPosePlayback
                 continue;
             }
 
+            /* Every visible stack slot consumes an index (matches timeline / form list). */
+            int index = stackIndex[0]++;
+
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
                 continue;
             }
 
-            ShakeSample sample = sampleShake(shake, context, maps, tick);
+            ShakeSample sample = sampleShake(shake, context, maps, tick, index);
 
             if (sample == null)
             {
@@ -291,7 +303,8 @@ public final class ModifierPosePlayback
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick
+        float tick,
+        int stackIndex
     )
     {
         float envelope = shake.envelope.get();
@@ -332,13 +345,31 @@ public final class ModifierPosePlayback
             return null;
         }
 
-        float phase = (instanceId.hashCode() & 0xFFFF) / 65535F * ((float) Math.PI * 2F);
+        /*
+         * Phase follows concat stack index (form list / timeline order), not
+         * instanceId — reordering slots changes the procedural mix (including
+         * translate-only pairs) the same way swapping amount/speed between
+         * tracks does. Compose math for pure T⊕T still commutes; this is
+         * order-dependent sampling.
+         */
+        float phase = phaseForStackIndex(stackIndex);
         float angle = tick * speed + phase;
         float dx = (float) (Math.sin(angle) * amount);
         float dy = (float) (Math.cos(angle) * amount * 0.5F);
         float dz = (float) (Math.sin(angle * 0.5F) * amount * 0.5F);
 
         return new ShakeSample(dx, dy, dz);
+    }
+
+    /** Stable per-slot phase in radians (golden-angle steps). */
+    private static float phaseForStackIndex(int stackIndex)
+    {
+        if (stackIndex < 0)
+        {
+            stackIndex = 0;
+        }
+
+        return stackIndex * 2.3999632F;
     }
 
     private static final class ShakeSample

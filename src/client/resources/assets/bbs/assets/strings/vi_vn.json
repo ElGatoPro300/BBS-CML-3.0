@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier này vẫn còn key trên timeline. Hãy xóa key trước rồi mới gỡ.",
     "bbs.ui.forms.editors.modifiers.not_found": "Không tìm thấy",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier đã chuyển sang các ngữ cảnh film/state vẫn còn key.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo các hàng để sắp xếp lại ngăn xếp (trên = áp dụng trước). Kéo giữa form và film sẽ chuyển quyền sở hữu. Thứ tự có thể đổi kết quả khi modifier được ghép (ví dụ xoay rồi tịnh tiến).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo các hàng để sắp xếp lại ngăn xếp (trên = áp dụng trước). Thứ tự đổi ghép tuần tự và pha Shake (chỉ số slot). Kéo giữa form và film sẽ chuyển quyền sở hữu.",
     "bbs.ui.forms.editors.structure.fluid": "Kết xuất chất lỏng",
     "bbs.ui.forms.editors.structure.hitbox": "Hộp sát thương rắn",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Khi hoạt động trên Khối mô hình, hãy xây dựng một hộp va chạm vững chắc khớp với các khối của cấu trúc.",

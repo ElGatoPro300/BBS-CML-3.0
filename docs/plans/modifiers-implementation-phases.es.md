@@ -531,7 +531,12 @@ overlay no destructivo; drag form↔film documentado.
 Fachadas `applyTo*` intactas. Scopes FORM | LIMB (body parts bajo LIMB).
 Base para Array/RENDER. Sin FoldCrossScope.
 
-**DoD (fase):** par con rotate distinto al reordenar; StructuralWalk listo.
+**4l follow-up — fase Shake por índice de stack:** `phase = f(concatIndex)`
+(no `instanceId`). Drag timeline y lista del form cambian mixes translate-only;
+compose T⊕T sigue conmutando (sin fingir no-conmutatividad en `composeLocal`).
+
+**DoD (fase):** par con rotate distinto al reordenar; StructuralWalk; reorder
+translate-only visible vía fase por índice.
 
 ### 5a — Storage de variables ★ (Fuerte)
 

@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nie znaleziono",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modyfikator przeniesiony do kontekstów film/state, które nadal mają klucze.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij wiersze, aby zmienić kolejność stosu (góra = stosowane pierwsze). Przeciąganie między form a film przenosi własność. Kolejność może zmienić wynik przy składaniu modyfikatorów (np. obrót, potem przesunięcie).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij wiersze, aby zmienić kolejność stosu (góra = stosowane pierwsze). Kolejność zmienia sekwencyjne składanie i fazę Shake (indeks slotu). Przeciąganie między form a film przenosi własność.",
     "bbs.ui.forms.editors.structure.fluid": "Renderuj płyny",
     "bbs.ui.forms.editors.structure.hitbox": "Solidny hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Gdy jest aktywny w bloku modelu, tworzy solidną skrzynkę kolizyjną pasującą do bloków konstrukcji.",

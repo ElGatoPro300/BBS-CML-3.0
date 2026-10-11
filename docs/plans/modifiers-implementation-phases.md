@@ -647,8 +647,13 @@ walk dispatches by `ModifierScope` to non-null targets. Facades
 for renderers. Scopes remain FORM | LIMB (body parts under LIMB; legacy
 `body_part` → LIMB). No FoldCrossScope. Base for future Array/RENDER pre-pass.
 
+**4l follow-up — stack-index Shake phase:** procedural phase is
+`f(concatStackIndex)` (not `instanceId`). Timeline drag and form-editor
+reorder both change translate-only Shake mixes; compose T⊕T still commutes
+(no fake non-commutativity inside `composeLocal`).
+
 **DoD (phase):** rotate-masked Shake pair differs when reordered; StructuralWalk
-landed for Array/RENDER foundation.
+landed; translate-only reorder changes look via stack-index phase.
 
 ### 5a — Variables storage ★ (Fuerte)
 

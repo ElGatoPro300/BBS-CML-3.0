@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "اس موڈیفائر میں ابھی ٹائم لائن کیز ہیں۔ پہلے کلیدیں صاف کریں، پھر ہٹائیں۔",
     "bbs.ui.forms.editors.modifiers.not_found": "نہیں ملا",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "موڈيفائر ان فلم/اسٹیٹ سیاق میں منتقل ہو گیا جن میں ابھی کیز موجود ہیں۔",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسٹیک کو دوبارہ ترتیب دینے کے لیے قطاریں کھینچیں (اوپر = پہلے لاگو). form اور film کے درمیان کھینچنا ملکیت منتقل کرتا ہے۔ موڈیفائرز کے جوڑ پر ترتیب نتیجہ بدل سکتی ہے (مثلاً گھماؤ پھر منتقل).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسٹیک کو دوبارہ ترتیب دینے کے لیے قطاریں کھینچیں (اوپر = پہلے لاگو). ترتیب سلسلہ وار ترکیب اور Shake فیز (سلاٹ انڈیکس) بدلتی ہے۔ form اور film کے درمیان کھینچنا ملکیت منتقل کرتا ہے۔",
     "bbs.ui.forms.editors.structure.fluid": "رینڈر سیال",
     "bbs.ui.forms.editors.structure.hitbox": "ٹھوس ہٹ باکس",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "ماڈل بلاک پر فعال ہونے پر، ساخت کے بلاکس سے مماثل ٹھوس تصادم خانہ بناتا ہے۔",

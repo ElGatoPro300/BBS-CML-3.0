@@ -711,7 +711,11 @@ When multiple **DATA** modifiers affect the same scoped target/components:
   [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
 * Transform DATA (e.g. Shake) **composes** onto the running transform/pose
   (local-frame translate, quaternion rotation mul, scale multiply). Pure
-  translate⊕translate may still look similar; rotate-masked pairs should not.
+  translate⊕translate still **commutes as vector math**; Shake also samples a
+  **procedural phase from the concat stack index** (form then context), so
+  reordering tracks / form-list rows changes the waveform mix even for
+  translate-only masks (keys stay on `instanceId`). Rotate/scale compose is
+  the non-commutative TRS path.
 * Numeric `deltaBuffer` channels (Math, etc.) remain additive unless a modifier
   documents another mode; later modifiers may read `getFinalValue()` / prior
   deltas.
@@ -1205,6 +1209,9 @@ pipeline + UI categories.
   component mask, optional envelope).
 * Applies via sequential local-frame compose onto the running Form/Limb/
   BodyPart transform (order-dependent when composition is non-commutative).
+* Procedural phase uses the modifier’s **index in the concat stack** (form
+  editor list and film/state timeline share this order). Reordering changes
+  phase assignment; amount/speed/keyframes stay on the instance.
 
 ### Math Modifier
 

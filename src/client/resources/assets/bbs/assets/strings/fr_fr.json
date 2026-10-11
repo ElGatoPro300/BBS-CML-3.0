@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ce modificateur a encore des keys sur la timeline. Effacez les keys d’abord, puis supprimez.",
     "bbs.ui.forms.editors.modifiers.not_found": "Introuvable",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modificateur déplacé vers les contextes film/state qui ont encore des keys.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez les lignes pour réordonner la pile (haut = appliqué en premier). Glisser entre form et film transfère la propriété. L’ordre peut changer le résultat quand les modificateurs se composent (p. ex. rotation puis translation).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez les lignes pour réordonner la pile (haut = appliqué en premier). L’ordre change la composition séquentielle et la phase du Shake (index du slot). Glisser entre form et film transfère la propriété.",
     "bbs.ui.forms.editors.structure.fluid": "Fluides de rendu",
     "bbs.ui.forms.editors.structure.hitbox": "Hitbox solide",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Lorsqu'il est actif sur un bloc modèle, construit une boîte de collision solide correspondant aux blocs de la structure.",

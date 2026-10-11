@@ -1380,7 +1380,7 @@
     "bbs.ui.forms.editors.modifiers.not_found": "No encontrado",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "El modificador se movió a los contextos de film/state que aún tienen keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Quitar",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra las filas para reordenar la pila (arriba = se aplica primero). Arrastrar entre form y film transfiere la propiedad. El orden puede cambiar el resultado cuando los modificadores se componen (p. ej. rotar y luego trasladar).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra las filas para reordenar la pila (arriba = se aplica primero). El orden cambia la composición secuencial y la fase del Shake (índice del slot). Arrastrar entre form y film transfiere la propiedad.",
     "bbs.ui.forms.editors.modifiers.scope": "Ámbito",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Parte del cuerpo",
     "bbs.ui.forms.editors.modifiers.scope.form": "Forma",

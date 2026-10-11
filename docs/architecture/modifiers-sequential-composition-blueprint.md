@@ -85,9 +85,14 @@ Output: mutated running transform
   `Transform.add`), not `+=` of shake noise onto scale (today’s `+=` is
   awkward and still order-weak).
 
-Pure translate + **identity** running rotation still commute (math). Mitigation
-is honest UX + later types (Array/Math) and rotate-masked Shakes — not sibling
-introspection.
+Pure translate + **identity** running rotation still **commute as compose math**
+(`T(a)+T(b)=T(b)+T(a)`). That was never “broken” and must not be faked inside
+`composeLocal`. Order still matters for Shake (including translate-only) via
+**stack-index procedural phase**: phase is `f(concatIndex)` in
+`ModifierPosePlayback` (form list / timeline order), not `instanceId`. Reordering
+slots moves amount/speed with the instance but leaves phase with the slot —
+same class of visual change as swapping amount/speed between tracks by hand.
+Rotate/scale compose remains the non-commutative path for true TRS chaining.
 
 ### 3.2 Stack walks (4i unchanged unless decided otherwise)
 
@@ -207,7 +212,7 @@ so renderers need no churn.
 
 | Risk                                                        | Mitigation                                                                       |
 | ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| Translate-only + no rotation still looks order-invariant    | Document; smoke with rotate-masked Shake; accept residual for pure T⊕T           |
+| Translate-only compose still mathematically commutes        | Stack-index Shake phase so reorder changes the waveform mix; docs clarify both   |
 | Scale `+=` → multiply changes look of existing stacks       | One-time behavior change; note in plan; test worlds disposable                   |
 | Split Form/Limb pipes (Option A) still confuse mixed stacks | Document; offer 4l-d                                                             |
 | Perf: rotate vector per modifier per bone                   | Cheap vs pose work; keep domain alloc-light (reuse temp vectors if needed later) |
@@ -235,8 +240,8 @@ existing PosePlayback walks.
    (form editor + film).
 2. Reorder via form list drag and film chrome drag both affect that result
   (same stack).
-3. Translate-only pair: documented residual; no false claim of T⊕T order
-  dependence.
+3. Translate-only pair: compose still commutes; **stack-index phase** makes
+  reorder change the sampled mix (timeline + form list).
 4. No sibling-type introspection APIs.
 5. Imports organized; `compileClientJava` clean; smoke with/without shaders
   optional (no shader contract change).

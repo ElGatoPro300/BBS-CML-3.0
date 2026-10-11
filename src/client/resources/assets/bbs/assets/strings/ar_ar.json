@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "لا يزال لهذا المعدّل مفاتيح على الخط الزمني. امسح المفاتيح أولاً ثم احذفه.",
     "bbs.ui.forms.editors.modifiers.not_found": "غير موجود",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "نُقل المعدّل إلى سياقات الفيلم/الحالة التي ما زالت تحتوي على مفاتيح.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب الصفوف لإعادة ترتيب المكدس (الأعلى = يُطبَّق أولاً). السحب بين form و film ينقل الملكية. قد يغيّر الترتيب النتيجة عند تركيب المعدّلات (مثل التدوير ثم الإزاحة).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب الصفوف لإعادة ترتيب المكدس (الأعلى = يُطبَّق أولاً). الترتيب يغيّر التركيب التسلسلي وطور Shake (فهرس الفتحة). السحب بين form و film ينقل الملكية.",
     "bbs.ui.forms.editors.structure.fluid": "تقديم السوائل",
     "bbs.ui.forms.editors.structure.hitbox": "صندوق إصابة متين",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "عند التنشيط على كتلة نموذجية، يتم إنشاء صندوق تصادم صلب يطابق كتل البنية.",

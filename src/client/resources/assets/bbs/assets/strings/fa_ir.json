@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",
     "bbs.ui.forms.editors.modifiers.not_found": "یافت نشد",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "اصلاح‌گر به بافتارهای فیلم/حالت که هنوز کلید دارند منتقل شد.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "ردیف‌ها را بکشید تا پشته را مرتب کنید (بالا = اول اعمال می‌شود). کشیدن بین form و film مالکیت را منتقل می‌کند. ترتیب می‌تواند نتیجه را هنگام ترکیب تغییر دهد (مثلاً چرخش سپس جابه‌جایی).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ردیف‌ها را بکشید تا پشته را مرتب کنید (بالا = اول اعمال می‌شود). ترتیب ترکیب ترتیبی و فاز Shake (شاخص شیار) را عوض می‌کند. کشیدن بین form و film مالکیت را منتقل می‌کند.",
     "bbs.ui.forms.editors.structure.fluid": "رندر مایع‌ها",
     "bbs.ui.forms.editors.structure.hitbox": "هیت باکس جامد",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "هنگامی که در یک بلوک مدل فعال است، یک جعبه برخورد جامد مطابق با بلوک های سازه می سازد.",

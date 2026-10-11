@@ -1356,7 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ennek a módosítónak még vannak kulcsai az idővonalon. Először töröld a kulcsokat, aztán távolítsd el.",
     "bbs.ui.forms.editors.modifiers.not_found": "Nem található",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "A módosító áthelyezve azokba a film/state kontextusokba, ahol még vannak kulcsok.",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Húzd a sorokat a verem átrendezéséhez (felül = először alkalmazva). A form és film közötti húzás átviszi a tulajdonjogot. A sorrend megváltoztathatja az eredményt összetételkor (pl. forgatás, majd eltolás).",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Húzd a sorokat a verem átrendezéséhez (felül = először alkalmazva). A sorrend változtatja a szekvenciális összetételt és a Shake fázist (slot index). A form és film közötti húzás átviszi a tulajdonjogot.",
     "bbs.ui.forms.editors.structure.fluid": "Rendeljen folyadékokat",
     "bbs.ui.forms.editors.structure.hitbox": "Szilárd hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Ha aktív egy modellblokkon, egy tömör ütközési dobozt épít fel, amely illeszkedik a szerkezet blokkjaihoz.",

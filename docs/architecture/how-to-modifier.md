@@ -106,6 +106,8 @@ comment in the type class) covering:
 5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
 6. **Composition:** sequential local transform compose vs additive numeric
    `deltaBuffer` vs multiply vs render-state only; non-commutative pairs.
+   Procedural types (Shake) may also bind sample phase/seed to **stack index**
+   so list reorder changes the mix even when vector adds commute.
 7. **Stack examples:** at least two orderings when behavior changes (e.g. Shake→Array vs Array→Shake).
 8. **Keyframes:** which parameters are animatable; booleans use **hold** until next keyframe.
 9. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
