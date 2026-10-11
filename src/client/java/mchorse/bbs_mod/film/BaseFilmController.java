@@ -591,6 +591,20 @@ public abstract class BaseFilmController
 
     public void startRenderFrame(float transition)
     {
+        Map<String, Integer> actors = this.getActors();
+
+        /* 4k-a: clear-all-then-rearm so skipped/paused replays leave no stale
+         * FILM_REPLAY frame (including nested body-part forms). */
+        for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
+        {
+            int i = entry.getKey();
+            IEntity entity = entry.getValue();
+            Replay replay = this.film.replays.getList().get(i);
+
+            FilmModifierPlayback.clearTree(entity.getForm());
+            this.clearActorOrMorphPlayback(actors, replay);
+        }
+
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
         {
             int i = entry.getKey();
@@ -611,8 +625,6 @@ public abstract class BaseFilmController
 
             replay.properties.applyProperties(form1, propertyTick);
             FilmModifierPlayback.apply(form1, replay, propertyTick);
-
-            Map<String, Integer> actors = this.getActors();
 
             if (actors != null)
             {
@@ -655,6 +667,37 @@ public abstract class BaseFilmController
                         player.prevBodyYaw = yawBody;
                     }
                 }
+            }
+        }
+    }
+
+    private void clearActorOrMorphPlayback(Map<String, Integer> actors, Replay replay)
+    {
+        if (actors == null || replay == null)
+        {
+            return;
+        }
+
+        Integer entityId = actors.get(replay.getId());
+
+        if (entityId == null || MinecraftClient.getInstance().world == null)
+        {
+            return;
+        }
+
+        Entity anEntity = MinecraftClient.getInstance().world.getEntityById(entityId);
+
+        if (anEntity instanceof ActorEntity actor && actor.isAlive())
+        {
+            FilmModifierPlayback.clearTree(actor.getForm());
+        }
+        else if (anEntity instanceof PlayerEntity player)
+        {
+            Morph morph = Morph.getMorph(player);
+
+            if (morph != null)
+            {
+                FilmModifierPlayback.clearTree(morph.getForm());
             }
         }
     }

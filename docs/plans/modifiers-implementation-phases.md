@@ -141,7 +141,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | After 4j; blueprint below |
+| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a** ✅; 4k-b/c/d pending |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -509,7 +509,7 @@ form Remove → promote fan-out B + notify; film context menu
 **Add to form base** (bake playhead, move to form); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Post-4j hygiene ★ (Media) — blueprint / pending sign-off
+### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a ✅)
 
 Closes gaps found in the 4j CLI audit and follow-up UX passes. Does **not**
 reopen ownership rules (4i/4j). Prefer one PR with four small slices.
@@ -533,27 +533,18 @@ reopen ownership rules (4i/4j). Prefer one PR with four small slices.
 4k-d  Arm nested BodyPart forms for film playback
 ```
 
-##### 4k-a — `modifierPlayback.clear()` lifecycle
+##### 4k-a — `modifierPlayback.clear()` lifecycle — ✅ landed
 
-**Problem:** `ModifierPlaybackFrame.clear()` exists but is never called. When
-`canUpdate(..., PROPERTIES)` skips a replay, the entity form keeps the last
-armed `explicit` frame / maps / `contextModifiers` → stale shake or wrong
-context after pause, replay switch, or scrub past duration.
-
-**Approach:**
-
-1. At the start of each film properties pass (or when a replay is skipped),
-   clear playback on that entity’s root form (and any forms previously armed).
-2. Prefer: clear all tracked entity forms once per `startRenderFrame` /
-   properties tick **before** re-arming active replays; active path then
-   `FilmModifierPlayback.apply` as today.
-3. Also clear when film panel closes / entities are disposed if a hook exists.
+**Landed:** `FilmModifierPlayback.clearTree(Form)` clears root + nested body-part
+forms. `BaseFilmController.startRenderFrame` clear-all-then-rearm: pass 1 clears
+every tracked entity form and matching actor/morph form; pass 2 applies only when
+`canUpdate(..., PROPERTIES)`.
 
 **DoD:** Pause or skip an inactive replay → no leftover FILM_REPLAY evaluate on
 that entity; switching replays does not briefly apply the previous context stack.
 
 **Out:** Full undo coupling for promote (already mitigated by instanceId skip in
-`ModifierPosePlayback`).
+`ModifierPosePlayback`). Nested **arm** (apply) remains 4k-d.
 
 ##### 4k-b — Inspector without keyframe
 
@@ -613,15 +604,11 @@ during film scrub; clearing root also clears nested frames.
 share the replay’s `contextModifiers` by design (yes for 4i evaluate-from-source)
 or only their own form stack (form-owned on the nested asset).
 
-#### Decisions (need sign-off)
+#### Decisions (developer sign-off)
 
-1. **4k-b inspector entry:** B1 / B2 / B3? (default proposal **B1**)
-2. **4k-d nested context stack:** arm nested forms with the **replay’s**
-   `contextModifiers` + maps (shared), or only apply modifiers that live on that
-   nested form’s own `Form.modifiers`? Proposal: **shared replay maps + context
-   stack** for evaluate-from-source consistency with root.
-3. **4k-a clear timing:** clear-all-then-rearm each properties frame ✅ vs clear
-   only on skip paths?
+1. **4k-b inspector entry:** **B1** (click track/label). ✅
+2. **4k-d nested context stack:** shared replay maps + `contextModifiers`. ✅
+3. **4k-a clear timing:** clear-all-then-rearm each properties frame. ✅
 
 #### Potencia / workflow
 
@@ -784,7 +771,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 🔳 blueprint |
+| 4k | Media | 4k-a ✅; b/c/d 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

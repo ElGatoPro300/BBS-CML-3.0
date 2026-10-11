@@ -142,7 +142,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | Tras 4j; blueprint abajo |
+| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a** ✅; 4k-b/c/d pendientes |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4k |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -436,7 +436,7 @@ Nunca dejar la misma instancia lógica en ambos stacks a la vez.
 promote B; menú film **Añadir al form base** (bake playhead); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Higiene post-4j ★ (Media) — blueprint / pendiente de sign-off
+### 4k — Higiene post-4j ★ (Media) — en curso (4k-a ✅)
 
 Cierra huecos del audit CLI de 4j y UX posterior. No reabre ownership (4i/4j).
 Un PR con cuatro slices pequeños.
@@ -460,16 +460,14 @@ Un PR con cuatro slices pequeños.
 4k-d  Armar forms anidados en BodyPart para playback de film
 ```
 
-##### 4k-a — `modifierPlayback.clear()`
+##### 4k-a — `modifierPlayback.clear()` — ✅ landed
 
-**Problema:** `clear()` nunca se llama; al saltar un replay el form de entidad
-conserva el frame `explicit` / maps / context → shake o contexto stale.
-
-**Enfoque:** clear de forms trackeados al inicio de cada pass de properties (o
-al skip), luego re-armar activos con `FilmModifierPlayback.apply`. Clear también
-al cerrar film si hay hook.
+**Landed:** `FilmModifierPlayback.clearTree(Form)` limpia raíz + nested.
+`BaseFilmController.startRenderFrame` hace clear-all-then-rearm (pass 1 clear
+entidad + actor/morph; pass 2 apply solo si `canUpdate` PROPERTIES).
 
 **DoD:** Pause/skip/cambio de replay sin evaluate FILM_REPLAY residual.
+Armado nested (apply) queda en 4k-d.
 
 ##### 4k-b — Inspector sin keyframe
 
@@ -504,9 +502,9 @@ asset). Clear en 4k-a también en nested.
 
 #### Decisiones (sign-off)
 
-1. **Inspector:** B1 / B2 / B3? (propuesta **B1**)
-2. **Nested:** ¿maps + context del **replay** compartidos en nested? (propuesta **sí**)
-3. **Clear:** ¿clear-all-then-rearm cada frame de properties? (propuesta **sí**)
+1. **Inspector:** **B1** (click en track/label). ✅
+2. **Nested:** maps + `contextModifiers` del replay compartidos. ✅
+3. **Clear:** clear-all-then-rearm cada frame de properties. ✅
 
 **Potencia:** Media. Orden: **4k-a → 4k-d → 4k-b → 4k-c**.
 
@@ -657,7 +655,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 🔳 blueprint |
+| 4k | Media | 4k-a ✅; b/c/d 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
