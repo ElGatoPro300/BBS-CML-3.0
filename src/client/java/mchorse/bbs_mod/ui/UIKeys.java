@@ -1490,6 +1490,9 @@ public class UIKeys
     public static final IKey UTILITY_TITLE = L10n.lang("studio.ui.utility.title");
     public static final IKey UTILITY_DEV_MODE = L10n.lang("studio.ui.utility.dev_mode");
     public static final IKey VIDEO_SETTINGS_ARGS = L10n.lang("bbs.ui.video_settings.args");
+    public static final IKey VIDEO_SETTINGS_GAME_AUDIO = L10n.lang("bbs.ui.video_settings.game_audio");
+    public static final IKey VIDEO_SETTINGS_GAME_AUDIO_TOOLTIP = L10n.lang("bbs.ui.video_settings.game_audio-tooltip");
+    public static final IKey VIDEO_SETTINGS_GAME_AUDIO_ERROR = L10n.lang("bbs.ui.video_settings.game_audio-error");
     public static final IKey VIDEO_SETTINGS_AUDIO = L10n.lang("bbs.ui.video_settings.audio");
     public static final IKey VIDEO_SETTINGS_AUDIO_ARGS = L10n.lang("bbs.ui.video_settings.audio_args");
     public static final IKey VIDEO_SETTINGS_AUDIO_TOOLTIP = L10n.lang("bbs.ui.video_settings.audio-tooltip");

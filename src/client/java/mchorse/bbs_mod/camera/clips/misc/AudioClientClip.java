@@ -39,6 +39,11 @@ public class AudioClientClip extends AudioClip
 
     public static void manageSounds(ClipContext context)
     {
+        if (BBSModClient.getVideoRecorder().isCapturingGameAudio())
+        {
+            return;
+        }
+
         Map<Object, Playback> playback = getPlayback(context);
 
         for (Map.Entry<Object, Playback> entry : playback.entrySet())
@@ -102,6 +107,11 @@ public class AudioClientClip extends AudioClip
 
     public static void scheduleAudio(ClipContext context, AudioClip clip, float gain, float loopSeconds)
     {
+        if (BBSModClient.getVideoRecorder().isCapturingGameAudio())
+        {
+            return;
+        }
+
         Link link = clip.audio.get();
 
         if (link != null)

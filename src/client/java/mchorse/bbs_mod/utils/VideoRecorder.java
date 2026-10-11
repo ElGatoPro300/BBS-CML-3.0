@@ -3,8 +3,12 @@ package mchorse.bbs_mod.utils;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.audio.capture.GameAudioCapture;
+import mchorse.bbs_mod.audio.capture.GameAudioExport;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
 import net.minecraft.client.MinecraftClient;
@@ -24,17 +28,22 @@ import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionException;
 import java.util.concurrent.TimeUnit;
 
 import sun.misc.Unsafe;
 
-public class VideoRecorder
+public class VideoRecorder implements AutoCloseable
 {
     private static final Link RENDER_COMPLETE_SOUND = Link.assets("sounds/render_complete.ogg");
 
     private Process process;
     private WritableByteChannel channel;
     private boolean recording;
+    private GameAudioCapture gameAudio;
+    private GameAudioExport gameExport;
+    private CompletableFuture<Void> finalization = CompletableFuture.completedFuture(null);
 
     private ByteBuffer buffer;
     private int textureId = -1;
@@ -48,6 +57,16 @@ public class VideoRecorder
     public boolean isRecording()
     {
         return this.recording;
+    }
+
+    public boolean isCapturingGameAudio()
+    {
+        return this.gameAudio != null;
+    }
+
+    public boolean isFinalizing()
+    {
+        return !this.finalization.isDone();
     }
 
     public int getTextureId()
@@ -68,7 +87,7 @@ public class VideoRecorder
      */
     public void startRecording(File audioFile, int textureId, int width, int height)
     {
-        if (this.recording)
+        if (this.recording || this.isFinalizing())
         {
             return;
         }
@@ -93,7 +112,12 @@ public class VideoRecorder
 
             Path path = movies.getAbsoluteFile().toPath();
             String movieName = StringUtils.createTimestampFilename();
-            String params = audioFile == null
+            if (BBSSettings.videoSettings.gameAudio.get())
+            {
+                this.gameExport = new GameAudioExport(movies, audioFile);
+            }
+
+            String params = audioFile == null || this.gameExport != null
                 ? BBSSettings.videoSettings.arguments.get()
                 : BBSSettings.videoSettings.argumentsAudio.get();
             StringBuilder filters = new StringBuilder("vflip");
@@ -122,6 +146,11 @@ public class VideoRecorder
 
             args.add(encoder);
             args.addAll(Arrays.asList(params.split(" ")));
+
+            if (this.gameExport != null)
+            {
+                this.gameExport.prepareVideo(args);
+            }
 
             System.out.println("Recording video with following arguments: " + args);
 
@@ -177,13 +206,37 @@ public class VideoRecorder
             }
 
             this.channel = Channels.newChannel(os);
+            if (this.gameExport != null)
+            {
+                this.gameAudio = new GameAudioCapture(this.gameExport.getAudioFile(), frameRate);
+            }
+
             this.recording = true;
 
-            UIUtils.playClick(2F);
+            if (this.gameAudio == null)
+            {
+                UIUtils.playClick(2F);
+            }
         }
         catch (Exception e)
         {
             e.printStackTrace();
+            this.releaseResources();
+
+            if (this.gameExport != null)
+            {
+                try
+                {
+                    this.gameExport.discard();
+                }
+                catch (IOException cleanupError)
+                {
+                    e.addSuppressed(cleanupError);
+                }
+
+                this.gameExport = null;
+                throw new IllegalStateException(UIKeys.VIDEO_SETTINGS_GAME_AUDIO_ERROR.get(), e);
+            }
 
             /* Surface encoder failures so UIFilmRecorder can abort playback. */
             if (e instanceof RuntimeException runtimeException)
@@ -207,6 +260,108 @@ public class VideoRecorder
             return;
         }
 
+        this.recording = false;
+        GameAudioExport export = this.gameExport;
+        this.gameExport = null;
+        boolean success = true;
+
+        try
+        {
+            /* The last image is still in the PBO when the timeline stops. */
+            if (this.counter > 0)
+            {
+                this.writePbo((this.pboIndex + this.pbos.length - 1) % this.pbos.length);
+            }
+
+            if (this.gameAudio != null)
+            {
+                this.gameAudio.close();
+                this.gameAudio = null;
+            }
+
+            this.channel.close();
+            this.channel = null;
+            success = this.process.waitFor(60L, TimeUnit.SECONDS) && this.process.exitValue() == 0;
+        }
+        catch (Exception error)
+        {
+            success = false;
+            error.printStackTrace();
+        }
+        finally
+        {
+            this.releaseResources();
+            this.serverTicks = this.lastServerTicks = 0;
+        }
+
+        if (export != null && this.counter == 0)
+        {
+            try
+            {
+                export.discard();
+            }
+            catch (IOException error)
+            {
+                error.printStackTrace();
+            }
+
+            return;
+        }
+
+        if (!success)
+        {
+            this.notifyExportFailure(export != null);
+            return;
+        }
+
+        if (export != null && this.counter > 0)
+        {
+            this.finalization = CompletableFuture.runAsync(() ->
+            {
+                try
+                {
+                    export.finish();
+                }
+                catch (Exception error)
+                {
+                    throw new CompletionException(error);
+                }
+            });
+            this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
+            {
+                if (error == null)
+                {
+                    this.onExportComplete();
+                }
+                else
+                {
+                    error.printStackTrace();
+                    this.notifyExportFailure(true);
+                }
+            }));
+        }
+        else if (export == null)
+        {
+            this.onExportComplete();
+        }
+    }
+
+    private void releaseResources()
+    {
+        if (this.gameAudio != null)
+        {
+            try
+            {
+                this.gameAudio.close();
+            }
+            catch (Exception error)
+            {
+                error.printStackTrace();
+            }
+
+            this.gameAudio = null;
+        }
+
         if (this.pbos != null)
         {
             for (int pbo : this.pbos)
@@ -217,45 +372,40 @@ public class VideoRecorder
 
         this.pbos = null;
         this.textureId = -1;
-
-        if (this.buffer != null)
-        {
-            MemoryUtil.memFree(this.buffer);
-
-            this.buffer = null;
-        }
+        MemoryUtil.memFree(this.buffer);
+        this.buffer = null;
 
         try
         {
-            if (this.channel != null && this.channel.isOpen())
+            if (this.channel != null)
             {
                 this.channel.close();
             }
-
-            this.channel = null;
         }
-        catch (IOException ex)
+        catch (IOException error)
         {
-            ex.printStackTrace();
+            error.printStackTrace();
         }
 
-        try
-        {
-            if (this.process != null)
-            {
-                this.process.waitFor(1, TimeUnit.MINUTES);
-                this.process.destroy();
-            }
+        this.channel = null;
 
+        if (this.process != null)
+        {
+            this.process.destroy();
             this.process = null;
         }
-        catch (InterruptedException ex)
+    }
+
+    private void notifyExportFailure(boolean gameAudio)
+    {
+        if (UIScreen.getCurrentMenu() != null)
         {
-            ex.printStackTrace();
+            UIScreen.getCurrentMenu().context.notifyError(gameAudio ? UIKeys.VIDEO_SETTINGS_GAME_AUDIO_ERROR : UIKeys.GENERAL_ERROR);
         }
+    }
 
-        this.recording = false;
-
+    private void onExportComplete()
+    {
         if (BBSSettings.videoSettings.playSoundAfterExport.get())
         {
             if (BBSModClient.getSounds().play(RENDER_COMPLETE_SOUND) == null)
@@ -269,8 +419,34 @@ public class VideoRecorder
             File folder = BBSRendering.getVideoFolder();
             MinecraftClient.getInstance().execute(() -> UIUtils.openFolder(folder));
         }
+    }
 
-        this.serverTicks = this.lastServerTicks = 0;
+    private void writePbo(int index) throws IOException
+    {
+        GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[index]);
+        ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
+
+        try
+        {
+            if (mappedBuffer == null)
+            {
+                throw new IOException("Cannot read video frame buffer");
+            }
+
+            while (mappedBuffer.hasRemaining())
+            {
+                this.channel.write(mappedBuffer);
+            }
+        }
+        finally
+        {
+            if (mappedBuffer != null)
+            {
+                GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
+            }
+
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+        }
     }
 
     /**
@@ -293,26 +469,46 @@ public class VideoRecorder
             GL30.glBindTexture(GL30.GL_TEXTURE_2D, this.textureId);
             GL30.glGetTexImage(GL30.GL_TEXTURE_2D, 0, GL30.GL_BGR, GL30.GL_UNSIGNED_BYTE, 0);
 
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, this.pbos[nextPbo]);
+            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
 
-            ByteBuffer mappedBuffer = GL30.glMapBuffer(GL30.GL_PIXEL_PACK_BUFFER, GL30.GL_READ_ONLY);
-
-            if (mappedBuffer != null && this.counter != 0)
+            if (this.counter != 0)
             {
-                this.channel.write(mappedBuffer);
+                this.writePbo(nextPbo);
             }
 
-            GL30.glUnmapBuffer(GL30.GL_PIXEL_PACK_BUFFER);
-            GL30.glBindBuffer(GL30.GL_PIXEL_PACK_BUFFER, 0);
+            if (this.gameAudio != null)
+            {
+                this.gameAudio.recordFrame();
+            }
 
             this.pboIndex = nextPbo;
         }
         catch (Exception e)
         {
             e.printStackTrace();
+            boolean capture = this.gameAudio != null;
+            this.stopRecording();
+            this.notifyExportFailure(capture);
+
+            return;
         }
 
         this.counter += 1;
+    }
+
+    @Override
+    public void close()
+    {
+        this.stopRecording();
+
+        try
+        {
+            this.finalization.get(60L, TimeUnit.SECONDS);
+        }
+        catch (Exception error)
+        {
+            error.printStackTrace();
+        }
     }
 
     /**

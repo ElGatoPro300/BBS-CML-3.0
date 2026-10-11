@@ -6,6 +6,10 @@
     "client": [
         "BipedEntityModelMixin",
         "CameraMixin",
+        "SoundManagerAccessor",
+        "SoundEngineDeviceInvoker",
+        "SoundEngineCaptureMixin",
+        "SoundSystemCaptureMixin",
         "GameRendererMixin",
         "HeldItemRendererMixin",
         "MouseMixin",
