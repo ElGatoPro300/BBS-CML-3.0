@@ -47,6 +47,18 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
     }
 
     /**
+     * Drop the primary value trackpad from the scroll column (e.g. modifiers
+     * timeline already edits that value in the type inspector below).
+     */
+    public void hidePrimaryValueField()
+    {
+        if (this.value != null && this.value.hasParent())
+        {
+            this.value.removeFromParent();
+        }
+    }
+
+    /**
      * Convert typed value to double for trackpad display.
      */
     protected abstract double getNumericValue(T value);

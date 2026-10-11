@@ -26,6 +26,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -259,9 +260,9 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * Side panel when a keyframe is picked: standard keyframe factory (interp,
-     * tick, forced duration, shape, color, value, Bezier handles) plus the
-     * modifier inspector below. Playback already uses
-     * {@code KeyframeChannel.interpolate} — this wires the shared UI to it.
+     * tick, forced duration, shape, color, Bezier handles) plus the modifier
+     * inspector below. The factory's primary numeric value field is hidden —
+     * type panels already expose it (e.g. Shake amount / speed).
      */
     private UIElement createModifierKeyframeSidePanel(Keyframe keyframe)
     {
@@ -271,6 +272,11 @@ public class UIModifiersTimelineView extends UIElement
         if (factory == null)
         {
             return this.asScrollableSidePanel(inspector);
+        }
+
+        if (factory instanceof UINumericKeyframeFactory numeric)
+        {
+            numeric.hidePrimaryValueField();
         }
 
         if (inspector != null)
