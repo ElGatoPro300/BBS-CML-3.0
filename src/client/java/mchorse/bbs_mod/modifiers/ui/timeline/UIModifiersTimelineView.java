@@ -127,13 +127,19 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
 
         String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint();
+        boolean identityChanged = form != this.lastForm
+            || maps != this.lastMaps
+            || contextStack != this.lastContextStack;
 
-        if (form == this.lastForm
-            && maps == this.lastMaps
-            && contextStack == this.lastContextStack
-            && fingerprint.equals(this.lastFingerprint))
+        if (!identityChanged && fingerprint.equals(this.lastFingerprint))
         {
             return;
+        }
+
+        /* Shared edit target keeps mounted panels across host swaps — drop stale ones. */
+        if (identityChanged)
+        {
+            this.dismissEditPanel();
         }
 
         boolean resetView = this.lastForm == null || this.lastFingerprint.isEmpty();
@@ -146,9 +152,38 @@ public class UIModifiersTimelineView extends UIElement
         this.updateEmptyHint();
         this.updateKeyframeSheets(maps);
 
+        if (!identityChanged)
+        {
+            this.dismissEditPanelIfOrphaned();
+        }
+
         if (resetView && !this.trackModel.isEmpty())
         {
             this.keyframeEditor.view.resetView();
+        }
+    }
+
+    private void dismissEditPanel()
+    {
+        this.keyframeEditor.view.pickKeyframe(null);
+    }
+
+    /**
+     * After a same-identity sheet rebuild (reorder / remove / expand), drop the
+     * side panel if its keyframe channel is no longer present.
+     */
+    private void dismissEditPanelIfOrphaned()
+    {
+        if (this.keyframeEditor.editor == null)
+        {
+            return;
+        }
+
+        Keyframe keyframe = this.keyframeEditor.editor.getKeyframe();
+
+        if (this.keyframeEditor.getSheet(keyframe) == null)
+        {
+            this.dismissEditPanel();
         }
     }
 
@@ -297,7 +332,12 @@ public class UIModifiersTimelineView extends UIElement
             modifier,
             maps,
             this.host.getKeyframeContext(),
-            () -> this.keyframeEditor.view.getTick()
+            () -> this.keyframeEditor.view.getTick(),
+            () ->
+            {
+                this.keyframeEditor.view.triggerChange();
+                this.host.onModified();
+            }
         ));
         panel.setForm(form);
         panel.fill(modifier);

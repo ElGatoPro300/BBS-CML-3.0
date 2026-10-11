@@ -21,18 +21,23 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private final ModifierKeyframeMaps maps;
     private final ModifierKeyframeContext context;
     private final DoubleSupplier playheadTick;
+    private final Runnable afterWrite;
 
     public ModifierTimelineAnimatableSink(
         Modifier modifier,
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext context,
-        DoubleSupplier playheadTick
+        DoubleSupplier playheadTick,
+        Runnable afterWrite
     )
     {
         this.modifier = modifier;
         this.maps = maps;
         this.context = context == null ? ModifierKeyframeContext.FILM_REPLAY : context;
         this.playheadTick = playheadTick == null ? () -> 0D : playheadTick;
+        this.afterWrite = afterWrite == null ? () ->
+        {
+        } : afterWrite;
     }
 
     @Override
@@ -68,6 +73,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         KeyframeChannel<Float> channel = (KeyframeChannel<Float>) raw;
 
         channel.insert((float) this.playheadTick.getAsDouble(), value);
+        this.afterWrite.run();
     }
 
     @Override
