@@ -24,10 +24,12 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -79,7 +81,7 @@ public class UIModifiersTimelineView extends UIElement
         UIKeyframeEditor editor = new UIKeyframeEditor(this.host.createKeyframesView())
             .target(this.host.getEditTarget())
             .editPanelTopOffset(this.host.getEditPanelTopOffset())
-            .editPanelProvider(this::createModifierInspector);
+            .editPanelProvider(this::createModifierKeyframeSidePanel);
 
         if (this.host.getPickListener() != null)
         {
@@ -216,6 +218,30 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return builder.toString();
+    }
+
+    /**
+     * Side panel when a keyframe is picked: standard keyframe factory (interp,
+     * tick, forced duration, shape, color, value, Bezier handles) plus the
+     * modifier inspector below. Playback already uses
+     * {@code KeyframeChannel.interpolate} — this wires the shared UI to it.
+     */
+    private UIElement createModifierKeyframeSidePanel(Keyframe keyframe)
+    {
+        UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
+        UIElement inspector = this.createModifierInspector(keyframe);
+
+        if (factory == null)
+        {
+            return inspector;
+        }
+
+        if (inspector != null)
+        {
+            factory.scroll.add(inspector.marginTop(UIConstants.SECTION_GAP));
+        }
+
+        return factory;
     }
 
     /**
