@@ -141,7 +141,8 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
-| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4j preferred |
+| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | After 4j; blueprint below |
+| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
 | | **5d** | Bind parser into one stub formula field | — | **Auto** → Media | |
@@ -508,6 +509,134 @@ form Remove → promote fan-out B + notify; film context menu
 **Add to form base** (bake playhead, move to form); locales
 `add_to_form_base` / `promoted_to_context`.
 
+### 4k — Post-4j hygiene ★ (Media) — blueprint / pending sign-off
+
+Closes gaps found in the 4j CLI audit and follow-up UX passes. Does **not**
+reopen ownership rules (4i/4j). Prefer one PR with four small slices.
+
+#### Phase 0 — Impact
+
+| Question | Answer |
+|----------|--------|
+| Subsystem | Film/state modifier playback arming + timeline inspector + demote parity |
+| Files (est.) | `BaseFilmController` / `FilmModifierPlayback`, `ModifierPlaybackFrame` call sites, `UIModifiersTimelineView` (+ maybe keyframe editor hook), state host, `FormRenderer` body-part path — ~5–8 files |
+| Existing | Reuse `FilmModifierPlayback.apply`, `ModifierOwnershipTransfer.demoteContextToForm`, `createModifierInspector`, `shouldApply` |
+| Blast radius | Film scrub/play when switching replays; state timeline; nested body-part forms; inspector with empty maps |
+| Domain vs Adapter | Clear/arm = Adapter (client film controller); demote API already Domain; inspector wiring = Adapter |
+
+#### Work items
+
+```text
+4k-a  Playback frame lifecycle (clear)
+4k-b  Timeline inspector without a picked keyframe
+4k-c  Demote “Add to form base” on animation-state timeline
+4k-d  Arm nested BodyPart forms for film playback
+```
+
+##### 4k-a — `modifierPlayback.clear()` lifecycle
+
+**Problem:** `ModifierPlaybackFrame.clear()` exists but is never called. When
+`canUpdate(..., PROPERTIES)` skips a replay, the entity form keeps the last
+armed `explicit` frame / maps / `contextModifiers` → stale shake or wrong
+context after pause, replay switch, or scrub past duration.
+
+**Approach:**
+
+1. At the start of each film properties pass (or when a replay is skipped),
+   clear playback on that entity’s root form (and any forms previously armed).
+2. Prefer: clear all tracked entity forms once per `startRenderFrame` /
+   properties tick **before** re-arming active replays; active path then
+   `FilmModifierPlayback.apply` as today.
+3. Also clear when film panel closes / entities are disposed if a hook exists.
+
+**DoD:** Pause or skip an inactive replay → no leftover FILM_REPLAY evaluate on
+that entity; switching replays does not briefly apply the previous context stack.
+
+**Out:** Full undo coupling for promote (already mitigated by instanceId skip in
+`ModifierPosePlayback`).
+
+##### 4k-b — Inspector without keyframe
+
+**Problem:** `editPanelProvider` only opens when a `Keyframe` is picked.
+Timeline Add → context modifier has empty channels → user cannot edit scope /
+limbs / mask / enabled until they insert a key.
+
+**Approach (pick one after sign-off):**
+
+| Option | Behavior |
+|--------|----------|
+| **B1** | Click label / track header (no key) opens the same `UIModifierPanel` bound to the instance (sink still writes keys when animatables change) |
+| **B2** | Context menu **Edit modifier** opens inspector for that instance |
+| **B3** | Both B1 + B2 |
+
+Recommended default: **B1** (matches dope-sheet “pick track” muscle memory).
+Reuse `createModifierInspector` logic factored to accept `(Modifier)` without a
+`Keyframe`; animatable sink keeps playhead insert semantics.
+
+**DoD:** After Timeline Add Shake (no keys), open inspector, change Limb /
+amount defaults; film playback reflects defaults; inserting a key still works.
+
+##### 4k-c — State timeline demote
+
+**Problem:** “Add to form base” is gated on `FILM_REPLAY` only. Animation-state
+context modifiers cannot bake→form.
+
+**Approach:** Same menu action when
+`getKeyframeContext() == ANIMATION_STATE` and ownership is CONTEXT; call
+`demoteContextToForm` with state’s maps + playhead. Icon stays POSE→MORPH.
+Locales: reuse `add_to_form_base` (already generic).
+
+**DoD:** State-only Shake → menu demote → appears in form Modifiers; track icon
+MORPH; state keys still override.
+
+##### 4k-d — Nested BodyPart form arming
+
+**Problem:** Film arms `entity.getForm()` (and actor/morph roots). Nested forms
+on `BodyPart.getForm()` render via `FormUtilsClient.render` with **unarmed**
+`modifierPlayback` → context-only / keyed modifiers on nested forms never see
+`FILM_REPLAY` (fall back to FORM_DEFAULTS or nothing useful).
+
+**Approach:**
+
+1. Extend `FilmModifierPlayback` (or a thin helper) to recursively walk
+   `form.parts` and `apply` the **same** replay maps/tick/context stack onto
+   each nested form instance used for render (evaluate-from-source; do **not**
+   copy `contextModifiers` into nested form assets).
+2. Call recursive arm from the same places that arm the root today.
+3. Mirror clear in 4k-a for nested forms when clearing the root.
+
+**DoD:** Nested BP form with form- or context-owned Shake + film keys moves
+during film scrub; clearing root also clears nested frames.
+
+**Risk:** Walking deep part trees every properties tick — keep it cheap
+(skip empty stacks; reuse existing part iteration). Confirm whether nested forms
+share the replay’s `contextModifiers` by design (yes for 4i evaluate-from-source)
+or only their own form stack (form-owned on the nested asset).
+
+#### Decisions (need sign-off)
+
+1. **4k-b inspector entry:** B1 / B2 / B3? (default proposal **B1**)
+2. **4k-d nested context stack:** arm nested forms with the **replay’s**
+   `contextModifiers` + maps (shared), or only apply modifiers that live on that
+   nested form’s own `Form.modifiers`? Proposal: **shared replay maps + context
+   stack** for evaluate-from-source consistency with root.
+3. **4k-a clear timing:** clear-all-then-rearm each properties frame ✅ vs clear
+   only on skip paths?
+
+#### Potencia / workflow
+
+**Media** (wiring + one UX decision). CLI eco optional if nested arming
+surprises. Slice order: **4k-a → 4k-d → 4k-b → 4k-c** (playback safety first).
+
+#### DoD (phase)
+
+1. No stale playback after pause/skip/replay switch (4k-a).  
+2. Configure context modifier with zero keys via timeline (4k-b).  
+3. State demote works like film (4k-c).  
+4. Nested BP form modifiers animate under film (4k-d).  
+5. No new KEEP_KEYS regressions; organize imports; smoke with shaders optional
+   (no render pass change expected beyond arming).
+
 ### 5a — Variables storage ★ (Fuerte)
 
 - **DoD:** `bbs.global` / `bbs.local` numeric tracks persist.
@@ -604,8 +733,9 @@ flowchart TB
   D4g --> D4h[4h Media]
   D4h --> D4i[4i Fuerte ★]
   D4i --> D4j[4j Media/Fuerte]
+  D4j --> D4k[4k Media]
   D4f --> E5a[5a Fuerte ★]
-  D4j --> E5a
+  D4k --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -654,6 +784,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
+| 4k | Media | 🔳 blueprint |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
