@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yığını yeniden sıralamak için satırları sürükleyin (üst = ilk uygulanır). Bileşenler birleştiğinde sıra sonucu değiştirebilir (örn. döndür sonra ötele)."
 }

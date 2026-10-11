@@ -143,7 +143,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
 | | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | ✅ Landed |
-| | **4l** | Composición secuencial (orden de stack estilo Blender para DATA) | — | **Media** → Fuerte | Blueprint; tras 4k |
+| | **4l** | Composición secuencial (orden de stack estilo Blender para DATA) | — | **Media** → Fuerte | **4l-a** ✅; b/c/d pendientes |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4l |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -504,31 +504,23 @@ shared stack); revisar si el smoke muestra 2× amplitud.
 
 **Potencia:** Media. Orden: **4k-a → 4k-d → 4k-b → 4k-c**.
 
-### 4l — Composición secuencial ★ (Media → Fuerte) — blueprint / pendiente sign-off
+### 4l — Composición secuencial ★ (Media → Fuerte) — en curso (4l-a ✅)
 
-Stack estilo Blender: cada DATA compone sobre el transform/pose **en curso**
-(espacio local). Sin introspección de tipos vecinos.
+Sign-off: compose local + quat mul + scale mul; Option **B**; form-then-context;
+UI sin flip; tooltip sí.
 
 Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 
 ```text
-4l-a  Helper de compose (domain) + path Shake Form-scope
-4l-b  Path Limb / body-part
-4l-c  Docs + IKey de ayuda opcional
-4l-d  (Opcional) Pass unificado Form+Limb
+4l-a  Helper compose + Shake apply — ✅ landed
+4l-b  Limb polish / smoke
+4l-c  Docs producto
+4l-d  Pass unificado Form+Limb (Option B)
 ```
 
-#### Decisiones (sign-off)
+**4l-a:** `ModifierTransformCompose` + apply secuencial. Residual T⊕T puro.
 
-1. ¿Compose local-frame + addRotation + scale multiply? (propuesta **sí**)
-2. ¿Form/Limb: **A** pipes separados vs **B** unificado ya? (propuesta **A**)
-3. ¿Mantener form-then-context? (propuesta **sí**)
-4. ¿UI: índice 0 arriba = applied first sin flip? (propuesta **sí**)
-5. ¿Antes de 5a? (propuesta **sí**)
-6. ¿Tooltip/IKey de ayuda? (sí/no)
-
-**DoD:** par Shake con rotate (o rotate→translate) se ve distinto al reordenar
-en form + film; translate-only residual documentado.
+**DoD (fase):** par con rotate distinto al reordenar; 4l-d si hace falta.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -679,7 +671,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
 | 4k | Media | ✅ |
-| 4l | Media → Fuerte | 🔳 blueprint |
+| 4l | Media → Fuerte | 4l-a ✅; b/c/d 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

@@ -1,6 +1,6 @@
 # Modifiers — Sequential composition blueprint (Blender-style stack)
 
-> **Status:** Design only — awaiting developer sign-off before code.  
+> **Status:** Sign-off recorded; **4l-a** implementation in progress / landing.  
 > **Trigger:** Post-4k observation that reordering two same-type Shakes (default
 > Form + translate XYZ) does not change the pose. Root cause: current runtime
 > uses **world/parent-space additive** `+=` on the same transform, which
@@ -13,25 +13,31 @@
 **Related**
 
 - Product: [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
-  (§ stacking / “each sees context below” — currently also says “additive
-  deltaBuffer”; this blueprint **tightens** that wording).
+(§ stacking / “each sees context below” — currently also says “additive
+deltaBuffer”; this blueprint **tightens** that wording).
 - Core skeleton: [modifiers-core-blueprint.md](modifiers-core-blueprint.md)
 - Plan row: **4l** in [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md)
 
 ---
 
+
+
 ## 1. Problem statement
 
-| Today | Desired |
-|-------|---------|
-| `ModifierTransformShakeApply` adds `dx/dy/dz` onto translate (and euler-add / scale-add for other mask bits) | Each enabled modifier in stack order **composes** onto the running transform/pose |
-| Reordering two translate-only Shakes is a no-op visually | Reordering changes the result whenever composition is non-commutative; UI order matches evaluation semantics |
-| Form-scope and Limb-scope are applied in **separate** renderer entry points (`applyToFormTransform` vs `applyToPose`), so interleaved Form/Limb order in one stack is not a single pipeline | (Decision) either keep split pipes with documented limits, or unify a single bottom→top walk |
+
+| Today                                                                                                                                                                                       | Desired                                                                                                      |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| `ModifierTransformShakeApply` adds `dx/dy/dz` onto translate (and euler-add / scale-add for other mask bits)                                                                                | Each enabled modifier in stack order **composes** onto the running transform/pose                            |
+| Reordering two translate-only Shakes is a no-op visually                                                                                                                                    | Reordering changes the result whenever composition is non-commutative; UI order matches evaluation semantics |
+| Form-scope and Limb-scope are applied in **separate** renderer entry points (`applyToFormTransform` vs `applyToPose`), so interleaved Form/Limb order in one stack is not a single pipeline | (Decision) either keep split pipes with documented limits, or unify a single bottom→top walk                 |
+
 
 Asymmetric ownership (4i: form stack then context stack) stays; this blueprint
 is about **composition inside** a walk, not about promote/demote or keyframes.
 
 ---
+
+
 
 ## 2. Design principle (Blender analogy)
 
@@ -43,14 +49,18 @@ BBS equivalent:
 1. Start from a **base** transform/pose copy (already includes timeline pose, etc.).
 2. Walk the resolved stack **bottom → top** (index 0 first).
 3. Each DATA modifier samples its params (keys / defaults) and **writes into the
-   running state** via a shared compose API — not a blind global `+=` that
+  running state** via a shared compose API — not a blind global `+=` that
    ignores prior deltas’ frames.
 4. Types do **not** look up neighbors; they only see `ModifierEvalState` /
-   running `Transform` / `Pose`.
+  running `Transform` / `Pose`.
 
 ---
 
+
+
 ## 3. Proposed composition model (v1)
+
+
 
 ### 3.1 Running state
 
@@ -68,15 +78,15 @@ Output: mutated running transform
 **Compose rule (recommended default for Shake / transform DATA):**
 
 1. Build a `Transform delta` from the sampled offsets and component mask
-   (unset channels = identity contribution).
-2. Apply delta in the **local frame of `running`**:
-   - Rotate `delta.translate` (and pivot offsets if masked) by
-     `running.createRotation()` before adding to `running.translate`.
-   - Compose rotation via existing `Transform.addRotation` (quaternion path
-     when needed — **non-commutative**).
-   - Scale: prefer **multiply** onto `running.scale` for masked axes (matches
-     `Transform.add`), not `+=` of shake noise onto scale (today’s `+=` is
-     awkward and still order-weak).
+  (unset channels = identity contribution).
+2. Apply delta in the **local frame of** `running`:
+  - Rotate `delta.translate` (and pivot offsets if masked) by
+   `running.createRotation()` before adding to `running.translate`.
+  - Compose rotation via existing `Transform.addRotation` (quaternion path
+  when needed — **non-commutative**).
+  - Scale: prefer **multiply** onto `running.scale` for masked axes (matches
+  `Transform.add`), not `+=` of shake noise onto scale (today’s `+=` is
+  awkward and still order-weak).
 
 Pure translate + **identity** running rotation still commute (math). Mitigation
 is honest UX + later types (Array/Math) and rotate-masked Shakes — not sibling
@@ -97,21 +107,24 @@ Sequential compose applies **within** each walk. Cross-stack order remains
 ### 3.3 Form vs Limb scopes
 
 **Option A — Keep split pipes (smaller change)**  
+
 - Form-scoped: sequential compose in `applyToFormTransform`.  
 - Limb-scoped: sequential compose per bone / body-part path in `applyToPose` /
-  `applyToBodyPartTransform`.  
+`applyToBodyPartTransform`.  
 - Interleaving Form and Limb in one stack still does **not** mean Form step
-  then Limb step in one global sequence (renderer order stays
-  form-transform vs pose). Document as known limit until a unified pass.
+then Limb step in one global sequence (renderer order stays
+form-transform vs pose). Document as known limit until a unified pass.
 
 **Option B — Unified ordered pass (larger)**  
-- Single walk of the concat-relevant modifiers; each item dispatches to form
-  root or limb target but **compose order follows stack index across scopes**.  
-- Requires one orchestrator called from both FormRenderer and
-  ModelFormRenderer (or a pre-pass that stamps results). More churn; better
-  Blender fidelity for mixed stacks.
 
-**Blueprint default proposal: A for 4l-a; B deferred** unless sign-off picks B.
+- Single walk of the concat-relevant modifiers; each item dispatches to form
+root or limb target but **compose order follows stack index across scopes**.  
+- Requires one orchestrator called from both FormRenderer and ModelFormRenderer (or a pre-pass that stamps results). More churn; better Blender fidelity for mixed stacks.
+
+**Sign-off: Option B** (unified Form+Limb ordered pass) as the fidelity target.
+**4l-a** lands compose + Shake apply (Form and Limb call sites share
+`ModifierTransformShakeApply`). **4l-d** still owns a single cross-scope
+ordered walk if split renderer pipes remain insufficient.
 
 ### 3.4 What we explicitly do **not** do
 
@@ -121,21 +134,27 @@ Sequential compose applies **within** each walk. Cross-stack order remains
 
 ---
 
+
+
 ## 4. Affected classes and roles
 
-| Class | Role |
-|-------|------|
-| `ModifierTransformCompose` (new, domain) | Pure compose: `applyDelta(Transform running, Transform delta)` / mask-aware builders |
-| `ModifierTransformShakeApply` | Either thin wrapper over compose, or replaced by compose+sample call sites |
-| `ModifierPosePlayback` | Walk stacks; sample Shake; call compose on running pose/form transforms |
-| `ModifierEvaluator` / `ModifierContext` | Doc + future: align “deltaBuffer” language with sequential state; no full Math rewrite in 4l |
-| `FormRenderer` / `ModelFormRenderer` | Call sites unchanged if PosePlayback API stays; only internals change |
-| Docs: product § stacking, plan **4l**, this file | Contract update after sign-off |
+
+| Class                                            | Role                                                                                         |
+| ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
+| `ModifierTransformCompose` (new, domain)         | Pure compose: `applyDelta(Transform running, Transform delta)` / mask-aware builders         |
+| `ModifierTransformShakeApply`                    | Either thin wrapper over compose, or replaced by compose+sample call sites                   |
+| `ModifierPosePlayback`                           | Walk stacks; sample Shake; call compose on running pose/form transforms                      |
+| `ModifierEvaluator` / `ModifierContext`          | Doc + future: align “deltaBuffer” language with sequential state; no full Math rewrite in 4l |
+| `FormRenderer` / `ModelFormRenderer`             | Call sites unchanged if PosePlayback API stays; only internals change                        |
+| Docs: product § stacking, plan **4l**, this file | Contract update after sign-off                                                               |
+
 
 **Domain vs Adapter:** compose math = Domain (zero MC imports). Playback
 orchestration stays client where it already lives (`ModifierPosePlayback`).
 
 ---
+
+
 
 ## 5. Implementation slices (suggested)
 
@@ -152,6 +171,8 @@ orchestration stays client where it already lives (`ModifierPosePlayback`).
 variables (5a+), UI list vertical flip (separate if desired).
 
 ---
+
+
 
 ## 6. Public API sketch (domain)
 
@@ -178,17 +199,23 @@ so renderers need no churn.
 
 ---
 
+
+
 ## 7. Risks and trade-offs
 
-| Risk | Mitigation |
-|------|------------|
-| Translate-only + no rotation still looks order-invariant | Document; smoke with rotate-masked Shake; accept residual for pure T⊕T |
-| Scale `+=` → multiply changes look of existing stacks | One-time behavior change; note in plan; test worlds disposable |
-| Split Form/Limb pipes (Option A) still confuse mixed stacks | Document; offer 4l-d |
-| Perf: rotate vector per modifier per bone | Cheap vs pose work; keep domain alloc-light (reuse temp vectors if needed later) |
-| Doc contradiction (“additive deltaBuffer” vs sequential) | Update product § in 4l-c |
+
+| Risk                                                        | Mitigation                                                                       |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Translate-only + no rotation still looks order-invariant    | Document; smoke with rotate-masked Shake; accept residual for pure T⊕T           |
+| Scale `+=` → multiply changes look of existing stacks       | One-time behavior change; note in plan; test worlds disposable                   |
+| Split Form/Limb pipes (Option A) still confuse mixed stacks | Document; offer 4l-d                                                             |
+| Perf: rotate vector per modifier per bone                   | Cheap vs pose work; keep domain alloc-light (reuse temp vectors if needed later) |
+| Doc contradiction (“additive deltaBuffer” vs sequential)    | Update product § in 4l-c                                                         |
+
 
 ---
+
+
 
 ## 8. Relationship to BBS CML 2.2
 
@@ -198,40 +225,44 @@ existing PosePlayback walks.
 
 ---
 
+
+
 ## 9. DoD (phase 4l)
 
 1. Two Form-scope Shakes with **rotate** (or translate after a rotate-masked
-   shake) produce a **visibly different** result when stack order is swapped
+  shake) produce a **visibly different** result when stack order is swapped
    (form editor + film).
 2. Reorder via form list drag and film chrome drag both affect that result
-   (same stack).
+  (same stack).
 3. Translate-only pair: documented residual; no false claim of T⊕T order
-   dependence.
+  dependence.
 4. No sibling-type introspection APIs.
 5. Imports organized; `compileClientJava` clean; smoke with/without shaders
-   optional (no shader contract change).
+  optional (no shader contract change).
 
 ---
 
-## 10. Decisions (need sign-off)
 
-1. **Compose rule:** local-frame translate + `addRotation` + scale multiply
-   (**proposal**) vs full matrix bake/writeback each step vs keep additive
-   translate but only fix rotation path?
-2. **Form/Limb:** Option **A** split pipes for 4l (**proposal**) vs Option **B**
-   unified ordered pass now?
-3. **form then context:** keep (**proposal**) vs single merged evaluation order?
-4. **UI vertical semantics:** leave index 0 at top = applied first (**proposal**,
-   matches current list) vs flip list to Blender “top = last”?
-5. **Plan slot:** insert **4l** before **5a** (**proposal**)?
-6. **Tooltip / IKey:** mention order-dependent stacking in modifiers help
-   (yes/no)?
+
+## 10. Decisions (developer sign-off)
+
+1. **Compose rule:** local-frame translate + **quaternion mul** rotation + scale
+   multiply. ✅
+2. **Form/Limb:** Option **B** (unified ordered pass as target); 4l-a shares
+   compose helper on both Shake paths; full cross-scope walk = **4l-d**. ✅
+3. **form then context:** keep. ✅
+4. **UI vertical semantics:** index 0 at top = applied first (unchanged). ✅
+5. **Plan slot:** **4l** before **5a**. ✅
+6. **Tooltip / IKey:** yes — update `reorder_hint` (and review in-game). ✅
 
 ---
+
+
 
 ## 11. Suggested next steps after sign-off
 
-1. Land answers in §10 into this file + plan EN/ES **4l** brief.  
-2. Implement **4l-a** only; smoke Form rotate-masked pair.  
-3. **4l-b** limb path; **4l-c** docs.  
+1. Land answers in §10 into this file + plan EN/ES **4l** brief.
+2. Implement **4l-a** only; smoke Form rotate-masked pair.
+3. **4l-b** limb path; **4l-c** docs.
 4. Revisit **4l-d** only if mixed-scope stacks hurt in real content.
+

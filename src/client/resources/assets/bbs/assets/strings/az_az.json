@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Ərazi",
     "studio.ui.utility.reload_textures": "Teksturalar",
     "studio.ui.utility.resize": "Pəncərəni yenidən ölçüləndir",
-    "studio.ui.utility.title": "Köməkçi elementlər paneli"
+    "studio.ui.utility.title": "Köməkçi elementlər paneli",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Steki yenidən sıralamaq üçün sətirləri sürükləyin (yuxarı = əvvəl tətbiq olunur). Modifikatorlar birləşəndə sıra nəticəni dəyişə bilər (məs. fırlat, sonra sürüşdür)."
 }

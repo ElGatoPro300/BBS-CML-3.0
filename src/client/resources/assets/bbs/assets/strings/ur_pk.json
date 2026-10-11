@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "ٹیرین",
     "studio.ui.utility.reload_textures": "ٹیکسچرز",
     "studio.ui.utility.resize": "ونڈو کا سائز تبدیل کریں",
-    "studio.ui.utility.title": "یوٹیلٹی پینل"
+    "studio.ui.utility.title": "یوٹیلٹی پینل",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسٹیک کو دوبارہ ترتیب دینے کے لیے قطاریں کھینچیں (اوپر = پہلے لاگو). موڈیفائرز کے جوڑ پر ترتیب نتیجہ بدل سکتی ہے (مثلاً گھماؤ پھر منتقل)."
 }

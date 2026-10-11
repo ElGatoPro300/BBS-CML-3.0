@@ -27,7 +27,8 @@ import java.util.Map;
  * scope writes into a form-root transform copy (see form renderer).
  *
  * <p>Evaluate order (4i): {@code form.modifiers} then optional context stack
- * (film/state-only), each bottom→top.
+ * (film/state-only), each bottom→top. Within a walk, deltas use sequential
+ * local-frame composition (4l) so stack order can matter.
  */
 public final class ModifierPosePlayback
 {

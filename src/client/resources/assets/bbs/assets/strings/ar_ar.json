@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة"
+    "studio.ui.utility.title": "أدوات مساعدة",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب الصفوف لإعادة ترتيب المكدس (الأعلى = يُطبَّق أولاً). قد يغيّر الترتيب النتيجة عند تركيب المعدّلات (مثل التدوير ثم الإزاحة)."
 }

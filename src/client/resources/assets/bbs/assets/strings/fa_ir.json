@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "زمین",
     "studio.ui.utility.reload_textures": "پوسته‌ها",
     "studio.ui.utility.resize": "تغییر اندازه پنجره",
-    "studio.ui.utility.title": "پنل ابزار"
+    "studio.ui.utility.title": "پنل ابزار",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ردیف‌ها را بکشید تا پشته را مرتب کنید (بالا = اول اعمال می‌شود). ترتیب می‌تواند نتیجه را هنگام ترکیب تغییر دهد (مثلاً چرخش سپس جابه‌جایی)."
 }

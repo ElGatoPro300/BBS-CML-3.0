@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ"
+    "studio.ui.utility.title": "แผงเครื่องมือ",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากแถวเพื่อเรียงลำดับสแต็กใหม่ (บน = ใช้ก่อน) ลำดับอาจเปลี่ยนผลลัพธ์เมื่อโมดิฟายเออร์ประกอบกัน (เช่น หมุนแล้วค่อยเลื่อน)"
 }

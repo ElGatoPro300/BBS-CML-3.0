@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Teren",
     "studio.ui.utility.reload_textures": "Tekstury",
     "studio.ui.utility.resize": "Zmiana rozmiaru okna",
-    "studio.ui.utility.title": "Panel użytkowy"
+    "studio.ui.utility.title": "Panel użytkowy",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij wiersze, aby zmienić kolejność stosu (góra = stosowane pierwsze). Kolejność może zmienić wynik przy składaniu modyfikatorów (np. obrót, potem przesunięcie)."
 }

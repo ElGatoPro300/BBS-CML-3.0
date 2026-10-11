@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas"
+    "studio.ui.utility.title": "Panel utilitas",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret baris untuk mengurutkan ulang tumpukan (atas = diterapkan dulu). Urutan dapat mengubah hasil saat modifier digabung (mis. putar lalu geser)."
 }

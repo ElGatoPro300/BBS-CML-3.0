@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Texturen",
     "studio.ui.utility.resize": "Fenstergröße ändern",
-    "studio.ui.utility.title": "Funktions Panel"
+    "studio.ui.utility.title": "Funktions Panel",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Zeilen ziehen, um den Stapel neu zu ordnen (oben = zuerst angewendet). Die Reihenfolge kann das Ergebnis ändern, wenn Modifikatoren komponiert werden (z. B. drehen, dann verschieben)."
 }

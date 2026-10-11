@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות"
+    "studio.ui.utility.title": "לוח שירות",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו שורות כדי לסדר מחדש את הערימה (למעלה = מוחל ראשון). הסדר עשוי לשנות את התוצאה כשמחברים מודיפיירים (למשל סיבוב ואז הזזה)."
 }

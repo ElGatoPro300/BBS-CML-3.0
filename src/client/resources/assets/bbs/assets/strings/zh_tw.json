@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "紋理",
     "studio.ui.utility.resize": "調整窗口大小",
-    "studio.ui.utility.title": "實用工具面板"
+    "studio.ui.utility.title": "實用工具面板",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "拖曳列以重排堆疊（頂部 = 先套用）。修改器組合時順序可能改變結果（例如先旋轉再平移）。"
 }

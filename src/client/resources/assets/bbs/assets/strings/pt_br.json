@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Terreno",
     "studio.ui.utility.reload_textures": "Texturas",
     "studio.ui.utility.resize": "Redimensionar janela",
-    "studio.ui.utility.title": "Painel de Utilidade"
+    "studio.ui.utility.title": "Painel de Utilidade",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arraste as linhas para reordenar a pilha (topo = aplicado primeiro). A ordem pode alterar o resultado quando os modificadores se compõem (p. ex. girar e depois transladar)."
 }

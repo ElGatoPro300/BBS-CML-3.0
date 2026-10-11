@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Redimentionner la fenêtre",
-    "studio.ui.utility.title": "Panneau d'utilitée"
+    "studio.ui.utility.title": "Panneau d'utilitée",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Glissez les lignes pour réordonner la pile (haut = appliqué en premier). L’ordre peut changer le résultat quand les modificateurs se composent (p. ex. rotation puis translation)."
 }

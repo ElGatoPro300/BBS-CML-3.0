@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Địa hình",
     "studio.ui.utility.reload_textures": "texture",
     "studio.ui.utility.resize": "Thay đổi kích thước cửa sổ",
-    "studio.ui.utility.title": "Bảng tiện ích"
+    "studio.ui.utility.title": "Bảng tiện ích",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo các hàng để sắp xếp lại ngăn xếp (trên = áp dụng trước). Thứ tự có thể đổi kết quả khi modifier được ghép (ví dụ xoay rồi tịnh tiến)."
 }

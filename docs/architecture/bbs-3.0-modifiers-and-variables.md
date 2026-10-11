@@ -689,11 +689,15 @@ differ visually.
 
 When multiple **DATA** modifiers affect the same scoped target/components:
 
-* They run in stack order; each sees the context produced by modifiers below.
-* Default composition remains **additive** on the shared `deltaBuffer` unless a
-  modifier documents a different mode (for example explicit multiply-scale).
-* Later modifiers may read `getFinalValue()` / prior deltas when evaluating
-  formulas (Math, Sequencer).
+* They run in stack order; each sees the context produced by modifiers below
+  (Blender-style sequential pipeline — see
+  [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)).
+* Transform DATA (e.g. Shake) **composes** onto the running transform/pose
+  (local-frame translate, quaternion rotation mul, scale multiply). Pure
+  translate⊕translate may still look similar; rotate-masked pairs should not.
+* Numeric `deltaBuffer` channels (Math, etc.) remain additive unless a modifier
+  documents another mode; later modifiers may read `getFinalValue()` / prior
+  deltas.
 
 **Order-dependent pairs (examples)**
 

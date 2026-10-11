@@ -2327,5 +2327,6 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт"
+    "studio.ui.utility.title": "Панель утиліт",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетягніть рядки, щоб змінити порядок стека (верх = застосовується першим). Порядок може змінювати результат при композиції модифікаторів (напр. обертання, потім зсув)."
 }
