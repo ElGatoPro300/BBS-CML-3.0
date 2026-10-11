@@ -61,17 +61,17 @@ They should only affect the final evaluated value for the current tick/frame.
 
 ---
 
-## Modifier Ownership Model (Hybrid)
+## Modifier Ownership Model (Asymmetric + hybrid keys)
 
-> **Redesign pending (4i):** product direction is moving to **asymmetric**
-> ownership — form slots still mirror onto the Modifiers timeline, but
-> **Timeline Add** must create **context-only** instances
-> (`Replay.contextModifiers` / `AnimationState.contextModifiers`), not grow
-> `Form.modifiers`. Full blueprint + open questions:
-> [`docs/plans/modifiers-implementation-phases.md`](../plans/modifiers-implementation-phases.md)
-> §4i (EN) / [`.es.md`](../plans/modifiers-implementation-phases.es.md) §4i.
-> Until 4i is signed off and landed, the hybrid rules below describe **current
-> shipped behavior**.
+> **4i landed:** Timeline **Add** writes `Replay.contextModifiers` /
+> `AnimationState.contextModifiers` only; form editor owns `Form.modifiers`.
+> Timeline UI concatenates form then context (ownership icons). Evaluate:
+> form-then-context; keys still override that instance’s defaults (4h).
+>
+> **4j (blueprint):** ownership **transfer** — promote form→keyed contexts on
+> form Remove when keys exist; film menu bake playhead + demote context→form.
+> Plan: [`modifiers-implementation-phases.md`](../plans/modifiers-implementation-phases.md)
+> §4j / [`.es.md`](../plans/modifiers-implementation-phases.es.md) §4j.
 
 ### Form owns slots and static defaults
 
@@ -80,14 +80,15 @@ with static parameter values (defaults). This is editable from a dedicated
 **Modifiers** subsection in the form editor, with or without a film open.
 
 These defaults behave like other form properties: they travel with the form
-asset and can be configured offline.
+asset and can be configured offline. Form-owned rows **mirror** onto film/state
+Modifiers timelines (MORPH icon).
 
-### Replay owns film modifier keyframes
+### Replay owns film-only slots + modifier keyframes
 
-When a form belongs to a replay, the **Modifiers timeline** in the film editor
-exposes that form's modifier stack for animation. Keyframe tracks that animate
-modifier parameters are stored on the **replay** (same idea as form-property
-keyframe channels on replays today).
+Each **replay** may hold `contextModifiers` (timeline Add / promoted instances)
+and sparse `modifierKeyframes`. The film Modifiers timeline shows form slots
+plus this context stack (FILM icon on context rows). Keys live on the replay
+and override the owning instance’s defaults when channels are non-empty.
 
 ### Animation state owns state modifier keyframes (planned)
 
@@ -1424,7 +1425,8 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 
 | Area | Status |
 |---|---|
-| Hybrid ownership (form stack, replay keys, state keys) | Decided |
+| Asymmetric ownership (form stack + context stacks; replay/state keys) | Decided (4i) |
+| Ownership transfer (promote / bake→form) | Blueprint 4j |
 | Film uses `FILM_REPLAY` only; states use `ANIMATION_STATE` off-film | **Decided (option B)** |
 | Mirrored empty tracks; defaults from form when no keys | Decided |
 | Stack order, single pass, interaction examples | Decided |
@@ -1515,7 +1517,7 @@ overlay with a hybrid ownership model:
   block / state editor; empty channels → form defaults.
 * Film/state timelines **mirror** the form stack as tracks (empty until keyed);
   **Add modifier** from the timeline context menu (camera/curve-clip style) also
-  appends to the form stack — dual entry point, single ownership.
+  appends to `contextModifiers` (4i); form editor Add still grows `Form.modifiers`.
 * `LimbTargetRequirement` separates bone-only vs mesh-based LIMB modifiers.
 
 This keeps the original intent (procedural, reusable, centralized control) while

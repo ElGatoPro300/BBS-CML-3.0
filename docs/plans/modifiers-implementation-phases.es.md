@@ -141,7 +141,8 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
-| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4i |
+| | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | Tras 4i; blueprint abajo |
+| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4j |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
 | | **5d** | Enlazar parser a un campo fórmula stub | — | **Auto** → Media | |
@@ -363,6 +364,73 @@ reorder dentro del stack propietario; gates Remove/Clear-keys.
 
 **Potencia:** Fuerte. Digest CLI (Claude) usado como crítica.
 
+### 4j — Transferencia de ownership (promote + bake→form) — blueprint / pendiente de implementar
+
+Cierra el bucle asimétrico tras **4i**: mover instancias entre **form** y
+**contexto** sin huérfanas de keys ni bloqueo duro.
+
+#### Fase 0 — Impacto
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| Subsistema | UX ownership + helpers de transferencia de stack |
+| Archivos (est.) | Remove del form, menú timeline film, bake playhead, docs — ~4–7 |
+| Reutilizar | `hasKeys*`, maps por `instanceId`, stacks duales 4i |
+| Blast radius | Form Remove, timeline Modifiers film, replays/states abiertos |
+| Domain vs Adapter | Clone/move/`instanceId` ≈ Domain; scan film + menú + playhead = UI |
+
+#### Reglas de producto (sign-off)
+
+**A — Promote al Remove del form (si hay keys)**
+
+Sustituye el bloqueo duro **KEEP_KEYS** cuando hay canales no vacíos.
+
+1. Buscar **cada** Replay / AnimationState con keys no vacías para ese
+   `instanceId` (**opción B** — todos los contextos con keys).
+2. En cada uno: asegurar en `contextModifiers` un **clon** del modifier con el
+   **mismo `instanceId`** (un objeto no puede colgar de dos stacks; el id
+   mantiene los maps).
+3. Quitar la instancia de `Form.modifiers`.
+4. En timelines, esas filas pasan a ownership de contexto (icono FILM / POSE);
+   keys intactas.
+
+Si **ningún** contexto tiene keys → quitar slot form + cleanup de canales (4h).
+
+**B — “Añadir al form base” (solo timeline film, v1)**
+
+Menú contextual en track **context-owned** del film (aún no en state):
+
+1. Samplear params animables en el **playhead** (misma prioridad que playback).
+2. Escribir esos valores en los campos estáticos de la instancia (bake).
+3. **Move** ownership: sacar de `Replay.contextModifiers`, meter en
+   `Form.modifiers` (**mismo `instanceId`** — no una segunda copia).
+4. El **track permanece**; icono FILM → MORPH. Las keys del replay siguen
+   pisando defaults (4h).
+5. Índice en el form: vecinos form-owned del concat visual (v1 form-then-context
+   → el demote suele **append** al stack del form).
+
+Nunca dejar la misma instancia lógica en ambos stacks a la vez.
+
+#### Decisiones (sign-off)
+
+1. **Fan-out del promote:** todos los contextos con keys (replays **y** states) — **B**. ✅  
+2. **Mismo `instanceId`** en clones de promote / move de demote. ✅  
+3. **Demote = move + bake playhead**; track sigue; icono form; keys con prioridad. ✅  
+4. **Menú solo en film** (tracks context) por ahora. ✅  
+5. Bug “borrar del form con keys y desaparece el track”: re-probar tras 4j. ✅  
+
+**Potencia:** Media → Fuerte (corto).
+
+**DoD**
+
+1. Form Remove con keys → instancia en cada context stack con keys; ya no en
+   panel form; icono FILM/POSE.  
+2. Form Remove sin keys → desaparece (igual que ahora).  
+3. Menú film “Añadir al form base” → aparece en form; icono MORPH; bake =
+   playhead si no hay keys.  
+4. Keys siguen pisando tras demote.  
+5. Locales del string del menú en todos los idiomas soportados.
+
 ### 5a — Storage de variables ★ (Fuerte)
 
 - **DoD:** tracks numéricos `bbs.global` / `bbs.local` persisten.
@@ -458,8 +526,9 @@ flowchart TB
   D4d --> D4g[4g Media]
   D4g --> D4h[4h Media]
   D4h --> D4i[4i Fuerte ★]
+  D4i --> D4j[4j Media/Fuerte]
   D4f --> E5a[5a Fuerte ★]
-  D4i --> E5a
+  D4j --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -507,6 +576,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
+| 4j | Media→Fuerte | 🔳 blueprint |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

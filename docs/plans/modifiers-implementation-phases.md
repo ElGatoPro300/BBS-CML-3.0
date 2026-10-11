@@ -140,7 +140,8 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4g** | Limb subtree replace-nav for nested BPs; orphan “not found” rows | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
-| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4i preferred |
+| | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | After 4i; blueprint below |
+| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4j preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
 | | **5d** | Bind parser into one stub formula field | — | **Auto** → Media | |
@@ -407,6 +408,100 @@ evaluate-from-source; timeline concat + Add→context + ownership icons
 (`MORPH` / `FILM` / `POSE`); reorder within owning stack; Remove/Clear-keys
 gates; `UIFormEditor` / `StatePlayer` / `FilmModifierPlayback` arm context stack.
 
+### 4j — Ownership transfer (promote + bake→form) — blueprint / pending implement
+
+Completes the asymmetric loop after **4i**: users can move instances between
+**form** and **context** without orphaning keys or forcing a hard block.
+
+#### Phase 0 — Impact
+
+| Question | Answer |
+|----------|--------|
+| Subsystem | Modifiers ownership UX + stack transfer helpers |
+| Files (est.) | Form stack remove, film timeline context menu, playhead bake util, plans/architecture — ~4–7 files |
+| Existing | Reuse `ModifierKeyframeUiCleanup.hasKeys*`, maps by `instanceId`, 4i dual stacks |
+| Blast radius | Form Remove, film Modifiers timeline, any open replays/states sharing the form |
+| Domain vs Adapter | Clone/move/`instanceId` = Domain-leaning processor; film scan + menu + playhead = Adapter/UI |
+
+#### Product rules (signed off)
+
+**A — Promote on form Remove (when keys exist)**
+
+Replaces the hard **KEEP_KEYS block** when the instance still has non-empty
+channels somewhere.
+
+1. Find every **Replay** / **AnimationState** whose `modifierKeyframes` have
+   non-empty channels for this `instanceId` (**option B** — all keyed contexts).
+2. For each such context: ensure `contextModifiers` holds a **clone** of the
+   modifier with the **same `instanceId`** (one Java object cannot parent under
+   two stacks; same id keeps maps valid).
+3. Remove the instance from `Form.modifiers`.
+4. Timeline tracks that were Form-owned become **context-owned** (FILM / POSE
+   icon) wherever that context is open; keys unchanged.
+
+If **no** context has keys → remove form slot + channel cleanup as today (4h).
+
+**B — “Add to form base” (film timeline only, v1)**
+
+Context menu on a **context-owned** film track (not animation-state menu yet):
+
+1. Sample animatable params at the **playhead** (same resolver priority as
+   playback: keys if present, else instance fields).
+2. Write those values onto the instance’s static fields (bake).
+3. **Move** ownership: remove from `Replay.contextModifiers`, add to
+   `Form.modifiers` (**same `instanceId`** — not a second copy).
+4. Track **stays** on the timeline; icon FILM → MORPH. Replay keys still
+   override form defaults (4h).
+5. Form insert index: among form-owned neighbors in the visual concat (v1
+   concat is form-then-context → demote usually **appends** to the form stack).
+
+Not a duplicate evaluate path: never leave the same logical instance in both
+stacks at once.
+
+#### Public API / helpers (draft)
+
+- `ModifierOwnershipTransfer.promoteFormToKeyedContexts(form, modifier, …contexts)`  
+- `ModifierOwnershipTransfer.demoteContextToForm(form, replay, modifier, baked…)`  
+- Playhead bake: thin client helper over existing keyframe resolver + tick  
+- Locales: promote notify (optional), menu **Add to form base** (+ tooltips)
+
+#### Risks
+
+- Cloning into N contexts: must not double-add if already present in that
+  context stack.
+- Open editors must resync fingerprint after transfer.
+- Suspected pre-4j bug (form Remove with keys still dropping the track) may be
+  fixed by promote; re-test after land, then fix detection if still broken.
+- Bake must not write into keyframe channels — only instance `Value` defaults.
+
+#### Out of 4j v1
+
+- Animation-state timeline “Add to form base”.
+- Cross-replay demote when multiple films open (film menu uses **active** replay).
+- Explicit `mergedOrder` interleave.
+
+#### Decisions (developer sign-off)
+
+1. **Promote fan-out:** all keyed contexts (replays **and** states) — **B**. ✅  
+2. **Same `instanceId`** on promote clones / demote move. ✅  
+3. **Demote = move + playhead bake**, track remains, form icon; keys keep
+   priority. ✅  
+4. **Menu only on film** context-owned tracks for now. ✅  
+5. Treat old “delete drops track despite keys” as bug; prefer implement 4j
+   first, then re-check. ✅  
+
+**Potencia:** Media → Fuerte (short). CLI optional if bake/resolver wiring stalls.
+
+**DoD**
+
+1. Form Remove with keys → instance appears under each keyed context stack;
+   form panel no longer lists it; icon FILM/POSE on those timelines.  
+2. Form Remove without keys → gone everywhere (unchanged).  
+3. Film menu “Add to form base” on context track → form panel shows it; track
+   icon MORPH; playhead values match baked defaults when channels empty.  
+4. Keys still override after demote; Clear keys / Remove gates unchanged.  
+5. Locales for new menu string(s) in all supported languages.
+
 ### 5a — Variables storage ★ (Fuerte)
 
 - **DoD:** `bbs.global` / `bbs.local` numeric tracks persist.
@@ -502,8 +597,9 @@ flowchart TB
   D4d --> D4g[4g Media]
   D4g --> D4h[4h Media]
   D4h --> D4i[4i Fuerte ★]
+  D4i --> D4j[4j Media/Fuerte]
   D4f --> E5a[5a Fuerte ★]
-  D4i --> E5a
+  D4j --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -551,6 +647,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
+| 4j | Media→Fuerte | 🔳 blueprint |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
