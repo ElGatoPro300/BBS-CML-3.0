@@ -20,7 +20,8 @@ final class FilmDockRequiredPanels
         "replaysList",
         "replayProps",
         "replayTimeline",
-        "actionTimeline"
+        "actionTimeline",
+        UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID
     );
 
     /**
