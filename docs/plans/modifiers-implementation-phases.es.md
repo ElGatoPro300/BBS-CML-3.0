@@ -136,8 +136,9 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4e** | Drag handle + compact/expanded en timeline (film **y** state) | — | **Media** | |
 | | **4f** | Máscara de componentes (Shake: translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
 | | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
-| | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g; sin stack paralelo |
-| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | MVP solo numérico |
+| | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
+| | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | Blueprint abajo; sign-off antes de código |
+| **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4i |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
 | | **5d** | Enlazar parser a un campo fórmula stub | — | **Auto** → Media | |
@@ -284,6 +285,76 @@ Alinear film/state con ownership híbrido
 **Clear keys** + Remove; locales `clear_keys`; sync de `FilmModifierPlayback`
 conservado.
 
+### 4i — Rediseño ownership asimétrico ★ (Fuerte) — blueprint / pendiente de sign-off
+
+Objetivo: **Form → timeline** espeja slots del form; **Add en timeline** no crea
+en el form. Modifiers solo-film/state viven en ese contexto. Keys siguen
+pisando defaults (4h).
+
+Sustituye la regla “Add en timeline crece `Form.modifiers`”. El doc de producto
+se actualizará al aprobar/aterrizar 4i.
+
+#### Fase 0 — Impacto
+
+| Pregunta | Respuesta |
+|----------|-----------|
+| Subsistema | Domain modifiers + UI film/state + playback |
+| Archivos (est.) | `Replay`, `AnimationState`, playback, `UIModifiersTimelineView`, stack panel, docs — **>5** → significativo |
+| Reutilizar | `ModifierStack`, maps, sink 4h / Clear keys |
+| Blast radius | Preview film, state Modifiers, lista form, save/load |
+| Domain vs Adapter | Stacks nuevos = Domain; concat/badges = Adapter |
+
+#### Enfoque
+
+```text
+Form.modifiers                 → slots + defaults (Add/Remove en form editor)
+Replay.contextModifiers        → stack solo-film (Add en timeline film)
+AnimationState.contextModifiers → stack solo-state (Add en timeline state)
+Replay/State.modifierKeyframes → keys sparse por instanceId (igual)
+```
+
+UI timeline: concat `form.modifiers` + `contextModifiers` (badge Form / Film /
+State). **Evaluate v1:** form bottom→top, luego context bottom→top.
+
+#### Contratos (borrador)
+
+- `contextModifiers` serializado; ausente en saves viejos → vacío.
+- `instanceId` único entre ambos stacks.
+- Playback: form luego context; canal vacío → defaults de **esa** instancia.
+- Preferir evaluate-from-source (no volcar context slots en la copia del form
+  de la entidad).
+
+#### UX v1
+
+| Acción | Comportamiento |
+|--------|----------------|
+| Form Add | Solo `Form.modifiers`; aparece en timelines como Form |
+| Timeline Add | Solo stack de contexto; nunca el form |
+| Clear keys | Solo maps del contexto |
+| Remove Form | Bloqueado si hay keys (ya landed) |
+| Remove Film/State | Gate clear-keys en ese contexto; luego quitar slot context |
+| Reorder | Solo dentro del stack propietario (v1) |
+
+#### Riesgos
+
+Colisión `instanceId`; saves viejos; orden evaluate vs UI; sync a entidad;
+persistencia state.
+
+#### Fuera de 4i v1
+
+Modifiers compartidos entre replays; `mergedOrder`; migración automática de
+slots creados por timeline Add antiguos.
+
+#### Preguntas abiertas (antes de código)
+
+1. ¿Evaluate form-then-context (recomendado) o `mergedOrder` en v1?
+2. ¿Evaluate-from-source (recomendado) o sync context → copia entidad?
+3. ¿Persistir `AnimationState.contextModifiers`? (recomendado sí)
+4. ¿Migración de slots form creados desde timeline, o dejarlos form-owned?
+5. ¿Badge: icono vs etiqueta Form/Film/State?
+
+**Potencia:** Fuerte. Digest CLI (Claude) usado como crítica.
+
 ### 5a — Storage de variables ★ (Fuerte)
 
 - **DoD:** tracks numéricos `bbs.global` / `bbs.local` persisten.
@@ -378,8 +449,9 @@ flowchart TB
   D4e --> D4f[4f Media/Fuerte]
   D4d --> D4g[4g Media]
   D4g --> D4h[4h Media]
+  D4h --> D4i[4i Fuerte ★]
   D4f --> E5a[5a Fuerte ★]
-  D4h --> E5a
+  D4i --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -426,6 +498,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
+| 4i ★ | Fuerte | 🔳 blueprint |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

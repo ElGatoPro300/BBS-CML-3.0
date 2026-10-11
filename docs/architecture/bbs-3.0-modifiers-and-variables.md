@@ -63,6 +63,16 @@ They should only affect the final evaluated value for the current tick/frame.
 
 ## Modifier Ownership Model (Hybrid)
 
+> **Redesign pending (4i):** product direction is moving to **asymmetric**
+> ownership — form slots still mirror onto the Modifiers timeline, but
+> **Timeline Add** must create **context-only** instances
+> (`Replay.contextModifiers` / `AnimationState.contextModifiers`), not grow
+> `Form.modifiers`. Full blueprint + open questions:
+> [`docs/plans/modifiers-implementation-phases.md`](../plans/modifiers-implementation-phases.md)
+> §4i (EN) / [`.es.md`](../plans/modifiers-implementation-phases.es.md) §4i.
+> Until 4i is signed off and landed, the hybrid rules below describe **current
+> shipped behavior**.
+
 ### Form owns slots and static defaults
 
 Each `Form` contains a `ModifierStack`: an ordered list of modifier instances
