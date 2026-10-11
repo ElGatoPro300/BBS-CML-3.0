@@ -26,6 +26,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [how-to-agy-terminal-phases.md](how-to-agy-terminal-phases.md) | Terminal-primary `agy` / Gemini for one low-reasoning plan phase (rest Cursor Auto) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
+| [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
 | [master_color_masks_plan.md](master_color_masks_plan.md) | Color Masks / Color Transforms redesign (Paint, Glow, grade) |
 | [cml2-to-cml3-feature-gap-study.md](cml2-to-cml3-feature-gap-study.md) | **Historical** gap catalog (superseded by the port roadmap for tracking) |

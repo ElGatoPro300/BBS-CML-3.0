@@ -142,7 +142,8 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
 | | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | ✅ Landed |
-| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
+| | **4l** | Sequential compose (Blender-style stack order for DATA) | — | **Media** → Fuerte | Blueprint; after 4k |
+| **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4l preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
 | | **5d** | Bind parser into one stub formula field | — | **Auto** → Media | |
@@ -601,6 +602,33 @@ surprises. Slice order: **4k-a → 4k-d → 4k-b → 4k-c** (playback safety fir
 5. No new KEEP_KEYS regressions; organize imports; smoke with shaders optional
    (no render pass change expected beyond arming).
 
+### 4l — Sequential composition ★ (Media → Fuerte) — blueprint / pending sign-off
+
+Blender-style stack: each DATA modifier composes onto the **running**
+transform/pose (local-frame), so same-type order can matter. Not sibling-type
+introspection.
+
+Detail: `docs/architecture/modifiers-sequential-composition-blueprint.md`
+
+```text
+4l-a  Domain compose helper + Form-scope Shake path
+4l-b  Limb / body-part sequential path
+4l-c  Docs (product stacking wording) + optional help IKey
+4l-d  (Optional) Unified Form+Limb ordered pass
+```
+
+#### Decisions (need sign-off)
+
+1. Compose rule: local-frame + addRotation + scale multiply? (proposal **yes**)
+2. Form/Limb pipes: **A** split for 4l vs **B** unified now? (proposal **A**)
+3. Keep form-then-context walks? (proposal **yes**)
+4. UI: index 0 top = applied first unchanged? (proposal **yes**)
+5. Slot before 5a? (proposal **yes**)
+6. Help tooltip IKey? (yes/no)
+
+**DoD:** rotate-masked (or sequential rotate→translate) Shake pair differs when
+reordered in form editor + film; translate-only residual documented.
+
 ### 5a — Variables storage ★ (Fuerte)
 
 - **DoD:** `bbs.global` / `bbs.local` numeric tracks persist.
@@ -698,8 +726,9 @@ flowchart TB
   D4h --> D4i[4i Fuerte ★]
   D4i --> D4j[4j Media/Fuerte]
   D4j --> D4k[4k Media]
+  D4k --> D4l[4l Media]
   D4f --> E5a[5a Fuerte ★]
-  D4k --> E5a
+  D4l --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -749,6 +778,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
 | 4k | Media | ✅ |
+| 4l | Media → Fuerte | 🔳 blueprint |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
