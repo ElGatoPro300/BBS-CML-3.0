@@ -262,6 +262,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 - **DoD:** sin scope `BODY_PART`; [+] en limbs con BP anidados sustituye el árbol + volver; selección cruzada; huérfanos en rojo “no encontrado”; paths `limb/…/bp/…`.
 - **Fuera:** drill-down con historial de carpetas (alternativa futura).
+- **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` con `part.getId()`); `matchesBodyPart` + playback BP; chrome `[+]`/`..`/huérfanos en `UIBoneTreeList`; `ModifierLimbTreeFiller` root/subárbol con merge de selección; huérfanos solo en root; locale `not_found`.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -399,10 +400,10 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
-| 4d | Media | 🔳 |
+| 4d | Media | ✅ |
 | 4e | Media | ✅ |
 | 4f | Media→Fuerte | ✅ |
-| 4g | Media | 🔳 |
+| 4g | Media | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

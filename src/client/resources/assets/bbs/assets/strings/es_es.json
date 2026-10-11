@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador no es compatible con el objetivo asociado.",
     "bbs.ui.forms.editors.modifiers.limbs": "Miembros",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista blanca",
+    "bbs.ui.forms.editors.modifiers.not_found": "No encontrado",
     "bbs.ui.forms.editors.modifiers.remove": "Quitar",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra las filas para reordenar la pila (arriba = se aplica primero).",
     "bbs.ui.forms.editors.modifiers.scope": "Ámbito",

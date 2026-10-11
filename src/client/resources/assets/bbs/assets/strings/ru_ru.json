@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Скорость порывов",
     "bbs.ui.forms.editors.model.pose": "Поза",
     "bbs.ui.forms.editors.model.title": "Модель",
+    "bbs.ui.forms.editors.modifiers.not_found": "Не найдено",
     "bbs.ui.forms.editors.structure.fluid": "Отображать жидкости",
     "bbs.ui.forms.editors.structure.hitbox": "Твердый хитбокс",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "При активации на блоке модели строит сплошную рамку столкновений, соответствующую блокам конструкции.",

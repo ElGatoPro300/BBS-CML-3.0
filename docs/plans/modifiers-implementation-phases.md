@@ -261,6 +261,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 - **DoD:** no `BODY_PART` scope; [+] on limbs with nested BPs replaces tree with subtree + back; cross-view selection retained; orphan red “not found” rows for missing paths; path ids `limb/…/bp/…`.
 - **Out:** full folder-history drill-down (future alternative only).
+- **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` via `part.getId()`); `ModifierTargetFilter.matchesBodyPart` + pose/BP playback; `UIBoneTreeList` [+]/`..` back, orphan chrome; `ModifierLimbTreeFiller` root/subtree fill with merge selection; orphans root-only; locales `not_found`.
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -398,10 +399,10 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4a | Auto | ✅ |
 | 4b | Media | ✅ |
 | 4c | Auto | ✅ |
-| 4d | Media | 🔳 |
+| 4d | Media | ✅ |
 | 4e | Media | ✅ |
 | 4f | Media→Fuerte | ✅ |
-| 4g | Media | 🔳 |
+| 4g | Media | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

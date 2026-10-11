@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Hamle Hızı",
     "bbs.ui.forms.editors.model.pose": "Poz",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.not_found": "Bulunamadı",
     "bbs.ui.forms.editors.structure.fluid": "Sıvıları işleme",
     "bbs.ui.forms.editors.structure.hitbox": "Sağlam hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Bir Model Bloğunda aktif olduğunda, yapının bloklarıyla eşleşen sağlam bir çarpışma kutusu oluşturur.",

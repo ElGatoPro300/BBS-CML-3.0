@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "陣風速度",
     "bbs.ui.forms.editors.model.pose": "姿态",
     "bbs.ui.forms.editors.model.title": "模型",
+    "bbs.ui.forms.editors.modifiers.not_found": "未找到",
     "bbs.ui.forms.editors.structure.fluid": "渲染流體",
     "bbs.ui.forms.editors.structure.hitbox": "堅固的碰撞箱",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "當在模型區塊上啟動時，建立一個與結構區塊相符的實體碰撞盒。",

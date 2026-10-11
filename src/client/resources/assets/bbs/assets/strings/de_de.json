@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Böen-Geschwindigkeit",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.modifiers.not_found": "Nicht gefunden",
     "bbs.ui.forms.editors.structure.fluid": "Flüssigkeiten rendern",
     "bbs.ui.forms.editors.structure.hitbox": "Solide Hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Wenn es auf einem Modellblock aktiv ist, wird eine solide Kollisionsbox erstellt, die den Blöcken der Struktur entspricht.",

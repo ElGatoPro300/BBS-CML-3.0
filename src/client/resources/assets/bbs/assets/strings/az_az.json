@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Güc sürəti",
     "bbs.ui.forms.editors.model.pose": "Poza",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.not_found": "Tapılmadı",
     "bbs.ui.forms.editors.structure.fluid": "Mayeləri göstərin",
     "bbs.ui.forms.editors.structure.hitbox": "Möhkəm hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Model Blokunda aktiv olduqda, strukturun bloklarına uyğun möhkəm toqquşma qutusu qurur.",

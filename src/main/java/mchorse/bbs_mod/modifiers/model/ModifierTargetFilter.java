@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.model;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
@@ -80,6 +81,17 @@ public class ModifierTargetFilter extends ValueGroup
             return true;
         }
 
-        return this.targets.get().contains(target);
+        /* {@code target} is a bare bone name from pose playback. */
+        return ModifierLimbPaths.matchesLimbBone(this.targets.get(), target);
+    }
+
+    public boolean matchesBodyPart(BodyPart part)
+    {
+        if (this.getScope() != ModifierScope.LIMB)
+        {
+            return false;
+        }
+
+        return ModifierLimbPaths.matchesBodyPart(this.targets.get(), part);
     }
 }

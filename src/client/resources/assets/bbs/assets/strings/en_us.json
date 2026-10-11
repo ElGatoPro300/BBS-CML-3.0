@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.incompatible": "This modifier is not compatible with the associated target.",
     "bbs.ui.forms.editors.modifiers.limbs": "Limbs",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Whitelist",
+    "bbs.ui.forms.editors.modifiers.not_found": "Not found",
     "bbs.ui.forms.editors.modifiers.remove": "Remove",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder the stack (top = applied first).",
     "bbs.ui.forms.editors.modifiers.scope": "Scope",

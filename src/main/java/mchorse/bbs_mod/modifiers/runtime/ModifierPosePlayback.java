@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -90,6 +91,64 @@ public final class ModifierPosePlayback
                     sample.dz
                 );
             }
+        }
+    }
+
+    /**
+     * Limb-scoped Shake onto a <em>copy</em> of a body-part transform when that
+     * part's path is selected. Form-scoped instances are ignored here.
+     */
+    public static void applyToBodyPartTransform(
+        Transform transform,
+        Form ownerForm,
+        BodyPart part,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || transform == null || ownerForm == null || part == null || context == null)
+        {
+            return;
+        }
+
+        if (ownerForm.modifiers.size() == 0)
+        {
+            return;
+        }
+
+        for (Modifier modifier : ownerForm.modifiers.getAllTyped())
+        {
+            if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
+            {
+                continue;
+            }
+
+            if (shake.targetFilter.getScope() != ModifierScope.LIMB)
+            {
+                continue;
+            }
+
+            if (!shake.targetFilter.matchesBodyPart(part))
+            {
+                continue;
+            }
+
+            ShakeSample sample = sampleShake(shake, context, maps, tick);
+
+            if (sample == null)
+            {
+                continue;
+            }
+
+            ModifierTransformShakeApply.apply(
+                transform,
+                shake.componentMask,
+                defaultsFor(shake),
+                sample.dx,
+                sample.dy,
+                sample.dz
+            );
         }
     }
 

@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "سرعت انفجار",
     "bbs.ui.forms.editors.model.pose": "حالت",
     "bbs.ui.forms.editors.model.title": "مدل",
+    "bbs.ui.forms.editors.modifiers.not_found": "یافت نشد",
     "bbs.ui.forms.editors.structure.fluid": "رندر مایع‌ها",
     "bbs.ui.forms.editors.structure.hitbox": "هیت باکس جامد",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "هنگامی که در یک بلوک مدل فعال است، یک جعبه برخورد جامد مطابق با بلوک های سازه می سازد.",

@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "ความเร็วลมกระโชก",
     "bbs.ui.forms.editors.model.pose": "ท่าทาง",
     "bbs.ui.forms.editors.model.title": "โมเดล",
+    "bbs.ui.forms.editors.modifiers.not_found": "ไม่พบ",
     "bbs.ui.forms.editors.structure.fluid": "เรนเดอร์ของเหลว",
     "bbs.ui.forms.editors.structure.hitbox": "ฮิตบ็อกซ์ที่เป็นของแข็ง",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "เมื่อใช้งานบน Model Block จะสร้างกล่องการชนกันที่มั่นคงซึ่งตรงกับบล็อกของโครงสร้าง",

@@ -1351,6 +1351,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Tốc độ gió giật",
     "bbs.ui.forms.editors.model.pose": "Tư thế",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.modifiers.not_found": "Không tìm thấy",
     "bbs.ui.forms.editors.structure.fluid": "Kết xuất chất lỏng",
     "bbs.ui.forms.editors.structure.hitbox": "Hộp sát thương rắn",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Khi hoạt động trên Khối mô hình, hãy xây dựng một hộp va chạm vững chắc khớp với các khối của cấu trúc.",

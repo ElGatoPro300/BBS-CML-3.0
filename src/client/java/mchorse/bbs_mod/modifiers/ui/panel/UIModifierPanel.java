@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -20,8 +21,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 
-import java.util.ArrayList;
-import java.util.HashSet;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 
@@ -43,6 +43,8 @@ public abstract class UIModifierPanel extends UIElement
     protected Form form;
     protected Modifier modifier;
     private boolean suppressTargetSync;
+    /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
+    private String limbNavPath;
 
     protected UIModifierPanel()
     {
@@ -115,11 +117,13 @@ public abstract class UIModifierPanel extends UIElement
     public void setForm(Form form)
     {
         this.form = form;
+        this.limbNavPath = null;
     }
 
     public void fill(Modifier modifier)
     {
         this.modifier = modifier;
+        this.limbNavPath = null;
         this.suppressTargetSync = true;
 
         try
@@ -148,6 +152,7 @@ public abstract class UIModifierPanel extends UIElement
         ModifierScope next = current == ModifierScope.FORM ? ModifierScope.LIMB : ModifierScope.FORM;
 
         this.modifier.targetFilter.scope.set(next.id);
+        this.limbNavPath = null;
         this.refreshScopeChrome();
     }
 
@@ -158,7 +163,13 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        this.modifier.targetFilter.targets.set(new HashSet<>(selected));
+        Set<String> merged = ModifierLimbTreeFiller.mergeTargets(
+            this.modifier.targetFilter.targets.get(),
+            ModifierLimbTreeFiller.visibleTargetIds(this.bones),
+            selected
+        );
+
+        this.modifier.targetFilter.targets.set(merged);
     }
 
     private void refreshScopeChrome()
@@ -184,7 +195,9 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
+            this.limbNavPath = null;
             this.bones.clear();
+            this.bones.clearNavChrome();
         }
     }
 
@@ -208,13 +221,28 @@ public abstract class UIModifierPanel extends UIElement
 
     private void fillBoneTree()
     {
+        if (this.limbNavPath != null && ModifierLimbPaths.isLimbPath(this.limbNavPath))
+        {
+            this.fillLimbSubtree(this.limbNavPath);
+        }
+        else
+        {
+            this.fillLimbRoot();
+        }
+    }
+
+    private void fillLimbRoot()
+    {
         boolean previous = this.suppressTargetSync;
 
         this.suppressTargetSync = true;
+        this.limbNavPath = null;
 
         try
         {
-            this.bones.clear();
+            Set<String> targets = this.modifier == null
+                ? Collections.emptySet()
+                : this.modifier.targetFilter.targets.get();
 
             if (this.form instanceof ModelForm modelForm)
             {
@@ -222,18 +250,72 @@ public abstract class UIModifierPanel extends UIElement
 
                 if (instance != null && instance.model != null)
                 {
-                    this.bones.fillBones(instance.model, null);
+                    ModifierLimbTreeFiller.fillRoot(
+                        this.bones,
+                        this.form,
+                        instance.model,
+                        targets,
+                        this::drillIntoLimb
+                    );
+
+                    return;
                 }
             }
 
-            Set<String> targets = this.modifier.targetFilter.targets.get();
-
-            this.bones.setCurrent(new ArrayList<>(targets));
+            ModifierLimbTreeFiller.fillRoot(
+                this.bones,
+                this.form,
+                null,
+                targets,
+                this::drillIntoLimb
+            );
         }
         finally
         {
             this.suppressTargetSync = previous;
         }
+    }
+
+    private void fillLimbSubtree(String limbPath)
+    {
+        boolean previous = this.suppressTargetSync;
+
+        this.suppressTargetSync = true;
+        this.limbNavPath = limbPath;
+
+        try
+        {
+            Set<String> targets = this.modifier == null
+                ? Collections.emptySet()
+                : this.modifier.targetFilter.targets.get();
+
+            ModifierLimbTreeFiller.fillSubtree(
+                this.bones,
+                this.form,
+                limbPath,
+                targets,
+                this::navigateBack
+            );
+        }
+        finally
+        {
+            this.suppressTargetSync = previous;
+        }
+    }
+
+    private void drillIntoLimb(String limbPath)
+    {
+        if (limbPath == null || !ModifierLimbPaths.isLimbPath(limbPath))
+        {
+            return;
+        }
+
+        this.fillLimbSubtree(limbPath);
+    }
+
+    private void navigateBack()
+    {
+        this.fillLimbRoot();
     }
 
     private IKey scopeLabel(ModifierScope scope)

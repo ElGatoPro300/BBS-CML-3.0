@@ -270,6 +270,48 @@ public abstract class FormRenderer <T extends Form>
         }
     }
 
+    /**
+     * Copy of {@link BodyPart#transform} with Limb-scoped modifier Shake applied.
+     */
+    private Transform bodyPartTransform(BodyPart part)
+    {
+        Transform transform = new Transform();
+
+        transform.copy(part.transform.get());
+
+        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        {
+            return transform;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (frame.isExplicit())
+        {
+            ModifierPosePlayback.applyToBodyPartTransform(
+                transform,
+                this.form,
+                part,
+                frame.getContext(),
+                frame.getMaps(),
+                frame.getTick()
+            );
+        }
+        else
+        {
+            ModifierPosePlayback.applyToBodyPartTransform(
+                transform,
+                this.form,
+                part,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                0F
+            );
+        }
+
+        return transform;
+    }
+
     protected void renderBodyPart(BodyPart part, FormRenderingContext context)
     {
         IEntity oldEntity = context.entity;
@@ -279,7 +321,7 @@ public abstract class FormRenderer <T extends Form>
         if (part.getForm() != null)
         {
             context.stack.push();
-            MatrixStackUtils.applyTransform(context.stack, part.transform.get());
+            MatrixStackUtils.applyTransform(context.stack, this.bodyPartTransform(part));
 
             FormUtilsClient.render(part.getForm(), context);
 
@@ -324,7 +366,7 @@ public abstract class FormRenderer <T extends Form>
             if (form != null)
             {
                 stack.push();
-                MatrixStackUtils.applyTransform(stack, part.transform.get());
+                MatrixStackUtils.applyTransform(stack, this.bodyPartTransform(part));
 
                 FormUtilsClient.getRenderer(form).collectMatrices(entity, stack, matrices, StringUtils.combinePaths(prefix, String.valueOf(i)), transition);
 
