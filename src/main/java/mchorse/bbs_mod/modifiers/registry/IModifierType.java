@@ -42,6 +42,8 @@ public interface IModifierType
     /**
      * Component ids offered in the inspector mask UI for {@code scope}. Empty
      * → no component-mask chrome (e.g. future Leash). Default: none.
+     * The UI groups these via {@link mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout}
+     * (known transform groups + singleton rows for unknown ids).
      */
     public default List<String> getComponentMaskOptions(ModifierScope scope)
     {

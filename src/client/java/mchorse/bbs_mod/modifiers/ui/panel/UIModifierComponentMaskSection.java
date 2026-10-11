@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
+import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
+import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -13,16 +15,17 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
 /**
- * Compact Translate / Rotate / Scale / Pivot mask rows (icon + label + X/Y/Z
- * toggles), matching {@code UIPropTransform} density. Shown only when the type
- * exposes mask options.
+ * Data-driven component-mask chrome: one compact row per
+ * {@link ModifierComponentMaskGroup} derived from the type's options list.
  */
 public class UIModifierComponentMaskSection extends UIElement
 {
@@ -67,70 +70,58 @@ public class UIModifierComponentMaskSection extends UIElement
         }
 
         Set<String> selected = this.modifier.componentMask.effectiveSelected(this.defaults);
+        List<ModifierComponentMaskGroup> groups = ModifierComponentMaskLayout.fromOptions(this.options);
 
-        this.addMaskRow(Icons.ALL_DIRECTIONS, UIKeys.TRANSFORMS_TRANSLATE,
-            ModifierTransformComponent.TRANSLATE_X,
-            ModifierTransformComponent.TRANSLATE_Y,
-            ModifierTransformComponent.TRANSLATE_Z,
-            selected);
-        this.addMaskRow(Icons.REFRESH, UIKeys.TRANSFORMS_ROTATE,
-            ModifierTransformComponent.ROTATE_X,
-            ModifierTransformComponent.ROTATE_Y,
-            ModifierTransformComponent.ROTATE_Z,
-            selected);
-        this.addMaskRow(Icons.SCALE, UIKeys.TRANSFORMS_SCALE,
-            ModifierTransformComponent.SCALE_X,
-            ModifierTransformComponent.SCALE_Y,
-            ModifierTransformComponent.SCALE_Z,
-            selected);
-        this.addMaskRow(Icons.SPHERE, UIKeys.TRANSFORMS_PIVOT,
-            ModifierTransformComponent.PIVOT_X,
-            ModifierTransformComponent.PIVOT_Y,
-            ModifierTransformComponent.PIVOT_Z,
-            selected);
+        for (ModifierComponentMaskGroup group : groups)
+        {
+            this.addMaskRow(group, selected);
+        }
 
         this.resize();
     }
 
-    private void addMaskRow(
-        Icon iconAsset,
-        IKey groupLabel,
-        ModifierTransformComponent x,
-        ModifierTransformComponent y,
-        ModifierTransformComponent z,
-        Set<String> selected
-    )
+    private void addMaskRow(ModifierComponentMaskGroup group, Set<String> selected)
     {
-        if (!this.options.contains(x.id) && !this.options.contains(y.id) && !this.options.contains(z.id))
+        if (group.componentIds.isEmpty())
         {
             return;
         }
 
-        UIIcon icon = new UIIcon(iconAsset, null);
+        UIIcon icon = new UIIcon(this.iconForGroup(group.groupId), null);
 
         icon.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
         icon.setEnabled(false);
         icon.disabledColor = Colors.WHITE;
         icon.hoverColor = Colors.WHITE;
 
-        UILabel label = UI.label(groupLabel, UIConstants.CONTROL_HEIGHT).labelAnchor(0F, 0.5F);
+        UILabel label = UI.label(this.labelForGroup(group.groupId), UIConstants.CONTROL_HEIGHT)
+            .labelAnchor(0F, 0.5F);
 
         label.minW(GROUP_LABEL_MIN);
 
-        UIToggle tx = this.axisToggle(x, selected, Colors.RED);
-        UIToggle ty = this.axisToggle(y, selected, Colors.GREEN);
-        UIToggle tz = this.axisToggle(z, selected, Colors.BLUE);
+        List<UIElement> cells = new ArrayList<>();
 
-        UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, icon, label, tx, ty, tz);
+        cells.add(icon);
+        cells.add(label);
+
+        for (String componentId : group.componentIds)
+        {
+            cells.add(this.componentToggle(componentId, selected));
+        }
+
+        UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, cells.toArray(new UIElement[0]));
 
         row.row(2).preferred(1);
         this.add(row);
     }
 
-    private UIToggle axisToggle(ModifierTransformComponent component, Set<String> selected, int color)
+    private UIToggle componentToggle(String componentId, Set<String> selected)
     {
-        boolean on = selected.contains(component.id);
-        UIToggle toggle = new UIToggle(this.axisLabel(component), on, (b) -> this.write(component.id, b.getValue()));
+        ModifierTransformComponent known = ModifierTransformComponent.fromId(componentId);
+        IKey axisLabel = known == null ? IKey.constant(componentId) : this.axisLabel(known.axis);
+        int color = known == null ? Colors.WHITE : this.axisColor(known.axis);
+        boolean on = selected.contains(componentId);
+        UIToggle toggle = new UIToggle(axisLabel, on, (b) -> this.write(componentId, b.getValue()));
 
         toggle.color(color, true);
         toggle.w(AXIS_TOGGLE_WIDTH);
@@ -139,22 +130,80 @@ public class UIModifierComponentMaskSection extends UIElement
         return toggle;
     }
 
-    private IKey axisLabel(ModifierTransformComponent component)
+    private Icon iconForGroup(String groupId)
     {
-        switch (component)
+        if (ModifierTransformComponent.GROUP_TRANSLATE.equals(groupId))
         {
-            case TRANSLATE_X:
-            case ROTATE_X:
-            case SCALE_X:
-            case PIVOT_X:
+            return Icons.ALL_DIRECTIONS;
+        }
+
+        if (ModifierTransformComponent.GROUP_ROTATE.equals(groupId))
+        {
+            return Icons.REFRESH;
+        }
+
+        if (ModifierTransformComponent.GROUP_SCALE.equals(groupId))
+        {
+            return Icons.SCALE;
+        }
+
+        if (ModifierTransformComponent.GROUP_PIVOT.equals(groupId))
+        {
+            return Icons.SPHERE;
+        }
+
+        return Icons.GEAR;
+    }
+
+    private IKey labelForGroup(String groupId)
+    {
+        if (ModifierTransformComponent.GROUP_TRANSLATE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_TRANSLATE;
+        }
+
+        if (ModifierTransformComponent.GROUP_ROTATE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_ROTATE;
+        }
+
+        if (ModifierTransformComponent.GROUP_SCALE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_SCALE;
+        }
+
+        if (ModifierTransformComponent.GROUP_PIVOT.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_PIVOT;
+        }
+
+        /* Unknown / future group ids are technical identifiers (data). */
+        return IKey.constant(groupId);
+    }
+
+    private IKey axisLabel(Axis axis)
+    {
+        switch (axis)
+        {
+            case X:
                 return UIKeys.GENERAL_X;
-            case TRANSLATE_Y:
-            case ROTATE_Y:
-            case SCALE_Y:
-            case PIVOT_Y:
+            case Y:
                 return UIKeys.GENERAL_Y;
             default:
                 return UIKeys.GENERAL_Z;
+        }
+    }
+
+    private int axisColor(Axis axis)
+    {
+        switch (axis)
+        {
+            case X:
+                return Colors.RED;
+            case Y:
+                return Colors.GREEN;
+            default:
+                return Colors.BLUE;
         }
     }
 
