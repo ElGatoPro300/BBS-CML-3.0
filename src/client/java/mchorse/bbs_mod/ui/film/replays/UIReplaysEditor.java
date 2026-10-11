@@ -625,10 +625,10 @@ public class UIReplaysEditor extends UIElement {
     {
         super.setVisible(visible);
 
-        /* Keyframe edit panel mounts on shared film editArea — sync when dock tab toggles. */
+        /* Keep the dope sheet with the timeline; editArea panel sync uses propertiesVisible. */
         if (this.keyframeEditor != null)
         {
-            this.keyframeEditor.setVisible(visible && this.propertiesVisible);
+            this.keyframeEditor.setVisible(visible);
         }
     }
 
