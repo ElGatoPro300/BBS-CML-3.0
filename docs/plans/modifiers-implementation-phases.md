@@ -141,7 +141,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a** ✅; 4k-b/c/d pending |
+| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a/d** ✅; 4k-b/c pending |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -509,7 +509,7 @@ form Remove → promote fan-out B + notify; film context menu
 **Add to form base** (bake playhead, move to form); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a ✅)
+### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a/d ✅)
 
 Closes gaps found in the 4j CLI audit and follow-up UX passes. Does **not**
 reopen ownership rules (4i/4j). Prefer one PR with four small slices.
@@ -580,29 +580,20 @@ Locales: reuse `add_to_form_base` (already generic).
 **DoD:** State-only Shake → menu demote → appears in form Modifiers; track icon
 MORPH; state keys still override.
 
-##### 4k-d — Nested BodyPart form arming
+##### 4k-d — Nested BodyPart form arming — ✅ landed
 
-**Problem:** Film arms `entity.getForm()` (and actor/morph roots). Nested forms
-on `BodyPart.getForm()` render via `FormUtilsClient.render` with **unarmed**
-`modifierPlayback` → context-only / keyed modifiers on nested forms never see
-`FILM_REPLAY` (fall back to FORM_DEFAULTS or nothing useful).
-
-**Approach:**
-
-1. Extend `FilmModifierPlayback` (or a thin helper) to recursively walk
-   `form.parts` and `apply` the **same** replay maps/tick/context stack onto
-   each nested form instance used for render (evaluate-from-source; do **not**
-   copy `contextModifiers` into nested form assets).
-2. Call recursive arm from the same places that arm the root today.
-3. Mirror clear in 4k-a for nested forms when clearing the root.
+**Landed:** `FilmModifierPlayback.apply` walks nested `BodyPart.getForm()` trees:
+syncs each nested `Form.modifiers` from the parallel source part (id / index
+string lookup), arms shared `modifierKeyframes` + `contextModifiers` + tick.
+Call sites unchanged (`BaseFilmController` still calls `apply`). Clear already
+recursive via 4k-a `clearTree`.
 
 **DoD:** Nested BP form with form- or context-owned Shake + film keys moves
 during film scrub; clearing root also clears nested frames.
 
-**Risk:** Walking deep part trees every properties tick — keep it cheap
-(skip empty stacks; reuse existing part iteration). Confirm whether nested forms
-share the replay’s `contextModifiers` by design (yes for 4i evaluate-from-source)
-or only their own form stack (form-owned on the nested asset).
+**Residual risk (CLI digest):** Form-scoped context Shake can compound on nested
+roots (parent matrix already shaken). Accepted for v1 per sign-off (shared
+context stack); revisit if amplitude doubles in smoke.
 
 #### Decisions (developer sign-off)
 
@@ -771,7 +762,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a ✅; b/c/d 🔳 |
+| 4k | Media | 4k-a/d ✅; b/c 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

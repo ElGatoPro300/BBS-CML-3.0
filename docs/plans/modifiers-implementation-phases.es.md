@@ -142,7 +142,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a** ✅; 4k-b/c/d pendientes |
+| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a/d** ✅; 4k-b/c pendientes |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4k |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -436,7 +436,7 @@ Nunca dejar la misma instancia lógica en ambos stacks a la vez.
 promote B; menú film **Añadir al form base** (bake playhead); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Higiene post-4j ★ (Media) — en curso (4k-a ✅)
+### 4k — Higiene post-4j ★ (Media) — en curso (4k-a/d ✅)
 
 Cierra huecos del audit CLI de 4j y UX posterior. No reabre ownership (4i/4j).
 Un PR con cuatro slices pequeños.
@@ -489,16 +489,14 @@ move a form. Reutilizar locale `add_to_form_base`.
 **DoD:** Shake solo-state → demote → panel form + icono MORPH; keys del state
 siguen pisando.
 
-##### 4k-d — Armado nested BodyPart
+##### 4k-d — Armado nested BodyPart — ✅ landed
 
-Film arma el form raíz; forms en `BodyPart.getForm()` renderizan sin armar →
-modifiers/keys de film no llegan.
+**Landed:** `FilmModifierPlayback.apply` recorre nested: sync `modifiers` por
+parte (id/índice) + same maps/tick/`contextModifiers`. Call sites sin cambio.
+Clear ya recursivo (4k-a).
 
-**Enfoque:** helper recursivo que arma cada form anidado con los **mismos** maps /
-tick / `contextModifiers` del replay (evaluate-from-source; no copiar stacks al
-asset). Clear en 4k-a también en nested.
-
-**DoD:** BP anidado con Shake + keys se anima en scrub; clear raíz limpia nested.
+**Riesgo residual:** Form-scope context puede acumular en nested (sign-off
+shared stack); revisar si el smoke muestra 2× amplitud.
 
 #### Decisiones (sign-off)
 
@@ -655,7 +653,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a ✅; b/c/d 🔳 |
+| 4k | Media | 4k-a/d ✅; b/c 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

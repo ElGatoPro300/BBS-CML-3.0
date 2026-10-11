@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import java.util.Objects;
 
@@ -18,6 +19,9 @@ import java.util.Objects;
  * <p>Each properties pass should {@link #clearTree(Form)} all tracked forms
  * before re-arming active replays so skipped/paused entities leave no stale
  * {@code FILM_REPLAY} frame.
+ *
+ * <p>{@link #apply} walks nested body-part forms (4k-d) with the same maps /
+ * tick / context stack as the root (evaluate-from-source).
  */
 public final class FilmModifierPlayback
 {
@@ -44,6 +48,9 @@ public final class FilmModifierPlayback
         }
     }
 
+    /**
+     * Arms {@code form} and every nested body-part form for this film frame.
+     */
     public static void apply(Form form, Replay replay, float tick)
     {
         if (form == null || replay == null)
@@ -51,19 +58,70 @@ public final class FilmModifierPlayback
             return;
         }
 
-        Form source = replay.form.get();
+        applyTree(form, replay.form.get(), replay, tick);
+    }
 
-        if (source != null && source != form)
+    private static void applyTree(Form target, Form source, Replay replay, float tick)
+    {
+        if (target == null)
         {
-            syncFormModifiers(form, source);
+            return;
         }
 
-        form.modifierPlayback.set(
+        if (source != null && source != target)
+        {
+            syncFormModifiers(target, source);
+        }
+
+        target.modifierPlayback.set(
             ModifierKeyframeContext.FILM_REPLAY,
             replay.modifierKeyframes,
             tick,
             replay.contextModifiers
         );
+
+        for (BodyPart part : target.parts.getAllTyped())
+        {
+            Form nestedTarget = part.getForm();
+
+            if (nestedTarget == null)
+            {
+                continue;
+            }
+
+            applyTree(nestedTarget, findNestedSource(source, part.getId()), replay, tick);
+        }
+    }
+
+    /**
+     * Resolves the parallel nested form on {@code source}. BodyPartManager syncs
+     * ids to list indices ({@code "0"}, {@code "1"}, …), so {@link
+     * mchorse.bbs_mod.settings.values.core.ValueList#get(String)} matches by
+     * index string; also falls back to an id equality scan.
+     */
+    private static Form findNestedSource(Form source, String partId)
+    {
+        if (source == null || partId == null)
+        {
+            return null;
+        }
+
+        BaseValue raw = source.parts.get(partId);
+
+        if (raw instanceof BodyPart sourcePart)
+        {
+            return sourcePart.getForm();
+        }
+
+        for (BodyPart candidate : source.parts.getAllTyped())
+        {
+            if (partId.equals(candidate.getId()))
+            {
+                return candidate.getForm();
+            }
+        }
+
+        return null;
     }
 
     private static void syncFormModifiers(Form target, Form source)
