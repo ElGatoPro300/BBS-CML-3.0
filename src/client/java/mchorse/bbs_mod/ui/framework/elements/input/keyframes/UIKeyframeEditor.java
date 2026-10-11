@@ -128,6 +128,37 @@ public class UIKeyframeEditor extends UIElement
         panel.setVisible(this.propertiesVisible);
     }
 
+    /**
+     * Mount an edit panel without a picked {@link Keyframe} (e.g. modifier
+     * track label click with empty channels).
+     */
+    public void showEditPanel(UIElement panel)
+    {
+        this.clearEditPanel();
+
+        if (panel == null)
+        {
+            this.resize();
+
+            return;
+        }
+
+        if (panel instanceof UIKeyframeFactory factory)
+        {
+            this.editor = factory;
+            this.view.posePending.configure(this.editor);
+        }
+
+        this.mountEditPanel(panel);
+
+        if (this.pickListener != null)
+        {
+            this.pickListener.run();
+        }
+
+        this.resize();
+    }
+
     private void pickKeyframe(Keyframe keyframe)
     {
         this.clearEditPanel();

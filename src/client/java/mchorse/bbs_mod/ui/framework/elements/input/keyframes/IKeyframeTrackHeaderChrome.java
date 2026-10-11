@@ -36,4 +36,14 @@ public interface IKeyframeTrackHeaderChrome
     public default void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
     }
+
+    /**
+     * Optional: label / track-header click outside drag/expand icons.
+     * Return {@code true} to consume the click (e.g. open an inspector without
+     * inserting a keyframe).
+     */
+    public default boolean onLabelClick(UIKeyframeElement element)
+    {
+        return false;
+    }
 }

@@ -65,7 +65,8 @@ public class UIModifiersTimelineView extends UIElement
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
             this::forceResync,
-            this::afterStackChange
+            this::afterStackChange,
+            this::openInspectorForInstance
         );
 
         this.emptyHint = UI.label(UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY).background();
@@ -224,16 +225,33 @@ public class UIModifiersTimelineView extends UIElement
      */
     private UIElement createModifierInspector(Keyframe keyframe)
     {
-        Form form = this.host.getForm();
         UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
-        if (form == null || sheet == null || maps == null)
+        if (sheet == null)
         {
             return null;
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        return this.createModifierInspectorForInstance(instanceId);
+    }
+
+    private void openInspectorForInstance(String instanceId)
+    {
+        this.keyframeEditor.showEditPanel(this.createModifierInspectorForInstance(instanceId));
+    }
+
+    private UIElement createModifierInspectorForInstance(String instanceId)
+    {
+        Form form = this.host.getForm();
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (form == null || maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return null;
+        }
+
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
         if (modifier == null)

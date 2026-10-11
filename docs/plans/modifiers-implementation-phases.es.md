@@ -142,7 +142,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a/d** ✅; 4k-b/c pendientes |
+| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a/b/d** ✅; 4k-c pendiente |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4k |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -436,7 +436,7 @@ Nunca dejar la misma instancia lógica en ambos stacks a la vez.
 promote B; menú film **Añadir al form base** (bake playhead); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Higiene post-4j ★ (Media) — en curso (4k-a/d ✅)
+### 4k — Higiene post-4j ★ (Media) — en curso (4k-a/b/d ✅)
 
 Cierra huecos del audit CLI de 4j y UX posterior. No reabre ownership (4i/4j).
 Un PR con cuatro slices pequeños.
@@ -469,14 +469,11 @@ entidad + actor/morph; pass 2 apply solo si `canUpdate` PROPERTIES).
 **DoD:** Pause/skip/cambio de replay sin evaluate FILM_REPLAY residual.
 Armado nested (apply) queda en 4k-d.
 
-##### 4k-b — Inspector sin keyframe
+##### 4k-b — Inspector sin keyframe — ✅ landed (B1)
 
-**Problema:** Solo abre inspector con un `Keyframe` picado; Timeline Add deja
-instancias sin keys → no se edita scope/limbs/mask.
-
-**Opciones:** **B1** click en label/track abre panel; **B2** menú Edit;
-**B3** ambos. Propuesta: **B1**. Factorizar `createModifierInspector` a
-`(modifier)` sin keyframe.
+**Landed:** click en label/header del track (chrome `onLabelClick`) abre
+`UIModifierPanel` sin keyframe; no inserta key al click. Sink animatable sigue
+escribiendo en playhead.
 
 **DoD:** Add Shake sin keys → abrir inspector → cambiar Limb/defaults; playback
 OK; insertar key sigue funcionando.
@@ -653,7 +650,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a/d ✅; b/c 🔳 |
+| 4k | Media | 4k-a/b/d ✅; c 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

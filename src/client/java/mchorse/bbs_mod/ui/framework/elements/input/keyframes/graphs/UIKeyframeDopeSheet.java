@@ -677,6 +677,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                             return true;
                         }
 
+                        /* Label click may open a track inspector (e.g. modifiers). */
+                        if (chrome.onLabelClick(group))
+                        {
+                            return true;
+                        }
+
                         /* Header chrome owns the row; do not fold via title click. */
                         return true;
                     }
@@ -704,9 +710,17 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
                 if (context.mouseY >= y && context.mouseY < y + this.trackHeight)
                 {
-                    if (chrome != null && chrome.applies(sheet) && this.handleChromeClick(context, chrome, sheet, y, labelWidth))
+                    if (chrome != null && chrome.applies(sheet))
                     {
-                        return true;
+                        if (this.handleChromeClick(context, chrome, sheet, y, labelWidth))
+                        {
+                            return true;
+                        }
+
+                        if (chrome.onLabelClick(sheet))
+                        {
+                            return true;
+                        }
                     }
 
                     if (this.isPoseTabParent(sheet) && this.isPoseTabArrowHit(context, y, labelWidth))
@@ -718,7 +732,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                     }
 
                     this.addKeyframe(sheet, this.keyframes.getTick(), null);
-                    
+
                     return true;
                 }
             }

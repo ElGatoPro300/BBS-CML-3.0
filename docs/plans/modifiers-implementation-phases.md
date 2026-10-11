@@ -141,7 +141,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a/d** ✅; 4k-b/c pending |
+| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a/b/d** ✅; 4k-c pending |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -509,7 +509,7 @@ form Remove → promote fan-out B + notify; film context menu
 **Add to form base** (bake playhead, move to form); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a/d ✅)
+### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a/b/d ✅)
 
 Closes gaps found in the 4j CLI audit and follow-up UX passes. Does **not**
 reopen ownership rules (4i/4j). Prefer one PR with four small slices.
@@ -546,23 +546,13 @@ that entity; switching replays does not briefly apply the previous context stack
 **Out:** Full undo coupling for promote (already mitigated by instanceId skip in
 `ModifierPosePlayback`). Nested **arm** (apply) remains 4k-d.
 
-##### 4k-b — Inspector without keyframe
+##### 4k-b — Inspector without keyframe — ✅ landed (B1)
 
-**Problem:** `editPanelProvider` only opens when a `Keyframe` is picked.
-Timeline Add → context modifier has empty channels → user cannot edit scope /
-limbs / mask / enabled until they insert a key.
-
-**Approach (pick one after sign-off):**
-
-| Option | Behavior |
-|--------|----------|
-| **B1** | Click label / track header (no key) opens the same `UIModifierPanel` bound to the instance (sink still writes keys when animatables change) |
-| **B2** | Context menu **Edit modifier** opens inspector for that instance |
-| **B3** | Both B1 + B2 |
-
-Recommended default: **B1** (matches dope-sheet “pick track” muscle memory).
-Reuse `createModifierInspector` logic factored to accept `(Modifier)` without a
-`Keyframe`; animatable sink keeps playhead insert semantics.
+**Landed:** `IKeyframeTrackHeaderChrome.onLabelClick` + `ModifierTrackHeaderChrome`
+callback → `UIKeyframeEditor.showEditPanel` with factored
+`createModifierInspectorForInstance` (no `Keyframe` required). Label click on
+compact sheet / expanded group opens inspector; does **not** auto-insert a key.
+Animatable sink still inserts at playhead when params change.
 
 **DoD:** After Timeline Add Shake (no keys), open inspector, change Limb /
 amount defaults; film playback reflects defaults; inserting a key still works.
@@ -762,7 +752,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a/d ✅; b/c 🔳 |
+| 4k | Media | 4k-a/b/d ✅; c 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
