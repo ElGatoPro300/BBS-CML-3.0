@@ -1210,8 +1210,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
     {
         boolean hasDrag = chrome.hasDragHandle(element);
-        int dragX = lx + 1;
-        int expandX = hasDrag ? lx + 19 : lx + 1;
+        /* Match handleChromeClick: drag [0,18), expand [18,36) or [0,18). */
+        int dragX = lx;
+        int expandX = hasDrag ? lx + 18 : lx;
         boolean dragHover = hasDrag && rowHover && context.mouseX >= dragX && context.mouseX < dragX + 18;
         boolean expandHover = rowHover && context.mouseX >= expandX && context.mouseX < expandX + 18;
         int muted = Colors.setA(Colors.WHITE, 0.5F);

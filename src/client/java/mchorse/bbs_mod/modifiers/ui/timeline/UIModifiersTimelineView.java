@@ -344,7 +344,7 @@ public class UIModifiersTimelineView extends UIElement
                     {
                         menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
                             this.demoteToFormBase(modifier, owningStack, maps)
-                        );
+                        ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE_TOOLTIP);
                     }
 
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
