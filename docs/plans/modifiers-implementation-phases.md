@@ -77,10 +77,12 @@ Modifiers are a **non-destructive stack** on the **form** (slots + static defaul
 | Surface | What you do |
 |---------|-------------|
 | Form editor → **Modifiers** | Add / remove / reorder; edit defaults — works offline |
-| Film → **Modifiers timeline** | Same stack: **Add modifier** via context menu (categories, like curve-clip tracks), reorder/remove, **key** on replay |
-| Animation state (later) | Same dual entry + keys on the state |
+| Film → **Modifiers timeline** | Mirrors form stack + film contextModifiers; **Add** → context only; **key** on replay |
+| Animation state | Same dual list; **Add** → state contextModifiers; keys on the state |
 
-Adding from the timeline **writes `Form.ModifierStack`** (single ownership); no film-only parallel stack.
+**Ownership (4i):** Form Add → Form.modifiers. Timeline Add → Replay /
+AnimationState.contextModifiers only. Timeline shows form then context with
+ownership **icons** (morph / film / pose). Eval: form-then-context.
 
 ### Example A — Shake on both arms
 
@@ -91,9 +93,10 @@ Adding from the timeline **writes `Form.ModifierStack`** (single ownership); no 
 
 ### Example B — Create + animate from film only
 
-1. Timeline → Add modifier → Shake (form row + empty track).
+1. Timeline → Add modifier → Shake (film `contextModifiers` row + empty track).
 2. Inspector: scope/limbs; scrub and key `amount`.
-3. Playback: `FILM_REPLAY` keys if present, else defaults.
+3. Playback: `FILM_REPLAY` keys if present, else that instance’s defaults.
+4. Form Modifiers panel does **not** show this row.
 
 ### Example C — Stack order
 
@@ -136,7 +139,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4f** | Component mask (Shake default translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
 | | **4g** | Limb subtree replace-nav for nested BPs; orphan “not found” rows | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
-| | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | Blueprint below; sign-off before code |
+| | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4i preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -289,14 +292,14 @@ null (defaults); host `getKeyframeContext()` (film / animation state); context
 **Clear keys** + existing Remove; `clear_keys` locales; `FilmModifierPlayback`
 sync kept.
 
-### 4i — Asymmetric ownership redesign ★ (Fuerte) — blueprint / pending sign-off
+### 4i — Asymmetric ownership redesign ★ (Fuerte) — ✅ landed
 
 Product goal (user): **Form → timeline** mirrors form slots; **Timeline Add** must
 **not** create slots on the form. Film/state-only modifiers live only in that
 context. Keys still override defaults when present (4h).
 
 This **replaces** the “timeline Add grows `Form.modifiers`” rule from the hybrid
-doc. Architecture product text will be updated when 4i is approved and landed.
+doc. Architecture product text should be updated to match (follow-up OK).
 
 #### Phase 0 — Impact
 
@@ -389,17 +392,20 @@ copy. 3.0 keeps Domain stacks + sparse maps.
 
 **Potencia:** Fuerte (ownership + playback). CLI design digest used for critique.
 
-#### Open questions (need answers before code)
+#### Decisions (developer sign-off)
 
-1. **Evaluate order:** confirm form-then-context (recommended) vs require
-   `mergedOrder` in v1?
-2. **Entity render path:** evaluate-from-source stacks (recommended) vs sync
-   context stack onto entity form copy?
-3. **State `contextModifiers`:** persist with the animation state (recommended
-   yes) — any exception for model blocks?
-4. **Migration:** leave existing form slots that were created from timeline Add
-   as form-owned, or offer a one-time “move to film context” action?
-5. **Badge chrome:** icon-only vs short localized Form/Film/State label?
+1. **Evaluate order:** form-then-context (no `mergedOrder` in v1). ✅
+2. **Entity render path:** **evaluate-from-source** (do not sync context slots
+   onto the entity `FormUtils.copy`). ✅
+3. **State `contextModifiers`:** **persist** with the animation state. ✅
+4. **Migration:** leave any pre-4i timeline-created slots as **form-owned**; no
+   migration tool (test worlds disposable). ✅
+5. **Badge chrome:** distinctive **icon** on timeline rows (Form vs Film/State). ✅
+
+**Landed:** `Replay`/`AnimationState.contextModifiers`; form-then-context
+evaluate-from-source; timeline concat + Add→context + ownership icons
+(`MORPH` / `FILM` / `POSE`); reorder within owning stack; Remove/Clear-keys
+gates; `UIFormEditor` / `StatePlayer` / `FilmModifierPlayback` arm context stack.
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -544,7 +550,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
-| 4i ★ | Fuerte | 🔳 blueprint |
+| 4i ★ | Fuerte | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

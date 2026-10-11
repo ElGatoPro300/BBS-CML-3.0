@@ -187,7 +187,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 this.form,
                 frame.getContext(),
                 frame.getMaps(),
-                frame.getTick()
+                frame.getTick(),
+                frame.getContextModifiers()
             );
         }
         else

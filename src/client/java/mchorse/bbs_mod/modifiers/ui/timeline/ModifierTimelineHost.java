@@ -3,9 +3,12 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
@@ -20,6 +23,24 @@ public interface ModifierTimelineHost
     Form getForm();
 
     ModifierKeyframeMaps getModifierKeyframes();
+
+    /**
+     * Film/state-only stack for timeline Add. Never the form stack.
+     */
+    ModifierStack getContextModifierStack();
+
+    /**
+     * Icon distinguishing context-owned tracks (film vs animation state).
+     */
+    default Icon getContextOwnershipIcon()
+    {
+        return Icons.FILM;
+    }
+
+    default Icon getFormOwnershipIcon()
+    {
+        return Icons.MORPH;
+    }
 
     Supplier<Integer> getDuration();
 

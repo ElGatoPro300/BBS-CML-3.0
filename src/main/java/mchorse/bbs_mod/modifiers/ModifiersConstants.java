@@ -10,6 +10,12 @@ public final class ModifiersConstants
     /** Value / NBT id for the form-owned {@link mchorse.bbs_mod.modifiers.model.ModifierStack}. */
     public static final String STACK_ID = "modifiers";
 
+    /**
+     * Value / NBT id for film/state-only modifier stacks
+     * ({@code Replay.contextModifiers} / {@code AnimationState.contextModifiers}).
+     */
+    public static final String CONTEXT_STACK_ID = "context_modifiers";
+
     /** Settings category id for {@code bbs.config.modifiers.*}. */
     public static final String SETTINGS_CATEGORY = "modifiers";
 

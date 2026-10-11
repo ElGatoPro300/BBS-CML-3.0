@@ -2,8 +2,6 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -12,6 +10,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -23,14 +22,18 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public static final int EXPAND_W = 18;
     public static final int CHROME_W = HANDLE_W + EXPAND_W;
 
-    private final Supplier<ModifierStack> stack;
+    private final Supplier<ModifierTrackListModel> model;
     private final Runnable onExpandToggled;
     private final Runnable onReorderCommitted;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
 
-    public ModifierTrackHeaderChrome(Supplier<ModifierStack> stack, Runnable onExpandToggled, Runnable onReorderCommitted)
+    public ModifierTrackHeaderChrome(
+        Supplier<ModifierTrackListModel> model,
+        Runnable onExpandToggled,
+        Runnable onReorderCommitted
+    )
     {
-        this.stack = stack;
+        this.model = model;
         this.onExpandToggled = onExpandToggled;
         this.onReorderCommitted = onReorderCommitted;
     }
@@ -114,7 +117,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
         String id = this.instanceId(element);
 
-        this.drag.begin(this.stack.get(), id, mouseY, listOriginY);
+        this.drag.begin(this.model.get(), id, mouseY, listOriginY);
 
         return this.drag.isDragging();
     }
@@ -122,13 +125,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void onDragMove(int mouseY, double trackHeight)
     {
-        this.drag.update(this.stack.get(), mouseY, trackHeight);
+        this.drag.update(mouseY, trackHeight);
     }
 
     @Override
     public boolean onEndDrag()
     {
-        boolean moved = this.drag.commit(this.stack.get());
+        boolean moved = this.drag.commit(this.model.get());
 
         if (moved && this.onReorderCommitted != null)
         {
@@ -154,23 +157,21 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public int topLevelIndex(UIKeyframeElement element)
     {
         String id = this.instanceId(element);
-        ModifierStack stack = this.stack.get();
+        ModifierTrackListModel trackModel = this.model.get();
 
-        if (id == null || stack == null)
+        if (id == null || trackModel == null)
         {
             return -1;
         }
 
-        int i = 0;
+        List<ModifierTrackListModel.Entry> entries = trackModel.getEntries();
 
-        for (Modifier modifier : stack.getAllTyped())
+        for (int i = 0; i < entries.size(); i++)
         {
-            if (id.equals(modifier.instanceId.get()))
+            if (id.equals(entries.get(i).modifier().instanceId.get()))
             {
                 return i;
             }
-
-            i++;
         }
 
         return -1;
@@ -185,6 +186,17 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         if (highlight >= 0 && index == highlight)
         {
             context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
+        }
+
+        /* Compact sheets already show ownership via sheet.icon(); groups need it here. */
+        if (element instanceof ModifierTrackGroup group && group.ownershipIcon != null && th >= 12)
+        {
+            context.batcher.icon(
+                group.ownershipIcon,
+                Colors.setA(Colors.WHITE, 0.7F),
+                lx + w - 16,
+                y + th / 2 - group.ownershipIcon.h / 2
+            );
         }
     }
 

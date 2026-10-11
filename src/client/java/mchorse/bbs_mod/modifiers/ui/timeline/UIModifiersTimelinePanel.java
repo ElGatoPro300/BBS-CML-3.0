@@ -4,12 +4,15 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
@@ -59,6 +62,20 @@ public class UIModifiersTimelinePanel extends UIElement
             Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
 
             return replay == null ? null : replay.modifierKeyframes;
+        }
+
+        @Override
+        public ModifierStack getContextModifierStack()
+        {
+            Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
+
+            return replay == null ? null : replay.contextModifiers;
+        }
+
+        @Override
+        public Icon getContextOwnershipIcon()
+        {
+            return Icons.FILM;
         }
 
         @Override

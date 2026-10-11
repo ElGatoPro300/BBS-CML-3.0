@@ -78,10 +78,12 @@ Los modifiers son una **pila no destructiva** en el **form** (slots + valores es
 | Superficie | Qué haces |
 |------------|-----------|
 | Form editor → **Modifiers** | Añadir / quitar / reordenar; editar defaults — funciona offline |
-| Film → **Modifiers timeline** | El mismo stack: **Add modifier** por menú contextual (categorías, estilo curve-clip), reordenar/quitar, **keyframear** en el replay |
-| Animation state (más adelante) | Misma doble entrada + keys en el state |
+| Film → **Modifiers timeline** | Espeja form + `contextModifiers` del film; **Add** → solo contexto; **key** en replay |
+| Animation state | Misma lista dual; **Add** → `contextModifiers` del state; keys en el state |
 
-Añadir desde la timeline **escribe `Form.modifierStack`** (un solo ownership); no hay stack paralelo solo-de-film.
+**Ownership (4i):** Form Add → `Form.modifiers`. Timeline Add → solo
+`Replay`/`AnimationState.contextModifiers`. Timeline muestra form luego context
+con **iconos** de ownership (morph / film / pose). Eval: form-then-context.
 
 ### Ejemplo A — Shake en ambos brazos
 
@@ -92,9 +94,10 @@ Añadir desde la timeline **escribe `Form.modifierStack`** (un solo ownership); 
 
 ### Ejemplo B — Crear + animar solo desde el film
 
-1. Timeline → Add modifier → Shake (fila en el form + track vacío).
+1. Timeline → Add modifier → Shake (fila en `contextModifiers` del film + track vacío).
 2. Inspector: scope/limbs; scrub y key de `amount`.
-3. Playback: keys `FILM_REPLAY` si hay; si no, defaults.
+3. Playback: keys `FILM_REPLAY` si hay; si no, defaults de esa instancia.
+4. El panel Modifiers del form **no** muestra esta fila.
 
 ### Ejemplo C — Orden del stack
 
@@ -137,7 +140,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4f** | Máscara de componentes (Shake: translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
 | | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
-| | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | Blueprint abajo; sign-off antes de código |
+| | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4i |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -285,14 +288,14 @@ Alinear film/state con ownership híbrido
 **Clear keys** + Remove; locales `clear_keys`; sync de `FilmModifierPlayback`
 conservado.
 
-### 4i — Rediseño ownership asimétrico ★ (Fuerte) — blueprint / pendiente de sign-off
+### 4i — Rediseño ownership asimétrico ★ (Fuerte) — ✅ landed
 
 Objetivo: **Form → timeline** espeja slots del form; **Add en timeline** no crea
 en el form. Modifiers solo-film/state viven en ese contexto. Keys siguen
 pisando defaults (4h).
 
 Sustituye la regla “Add en timeline crece `Form.modifiers`”. El doc de producto
-se actualizará al aprobar/aterrizar 4i.
+debe alinearse (follow-up OK).
 
 #### Fase 0 — Impacto
 
@@ -345,13 +348,18 @@ persistencia state.
 Modifiers compartidos entre replays; `mergedOrder`; migración automática de
 slots creados por timeline Add antiguos.
 
-#### Preguntas abiertas (antes de código)
+#### Decisiones (sign-off)
 
-1. ¿Evaluate form-then-context (recomendado) o `mergedOrder` en v1?
-2. ¿Evaluate-from-source (recomendado) o sync context → copia entidad?
-3. ¿Persistir `AnimationState.contextModifiers`? (recomendado sí)
-4. ¿Migración de slots form creados desde timeline, o dejarlos form-owned?
-5. ¿Badge: icono vs etiqueta Form/Film/State?
+1. **Evaluate:** form-then-context (sin `mergedOrder` en v1). ✅
+2. **Render:** **evaluate-from-source** (no sync de context a la copia de entidad). ✅
+3. **State `contextModifiers`:** **persistir** con el animation state. ✅
+4. **Migración:** dejar slots pre-4i como **form-owned**; sin herramienta de
+   migración. ✅
+5. **Badge:** **icono** distintivo en filas de timeline (Form vs Film/State). ✅
+
+**Landed:** `contextModifiers` en Replay/AnimationState; evaluate form-then-context
+desde source; timeline concat + Add→contexto + iconos (`MORPH` / `FILM` / `POSE`);
+reorder dentro del stack propietario; gates Remove/Clear-keys.
 
 **Potencia:** Fuerte. Digest CLI (Claude) usado como crítica.
 
@@ -498,7 +506,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
-| 4i ★ | Fuerte | 🔳 blueprint |
+| 4i ★ | Fuerte | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

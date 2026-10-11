@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -24,6 +25,9 @@ import java.util.Map;
 /**
  * Applies ephemeral Shake offsets. Limb scope writes into a pose copy; Form
  * scope writes into a form-root transform copy (see form renderer).
+ *
+ * <p>Evaluate order (4i): {@code form.modifiers} then optional context stack
+ * (film/state-only), each bottom→top.
  */
 public final class ModifierPosePlayback
 {
@@ -43,17 +47,134 @@ public final class ModifierPosePlayback
         float tick
     )
     {
+        applyToPose(pose, form, context, maps, tick, null);
+    }
+
+    public static void applyToPose(
+        Pose pose,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
         if (!ModifiersFeatures.isEnabled() || pose == null || form == null || context == null)
         {
             return;
         }
 
-        if (form.modifiers.size() == 0 || pose.transforms.isEmpty())
+        if (pose.transforms.isEmpty())
         {
             return;
         }
 
-        for (Modifier modifier : form.modifiers.getAllTyped())
+        if (!hasModifiers(form.modifiers) && !hasModifiers(contextModifiers))
+        {
+            return;
+        }
+
+        applyLimbStack(pose, form.modifiers, context, maps, tick);
+        applyLimbStack(pose, contextModifiers, context, maps, tick);
+    }
+
+    /**
+     * Limb-scoped Shake onto a <em>copy</em> of a body-part transform when that
+     * part's path is selected. Form-scoped instances are ignored here.
+     */
+    public static void applyToBodyPartTransform(
+        Transform transform,
+        Form ownerForm,
+        BodyPart part,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        applyToBodyPartTransform(transform, ownerForm, part, context, maps, tick, null);
+    }
+
+    public static void applyToBodyPartTransform(
+        Transform transform,
+        Form ownerForm,
+        BodyPart part,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || transform == null || ownerForm == null || part == null || context == null)
+        {
+            return;
+        }
+
+        if (!hasModifiers(ownerForm.modifiers) && !hasModifiers(contextModifiers))
+        {
+            return;
+        }
+
+        applyBodyPartStack(transform, part, ownerForm.modifiers, context, maps, tick);
+        applyBodyPartStack(transform, part, contextModifiers, context, maps, tick);
+    }
+
+    /**
+     * Form-scoped Shake onto a <em>copy</em> of the form root transform.
+     * Limb-scoped instances are ignored here.
+     */
+    public static void applyToFormTransform(
+        Transform transform,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        applyToFormTransform(transform, form, context, maps, tick, null);
+    }
+
+    public static void applyToFormTransform(
+        Transform transform,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || transform == null || form == null || context == null)
+        {
+            return;
+        }
+
+        if (!hasModifiers(form.modifiers) && !hasModifiers(contextModifiers))
+        {
+            return;
+        }
+
+        applyFormStack(transform, form.modifiers, context, maps, tick);
+        applyFormStack(transform, contextModifiers, context, maps, tick);
+    }
+
+    private static boolean hasModifiers(ModifierStack stack)
+    {
+        return stack != null && stack.size() > 0;
+    }
+
+    private static void applyLimbStack(
+        Pose pose,
+        ModifierStack stack,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        if (!hasModifiers(stack))
+        {
+            return;
+        }
+
+        for (Modifier modifier : stack.getAllTyped())
         {
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
@@ -94,30 +215,21 @@ public final class ModifierPosePlayback
         }
     }
 
-    /**
-     * Limb-scoped Shake onto a <em>copy</em> of a body-part transform when that
-     * part's path is selected. Form-scoped instances are ignored here.
-     */
-    public static void applyToBodyPartTransform(
+    private static void applyBodyPartStack(
         Transform transform,
-        Form ownerForm,
         BodyPart part,
+        ModifierStack stack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        if (!ModifiersFeatures.isEnabled() || transform == null || ownerForm == null || part == null || context == null)
+        if (!hasModifiers(stack))
         {
             return;
         }
 
-        if (ownerForm.modifiers.size() == 0)
-        {
-            return;
-        }
-
-        for (Modifier modifier : ownerForm.modifiers.getAllTyped())
+        for (Modifier modifier : stack.getAllTyped())
         {
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
@@ -152,29 +264,20 @@ public final class ModifierPosePlayback
         }
     }
 
-    /**
-     * Form-scoped Shake onto a <em>copy</em> of the form root transform.
-     * Limb-scoped instances are ignored here.
-     */
-    public static void applyToFormTransform(
+    private static void applyFormStack(
         Transform transform,
-        Form form,
+        ModifierStack stack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        if (!ModifiersFeatures.isEnabled() || transform == null || form == null || context == null)
+        if (!hasModifiers(stack))
         {
             return;
         }
 
-        if (form.modifiers.size() == 0)
-        {
-            return;
-        }
-
-        for (Modifier modifier : form.modifiers.getAllTyped())
+        for (Modifier modifier : stack.getAllTyped())
         {
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {

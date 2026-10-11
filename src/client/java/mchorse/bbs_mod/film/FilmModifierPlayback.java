@@ -9,11 +9,10 @@ import java.util.Objects;
 
 /**
  * FILM_REPLAY entry: arms the form's {@link Form#modifierPlayback} for this
- * frame. The model renderer applies onto a pose copy (does not mutate stored pose).
- *
- * <p>Film entities hold a {@link mchorse.bbs_mod.forms.FormUtils#copy} of
- * {@code replay.form}. Timeline / inspector edits mutate the replay form, so this
- * path re-syncs the modifier stack onto the entity form before arming playback.
+ * frame. Context-only modifiers are evaluated from
+ * {@link Replay#contextModifiers} (source) — they are never written onto the
+ * entity form copy. Form-owned slots are still synced so the entity copy
+ * matches {@code replay.form}.
  */
 public final class FilmModifierPlayback
 {
@@ -32,17 +31,18 @@ public final class FilmModifierPlayback
 
         if (source != null && source != form)
         {
-            syncModifiers(form, source);
+            syncFormModifiers(form, source);
         }
 
         form.modifierPlayback.set(
             ModifierKeyframeContext.FILM_REPLAY,
             replay.modifierKeyframes,
-            tick
+            tick,
+            replay.contextModifiers
         );
     }
 
-    private static void syncModifiers(Form target, Form source)
+    private static void syncFormModifiers(Form target, Form source)
     {
         BaseType sourceData = source.modifiers.toData();
 

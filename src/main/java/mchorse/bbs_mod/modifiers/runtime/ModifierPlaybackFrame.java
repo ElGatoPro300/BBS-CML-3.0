@@ -2,24 +2,40 @@ package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
 /**
  * Ephemeral per-form evaluation request for the current render/update frame.
  * Not a {@code Value} — never serialized. Callers set film/state context before
  * draw; the model renderer applies onto a pose <em>copy</em>.
+ *
+ * <p>Context-only modifiers are evaluated from {@link #getContextModifiers()}
+ * (source stack) and are never written onto the entity form copy.
  */
 public final class ModifierPlaybackFrame
 {
     private ModifierKeyframeContext context = ModifierKeyframeContext.FORM_DEFAULTS;
     private ModifierKeyframeMaps maps;
+    private ModifierStack contextModifiers;
     private float tick;
     private boolean explicit;
 
     public void set(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
+        this.set(context, maps, tick, null);
+    }
+
+    public void set(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
         this.context = context == null ? ModifierKeyframeContext.FORM_DEFAULTS : context;
         this.maps = maps;
         this.tick = tick;
+        this.contextModifiers = contextModifiers;
         this.explicit = true;
     }
 
@@ -27,6 +43,7 @@ public final class ModifierPlaybackFrame
     {
         this.context = ModifierKeyframeContext.FORM_DEFAULTS;
         this.maps = null;
+        this.contextModifiers = null;
         this.tick = 0F;
         this.explicit = false;
     }
@@ -44,6 +61,11 @@ public final class ModifierPlaybackFrame
     public ModifierKeyframeMaps getMaps()
     {
         return this.maps;
+    }
+
+    public ModifierStack getContextModifiers()
+    {
+        return this.contextModifiers;
     }
 
     public float getTick()

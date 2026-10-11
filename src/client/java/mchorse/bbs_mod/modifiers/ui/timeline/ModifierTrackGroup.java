@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 /**
  * Expanded modifier header row (no channel). Children are per-param sheets.
@@ -9,13 +10,15 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 public class ModifierTrackGroup extends UIKeyframeGroup
 {
     public final String instanceId;
+    public final Icon ownershipIcon;
 
-    public ModifierTrackGroup(String instanceId, IKey title, int color)
+    public ModifierTrackGroup(String instanceId, IKey title, int color, Icon ownershipIcon)
     {
         super(title);
 
         this.instanceId = instanceId;
         this.color = color;
         this.collapsed = false;
+        this.ownershipIcon = ownershipIcon;
     }
 }

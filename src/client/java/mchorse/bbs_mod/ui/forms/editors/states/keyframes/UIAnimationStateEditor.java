@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierTimelineHost;
 import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelineView;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -36,6 +37,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -405,6 +407,20 @@ public class UIAnimationStateEditor extends UIElement
             AnimationState current = UIAnimationStateEditor.this.state;
 
             return current == null ? null : current.modifierKeyframes;
+        }
+
+        @Override
+        public ModifierStack getContextModifierStack()
+        {
+            AnimationState current = UIAnimationStateEditor.this.state;
+
+            return current == null ? null : current.contextModifiers;
+        }
+
+        @Override
+        public Icon getContextOwnershipIcon()
+        {
+            return Icons.POSE;
         }
 
         @Override

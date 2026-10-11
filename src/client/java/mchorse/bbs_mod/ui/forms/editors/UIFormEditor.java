@@ -809,7 +809,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                 form.modifierPlayback.set(
                     ModifierKeyframeContext.ANIMATION_STATE,
                     state.modifierKeyframes,
-                    stateTick
+                    stateTick,
+                    state.contextModifiers
                 );
             }
         }
@@ -884,7 +885,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             this.renderer.form.modifierPlayback.set(
                 ModifierKeyframeContext.ANIMATION_STATE,
                 state.modifierKeyframes,
-                tick
+                tick,
+                state.contextModifiers
             );
         }
     }

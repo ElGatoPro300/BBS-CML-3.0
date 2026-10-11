@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -24,6 +25,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -32,7 +34,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import java.util.List;
 
 /**
- * Shared Modifiers timeline: mirrors form stack, edits {@link ModifierKeyframeMaps}.
+ * Shared Modifiers timeline: form stack mirrored + context stack owned here (4i).
  */
 public class UIModifiersTimelineView extends UIElement
 {
@@ -48,6 +50,7 @@ public class UIModifiersTimelineView extends UIElement
 
     private Form lastForm;
     private ModifierKeyframeMaps lastMaps;
+    private ModifierStack lastContextStack;
     private String lastFingerprint = "";
 
     public UIModifiersTimelineView(ModifierTimelineHost host)
@@ -55,7 +58,7 @@ public class UIModifiersTimelineView extends UIElement
         this.host = host;
         this.trackModel = new ModifierTrackListModel();
         this.headerChrome = new ModifierTrackHeaderChrome(
-            () -> this.trackModel.getStack(),
+            () -> this.trackModel,
             this::forceResync,
             this::afterStackChange
         );
@@ -105,18 +108,22 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Re-bind tracks from the host form stack and keyframe maps.
+     * Re-bind tracks from the host form + context stacks and keyframe maps.
      */
     public void sync()
     {
         Form form = this.host.getForm();
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        ModifierStack contextStack = this.host.getContextModifierStack();
 
-        this.trackModel.bind(form == null ? null : form.modifiers);
+        this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
 
         String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint();
 
-        if (form == this.lastForm && maps == this.lastMaps && fingerprint.equals(this.lastFingerprint))
+        if (form == this.lastForm
+            && maps == this.lastMaps
+            && contextStack == this.lastContextStack
+            && fingerprint.equals(this.lastFingerprint))
         {
             return;
         }
@@ -125,10 +132,11 @@ public class UIModifiersTimelineView extends UIElement
 
         this.lastForm = form;
         this.lastMaps = maps;
+        this.lastContextStack = contextStack;
         this.lastFingerprint = fingerprint;
-        this.tracks.setStack(this.trackModel.getStack());
+        this.tracks.setStack(this.trackModel.getFormStack());
         this.updateEmptyHint();
-        this.updateKeyframeSheets(form, maps);
+        this.updateKeyframeSheets(maps);
 
         if (resetView && !this.trackModel.isEmpty())
         {
@@ -149,26 +157,37 @@ public class UIModifiersTimelineView extends UIElement
         super.render(context);
     }
 
-    private void updateKeyframeSheets(Form form, ModifierKeyframeMaps maps)
+    private void updateKeyframeSheets(ModifierKeyframeMaps maps)
     {
         this.keyframeEditor.view.removeAllSheets();
 
-        if (form == null || maps == null || this.trackModel.isEmpty())
+        if (maps == null || this.trackModel.isEmpty())
         {
             return;
         }
 
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
-            form.modifiers,
+            this.trackModel.getEntries(),
             maps,
             (instanceId) -> BBSSettings.editorLayoutSettings != null
-                && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId)
+                && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId),
+            this::ownershipIcon
         );
 
         for (UIKeyframeElement element : elements)
         {
             this.keyframeEditor.view.addElement(element);
         }
+    }
+
+    private Icon ownershipIcon(ModifierTrackOwnership ownership)
+    {
+        if (ownership == ModifierTrackOwnership.CONTEXT)
+        {
+            return this.host.getContextOwnershipIcon();
+        }
+
+        return this.host.getFormOwnershipIcon();
     }
 
     private String expandFingerprint()
@@ -180,9 +199,9 @@ public class UIModifiersTimelineView extends UIElement
 
         StringBuilder builder = new StringBuilder();
 
-        for (Modifier modifier : this.trackModel.getStack().getAllTyped())
+        for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
         {
-            String id = modifier.instanceId.get();
+            String id = entry.modifier().instanceId.get();
 
             if (BBSSettings.editorLayoutSettings.isModifierTrackExpanded(id))
             {
@@ -209,7 +228,7 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-        Modifier modifier = form.modifiers.findByInstanceId(instanceId);
+        Modifier modifier = this.trackModel.findModifier(instanceId);
 
         if (modifier == null)
         {
@@ -260,26 +279,28 @@ public class UIModifiersTimelineView extends UIElement
             if (sheet != null)
             {
                 String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-                Modifier modifier = form.modifiers.findByInstanceId(instanceId);
+                Modifier modifier = this.trackModel.findModifier(instanceId);
+                ModifierTrackOwnership ownership = this.trackModel.ownershipOf(instanceId);
+                ModifierStack owningStack = this.trackModel.getStack(ownership);
 
-                if (modifier != null)
+                if (modifier != null && owningStack != null)
                 {
-                    int index = form.modifiers.getAllTyped().indexOf(modifier);
+                    int index = owningStack.getAllTyped().indexOf(modifier);
 
                     if (index > 0)
                     {
                         menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
                         {
-                            form.modifiers.moveModifier(index, index - 1);
+                            owningStack.moveModifier(index, index - 1);
                             this.afterStackChange();
                         });
                     }
 
-                    if (index < form.modifiers.size() - 1)
+                    if (index >= 0 && index < owningStack.size() - 1)
                     {
                         menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
                         {
-                            form.modifiers.moveModifier(index, index + 1);
+                            owningStack.moveModifier(index, index + 1);
                             this.afterStackChange();
                         });
                     }
@@ -296,22 +317,71 @@ public class UIModifiersTimelineView extends UIElement
                     }
 
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
-                    {
-                        form.modifiers.removeModifier(modifier);
-
-                        if (BBSSettings.editorLayoutSettings != null)
-                        {
-                            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
-                        }
-
-                        ModifierKeyframeUiCleanup.removeChannelsForModifier(this.getContext(), form, modifier);
-                        this.afterStackChange();
-                    });
+                        this.removeModifier(context, form, modifier, ownership, maps)
+                    );
                 }
             }
         }
 
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
+    }
+
+    private void removeModifier(
+        UIContext context,
+        Form form,
+        Modifier modifier,
+        ModifierTrackOwnership ownership,
+        ModifierKeyframeMaps maps
+    )
+    {
+        if (ownership == ModifierTrackOwnership.CONTEXT)
+        {
+            if (maps != null && maps.hasNonEmptyChannelsForInstance(modifier.instanceId.get()))
+            {
+                if (context != null)
+                {
+                    context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
+                }
+
+                return;
+            }
+
+            ModifierStack contextStack = this.trackModel.getContextStack();
+
+            if (contextStack != null)
+            {
+                contextStack.removeModifier(modifier);
+            }
+
+            if (BBSSettings.editorLayoutSettings != null)
+            {
+                BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
+            }
+
+            this.afterStackChange();
+
+            return;
+        }
+
+        if (ModifierKeyframeUiCleanup.hasKeysForModifier(context, form, modifier))
+        {
+            if (context != null)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
+            }
+
+            return;
+        }
+
+        form.modifiers.removeModifier(modifier);
+
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
+        }
+
+        ModifierKeyframeUiCleanup.removeChannelsForModifier(context, form, modifier);
+        this.afterStackChange();
     }
 
     private void openPicker(Form form)
@@ -333,13 +403,19 @@ public class UIModifiersTimelineView extends UIElement
     private void addModifierType(Link type)
     {
         Form form = this.host.getForm();
+        ModifierStack contextStack = this.host.getContextModifierStack();
 
-        if (form == null || type == null)
+        if (form == null || contextStack == null || type == null)
         {
             return;
         }
 
-        form.modifiers.addModifier(ModifierRegistry.INSTANCE.create(type));
+        this.trackModel.bind(form.modifiers, contextStack);
+
+        Modifier modifier = ModifierRegistry.INSTANCE.create(type);
+
+        this.trackModel.ensureUniqueInstanceId(modifier);
+        contextStack.addModifier(modifier);
         this.afterStackChange();
     }
 

@@ -5,27 +5,40 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
 /**
  * Zero-UI stack reorder math for modifier timeline drag handles.
+ * Reorder stays within the owning stack (form or context).
  */
 public final class ModifierTrackDragProcessor
 {
     private String draggingId = "";
-    private int fromIndex = -1;
-    private int toIndex = -1;
-    private int startY;
+    private ModifierTrackOwnership ownership;
+    private int fromLocal = -1;
+    private int toLocal = -1;
+    private int groupStart = 0;
+    private int groupSize = 0;
     private int listOriginY;
 
-    public void begin(ModifierStack stack, String instanceId, int mouseY, int listOriginY)
+    public void begin(ModifierTrackListModel model, String instanceId, int mouseY, int listOriginY)
     {
-        if (stack == null || instanceId == null || instanceId.isEmpty())
+        if (model == null || instanceId == null || instanceId.isEmpty())
         {
             this.clear();
 
             return;
         }
 
-        int index = this.indexOf(stack, instanceId);
+        ModifierTrackOwnership ownership = model.ownershipOf(instanceId);
+        ModifierStack stack = model.getStack(ownership);
 
-        if (index < 0)
+        if (ownership == null || stack == null)
+        {
+            this.clear();
+
+            return;
+        }
+
+        int local = this.indexOf(stack, instanceId);
+
+        if (local < 0)
         {
             this.clear();
 
@@ -33,56 +46,55 @@ public final class ModifierTrackDragProcessor
         }
 
         this.draggingId = instanceId;
-        this.fromIndex = index;
-        this.toIndex = index;
-        this.startY = mouseY;
+        this.ownership = ownership;
+        this.fromLocal = local;
+        this.toLocal = local;
+        this.groupStart = ownership == ModifierTrackOwnership.FORM
+            ? 0
+            : this.size(model.getFormStack());
+        this.groupSize = stack.size();
         this.listOriginY = listOriginY;
     }
 
-    public void update(ModifierStack stack, int mouseY, double trackHeight)
+    public void update(int mouseY, double trackHeight)
     {
-        if (!this.isDragging() || stack == null || trackHeight <= 0D)
-        {
-            return;
-        }
-
-        int size = stack.size();
-
-        if (size <= 0)
+        if (!this.isDragging() || trackHeight <= 0D || this.groupSize <= 0)
         {
             return;
         }
 
         int relative = mouseY - this.listOriginY;
-        int index = (int) Math.floor(relative / trackHeight);
+        int visual = (int) Math.floor(relative / trackHeight);
+        int local = visual - this.groupStart;
 
-        if (index < 0)
+        if (local < 0)
         {
-            index = 0;
+            local = 0;
         }
-        else if (index >= size)
+        else if (local >= this.groupSize)
         {
-            index = size - 1;
+            local = this.groupSize - 1;
         }
 
-        this.toIndex = index;
+        this.toLocal = local;
     }
 
-    public boolean commit(ModifierStack stack)
+    public boolean commit(ModifierTrackListModel model)
     {
-        if (!this.isDragging() || stack == null)
+        if (!this.isDragging() || model == null || this.ownership == null)
         {
             this.clear();
 
             return false;
         }
 
-        int from = this.fromIndex;
-        int to = this.toIndex;
+        ModifierStack stack = model.getStack(this.ownership);
+        int from = this.fromLocal;
+        int to = this.toLocal;
 
         this.clear();
 
-        if (from == to)
+        if (stack == null || from == to)
         {
             return false;
         }
@@ -95,8 +107,11 @@ public final class ModifierTrackDragProcessor
     public void clear()
     {
         this.draggingId = "";
-        this.fromIndex = -1;
-        this.toIndex = -1;
+        this.ownership = null;
+        this.fromLocal = -1;
+        this.toLocal = -1;
+        this.groupStart = 0;
+        this.groupSize = 0;
     }
 
     public boolean isDragging()
@@ -109,9 +124,12 @@ public final class ModifierTrackDragProcessor
         return this.draggingId;
     }
 
+    /**
+     * Visual (concatenated) highlight index, or -1.
+     */
     public int getHighlightIndex()
     {
-        return this.isDragging() ? this.toIndex : -1;
+        return this.isDragging() ? this.groupStart + this.toLocal : -1;
     }
 
     private int indexOf(ModifierStack stack, String instanceId)
@@ -129,5 +147,10 @@ public final class ModifierTrackDragProcessor
         }
 
         return -1;
+    }
+
+    private int size(ModifierStack stack)
+    {
+        return stack == null ? 0 : stack.size();
     }
 }

@@ -207,7 +207,8 @@ public abstract class FormRenderer <T extends Form>
                 this.form,
                 frame.getContext(),
                 frame.getMaps(),
-                frame.getTick()
+                frame.getTick(),
+                frame.getContextModifiers()
             );
         }
         else
@@ -294,7 +295,8 @@ public abstract class FormRenderer <T extends Form>
                 part,
                 frame.getContext(),
                 frame.getMaps(),
-                frame.getTick()
+                frame.getTick(),
+                frame.getContextModifiers()
             );
         }
         else

@@ -4,7 +4,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -14,11 +13,13 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 /**
@@ -32,20 +33,22 @@ public final class ModifierKeyframeSheetBuilder
     }
 
     public static List<UIKeyframeElement> buildElements(
-        ModifierStack stack,
+        List<ModifierTrackListModel.Entry> entries,
         ModifierKeyframeMaps maps,
-        Predicate<String> expanded
+        Predicate<String> expanded,
+        Function<ModifierTrackOwnership, Icon> ownershipIcon
     )
     {
-        if (stack == null || maps == null || stack.size() == 0)
+        if (entries == null || entries.isEmpty() || maps == null)
         {
             return Collections.emptyList();
         }
 
         List<UIKeyframeElement> elements = new ArrayList<>();
 
-        for (Modifier modifier : stack.getAllTyped())
+        for (ModifierTrackListModel.Entry entry : entries)
         {
+            Modifier modifier = entry.modifier();
             IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
             IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modifier.getType());
             List<String> params = type == null ? List.of() : type.getAnimatableParams();
@@ -59,14 +62,15 @@ public final class ModifierKeyframeSheetBuilder
             boolean isExpanded = expanded != null && expanded.test(instanceId);
             IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(modifier.getType().toString());
             int color = descriptor != null ? descriptor.getMenuAccentColor() : 0xa9b5cf;
+            Icon badge = ownershipIcon == null ? null : ownershipIcon.apply(entry.ownership());
 
             if (isExpanded)
             {
-                ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color);
+                ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);
 
                 for (String paramId : params)
                 {
-                    UIKeyframeSheet child = createParamSheet(modifier, maps, paramId, descriptor, color, true);
+                    UIKeyframeSheet child = createParamSheet(modifier, maps, paramId, descriptor, color, true, null);
 
                     if (child != null)
                     {
@@ -82,17 +86,11 @@ public final class ModifierKeyframeSheetBuilder
             else
             {
                 /* Compact package: first animatable param backs the single track. */
-                UIKeyframeSheet sheet = createParamSheet(modifier, maps, params.get(0), descriptor, color, false);
+                UIKeyframeSheet sheet = createParamSheet(modifier, maps, params.get(0), descriptor, color, false, badge);
 
                 if (sheet != null)
                 {
                     sheet.title = title;
-
-                    if (descriptor != null && descriptor.getIcon() != null)
-                    {
-                        sheet.icon(descriptor.getIcon());
-                    }
-
                     elements.add(sheet);
                 }
             }
@@ -108,7 +106,8 @@ public final class ModifierKeyframeSheetBuilder
         String paramId,
         IModifierClientDescriptor descriptor,
         int color,
-        boolean paramTitle
+        boolean paramTitle,
+        Icon ownershipIcon
     )
     {
         BaseValue value = modifier.get(paramId);
@@ -130,6 +129,13 @@ public final class ModifierKeyframeSheetBuilder
             ? descriptor.getAnimatableParamLabel(paramId)
             : (descriptor != null ? descriptor.getDisplayName() : IKey.constant(paramId));
 
-        return new UIKeyframeSheet(path, title, color, false, channel, property);
+        UIKeyframeSheet sheet = new UIKeyframeSheet(path, title, color, false, channel, property);
+
+        if (ownershipIcon != null)
+        {
+            sheet.icon(ownershipIcon);
+        }
+
+        return sheet;
     }
 }

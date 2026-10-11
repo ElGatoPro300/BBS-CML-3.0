@@ -70,7 +70,8 @@ public class StatePlayer
         form.modifierPlayback.set(
             ModifierKeyframeContext.ANIMATION_STATE,
             this.state.modifierKeyframes,
-            t
+            t,
+            this.state.contextModifiers
         );
     }
 
