@@ -13,7 +13,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.Collections;
 import java.util.List;
-import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -28,7 +27,6 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Supplier<ModifierTrackListModel> model;
     private final Runnable onExpandToggled;
     private final Runnable onReorderCommitted;
-    private final Consumer<String> onLabelClick;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
 
@@ -38,20 +36,9 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         Runnable onReorderCommitted
     )
     {
-        this(model, onExpandToggled, onReorderCommitted, null);
-    }
-
-    public ModifierTrackHeaderChrome(
-        Supplier<ModifierTrackListModel> model,
-        Runnable onExpandToggled,
-        Runnable onReorderCommitted,
-        Consumer<String> onLabelClick
-    )
-    {
         this.model = model;
         this.onExpandToggled = onExpandToggled;
         this.onReorderCommitted = onReorderCommitted;
-        this.onLabelClick = onLabelClick;
     }
 
     /**
@@ -143,26 +130,6 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         {
             this.onExpandToggled.run();
         }
-
-        return true;
-    }
-
-    @Override
-    public boolean onLabelClick(UIKeyframeElement element)
-    {
-        if (this.onLabelClick == null || !this.applies(element))
-        {
-            return false;
-        }
-
-        String id = this.instanceId(element);
-
-        if (id == null || id.isEmpty())
-        {
-            return false;
-        }
-
-        this.onLabelClick.accept(id);
 
         return true;
     }

@@ -65,8 +65,7 @@ public class UIModifiersTimelineView extends UIElement
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
             this::forceResync,
-            this::afterStackChange,
-            this::openInspectorForInstance
+            this::afterStackChange
         );
 
         this.emptyHint = UI.label(UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY).background();
@@ -235,11 +234,6 @@ public class UIModifiersTimelineView extends UIElement
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
 
         return this.createModifierInspectorForInstance(instanceId);
-    }
-
-    private void openInspectorForInstance(String instanceId)
-    {
-        this.keyframeEditor.showEditPanel(this.createModifierInspectorForInstance(instanceId));
     }
 
     private UIElement createModifierInspectorForInstance(String instanceId)

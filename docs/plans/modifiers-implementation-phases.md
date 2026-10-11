@@ -546,16 +546,16 @@ that entity; switching replays does not briefly apply the previous context stack
 **Out:** Full undo coupling for promote (already mitigated by instanceId skip in
 `ModifierPosePlayback`). Nested **arm** (apply) remains 4k-d.
 
-##### 4k-b — Inspector without keyframe — ✅ landed (B1)
+##### 4k-b — Inspector without keyframe — ✅ landed (factored); B1 label entry reverted
 
-**Landed:** `IKeyframeTrackHeaderChrome.onLabelClick` + `ModifierTrackHeaderChrome`
-callback → `UIKeyframeEditor.showEditPanel` with factored
-`createModifierInspectorForInstance` (no `Keyframe` required). Label click on
-compact sheet / expanded group opens inspector; does **not** auto-insert a key.
-Animatable sink still inserts at playhead when params change.
+**Landed:** `createModifierInspectorForInstance` + `UIKeyframeEditor.showEditPanel`
+(factor for opening without a `Keyframe`). **B1 label-click entry reverted**
+(2026-10-11): label clicks must not toggle compact/expanded nor open inspector;
+mode switch stays on the expand/list chrome icon only. Chrome drag/expand hit
+boxes realigned (expand at +0 when no drag handle).
 
-**DoD:** After Timeline Add Shake (no keys), open inspector, change Limb /
-amount defaults; film playback reflects defaults; inserting a key still works.
+**Follow-up:** restore inspector-without-key via **B2** context-menu Edit if
+needed (DoD still wants zero-key edit path).
 
 ##### 4k-c — State timeline demote — ✅ landed
 

@@ -469,14 +469,14 @@ entidad + actor/morph; pass 2 apply solo si `canUpdate` PROPERTIES).
 **DoD:** Pause/skip/cambio de replay sin evaluate FILM_REPLAY residual.
 Armado nested (apply) queda en 4k-d.
 
-##### 4k-b — Inspector sin keyframe — ✅ landed (B1)
+##### 4k-b — Inspector sin keyframe — ✅ (factor); B1 label revertido
 
-**Landed:** click en label/header del track (chrome `onLabelClick`) abre
-`UIModifierPanel` sin keyframe; no inserta key al click. Sink animatable sigue
-escribiendo en playhead.
+**Landed:** `createModifierInspectorForInstance` + `showEditPanel`. **Entrada B1
+por click en label revertida:** el label no expande/contrae ni abre inspector;
+el icono list/arrow sigue cambiando compact↔expanded. Hitboxes drag/expand
+realineados.
 
-**DoD:** Add Shake sin keys → abrir inspector → cambiar Limb/defaults; playback
-OK; insertar key sigue funcionando.
+**Follow-up:** B2 menú Edit si hace falta el DoD sin keys.
 
 ##### 4k-c — Demote en state — ✅ landed
 

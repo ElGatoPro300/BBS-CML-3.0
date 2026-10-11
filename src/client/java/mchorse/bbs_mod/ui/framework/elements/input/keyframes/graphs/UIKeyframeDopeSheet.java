@@ -677,12 +677,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                             return true;
                         }
 
-                        /* Label click may open a track inspector (e.g. modifiers). */
-                        if (chrome.onLabelClick(group))
-                        {
-                            return true;
-                        }
-
                         /* Header chrome owns the row; do not fold via title click. */
                         return true;
                     }
@@ -710,17 +704,9 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
                 if (context.mouseY >= y && context.mouseY < y + this.trackHeight)
                 {
-                    if (chrome != null && chrome.applies(sheet))
+                    if (chrome != null && chrome.applies(sheet) && this.handleChromeClick(context, chrome, sheet, y, labelWidth))
                     {
-                        if (this.handleChromeClick(context, chrome, sheet, y, labelWidth))
-                        {
-                            return true;
-                        }
-
-                        if (chrome.onLabelClick(sheet))
-                        {
-                            return true;
-                        }
+                        return true;
                     }
 
                     if (this.isPoseTabParent(sheet) && this.isPoseTabArrowHit(context, y, labelWidth))
@@ -1094,7 +1080,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
         IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
-        int chromePad = (chrome != null && chrome.applies(group) && hover) ? 36 : 0;
+        int chromePad = this.chromePad(chrome, group, hover);
 
         if (laneBg != 0 && !hover)
         {
@@ -1150,7 +1136,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int rowIdx = Math.abs((y - this.getDopeSheetY()) / Math.max(1, th));
         int laneBg = (rowIdx % 2 == 0) ? 0x05ffffff : 0x00000000;
         IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
-        int chromePad = (chrome != null && chrome.applies(sheet) && hover) ? 36 : 0;
+        int chromePad = this.chromePad(chrome, sheet, hover);
 
         if (laneBg != 0 && !hover)
         {
@@ -1211,17 +1197,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
     }
 
+    private int chromePad(IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, boolean hover)
+    {
+        if (chrome == null || !hover || !chrome.applies(element))
+        {
+            return 0;
+        }
+
+        return chrome.hasDragHandle(element) ? 36 : 18;
+    }
+
     private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
     {
+        boolean hasDrag = chrome.hasDragHandle(element);
         int dragX = lx + 1;
-        int expandX = lx + 19;
-        boolean dragHover = rowHover && context.mouseX >= dragX && context.mouseX < dragX + 18;
+        int expandX = hasDrag ? lx + 19 : lx + 1;
+        boolean dragHover = hasDrag && rowHover && context.mouseX >= dragX && context.mouseX < dragX + 18;
         boolean expandHover = rowHover && context.mouseX >= expandX && context.mouseX < expandX + 18;
         int muted = Colors.setA(Colors.WHITE, 0.5F);
         int dragTint = dragHover ? Colors.WHITE : muted;
         int expandTint = expandHover ? Colors.WHITE : muted;
 
-        if (chrome.hasDragHandle(element))
+        if (hasDrag)
         {
             context.batcher.icon(chrome.dragIcon(), dragTint, dragX, my - 8);
         }
