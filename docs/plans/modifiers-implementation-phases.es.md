@@ -504,7 +504,7 @@ shared stack); revisar si el smoke muestra 2× amplitud.
 
 **Potencia:** Media. Orden: **4k-a → 4k-d → 4k-b → 4k-c**.
 
-### 4l — Composición secuencial ★ (Media → Fuerte) — en curso (4l-a/b/c ✅)
+### 4l — Composición secuencial ★ (Media → Fuerte) — ✅ aterrizado (4l-a–d)
 
 Sign-off: compose local + quat mul + scale mul; Option **B**; form-then-context;
 UI sin flip; tooltip sí.
@@ -515,7 +515,7 @@ Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 4l-a  Helper compose + Shake apply — ✅ landed
 4l-b  Limb + reorder form↔film en timeline — ✅ landed
 4l-c  Docs producto / core — ✅ landed
-4l-d  Pass unificado Form+Limb (Option B)
+4l-d  StructuralWalk (Option B) — ✅ landed
 ```
 
 **4l-a:** `ModifierTransformCompose` + apply secuencial. Residual T⊕T puro.
@@ -527,7 +527,11 @@ Up/Down → `moveVisual`; cruzar form/film transfiere propiedad (keys por
 **4l-c:** Docs producto/core: compose transform vs `deltaBuffer` numérico;
 overlay no destructivo; drag form↔film documentado.
 
-**DoD (fase):** par con rotate distinto al reordenar; 4l-d si hace falta.
+**4l-d:** `applyOrdered` — un pase form-then-context despacha por scope.
+Fachadas `applyTo*` intactas. Scopes FORM | LIMB (body parts bajo LIMB).
+Base para Array/RENDER. Sin FoldCrossScope.
+
+**DoD (fase):** par con rotate distinto al reordenar; StructuralWalk listo.
 
 ### 5a — Storage de variables ★ (Fuerte)
 

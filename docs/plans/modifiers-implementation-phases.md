@@ -602,7 +602,7 @@ surprises. Slice order: **4k-a → 4k-d → 4k-b → 4k-c** (playback safety fir
 5. No new KEEP_KEYS regressions; organize imports; smoke with shaders optional
    (no render pass change expected beyond arming).
 
-### 4l — Sequential composition ★ (Media → Fuerte) — in progress (4l-a/b/c ✅)
+### 4l — Sequential composition ★ (Media → Fuerte) — ✅ landed (4l-a–d)
 
 Blender-style stack: each DATA modifier composes onto the **running**
 transform/pose (local-frame). Sign-off: local compose + quat mul + scale mul;
@@ -614,13 +614,13 @@ Detail: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 4l-a  Domain compose helper + Shake apply path — ✅ landed
 4l-b  Limb path + cross form↔film timeline reorder — ✅ landed
 4l-c  Docs (product stacking wording) — ✅ landed
-4l-d  Unified Form+Limb ordered pass (Option B)
+4l-d  StructuralWalk (Option B) — ✅ landed
 ```
 
 #### Decisions (sign-off)
 
 1. Compose local-frame + quat mul + scale multiply. ✅
-2. Form/Limb **B** (4l-d for full unified walk). ✅
+2. Form/Limb **B** as StructuralWalk (not Form→bone fold). ✅
 3. form-then-context. ✅
 4. UI index 0 top = first. ✅
 5. Before 5a. ✅
@@ -641,8 +641,14 @@ form↔film ownership transfer.
 from additive numeric `deltaBuffer`; overlay § and Shake/Scale notes updated;
 timeline cross-ownership drag documented.
 
-**DoD (phase):** rotate-masked Shake pair differs when reordered; 4l-d if mixed
-scope order still wrong.
+**4l-d landed:** `ModifierPosePlayback.applyOrdered` — one form-then-context
+walk dispatches by `ModifierScope` to non-null targets. Facades
+`applyToPose` / `applyToFormTransform` / `applyToBodyPartTransform` unchanged
+for renderers. Scopes remain FORM | LIMB (body parts under LIMB; legacy
+`body_part` → LIMB). No FoldCrossScope. Base for future Array/RENDER pre-pass.
+
+**DoD (phase):** rotate-masked Shake pair differs when reordered; StructuralWalk
+landed for Array/RENDER foundation.
 
 ### 5a — Variables storage ★ (Fuerte)
 

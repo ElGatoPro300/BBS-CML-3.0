@@ -1,7 +1,6 @@
 # Modifiers — Sequential composition blueprint (Blender-style stack)
 
-> **Status:** Sign-off recorded; **4l-a/b** landed; **4l-c** docs aligned;
-> **4l-d** optional unified Form+Limb walk remains.  
+> **Status:** Sign-off recorded; **4l-a/b/c/d** landed (StructuralWalk).  
 > **Trigger:** Post-4k observation that reordering two same-type Shakes (default
 > Form + translate XYZ) did not change the pose under world-space `+=`.  
 > **Product intent (confirmed):** stack order must matter even for same-type
@@ -119,10 +118,14 @@ form-transform vs pose). Document as known limit until a unified pass.
 root or limb target but **compose order follows stack index across scopes**.  
 - Requires one orchestrator called from both FormRenderer and ModelFormRenderer (or a pre-pass that stamps results). More churn; better Blender fidelity for mixed stacks.
 
-**Sign-off: Option B** (unified Form+Limb ordered pass) as the fidelity target.
-**4l-a** lands compose + Shake apply (Form and Limb call sites share
-`ModifierTransformShakeApply`). **4l-d** still owns a single cross-scope
-ordered walk if split renderer pipes remain insufficient.
+**Sign-off: Option B** as **StructuralWalk** (4l-d ✅): one ordered
+form-then-context pass dispatches by `ModifierScope` to non-null targets
+(`ModifierPosePlayback.applyOrdered`). Form root and limb/body-part matrices
+remain independent — interleaved Form×Limb Shake order does not change the
+`FormT * BoneT` product. Value is one walk for future Array/RENDER pre-pass.
+Facades `applyToPose` / `applyToFormTransform` / `applyToBodyPartTransform`
+kept for renderers; addons implement `IModifierType` (FORM | LIMB only;
+legacy `body_part` → LIMB).
 
 ### 3.4 What we explicitly do **not** do
 
@@ -141,7 +144,7 @@ ordered walk if split renderer pipes remain insufficient.
 | ------------------------------------------------ | -------------------------------------------------------------------------------------------- |
 | `ModifierTransformCompose` (new, domain)         | Pure compose: `applyDelta(Transform running, Transform delta)` / mask-aware builders         |
 | `ModifierTransformShakeApply`                    | Either thin wrapper over compose, or replaced by compose+sample call sites                   |
-| `ModifierPosePlayback`                           | Walk stacks; sample Shake; call compose on running pose/form transforms                      |
+| `ModifierPosePlayback`                           | StructuralWalk `applyOrdered` + `applyTo*` facades; sample Shake; compose                     |
 | `ModifierEvaluator` / `ModifierContext`          | Doc + future: align “deltaBuffer” language with sequential state; no full Math rewrite in 4l |
 | `FormRenderer` / `ModelFormRenderer`             | Call sites unchanged if PosePlayback API stays; only internals change                        |
 | Docs: product § stacking, plan **4l**, this file | Contract update after sign-off                                                               |
@@ -160,7 +163,7 @@ orchestration stays client where it already lives (`ModifierPosePlayback`).
 4l-a  Domain compose helper + Shake Form-scope sequential path — ✅
 4l-b  Limb / body-part sequential path + cross form↔film timeline reorder — ✅
 4l-c  Docs: product + core blueprint wording; reorder_hint IKey — ✅
-4l-d  (Optional) Unified Form+Limb ordered pass — Option B signed; not landed
+4l-d  StructuralWalk (applyOrdered + applyTo* facades) — ✅
 ```
 
 **Potencia:** 4l-a/b **Media**; 4l-d **Fuerte** if taken.
@@ -262,5 +265,5 @@ existing PosePlayback walks.
 1. Land answers in §10 into this file + plan EN/ES **4l** brief. ✅
 2. Implement **4l-a** only; smoke Form rotate-masked pair. ✅
 3. **4l-b** limb path + timeline cross form↔film reorder (`moveVisual`). ✅
-4. **4l-c** docs. ✅ Next: **4l-d** if mixed Form+Limb stack order hurts in content.
+4. **4l-c** docs. ✅ **4l-d** StructuralWalk. ✅ Next plan row: **5a** variables.
 

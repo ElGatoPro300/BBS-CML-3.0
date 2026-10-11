@@ -23,12 +23,18 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Applies ephemeral Shake offsets. Limb scope writes into a pose copy; Form
- * scope writes into a form-root transform copy (see form renderer).
+ * Applies ephemeral Shake offsets onto form-root / limb / body-part transform
+ * copies (never mutates persisted form data).
  *
- * <p>Evaluate order (4i): {@code form.modifiers} then optional context stack
- * (film/state-only), each bottom→top. Within a walk, deltas use sequential
- * local-frame composition (4l) so stack order can matter.
+ * <p>Evaluate order (4i): {@code form.modifiers} then optional context stack,
+ * each bottom→top. Composition within a target uses sequential local-frame
+ * compose (4l). StructuralWalk (4l-d): one ordered pass dispatches by
+ * {@link ModifierScope} to whichever targets are non-null — Form and Limb stay
+ * independent matrices; this unifies the walk for future Array/RENDER types.
+ *
+ * <p>Addon authors should implement {@link IModifierType} (scope + evaluate);
+ * renderers keep calling the {@code applyTo*} facades. A future single-site
+ * pre-pass can call {@link #applyOrdered} with form + pose together.
  */
 public final class ModifierPosePlayback
 {
@@ -60,28 +66,17 @@ public final class ModifierPosePlayback
         ModifierStack contextModifiers
     )
     {
-        if (!ModifiersFeatures.isEnabled() || pose == null || form == null || context == null)
+        if (pose == null || pose.transforms.isEmpty())
         {
             return;
         }
 
-        if (pose.transforms.isEmpty())
-        {
-            return;
-        }
-
-        if (!hasModifiers(form.modifiers) && !hasModifiers(contextModifiers))
-        {
-            return;
-        }
-
-        applyLimbStack(pose, form.modifiers, context, maps, tick);
-        applyLimbStack(pose, contextModifiers, context, maps, tick, form.modifiers);
+        applyOrdered(null, pose, null, null, form, context, maps, tick, contextModifiers);
     }
 
     /**
      * Limb-scoped Shake onto a <em>copy</em> of a body-part transform when that
-     * part's path is selected. Form-scoped instances are ignored here.
+     * part is selected under LIMB targets. Form-scoped instances are ignored.
      */
     public static void applyToBodyPartTransform(
         Transform transform,
@@ -105,18 +100,7 @@ public final class ModifierPosePlayback
         ModifierStack contextModifiers
     )
     {
-        if (!ModifiersFeatures.isEnabled() || transform == null || ownerForm == null || part == null || context == null)
-        {
-            return;
-        }
-
-        if (!hasModifiers(ownerForm.modifiers) && !hasModifiers(contextModifiers))
-        {
-            return;
-        }
-
-        applyBodyPartStack(transform, part, ownerForm.modifiers, context, maps, tick);
-        applyBodyPartStack(transform, part, contextModifiers, context, maps, tick, ownerForm.modifiers);
+        applyOrdered(null, null, transform, part, ownerForm, context, maps, tick, contextModifiers);
     }
 
     /**
@@ -143,7 +127,32 @@ public final class ModifierPosePlayback
         ModifierStack contextModifiers
     )
     {
-        if (!ModifiersFeatures.isEnabled() || transform == null || form == null || context == null)
+        applyOrdered(transform, null, null, null, form, context, maps, tick, contextModifiers);
+    }
+
+    /**
+     * StructuralWalk entry: form-then-context, dispatch by scope to non-null
+     * targets. Facades pass a single target; a future Array/RENDER pre-pass may
+     * supply form + pose in one call.
+     */
+    public static void applyOrdered(
+        Transform formTransform,
+        Pose pose,
+        Transform bodyPartTransform,
+        BodyPart bodyPart,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || form == null || context == null)
+        {
+            return;
+        }
+
+        if (formTransform == null && pose == null && (bodyPartTransform == null || bodyPart == null))
         {
             return;
         }
@@ -153,33 +162,20 @@ public final class ModifierPosePlayback
             return;
         }
 
-        applyFormStack(transform, form.modifiers, context, maps, tick);
-        applyFormStack(transform, contextModifiers, context, maps, tick, form.modifiers);
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick);
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick);
     }
 
-    private static boolean hasModifiers(ModifierStack stack)
-    {
-        return stack != null && stack.size() > 0;
-    }
-
-    private static void applyLimbStack(
+    private static void walkStack(
+        Transform formTransform,
         Pose pose,
+        Transform bodyPartTransform,
+        BodyPart bodyPart,
         ModifierStack stack,
+        ModifierStack skipIfAlsoIn,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
-    )
-    {
-        applyLimbStack(pose, stack, context, maps, tick, null);
-    }
-
-    private static void applyLimbStack(
-        Pose pose,
-        ModifierStack stack,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack skipIfAlsoIn
     )
     {
         if (!hasModifiers(stack))
@@ -187,7 +183,6 @@ public final class ModifierPosePlayback
             return;
         }
 
-        /* Bottom→top; each bone transform uses sequential compose (4l-b). */
         for (Modifier modifier : stack.getAllTyped())
         {
             if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
@@ -200,11 +195,6 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            if (shake.targetFilter.getScope() != ModifierScope.LIMB)
-            {
-                continue;
-            }
-
             ShakeSample sample = sampleShake(shake, context, maps, tick);
 
             if (sample == null)
@@ -212,9 +202,48 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            ModifierTargetFilter filter = shake.targetFilter;
-            List<String> defaults = defaultsFor(shake);
+            dispatchShake(formTransform, pose, bodyPartTransform, bodyPart, shake, sample);
+        }
+    }
 
+    private static void dispatchShake(
+        Transform formTransform,
+        Pose pose,
+        Transform bodyPartTransform,
+        BodyPart bodyPart,
+        ShakeModifier shake,
+        ShakeSample sample
+    )
+    {
+        ModifierScope scope = shake.targetFilter.getScope();
+        List<String> defaults = defaultsFor(shake);
+
+        if (scope == ModifierScope.FORM)
+        {
+            if (formTransform != null)
+            {
+                ModifierTransformShakeApply.apply(
+                    formTransform,
+                    shake.componentMask,
+                    defaults,
+                    sample.dx,
+                    sample.dy,
+                    sample.dz
+                );
+            }
+
+            return;
+        }
+
+        if (scope != ModifierScope.LIMB)
+        {
+            return;
+        }
+
+        ModifierTargetFilter filter = shake.targetFilter;
+
+        if (pose != null)
+        {
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
                 if (!filter.matches(ModifierScope.LIMB, entry.getKey()))
@@ -232,68 +261,13 @@ public final class ModifierPosePlayback
                 );
             }
         }
-    }
 
-    private static void applyBodyPartStack(
-        Transform transform,
-        BodyPart part,
-        ModifierStack stack,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
-    {
-        applyBodyPartStack(transform, part, stack, context, maps, tick, null);
-    }
-
-    private static void applyBodyPartStack(
-        Transform transform,
-        BodyPart part,
-        ModifierStack stack,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack skipIfAlsoIn
-    )
-    {
-        if (!hasModifiers(stack))
+        if (bodyPartTransform != null && bodyPart != null && filter.matchesBodyPart(bodyPart))
         {
-            return;
-        }
-
-        for (Modifier modifier : stack.getAllTyped())
-        {
-            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
-            if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
-            {
-                continue;
-            }
-
-            if (shake.targetFilter.getScope() != ModifierScope.LIMB)
-            {
-                continue;
-            }
-
-            if (!shake.targetFilter.matchesBodyPart(part))
-            {
-                continue;
-            }
-
-            ShakeSample sample = sampleShake(shake, context, maps, tick);
-
-            if (sample == null)
-            {
-                continue;
-            }
-
             ModifierTransformShakeApply.apply(
-                transform,
+                bodyPartTransform,
                 shake.componentMask,
-                defaultsFor(shake),
+                defaults,
                 sample.dx,
                 sample.dy,
                 sample.dz
@@ -301,64 +275,9 @@ public final class ModifierPosePlayback
         }
     }
 
-    private static void applyFormStack(
-        Transform transform,
-        ModifierStack stack,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick
-    )
+    private static boolean hasModifiers(ModifierStack stack)
     {
-        applyFormStack(transform, stack, context, maps, tick, null);
-    }
-
-    private static void applyFormStack(
-        Transform transform,
-        ModifierStack stack,
-        ModifierKeyframeContext context,
-        ModifierKeyframeMaps maps,
-        float tick,
-        ModifierStack skipIfAlsoIn
-    )
-    {
-        if (!hasModifiers(stack))
-        {
-            return;
-        }
-
-        for (Modifier modifier : stack.getAllTyped())
-        {
-            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
-            if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
-            {
-                continue;
-            }
-
-            if (shake.targetFilter.getScope() != ModifierScope.FORM)
-            {
-                continue;
-            }
-
-            ShakeSample sample = sampleShake(shake, context, maps, tick);
-
-            if (sample == null)
-            {
-                continue;
-            }
-
-            ModifierTransformShakeApply.apply(
-                transform,
-                shake.componentMask,
-                defaultsFor(shake),
-                sample.dx,
-                sample.dy,
-                sample.dz
-            );
-        }
+        return stack != null && stack.size() > 0;
     }
 
     private static List<String> defaultsFor(ShakeModifier shake)

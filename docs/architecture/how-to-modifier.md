@@ -97,7 +97,11 @@ comment in the type class) covering:
 
 1. **Identity:** `getId()`, display name keys, icon.
 2. **Categories:** `ModifierPipelineCategory` + UI category id.
-3. **Scopes and targets:** `getSupportedScopes()`, compatible target types/components.
+3. **Scopes and targets:** `getSupportedScopes()` — public scopes are **FORM** and
+   **LIMB** only (nested body parts / bones are LIMB targets; legacy `body_part`
+   rewrites to LIMB). Engine playback uses StructuralWalk
+   (`ModifierPosePlayback.applyOrdered`); addons do not call that API — they
+   register an `IModifierType` and write through evaluate / compose helpers.
 4. **Compatibility:** `getCompatibleFormTypeIds()` + `evaluateCompatibility(FormCapabilities)`; tooltip keys for rig/scope failures.
 5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
 6. **Composition:** sequential local transform compose vs additive numeric
