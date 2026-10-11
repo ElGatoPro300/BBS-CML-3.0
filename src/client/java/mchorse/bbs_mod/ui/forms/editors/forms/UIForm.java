@@ -67,18 +67,31 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
         this.keys().register(Keys.FILM_CONTROLLER_CYCLE_EDITORS, this::cyclePanels);
     }
 
+    /**
+     * Form-level (General) transform the gizmo edits when TARGET is FORM.
+     * Forms with a pose editor expose pose separately (see {@link UIModelForm#getPoseGizmoTransform()}).
+     */
     public UIPropTransform getEditableTransform()
     {
-        UIPoseEditor poseEditor = this.getPoseEditor();
-
-        if (poseEditor != null)
-        {
-            return poseEditor.transform;
-        }
-
-        this.setPanel(this.generalPanel);
-
         return this.general;
+    }
+
+    @Override
+    public void setPanel(UIFormPanel<T> panel)
+    {
+        super.setPanel(panel);
+
+        if (this.editor != null)
+        {
+            if (panel == this.generalPanel)
+            {
+                this.editor.enableFormTransformGizmoFromGeneralPanel();
+            }
+            else if (panel == this.defaultPanel && this.getPoseEditor() != null)
+            {
+                this.editor.disableFormTransformGizmo();
+            }
+        }
     }
 
     /**
@@ -87,6 +100,22 @@ public abstract class UIForm <T extends Form> extends UIPanelBase<UIFormPanel<T>
     public UIPoseEditor getPoseEditor()
     {
         return null;
+    }
+
+    /** Pose transform shared by all form editors that expose a skeleton. */
+    public UIPropTransform getPoseGizmoTransform()
+    {
+        UIPoseEditor poseEditor = this.getPoseEditor();
+
+        return poseEditor == null ? null : poseEditor.transform;
+    }
+
+    public void showPosePanel()
+    {
+        if (this.getPoseEditor() != null)
+        {
+            this.setPanel(this.defaultPanel);
+        }
     }
 
     /** The path the gizmo sits on: the selected bone, or the form itself when there is none. */

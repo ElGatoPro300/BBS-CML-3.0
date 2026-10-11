@@ -195,7 +195,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
                 return;
             }
 
-            picker.bones(this.modelInstance.model, this.modelInstance.disabledBones).none().set(this.readBone((b) -> b.physicsTargetBone.get(), ""));
+            picker.bones(this.modelInstance.model, this.modelInstance.getEffectiveDisabledBones()).none().set(this.readBone((b) -> b.physicsTargetBone.get(), ""));
         });
 
         UISection settings = this.section(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_SETTINGS, "physics.settings", true);

@@ -50,7 +50,7 @@ public class UIItemFormPanel extends UIFormPanel<ItemForm>
         this.itemStackEditor = new UIItemStack((itemStack) -> this.form.stack.set(itemStack.copy()));
 
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color);
-        UIElement itemContent = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS), this.modelTransform, this.itemStackEditor);
+        UIElement itemContent = UI.column(5, 0, UI.label(UIKeys.FORMS_EDITORS_TRANSFORMS), this.modelTransform, this.itemStackEditor);
         this.itemSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_TITLE, itemContent);
 
         this.options.add(

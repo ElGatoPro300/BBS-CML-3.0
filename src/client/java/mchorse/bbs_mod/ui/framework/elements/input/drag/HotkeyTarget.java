@@ -47,17 +47,18 @@ public enum HotkeyTarget
     {
         List<HotkeyTarget> defaults;
 
+        /* Axes first, special last (G0 hotkey hybrid — was special-first in early 3.0). */
         if (op == TransformOp.TRANSLATE)
         {
-            defaults = Arrays.asList(SCREEN, X, Y, Z);
+            defaults = Arrays.asList(X, Y, Z, SCREEN);
         }
         else if (op == TransformOp.SCALE)
         {
-            defaults = Arrays.asList(ALL, X, Y, Z);
+            defaults = Arrays.asList(X, Y, Z, ALL);
         }
         else
         {
-            defaults = Arrays.asList(VIEW, SPHERE, X, Y, Z);
+            defaults = Arrays.asList(X, Y, Z, VIEW, SPHERE);
         }
 
         List<HotkeyTarget> steps = new ArrayList<>();

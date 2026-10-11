@@ -1,9 +1,12 @@
 package mchorse.bbs_mod.ui.forms.editors.panels;
 
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIMobAnimationControls;
+import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -32,6 +35,8 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     public UISearchList<String> mobID;
     public UITextarea<TextLine> mobNBT;
 
+    public final UIModelPoseEditor poseEditor;
+    public final UIMobAnimationControls animationControls = new UIMobAnimationControls();
     public UISection mobSection;
     public UISection nbtSection;
 
@@ -63,7 +68,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         });
         this.slim.tooltip(UIKeys.FORMS_EDITOR_SLIM_TOOLTIP);
 
-        this.mobID = new UISearchList<>(new UIStringList((l) -> this.form.mobID.set(l.get(0))));
+        this.mobID = new UISearchList<>(new UIStringList((l) -> this.changeMob(l.get(0))));
         this.mobID.list.background().add(mobIDs);
         this.mobID.h(20 + 16 * 8);
 
@@ -75,10 +80,43 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
         this.mobSection = new UISection(UIKeys.FORMS_EDITORS_MOB_TITLE, mobContent);
         this.nbtSection = new UISection(UIKeys.FORMS_EDITORS_ITEM_PICKER_ITEM_NBT, this.mobNBT);
 
+        this.poseEditor = new UIModelPoseEditor();
+        this.poseEditor.color.setVisible(false);
+        this.poseEditor.lighting.setVisible(false);
+
         this.options.add(
             this.mobSection,
-            this.nbtSection.marginTop(4)
+            this.nbtSection.marginTop(4),
+            new UISection(UIKeys.FORMS_EDITORS_ACTIONS_ANIMATIONS, this.animationControls).marginTop(4),
+            new UISection(UIKeys.FORMS_EDITORS_MODEL_POSE, this.poseEditor).marginTop(4)
         );
+    }
+
+    private void changeMob(String id)
+    {
+        this.form.mobID.set(id);
+        this.refreshPose();
+    }
+
+    private void refreshPose()
+    {
+        this.animationControls.setForm(this.form);
+        this.poseEditor.setValuePose(this.form.pose);
+        this.poseEditor.setPose(this.form.pose.get(), this.form.mobID.get());
+        this.poseEditor.fillGroups(FormUtilsClient.getRenderer(this.form).getBones(), true);
+        this.poseEditor.color.setVisible(false);
+        this.poseEditor.lighting.setVisible(false);
+    }
+
+    @Override
+    public void pickBone(String bone)
+    {
+        super.pickBone(bone);
+
+        if (bone != null && !bone.isEmpty())
+        {
+            this.poseEditor.selectBone(bone);
+        }
     }
 
     @Override
@@ -86,6 +124,7 @@ public class UIMobFormPanel extends UIFormPanel<MobForm>
     {
         super.startEdit(form);
 
+        this.refreshPose();
         this.slim.setValue(this.form.slim.get());
         this.mobID.list.setCurrentScroll(this.form.mobID.get());
         this.mobNBT.setText(this.form.mobNBT.get());
