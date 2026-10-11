@@ -308,6 +308,7 @@ public class UIAnimationStateEditor extends UIElement
 
         this.category = category;
         this.applyCategoryVisibility();
+        this.setKeyframePropertiesVisible(this.editor.getInspectorMode() == UIFormEditor.InspectorMode.KEYFRAME);
 
         if (this.category == AnimationStateCategory.MODIFIERS && this.modifiersTimeline != null)
         {
@@ -317,14 +318,16 @@ public class UIAnimationStateEditor extends UIElement
 
     public void setKeyframePropertiesVisible(boolean visible)
     {
+        boolean modifiersMode = this.category == AnimationStateCategory.MODIFIERS;
+
         if (this.keyframeEditor != null)
         {
-            this.keyframeEditor.setPropertiesVisible(visible);
+            this.keyframeEditor.setPropertiesVisible(visible && !modifiersMode);
         }
 
         if (this.modifiersTimeline != null)
         {
-            this.modifiersTimeline.keyframeEditor.setPropertiesVisible(visible);
+            this.modifiersTimeline.setPropertiesVisible(visible && modifiersMode);
         }
     }
 

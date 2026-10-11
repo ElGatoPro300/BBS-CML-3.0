@@ -8,6 +8,7 @@ import mchorse.bbs_mod.camera.data.Position;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.timeline.UIModifiersTimelinePanel;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.tabs.DataTab;
 import mchorse.bbs_mod.ui.dock.FilmDockLayout;
@@ -298,6 +299,17 @@ final class FilmPanelHostWiring
         public boolean isEditAreaPanelActive()
         {
             return this.panel.tabVisibility.isEditAreaPanelActive();
+        }
+
+        @Override
+        public void setModifiersKeyframePropertiesVisible(boolean visible)
+        {
+            UIElement element = this.panel.panelById.get(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
+
+            if (element instanceof UIModifiersTimelinePanel modifiers)
+            {
+                modifiers.setPropertiesVisible(visible);
+            }
         }
 
         @Override

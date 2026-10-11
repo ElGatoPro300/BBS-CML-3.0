@@ -31,6 +31,9 @@ public class FilmEditorModeController
 
         boolean isEditAreaPanelActive();
 
+        /** Inspector ownership for the Modifiers timeline (shared {@code editArea}). */
+        void setModifiersKeyframePropertiesVisible(boolean visible);
+
         /** Preview sizing + flight side-effects after a mode switch. */
         void afterEditorModeChanged();
     }
@@ -80,16 +83,21 @@ public class FilmEditorModeController
         boolean cameraTimeline = hasFilm && this.host.dock().isDockPanelActive("main");
         boolean replayTimeline = hasFilm && this.host.dock().isDockPanelActive("replayTimeline");
         boolean actionTimeline = hasFilm && this.host.dock().isDockPanelActive("actionTimeline");
+        boolean modifiersTimeline = hasFilm && this.host.dock().isDockPanelActive(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID);
 
         cameraEditor.setVisible(cameraTimeline || (editAreaActive && selected == cameraEditor));
-        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor));
+        replayEditor.setVisible(replayTimeline || (editAreaActive && selected == replayEditor && !modifiersTimeline));
         actionEditor.setVisible(actionTimeline || (editAreaActive && selected == actionEditor));
         cameraEditor.setTimelineVisible(cameraTimeline);
         replayEditor.setTimelineVisible(replayTimeline);
         actionEditor.setTimelineVisible(actionTimeline);
         cameraEditor.setPropertiesVisible(editAreaActive && selected == cameraEditor);
-        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor);
+        /* Modifiers shares editArea with replay; focus maps modifiers → replayEditor, so gate properties. */
+        boolean modifiersOwnInspector = modifiersTimeline && selected == replayEditor;
+
+        replayEditor.setPropertiesVisible(editAreaActive && selected == replayEditor && !modifiersOwnInspector);
         actionEditor.setPropertiesVisible(editAreaActive && selected == actionEditor);
+        this.host.setModifiersKeyframePropertiesVisible(editAreaActive && modifiersOwnInspector);
     }
 
     public int getPanelIndex()

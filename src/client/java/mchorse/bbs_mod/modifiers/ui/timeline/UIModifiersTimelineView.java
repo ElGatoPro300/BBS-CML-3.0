@@ -525,6 +525,27 @@ public class UIModifiersTimelineView extends UIElement
         this.host.onModified();
     }
 
+    public void setPropertiesVisible(boolean visible)
+    {
+        this.keyframeEditor.setPropertiesVisible(visible);
+    }
+
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        if (!visible)
+        {
+            /* External edit target is not under this parent tree — hide explicitly. */
+            this.keyframeEditor.setVisible(false);
+        }
+        else
+        {
+            this.updateEmptyHint();
+        }
+    }
+
     private void updateEmptyHint()
     {
         boolean empty = this.trackModel.isEmpty();

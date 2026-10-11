@@ -46,6 +46,19 @@ public class UIModifiersTimelinePanel extends UIElement
         this.view.sync();
     }
 
+    public void setPropertiesVisible(boolean visible)
+    {
+        this.view.setPropertiesVisible(visible);
+    }
+
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+        /* Edit panels mount on shared film editArea — sync when the dock tab toggles. */
+        this.view.setVisible(visible);
+    }
+
     private class FilmHost implements ModifierTimelineHost
     {
         @Override

@@ -620,6 +620,18 @@ public class UIReplaysEditor extends UIElement {
         }
     }
 
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+
+        /* Keyframe edit panel mounts on shared film editArea — sync when dock tab toggles. */
+        if (this.keyframeEditor != null)
+        {
+            this.keyframeEditor.setVisible(visible && this.propertiesVisible);
+        }
+    }
+
     public void pickForm(Form form, String bone) {
         UIReplaysEditorUtils.pickForm(this.keyframeEditor, this.filmPanel, form, bone);
     }
