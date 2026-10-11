@@ -163,7 +163,14 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
      */
     private void applyModifiersToPose(Pose pose)
     {
-        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return;
+        }
+
+        ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
         {
             return;
         }
@@ -177,8 +184,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             return;
         }
-
-        ModifierPlaybackFrame frame = this.form.modifierPlayback;
 
         if (frame.isExplicit())
         {

@@ -68,8 +68,8 @@ They should only affect the final evaluated value for the current tick/frame.
 > Timeline UI concatenates form then context (ownership icons). Evaluate:
 > form-then-context; keys still override that instance’s defaults (4h).
 >
-> **4j (blueprint):** ownership **transfer** — promote form→keyed contexts on
-> form Remove when keys exist; film menu bake playhead + demote context→form.
+> **4j landed:** ownership **transfer** — promote form→keyed contexts on form
+> Remove when keys exist; film menu bake playhead + demote context→form.
 > Plan: [`modifiers-implementation-phases.md`](../plans/modifiers-implementation-phases.md)
 > §4j / [`.es.md`](../plans/modifiers-implementation-phases.es.md) §4j.
 
@@ -1426,7 +1426,7 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 | Area | Status |
 |---|---|
 | Asymmetric ownership (form stack + context stacks; replay/state keys) | Decided (4i) |
-| Ownership transfer (promote / bake→form) | Blueprint 4j |
+| Ownership transfer (promote / bake→form) | Decided (4j) |
 | Film uses `FILM_REPLAY` only; states use `ANIMATION_STATE` off-film | **Decided (option B)** |
 | Mirrored empty tracks; defaults from form when no keys | Decided |
 | Stack order, single pass, interaction examples | Decided |

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -71,5 +72,22 @@ public final class ModifierPlaybackFrame
     public float getTick()
     {
         return this.tick;
+    }
+
+    /**
+     * Whether render paths should run modifier apply (form stack and/or armed
+     * context stack). Context-only film/state modifiers must not be skipped
+     * when {@code form.modifiers} is empty after a promote.
+     */
+    public boolean shouldApply(Form form)
+    {
+        if (form != null && form.modifiers.size() > 0)
+        {
+            return true;
+        }
+
+        return this.explicit
+            && this.contextModifiers != null
+            && this.contextModifiers.size() > 0;
     }
 }

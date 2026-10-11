@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
+import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -129,20 +130,19 @@ public class UIModifierStackPanel extends UIElement
 
         UIContext context = this.getContext();
 
-        /* Hybrid stack: keep the slot (and timeline track) while any film/state
-         * context still has keys for this instance. Clear keys first, then remove. */
-        if (ModifierKeyframeUiCleanup.hasKeysForModifier(context, this.form, current))
-        {
-            if (context != null)
-            {
-                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
-            }
+        /* 4j: keyed contexts → promote clones into context stacks; else hard-remove. */
+        boolean hadKeys = ModifierKeyframeUiCleanup.hasKeysForModifier(context, this.form, current);
 
+        if (!ModifierOwnershipUi.removeOrPromoteFromForm(context, this.form, current))
+        {
             return;
         }
 
-        this.form.modifiers.removeModifier(current);
-        ModifierKeyframeUiCleanup.removeChannelsForModifier(context, this.form, current);
+        if (hadKeys && context != null)
+        {
+            context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
+        }
+
         this.clearInspector();
         this.refresh();
         this.list.deselect();

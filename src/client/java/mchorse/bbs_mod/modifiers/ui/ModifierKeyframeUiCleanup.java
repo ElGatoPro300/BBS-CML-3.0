@@ -10,8 +10,11 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 
 /**
  * Clears / queries modifier keyframe channels when a form modifier instance is
- * removed. Touches open film replays that share the form, and every animation
- * state on the form.
+ * removed. Touches open film replays and every animation state on the form.
+ *
+ * <p>Film lookup is by {@code instanceId} (not {@code Form} identity) because
+ * the form editor works on a {@code FormUtils.copy} while keys live on the
+ * replay attached to the original form reference.
  */
 public final class ModifierKeyframeUiCleanup
 {
@@ -21,7 +24,7 @@ public final class ModifierKeyframeUiCleanup
 
     /**
      * {@code true} if any animation state or open film replay still has
-     * non-empty keyframe channels for this modifier instance.
+     * non-empty keyframe channels for this modifier instance (any param).
      */
     public static boolean hasKeysForModifier(UIContext context, Form form, Modifier modifier)
     {
@@ -45,31 +48,7 @@ public final class ModifierKeyframeUiCleanup
             }
         }
 
-        if (context == null || context.menu == null || context.menu.main == null)
-        {
-            return false;
-        }
-
-        for (UIFilmPanel filmPanel : context.menu.main.getChildren(UIFilmPanel.class))
-        {
-            Film film = filmPanel.getData();
-
-            if (film == null)
-            {
-                continue;
-            }
-
-            for (Replay replay : film.replays.getList())
-            {
-                if (replay.form.get() == form
-                    && replay.modifierKeyframes.hasNonEmptyChannelsForInstance(instanceId))
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
+        return hasKeysOnOpenFilms(context, instanceId);
     }
 
     public static void removeChannelsForModifier(UIContext context, Form form, Modifier modifier)
@@ -91,6 +70,39 @@ public final class ModifierKeyframeUiCleanup
             state.modifierKeyframes.removeChannelsForInstance(instanceId);
         }
 
+        removeChannelsOnOpenFilms(context, instanceId);
+    }
+
+    private static boolean hasKeysOnOpenFilms(UIContext context, String instanceId)
+    {
+        if (context == null || context.menu == null || context.menu.main == null)
+        {
+            return false;
+        }
+
+        for (UIFilmPanel filmPanel : context.menu.main.getChildren(UIFilmPanel.class))
+        {
+            Film film = filmPanel.getData();
+
+            if (film == null)
+            {
+                continue;
+            }
+
+            for (Replay replay : film.replays.getList())
+            {
+                if (replay.modifierKeyframes.hasNonEmptyChannelsForInstance(instanceId))
+                {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static void removeChannelsOnOpenFilms(UIContext context, String instanceId)
+    {
         if (context == null || context.menu == null || context.menu.main == null)
         {
             return;
@@ -107,10 +119,7 @@ public final class ModifierKeyframeUiCleanup
 
             for (Replay replay : film.replays.getList())
             {
-                if (replay.form.get() == form)
-                {
-                    replay.modifierKeyframes.removeChannelsForInstance(instanceId);
-                }
+                replay.modifierKeyframes.removeChannelsForInstance(instanceId);
             }
         }
     }

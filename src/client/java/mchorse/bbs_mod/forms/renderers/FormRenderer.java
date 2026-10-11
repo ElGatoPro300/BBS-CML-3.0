@@ -193,12 +193,17 @@ public abstract class FormRenderer <T extends Form>
      */
     private void applyModifiersToFormTransform(Transform transform)
     {
-        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        if (!ModifiersFeatures.isEnabled())
         {
             return;
         }
 
         ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
+        {
+            return;
+        }
 
         if (frame.isExplicit())
         {
@@ -280,12 +285,17 @@ public abstract class FormRenderer <T extends Form>
 
         transform.copy(part.transform.get());
 
-        if (!ModifiersFeatures.isEnabled() || this.form.modifiers.size() == 0)
+        if (!ModifiersFeatures.isEnabled())
         {
             return transform;
         }
 
         ModifierPlaybackFrame frame = this.form.modifierPlayback;
+
+        if (!frame.shouldApply(this.form))
+        {
+            return transform;
+        }
 
         if (frame.isExplicit())
         {

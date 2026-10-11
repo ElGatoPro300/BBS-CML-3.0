@@ -141,7 +141,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
-| | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | Tras 4i; blueprint abajo |
+| | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4j |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -364,7 +364,7 @@ reorder dentro del stack propietario; gates Remove/Clear-keys.
 
 **Potencia:** Fuerte. Digest CLI (Claude) usado como crítica.
 
-### 4j — Transferencia de ownership (promote + bake→form) — blueprint / pendiente de implementar
+### 4j — Transferencia de ownership (promote + bake→form) — ✅ landed
 
 Cierra el bucle asimétrico tras **4i**: mover instancias entre **form** y
 **contexto** sin huérfanas de keys ni bloqueo duro.
@@ -430,6 +430,10 @@ Nunca dejar la misma instancia lógica en ambos stacks a la vez.
    playhead si no hay keys.  
 4. Keys siguen pisando tras demote.  
 5. Locales del string del menú en todos los idiomas soportados.
+
+**Landed:** `ModifierOwnershipTransfer` + `ModifierOwnershipUi`; Form Remove →
+promote B; menú film **Añadir al form base** (bake playhead); locales
+`add_to_form_base` / `promoted_to_context`.
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -576,7 +580,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
-| 4j | Media→Fuerte | 🔳 blueprint |
+| 4j | Media→Fuerte | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

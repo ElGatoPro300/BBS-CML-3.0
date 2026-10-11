@@ -140,7 +140,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4g** | Limb subtree replace-nav for nested BPs; orphan “not found” rows | — | **Media** | Paths `limb/…/bp/…` |
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
-| | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | After 4i; blueprint below |
+| | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4j preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -408,7 +408,7 @@ evaluate-from-source; timeline concat + Add→context + ownership icons
 (`MORPH` / `FILM` / `POSE`); reorder within owning stack; Remove/Clear-keys
 gates; `UIFormEditor` / `StatePlayer` / `FilmModifierPlayback` arm context stack.
 
-### 4j — Ownership transfer (promote + bake→form) — blueprint / pending implement
+### 4j — Ownership transfer (promote + bake→form) — ✅ landed
 
 Completes the asymmetric loop after **4i**: users can move instances between
 **form** and **context** without orphaning keys or forcing a hard block.
@@ -501,6 +501,12 @@ stacks at once.
    icon MORPH; playhead values match baked defaults when channels empty.  
 4. Keys still override after demote; Clear keys / Remove gates unchanged.  
 5. Locales for new menu string(s) in all supported languages.
+
+**Landed:** `ModifierOwnershipTransfer` (domain promote/demote/bake);
+`ModifierOwnershipUi` (keyed context collect + form removeOrPromote);
+form Remove → promote fan-out B + notify; film context menu
+**Add to form base** (bake playhead, move to form); locales
+`add_to_form_base` / `promoted_to_context`.
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -647,7 +653,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4g | Media | ✅ |
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
-| 4j | Media→Fuerte | 🔳 blueprint |
+| 4j | Media→Fuerte | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

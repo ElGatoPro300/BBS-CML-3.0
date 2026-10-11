@@ -2,7 +2,9 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -316,6 +318,14 @@ public class UIModifiersTimelineView extends UIElement
                         });
                     }
 
+                    if (ownership == ModifierTrackOwnership.CONTEXT
+                        && this.host.getKeyframeContext() == ModifierKeyframeContext.FILM_REPLAY)
+                    {
+                        menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
+                            this.demoteToFormBase(modifier, owningStack, maps)
+                        );
+                    }
+
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
                         this.removeModifier(context, form, modifier, ownership, maps)
                     );
@@ -324,6 +334,28 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
+    }
+
+    private void demoteToFormBase(Modifier modifier, ModifierStack contextStack, ModifierKeyframeMaps maps)
+    {
+        Form form = this.host.getForm();
+
+        if (form == null || modifier == null || contextStack == null)
+        {
+            return;
+        }
+
+        float tick = this.keyframeEditor.view.getTick();
+
+        ModifierOwnershipTransfer.demoteContextToForm(
+            form,
+            contextStack,
+            modifier,
+            maps,
+            this.host.getKeyframeContext(),
+            tick
+        );
+        this.afterStackChange();
     }
 
     private void removeModifier(

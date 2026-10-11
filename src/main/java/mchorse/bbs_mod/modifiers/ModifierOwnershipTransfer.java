@@ -1,0 +1,185 @@
+package mchorse.bbs_mod.modifiers;
+
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+
+import java.util.List;
+
+/**
+ * Domain ownership moves between {@link Form#modifiers} and context stacks (4j).
+ * Callers enumerate keyed contexts; this class never touches UI or Minecraft.
+ */
+public final class ModifierOwnershipTransfer
+{
+    public record PromoteTarget(ModifierStack contextStack, ModifierKeyframeMaps maps)
+    {
+    }
+
+    private ModifierOwnershipTransfer()
+    {
+    }
+
+    /**
+     * Clone {@code source} into every target context stack that does not already
+     * hold the same {@code instanceId}, then remove it from the form stack.
+     * Keyframe maps are left intact (same id).
+     *
+     * @return {@code true} if at least one context received a clone
+     */
+    public static boolean promoteFormToContexts(Form form, Modifier source, List<PromoteTarget> targets)
+    {
+        if (form == null || source == null || targets == null || targets.isEmpty())
+        {
+            return false;
+        }
+
+        String instanceId = source.instanceId.get();
+        boolean any = false;
+
+        for (PromoteTarget target : targets)
+        {
+            if (target == null || target.contextStack() == null)
+            {
+                continue;
+            }
+
+            if (target.contextStack().findByInstanceId(instanceId) != null)
+            {
+                any = true;
+
+                continue;
+            }
+
+            Modifier clone = clonePreservingInstanceId(source);
+
+            if (clone == null)
+            {
+                continue;
+            }
+
+            target.contextStack().addModifier(clone);
+            any = true;
+        }
+
+        if (any)
+        {
+            form.modifiers.removeModifier(source);
+        }
+
+        return any;
+    }
+
+    /**
+     * Bake animatable params at {@code tick} into the instance fields, move the
+     * same object from {@code contextStack} onto {@code form.modifiers} (append).
+     * Keyframe channels are <em>not</em> cleared — they keep overriding defaults.
+     */
+    public static void demoteContextToForm(
+        Form form,
+        ModifierStack contextStack,
+        Modifier modifier,
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext keyframeContext,
+        float tick
+    )
+    {
+        if (form == null || contextStack == null || modifier == null)
+        {
+            return;
+        }
+
+        bakePlayheadIntoDefaults(modifier, maps, keyframeContext, tick);
+
+        if (contextStack.findByInstanceId(modifier.instanceId.get()) != null)
+        {
+            contextStack.removeModifier(modifier);
+        }
+
+        if (form.modifiers.findByInstanceId(modifier.instanceId.get()) == null)
+        {
+            form.modifiers.addModifier(modifier);
+        }
+    }
+
+    public static Modifier clonePreservingInstanceId(Modifier source)
+    {
+        if (source == null)
+        {
+            return null;
+        }
+
+        MapType data = ModifierRegistry.INSTANCE.toData(source);
+
+        return ModifierRegistry.INSTANCE.fromData(data);
+    }
+
+    /**
+     * Writes resolved playhead values into animatable {@link ValueFloat} /
+     * {@link ValueBoolean} fields only. Does not mutate keyframe maps.
+     */
+    public static void bakePlayheadIntoDefaults(
+        Modifier modifier,
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext keyframeContext,
+        float tick
+    )
+    {
+        if (modifier == null)
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        if (type == null)
+        {
+            return;
+        }
+
+        ModifierKeyframeContext context = keyframeContext == null
+            ? ModifierKeyframeContext.FILM_REPLAY
+            : keyframeContext;
+
+        for (String paramId : type.getAnimatableParams())
+        {
+            BaseValue value = modifier.get(paramId);
+            String path = ModifierKeyframePaths.path(modifier.instanceId.get(), paramId);
+
+            if (value instanceof ValueFloat valueFloat)
+            {
+                float resolved = ModifierKeyframeResolver.resolveFloat(
+                    context,
+                    maps,
+                    path,
+                    tick,
+                    valueFloat.get()
+                );
+
+                valueFloat.set(resolved);
+            }
+            else if (value instanceof ValueBoolean valueBoolean)
+            {
+                boolean resolved = ModifierKeyframeResolver.resolveBoolean(
+                    context,
+                    maps,
+                    path,
+                    tick,
+                    valueBoolean.get()
+                );
+
+                valueBoolean.set(resolved);
+            }
+        }
+    }
+}
