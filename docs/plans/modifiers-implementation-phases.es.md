@@ -136,6 +136,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4e** | Drag handle + compact/expanded en timeline (film **y** state) | — | **Media** | |
 | | **4f** | Máscara de componentes (Shake: translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
 | | **4g** | Nav subárbol Limb↔BP; filas huérfanas “no encontrado” | — | **Media** | Paths `limb/…/bp/…` |
+| | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g; sin stack paralelo |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | MVP solo numérico |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -258,11 +259,67 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 - **Spec:** sección Component selection (no solo Math).
 - **Landed:** `Modifier.componentMask` (`ValueStringKeys`); Shake = todos los ejes del transform; UI X/Y/Z corta (opt-in `getComponentMaskOptions`); FORM → root `Form.transform`; LIMB → huesos; vacío → TX/TY/TZ; idea futura “aplicar a todos los huesos” documentada.
 
-### 4g — Nav Limb↔body-part (Media)
+### 4g — Nav Limb↔body-part (Media) ✅
 
 - **DoD:** sin scope `BODY_PART`; [+] en limbs con BP anidados sustituye el árbol + volver; selección cruzada; huérfanos en rojo “no encontrado”; paths `limb/…/bp/…`.
 - **Fuera:** drill-down con historial de carpetas (alternativa futura).
 - **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` con `part.getId()`); `matchesBodyPart` + playback BP; chrome `[+]`/`..`/huérfanos en `UIBoneTreeList`; `ModifierLimbTreeFiller` root/subárbol con merge de selección; huérfanos solo en root; locale `not_found`.
+
+### 4h — Reajuste UX timeline híbrida (Media)
+
+Alinear la timeline de Modifiers (film/state) con el ownership híbrido de
+[`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)
+(form = slots + defaults; replay/state = keyframes sparse). **Sin stack
+paralelo solo-de-film.**
+
+**Problema hoy**
+
+- El inspector de la timeline monta el mismo `UIModifierPanel` que el form y
+  muta campos del form (`amount` / `speed`, etc.) al editar.
+- **Remove** del menú borra el slot del form (y canales), así que “quitar de la
+  timeline” también quita el Shake del form — al revés de “limpiar override del
+  film, conservar Shake del form.”
+- Expectativa: Shake del form permanece; keys de la timeline pisan en playback;
+  limpiar keys vuelve a defaults del form.
+
+**DoD**
+
+1. **Params animables** (`getAnimatableParams()`, p. ej. Shake `amount` /
+   `speed`) editados desde el inspector de Modifiers en **film o state**
+   insertan/actualizan un keyframe en el playhead sobre
+   `replay.modifierKeyframes` / `AnimationState.modifierKeyframes` — **no**
+   escriben el default del form para ese param.
+2. **Config no animable / stack** (scope, limbs, máscara, `enabled`,
+   `envelope`, add/reorder) sigue mutando el stack compartido del form.
+3. Menú contextual con acciones separadas:
+   - **Clear keys** — borra canales de keys de ese `instanceId` solo en el
+     contexto actual; el slot del form permanece; lane vacía = defaults en
+     playback.
+   - **Remove modifier** — comportamiento actual: quitar slot del form +
+     cleanup de canales (film y state).
+4. Scrub/play film: `FILM_REPLAY` + resolver ya prioriza canales no vacíos;
+   verificar Shake visible en preview con keys y con lanes vacías (solo
+   defaults).
+5. Locales para cadenas nuevas del menú/inspector en todos los idiomas.
+
+**Conservar**
+
+- Sync en `FilmModifierPlayback` de `replay.form.modifiers` → copia del form
+  de la entidad antes de armar playback. Las entidades son snapshots
+  (`FormUtils.copy`); sin sync, cambios de stack/defaults no llegan al
+  preview. No es un stack paralelo — ownership sigue en el form del replay.
+
+**Fuera**
+
+- Instancias de modifier “solo timeline.”
+- Meter defaults en los maps de keyframes.
+- Chrome opcional “using form default” en lane vacía (polish tras 4h).
+
+**Toques sugeridos:** inspector en `UIModifiersTimelineView`; helper de insert
+  en playhead; menú + `ModifierKeyframeUiCleanup`; hosts film/state para el
+  tick; smoke en preview del film.
+
+**Potencia:** Media (UI + glue fino; el resolver de dominio ya es correcto).
 
 ### 5a — Storage de variables ★ (Fuerte)
 
@@ -357,8 +414,9 @@ flowchart TB
   D4d --> D4e[4e Media]
   D4e --> D4f[4f Media/Fuerte]
   D4d --> D4g[4g Media]
+  D4g --> D4h[4h Media]
   D4f --> E5a[5a Fuerte ★]
-  D4g --> E5a
+  D4h --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -404,6 +462,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4e | Media | ✅ |
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
+| 4h | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

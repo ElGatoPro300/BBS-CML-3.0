@@ -135,6 +135,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4e** | Timeline drag handle + compact/expanded (film **and** state) | — | **Media** | |
 | | **4f** | Component mask (Shake default translate XYZ; Form+Limb) | — | **Media** → Fuerte | |
 | | **4g** | Limb subtree replace-nav for nested BPs; orphan “not found” rows | — | **Media** | Paths `limb/…/bp/…` |
+| | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g; no parallel stack |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | MVP numeric only |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -257,11 +258,68 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 - **Spec:** Component selection section (not Math-only).
 - **Landed:** `Modifier.componentMask` (`ValueStringKeys`); Shake options = full transform axes; UI short X/Y/Z rows (opt-in via `getComponentMaskOptions`); FORM Shake → root `Form.transform` copy; LIMB → selected bones; empty mask falls back to TX/TY/TZ; future “apply to all bones” under FORM documented in architecture.
 
-### 4g — Limb↔body-part subtree nav (Media)
+### 4g — Limb↔body-part subtree nav (Media) ✅
 
 - **DoD:** no `BODY_PART` scope; [+] on limbs with nested BPs replaces tree with subtree + back; cross-view selection retained; orphan red “not found” rows for missing paths; path ids `limb/…/bp/…`.
 - **Out:** full folder-history drill-down (future alternative only).
 - **Landed:** `ModifierLimbPaths` (`limb/…`, `limb/…/bp/…` via `part.getId()`); `ModifierTargetFilter.matchesBodyPart` + pose/BP playback; `UIBoneTreeList` [+]/`..` back, orphan chrome; `ModifierLimbTreeFiller` root/subtree fill with merge selection; orphans root-only; locales `not_found`.
+
+### 4h — Hybrid timeline UX realignment (Media)
+
+Align film/state Modifiers timeline with the hybrid ownership model in
+[`bbs-3.0-modifiers-and-variables.md`](../architecture/bbs-3.0-modifiers-and-variables.md)
+(form owns slots + defaults; replay/state owns sparse keyframes). **No parallel
+film-only stack.**
+
+**Problem today**
+
+- Timeline inspector mounts the same `UIModifierPanel` as the form editor and
+  mutates form fields (`amount` / `speed`, etc.) when the user edits values.
+- Context **Remove** deletes the form slot (and channels), so “remove from
+  timeline” also removes the form modifier — opposite of “clear film override,
+  keep form Shake.”
+- Users expect: form Shake stays; timeline keys override during film; clearing
+  timeline overrides restores form defaults in playback.
+
+**DoD**
+
+1. **Animatable params** (`IModifierType.getAnimatableParams()`, e.g. Shake
+   `amount` / `speed`) edited from the **film or state** Modifiers inspector
+   insert/update a keyframe at the current playhead on
+   `replay.modifierKeyframes` / `AnimationState.modifierKeyframes` — they must
+   **not** write the form default for that param.
+2. **Non-animatable / stack config** (scope, limb targets, component mask,
+   `enabled`, `envelope`, add/reorder) still mutate the shared form stack
+   (unchanged ownership).
+3. Context menu splits actions:
+   - **Clear keys** (or equivalent) — delete keyframe channels for that
+     `instanceId` in the current context only; form slot remains; empty lane =
+     form defaults at playback.
+   - **Remove modifier** — existing behavior: remove form slot + cleanup
+     channels (film and state maps as today).
+4. Film scrub/play: `FILM_REPLAY` + resolver already prefers non-empty channels
+   over form defaults; verify Shake visible in film preview with keys and with
+   empty lanes (defaults only).
+5. Locales for any new menu/inspector strings in all supported languages.
+
+**Keep**
+
+- `FilmModifierPlayback` sync of `replay.form.modifiers` → entity form copy
+  before arming playback. Entities are `FormUtils.copy` snapshots; without sync,
+  stack/default edits never reach the preview form. Not a parallel stack —
+  still single ownership on the replay form.
+
+**Out**
+
+- Parallel “timeline-only” modifier instances.
+- Baking defaults into keyframe maps.
+- Optional empty-lane “using form default” chrome (polish; can follow 4h).
+
+**Suggested touch points:** `UIModifiersTimelineView` inspector wiring;
+  keyframe insert helper at playhead; context menu + `ModifierKeyframeUiCleanup`;
+  film/state hosts for tick source; smoke in film preview.
+
+**Potencia:** Media (UI + thin glue; domain resolver already correct).
 
 ### 5a — Variables storage ★ (Fuerte)
 
@@ -356,8 +414,9 @@ flowchart TB
   D4d --> D4e[4e Media]
   D4e --> D4f[4f Media/Fuerte]
   D4d --> D4g[4g Media]
+  D4g --> D4h[4h Media]
   D4f --> E5a[5a Fuerte ★]
-  D4g --> E5a
+  D4h --> E5a
   E5a --> E5c[5c Fuerte ★]
   D4a --> F6a[6a Muy fuerte ★]
 ```
@@ -403,6 +462,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4e | Media | ✅ |
 | 4f | Media→Fuerte | ✅ |
 | 4g | Media | ✅ |
+| 4h | Media | 🔳 |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
