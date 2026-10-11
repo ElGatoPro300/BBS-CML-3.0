@@ -422,7 +422,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             return;
         }
 
-        picker.bones(this.modelInstance.model, this.modelInstance.disabledBones).none().disabled(disabled).set(current);
+        picker.bones(this.modelInstance.model, this.modelInstance.getEffectiveDisabledBones()).none().disabled(disabled).set(current);
     }
 
     private IKControl currentControl()

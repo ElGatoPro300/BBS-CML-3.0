@@ -77,7 +77,13 @@ Film editor orchestrator (`UIFilmPanel`) after F0–F6: collaborators for sizing
 
 Detail: `docs/architecture/film-shell.md`
 
-Suggested future topics (do not pre-fill until asked): UI framework widgets, Values & registration, Clips, Forms / ModelForm, Actor Mode, Keyframes, Keybinds, rendering / Iris.
+### Form shell
+
+Form palette editor orchestrator (`UIFormEditor`) after dual-sidebar UX + R1–R3 peels + form gizmo toolbar (G1–G5): `UIFormOutliner`, `UIFormEditorSidebars`, `FormEditorBodyPartActions`, `FormEditorGizmoController`, `FormEditorGizmoToolbar`. Private dual rails (not film dock); IK/Physics tabs gated. Film gizmo strip (`FilmGizmoToolbar` on `UIFilmPreview`) = plan G7.
+
+Detail: `docs/architecture/form-shell.md`
+
+Suggested future topics (do not pre-fill until asked): UI framework widgets, Values & registration, Clips, Forms / ModelForm (panels), Actor Mode, Keyframes, Keybinds, rendering / Iris.
 
 ---
 
@@ -92,7 +98,7 @@ Suggested future topics (do not pre-fill until asked): UI framework widgets, Val
 - `docs/architecture/bbs-3.0-bootstrap-plan.md` — phases, dependency order, DoD
 - `docs/architecture/code-organization.md` — orchestrators, dock, processors, passes
 - `docs/architecture/ui-shell-alignment-plan.md` — align dashboard/UI shell with 3.0 rules (Waves 0–8)
-- `docs/architecture/dashboard-shell.md` / `home-selection.md` / `asset-browser.md` / `shared-dock.md` / `film-shell.md` — shell deep-dives
+- `docs/architecture/dashboard-shell.md` / `home-selection.md` / `asset-browser.md` / `shared-dock.md` / `film-shell.md` / `form-shell.md` — shell deep-dives
 - `AGENTS.md` — build, style, Domain vs Adapter overview
 - `CONTRIBUTING.md` — contribution and style enforcement
 - Functional spec (2.2): https://github.com/ElGatoPro300/BBS-CML-EDITION

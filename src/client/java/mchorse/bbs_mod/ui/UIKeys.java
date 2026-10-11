@@ -12,6 +12,8 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 public class UIKeys
 {
+    public static final KeyCollection MOB_ANIMATION = new KeyCollection("bbs.ui.forms.editors.mob.animation.^");
+
     public static final IKey ADDONS_TITLE = L10n.lang("bbs.ui.addons.title");
     public static final IKey ADDONS_SUMMARY = L10n.lang("bbs.ui.addons.summary");
     public static final IKey ADDONS_EMPTY = L10n.lang("bbs.ui.addons.empty");
@@ -447,6 +449,19 @@ public class UIKeys
     public static final IKey FILM_CONTROLLER_SERVER_WARNING = L10n.lang("bbs.ui.film.controller.server_warning");
     public static final IKey FILM_CONTROLLER_SPEED = L10n.lang("bbs.ui.film.controller.speed");
     public static final IKey FILM_CONTROLLER_TICKS = L10n.lang("bbs.ui.film.controller.ticks");
+    public static final IKey FILM_GIZMO_COMBINED = L10n.lang("bbs.ui.film.gizmo.combined");
+    public static final IKey FILM_GIZMO_MOVE = L10n.lang("bbs.ui.film.gizmo.move");
+    public static final IKey FILM_GIZMO_POSE = L10n.lang("bbs.ui.film.gizmo.pose");
+    public static final IKey FILM_GIZMO_ROTATE = L10n.lang("bbs.ui.film.gizmo.rotate");
+    public static final IKey FILM_GIZMO_SCALE = L10n.lang("bbs.ui.film.gizmo.scale");
+    public static final IKey FILM_GIZMO_SIZE = L10n.lang("bbs.ui.film.gizmo.size");
+    public static final IKey FILM_GIZMO_TARGET = L10n.lang("bbs.ui.film.gizmo.target");
+    public static final IKey FILM_GIZMO_THICKNESS = L10n.lang("bbs.ui.film.gizmo.thickness");
+    public static final IKey FILM_GIZMO_TOP = L10n.lang("bbs.ui.film.gizmo.top");
+    public static final IKey FILM_GIZMO_TOOLBAR_TITLE = L10n.lang("bbs.config.gizmos.gizmo_toolbar");
+    public static final IKey FILM_GIZMO_TRANSFORM = L10n.lang("bbs.ui.film.gizmo.transform");
+    public static final IKey FILM_GIZMO_TRANSLATE_SPEED = L10n.lang("bbs.ui.film.gizmo.translate_speed");
+    public static final IKey FILM_PREVIEW_GIZMO_TOOLBAR_HINT = L10n.lang("bbs.ui.film.preview.gizmo_toolbar.hint");
     public static final IKey FILM_GROUPS_ALL = L10n.lang("bbs.ui.film.groups.all");
     public static final IKey FILM_GROUPS_EXTRA_1 = L10n.lang("bbs.ui.film.groups.extra_1");
     public static final IKey FILM_GROUPS_EXTRA_2 = L10n.lang("bbs.ui.film.groups.extra_2");
@@ -636,6 +651,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_VISIBLE = L10n.lang("bbs.ui.forms.editors.general.visible");
     public static final IKey FORMS_EDITORS_ITEM_TITLE = L10n.lang("bbs.ui.forms.editors.item.title");
     public static final IKey FORMS_EDITORS_ITEM_TRANSFORMS = L10n.lang("bbs.ui.forms.editors.item.transforms");
+    public static final IKey FORMS_EDITORS_TRANSFORMS = L10n.lang("bbs.ui.forms.editors.transforms");
+    public static final IKey FORMS_EDITOR_LIMB_TRANSFORMS = L10n.lang("bbs.ui.forms.editor.limb_transforms");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_FAVORITES = L10n.lang("bbs.ui.forms.editors.item.picker.favorites");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_RECENT = L10n.lang("bbs.ui.forms.editors.item.picker.recent");
     public static final IKey FORMS_EDITORS_ITEM_PICKER_ALL = L10n.lang("bbs.ui.forms.editors.item.picker.all");
@@ -786,6 +803,8 @@ public class UIKeys
     public static final IKey FORMS_EDITOR_CONTEXT_REMOVE = L10n.lang("bbs.ui.forms.editor.context.remove");
     public static final IKey FORMS_EDITOR_FINISH = L10n.lang("bbs.ui.forms.editor.finish");
     public static final IKey FORMS_EDITOR_FORM = L10n.lang("bbs.ui.forms.editor.form");
+    public static final IKey FORMS_EDITOR_GIZMO_TOOLBAR_HINT = L10n.lang("bbs.ui.forms.editor.gizmo_toolbar.hint");
+    public static final IKey FORMS_EDITOR_GIZMO_TOOLBAR_TITLE = L10n.lang("bbs.config.gizmos.form_gizmo_toolbar");
     public static final IKey FORMS_EDITOR_KEYFRAME = L10n.lang("bbs.ui.forms.editor.keyframe");
     public static final IKey FORMS_EDITOR_MODEL_MODELS = L10n.lang("bbs.ui.forms.editor.model.models");
     public static final IKey FORMS_EDITOR_MODEL_PICK_MODEL = L10n.lang("bbs.ui.forms.editor.model.pick_model");
@@ -1475,6 +1494,9 @@ public class UIKeys
     public static final IKey VIDEO_SETTINGS_AUDIO_TOOLTIP = L10n.lang("bbs.ui.video_settings.audio-tooltip");
     public static final IKey VIDEO_SETTINGS_EDIT = L10n.lang("bbs.ui.video_settings.edit");
     public static final IKey CONFIG_GIZMO_ELEMENTS = L10n.lang("bbs.config.transformation.gizmo_elements");
+    public static final IKey CONFIG_GIZMOS_GIZMO_STYLE_1 = L10n.lang("bbs.config.gizmos.gizmo_style.style_1");
+    public static final IKey CONFIG_GIZMOS_GIZMO_STYLE_2 = L10n.lang("bbs.config.gizmos.gizmo_style.style_2");
+    public static final IKey CONFIG_GIZMOS_GIZMO_STYLE_3 = L10n.lang("bbs.config.gizmos.gizmo_style.style_3");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_EXPORT = L10n.lang("bbs.config.editor.preview_size_mode.export");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_CUSTOM = L10n.lang("bbs.config.editor.preview_size_mode.custom");
     public static final IKey CONFIG_EDITOR_PREVIEW_MODE_AUTO = L10n.lang("bbs.config.editor.preview_size_mode.auto");

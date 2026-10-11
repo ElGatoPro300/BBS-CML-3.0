@@ -26,6 +26,12 @@ public final class BBSClientMixinPlugin implements IMixinConfigPlugin
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName)
     {
+        if (mixinClassName.endsWith(".sodium.MobFeaturePoseMixin"))
+        {
+            return FabricLoader.getInstance().isModLoaded("sodium")
+                && this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
+        }
+
         if (!mixinClassName.endsWith(".iris.EntityVertexMixin"))
         {
             return true;

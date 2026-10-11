@@ -119,6 +119,10 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private final Matrix4f lastProjection = new Matrix4f();
     private final Matrix4f lastView = new Matrix4f();
+    /** Camera-relative block placement (no unreliable world stack); composed at UI draw. */
+    private final Matrix4f gizmoPlacement = new Matrix4f();
+    private final Matrix4f gizmoComposed = new Matrix4f();
+    private boolean hasGizmoPlacement;
     private final ModelBlockUndoHandler undoHandler = new ModelBlockUndoHandler(new ModelBlockUndoHost());
     private WorldRenderContext worldRenderContext;
 
@@ -238,7 +242,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             palette.editor.keys().register(Keys.MODEL_BLOCKS_TOGGLE_RENDERING, () -> toggleRendering = !toggleRendering);
             palette.editor.renderer.full(dashboard.getRoot());
             palette.editor.renderer.setTarget(this.modelBlock.getEntity());
-            palette.editor.renderer.setRenderForm(() -> !toggleRendering);
+            /* 2.2: F7 shows the world mesh via the entity renderer; keep gizmos/picking when
+             * gizmos_world_rendering is on, but hide the preview form mesh so it does not cover the world. */
+            palette.editor.renderer.setRenderForm(() ->
+                !toggleRendering || BBSSettings.gizmosWorldRendering.get());
+            palette.editor.renderer.setRenderFormMesh(() -> !toggleRendering);
             palette.getEvents().register(UIToggleEditorEvent.class, (e) ->
             {
                 if (e.editing)
@@ -304,7 +312,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.shadow,
             this.global,
             this.lookAt,
-            UI.label(UIKeys.FORMS_EDITORS_ITEM_TRANSFORMS).background().marginTop(UIConstants.SECTION_GAP),
+            UI.label(UIKeys.FORMS_EDITORS_TRANSFORMS).background().marginTop(UIConstants.SECTION_GAP),
             this.transform
         );
         this.scrollView.scroll.opposite().cancelScrolling();
@@ -636,10 +644,17 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         return this.lastProjection;
     }
 
+    /**
+     * Full menu viewport — the block gizmo is drawn on the full-screen world view.
+     * Using {@link #area} (panel under the dashboard menu bar) desyncs capture vs draw
+     * and makes the gizmo jump when the cursor enters the top chrome (2.2 contract).
+     */
     @Override
     public Area getGizmoArea()
     {
-        return this.area;
+        UIContext context = this.getContext();
+
+        return context != null ? context.menu.viewport : this.area;
     }
 
     @Override
@@ -735,9 +750,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             return;
         }
 
-        if (this.canUseGizmo())
+        if (this.canUseGizmo() && this.hasGizmoPlacement)
         {
-            this.renderStencil(this.worldRenderContext, context);
+            /* Re-compose with the latest this.lastView so leaving the window
+             * (or a stale world stack) cannot leave the UI draw on a bad matrix. */
+            this.applyGizmoPlacementToSingleton();
+
+            this.renderStencil(context);
 
             this.gizmo.renderGizmo(context);
             this.gizmo.update(context);
@@ -758,11 +777,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         }
     }
 
-    private void renderStencil(WorldRenderContext renderContext, UIContext context)
+    private void renderStencil(UIContext context)
     {
         Area viewport = this.getGizmoArea();
 
-        if (!viewport.isInside(context) || this.modelBlock == null)
+        if (!viewport.isInside(context) || this.modelBlock == null || !this.hasGizmoPlacement)
         {
             this.stencil.clearPicking();
 
@@ -780,28 +799,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         MatrixStackUtils.cacheMatrices();
         RenderSystem.setProjectionMatrix(this.lastProjection, VertexSorter.BY_Z);
 
-        MatrixStack worldStack = renderContext.matrixStack();
+        MatrixStack stack = new MatrixStack();
 
         Gizmo.INSTANCE.setViewportHeight(viewport.h);
-        worldStack.push();
-        worldStack.loadIdentity();
-        MatrixStackUtils.multiply(worldStack, this.lastView);
+        MatrixStackUtils.multiply(stack, this.gizmoComposed);
+        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
+        Gizmo.INSTANCE.renderStencil(stack);
 
-        BlockPos blockPos = this.modelBlock.getPos();
-        Transform transform = this.modelBlock.getProperties().getTransform();
-        Camera camera = renderContext.camera();
-        Vec3d pos = camera.getPos();
-
-        worldStack.push();
-        worldStack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
-                            blockPos.getY() + transform.translate.y - pos.y,
-                            blockPos.getZ() + 0.5D + transform.translate.z - pos.z);
-        worldStack.multiply(transform.createRotation());
-        Gizmo.INSTANCE.reorientForSpace(worldStack, this.transform.getSpace(), this.lastView, new Matrix3f());
-        Gizmo.INSTANCE.renderStencil(worldStack);
-        worldStack.pop();
-
-        worldStack.pop();
         MatrixStackUtils.restoreMatrices();
 
         int x = (int) ((context.mouseX - viewport.x) / (float) viewport.w * mainTexture.width);
@@ -833,7 +837,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     {
         super.renderInWorld(context);
 
-        Gizmo.INSTANCE.forgetPlacement();
+        /* Shadow / secondary passes must not clear the main-view placement (Iris). */
+        if (BBSRendering.isIrisShadowPass())
+        {
+            return;
+        }
 
         this.worldRenderContext = context;
         this.lastProjection.set(RenderSystem.getProjectionMatrix());
@@ -879,22 +887,70 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         if (this.canUseGizmo())
         {
-            BlockPos blockPos = this.modelBlock.getPos();
-            Transform transform = this.modelBlock.getProperties().getTransform();
-            MatrixStack stack = context.matrixStack();
-
-            Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
-            stack.push();
-            stack.translate(blockPos.getX() + 0.5D + transform.translate.x - pos.x,
-                            blockPos.getY() + transform.translate.y - pos.y,
-                            blockPos.getZ() + 0.5D + transform.translate.z - pos.z);
-            stack.multiply(transform.createRotation());
-            Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
-            Gizmo.INSTANCE.captureVisual(stack);
-            stack.pop();
+            this.captureGizmoPlacement(context, pos);
+            this.applyGizmoPlacementToSingleton();
+        }
+        else
+        {
+            this.hasGizmoPlacement = false;
+            Gizmo.INSTANCE.forgetPlacement();
         }
 
         RenderSystem.disableDepthTest();
+    }
+
+    /**
+     * Store a camera-relative block placement. Vanilla world stacks are unreliable
+     * (especially when the cursor leaves the window); Iris may already bake the view.
+     */
+    private void captureGizmoPlacement(WorldRenderContext context, Vec3d cameraPos)
+    {
+        BlockPos blockPos = this.modelBlock.getPos();
+        Transform transform = this.modelBlock.getProperties().getTransform();
+        double px = blockPos.getX() + 0.5D + transform.translate.x;
+        double py = blockPos.getY() + transform.translate.y;
+        double pz = blockPos.getZ() + 0.5D + transform.translate.z;
+
+        MatrixStack gizmoStack;
+
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            gizmoStack = context.matrixStack();
+            gizmoStack.push();
+            gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
+            gizmoStack.multiply(transform.createRotation());
+            this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
+            gizmoStack.pop();
+        }
+        else
+        {
+            gizmoStack = new MatrixStack();
+            gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
+            gizmoStack.multiply(transform.createRotation());
+            this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
+        }
+
+        this.hasGizmoPlacement = true;
+    }
+
+    private void applyGizmoPlacementToSingleton()
+    {
+        if (!this.hasGizmoPlacement)
+        {
+            Gizmo.INSTANCE.forgetPlacement();
+
+            return;
+        }
+
+        Gizmo.composeVisualMatrix(this.gizmoPlacement, this.lastView, this.gizmoComposed);
+
+        MatrixStack stack = new MatrixStack();
+
+        MatrixStackUtils.multiply(stack, this.gizmoComposed);
+        Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
+        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
+        Gizmo.INSTANCE.captureVisual(stack);
+
     }
 
     private ModelBlockEntity getClosestObject(Vector3d finalPosition, Vector3f mouseDirection)

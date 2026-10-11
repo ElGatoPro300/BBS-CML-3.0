@@ -5,7 +5,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -165,9 +165,9 @@ public class FormProperties extends ValueGroup
                     {
                         Form targetForm = FormUtils.getForm(form, formPath);
 
-                        if (targetForm instanceof ModelForm modelForm)
+                        if (targetForm instanceof IPosedForm posedForm)
                         {
-                            modelForm.pose.setRuntimeValue(null);
+                            posedForm.getPose().setRuntimeValue(null);
                         }
                     }
                 }
@@ -195,25 +195,25 @@ public class FormProperties extends ValueGroup
             String bone = poseBonePath.bone();
             Form targetForm = FormUtils.getForm(form, formPath);
 
-            if (targetForm instanceof ModelForm modelForm)
+            if (targetForm instanceof IPosedForm posedForm)
             {
                 KeyframeSegment segment = value.find(tick);
 
                 if (segment != null)
                 {
                     /* Copy on write */
-                    if (modelForm.pose.getRuntimeValue() == null)
+                    if (posedForm.getPose().getRuntimeValue() == null)
                     {
-                        modelForm.pose.setRuntimeValue(modelForm.pose.getOriginalValue().copy());
+                        posedForm.getPose().setRuntimeValue(posedForm.getPose().getOriginalValue().copy());
                     }
 
-                    PoseTransform transform = modelForm.pose.get().get(bone);
+                    PoseTransform transform = posedForm.getPose().get().get(bone);
                     boolean isNew = transform == null;
 
                     if (isNew)
                     {
                         transform = new PoseTransform();
-                        modelForm.pose.get().transforms.put(bone, transform);
+                        posedForm.getPose().get().transforms.put(bone, transform);
                     }
 
                     Transform interpolated = (Transform) this.interpolateValue(value, new PoseTransform(), segment, blend);
