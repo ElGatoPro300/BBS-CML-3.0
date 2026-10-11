@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
+import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
@@ -23,6 +24,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -33,6 +35,7 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -87,6 +90,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.setUndoId(this.host.getUndoId());
         this.keyframeEditor.view.duration(this.host.getDuration());
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
+        this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
         );
@@ -368,14 +372,10 @@ public class UIModifiersTimelineView extends UIElement
     {
         if (ownership == ModifierTrackOwnership.CONTEXT)
         {
-            if (maps != null && maps.hasNonEmptyChannelsForInstance(modifier.instanceId.get()))
+            /* Clear keys + remove — no KEEP_KEYS gate (4j UX). */
+            if (maps != null)
             {
-                if (context != null)
-                {
-                    context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
-                }
-
-                return;
+                maps.removeChannelsForInstance(modifier.instanceId.get());
             }
 
             ModifierStack contextStack = this.trackModel.getContextStack();
@@ -395,25 +395,43 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        if (ModifierKeyframeUiCleanup.hasKeysForModifier(context, form, modifier))
-        {
-            if (context != null)
-            {
-                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_KEEP_KEYS);
-            }
+        /* Form-owned: promote to keyed contexts when keys exist; else hard-remove. */
+        boolean hadKeys = ModifierKeyframeUiCleanup.hasKeysForModifier(context, form, modifier);
 
+        if (!ModifierOwnershipUi.removeOrPromoteFromForm(context, form, modifier))
+        {
             return;
         }
 
-        form.modifiers.removeModifier(modifier);
+        if (hadKeys && context != null)
+        {
+            context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
+        }
 
         if (BBSSettings.editorLayoutSettings != null)
         {
             BBSSettings.editorLayoutSettings.setModifierTrackExpanded(modifier.instanceId.get(), false);
         }
 
-        ModifierKeyframeUiCleanup.removeChannelsForModifier(context, form, modifier);
         this.afterStackChange();
+    }
+
+    private List<Integer> measureTopLevelHeights()
+    {
+        List<Integer> heights = new ArrayList<>();
+        UIKeyframeDopeSheet dope = this.keyframeEditor.view.getDopeSheet();
+
+        if (dope == null)
+        {
+            return heights;
+        }
+
+        for (UIKeyframeElement element : dope.getElements())
+        {
+            heights.add(dope.measureElementHeight(element));
+        }
+
+        return heights;
     }
 
     private void openPicker(Form form)

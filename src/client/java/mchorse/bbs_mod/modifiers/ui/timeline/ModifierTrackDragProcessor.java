@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
+import java.util.List;
+
 /**
  * Zero-UI stack reorder math for modifier timeline drag handles.
  * Reorder stays within the owning stack (form or context).
@@ -29,8 +31,10 @@ public final class ModifierTrackDragProcessor
         ModifierTrackOwnership ownership = model.ownershipOf(instanceId);
         ModifierStack stack = model.getStack(ownership);
 
-        if (ownership == null || stack == null)
+        if (ownership == null || stack == null || stack.size() <= 1)
         {
+            /* Nothing to reorder within a single-item owning stack (e.g. one
+             * form + one film track — cross-stack order is fixed form-then-context). */
             this.clear();
 
             return;
@@ -56,7 +60,12 @@ public final class ModifierTrackDragProcessor
         this.listOriginY = listOriginY;
     }
 
-    public void update(int mouseY, double trackHeight)
+    /**
+     * @param topLevelHeights pixel height of each concat entry (compact sheet or
+     *                        expanded group header+children), or {@code null} to
+     *                        fall back to uniform {@code trackHeight} rows
+     */
+    public void update(int mouseY, double trackHeight, List<Integer> topLevelHeights)
     {
         if (!this.isDragging() || trackHeight <= 0D || this.groupSize <= 0)
         {
@@ -64,7 +73,7 @@ public final class ModifierTrackDragProcessor
         }
 
         int relative = mouseY - this.listOriginY;
-        int visual = (int) Math.floor(relative / trackHeight);
+        int visual = this.visualIndexAt(relative, trackHeight, topLevelHeights);
         int local = visual - this.groupStart;
 
         if (local < 0)
@@ -130,6 +139,37 @@ public final class ModifierTrackDragProcessor
     public int getHighlightIndex()
     {
         return this.isDragging() ? this.groupStart + this.toLocal : -1;
+    }
+
+    private int visualIndexAt(int relative, double trackHeight, List<Integer> topLevelHeights)
+    {
+        if (topLevelHeights == null || topLevelHeights.isEmpty())
+        {
+            int visual = (int) Math.floor(relative / trackHeight);
+
+            return Math.max(0, visual);
+        }
+
+        if (relative <= 0)
+        {
+            return 0;
+        }
+
+        int acc = 0;
+
+        for (int i = 0; i < topLevelHeights.size(); i++)
+        {
+            int h = Math.max(1, topLevelHeights.get(i));
+
+            if (relative < acc + h)
+            {
+                return i;
+            }
+
+            acc += h;
+        }
+
+        return topLevelHeights.size() - 1;
     }
 
     private int indexOf(ModifierStack stack, String instanceId)

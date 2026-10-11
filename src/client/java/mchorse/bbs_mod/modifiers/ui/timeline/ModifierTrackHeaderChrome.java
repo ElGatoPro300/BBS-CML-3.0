@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
@@ -26,6 +28,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Runnable onExpandToggled;
     private final Runnable onReorderCommitted;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
+    private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
@@ -36,6 +39,14 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         this.model = model;
         this.onExpandToggled = onExpandToggled;
         this.onReorderCommitted = onReorderCommitted;
+    }
+
+    /**
+     * Pixel heights of each concat top-level row (compact sheet or expanded group).
+     */
+    public void setTopLevelHeights(Supplier<List<Integer>> topLevelHeights)
+    {
+        this.topLevelHeights = topLevelHeights == null ? Collections::emptyList : topLevelHeights;
     }
 
     @Override
@@ -60,7 +71,23 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean hasDragHandle(UIKeyframeElement element)
     {
-        return this.applies(element);
+        if (!this.applies(element))
+        {
+            return false;
+        }
+
+        String id = this.instanceId(element);
+        ModifierTrackListModel trackModel = this.model.get();
+
+        if (id == null || trackModel == null)
+        {
+            return false;
+        }
+
+        ModifierTrackOwnership ownership = trackModel.ownershipOf(id);
+        ModifierStack stack = trackModel.getStack(ownership);
+
+        return stack != null && stack.size() > 1;
     }
 
     @Override
@@ -125,7 +152,9 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void onDragMove(int mouseY, double trackHeight)
     {
-        this.drag.update(mouseY, trackHeight);
+        List<Integer> heights = this.topLevelHeights.get();
+
+        this.drag.update(mouseY, trackHeight, heights);
     }
 
     @Override

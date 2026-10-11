@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -223,9 +224,21 @@ public abstract class FormRenderer <T extends Form>
                 this.form,
                 ModifierKeyframeContext.FORM_DEFAULTS,
                 null,
-                0F
+                this.clientTick()
             );
         }
+    }
+
+    protected float clientTick()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client.player != null)
+        {
+            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
+        }
+
+        return 0F;
     }
 
     private void applyTransform(Transform transform, Transform overlay)
@@ -317,7 +330,7 @@ public abstract class FormRenderer <T extends Form>
                 part,
                 ModifierKeyframeContext.FORM_DEFAULTS,
                 null,
-                0F
+                this.clientTick()
             );
         }
 

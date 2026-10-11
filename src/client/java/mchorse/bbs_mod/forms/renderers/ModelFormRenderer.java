@@ -34,7 +34,6 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
 import net.minecraft.client.util.math.MatrixStack;
@@ -206,18 +205,6 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
                 this.clientTick()
             );
         }
-    }
-
-    private float clientTick()
-    {
-        MinecraftClient client = MinecraftClient.getInstance();
-
-        if (client.player != null)
-        {
-            return client.player.age + client.getRenderTickCounter().getTickDelta(false);
-        }
-
-        return 0F;
     }
 
     private void applyPose(Pose targetPose, Pose pose)

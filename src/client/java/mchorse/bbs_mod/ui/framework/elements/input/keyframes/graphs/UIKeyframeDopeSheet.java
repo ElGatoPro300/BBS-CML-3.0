@@ -124,6 +124,16 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         return y;
     }
 
+    public List<UIKeyframeElement> getElements()
+    {
+        return this.elements;
+    }
+
+    public int measureElementHeight(UIKeyframeElement element)
+    {
+        return this.getElementHeight(element);
+    }
+
     private int getElementHeight(UIKeyframeElement element)
     {
         if (element instanceof UIKeyframeSheet sheet && !this.isVisible(sheet))

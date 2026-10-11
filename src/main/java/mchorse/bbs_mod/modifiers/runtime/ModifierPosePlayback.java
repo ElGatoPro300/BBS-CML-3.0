@@ -75,7 +75,7 @@ public final class ModifierPosePlayback
         }
 
         applyLimbStack(pose, form.modifiers, context, maps, tick);
-        applyLimbStack(pose, contextModifiers, context, maps, tick);
+        applyLimbStack(pose, contextModifiers, context, maps, tick, form.modifiers);
     }
 
     /**
@@ -115,7 +115,7 @@ public final class ModifierPosePlayback
         }
 
         applyBodyPartStack(transform, part, ownerForm.modifiers, context, maps, tick);
-        applyBodyPartStack(transform, part, contextModifiers, context, maps, tick);
+        applyBodyPartStack(transform, part, contextModifiers, context, maps, tick, ownerForm.modifiers);
     }
 
     /**
@@ -153,7 +153,7 @@ public final class ModifierPosePlayback
         }
 
         applyFormStack(transform, form.modifiers, context, maps, tick);
-        applyFormStack(transform, contextModifiers, context, maps, tick);
+        applyFormStack(transform, contextModifiers, context, maps, tick, form.modifiers);
     }
 
     private static boolean hasModifiers(ModifierStack stack)
@@ -169,6 +169,18 @@ public final class ModifierPosePlayback
         float tick
     )
     {
+        applyLimbStack(pose, stack, context, maps, tick, null);
+    }
+
+    private static void applyLimbStack(
+        Pose pose,
+        ModifierStack stack,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack skipIfAlsoIn
+    )
+    {
         if (!hasModifiers(stack))
         {
             return;
@@ -176,6 +188,11 @@ public final class ModifierPosePlayback
 
         for (Modifier modifier : stack.getAllTyped())
         {
+            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
+            {
+                continue;
+            }
+
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
                 continue;
@@ -224,6 +241,19 @@ public final class ModifierPosePlayback
         float tick
     )
     {
+        applyBodyPartStack(transform, part, stack, context, maps, tick, null);
+    }
+
+    private static void applyBodyPartStack(
+        Transform transform,
+        BodyPart part,
+        ModifierStack stack,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack skipIfAlsoIn
+    )
+    {
         if (!hasModifiers(stack))
         {
             return;
@@ -231,6 +261,11 @@ public final class ModifierPosePlayback
 
         for (Modifier modifier : stack.getAllTyped())
         {
+            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
+            {
+                continue;
+            }
+
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
                 continue;
@@ -272,6 +307,18 @@ public final class ModifierPosePlayback
         float tick
     )
     {
+        applyFormStack(transform, stack, context, maps, tick, null);
+    }
+
+    private static void applyFormStack(
+        Transform transform,
+        ModifierStack stack,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack skipIfAlsoIn
+    )
+    {
         if (!hasModifiers(stack))
         {
             return;
@@ -279,6 +326,11 @@ public final class ModifierPosePlayback
 
         for (Modifier modifier : stack.getAllTyped())
         {
+            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
+            {
+                continue;
+            }
+
             if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
             {
                 continue;
