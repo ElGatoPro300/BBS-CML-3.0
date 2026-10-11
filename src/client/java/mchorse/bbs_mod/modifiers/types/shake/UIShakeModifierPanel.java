@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 /**
  * Inspector for {@link ShakeModifier}: shared filter chrome + amount / speed.
  * When {@link #animatableSink} is set (film/state timeline), amount/speed write
- * keyframes at the playhead instead of form defaults.
+ * keyframes at the selected keyframe tick (else playhead).
  */
 public class UIShakeModifierPanel extends UIModifierPanel
 {
@@ -45,6 +45,7 @@ public class UIShakeModifierPanel extends UIModifierPanel
                 this.amount.setValue(this.readAmount());
             }
         });
+        this.wireAnimatableTrackpad(this.amount);
 
         this.speed = new UITrackpad((v) ->
         {
@@ -70,6 +71,7 @@ public class UIShakeModifierPanel extends UIModifierPanel
                 this.speed.setValue(this.readSpeed());
             }
         });
+        this.wireAnimatableTrackpad(this.speed);
 
         this.mountLayout();
     }

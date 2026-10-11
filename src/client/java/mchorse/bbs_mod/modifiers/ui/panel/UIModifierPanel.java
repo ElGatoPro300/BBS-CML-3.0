@@ -15,6 +15,8 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
@@ -130,6 +132,33 @@ public abstract class UIModifierPanel extends UIElement
     public void setAnimatableSink(ModifierAnimatableSink sink)
     {
         this.animatableSink = sink;
+    }
+
+    /**
+     * Batch trackpad drags through {@link ModifierAnimatableSink#beginEdit()} /
+     * {@link ModifierAnimatableSink#endEdit()} when a timeline sink is mounted.
+     */
+    protected final void wireAnimatableTrackpad(UITrackpad trackpad)
+    {
+        if (trackpad == null)
+        {
+            return;
+        }
+
+        trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.beginEdit();
+            }
+        });
+        trackpad.getEvents().register(UITrackpadDragEndEvent.class, (e) ->
+        {
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.endEdit();
+            }
+        });
     }
 
     public void fill(Modifier modifier)

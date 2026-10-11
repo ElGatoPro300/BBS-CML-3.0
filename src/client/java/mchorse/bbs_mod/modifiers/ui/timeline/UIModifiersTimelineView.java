@@ -21,6 +21,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -269,7 +270,7 @@ public class UIModifiersTimelineView extends UIElement
 
         if (factory == null)
         {
-            return inspector;
+            return this.asScrollableSidePanel(inspector);
         }
 
         if (inspector != null)
@@ -278,6 +279,28 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return factory;
+    }
+
+    /**
+     * Inspector-only side panel (no {@link UIKeyframeFactory}): same scroll
+     * chrome as the factory so tall type panels do not overflow.
+     */
+    private UIElement asScrollableSidePanel(UIElement content)
+    {
+        if (content == null)
+        {
+            return null;
+        }
+
+        UIElement root = new UIElement();
+        UIScrollView scroll = UI.scrollView(UIConstants.MARGIN, Math.max(UIConstants.SCROLL_PADDING, 4));
+
+        scroll.scroll.cancelScrolling();
+        scroll.full(root);
+        scroll.add(content);
+        root.add(scroll);
+
+        return root;
     }
 
     /**
@@ -297,7 +320,7 @@ public class UIModifiersTimelineView extends UIElement
             instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         }
 
-        UIElement panel = this.createModifierInspectorForInstance(instanceId);
+        UIElement panel = this.asScrollableSidePanel(this.createModifierInspectorForInstance(instanceId));
 
         if (panel != null)
         {
@@ -359,11 +382,8 @@ public class UIModifiersTimelineView extends UIElement
             maps,
             this.host.getKeyframeContext(),
             () -> this.resolveAnimatableTick(modifier),
-            () ->
-            {
-                this.keyframeEditor.view.triggerChange();
-                this.host.onModified();
-            }
+            this.keyframeEditor.view,
+            this.host::onModified
         ));
         panel.setForm(form);
         panel.fill(modifier);

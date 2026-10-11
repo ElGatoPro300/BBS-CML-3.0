@@ -479,6 +479,12 @@ public class UIAnimationStateEditor extends UIElement
         {
             return () -> UIAnimationStateEditor.this.editor.setInspectorMode(UIFormEditor.InspectorMode.KEYFRAME);
         }
+
+        @Override
+        public void onModified()
+        {
+            UIAnimationStateEditor.this.editor.markNextUndoUnmergeable();
+        }
     }
 
     private void flushForm(List<UIKeyframeSheet> sheets, List<UIKeyframeSheet> formSheets, Form form)

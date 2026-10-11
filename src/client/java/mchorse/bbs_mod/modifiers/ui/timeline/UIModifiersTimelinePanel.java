@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
+import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -134,6 +135,17 @@ public class UIModifiersTimelinePanel extends UIElement
             if (currentFilm != null)
             {
                 UIReplaysEditor.renderBackground(context, view, currentFilm.camera, 0);
+            }
+        }
+
+        @Override
+        public void onModified()
+        {
+            UIFilmUndoHandler handler = UIModifiersTimelinePanel.this.film.getUndoHandler();
+
+            if (handler != null)
+            {
+                handler.markNextUndoUnmergeable();
             }
         }
     }

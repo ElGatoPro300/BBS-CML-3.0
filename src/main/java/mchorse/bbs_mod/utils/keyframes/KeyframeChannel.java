@@ -230,7 +230,19 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
      */
     public int insert(float tick, T value)
     {
-        this.preNotify();
+        return this.insert(tick, value, true);
+    }
+
+    /**
+     * Same as {@link #insert(float, Object)} but optionally skips Value
+     * notifications (for UI batching via cache/submit).
+     */
+    public int insert(float tick, T value, boolean notify)
+    {
+        if (notify)
+        {
+            this.preNotify();
+        }
 
         Keyframe<T> prev;
 
@@ -243,7 +255,10 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
                 this.add(0, new Keyframe<>("", this.factory, tick, value));
                 this.sort();
 
-                this.postNotify();
+                if (notify)
+                {
+                    this.postNotify();
+                }
 
                 return 0;
             }
@@ -257,7 +272,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
             if (frame.getTick() == tick)
             {
                 frame.setValue(value);
-                this.postNotify();
+
+                if (notify)
+                {
+                    this.postNotify();
+                }
 
                 return index;
             }
@@ -273,7 +292,11 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
         this.add(index, new Keyframe<T>("", this.factory, tick, value));
         this.sort();
-        this.postNotify();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
 
         return index;
     }

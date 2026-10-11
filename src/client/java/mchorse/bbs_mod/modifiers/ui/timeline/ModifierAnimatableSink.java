@@ -9,4 +9,14 @@ public interface ModifierAnimatableSink
     void writeFloat(String paramId, float value);
 
     float readFloat(String paramId, float formDefault);
+
+    /** Begin a batched edit (e.g. trackpad drag) for a single undo step. */
+    default void beginEdit()
+    {
+    }
+
+    /** End a batched edit and commit undo. */
+    default void endEdit()
+    {
+    }
 }

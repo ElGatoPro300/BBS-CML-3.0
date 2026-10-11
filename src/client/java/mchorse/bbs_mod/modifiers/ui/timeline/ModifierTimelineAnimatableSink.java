@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.function.DoubleSupplier;
@@ -15,6 +16,9 @@ import java.util.function.DoubleSupplier;
  * Inserts/updates float channels on {@link ModifierKeyframeMaps} at a supplied
  * tick (selected keyframe of this modifier, else playhead); reads via
  * {@link ModifierKeyframeResolver} at the same tick.
+ *
+ * <p>Writes are batched through {@link UIKeyframes#cacheKeyframes()} /
+ * {@link UIKeyframes#submitKeyframes()} so trackpad drags become one undo step.</p>
  */
 public final class ModifierTimelineAnimatableSink implements ModifierAnimatableSink
 {
@@ -22,23 +26,62 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private final ModifierKeyframeMaps maps;
     private final ModifierKeyframeContext context;
     private final DoubleSupplier tickSupplier;
-    private final Runnable afterWrite;
+    private final UIKeyframes keyframes;
+    private final Runnable afterCommit;
+
+    private boolean batching;
 
     public ModifierTimelineAnimatableSink(
         Modifier modifier,
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext context,
         DoubleSupplier tickSupplier,
-        Runnable afterWrite
+        UIKeyframes keyframes,
+        Runnable afterCommit
     )
     {
         this.modifier = modifier;
         this.maps = maps;
         this.context = context == null ? ModifierKeyframeContext.FILM_REPLAY : context;
         this.tickSupplier = tickSupplier == null ? () -> 0D : tickSupplier;
-        this.afterWrite = afterWrite == null ? () ->
+        this.keyframes = keyframes;
+        this.afterCommit = afterCommit == null ? () ->
         {
-        } : afterWrite;
+        } : afterCommit;
+    }
+
+    @Override
+    public void beginEdit()
+    {
+        if (this.batching)
+        {
+            return;
+        }
+
+        this.batching = true;
+
+        if (this.keyframes != null)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+    }
+
+    @Override
+    public void endEdit()
+    {
+        if (!this.batching)
+        {
+            return;
+        }
+
+        this.batching = false;
+
+        if (this.keyframes != null)
+        {
+            this.keyframes.submitKeyframes();
+        }
+
+        this.afterCommit.run();
     }
 
     @Override
@@ -72,9 +115,31 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         KeyframeChannel<Float> channel = (KeyframeChannel<Float>) raw;
+        boolean singleShot = !this.batching;
+        boolean useCacheSubmit = this.keyframes != null;
 
-        channel.insert((float) this.tickSupplier.getAsDouble(), value);
-        this.afterWrite.run();
+        if (singleShot && useCacheSubmit)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+
+        /* Quiet mutate when cache/submit owns undo; otherwise notify Value tree. */
+        channel.insert((float) this.tickSupplier.getAsDouble(), value, !useCacheSubmit);
+
+        if (useCacheSubmit)
+        {
+            this.keyframes.triggerChange();
+        }
+
+        if (singleShot)
+        {
+            if (useCacheSubmit)
+            {
+                this.keyframes.submitKeyframes();
+            }
+
+            this.afterCommit.run();
+        }
     }
 
     @Override

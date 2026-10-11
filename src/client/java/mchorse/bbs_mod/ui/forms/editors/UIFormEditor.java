@@ -458,6 +458,15 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         return this.inspectorMode;
     }
 
+    /** Discrete undo step for the next value change batch (e.g. modifier key writes). */
+    public void markNextUndoUnmergeable()
+    {
+        if (this.undoHandler != null)
+        {
+            this.undoHandler.markNextUndoUnmergeable();
+        }
+    }
+
     void createFormContextMenu(ContextMenuManager menu)
     {
         this.bodyPartActions.createFormContextMenu(menu);
