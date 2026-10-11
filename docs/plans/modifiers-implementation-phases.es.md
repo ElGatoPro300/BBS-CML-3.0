@@ -142,7 +142,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 | | **4h** | UX híbrida timeline: keys pisan defaults del form; clear keys ≠ quitar slot | — | **Media** | Tras 4g |
 | | **4i** ★ | Ownership asimétrico: espejo form + Add timeline solo-contexto | — | **Fuerte** | ✅ Landed |
 | | **4j** | Transferencia ownership: promote al quitar del form + bake→form desde film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | **4k-a/b/d** ✅; 4k-c pendiente |
+| | **4k** | Higiene post-4j: clear playback, inspector sin key, demote state, arm nested | — | **Media** | ✅ Landed |
 | **5 Variables** | **5a** ★ | Modelo numérico de variables + storage film/replay | — | **Fuerte** | Preferible tras 4k |
 | | **5b** | Shell UI de Variables timeline + lanes de keys | — | **Auto** → Media | |
 | | **5c** ★ | Perfil de **parser** Modifier Math (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte si se atasca) | Tras 5a |
@@ -436,7 +436,7 @@ Nunca dejar la misma instancia lógica en ambos stacks a la vez.
 promote B; menú film **Añadir al form base** (bake playhead); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Higiene post-4j ★ (Media) — en curso (4k-a/b/d ✅)
+### 4k — Higiene post-4j ★ (Media) — ✅ landed
 
 Cierra huecos del audit CLI de 4j y UX posterior. No reabre ownership (4i/4j).
 Un PR con cuatro slices pequeños.
@@ -478,10 +478,10 @@ escribiendo en playhead.
 **DoD:** Add Shake sin keys → abrir inspector → cambiar Limb/defaults; playback
 OK; insertar key sigue funcionando.
 
-##### 4k-c — Demote en state
+##### 4k-c — Demote en state — ✅ landed
 
-Misma acción de menú si `ANIMATION_STATE` + ownership CONTEXT; bake playhead +
-move a form. Reutilizar locale `add_to_form_base`.
+Menú “Add to form base” también con `ANIMATION_STATE` + ownership CONTEXT
+(además de film). Misma `demoteContextToForm` + locale; icono POSE→MORPH.
 
 **DoD:** Shake solo-state → demote → panel form + icono MORPH; keys del state
 siguen pisando.
@@ -650,7 +650,7 @@ Tras **1a**, **2\*** y **3a** pueden ir en paralelo; **3e** necesita picker **2d
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a/b/d ✅; c 🔳 |
+| 4k | Media | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |

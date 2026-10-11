@@ -341,7 +341,7 @@ public class UIModifiersTimelineView extends UIElement
                     }
 
                     if (ownership == ModifierTrackOwnership.CONTEXT
-                        && this.host.getKeyframeContext() == ModifierKeyframeContext.FILM_REPLAY)
+                        && this.isDemoteContext(this.host.getKeyframeContext()))
                     {
                         menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
                             this.demoteToFormBase(modifier, owningStack, maps)
@@ -378,6 +378,13 @@ public class UIModifiersTimelineView extends UIElement
             tick
         );
         this.afterStackChange();
+    }
+
+    /** Film replay and animation-state context stacks can bake → form (4k-c). */
+    private boolean isDemoteContext(ModifierKeyframeContext context)
+    {
+        return context == ModifierKeyframeContext.FILM_REPLAY
+            || context == ModifierKeyframeContext.ANIMATION_STATE;
     }
 
     private void removeModifier(

@@ -141,7 +141,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 | | **4h** | Hybrid timeline UX: keys override form defaults; clear keys ≠ remove slot | — | **Media** | After 4g |
 | | **4i** ★ | Asymmetric ownership: form mirror + context-only timeline Add | — | **Fuerte** | ✅ Landed |
 | | **4j** | Ownership transfer: promote on form-remove + bake→form from film | — | **Media** → Fuerte | ✅ Landed |
-| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | **4k-a/b/d** ✅; 4k-c pending |
+| | **4k** | Post-4j hygiene: playback clear, inspector w/o key, state demote, nested arm | — | **Media** | ✅ Landed |
 | **5 Variables** | **5a** ★ | Numeric variable model + film/replay storage | — | **Fuerte** | After 4k preferred |
 | | **5b** | Variables timeline UI shell + key lanes | — | **Auto** → Media | |
 | | **5c** ★ | Modifier Math **parser profile** (`math.*`, `bbs.*`) | — | **Fuerte** (Muy fuerte if stalls) | After 5a |
@@ -509,7 +509,7 @@ form Remove → promote fan-out B + notify; film context menu
 **Add to form base** (bake playhead, move to form); locales
 `add_to_form_base` / `promoted_to_context`.
 
-### 4k — Post-4j hygiene ★ (Media) — in progress (4k-a/b/d ✅)
+### 4k — Post-4j hygiene ★ (Media) — ✅ landed
 
 Closes gaps found in the 4j CLI audit and follow-up UX passes. Does **not**
 reopen ownership rules (4i/4j). Prefer one PR with four small slices.
@@ -557,15 +557,11 @@ Animatable sink still inserts at playhead when params change.
 **DoD:** After Timeline Add Shake (no keys), open inspector, change Limb /
 amount defaults; film playback reflects defaults; inserting a key still works.
 
-##### 4k-c — State timeline demote
+##### 4k-c — State timeline demote — ✅ landed
 
-**Problem:** “Add to form base” is gated on `FILM_REPLAY` only. Animation-state
-context modifiers cannot bake→form.
-
-**Approach:** Same menu action when
-`getKeyframeContext() == ANIMATION_STATE` and ownership is CONTEXT; call
-`demoteContextToForm` with state’s maps + playhead. Icon stays POSE→MORPH.
-Locales: reuse `add_to_form_base` (already generic).
+**Landed:** menu “Add to form base” when ownership is CONTEXT and keyframe
+context is `FILM_REPLAY` **or** `ANIMATION_STATE`. Reuses
+`demoteContextToForm` + locale; icon POSE→MORPH after demote.
 
 **DoD:** State-only Shake → menu demote → appears in form Modifiers; track icon
 MORPH; state keys still override.
@@ -752,7 +748,7 @@ Parallel after **1a**: **2\*** and **3a** can proceed on different people/chats;
 | 4h | Media | ✅ |
 | 4i ★ | Fuerte | ✅ |
 | 4j | Media→Fuerte | ✅ |
-| 4k | Media | 4k-a/b/d ✅; c 🔳 |
+| 4k | Media | ✅ |
 | 5a ★ | Fuerte | 🔳 |
 | 5b | Auto | 🔳 |
 | 5c ★ | Fuerte | 🔳 |
