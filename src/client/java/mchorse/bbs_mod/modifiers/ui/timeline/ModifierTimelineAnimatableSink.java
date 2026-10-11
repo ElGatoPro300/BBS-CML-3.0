@@ -12,29 +12,30 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import java.util.function.DoubleSupplier;
 
 /**
- * Inserts/updates float channels on {@link ModifierKeyframeMaps} at the
- * timeline playhead; reads via {@link ModifierKeyframeResolver}.
+ * Inserts/updates float channels on {@link ModifierKeyframeMaps} at a supplied
+ * tick (selected keyframe of this modifier, else playhead); reads via
+ * {@link ModifierKeyframeResolver} at the same tick.
  */
 public final class ModifierTimelineAnimatableSink implements ModifierAnimatableSink
 {
     private final Modifier modifier;
     private final ModifierKeyframeMaps maps;
     private final ModifierKeyframeContext context;
-    private final DoubleSupplier playheadTick;
+    private final DoubleSupplier tickSupplier;
     private final Runnable afterWrite;
 
     public ModifierTimelineAnimatableSink(
         Modifier modifier,
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext context,
-        DoubleSupplier playheadTick,
+        DoubleSupplier tickSupplier,
         Runnable afterWrite
     )
     {
         this.modifier = modifier;
         this.maps = maps;
         this.context = context == null ? ModifierKeyframeContext.FILM_REPLAY : context;
-        this.playheadTick = playheadTick == null ? () -> 0D : playheadTick;
+        this.tickSupplier = tickSupplier == null ? () -> 0D : tickSupplier;
         this.afterWrite = afterWrite == null ? () ->
         {
         } : afterWrite;
@@ -72,7 +73,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
 
         KeyframeChannel<Float> channel = (KeyframeChannel<Float>) raw;
 
-        channel.insert((float) this.playheadTick.getAsDouble(), value);
+        channel.insert((float) this.tickSupplier.getAsDouble(), value);
         this.afterWrite.run();
     }
 
@@ -90,7 +91,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.context,
             this.maps,
             path,
-            (float) this.playheadTick.getAsDouble(),
+            (float) this.tickSupplier.getAsDouble(),
             formDefault
         );
     }

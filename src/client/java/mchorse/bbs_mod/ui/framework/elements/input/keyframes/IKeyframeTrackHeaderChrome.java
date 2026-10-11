@@ -36,4 +36,13 @@ public interface IKeyframeTrackHeaderChrome
     public default void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
     }
+
+    /**
+     * Label-strip click outside drag/expand icons (e.g. open a side inspector).
+     * @return true if the click was consumed
+     */
+    public default boolean onHeaderSelect(UIKeyframeElement element)
+    {
+        return false;
+    }
 }

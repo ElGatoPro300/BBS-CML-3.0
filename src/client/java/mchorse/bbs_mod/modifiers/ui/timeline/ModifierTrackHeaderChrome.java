@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
@@ -26,18 +27,21 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Supplier<ModifierTrackListModel> model;
     private final Runnable onExpandToggled;
     private final Runnable onReorderCommitted;
+    private final Consumer<UIKeyframeElement> onHeaderSelect;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
         Runnable onExpandToggled,
-        Runnable onReorderCommitted
+        Runnable onReorderCommitted,
+        Consumer<UIKeyframeElement> onHeaderSelect
     )
     {
         this.model = model;
         this.onExpandToggled = onExpandToggled;
         this.onReorderCommitted = onReorderCommitted;
+        this.onHeaderSelect = onHeaderSelect;
     }
 
     /**
@@ -191,6 +195,19 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         }
 
         return trackModel.visualIndexOf(id);
+    }
+
+    @Override
+    public boolean onHeaderSelect(UIKeyframeElement element)
+    {
+        if (this.onHeaderSelect == null || !this.applies(element))
+        {
+            return false;
+        }
+
+        this.onHeaderSelect.accept(element);
+
+        return true;
     }
 
     @Override

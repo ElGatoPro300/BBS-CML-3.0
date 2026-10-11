@@ -67,7 +67,8 @@ public class UIModifiersTimelineView extends UIElement
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
             this::forceResync,
-            this::afterStackChange
+            this::afterStackChange,
+            this::openModifierInspectorFromHeader
         );
 
         this.emptyHint = UI.label(UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY).background();
@@ -280,8 +281,33 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Same chrome as the form editor, but animatable params write keys at the
-     * playhead via {@link ModifierAnimatableSink} (form defaults stay intact).
+     * Label-strip click on a modifier track (no keyframe required): mount the
+     * type inspector on the shared edit target.
+     */
+    private void openModifierInspectorFromHeader(UIKeyframeElement element)
+    {
+        String instanceId = null;
+
+        if (element instanceof ModifierTrackGroup group)
+        {
+            instanceId = group.instanceId;
+        }
+        else if (element instanceof UIKeyframeSheet sheet)
+        {
+            instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        }
+
+        UIElement panel = this.createModifierInspectorForInstance(instanceId);
+
+        if (panel != null)
+        {
+            this.keyframeEditor.showEditPanel(panel);
+        }
+    }
+
+    /**
+     * Same chrome as the form editor, but animatable params write keys via
+     * {@link ModifierAnimatableSink} (form defaults stay intact).
      */
     private UIElement createModifierInspector(Keyframe keyframe)
     {
@@ -332,7 +358,7 @@ public class UIModifiersTimelineView extends UIElement
             modifier,
             maps,
             this.host.getKeyframeContext(),
-            () -> this.keyframeEditor.view.getTick(),
+            () -> this.resolveAnimatableTick(modifier),
             () ->
             {
                 this.keyframeEditor.view.triggerChange();
@@ -343,6 +369,31 @@ public class UIModifiersTimelineView extends UIElement
         panel.fill(modifier);
 
         return panel;
+    }
+
+    /**
+     * Prefer the picked keyframe tick when it belongs to this modifier;
+     * otherwise use the timeline playhead.
+     */
+    private double resolveAnimatableTick(Modifier modifier)
+    {
+        if (modifier != null && this.keyframeEditor.editor != null)
+        {
+            Keyframe keyframe = this.keyframeEditor.editor.getKeyframe();
+            UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+
+            if (sheet != null)
+            {
+                String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+                if (modifier.instanceId.get().equals(instanceId))
+                {
+                    return keyframe.getTick();
+                }
+            }
+        }
+
+        return this.keyframeEditor.view.getTick();
     }
 
     private void fillContextMenu(ContextMenuManager menu)
