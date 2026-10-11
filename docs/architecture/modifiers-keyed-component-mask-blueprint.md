@@ -1,14 +1,13 @@
-# Modifiers — Keyed component-mask blueprint (per-keyframe weights)
+# Modifiers — Keyed mask + scope weights (timeline inspector)
 
-> **Status:** Draft for sign-off (no implementation yet).  
-> **Trigger:** Film inspector edits to mask toggles (and perceived “per keyframe”
-> chrome) currently mutate the shared `Modifier` instance, so all keys on the
-> track share one mask. Desired: each key stores its own mask state, and an
-> axis going off between keys **fades toward 0** instead of holding then
-> hard-cutting.  
-> **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md) §
-> keyframe maps; [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)
-> (sample → delta from mask); plan phases in
+> **Status:** **Signed off** for implementation (decisions §11).  
+> **Trigger:** Film/animation-state inspector edits to mask toggles and scope
+> currently mutate the shared `Modifier` instance, so all keys share one mask /
+> scope. Desired: per-keyframe float weights, soft fades that **respect each
+> keyframe’s interpolation**, dual Form×Limb application during scope
+> crossfades, and multi-track inspector ownership (common chrome on parent track).  
+> **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md);
+> [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md);
 > [../plans/modifiers-implementation-phases.md](../plans/modifiers-implementation-phases.md).
 
 ---
@@ -17,11 +16,11 @@
 
 | Question | Answer |
 |----------|--------|
-| **Subsystem** | Modifiers keyframes + DATA pose playback + film/form inspector mask chrome |
-| **Files (est.)** | Domain: `ModifierKeyframePaths`, new resolver/helper, `ModifierTransformCompose` / `ModifierPosePlayback`, optional `IModifierType` hook, ownership transfer. Client: `UIModifierComponentMaskSection`, `ModifierAnimatableSink` / timeline sink, sheet builder, possibly Shake panel wiring. Docs: this file + phases row when signed off. **>~5 files → architecturally significant.** |
-| **Existing reuse** | `ModifierKeyframeMaps` + `ModifierKeyframeResolver.resolveFloat`; sparse path scheme; `ModifierComponentMaskLayout` for UI rows; form `componentMask` as defaults |
-| **Blast radius** | Shake (and future transform DATA types using component mask). Form editor defaults unchanged when no maps. Playback deltas per axis. Undo/ownership promote paths that copy animatable channels. |
-| **Domain vs adapter** | Weights + resolve + compose = **Domain**. Toggle UI + sink writes + sheets = **Adapter**. |
+| **Subsystem** | Modifiers keyframes + DATA pose playback + film/form/animation-state inspector + multi-track sheet chrome |
+| **Files (est.)** | Domain: `ModifierKeyframePaths`, weight resolvers, `ModifierTransformCompose` / `ModifierPosePlayback`, `IModifierType` hooks, ownership transfer. Client: mask/scope bind + sink, `ModifierKeyframeSheetBuilder` / side panel routing, header expand behavior, factory layout label. **Architecturally significant.** |
+| **Existing reuse** | `ModifierKeyframeMaps` + `resolveFloat`; sparse paths; `ModifierComponentMaskLayout`; form defaults on `Modifier` |
+| **Blast radius** | Shake (and future transform DATA with mask); form tab defaults; film + animation-state timelines; expanded multi-track UI |
+| **Domain vs adapter** | Weights + dual-scope apply + compose = **Domain**. Inspector / sink / sheets = **Adapter**. |
 
 ---
 
@@ -29,34 +28,27 @@
 
 | Today | Desired |
 |-------|---------|
-| `componentMask` (and scope / limbs / envelope) live on the shared `Modifier` in form/context stack | Mask **weights per keyframe** on film/animation-state maps |
-| Timeline mask toggles call `modifier.componentMask.setComponent` → affect whole clip | Toggle at selected key writes **that tick’s** channel value |
-| Playback: axis in set → full sample; out of set → 0 (hard gate) | Axis weight interpolates **0…1**; sample × weight → soft fade to 0 |
-| Only `amount` / `speed` are in `getAnimatableParams()` | Mask components also keyable (floats), without requiring 12 `ValueFloat` fields on the instance |
+| `componentMask` + `targetFilter.scope` on shared instance | **Float weights per key** on film / animation-state maps |
+| Mask toggle / scope edit affects whole clip | Edit writes **active tick** only |
+| Axis / scope hard on/off | Interpolated **0…1** × contribution; CONST holds, linear fades, etc. |
+| Expanded multi-track: parent track chrome weak / common UI duplicated on param keys | **Parent track** keeps common UI (mask, scope, …); **child tracks** factory-only (+ param label) |
+| `amount` / `speed` only animatable | Also `mask/<componentId>`, `scope/form`, `scope/limb` |
 
-**Out of scope for this blueprint (unless sign-off expands it)**
+**Still instance-level (not keyed in this landing)**
 
-- Per-keyframe **scope** / limb targets (still instance-level; see §6).
-- Per-keyframe `enabled` / `envelope` (same; envelope remains global scale).
-- Changing procedural Shake phase rules or stack compose order (4l unchanged).
+- Limb **bone list** (`targetFilter.targets`) — selection of which bones; fade-in uses `scope/limb` weight × those bones.
+- `enabled`, `envelope` (global).
+
+**Unchanged:** stack compose order (4l), procedural phase rules.
 
 ---
 
 ## 2. Design principle
 
-Keep the existing split:
-
-* **Form / context stack** = static **defaults** (`Modifier.componentMask` boolean set).
-* **Replay / animation-state maps** = sparse **overrides** over time.
-
-Extend overlays from “float params listed on the type” to “float **mask weights**
-per component id”, resolved like `amount`/`speed`. The inspector toggle is a
-convenience editor for weight **0 or 1** at the active tick; the dope sheet may
-expose the same float channels for fine curves later.
-
-Boolean keyframe channels (`resolveBoolean`) are **rejected** for this feature:
-they hold/step and cannot express “transition toward 0”. Weights must be
-**floats** with normal channel interpolation.
+* **Form / context stack** = static **defaults** (mask set, scope enum used as default weights).
+* **Replay / animation-state maps** = sparse **float overlays** over time.
+* **Interpolation** = whatever the float channel / keyframe uses (linear, constant/hold, bezier, …). No special-case mask/scope interp.
+* Boolean key channels **rejected** for mask/scope (cannot fade).
 
 ---
 
@@ -64,102 +56,106 @@ they hold/step and cannot express “transition toward 0”. Weights must be
 
 ### 3.1 Channel paths
 
-Extend `ModifierKeyframePaths`:
-
 ```text
-instances/<instanceId>/<paramId>           # existing (amount, speed, …)
-instances/<instanceId>/mask/<componentId>  # new (translate_x, rotate_y, …)
+instances/<instanceId>/<paramId>              # amount, speed, …
+instances/<instanceId>/mask/<componentId>     # translate_x, …
+instances/<instanceId>/scope/form             # 0…1
+instances/<instanceId>/scope/limb             # 0…1
 ```
 
-Suggested API:
+API on `ModifierKeyframePaths`:
 
-* `maskPath(instanceId, componentId)` → full path  
-* `isMaskPath(path)` / `extractMaskComponentId(path)` for ownership + sheets  
-* Keep `extractParamId` behavior documented: for mask paths the “param” segment
-  may be `mask/<componentId>` or helpers treat mask as a first-class branch
-  (prefer dedicated extractors over overloading `extractParamId`).
+* `maskPath(instanceId, componentId)`
+* `scopePath(instanceId, "form"|"limb")` (or `scopeFormPath` / `scopeLimbPath`)
+* `isMaskPath` / `isScopePath` + extractors (do not overload `extractParamId` blindly)
 
-### 3.2 Weight semantics
+Path spelling **`mask/`** and **`scope/`** are fixed (sign-off). Multi-track UI
+does **not** change path scheme — only which inspector edits which channels.
 
-| Context | Resolved weight for component `c` |
-|---------|-----------------------------------|
+### 3.2 Mask weight semantics
+
+| Context | Weight for component `c` |
+|---------|--------------------------|
 | `FORM_DEFAULTS` | `1` if `c ∈ componentMask.effectiveSelected(defaults)`, else `0` |
-| `FILM_REPLAY` / `ANIMATION_STATE` with **non-empty** channel at path | `clamp(interpolate(tick), 0, 1)` |
-| Maps null / channel missing / empty | Same as form default (above) |
+| Film / anim-state + non-empty channel | `clamp(interpolate(tick), 0, 1)` |
+| Missing / empty channel | Form default (above) |
 
-**Empty instance mask + type defaults:** unchanged — `effectiveSelected(defaults)`
-supplies which axes default to weight `1` when no keys exist.
+Sparse: first toggle creates one channel; other axes keep defaults.
 
-**First timeline edit of an axis:** sink materializes a float key at the active
-tick (`1` or `0`). Other axes without channels keep form defaults (no need to
-duplicate a full mask into the map on first edit — sparse overlay rule from
-core blueprint).
+### 3.3 Scope weight semantics (dual weights)
 
-### 3.3 Instance `componentMask` role after this change
+Signed-off model: **two independent floats**, not a keyed enum.
 
-| Surface | Role of `Modifier.componentMask` |
-|---------|----------------------------------|
-| Form editor Modifiers tab | Authoritative defaults (as today) |
-| Film / state timeline inspector | **Read fallback** for UI when no key at tick; **writes go to maps** when a timeline sink is mounted |
-| Playback | Form-default weights only; never the sole source when maps have keys |
+| Context | `scope/form` default | `scope/limb` default |
+|---------|----------------------|----------------------|
+| Instance scope `FORM` | `1` | `0` |
+| Instance scope `LIMB` | `0` | `1` |
+| Maps channel present | interpolated clamp 0…1 | same |
 
-Do **not** remove the Value field; do not sync every keyframe back into the
-instance set (that caused the current “all keys share one mask” bug).
+**Coexistence:** both weights may be `> 0` mid-crossfade (required).
 
-### 3.4 Type API
+**UI scope control (timeline):** cycling / setting scope at a key writes the
+active tick’s weights, e.g. choose Form → keys `scope/form=1`, `scope/limb=0`
+at that tick (and does **not** wipe the other key’s values). Form editor still
+sets `targetFilter.scope` on the instance (defaults only).
 
-Keep `getComponentMaskOptions` / `getDefaultComponentMask`.
+**Instance `targetFilter.scope` after this change:** default source for missing
+channels; timeline writes do **not** overwrite instance scope on every key edit
+(same bug class as mask). Optional: keep instance enum in sync with “last edited”
+only if needed for form-tab consistency — prefer **not** syncing from timeline.
 
-Optional (recommended) on `IModifierType`:
+### 3.4 Limb bones
+
+* Bone list stays on the instance.
+* When `scope/limb` fades 0→1, selected bones receive shake × `w_limb` (and mask
+  weights). No per-bone keyed weights in this landing.
+* Form root receives shake × `w_form` (× mask weights).
+
+### 3.5 Instance fields vs maps
+
+| Field | Form tab | Timeline (sink) | Playback |
+|-------|----------|-----------------|----------|
+| `componentMask` | edit defaults | fallback read; write → `mask/*` | default weights |
+| `targetFilter.scope` | edit defaults | fallback for scope weights; write → `scope/form`+`scope/limb` | default weights |
+| `targetFilter.targets` | edit | edit instance (shared bones) | bone filter |
+| `amount` / `speed` | defaults | maps (existing) | resolver |
+
+### 3.6 Type API
 
 ```java
-/** Component ids that may appear as mask/<id> float channels. Default: same as getComponentMaskOptions(FORM) union or ALL offered ids. */
-default List<String> getAnimatableMaskComponents() { … }
+default List<String> getAnimatableMaskComponents() { /* options / ALL_IDS */ }
+/* scope channels are fixed form+limb for types that support LIMB; helper lists them */
 ```
 
-Shake: return `ModifierTransformComponent.ALL_IDS` (or options for FORM). Sheet
-builder and ownership transfer iterate this list **in addition to**
-`getAnimatableParams()`.
+Ownership transfer copies `getAnimatableParams()` + mask components + scope
+channels under the instance prefix.
 
 ---
 
 ## 4. Playback / compose
 
-### 4.1 Sample path (`ModifierPosePlayback`)
+### 4.1 Dual application
 
-Today: `writeShakeDelta(..., shake.componentMask, defaults, dx, dy, dz)`.
+For each applicable Shake (and similar DATA types) at tick `t`:
 
-Target:
+1. Sample procedural `dx,dy,dz` and resolve `amount`/`speed`/`envelope` as today.
+2. Resolve mask weights `w_c` and scope weights `w_form`, `w_limb`.
+3. If `w_form > ε`: build delta with mask weights, scale contribution by `w_form`,
+   compose onto **form root** (existing form-scope path).
+4. If `w_limb > ε`: build delta with mask weights, scale by `w_limb`, compose onto
+   **selected limbs** (existing limb path + instance targets).
 
-1. Resolve weight `w_c` for each relevant component id at `(context, maps, tick)`.
-2. Pass weights into compose (new overload or small `float[]` / weight map).
-3. Apply:  
-   - translate: `delta.t.x = dx * w_translate_x` (etc.)  
-   - rotate / pivot: same  
-   - scale: `delta.s.x = 1 + dx * w_scale_x` (preserve identity when weight 0)
+Same sample can feed both applies; phase/stack index unchanged.
 
-Helper suggestion (domain):
+### 4.2 Mask in compose
 
-```text
-ModifierComponentMaskWeights.resolve(context, maps, instanceId, tick, mask, defaults)
-  → Map<String, Float> or float[12] aligned to ModifierTransformComponent.ALL
-```
+`writeShakeDelta` (or overload) multiplies each axis by `w_c` (scale: `1 + dx*w_c`).
+Weight `0` ⇒ identity on that channel.
 
-### 4.2 `ModifierTransformCompose.writeShakeDelta`
+### 4.3 Interpolation
 
-Add overload that takes **weights** (or replace boolean set gating with
-weights). Unset / weight `0` ⇒ identity contribution on that channel (same as
-sequential-composition blueprint).
-
-Hard boolean set remains usable for form-only evaluation by treating
-selected→1 / unselected→0.
-
-### 4.3 Visual intent (accepted)
-
-Keyframe A: Translate X on (`w=1`). Keyframe B: Translate X off (`w=0`).  
-Between A and B, `w` interpolates → effective shake on X goes to 0 **smoothly**
-(subject to the channel’s interpolation mode, same as `amount`). No hold-then-cut
-unless the user sets CONST interp on that channel.
+No custom easing in playback beyond `KeyframeChannel.interpolate`. CONST ⇒ hold
+until next key; linear ⇒ default crossfade; etc.
 
 ---
 
@@ -167,144 +163,140 @@ unless the user sets CONST interp on that channel.
 
 ### 5.1 Mask section dual binding
 
-`UIModifierComponentMaskSection` gains an optional sink (or small
-`ComponentMaskBinding`):
+| Mode | Read | Write |
+|------|------|-------|
+| Form (no sink) | `effectiveSelected` | `componentMask.setComponent` |
+| Timeline | `w ≥ 0.5` ⇒ toggle ON (visual only) | `write` mask float `0` or `1` at tick |
+
+Playback uses true float; threshold is display-only (sign-off).
+
+### 5.2 Scope control dual binding
 
 | Mode | Read | Write |
 |------|------|-------|
-| Form (no sink) | `componentMask.effectiveSelected` | `componentMask.setComponent` |
-| Timeline (sink mounted) | weight at tick ≥ 0.5 ⇒ toggle on (or exact float if we later show trackpads) | `writeFloat(maskParam, on ? 1 : 0)` at sink tick |
+| Form | instance enum | instance enum |
+| Timeline | derive display from weights (e.g. dominant / both mid-fade) | write `scope/form` + `scope/limb` at tick |
 
-Threshold `0.5` for toggle display is a UI convenience; playback uses the true
-float.
+Exact display while both `> 0` (label “Form+Limb”, mixed toggle, etc.) — implementer
+choice; must not force a single enum write to the instance.
 
-### 5.2 Sink capability
+### 5.3 Sink
 
-`ModifierTimelineAnimatableSink.writeFloat` today requires
-`modifier.get(paramId)` to be a `BaseKeyframeFactoryValue`. Mask weights are
-**not** instance ValueFloat children.
+Allow float writes for `mask/*` and `scope/*` **without** instance
+`BaseKeyframeFactoryValue` children — `maps.getOrCreate` + float factory.
+Batch via `UIKeyframes` cache/submit. Same sink rules on **film and
+animation-state** timelines (sign-off).
 
-**Change:** allow writes for known mask paths / param ids without an instance
-field — `maps.getOrCreate(path, floatFactory)` (same pattern sheet builder uses
-for amount/speed). Keep batching via `UIKeyframes` cache/submit.
+### 5.4 Dope sheet tracks for mask/scope
 
-Extend `ModifierAnimatableSink` if needed with `writeMaskWeight(componentId, w)`
-or encode param id as `mask/<componentId>` consistently.
+**Not in this landing** as dedicated child rows (inspector-only keys). Paths still
+`mask/` / `scope/`. Follow-up may add visible tracks.
 
-### 5.3 Sheet builder
+### 5.5 Multi-track inspector ownership (same landing)
 
-* Optionally add child sheets under the modifier track for each animatable mask
-  component (can be **phase 2** if inspector-only keys are enough for v1).
-* Minimum v1: keys exist in maps when toggled; dope sheet may not list every
-  axis until a follow-up (document as explicit slice).
+When a modifier is in **expanded / multiple tracks** mode:
 
-**Recommendation:** v1 inspector writes + playback; v1.1 expand dope-sheet rows
-for mask weights (otherwise tracks stay amount/speed only and keys are
-“invisible” except via inspector — acceptable short-term if undo/resync works).
+1. **Parent / package track remains visible** and selectable.
+2. Selecting a key (or the parent track’s edit surface) shows **common chrome
+   only**: enabled/envelope as today if still instance-level, **mask**, **scope**,
+   limb bone picker (instance), and any other shared modifier chrome — **not**
+   duplicated on every param child.
+3. Selecting a **param child** track/key shows **default keyframe factory UI
+   only** for that value type (float/bool/int/…). Move the primary value field
+   **down**; add a **label above** with the param/track name (`IKey` /
+   localized track title — no hardcoded English).
+4. Compact (single-track) mode: one inspector can show common chrome + type
+   params as today (or common + summary); must not regress form defaults path.
 
-### 5.4 Refresh on key/playhead change
+Implementation touchpoints: `ModifierKeyframeSheetBuilder`, timeline side-panel
+routing in `UIModifiersTimelineView` (or equivalent), `UINumericKeyframeFactory`
+/ factory layout (hide-primary vs labeled value — align with existing
+`hidePrimaryValueField` patterns where useful).
 
-When the selected key or playhead moves, remount/rebind mask toggles from
-resolved weights at that tick (same class of fix as amount/speed sink reads).
+### 5.6 Rebind on tick / selection
 
-### 5.5 Form editor
+Mask toggles + scope UI rebind from resolved weights when playhead or selected
+key changes.
 
-Unchanged: edits instance mask only. No maps.
+### 5.7 Form editor
 
----
-
-## 6. Scope / limbs / envelope (explicit non-goals)
-
-| Field | Decision for this blueprint |
-|-------|-----------------------------|
-| `targetFilter.scope` | **Stays instance-level.** Changing scope in the film inspector updates the modifier for the whole clip (current behavior). Per-key scope is a separate, larger feature (filter topology over time). |
-| Limb targets | **Instance-level** (same). |
-| `enabled` / `envelope` | **Instance-level** for v1 of this blueprint. |
-| Mask component weights | **Keyed** as specified above. |
-
-If product later wants keyed scope, do not overload mask weights — add a
-dedicated channel / model.
+Instance-only; no maps.
 
 ---
 
-## 7. Ownership / promote / cleanup
+## 6. Ownership / cleanup
 
-`ModifierOwnershipTransfer` (and any path that copies `getAnimatableParams()`
-channels) must also copy `mask/<componentId>` channels for
-`getAnimatableMaskComponents()`.
-
-Keyframe cleanup when removing a modifier continues to delete
-`instances/<id>/` prefix (already covers nested `mask/…` if prefix delete is
-used — verify).
+* Copy mask + scope channels on promote/transfer.
+* Delete `instances/<id>/` prefix removes nested `mask/` and `scope/`.
 
 ---
 
-## 8. Risks and trade-offs
+## 7. Risks and trade-offs
 
 | Risk | Mitigation |
 |------|------------|
-| Many channels (12 axes × N shakes) | Sparse maps: only create channels when user toggles; defaults cover the rest |
-| Toggle hysteresis at 0.5 | Document; optional later: show float or snap keys to 0/1 only |
-| Invisible keys if no dope rows | Ship inspector-first; follow-up sheets; or ship sheets in same PR if cheap |
-| Sink without `BaseKeyframeFactoryValue` | Centralize factory choice next to sheet builder (one float factory) |
-| Legacy projects | No mask channels → identical to today’s instance mask |
-| Scope confusion | UI copy / tooltip: mask is per-key on timeline; scope is instance (when locales touched) |
+| Dual apply cost | Cheap; two compose calls only when weight `> ε` |
+| Mid-fade “which scope?” UI | Show mixed state; don’t collapse to instance enum |
+| Invisible mask/scope keys | Inspector + undo; dope rows later |
+| Multi-track panel routing bugs | Explicit parent vs child edit-owner tests |
+| Legacy files | Missing channels → instance defaults (today’s look) |
 
-**Rejected alternatives**
+**Rejected**
 
-* Keying boolean mask set as one blob — no per-axis fade.  
-* Keying booleans per axis — hold/cut, not fade.  
-* Baking disabled axes into `amount` — cannot fade one axis while others stay on.  
-* Writing mask back into `Modifier.componentMask` from the selected key — recreates the bug.
-
----
-
-## 9. Relationship to BBS CML 2.2
-
-2.2 is functional reference only. Do **not** copy monolithic film panels.
-Reimplement on 3.0 maps + resolver + compose helpers.
+* Boolean mask/scope keys.  
+* Syncing every key into `Modifier.componentMask` / instance scope.  
+* Fading via global `amount` only.  
+* Hiding parent track in expanded mode.
 
 ---
 
-## 10. Suggested implementation slices (ordered)
+## 8. Relationship to BBS CML 2.2
 
-1. **Domain paths + weight resolver** — `ModifierKeyframePaths.maskPath`,
-   `ModifierComponentMaskWeights` (name TBD), unit-logic pure Java.
-2. **Compose / playback** — weight-aware `writeShakeDelta`; wire
-   `ModifierPosePlayback` for film + animation-state contexts.
-3. **Sink write path** — timeline sink can write mask floats without instance
-   `ValueFloat`; ownership copy mask channels.
-4. **Inspector bind** — `UIModifierComponentMaskSection` + panel: form vs
-   timeline sink; rebind on tick/selection.
-5. **(Optional same PR or follow-up)** Dope-sheet rows for mask weights +
-   localization for any new chrome strings.
-6. **Verify** — form tab still instance-only; film: two keys different X mask →
-   smooth fade; undo; promote/demote; shaders on/off N/A for pose math.
+Functional reference only — no monolith paste.
 
 ---
 
-## 11. Open questions (sign-off)
+## 9. Implementation slices (one work unit)
 
-1. **Scope in film inspector:** confirm **instance-level** (this blueprint) vs
-   also keying scope in the same effort (much larger).
-2. **Dope sheet v1:** inspector-only mask keys first, or mask weight tracks in
-   the same landing?
-3. **Toggle threshold:** display on when `w ≥ 0.5`, or only snap UI to 0/1 and
-   never show intermediate toggle state?
-4. **Animation-state Modifiers timeline:** same sink rules as film in v1?
-5. **Param path spelling:** `mask/translate_x` vs `components/translate_x` —
-   prefer `mask/` to match UI vocabulary?
+1. Paths + mask/scope weight resolvers (domain).
+2. Playback dual apply + weight-aware delta.
+3. Sink writes for mask/scope floats; ownership copy.
+4. Mask + scope inspector bind (form vs timeline); tick rebind; film **and**
+   animation-state.
+5. Multi-track: keep parent track; route common vs factory-only side panel;
+   param factory label + value layout.
+6. Verify: per-key mask; Form↔Limb crossfade with coexistence; CONST hold;
+   form tab defaults; expanded parent chrome; compile + `runClient` smoke.
 
 ---
 
-## 12. Definition of done (when implemented)
+## 10. Definition of done
 
-- [ ] Changing a mask toggle on film with a key selected does **not** alter
-      other keys’ resolved weights at their ticks.
-- [ ] Axis on→off across two keys fades contribution to 0 under default float
-      interpolation (not a hard cut at the second key unless CONST).
-- [ ] Form editor mask still edits instance defaults only.
-- [ ] Empty maps / legacy files behave as today’s instance mask.
-- [ ] Ownership transfer / remove cleanup handles `mask/` channels.
-- [ ] Domain code has zero `net.minecraft.*`; imports organized; `runClient`
-      smoke on film Shake + form tab.
+- [ ] Mask toggle at key A does not change resolved weights at key B.
+- [ ] Axis / scope weight fades follow **that channel’s** interpolation (CONST =
+      hold; linear = smooth, etc.).
+- [ ] Form→Limb: `scope/form` → 0 and `scope/limb` → 1 can coexist mid-way;
+      form root and limbs both receive weighted shake.
+- [ ] Limb bones = instance targets × `scope/limb` (no per-bone keys yet).
+- [ ] Form editor still instance defaults only.
+- [ ] Expanded multi-track: parent track visible; common UI on parent; children
+      factory-only with labeled value.
+- [ ] Film and animation-state share sink rules.
+- [ ] Ownership / cleanup cover `mask/` and `scope/`.
+- [ ] Domain free of `net.minecraft.*`; imports organized.
+
+---
+
+## 11. Sign-off decisions (locked)
+
+| # | Decision |
+|---|----------|
+| 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
+| 2 | Mask/scope keys **inspector-only** (no dope child rows yet). Multi-track parent holds common UI; param tracks factory-only + label. **Same landing.** |
+| 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
+| 4 | **Same rules** on animation-state Modifiers timeline. |
+| 5 | Paths **`mask/`** and **`scope/`** (UI ownership does not rename paths). |
+| + | All transitions obey **per-keyframe interpolation** on those float channels. |
+| + | Limb bone **list** remains instance-level; fade-in via `scope/limb`. |
+
+No remaining product questions for this landing. Ready to implement on request.
