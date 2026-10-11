@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",
     "bbs.ui.forms.editors.modifiers.not_found": "Bulunamadı",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Değiştirici, hâlâ keyleri olan film/state bağlamlarına taşındı.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yığını yeniden sıralamak için satırları sürükleyin (üst = ilk uygulanır). Form ile film arasında sürüklemek sahipliği aktarır. Bileşenler birleştiğinde sıra sonucu değiştirebilir (örn. döndür sonra ötele).",
     "bbs.ui.forms.editors.structure.fluid": "Sıvıları işleme",
     "bbs.ui.forms.editors.structure.hitbox": "Sağlam hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Bir Model Bloğunda aktif olduğunda, yapının bloklarıyla eşleşen sağlam bir çarpışma kutusu oluşturur.",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Yığını yeniden sıralamak için satırları sürükleyin (üst = ilk uygulanır). Bileşenler birleştiğinde sıra sonucu değiştirebilir (örn. döndür sonra ötele)."
+    "studio.ui.utility.title": "Yardımcı öğeler paneli"
 }

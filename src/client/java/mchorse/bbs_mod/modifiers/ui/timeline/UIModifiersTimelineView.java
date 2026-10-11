@@ -303,23 +303,28 @@ public class UIModifiersTimelineView extends UIElement
 
                 if (modifier != null && owningStack != null)
                 {
-                    int index = owningStack.getAllTyped().indexOf(modifier);
+                    int visual = this.trackModel.visualIndexOf(instanceId);
+                    int total = this.trackModel.entryCount();
 
-                    if (index > 0)
+                    if (visual > 0)
                     {
                         menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
                         {
-                            owningStack.moveModifier(index, index - 1);
-                            this.afterStackChange();
+                            if (this.trackModel.moveVisual(visual, visual - 1))
+                            {
+                                this.afterStackChange();
+                            }
                         });
                     }
 
-                    if (index >= 0 && index < owningStack.size() - 1)
+                    if (visual >= 0 && visual < total - 1)
                     {
                         menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
                         {
-                            owningStack.moveModifier(index, index + 1);
-                            this.afterStackChange();
+                            if (this.trackModel.moveVisual(visual, visual + 1))
+                            {
+                                this.afterStackChange();
+                            }
                         });
                     }
 

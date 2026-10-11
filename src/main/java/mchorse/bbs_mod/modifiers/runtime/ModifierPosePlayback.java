@@ -187,6 +187,7 @@ public final class ModifierPosePlayback
             return;
         }
 
+        /* Bottom→top; each bone transform uses sequential compose (4l-b). */
         for (Modifier modifier : stack.getAllTyped())
         {
             if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)

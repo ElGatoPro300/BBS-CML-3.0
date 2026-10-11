@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier ini masih punya key di timeline. Hapus key dulu, lalu buang.",
     "bbs.ui.forms.editors.modifiers.not_found": "Tidak ditemukan",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier dipindah ke konteks film/state yang masih punya key.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret baris untuk mengurutkan ulang tumpukan (atas = diterapkan dulu). Menyeret antara form dan film mentransfer kepemilikan. Urutan dapat mengubah hasil saat modifier digabung (mis. putar lalu geser).",
     "bbs.ui.forms.editors.structure.fluid": "Cairan render",
     "bbs.ui.forms.editors.structure.hitbox": "Kotak hit yang solid",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Saat aktif di Blok Model, buat kotak tumbukan padat yang cocok dengan blok struktur.",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret baris untuk mengurutkan ulang tumpukan (atas = diterapkan dulu). Urutan dapat mengubah hasil saat modifier digabung (mis. putar lalu geser)."
+    "studio.ui.utility.title": "Panel utilitas"
 }

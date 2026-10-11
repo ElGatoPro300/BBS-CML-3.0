@@ -8,6 +8,7 @@ import java.util.List;
 
 /**
  * Timeline read model: form stack then context stack (4i asymmetric ownership).
+ * Cross-region drag transfers ownership between stacks (4l-b).
  */
 public class ModifierTrackListModel
 {
@@ -22,6 +23,120 @@ public class ModifierTrackListModel
     {
         this.formStack = formStack;
         this.contextStack = contextStack;
+    }
+
+    public int entryCount()
+    {
+        return this.size(this.formStack) + this.size(this.contextStack);
+    }
+
+    public int visualIndexOf(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return -1;
+        }
+
+        List<Entry> entries = this.getEntries();
+
+        for (int i = 0; i < entries.size(); i++)
+        {
+            if (instanceId.equals(entries.get(i).modifier().instanceId.get()))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    /**
+     * Moves the concat entry at {@code fromVisual} to {@code toVisual}. Ownership
+     * follows the pre-removal drop index ({@code toVisual < formSize} → form,
+     * else context). Crossing the boundary transfers the instance between stacks
+     * (keyframe channels kept by instanceId). Empty opposite stack: use
+     * promote/demote; drag stays within the non-empty region. Display remains
+     * form-then-context after commit.
+     */
+    public boolean moveVisual(int fromVisual, int toVisual)
+    {
+        List<Entry> entries = this.getEntries();
+        int n = entries.size();
+
+        if (fromVisual < 0 || fromVisual >= n || toVisual < 0 || toVisual >= n || fromVisual == toVisual)
+        {
+            return false;
+        }
+
+        if (this.formStack == null && this.contextStack == null)
+        {
+            return false;
+        }
+
+        List<Entry> working = new ArrayList<>(entries);
+        Entry moved = working.remove(fromVisual);
+        int insert = fromVisual < toVisual ? Math.min(toVisual, working.size()) : toVisual;
+
+        working.add(insert, moved);
+
+        /*
+         * Ownership from the pre-removal drop index: slots [0, formSize) are
+         * form; [formSize, n) are context. Using insert/formRemaining with <=
+         * wrongly promoted intra-context moves at the boundary.
+         */
+        int formSize = this.size(this.formStack);
+        ModifierTrackOwnership movedOwn;
+
+        if (this.contextStack == null)
+        {
+            movedOwn = ModifierTrackOwnership.FORM;
+        }
+        else if (this.formStack == null)
+        {
+            movedOwn = ModifierTrackOwnership.CONTEXT;
+        }
+        else
+        {
+            movedOwn = toVisual < formSize
+                ? ModifierTrackOwnership.FORM
+                : ModifierTrackOwnership.CONTEXT;
+        }
+
+        String movedId = moved.modifier().instanceId.get();
+        List<Modifier> newForm = new ArrayList<>();
+        List<Modifier> newContext = new ArrayList<>();
+
+        for (Entry entry : working)
+        {
+            boolean isMoved = movedId.equals(entry.modifier().instanceId.get());
+            ModifierTrackOwnership own = isMoved ? movedOwn : entry.ownership();
+
+            if (own == ModifierTrackOwnership.FORM)
+            {
+                newForm.add(entry.modifier());
+            }
+            else
+            {
+                newContext.add(entry.modifier());
+            }
+        }
+
+        if (this.sameOrder(this.formStack, newForm) && this.sameOrder(this.contextStack, newContext))
+        {
+            return false;
+        }
+
+        if (this.formStack != null)
+        {
+            this.replaceOrder(this.formStack, newForm);
+        }
+
+        if (this.contextStack != null)
+        {
+            this.replaceOrder(this.contextStack, newContext);
+        }
+
+        return true;
     }
 
     public ModifierStack getFormStack()
@@ -145,6 +260,51 @@ public class ModifierTrackListModel
     private boolean hasModifiers(ModifierStack stack)
     {
         return stack != null && stack.size() > 0;
+    }
+
+    private int size(ModifierStack stack)
+    {
+        return stack == null ? 0 : stack.size();
+    }
+
+    private boolean sameOrder(ModifierStack stack, List<Modifier> order)
+    {
+        if (stack == null)
+        {
+            return order.isEmpty();
+        }
+
+        List<Modifier> current = stack.getAllTyped();
+
+        if (current.size() != order.size())
+        {
+            return false;
+        }
+
+        for (int i = 0; i < order.size(); i++)
+        {
+            if (current.get(i) != order.get(i))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private void replaceOrder(ModifierStack stack, List<Modifier> order)
+    {
+        List<Modifier> current = new ArrayList<>(stack.getAllTyped());
+
+        for (Modifier modifier : current)
+        {
+            stack.removeModifier(modifier);
+        }
+
+        for (Modifier modifier : order)
+        {
+            stack.addModifier(modifier);
+        }
     }
 
     private Modifier find(ModifierStack stack, String instanceId)

@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -84,10 +83,8 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
-        ModifierTrackOwnership ownership = trackModel.ownershipOf(id);
-        ModifierStack stack = trackModel.getStack(ownership);
-
-        return stack != null && stack.size() > 1;
+        /* Allow drag when any two tracks exist (form + film can cross). */
+        return trackModel.entryCount() > 1;
     }
 
     @Override
@@ -193,17 +190,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return -1;
         }
 
-        List<ModifierTrackListModel.Entry> entries = trackModel.getEntries();
-
-        for (int i = 0; i < entries.size(); i++)
-        {
-            if (id.equals(entries.get(i).modifier().instanceId.get()))
-            {
-                return i;
-            }
-        }
-
-        return -1;
+        return trackModel.visualIndexOf(id);
     }
 
     @Override

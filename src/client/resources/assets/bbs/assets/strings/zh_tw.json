@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在時間軸上仍有關鍵幀。請先清除關鍵幀，然後再刪除。",
     "bbs.ui.forms.editors.modifiers.not_found": "未找到",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "修改器已移至仍含關鍵幀的影片/狀態內容。",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "拖曳列以重排堆疊（頂部 = 先套用）。在 form 與 film 之間拖曳會轉移所有權。修改器組合時順序可能改變結果（例如先旋轉再平移）。",
     "bbs.ui.forms.editors.structure.fluid": "渲染流體",
     "bbs.ui.forms.editors.structure.hitbox": "堅固的碰撞箱",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "當在模型區塊上啟動時，建立一個與結構區塊相符的實體碰撞盒。",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "紋理",
     "studio.ui.utility.resize": "調整窗口大小",
-    "studio.ui.utility.title": "實用工具面板",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "拖曳列以重排堆疊（頂部 = 先套用）。修改器組合時順序可能改變結果（例如先旋轉再平移）。"
+    "studio.ui.utility.title": "實用工具面板"
 }

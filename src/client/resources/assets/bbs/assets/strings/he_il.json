@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",
     "bbs.ui.forms.editors.modifiers.not_found": "לא נמצא",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "המשנה הועבר להקשרי film/state שעדיין יש בהם מפתחות.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו שורות כדי לסדר מחדש את הערימה (למעלה = מוחל ראשון). גרירה בין form ל-film מעבירה בעלות. הסדר עשוי לשנות את התוצאה כשמחברים מודיפיירים (למשל סיבוב ואז הזזה).",
     "bbs.ui.forms.editors.structure.fluid": "טנדר נוזלים",
     "bbs.ui.forms.editors.structure.hitbox": "בוקס מוצק",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "כאשר הוא פעיל על בלוק דגם, בונה קופסת התנגשות מוצקה התואמת את בלוקים של המבנה.",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו שורות כדי לסדר מחדש את הערימה (למעלה = מוחל ראשון). הסדר עשוי לשנות את התוצאה כשמחברים מודיפיירים (למשל סיבוב ואז הזזה)."
+    "studio.ui.utility.title": "לוח שירות"
 }

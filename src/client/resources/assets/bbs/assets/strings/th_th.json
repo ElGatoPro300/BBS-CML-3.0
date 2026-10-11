@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "ตัวปรับแต่งนี้ยังมีคีย์บนไทม์ไลน์ ล้างคีย์ก่อนแล้วค่อยลบ",
     "bbs.ui.forms.editors.modifiers.not_found": "ไม่พบ",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "ย้ายม็อดดิฟายเออร์ไปยังบริบท film/state ที่ยังมีคีย์อยู่",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากแถวเพื่อเรียงลำดับสแต็กใหม่ (บน = ใช้ก่อน) ลากระหว่าง form กับ film จะโอนความเป็นเจ้าของ ลำดับอาจเปลี่ยนผลลัพธ์เมื่อโมดิฟายเออร์ประกอบกัน (เช่น หมุนแล้วค่อยเลื่อน)",
     "bbs.ui.forms.editors.structure.fluid": "เรนเดอร์ของเหลว",
     "bbs.ui.forms.editors.structure.hitbox": "ฮิตบ็อกซ์ที่เป็นของแข็ง",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "เมื่อใช้งานบน Model Block จะสร้างกล่องการชนกันที่มั่นคงซึ่งตรงกับบล็อกของโครงสร้าง",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากแถวเพื่อเรียงลำดับสแต็กใหม่ (บน = ใช้ก่อน) ลำดับอาจเปลี่ยนผลลัพธ์เมื่อโมดิฟายเออร์ประกอบกัน (เช่น หมุนแล้วค่อยเลื่อน)"
+    "studio.ui.utility.title": "แผงเครื่องมือ"
 }

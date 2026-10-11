@@ -159,8 +159,8 @@ orchestration stays client where it already lives (`ModifierPosePlayback`).
 ## 5. Implementation slices (suggested)
 
 ```text
-4l-a  Domain compose helper + Shake Form-scope sequential path
-4l-b  Limb / body-part sequential path (same helper)
+4l-a  Domain compose helper + Shake Form-scope sequential path — ✅
+4l-b  Limb / body-part sequential path + cross form↔film timeline reorder — ✅
 4l-c  Docs: product + core blueprint wording; optional UI tooltip/help IKey
 4l-d  (Optional) Unified Form+Limb ordered pass — only if Option B signed off
 ```
@@ -261,8 +261,8 @@ existing PosePlayback walks.
 
 ## 11. Suggested next steps after sign-off
 
-1. Land answers in §10 into this file + plan EN/ES **4l** brief.
-2. Implement **4l-a** only; smoke Form rotate-masked pair.
-3. **4l-b** limb path; **4l-c** docs.
-4. Revisit **4l-d** only if mixed-scope stacks hurt in real content.
+1. Land answers in §10 into this file + plan EN/ES **4l** brief. ✅
+2. Implement **4l-a** only; smoke Form rotate-masked pair. ✅
+3. **4l-b** limb path + timeline cross form↔film reorder (`moveVisual`). ✅
+4. **4l-c** docs; revisit **4l-d** only if mixed-scope stacks hurt in real content.
 

@@ -361,7 +361,7 @@ flowchart LR
 | Clear keys | Context maps only; slot stays |
 | Remove Form-owned | Blocked if any non-empty keys exist (landed); else remove form slot |
 | Remove Film/State-owned | Clear-keys gate for **that** context; then remove context slot |
-| Reorder | Within owning stack only (v1); no cross-stack drag |
+| Reorder | Concat visual drag (form↔film); cross-boundary drop transfers ownership (4l-b); list stays form-then-context |
 | Inspector | Form-owned non-animatable → form fields; context-owned non-animatable → context instance fields; animatable → keys (4h) |
 
 #### Risks
@@ -612,7 +612,7 @@ Detail: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 
 ```text
 4l-a  Domain compose helper + Shake apply path — ✅ landed
-4l-b  Limb path polish / smoke (shares helper via ShakeApply)
+4l-b  Limb path + cross form↔film timeline reorder — ✅ landed
 4l-c  Docs (product stacking wording)
 4l-d  Unified Form+Limb ordered pass (Option B)
 ```
@@ -629,6 +629,13 @@ Detail: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 **4l-a landed:** `ModifierTransformCompose` + `ModifierTransformShakeApply` sequential
 compose (Form and Limb call sites). Residual: pure translate⊕translate may still
 look similar; smoke with rotate-masked pair.
+
+**4l-b landed:** Limb/body-part Shake walks share `ModifierTransformShakeApply`
+(sequential compose). Timeline concat drag + context Move Up/Down call
+`ModifierTrackListModel.moveVisual`; dropping across the form/context boundary
+transfers ownership (keyframes kept by `instanceId`); display remains
+form-then-context (no interleaved persistence). `reorder_hint` mentions
+form↔film ownership transfer.
 
 **DoD (phase):** rotate-masked Shake pair differs when reordered; 4l-d if mixed
 scope order still wrong.

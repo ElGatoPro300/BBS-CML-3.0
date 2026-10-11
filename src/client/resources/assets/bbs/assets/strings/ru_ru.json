@@ -1356,6 +1356,7 @@
     "bbs.ui.forms.editors.modifiers.keep_keys": "У этого модификатора ещё есть ключи на таймлайне. Сначала очистите ключи, затем удалите.",
     "bbs.ui.forms.editors.modifiers.not_found": "Не найдено",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Модификатор перенесён в контексты film/state, где ещё есть ключи.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетащите строки, чтобы изменить порядок стека (верх = применяется первым). Перетаскивание между form и film передаёт владение. Порядок может менять результат при композиции модификаторов (напр. поворот, затем сдвиг).",
     "bbs.ui.forms.editors.structure.fluid": "Отображать жидкости",
     "bbs.ui.forms.editors.structure.hitbox": "Твердый хитбокс",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "При активации на блоке модели строит сплошную рамку столкновений, соответствующую блокам конструкции.",
@@ -2327,6 +2328,5 @@
     "studio.ui.utility.reload_terrain": "Ландшафт",
     "studio.ui.utility.reload_textures": "Текстуры",
     "studio.ui.utility.resize": "Изменить размер окна",
-    "studio.ui.utility.title": "Панель утилит",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетащите строки, чтобы изменить порядок стека (верх = применяется первым). Порядок может менять результат при композиции модификаторов (напр. поворот, затем сдвиг)."
+    "studio.ui.utility.title": "Панель утилит"
 }

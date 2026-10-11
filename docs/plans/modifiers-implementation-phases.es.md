@@ -513,12 +513,16 @@ Detalle: `docs/architecture/modifiers-sequential-composition-blueprint.md`
 
 ```text
 4l-a  Helper compose + Shake apply — ✅ landed
-4l-b  Limb polish / smoke
+4l-b  Limb + reorder form↔film en timeline — ✅ landed
 4l-c  Docs producto
 4l-d  Pass unificado Form+Limb (Option B)
 ```
 
 **4l-a:** `ModifierTransformCompose` + apply secuencial. Residual T⊕T puro.
+
+**4l-b:** Limb/body-part usan `ModifierTransformShakeApply`. Drag concat + Move
+Up/Down → `moveVisual`; cruzar form/film transfiere propiedad (keys por
+`instanceId`); lista sigue form-then-context. `reorder_hint` actualizado.
 
 **DoD (fase):** par con rotate distinto al reordenar; 4l-d si hace falta.
 
