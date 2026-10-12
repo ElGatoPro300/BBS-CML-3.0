@@ -1,0 +1,292 @@
+package mchorse.bbs_mod.modifiers.keyframes;
+
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+
+import java.util.List;
+
+/**
+ * Keeps expanded multi-track <em>columns</em> coherent: the package
+ * ({@code enabled}) parent key and dope-track children ({@link IModifierType#getDopeTrackParams()})
+ * share ticks.
+ *
+ * <ul>
+ *   <li>Moving the parent moves dope children at that tick.</li>
+ *   <li>Deleting the parent deletes dope children at that tick.</li>
+ *   <li>No orphan parents: if no dope child remains at a tick, drop parent there.</li>
+ *   <li>Inserting a parent seeds missing dope children; inserting a child seeds parent.</li>
+ * </ul>
+ *
+ * <p>Inspector-only companions ({@code scope/*}, {@code mask/*}, {@code targets/*})
+ * stay on {@link ModifierKeyframeCompanionMove} / {@link ModifierKeyframeCompanionRemove}.</p>
+ */
+public final class ModifierKeyframeColumnSync
+{
+    public static final String PACKAGE_PARAM = "enabled";
+    private static final float TICK_EPSILON = 1.0E-4F;
+
+    private ModifierKeyframeColumnSync()
+    {
+    }
+
+    public static boolean isPackageParam(String paramId)
+    {
+        return PACKAGE_PARAM.equals(paramId);
+    }
+
+    public static void moveChildrenWithParent(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float fromTick,
+        float diff
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || Math.abs(diff) <= TICK_EPSILON)
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, diff);
+        }
+    }
+
+    public static void removeChildrenWithParent(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick);
+        }
+    }
+
+    /**
+     * After a dope child is removed or moved away: drop package key if no
+     * dope children remain at {@code tick}.
+     */
+    public static void removeOrphanParent(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        if (hasDopeKeyAt(maps, instanceId, type, tick))
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)), tick);
+    }
+
+    /**
+     * After insert: parent seeds missing dope children; child seeds missing parent.
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void ensureColumnOnInsert(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        Modifier modifier,
+        IModifierType type,
+        String insertedParamId,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null)
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        if (isPackageParam(insertedParamId))
+        {
+            for (String paramId : dopeParams(type))
+            {
+                BaseValue field = modifier.get(paramId);
+
+                if (!(field instanceof BaseKeyframeFactoryValue<?> factoryValue))
+                {
+                    continue;
+                }
+
+                String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
+                KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
+
+                if (channel == null || hasKeyAt(channel, tick))
+                {
+                    continue;
+                }
+
+                Object fallback = factoryValue.get();
+                Object value = fallback;
+                Object interpolated = channel.isEmpty()
+                    ? null
+                    : channel.interpolate(tick, fallback);
+
+                if (interpolated != null)
+                {
+                    value = interpolated;
+                }
+
+                if (value != null)
+                {
+                    channel.insert(tick, value, false);
+                }
+            }
+
+            return;
+        }
+
+        if (!dopeParams(type).contains(insertedParamId))
+        {
+            return;
+        }
+
+        BaseValue enabledField = modifier.get(PACKAGE_PARAM);
+
+        if (!(enabledField instanceof BaseKeyframeFactoryValue<?> factoryValue))
+        {
+            return;
+        }
+
+        String path = ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM);
+        KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
+
+        if (channel == null || hasKeyAt(channel, tick))
+        {
+            return;
+        }
+
+        Object fallback = factoryValue.get();
+        Object value = fallback;
+        Object interpolated = channel.isEmpty() ? null : channel.interpolate(tick, fallback);
+
+        if (interpolated != null)
+        {
+            value = interpolated;
+        }
+
+        if (value != null)
+        {
+            channel.insert(tick, value, false);
+        }
+    }
+
+    private static boolean hasDopeKeyAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float tick
+    )
+    {
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            if (hasKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static List<String> dopeParams(IModifierType type)
+    {
+        if (type == null)
+        {
+            return List.of("amount", "speed");
+        }
+
+        List<String> dope = type.getDopeTrackParams();
+
+        if (dope != null && !dope.isEmpty())
+        {
+            return dope;
+        }
+
+        return List.of("amount", "speed");
+    }
+
+    private static void moveKeyAt(KeyframeChannel<?> channel, float fromTick, float diff)
+    {
+        Keyframe<?> key = findKeyAt(channel, fromTick);
+
+        if (key == null)
+        {
+            return;
+        }
+
+        key.setTick(fromTick + diff, false);
+        channel.sort();
+    }
+
+    private static void removeKeyAt(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        for (int i = channel.getKeyframes().size() - 1; i >= 0; i--)
+        {
+            Keyframe<?> keyframe = channel.getKeyframes().get(i);
+
+            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+            {
+                channel.remove(i);
+            }
+        }
+    }
+
+    private static boolean hasKeyAt(KeyframeChannel<?> channel, float tick)
+    {
+        return findKeyAt(channel, tick) != null;
+    }
+
+    private static Keyframe<?> findKeyAt(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return null;
+        }
+
+        for (Keyframe<?> keyframe : channel.getKeyframes())
+        {
+            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+            {
+                return keyframe;
+            }
+        }
+
+        return null;
+    }
+}

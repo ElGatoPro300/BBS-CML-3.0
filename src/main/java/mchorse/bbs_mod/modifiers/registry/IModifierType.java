@@ -30,9 +30,9 @@ public interface IModifierType
     public Modifier create();
 
     /**
-     * Serialized parameter ids that appear as keyframe channels / expanded
-     * timeline tracks (e.g. {@code amount}, {@code speed}). Must match child
-     * value ids on the modifier instance. Default: none.
+     * Serialized parameter ids that may be keyed (maps channels / ownership).
+     * Must match child value ids on the modifier instance. Default: none.
+     * Expanded dope <em>child</em> rows use {@link #getDopeTrackParams()} instead.
      */
     public default List<String> getAnimatableParams()
     {
@@ -40,8 +40,9 @@ public interface IModifierType
     }
 
     /**
-     * Params that define dope-sheet track ticks (and scope-seed sibling ticks).
-     * Default: {@link #getAnimatableParams()}.
+     * Params that appear as expanded dope-sheet <em>child</em> tracks (e.g.
+     * Shake {@code amount}, {@code speed}). Package parent uses {@code enabled}.
+     * Mask/scope/targets are never listed here. Default: {@link #getAnimatableParams()}.
      */
     public default List<String> getDopeTrackParams()
     {

@@ -2,13 +2,10 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
-import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
-import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -16,13 +13,10 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
-import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -32,7 +26,8 @@ import java.util.function.Predicate;
 
 /**
  * Builds dope-sheet rows for modifier instances: compact package or expanded
- * children ({@link IModifierType#getAnimatableParams()}, scope weights, mask weights).
+ * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
+ * Mask / scope / targets stay inspector-only (no dope child rows).
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -59,7 +54,7 @@ public final class ModifierKeyframeSheetBuilder
             Modifier modInstance = entry.modifier();
             IModifierType type = ModifierRegistry.INSTANCE.get(modInstance.getType());
             IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modInstance.getType());
-            List<String> params = type == null ? List.of() : type.getAnimatableParams();
+            List<String> dopeParams = dopeTrackParams(type);
             String instanceId = modInstance.instanceId.get();
             boolean isExpanded = expanded != null && expanded.test(instanceId);
             IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(modInstance.getType().toString());
@@ -69,10 +64,21 @@ public final class ModifierKeyframeSheetBuilder
             if (isExpanded)
             {
                 ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);
+                UIKeyframeSheet packageSheet = createParamSheet(
+                    modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
+                );
 
-                for (String paramId : params)
+                if (packageSheet != null)
                 {
-                    UIKeyframeSheet child = createParamSheet(modInstance, maps, paramId, descriptor, color, true, null);
+                    packageSheet.title = title;
+                    group.packageSheet = packageSheet;
+                }
+
+                for (String paramId : dopeParams)
+                {
+                    UIKeyframeSheet child = createParamSheet(
+                        modInstance, maps, paramId, descriptor, color, true, null
+                    );
 
                     if (child != null)
                     {
@@ -80,26 +86,17 @@ public final class ModifierKeyframeSheetBuilder
                     }
                 }
 
-                addScopeAndMaskChildren(group, modInstance, type, maps, color);
-
-                if (!group.children.isEmpty())
+                if (group.packageSheet != null || !group.children.isEmpty())
                 {
                     elements.add(group);
                 }
-                else
-                {
-                    UIKeyframeSheet header = createHeaderSheet(modInstance, maps, title, color, badge);
-
-                    if (header != null)
-                    {
-                        elements.add(header);
-                    }
-                }
             }
-            else if (!params.isEmpty())
+            else if (!dopeParams.isEmpty())
             {
-                /* Compact package: first animatable param backs the single track. */
-                UIKeyframeSheet sheet = createParamSheet(modInstance, maps, params.get(0), descriptor, color, false, badge);
+                /* Compact package: first dope param backs the single track. */
+                UIKeyframeSheet sheet = createParamSheet(
+                    modInstance, maps, dopeParams.get(0), descriptor, color, false, badge
+                );
 
                 if (sheet != null)
                 {
@@ -108,20 +105,26 @@ public final class ModifierKeyframeSheetBuilder
                 }
                 else
                 {
-                    UIKeyframeSheet header = createHeaderSheet(modInstance, maps, title, color, badge);
+                    UIKeyframeSheet header = createParamSheet(
+                        modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
+                    );
 
                     if (header != null)
                     {
+                        header.title = title;
                         elements.add(header);
                     }
                 }
             }
             else
             {
-                UIKeyframeSheet header = createHeaderSheet(modInstance, maps, title, color, badge);
+                UIKeyframeSheet header = createParamSheet(
+                    modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
+                );
 
                 if (header != null)
                 {
+                    header.title = title;
                     elements.add(header);
                 }
             }
@@ -130,155 +133,21 @@ public final class ModifierKeyframeSheetBuilder
         return elements;
     }
 
-    /**
-     * Expanded multi-track children: scope + mask floats only. Per-limb
-     * {@code targets/*} weights are inspector-only (no bone dope rows).
-     */
-    private static void addScopeAndMaskChildren(
-        ModifierTrackGroup group,
-        Modifier modInstance,
-        IModifierType type,
-        ModifierKeyframeMaps maps,
-        int color
-    )
+    private static List<String> dopeTrackParams(IModifierType type)
     {
-        if (type == null || modInstance == null)
+        if (type == null)
         {
-            return;
+            return List.of();
         }
 
-        String instanceId = modInstance.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        ModifierScope scope = modInstance.targetFilter.getScope();
+        List<String> dope = type.getDopeTrackParams();
 
-        if (type.supportsKeyedScopeWeights())
+        if (dope != null && !dope.isEmpty())
         {
-            UIKeyframeSheet formScope = createFloatPathSheet(
-                maps,
-                ModifierKeyframePaths.scopeFormPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
-                ),
-                color
-            );
-            UIKeyframeSheet limbScope = createFloatPathSheet(
-                maps,
-                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
-                ),
-                color
-            );
-
-            if (formScope != null)
-            {
-                group.add(formScope);
-            }
-
-            if (limbScope != null)
-            {
-                group.add(limbScope);
-            }
+            return dope;
         }
 
-        List<String> maskOptions = type.getComponentMaskOptions(scope);
-
-        if (maskOptions == null || maskOptions.isEmpty())
-        {
-            maskOptions = type.getAnimatableMaskComponents();
-        }
-
-        for (ModifierComponentMaskGroup maskGroup : ModifierComponentMaskLayout.fromOptions(maskOptions))
-        {
-            for (String componentId : maskGroup.componentIds)
-            {
-                UIKeyframeSheet maskSheet = createFloatPathSheet(
-                    maps,
-                    ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
-                    maskComponentLabel(componentId),
-                    color
-                );
-
-                if (maskSheet != null)
-                {
-                    group.add(maskSheet);
-                }
-            }
-        }
-    }
-
-    private static IKey maskComponentLabel(String componentId)
-    {
-        ModifierTransformComponent known = ModifierTransformComponent.fromId(componentId);
-
-        if (known == null)
-        {
-            return IKey.constant(componentId);
-        }
-
-        return UIKeys.FORMS_EDITORS_MODIFIERS_MASK_WEIGHT.format(
-            transformGroupLabel(known.group),
-            transformAxisLabel(known.axis)
-        );
-    }
-
-    private static IKey transformGroupLabel(String groupId)
-    {
-        if (ModifierTransformComponent.GROUP_TRANSLATE.equals(groupId))
-        {
-            return UIKeys.TRANSFORMS_TRANSLATE;
-        }
-
-        if (ModifierTransformComponent.GROUP_ROTATE.equals(groupId))
-        {
-            return UIKeys.TRANSFORMS_ROTATE;
-        }
-
-        if (ModifierTransformComponent.GROUP_SCALE.equals(groupId))
-        {
-            return UIKeys.TRANSFORMS_SCALE;
-        }
-
-        if (ModifierTransformComponent.GROUP_PIVOT.equals(groupId))
-        {
-            return UIKeys.TRANSFORMS_PIVOT;
-        }
-
-        return IKey.constant(groupId);
-    }
-
-    private static IKey transformAxisLabel(Axis axis)
-    {
-        switch (axis)
-        {
-            case X:
-                return UIKeys.GENERAL_X;
-            case Y:
-                return UIKeys.GENERAL_Y;
-            default:
-                return UIKeys.GENERAL_Z;
-        }
-    }
-
-    private static UIKeyframeSheet createHeaderSheet(
-        Modifier modInstance,
-        ModifierKeyframeMaps maps,
-        IKey title,
-        int color,
-        Icon ownershipIcon
-    )
-    {
-        IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modInstance.getType());
-        UIKeyframeSheet sheet = createParamSheet(modInstance, maps, "enabled", descriptor, color, false, ownershipIcon);
-
-        if (sheet != null)
-        {
-            sheet.title = title;
-        }
-
-        return sheet;
+        return type.getAnimatableParams() == null ? List.of() : type.getAnimatableParams();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -321,28 +190,5 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         return sheet;
-    }
-
-    @SuppressWarnings({"rawtypes", "unchecked"})
-    private static UIKeyframeSheet createFloatPathSheet(
-        ModifierKeyframeMaps maps,
-        String path,
-        IKey title,
-        int color
-    )
-    {
-        if (path == null || path.isEmpty() || maps == null)
-        {
-            return null;
-        }
-
-        KeyframeChannel channel = maps.getOrCreate(path, KeyframeFactories.FLOAT);
-
-        if (channel == null)
-        {
-            return null;
-        }
-
-        return new UIKeyframeSheet(path, title, color, false, channel, null);
     }
 }

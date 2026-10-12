@@ -112,6 +112,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
                 this.sheetYCache.put(sheet, y);
             }
+            else if (element instanceof UIKeyframeGroup group && group.packageSheet != null)
+            {
+                this.sheetYCache.put(group.packageSheet, y);
+            }
 
             y += (int) this.trackHeight;
 
@@ -191,7 +195,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         for (UIKeyframeElement element : elements)
         {
-            if (element == sheet || (element instanceof UIKeyframeGroup group && this.containsSheet(group.children, sheet)))
+            if (element == sheet)
+            {
+                return true;
+            }
+
+            if (element instanceof UIKeyframeGroup group
+                && (group.packageSheet == sheet || this.containsSheet(group.children, sheet)))
             {
                 return true;
             }
@@ -477,6 +487,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         }
         else if (element instanceof UIKeyframeGroup group)
         {
+            if (group.packageSheet != null)
+            {
+                this.sheets.add(group.packageSheet);
+            }
+
             for (UIKeyframeElement child : group.children)
             {
                 this.flatten(child);
@@ -1334,6 +1349,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         if (y + this.trackHeight < area.y || y > area.ey())
         {
+            return;
+        }
+
+        if (group.packageSheet != null)
+        {
+            this.renderSheet(context, matrix, area, group.packageSheet, offset, y);
+
             return;
         }
 

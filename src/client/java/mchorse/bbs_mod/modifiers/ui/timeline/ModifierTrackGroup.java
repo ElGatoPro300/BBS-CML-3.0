@@ -5,7 +5,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 
 /**
- * Expanded modifier header row (no channel). Children are per-param sheets.
+ * Expanded modifier header row backed by the package channel ({@code enabled}).
+ * Children are dope-track param sheets only ({@code amount}, {@code speed}, …).
  */
 public class ModifierTrackGroup extends UIKeyframeGroup
 {

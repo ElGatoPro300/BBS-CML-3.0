@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBankSeeder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
@@ -414,9 +415,9 @@ public class UIModifiersTimelineView extends UIElement
     /**
      * Side panel when a keyframe is picked.
      * <ul>
-     *   <li>Expanded param child: factory only (value field + param label).</li>
-     *   <li>Compact package track: factory (primary hidden) + full modifier inspector
-     *       (mask/scope keys via sink).</li>
+     *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
+     *   <li>Expanded dope child: factory only (value field + param label).</li>
+     *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
      */
     private UIElement createModifierKeyframeSidePanel(Keyframe keyframe)
@@ -435,16 +436,28 @@ public class UIModifiersTimelineView extends UIElement
             }
         }
 
-        UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
-        boolean expandedParam = this.isExpandedParamSheet(sheet);
+
+        if (this.isExpandedPackageSheet(sheet))
+        {
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+            return this.asScrollableSidePanel(
+                this.createModifierInspectorForInstance(instanceId, true)
+            );
+        }
+
+        UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
+        boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
 
         if (factory == null)
         {
-            return this.asScrollableSidePanel(expandedParam ? null : this.createModifierInspector(keyframe));
+            return this.asScrollableSidePanel(
+                expandedChild ? null : this.createModifierInspector(keyframe)
+            );
         }
 
-        if (expandedParam)
+        if (expandedChild)
         {
             IKey paramLabel = this.paramLabelForSheet(sheet);
 
@@ -475,7 +488,23 @@ public class UIModifiersTimelineView extends UIElement
         return factory;
     }
 
-    private boolean isExpandedParamSheet(UIKeyframeSheet sheet)
+    private boolean isExpandedPackageSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null)
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        return maps != null
+            && maps.isExpandedBankActive(instanceId)
+            && ModifierKeyframeColumnSync.isPackageParam(paramId);
+    }
+
+    private boolean isExpandedDopeChildSheet(UIKeyframeSheet sheet)
     {
         if (sheet == null)
         {
@@ -485,14 +514,33 @@ public class UIModifiersTimelineView extends UIElement
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
 
-        if (instanceId.isEmpty() || paramId.isEmpty())
+        if (instanceId.isEmpty() || paramId.isEmpty()
+            || ModifierKeyframeColumnSync.isPackageParam(paramId)
+            || ModifierKeyframePaths.isMaskPath(sheet.id)
+            || ModifierKeyframePaths.isScopePath(sheet.id)
+            || ModifierKeyframePaths.isTargetPath(sheet.id))
         {
             return false;
         }
 
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
-        return maps != null && maps.isExpandedBankActive(instanceId);
+        if (maps == null || !maps.isExpandedBankActive(instanceId))
+        {
+            return false;
+        }
+
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (modifier == null)
+        {
+            return false;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        List<String> dope = type == null ? List.of() : type.getDopeTrackParams();
+
+        return dope != null && dope.contains(paramId);
     }
 
     private IKey paramLabelForSheet(UIKeyframeSheet sheet)
@@ -674,8 +722,8 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Drag / nudge of a visible dope key: relocate explicit scope/mask/targets
-     * companions that share the source tick (approach A — no interp pin).
+     * Drag / nudge of a visible dope key: parent moves dope children in the same
+     * column; always relocates explicit scope/mask/targets companions.
      */
     private void onModifierDopeKeyMoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -685,21 +733,40 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
 
-        if (maps == null || instanceId.isEmpty())
+        if (maps == null || instanceId.isEmpty() || modifier == null)
         {
             return;
         }
 
-        ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, destTick - sourceTick);
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        float diff = destTick - sourceTick;
+
+        if (ModifierKeyframeColumnSync.isPackageParam(paramId))
+        {
+            ModifierKeyframeColumnSync.moveChildrenWithParent(
+                maps, instanceId, type, sourceTick, diff
+            );
+        }
+        else
+        {
+            ModifierKeyframeColumnSync.removeOrphanParent(
+                maps, instanceId, type, sourceTick
+            );
+        }
+
+        ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
         this.stickyAnimatableInstanceId = instanceId;
         this.stickyAnimatableTick = destTick;
+        this.host.onModified();
     }
 
     /**
-     * Delete of a visible dope key: drop orphan scope/mask/targets at that tick
-     * so a removed Form key cannot keep holding {@code wForm=1} backward.
+     * Delete of a visible dope key: parent wipes the column; child may drop an
+     * orphan parent; then drop orphan scope/mask/targets at that tick.
      */
     private void onModifierDopeKeyRemoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -709,6 +776,7 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
@@ -719,14 +787,29 @@ public class UIModifiersTimelineView extends UIElement
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-        ModifierKeyframeCompanionRemove.removeAtIfNoDopeLeft(maps, instanceId, type, sourceTick);
+        if (ModifierKeyframeColumnSync.isPackageParam(paramId))
+        {
+            ModifierKeyframeColumnSync.removeChildrenWithParent(
+                maps, instanceId, type, sourceTick
+            );
+            ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
+        }
+        else
+        {
+            ModifierKeyframeColumnSync.removeOrphanParent(
+                maps, instanceId, type, sourceTick
+            );
+            ModifierKeyframeCompanionRemove.removeAtIfNoDopeLeft(
+                maps, instanceId, type, sourceTick
+            );
+        }
+
         this.host.onModified();
     }
 
     /**
-     * Ctrl+click (and other dope inserts): pin exclusive scope at the new tick
-     * when scope is already keyed, so mid-fade interpolation does not flash the
-     * limb tree under a Form-dominant label.
+     * Ctrl+click (and other dope inserts): keep parent/child column complete,
+     * then pin exclusive scope when scope is already keyed.
      */
     private void onModifierDopeKeyInserted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -737,6 +820,7 @@ public class UIModifiersTimelineView extends UIElement
 
         float tick = destTick;
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
@@ -750,6 +834,9 @@ public class UIModifiersTimelineView extends UIElement
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
+        ModifierKeyframeColumnSync.ensureColumnOnInsert(
+            maps, instanceId, modifier, type, paramId, tick
+        );
         ModifierScopeChannelSeeder.pinExclusiveScopeAtTick(
             maps,
             instanceId,

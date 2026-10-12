@@ -32,9 +32,10 @@
 | Mask toggle / scope edit affects whole clip | Edit writes **active tick** only |
 | Axis / scope hard on/off | Interpolated **0…1** × contribution; CONST holds, linear fades, etc. |
 | Expanded multi-track: parent track chrome weak / common UI duplicated on param keys | **Parent track** keeps common UI (mask, scope, …); **child tracks** factory-only (+ param label) |
-| `amount` / `speed` only animatable | Also `mask/<componentId>`, `scope/form`, `scope/limb`, `targets/<limbPath>` |
+| `amount` / `speed` only as dope tracks | Mask/scope/targets keyed via inspector floats; package parent = `enabled` |
 
-**Also keyed (Shake `getAnimatableParams`):** `enabled` (boolean hold), `envelope` (float), plus `amount` / `speed`.
+**Shake dope tracks (`getDopeTrackParams`):** `amount`, `speed` only.  
+**Also keyed (inspector / package, not dope children):** `enabled` (package parent), `envelope` (chrome), `mask/*`, `scope/*`, `targets/*`.
 
 **Keyed limb targets:** per-bone floats under `targets/<limbPath>`; **no** bone dope rows in multi-track (inspector limb tree only).
 
@@ -215,33 +216,43 @@ Allow float writes for `mask/*` and `scope/*` **without** instance
 Batch via `UIKeyframes` cache/submit. Same sink rules on **film and
 animation-state** timelines (sign-off).
 
-### 5.4 Dope sheet tracks for mask/scope
+### 5.4 Dope sheet tracks (expanded)
 
-**Landed (expanded mode):** child rows for `scope/form`, `scope/limb`, and each
-mask component from type options (float channels via `KeyframeFactories.FLOAT`,
-`property == null`). Compact mode stays a single package track; inspector still
-edits weights. Empty channels are not persisted (`canPersist`).
+**Dope child rows are only** `IModifierType.getDopeTrackParams()` (Shake:
+`amount`, `speed`). Mask / scope / targets stay **inspector-only** — no dope
+rows (earlier mask/scope dope rows are **rejected**; leave any legacy channels
+in maps, simply do not show them).
 
-### 5.5 Multi-track inspector ownership (same landing)
+**Package parent row:** expanded group header is backed by the `enabled`
+channel (`UIKeyframeGroup.packageSheet`). Envelope stays in parent chrome only
+(no envelope dope row).
+
+### 5.5 Multi-track inspector ownership
 
 When a modifier is in **expanded / multiple tracks** mode:
 
-1. **Parent / package track remains visible** and selectable.
-2. Selecting a key (or the parent track’s edit surface) shows **common chrome
-   only**: enabled/envelope as today if still instance-level, **mask**, **scope**,
-   limb bone picker (instance), and any other shared modifier chrome — **not**
-   duplicated on every param child.
-3. Selecting a **param child** track/key shows **default keyframe factory UI
-   only** for that value type (float/bool/int/…). Move the primary value field
-   **down**; add a **label above** with the param/track name (`IKey` /
-   localized track title — no hardcoded English).
-4. Compact (single-track) mode: one inspector can show common chrome + type
-   params as today (or common + summary); must not regress form defaults path.
+1. **Parent / package track** (`enabled`) is visible, has keys, and is selectable.
+2. Selecting a parent key (or header) shows **common chrome only**: enabled,
+   envelope, **mask**, **scope**, limb tree — **not** amount/speed rows.
+3. Selecting a **dope child** (`amount` / `speed` / …) shows **factory only**:
+   param **label above** + primary value field moved **down** (`IKey` titles).
+4. Compact mode: one package track (first dope param) + full inspector as today.
 
-Implementation touchpoints: `ModifierKeyframeSheetBuilder`, timeline side-panel
-routing in `UIModifiersTimelineView` (or equivalent), `UINumericKeyframeFactory`
-/ factory layout (hide-primary vs labeled value — align with existing
-`hidePrimaryValueField` patterns where useful).
+#### Column sync (parent ↔ dope children)
+
+| Action | Effect |
+|--------|--------|
+| Move parent key at tick T → T' | Move all dope-child keys at T by the same delta |
+| Delete parent at T | Delete dope-child keys at T (+ inspector companions) |
+| Delete last dope child at T | Delete orphan parent `enabled` at T |
+| Insert parent at T | Seed missing dope-child keys at T (sampled values) |
+| Insert dope child at T | Seed missing parent `enabled` at T if absent |
+
+No orphan parents: a package key must not remain alone in its column.
+
+Implementation: `ModifierKeyframeSheetBuilder`, `ModifierKeyframeColumnSync`,
+`UIModifiersTimelineView` side-panel routing, `UINumericKeyframeFactory`
+label layout.
 
 ### 5.6 Rebind on tick / selection
 
@@ -325,7 +336,7 @@ Functional reference only — no monolith paste.
 | # | Decision |
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
-| 2 | Multi-track parent holds common UI; param/mask/scope tracks factory-only + label. Dope child rows for mask/scope **landed** (expanded mode). **No** per-bone dope rows. |
+| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync: parent moves/deletes children; no orphan parents. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
 | 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under dual banks (UI ownership does not rename paths). |
