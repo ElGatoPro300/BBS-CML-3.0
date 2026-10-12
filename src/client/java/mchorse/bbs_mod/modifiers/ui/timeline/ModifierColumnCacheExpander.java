@@ -176,6 +176,111 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
         return new ArrayList<>(channels);
     }
 
+    @Override
+    public void contributeFocusedSheet(
+        UIKeyframeSheet focus,
+        List<UIKeyframeSheet> allSheets,
+        List<UIKeyframeSheet> into
+    )
+    {
+        if (focus == null || allSheets == null || into == null)
+        {
+            return;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(focus.id);
+        String paramId = ModifierKeyframePaths.extractParamId(focus.id);
+
+        if (instanceId.isEmpty() || paramId.isEmpty())
+        {
+            return;
+        }
+
+        if (!ModifierKeyframeColumnSync.isPackageParam(paramId)
+            && !isDopeParam(typeFor(instanceId), paramId))
+        {
+            return;
+        }
+
+        IModifierType type = typeFor(instanceId);
+
+        for (UIKeyframeSheet other : allSheets)
+        {
+            if (other == null)
+            {
+                continue;
+            }
+
+            String otherId = ModifierKeyframePaths.extractInstanceId(other.id);
+            String otherParam = ModifierKeyframePaths.extractParamId(other.id);
+
+            if (!instanceId.equals(otherId))
+            {
+                continue;
+            }
+
+            if (ModifierKeyframeColumnSync.isPackageParam(otherParam) || isDopeParam(type, otherParam))
+            {
+                into.add(other);
+            }
+        }
+    }
+
+    @Override
+    public List<KeyframeChannel<?>> extraChannelsFocused(
+        UIKeyframeSheet focus,
+        List<UIKeyframeSheet> allSheets
+    )
+    {
+        ModifierKeyframeMaps maps = this.maps == null ? null : this.maps.get();
+
+        if (maps == null || focus == null)
+        {
+            return List.of();
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(focus.id);
+        String paramId = ModifierKeyframePaths.extractParamId(focus.id);
+
+        if (instanceId.isEmpty() || paramId.isEmpty())
+        {
+            return List.of();
+        }
+
+        if (!ModifierKeyframeColumnSync.isPackageParam(paramId)
+            && !isDopeParam(typeFor(instanceId), paramId))
+        {
+            return List.of();
+        }
+
+        Set<KeyframeChannel<?>> channels = new HashSet<>();
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+
+        maps.forEachPath(path ->
+        {
+            if (path == null || !path.startsWith(prefix))
+            {
+                return;
+            }
+
+            if (!ModifierKeyframePaths.isScopePath(path)
+                && !ModifierKeyframePaths.isMaskPath(path)
+                && !ModifierKeyframePaths.isTargetPath(path))
+            {
+                return;
+            }
+
+            KeyframeChannel<?> channel = maps.get(path);
+
+            if (channel != null)
+            {
+                channels.add(channel);
+            }
+        });
+
+        return new ArrayList<>(channels);
+    }
+
     private IModifierType typeFor(String instanceId)
     {
         ModifierTrackListModel model = this.trackModel == null ? null : this.trackModel.get();

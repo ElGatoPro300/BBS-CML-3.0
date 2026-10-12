@@ -118,6 +118,21 @@ public interface IUIKeyframeGraph
 
     public default Keyframe addKeyframe(UIKeyframeSheet sheet, float tick, Object value)
     {
+        if (sheet == null)
+        {
+            return null;
+        }
+
+        UIKeyframes view = this.getKeyframesView();
+        boolean batch = view != null;
+
+        if (batch)
+        {
+            view.cacheKeyframes();
+            view.ensureCachedSheet(sheet);
+            view.expandCacheAroundSheet(sheet);
+        }
+
         KeyframeSegment segment = sheet.channel.find(tick);
         Keyframe extra = null;
         BaseValueBasic property = sheet.property;
@@ -139,7 +154,7 @@ public interface IUIKeyframeGraph
             }
         }
 
-        int index = sheet.channel.insert(tick, value);
+        int index = sheet.channel.insert(tick, value, !batch);
         Keyframe keyframe = sheet.channel.get(index);
 
         if (extra != null)
@@ -148,11 +163,17 @@ public interface IUIKeyframeGraph
         }
 
         /* Notify before pickKeyframe so hosts can pin companions before the
-         * side panel fill() reads mid-fade scope weights. */
+         * side panel fill() reads mid-fade scope weights. Column seed/repair
+         * runs here (silent) inside the open cache/submit window. */
         this.afterKeyframeInserted(sheet, keyframe);
         this.clearSelection();
         this.pickKeyframe(keyframe);
         sheet.selection.add(index);
+
+        if (batch)
+        {
+            view.submitKeyframes();
+        }
 
         return keyframe;
     }

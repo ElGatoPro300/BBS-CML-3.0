@@ -48,6 +48,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -1045,10 +1046,10 @@ public class UIKeyframes extends UIElement
     }
 
     /**
-     * Force a sheet into the open BEFORE cache so paste/undo covers dest tracks
-     * that were not in the source selection.
+     * Force a sheet into the open BEFORE cache so paste/insert/undo covers
+     * tracks that were not in the source selection.
      */
-    private void ensureCachedSheet(UIKeyframeSheet sheet)
+    public void ensureCachedSheet(UIKeyframeSheet sheet)
     {
         if (this.cache == null || sheet == null || sheet.channel == null)
         {
@@ -1064,6 +1065,67 @@ public class UIKeyframes extends UIElement
         }
 
         this.cache.data.add(new Pair<>(sheet.channel.toData(), sheet));
+    }
+
+    /**
+     * Expand an open BEFORE cache to the full modifier column around
+     * {@code focus} (sibling dope sheets + companion channels) even when
+     * nothing is selected yet — required for ctrl+click create undo.
+     */
+    public void expandCacheAroundSheet(UIKeyframeSheet focus)
+    {
+        if (this.cache == null || focus == null || this.cacheSheetExpander == null)
+        {
+            return;
+        }
+
+        List<UIKeyframeSheet> all = this.currentGraph.getSheets();
+        List<UIKeyframeSheet> extraSheets = new ArrayList<>();
+
+        this.cacheSheetExpander.contributeFocusedSheet(focus, all, extraSheets);
+
+        for (UIKeyframeSheet sheet : extraSheets)
+        {
+            this.ensureCachedSheet(sheet);
+        }
+
+        this.ensureCachedChannels(this.cacheSheetExpander.extraChannelsFocused(focus, all));
+    }
+
+    public void ensureCachedChannels(Collection<KeyframeChannel<?>> channels)
+    {
+        if (channels == null || channels.isEmpty())
+        {
+            return;
+        }
+
+        if (this.extraChannelCache == null)
+        {
+            this.extraChannelCache = ChannelCache.capture(channels);
+
+            return;
+        }
+
+        Set<KeyframeChannel<?>> existing = new HashSet<>();
+
+        for (Pair<BaseType, KeyframeChannel<?>> pair : this.extraChannelCache.data)
+        {
+            if (pair.b != null)
+            {
+                existing.add(pair.b);
+            }
+        }
+
+        for (KeyframeChannel<?> channel : channels)
+        {
+            if (channel == null || existing.contains(channel))
+            {
+                continue;
+            }
+
+            this.extraChannelCache.data.add(new Pair<>(channel.toData(), channel));
+            existing.add(channel);
+        }
     }
 
     public UIKeyframes pasteTickListener(PasteTickListener listener)
@@ -1197,6 +1259,26 @@ public class UIKeyframes extends UIElement
         public void contributeSheets(List<UIKeyframeSheet> allSheets, List<UIKeyframeSheet> into);
 
         public default List<KeyframeChannel<?>> extraChannels(List<UIKeyframeSheet> allSheets)
+        {
+            return List.of();
+        }
+
+        /**
+         * Like {@link #contributeSheets} but keyed off a focus sheet that may
+         * have no selection yet (ctrl+click create on an empty track).
+         */
+        public default void contributeFocusedSheet(
+            UIKeyframeSheet focus,
+            List<UIKeyframeSheet> allSheets,
+            List<UIKeyframeSheet> into
+        )
+        {
+        }
+
+        public default List<KeyframeChannel<?>> extraChannelsFocused(
+            UIKeyframeSheet focus,
+            List<UIKeyframeSheet> allSheets
+        )
         {
             return List.of();
         }

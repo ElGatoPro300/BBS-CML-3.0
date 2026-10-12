@@ -265,6 +265,8 @@ Same-tick coalesce (`coalesceKeep`) must remove **silently** (`KeyframeChannel.r
 
 Dope **delete** (ctrl+click / Delete / context remove) must go through `cacheKeyframes` → silent channel + column removes (`removeChildrenWithParent` / `removeOrphanParent` / `CompanionRemove`) → `submitKeyframes`. Otherwise orphan-parent / companion drops land outside the BEFORE/AFTER undo pair (child returns on Ctrl+Z, parent does not). `ModifierColumnCacheExpander.extraChannels` includes companions for any selected package **or** dope sheet of the instance.
 
+Dope **create** (ctrl+click insert) must likewise cache → silent insert → `afterParamWrite` / column seed (children + optional scope pin) → submit, with `expandCacheAroundSheet` so sibling dope sheets are in BEFORE even when nothing was selected. Otherwise Ctrl+Z removes only the clicked parent and leaves seeded children.
+
 No orphan parents: a package key must not remain alone in its column.
 
 **Unified helper:** `ModifierColumnInvariant` is the single facade for ensure +
