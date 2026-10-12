@@ -478,14 +478,35 @@ public class VideoPlayer
         if (this.texture == null)
         {
             this.texture = new Texture();
-
-            this.texture.setFilter(GL11.GL_LINEAR);
-            this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
         }
 
-        this.texture.bind();
-        this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, this.width, this.height, this.frameBuffer);
-        this.texture.unbind();
+        int binding = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
+        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
+        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
+        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
+
+        try
+        {
+            this.texture.bind();
+            this.texture.setFilter(GL11.GL_LINEAR);
+            this.texture.setWrap(GL13.GL_CLAMP_TO_EDGE);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
+            this.texture.uploadTexture(GL11.GL_TEXTURE_2D, 0, this.width, this.height, this.frameBuffer);
+
+            if (this.texture.isMipmap())
+            {
+                this.texture.generateMipmap();
+            }
+        }
+        finally
+        {
+            GL11.glBindTexture(GL11.GL_TEXTURE_2D, binding);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
+            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
+            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
+        }
 
         this.currentFrame = frame;
     }

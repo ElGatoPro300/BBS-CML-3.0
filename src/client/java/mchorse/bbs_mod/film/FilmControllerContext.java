@@ -30,6 +30,7 @@ public class FilmControllerContext
     public StencilMap map;
 
     public float transition;
+    public float animationTick = Float.NaN;
     public int color;
     public float shadowRadius;
 
@@ -51,6 +52,7 @@ public class FilmControllerContext
 
     private void reset()
     {
+        this.animationTick = Float.NaN;
         this.map = null;
         this.shadowRadius = 0F;
         this.color = Colors.WHITE;
@@ -91,6 +93,13 @@ public class FilmControllerContext
         this.stack = stack;
         this.consumers = consumers;
         this.transition = transition;
+
+        return this;
+    }
+
+    public FilmControllerContext animationTick(float tick)
+    {
+        this.animationTick = tick;
 
         return this;
     }
