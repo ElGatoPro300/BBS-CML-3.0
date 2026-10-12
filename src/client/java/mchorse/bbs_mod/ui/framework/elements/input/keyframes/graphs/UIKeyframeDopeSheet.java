@@ -455,6 +455,44 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     }
 
     @Override
+    public void removeKeyframe(Keyframe keyframe)
+    {
+        UIKeyframeSheet sheet = this.getSheet(keyframe);
+
+        if (sheet == null || keyframe == null || this.keyframes == null)
+        {
+            IUIKeyframeGraph.super.removeKeyframe(keyframe);
+
+            return;
+        }
+
+        /* Pin selection so the undo expander snapshots the full column. */
+        int index = sheet.channel.getKeyframes().indexOf(keyframe);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        sheet.selection.clear();
+        sheet.selection.add(index);
+
+        this.keyframes.cacheKeyframes();
+
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+        List<Keyframe> removed = new ArrayList<>();
+
+        removedSheets.add(sheet);
+        removed.add(keyframe);
+
+        sheet.remove(keyframe, false);
+        this.clearSelection();
+        this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
+        this.keyframes.submitKeyframes();
+    }
+
+    @Override
     public void removeSelected()
     {
         List<UIKeyframeSheet> sheets = this.getInteractiveSheets();
@@ -470,13 +508,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             }
         }
 
+        if (removed.isEmpty())
+        {
+            return;
+        }
+
+        if (this.keyframes != null)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+
         for (UIKeyframeSheet sheet : sheets)
         {
-            sheet.selection.removeSelected();
+            sheet.selection.removeSelected(false);
         }
 
         this.pickKeyframe(null);
         this.notifySelectedTickRemoves(removedSheets, removed);
+
+        if (this.keyframes != null)
+        {
+            this.keyframes.submitKeyframes();
+        }
     }
 
     private void flatten(UIKeyframeElement element)

@@ -118,13 +118,22 @@ public class KeyframeSelection
 
     public void removeSelected()
     {
+        this.removeSelected(true);
+    }
+
+    /**
+     * @param notify when false, channel mutate without Value notify (batch
+     *               inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void removeSelected(boolean notify)
+    {
         tmpIndices.clear();
         tmpIndices.addAll(this.selected);
         tmpIndices.sort(Comparator.reverseOrder());
 
         for (Integer index : tmpIndices)
         {
-            this.channel.remove(index);
+            this.channel.remove(index, notify);
         }
 
         this.selected.clear();

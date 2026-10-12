@@ -372,7 +372,9 @@ public final class ModifierKeyframeColumnSync
 
             if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
             {
-                channel.remove(i);
+                /* Silent: callers run inside cache/submit (dope delete) or
+                 * already own undo; notifying would split/poison history. */
+                channel.remove(i, false);
             }
         }
     }

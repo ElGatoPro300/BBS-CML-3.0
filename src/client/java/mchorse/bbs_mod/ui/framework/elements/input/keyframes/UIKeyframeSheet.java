@@ -156,12 +156,21 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public void remove(Keyframe keyframe)
     {
+        this.remove(keyframe, true);
+    }
+
+    /**
+     * @param notify when false, channel mutate without Value notify (batch
+     *               inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void remove(Keyframe keyframe, boolean notify)
+    {
         int index = this.channel.getKeyframes().indexOf(keyframe);
 
         if (index >= 0)
         {
             this.selection.remove(index);
-            this.channel.remove(index);
+            this.channel.remove(index, notify);
         }
     }
 }

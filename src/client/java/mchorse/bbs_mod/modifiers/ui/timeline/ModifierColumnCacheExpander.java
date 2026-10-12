@@ -19,7 +19,8 @@ import java.util.function.Supplier;
 /**
  * Undo cache expander (option A): snapshots <em>all</em> dope sheets and
  * inspector companion channels for the selected modifier instance so merge
- * undo/redo cannot restore a parent without its children (or the reverse).
+ * and delete undo/redo cannot restore a parent without its children (or the
+ * reverse), including last-child delete that drops companions.
  *
  * <p>{@code channel.toData()} is whole-channel; including every instance dope
  * sheet (not only keys at the selected tick) is required when dragging a
@@ -109,7 +110,12 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
             return List.of();
         }
 
-        Set<String> packageInstances = new HashSet<>();
+        /*
+         * Companions for any selected package OR dope sheet of the instance —
+         * last-child delete drops companions via CompanionRemove and must
+         * share BEFORE/AFTER with the visible remove (not only parent-drag).
+         */
+        Set<String> columnInstances = new HashSet<>();
 
         for (UIKeyframeSheet sheet : allSheets)
         {
@@ -121,20 +127,25 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
             String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
             String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
 
-            if (!instanceId.isEmpty() && ModifierKeyframeColumnSync.isPackageParam(paramId))
+            if (instanceId.isEmpty() || paramId.isEmpty())
             {
-                packageInstances.add(instanceId);
+                continue;
+            }
+
+            if (ModifierKeyframeColumnSync.isPackageParam(paramId) || isDopeParam(typeFor(instanceId), paramId))
+            {
+                columnInstances.add(instanceId);
             }
         }
 
-        if (packageInstances.isEmpty())
+        if (columnInstances.isEmpty())
         {
             return List.of();
         }
 
         Set<KeyframeChannel<?>> channels = new HashSet<>();
 
-        for (String instanceId : packageInstances)
+        for (String instanceId : columnInstances)
         {
             String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
 

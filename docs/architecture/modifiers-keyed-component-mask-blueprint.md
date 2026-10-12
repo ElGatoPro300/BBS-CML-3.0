@@ -263,6 +263,8 @@ When a modifier is in **expanded / multiple tracks** mode:
 
 Same-tick coalesce (`coalesceKeep`) must remove **silently** (`KeyframeChannel.remove(i, false)`). Notifying mid-merge during `preSubmit` poisons film undo `oldValue` with the temporary dual-key-at-dest state, so Ctrl+Z leaves two keys at the merge tick instead of restoring the pre-drag column.
 
+Dope **delete** (ctrl+click / Delete / context remove) must go through `cacheKeyframes` → silent channel + column removes (`removeChildrenWithParent` / `removeOrphanParent` / `CompanionRemove`) → `submitKeyframes`. Otherwise orphan-parent / companion drops land outside the BEFORE/AFTER undo pair (child returns on Ctrl+Z, parent does not). `ModifierColumnCacheExpander.extraChannels` includes companions for any selected package **or** dope sheet of the instance.
+
 No orphan parents: a package key must not remain alone in its column.
 
 **Unified helper:** `ModifierColumnInvariant` is the single facade for ensure +

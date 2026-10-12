@@ -134,7 +134,8 @@ public final class ModifierKeyframeCompanionRemove
 
             if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
             {
-                channel.remove(i);
+                /* Silent: paired with dope-sheet delete cache/submit. */
+                channel.remove(i, false);
             }
         }
     }
