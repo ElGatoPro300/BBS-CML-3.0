@@ -7,10 +7,15 @@ import net.minecraft.client.gui.render.GuiRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArgs;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.invoke.arg.Args;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.textures.GpuTextureView;
+
+import org.lwjgl.opengl.GL11;
 
 @Mixin(GuiRenderer.class)
 public abstract class GuiRendererMixin implements HudGuiRenderer.Target
@@ -25,6 +30,13 @@ public abstract class GuiRendererMixin implements HudGuiRenderer.Target
         this.bbs$hudColor = color;
         this.bbs$hudWidth = width;
         this.bbs$hudHeight = height;
+    }
+
+    @Inject(method = "render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V", at = @At("HEAD"))
+    private void bbs$submitPendingGuiCommands(GpuBufferSlice fog, CallbackInfo callback)
+    {
+        /* Multiple GUI passes can reuse all three buffers before the frame's swap submits their fences. */
+        GL11.glFlush();
     }
 
     @ModifyArgs(method = "renderPreparedDraws", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/ProjectionMatrix2;set(FF)Lcom/mojang/blaze3d/buffers/GpuBufferSlice;"))
