@@ -447,12 +447,26 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     @Override
     public void removeSelected()
     {
-        for (UIKeyframeSheet sheet : this.getInteractiveSheets())
+        List<UIKeyframeSheet> sheets = this.getInteractiveSheets();
+        List<Keyframe> removed = new ArrayList<>();
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                removedSheets.add(sheet);
+                removed.add(keyframe);
+            }
+        }
+
+        for (UIKeyframeSheet sheet : sheets)
         {
             sheet.selection.removeSelected();
         }
 
         this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
     }
 
     private void flatten(UIKeyframeElement element)
@@ -588,6 +602,27 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                 float fromTick = keyframe.getTick();
 
                 this.keyframes.notifyKeyframeMoved(sheet, fromTick, fromTick + diff);
+            }
+        }
+    }
+
+    @Override
+    public void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
+    {
+        if (this.keyframes == null || sheets == null || keyframes == null)
+        {
+            return;
+        }
+
+        int n = Math.min(sheets.size(), keyframes.size());
+
+        for (int i = 0; i < n; i++)
+        {
+            Keyframe keyframe = keyframes.get(i);
+
+            if (keyframe != null)
+            {
+                this.keyframes.notifyKeyframeRemoved(sheets.get(i), keyframe.getTick());
             }
         }
     }

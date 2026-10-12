@@ -92,6 +92,11 @@ public class UIKeyframes extends UIElement
      * Args: sheet, tick before move, tick after move.
      */
     private PasteTickListener keyframeMovedListener;
+    /**
+     * Fired before selected dope keys are removed. Args: sheet, tick, tick
+     * (same) so hosts can drop companion channels at that tick.
+     */
+    private PasteTickListener keyframeRemovedListener;
 
     /* Fields */
 
@@ -879,6 +884,13 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    public UIKeyframes keyframeRemovedListener(PasteTickListener listener)
+    {
+        this.keyframeRemovedListener = listener;
+
+        return this;
+    }
+
     /**
      * Notify listeners after a graph/dope insert (ctrl+click). Source and dest
      * ticks are the same insert tick.
@@ -899,6 +911,17 @@ public class UIKeyframes extends UIElement
         if (this.keyframeMovedListener != null && sheet != null)
         {
             this.keyframeMovedListener.onPasted(sheet, fromTick, toTick);
+        }
+    }
+
+    /**
+     * Notify listeners before a dope key is deleted (companion cleanup).
+     */
+    public void notifyKeyframeRemoved(UIKeyframeSheet sheet, float tick)
+    {
+        if (this.keyframeRemovedListener != null && sheet != null)
+        {
+            this.keyframeRemovedListener.onPasted(sheet, tick, tick);
         }
     }
 

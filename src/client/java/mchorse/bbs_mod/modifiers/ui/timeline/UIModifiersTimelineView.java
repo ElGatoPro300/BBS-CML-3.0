@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -114,6 +115,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.pasteTickListener(this::onModifierDopeKeyPasted);
         this.keyframeEditor.view.keyframeInsertedListener(this::onModifierDopeKeyInserted);
         this.keyframeEditor.view.keyframeMovedListener(this::onModifierDopeKeyMoved);
+        this.keyframeEditor.view.keyframeRemovedListener(this::onModifierDopeKeyRemoved);
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
@@ -620,6 +622,32 @@ public class UIModifiersTimelineView extends UIElement
         ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, destTick - sourceTick);
         this.stickyAnimatableInstanceId = instanceId;
         this.stickyAnimatableTick = destTick;
+    }
+
+    /**
+     * Delete of a visible dope key: drop orphan scope/mask/targets at that tick
+     * so a removed Form key cannot keep holding {@code wForm=1} backward.
+     */
+    private void onModifierDopeKeyRemoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
+    {
+        if (!this.isModifierDopeSheet(sheet))
+        {
+            return;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || instanceId.isEmpty() || modifier == null)
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        ModifierKeyframeCompanionRemove.removeAtIfNoDopeLeft(maps, instanceId, type, sourceTick);
+        this.host.onModified();
     }
 
     /**

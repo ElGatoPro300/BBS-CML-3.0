@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public interface IUIKeyframeGraph
@@ -175,12 +176,34 @@ public interface IUIKeyframeGraph
 
     public default void removeSelected()
     {
-        for (UIKeyframeSheet sheet : this.getSheets())
+        List<UIKeyframeSheet> sheets = this.getSheets();
+        List<Keyframe> removed = new ArrayList<>();
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+
+        for (UIKeyframeSheet sheet : sheets)
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                removedSheets.add(sheet);
+                removed.add(keyframe);
+            }
+        }
+
+        for (UIKeyframeSheet sheet : sheets)
         {
             sheet.selection.removeSelected();
         }
 
         this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
+    }
+
+    /**
+     * Hook after {@link #removeSelected}: hosts can drop hidden companion
+     * channels when no dope key remains at that tick. Default is a no-op.
+     */
+    public default void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
+    {
     }
 
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY);

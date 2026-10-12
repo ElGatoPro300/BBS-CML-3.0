@@ -280,6 +280,27 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     }
 
     @Override
+    public void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
+    {
+        if (this.keyframes == null || sheets == null || keyframes == null)
+        {
+            return;
+        }
+
+        int n = Math.min(sheets.size(), keyframes.size());
+
+        for (int i = 0; i < n; i++)
+        {
+            Keyframe keyframe = keyframes.get(i);
+
+            if (keyframe != null)
+            {
+                this.keyframes.notifyKeyframeRemoved(sheets.get(i), keyframe.getTick());
+            }
+        }
+    }
+
+    @Override
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY)
     {
         List keyframes = this.sheet.channel.getKeyframes();

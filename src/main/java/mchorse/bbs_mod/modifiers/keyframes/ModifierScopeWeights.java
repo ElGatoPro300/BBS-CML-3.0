@@ -36,7 +36,7 @@ public final class ModifierScopeWeights
         float formDefault = fallbackFormWeight(maps, instanceId, filter);
         String path = ModifierKeyframePaths.scopeFormPath(instanceId);
 
-        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+        return resolveScopeChannel(context, maps, path, tick, formDefault);
     }
 
     public static float resolveLimb(
@@ -50,7 +50,38 @@ public final class ModifierScopeWeights
         float limbDefault = fallbackLimbWeight(maps, instanceId, filter);
         String path = ModifierKeyframePaths.scopeLimbPath(instanceId);
 
-        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, limbDefault));
+        return resolveScopeChannel(context, maps, path, tick, limbDefault);
+    }
+
+    /**
+     * Scope channels must not inherit {@link KeyframeChannel}'s hold of the
+     * <em>first</em> key backward: a lone Form key later in the clip would
+     * otherwise force {@code wForm=1} on earlier Limb-only ticks.
+     */
+    private static float resolveScopeChannel(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String path,
+        float tick,
+        float fallback
+    )
+    {
+        if (maps != null && path != null && !path.isEmpty())
+        {
+            KeyframeChannel<?> channel = maps.get(path);
+
+            if (channel != null && !channel.isEmpty())
+            {
+                float firstTick = channel.getKeyframes().get(0).getTick();
+
+                if (tick < firstTick)
+                {
+                    return clamp01(fallback);
+                }
+            }
+        }
+
+        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, fallback));
     }
 
     public static float defaultFormWeight(ModifierTargetFilter filter)
