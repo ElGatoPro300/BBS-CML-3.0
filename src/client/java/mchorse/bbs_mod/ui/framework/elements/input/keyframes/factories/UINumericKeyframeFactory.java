@@ -87,6 +87,27 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
     }
 
     /**
+     * Clamp the primary value trackpad (e.g. companion weight channels 0…1).
+     */
+    public void limitPrimaryValue(double min, double max)
+    {
+        if (this.value == null)
+        {
+            return;
+        }
+
+        this.value.limit(min, max);
+
+        double current = this.value.getValue();
+        double clamped = MathUtils.clamp(current, min, max);
+
+        if (clamped != current)
+        {
+            this.value.setValue(clamped);
+        }
+    }
+
+    /**
      * Convert typed value to double for trackpad display.
      */
     protected abstract double getNumericValue(T value);

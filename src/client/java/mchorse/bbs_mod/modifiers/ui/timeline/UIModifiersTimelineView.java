@@ -15,6 +15,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopePairSync;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -31,6 +33,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -429,6 +432,8 @@ public class UIModifiersTimelineView extends UIElement
      * <ul>
      *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
      *   <li>Expanded dope child: factory only (value field + param label).</li>
+     *   <li>Expanded companion weight (mask/targets): factory only, clamped 0…1.</li>
+     *   <li>Expanded unified Scope companion: factory chrome + Form/Limb cycle.</li>
      *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
      */
@@ -459,22 +464,33 @@ public class UIModifiersTimelineView extends UIElement
             );
         }
 
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            return this.createScopeCompanionSidePanel(keyframe, sheet);
+        }
+
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
+        boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
 
         if (factory == null)
         {
             return this.asScrollableSidePanel(
-                expandedChild ? null : this.createModifierInspector(keyframe)
+                expandedChild || companionWeight ? null : this.createModifierInspector(keyframe)
             );
         }
 
-        if (expandedChild)
+        if (expandedChild || companionWeight)
         {
             IKey paramLabel = this.paramLabelForSheet(sheet);
 
             if (factory instanceof UINumericKeyframeFactory numeric)
             {
+                if (companionWeight)
+                {
+                    numeric.limitPrimaryValue(0D, 1D);
+                }
+
                 numeric.showPrimaryValueWithLabel(paramLabel);
             }
             else if (factory instanceof UIBooleanKeyframeFactory boolFactory)
@@ -498,6 +514,134 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return factory;
+    }
+
+    /**
+     * Unified Scope companion: tick/interp factory chrome without a free float,
+     * plus Form↔Limb cycle (writes the exclusive weight pair).
+     */
+    private UIElement createScopeCompanionSidePanel(Keyframe keyframe, UIKeyframeSheet sheet)
+    {
+        String instanceId = sheet == null ? "" : ModifierKeyframePaths.extractInstanceId(sheet.id);
+        IKey title = this.paramLabelForSheet(sheet);
+        UIButton scopeButton = new UIButton(this.scopeCompanionButtonLabel(instanceId, keyframe), (b) ->
+        {
+            this.cycleScopeCompanion(instanceId, keyframe);
+            b.label = this.scopeCompanionButtonLabel(instanceId, keyframe);
+
+            if (keyframe != null)
+            {
+                this.keyframeEditor.showEditPanel(this.createModifierKeyframeSidePanel(keyframe));
+            }
+        });
+        UIElement scopeRow = UI.labelRow(title, scopeButton);
+
+        if (keyframe == null)
+        {
+            return this.asScrollableSidePanel(scopeRow);
+        }
+
+        UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
+
+        if (factory == null)
+        {
+            return this.asScrollableSidePanel(scopeRow);
+        }
+
+        if (factory instanceof UINumericKeyframeFactory numeric)
+        {
+            numeric.hidePrimaryValueField();
+        }
+
+        if (factory.scroll.getChildren().isEmpty())
+        {
+            factory.scroll.add(scopeRow);
+        }
+        else
+        {
+            factory.scroll.addBefore(factory.scroll.getChildren().get(0), scopeRow);
+        }
+
+        return factory;
+    }
+
+    private IKey scopeCompanionButtonLabel(String instanceId, Keyframe keyframe)
+    {
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (modifier == null || maps == null)
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
+        }
+
+        float tick = keyframe != null
+            ? keyframe.getTick()
+            : (float) this.resolveAnimatableTick(modifier);
+        float wForm = ModifierScopeWeights.resolveForm(
+            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+        );
+        float wLimb = ModifierScopeWeights.resolveLimb(
+            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+        );
+
+        return wLimb > wForm
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
+            : UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
+    }
+
+    private void cycleScopeCompanion(String instanceId, Keyframe keyframe)
+    {
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (modifier == null || maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        float tick = keyframe != null
+            ? keyframe.getTick()
+            : (float) this.resolveAnimatableTick(modifier);
+        float wForm = ModifierScopeWeights.resolveForm(
+            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+        );
+        float wLimb = ModifierScopeWeights.resolveLimb(
+            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+        );
+        boolean preferLimb = wLimb >= wForm;
+
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = tick;
+
+        ModifierTimelineAnimatableSink sink = new ModifierTimelineAnimatableSink(
+            modifier,
+            maps,
+            this.host.getKeyframeContext(),
+            () -> tick,
+            this.keyframeEditor.view,
+            this.host::onModified
+        );
+
+        sink.beginEdit();
+
+        try
+        {
+            if (preferLimb)
+            {
+                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
+                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
+            }
+            else
+            {
+                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
+                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
+            }
+        }
+        finally
+        {
+            sink.endEdit();
+        }
     }
 
     private boolean isExpandedPackageSheet(UIKeyframeSheet sheet)
@@ -555,6 +699,56 @@ public class UIModifiersTimelineView extends UIElement
         return dope != null && dope.contains(paramId);
     }
 
+    /**
+     * Expanded companion mask / limb-target rows: factory-only numeric weights.
+     */
+    private boolean isExpandedCompanionWeightSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.id == null)
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        if (instanceId.isEmpty())
+        {
+            return false;
+        }
+
+        if (!ModifierKeyframePaths.isMaskPath(sheet.id)
+            && !ModifierKeyframePaths.isTargetPath(sheet.id))
+        {
+            return false;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        return maps != null && maps.isExpandedBankActive(instanceId);
+    }
+
+    /**
+     * Unified Scope companion (backed by {@code scope/form}; limb is the pair).
+     */
+    private boolean isExpandedScopeCompanionSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isScopePath(sheet.id))
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        if (instanceId.isEmpty())
+        {
+            return false;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        return maps != null && maps.isExpandedBankActive(instanceId);
+    }
+
     private IKey paramLabelForSheet(UIKeyframeSheet sheet)
     {
         if (sheet == null)
@@ -608,6 +802,13 @@ public class UIModifiersTimelineView extends UIElement
         }
         else if (element instanceof UIKeyframeSheet sheet)
         {
+            if (this.isExpandedScopeCompanionSheet(sheet))
+            {
+                this.keyframeEditor.showEditPanel(this.createScopeCompanionSidePanel(null, sheet));
+
+                return;
+            }
+
             instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         }
 
@@ -704,6 +905,20 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void onModifierDopeKeyPasted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+            if (maps != null && !instanceId.isEmpty())
+            {
+                ModifierScopePairSync.pasteSibling(maps, instanceId, sourceTick, destTick);
+                this.host.onModified();
+            }
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;
@@ -787,6 +1002,21 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void onModifierDopeKeyMoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+            if (maps != null && !instanceId.isEmpty())
+            {
+                ModifierScopePairSync.moveSibling(maps, instanceId, sourceTick, destTick - sourceTick);
+                this.stickyAnimatableInstanceId = instanceId;
+                this.stickyAnimatableTick = destTick;
+            }
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;
@@ -837,6 +1067,27 @@ public class UIModifiersTimelineView extends UIElement
         boolean dirty
     )
     {
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+            if (maps != null && !instanceId.isEmpty() && dirty)
+            {
+                ModifierScopePairSync.coalesceAt(maps, instanceId, destTick);
+            }
+
+            if (!instanceId.isEmpty())
+            {
+                this.stickyAnimatableInstanceId = instanceId;
+                this.stickyAnimatableTick = destTick;
+            }
+
+            this.host.onModified();
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;
@@ -908,7 +1159,39 @@ public class UIModifiersTimelineView extends UIElement
 
         for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
         {
-            if (!this.isModifierDopeSheet(sheet) || !sheet.selection.hasAny())
+            if (!sheet.selection.hasAny())
+            {
+                continue;
+            }
+
+            if (this.isExpandedScopeCompanionSheet(sheet))
+            {
+                String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+                if (!instanceId.isEmpty())
+                {
+                    List<Keyframe> kept = new ArrayList<>();
+
+                    for (Keyframe keyframe : sheet.selection.getSelected())
+                    {
+                        if (keyframe == null)
+                        {
+                            continue;
+                        }
+
+                        ModifierScopePairSync.coalesceAt(
+                            maps, instanceId, keyframe.getTick(), keyframe
+                        );
+                        kept.add(keyframe);
+                    }
+
+                    sheet.rebindSelection(kept);
+                }
+
+                continue;
+            }
+
+            if (!this.isModifierDopeSheet(sheet))
             {
                 continue;
             }
@@ -1003,6 +1286,20 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void onModifierDopeKeyRemoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+            if (maps != null && !instanceId.isEmpty())
+            {
+                ModifierScopePairSync.removeSibling(maps, instanceId, sourceTick);
+                this.host.onModified();
+            }
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;
@@ -1056,6 +1353,56 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void onModifierDopeKeyInserted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
+        if (this.isExpandedScopeCompanionSheet(sheet))
+        {
+            float tick = destTick;
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+            Modifier modifier = this.trackModel.findModifier(instanceId);
+
+            if (maps != null && modifier != null)
+            {
+                this.stickyAnimatableInstanceId = instanceId;
+                this.stickyAnimatableTick = tick;
+
+                IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+                String scopeId = ModifierKeyframePaths.extractScopeId(sheet.id);
+                float written = 1F;
+
+                if (sheet.channel != null)
+                {
+                    for (Object raw : sheet.channel.getKeyframes())
+                    {
+                        if (!(raw instanceof Keyframe keyframe))
+                        {
+                            continue;
+                        }
+
+                        if (Math.abs(keyframe.getTick() - tick) > 1.0E-4F)
+                        {
+                            continue;
+                        }
+
+                        Object value = keyframe.getValue();
+
+                        if (value instanceof Number number)
+                        {
+                            written = number.floatValue();
+                        }
+
+                        break;
+                    }
+                }
+
+                ModifierScopeChannelSeeder.ensureComplementaryKeyAtTick(
+                    maps, instanceId, type, tick, scopeId, written
+                );
+                this.host.onModified();
+            }
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;

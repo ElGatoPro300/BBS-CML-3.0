@@ -162,24 +162,12 @@ public final class ModifierKeyframeSheetBuilder
 
         if (type != null && type.supportsKeyedScopeWeights())
         {
+            /* Unified Scope track: backed by scope/form; limb stays a hidden pair. */
             addFloatSheet(
                 group,
                 maps,
                 ModifierKeyframePaths.scopeFormPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
-                ),
-                color
-            );
-            addFloatSheet(
-                group,
-                maps,
-                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
-                ),
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                 color
             );
         }

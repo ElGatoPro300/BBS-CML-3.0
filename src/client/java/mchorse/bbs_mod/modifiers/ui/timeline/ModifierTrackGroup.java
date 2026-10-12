@@ -7,8 +7,8 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 /**
  * Expanded modifier header row backed by the package channel ({@code enabled}).
  * Children are dope-track param sheets ({@code amount}, {@code speed}, …) and,
- * when enabled in settings, optional inspector companion sheets (scope / mask /
- * targets).
+ * when enabled in settings, optional companion sheets (unified Scope, mask,
+ * per-bone targets).
  */
 public class ModifierTrackGroup extends UIKeyframeGroup
 {

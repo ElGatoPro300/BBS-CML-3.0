@@ -250,7 +250,11 @@ When a modifier is in **expanded / multiple tracks** mode:
 4. Compact mode: one package track (first dope param) + full inspector as today.
 5. Optional setting `bbs.config.modifiers.show_companion_tracks` (default
    **off**): when on, expanded multi-track also lists companion channels
-   (scope / mask / existing targets) as child dope rows.
+   as child dope rows:
+   - **Scope**: one unified track (backed by `scope/form`; limb is the hidden
+     pair). Side panel = Form↔Limb cycle button + title (no free float).
+   - **Mask / targets**: factory-only numeric weights, clamped **0…1**.
+   - Per-bone `targets/*` rows remain when the setting is on (subgroups later).
 
 #### Column sync (parent ↔ dope children)
 
