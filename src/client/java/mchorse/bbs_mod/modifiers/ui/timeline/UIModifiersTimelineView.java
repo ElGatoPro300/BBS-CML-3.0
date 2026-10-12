@@ -26,6 +26,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBooleanKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
@@ -337,9 +338,15 @@ public class UIModifiersTimelineView extends UIElement
 
         if (expandedParam)
         {
+            IKey paramLabel = this.paramLabelForSheet(sheet);
+
             if (factory instanceof UINumericKeyframeFactory numeric)
             {
-                numeric.showPrimaryValueWithLabel(this.paramLabelForSheet(sheet));
+                numeric.showPrimaryValueWithLabel(paramLabel);
+            }
+            else if (factory instanceof UIBooleanKeyframeFactory boolFactory)
+            {
+                boolFactory.showPrimaryValueWithLabel(paramLabel);
             }
 
             return factory;
