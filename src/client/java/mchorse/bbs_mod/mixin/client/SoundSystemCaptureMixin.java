@@ -7,8 +7,9 @@ import net.minecraft.client.sound.Channel;
 import net.minecraft.client.sound.SoundEngine;
 import net.minecraft.client.sound.SoundExecutor;
 import net.minecraft.client.sound.SoundInstance;
-import net.minecraft.client.sound.SoundListenerTransform;
+import net.minecraft.client.sound.SoundListener;
 import net.minecraft.client.sound.SoundSystem;
+import net.minecraft.util.math.Vec3d;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +21,10 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
+import org.joml.Vector3f;
+
+import org.lwjgl.openal.AL10;
 
 import java.nio.ByteBuffer;
 import java.util.ArrayList;
@@ -57,16 +62,13 @@ public abstract class SoundSystemCaptureMixin implements GameAudioSystem
         }
 
         this.bbs$previousSounds = new ArrayList<>(this.sources.keySet());
-        SoundListenerTransform transform = this.soundEngine.getListener().getTransform();
-        engine.bbs$setCapture(true);
-        this.reloadSounds();
+        this.bbs$reloadCaptureDevice(true);
 
         if (!this.started)
         {
             throw new IllegalStateException("Minecraft audio capture did not initialize");
         }
 
-        this.soundEngine.getListener().setTransform(transform);
         this.bbs$previousSounds.forEach(this::play);
     }
 
@@ -110,15 +112,39 @@ public abstract class SoundSystemCaptureMixin implements GameAudioSystem
             this.soundEngine.close();
         }
 
-        SoundListenerTransform transform = this.soundEngine.getListener().getTransform();
-        engine.bbs$setCapture(false);
-        this.reloadSounds();
-        this.soundEngine.getListener().setTransform(transform);
+        this.bbs$reloadCaptureDevice(false);
 
         if (this.bbs$previousSounds != null)
         {
             this.bbs$previousSounds.forEach(this::play);
             this.bbs$previousSounds = null;
+        }
+    }
+
+    @Unique
+    private void bbs$reloadCaptureDevice(boolean capture)
+    {
+        SoundListener listener = this.soundEngine.getListener();
+        Vec3d position = listener.getPos();
+        float[] orientation = {0F, 0F, -1F, 0F, 1F, 0F};
+
+        if (this.started)
+        {
+            CompletableFuture.runAsync(() -> AL10.alGetListenerfv(AL10.AL_ORIENTATION, orientation), this.taskQueue).join();
+        }
+
+        ((GameAudioEngine) this.soundEngine).bbs$setCapture(capture);
+        this.reloadSounds();
+
+        if (this.started)
+        {
+            CompletableFuture.runAsync(() -> {
+                SoundListener restored = this.soundEngine.getListener();
+
+                restored.setPosition(position);
+                restored.setOrientation(new Vector3f(orientation[0], orientation[1], orientation[2]),
+                    new Vector3f(orientation[3], orientation[4], orientation[5]));
+            }, this.taskQueue).join();
         }
     }
 
