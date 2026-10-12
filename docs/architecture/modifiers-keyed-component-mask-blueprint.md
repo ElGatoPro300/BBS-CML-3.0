@@ -259,8 +259,20 @@ When a modifier is in **expanded / multiple tracks** mode:
 | Delete last dope child at T | Delete orphan parent `enabled` at T |
 | Insert parent at T | Seed missing dope-child keys at T (sampled values) |
 | Insert dope child at T | Seed missing parent `enabled` at T if absent |
+| Scale / spread / round / stack / paste / sink write | Same invariant via `ModifierColumnInvariant` (`afterParamWrite` / `afterPaste` / `repairInstance`) — not only `moveSelectedBy` |
 
 No orphan parents: a package key must not remain alone in its column.
+
+**Unified helper:** `ModifierColumnInvariant` is the single facade for ensure +
+repair after any mutation that can desync package ↔ dope ticks. Live drag/nudge
+still use `ModifierKeyframeColumnSync` move paths; bulk UI ops hook
+`UIKeyframes.afterBulkTickMutation` → `repairInstance`. Future keyframe ops
+(e.g. a variant of scale) should call the same helper / hook rather than
+re-implementing column rules.
+
+**Scope:** Column rules are **modifiers multi-track only**. Shared KF plumbing
+(`afterBulkTickMutation`, identity selection, cache expander, preSubmit) is
+generic and no-ops for non-modifier hosts that leave the hook unset.
 
 **Undo (option A):** `ModifierColumnCacheExpander` snapshots **all** dope sheets
 + companion channels for the instance (whole-channel `toData`), not only keys at
@@ -272,8 +284,9 @@ Mask/targets on parent merge: sparse **union** with incoming preference on
 shared paths (dest-only paths kept).
 
 Implementation: `ModifierKeyframeSheetBuilder`, `ModifierKeyframeColumnSync`,
-`ModifierColumnCacheExpander`, `UIModifiersTimelineView` side-panel routing,
-`UINumericKeyframeFactory` label layout.
+`ModifierColumnInvariant`, `ModifierColumnCacheExpander`,
+`UIModifiersTimelineView` side-panel routing, `UINumericKeyframeFactory` label
+layout.
 
 ### 5.6 Rebind on tick / selection
 

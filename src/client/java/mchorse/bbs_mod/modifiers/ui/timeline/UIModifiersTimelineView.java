@@ -5,10 +5,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBankSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -50,7 +50,9 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Shared Modifiers timeline: form stack mirrored + context stack owned here (4i).
@@ -120,6 +122,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.keyframeMovedListener(this::onModifierDopeKeyMoved);
         this.keyframeEditor.view.keyframeMovedCommittedListener(this::onModifierDopeKeyMovedCommitted);
         this.keyframeEditor.view.keyframeRemovedListener(this::onModifierDopeKeyRemoved);
+        this.keyframeEditor.view.afterBulkTickMutation(this::onModifierBulkTickMutation);
         this.keyframeEditor.view.preSubmitKeyframes(this::finalizeModifierColumnMerges);
         this.keyframeEditor.view.cacheSheetExpander(new ModifierColumnCacheExpander(
             this.host::getModifierKeyframes,
@@ -693,8 +696,8 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * Alt+click / clipboard paste of a visible dope key does not include hidden
-     * companion channels — sample scope/mask/targets at the source onto dest.
-     * Scope is written as an exclusive Form/Limb pair (never mixed).
+     * companion channels — sample scope/mask/targets at the source onto dest,
+     * then enforce the parent↔dope column invariant at the destination.
      */
     private void onModifierDopeKeyPasted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -704,6 +707,7 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
@@ -714,16 +718,62 @@ public class UIModifiersTimelineView extends UIElement
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-        ModifierKeyframeCompanionCopy.copyTick(
+        ModifierColumnInvariant.afterPaste(
             this.host.getKeyframeContext(),
             maps,
             instanceId,
             type,
             modifier.targetFilter,
             modifier.componentMask,
+            modifier,
+            paramId,
             sourceTick,
             destTick
         );
+        this.host.onModified();
+    }
+
+    /**
+     * After scale / spread / round / stack (and future bulk tick ops): repair
+     * package ↔ dope columns for every modifier sheet currently on the graph.
+     */
+    private void onModifierBulkTickMutation()
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (maps == null || this.trackModel == null || this.keyframeEditor == null)
+        {
+            return;
+        }
+
+        Set<String> repaired = new HashSet<>();
+
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (sheet == null || sheet.id == null)
+            {
+                continue;
+            }
+
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+            if (instanceId.isEmpty() || !repaired.add(instanceId))
+            {
+                continue;
+            }
+
+            Modifier modifier = this.trackModel.findModifier(instanceId);
+
+            if (modifier == null)
+            {
+                continue;
+            }
+
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            ModifierColumnInvariant.repairInstance(maps, modifier, type);
+        }
+
         this.host.onModified();
     }
 
@@ -989,9 +1039,7 @@ public class UIModifiersTimelineView extends UIElement
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-        ModifierKeyframeColumnSync.ensureColumnOnInsert(
-            maps, instanceId, modifier, type, paramId, tick
-        );
+        ModifierColumnInvariant.afterParamWrite(maps, modifier, type, paramId, tick);
         ModifierScopeChannelSeeder.pinExclusiveScopeAtTick(
             maps,
             instanceId,

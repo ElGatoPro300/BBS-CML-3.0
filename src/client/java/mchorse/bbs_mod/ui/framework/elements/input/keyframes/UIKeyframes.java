@@ -102,6 +102,11 @@ public class UIKeyframes extends UIElement
     /** Runs immediately before {@link #submitKeyframes()} (e.g. defer column merge). */
     private Runnable preSubmitKeyframes;
     /**
+     * Fired after bulk tick rewrites that bypass per-key move listeners
+     * (scale commit, spread, round, stack). Hosts can repair domain invariants.
+     */
+    private Runnable afterBulkTickMutation;
+    /**
      * Fired before selected dope keys are removed. Args: sheet, tick, tick
      * (same) so hosts can drop companion channels at that tick.
      */
@@ -205,27 +210,7 @@ public class UIKeyframes extends UIElement
             if (hasSelected)
             {
                 menu.action(Icons.CONVERT, UIKeys.KEYFRAMES_CONTEXT_SPREAD, this::spreadKeyframes);
-                menu.action(Icons.OUTLINE_SPHERE, UIKeys.KEYFRAMES_CONTEXT_ROUND, () ->
-                {
-                    for (UIKeyframeSheet sheet : this.getGraph().getSheets())
-                    {
-                        List<Keyframe> selected = sheet.selection.getSelected();
-
-                        if (selected.isEmpty())
-                        {
-                            continue;
-                        }
-
-                        sheet.channel.preNotify();
-
-                        for (Keyframe kf : selected)
-                        {
-                            kf.setTick(Math.round(kf.getTick()), false);
-                        }
-
-                        sheet.channel.postNotify();
-                    }
-                });
+                menu.action(Icons.OUTLINE_SPHERE, UIKeys.KEYFRAMES_CONTEXT_ROUND, this::roundKeyframes);
                 menu.action(Icons.REMOVE, UIKeys.KEYFRAMES_CONTEXT_REMOVE, () -> this.currentGraph.removeSelected());
             }
         });
@@ -489,7 +474,7 @@ public class UIKeyframes extends UIElement
     {
         if (this.scaling)
         {
-            this.scaling = false;
+            this.finishScaling(false);
 
             return;
         }
@@ -510,6 +495,31 @@ public class UIKeyframes extends UIElement
                 this.scalingAnchor = Math.min(this.scalingAnchor, keyframe.getTick());
             }
         }
+    }
+
+    /**
+     * Commit or cancel an in-progress scale. Cancel restores original ticks.
+     */
+    private void finishScaling(boolean cancel)
+    {
+        if (!this.scaling)
+        {
+            return;
+        }
+
+        this.scaling = false;
+
+        if (cancel)
+        {
+            for (Map.Entry<Keyframe, Float> entry : this.scaleTicks.entrySet())
+            {
+                entry.getKey().setTick(entry.getValue(), true);
+            }
+
+            return;
+        }
+
+        this.notifyAfterBulkTickMutation();
     }
 
     private void stackKeyframes(boolean cancel)
@@ -566,6 +576,8 @@ public class UIKeyframes extends UIElement
                         x += length;
                     }
                 }
+
+                this.notifyAfterBulkTickMutation();
             }
 
             return;
@@ -583,6 +595,30 @@ public class UIKeyframes extends UIElement
     public float getStackOffset()
     {
         return this.stackOffset;
+    }
+
+    private void roundKeyframes()
+    {
+        for (UIKeyframeSheet sheet : this.getGraph().getSheets())
+        {
+            List<Keyframe> selected = sheet.selection.getSelected();
+
+            if (selected.isEmpty())
+            {
+                continue;
+            }
+
+            sheet.channel.preNotify();
+
+            for (Keyframe kf : selected)
+            {
+                kf.setTick(Math.round(kf.getTick()), false);
+            }
+
+            sheet.channel.postNotify();
+        }
+
+        this.notifyAfterBulkTickMutation();
     }
 
     private void spreadKeyframes()
@@ -633,6 +669,7 @@ public class UIKeyframes extends UIElement
         }
 
         this.getGraph().pickSelected();
+        this.notifyAfterBulkTickMutation();
     }
 
     /* Sheet editing */
@@ -966,11 +1003,30 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    /**
+     * Hook after scale/spread/round/stack (and future bulk tick ops) so hosts
+     * can repair domain invariants without duplicating per-op listeners.
+     */
+    public UIKeyframes afterBulkTickMutation(Runnable runnable)
+    {
+        this.afterBulkTickMutation = runnable;
+
+        return this;
+    }
+
     public UIKeyframes keyframeRemovedListener(PasteTickListener listener)
     {
         this.keyframeRemovedListener = listener;
 
         return this;
+    }
+
+    private void notifyAfterBulkTickMutation()
+    {
+        if (this.afterBulkTickMutation != null)
+        {
+            this.afterBulkTickMutation.run();
+        }
     }
 
     public UIKeyframes cacheSheetExpander(CacheSheetExpander expander)
@@ -1270,7 +1326,7 @@ public class UIKeyframes extends UIElement
 
         if (this.scaling)
         {
-            this.scaling = false;
+            this.finishScaling(false);
 
             return true;
         }
@@ -1453,17 +1509,14 @@ public class UIKeyframes extends UIElement
 
         if ((this.scaling || this.stacking) && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
-            /* Reset scaling */
-            this.scaling = false;
+            if (this.scaling)
+            {
+                this.finishScaling(true);
+            }
 
             if (this.stacking)
             {
                 this.stackKeyframes(true);
-            }
-
-            for (Map.Entry<Keyframe, Float> entry : this.scaleTicks.entrySet())
-            {
-                entry.getKey().setTick(entry.getValue(), true);
             }
 
             return true;

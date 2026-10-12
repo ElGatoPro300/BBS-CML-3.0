@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -210,6 +211,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         channel.insert(tick, value, !useCacheSubmit);
+        ModifierColumnInvariant.afterParamWrite(this.maps, this.modifier, type, paramId, tick);
 
         if (paramId.startsWith("scope/") && value instanceof Float scopeValue)
         {
