@@ -375,11 +375,6 @@ public class UIModifiersTimelineView extends UIElement
             return false;
         }
 
-        if (ModifierKeyframePaths.isMaskPath(sheet.id) || ModifierKeyframePaths.isScopePath(sheet.id))
-        {
-            return false;
-        }
-
         return BBSSettings.editorLayoutSettings != null
             && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
     }

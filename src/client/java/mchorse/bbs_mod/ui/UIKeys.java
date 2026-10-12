@@ -792,6 +792,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.scope.form");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_LIMB = L10n.lang("bbs.ui.forms.editors.modifiers.scope.limb");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_MIXED = L10n.lang("bbs.ui.forms.editors.modifiers.scope.mixed");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.scope_weight");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MASK_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.mask_weight");
     public static final IKey FORMS_EDITORS_MODIFIERS_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.speed");
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_STRUCTURE_FLUID = L10n.lang("bbs.ui.forms.editors.structure.fluid");

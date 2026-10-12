@@ -189,8 +189,10 @@ animation-state** timelines (sign-off).
 
 ### 5.4 Dope sheet tracks for mask/scope
 
-**Not in this landing** as dedicated child rows (inspector-only keys). Paths still
-`mask/` / `scope/`. Follow-up may add visible tracks.
+**Landed (expanded mode):** child rows for `scope/form`, `scope/limb`, and each
+mask component from type options (float channels via `KeyframeFactories.FLOAT`,
+`property == null`). Compact mode stays a single package track; inspector still
+edits weights. Empty channels are not persisted (`canPersist`).
 
 ### 5.5 Multi-track inspector ownership (same landing)
 
@@ -294,7 +296,7 @@ Functional reference only — no monolith paste.
 | # | Decision |
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
-| 2 | Mask/scope keys **inspector-only** (no dope child rows yet). Multi-track parent holds common UI; param tracks factory-only + label. **Same landing.** |
+| 2 | Multi-track parent holds common UI; param/mask/scope tracks factory-only + label. Dope child rows for mask/scope **landed** (expanded mode). |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
 | 5 | Paths **`mask/`** and **`scope/`** (UI ownership does not rename paths). |
