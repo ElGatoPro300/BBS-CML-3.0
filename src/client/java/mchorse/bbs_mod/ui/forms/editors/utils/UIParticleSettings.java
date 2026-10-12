@@ -1,20 +1,14 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.particle.ParticleType;
-import net.minecraft.registry.Registries;
-import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.Identifier;
-
-import java.util.ArrayList;
-import java.util.List;
 
 public class UIParticleSettings extends UIElement
 {
@@ -27,17 +21,7 @@ public class UIParticleSettings extends UIElement
     {
         this.particle = new UIButton(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK, (b) ->
         {
-            UIListOverlayPanel overlayPanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE, (l) -> this.setParticle(Identifier.of(l)));
-            List<String> strings = new ArrayList<>();
-
-            for (RegistryKey<ParticleType<?>> key : Registries.PARTICLE_TYPE.getKeys())
-            {
-                strings.add(key.getValue().toString());
-            }
-
-            overlayPanel.addValues(strings);
-            overlayPanel.list.list.sort();
-            overlayPanel.setValue(this.settings.particle.toString());
+            UIParticleListOverlay overlayPanel = new UIParticleListOverlay(this.settings, this::setParticle);
 
             UIOverlay.addOverlay(this.getContext(), overlayPanel);
         });
@@ -53,11 +37,13 @@ public class UIParticleSettings extends UIElement
         this.settings = settings;
 
         this.arguments.setText(settings.arguments);
+        this.particle.label = settings.particle == null ? UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_PICK : IKey.constant(settings.particle.toString());
     }
 
     protected void setParticle(Identifier id)
     {
         this.settings.particle = id;
+        this.particle.label = IKey.constant(id.toString());
     }
 
     protected void setArguments(String args)

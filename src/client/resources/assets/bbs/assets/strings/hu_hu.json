@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Hurkolás",
     "bbs.ui.forms.editors.trail.title": "Nyomvonal",
     "bbs.ui.forms.editors.transforms": "Transzformációk",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Egyéni szín",
     "bbs.ui.forms.editors.vanilla_particle.count": "Számlál",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Válassz effektet (particle)",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Részecskék",

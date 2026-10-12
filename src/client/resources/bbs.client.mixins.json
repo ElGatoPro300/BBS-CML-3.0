@@ -4,6 +4,8 @@
     "plugin": "mchorse.bbs_mod.mixin.client.BBSClientMixinPlugin",
     "compatibilityLevel": "JAVA_21",
     "client": [
+        "ParticleOwnershipMixin",
+        "ParticleManagerFormMixin",
         "BipedEntityModelMixin",
         "CameraMixin",
         "SoundManagerAccessor",

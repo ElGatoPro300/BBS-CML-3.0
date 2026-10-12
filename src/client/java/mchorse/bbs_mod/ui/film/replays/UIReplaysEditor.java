@@ -844,8 +844,14 @@ public class UIReplaysEditor extends UIElement {
     }
 
     @Override
-    public void applyUndoData(MapType data) {
+    public void applyUndoData(MapType data)
+    {
         super.applyUndoData(data);
+
+        if (this.film == null)
+        {
+            return;
+        }
 
         List<Integer> selection = DataStorageUtils.intListFromData(data.getList("selection"));
         List<Integer> currentIndices = this.replaysList.replays.getCurrentIndices();
@@ -862,8 +868,14 @@ public class UIReplaysEditor extends UIElement {
     }
 
     @Override
-    public void collectUndoData(MapType data) {
+    public void collectUndoData(MapType data)
+    {
         super.collectUndoData(data);
+
+        if (this.film == null)
+        {
+            return;
+        }
 
         int index = this.film.replays.getList().indexOf(this.getReplay());
 

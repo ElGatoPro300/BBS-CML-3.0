@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Bucle",
     "bbs.ui.forms.editors.trail.title": "Rastro",
     "bbs.ui.forms.editors.transforms": "Transformaciones",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Color personalizado",
     "bbs.ui.forms.editors.vanilla_particle.count": "Cantidad",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Selecciona una partícula...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Partículas",

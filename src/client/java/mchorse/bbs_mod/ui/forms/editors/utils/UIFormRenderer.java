@@ -29,6 +29,7 @@ public class UIFormRenderer extends UIModelRenderer
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
             .camera(this.camera)
+            .previewTick(context.getTick() + context.getTransition())
             .modelRenderer();
 
         FormUtilsClient.render(this.form, formContext);

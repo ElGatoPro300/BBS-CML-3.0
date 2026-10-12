@@ -1,33 +1,24 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
+import mchorse.bbs_mod.forms.particles.VanillaParticleEmitter;
+import mchorse.bbs_mod.forms.particles.VanillaParticlePreviewRenderer;
 import mchorse.bbs_mod.graphics.InverseView;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.ui.forms.editors.utils.VanillaParticleIcon;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.joml.Matrices;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
-import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -35,32 +26,40 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
 {
     public static final Link PARTICLE_PREVIEW = new Link("minecraft", "textures/particle/flame.png");
 
-    private Vector3d pos = new Vector3d();
-    private Vector3f vel = new Vector3f();
-    private Matrix3f rot = new Matrix3f();
-    private int tick;
+    private final Vector3d pos = new Vector3d();
+    private final Matrix3f rot = new Matrix3f();
+    private final VanillaParticleEmitter emitter;
+    private final VanillaParticleEmitter previewEmitter;
+    private final VanillaParticlePreviewRenderer previewRenderer = new VanillaParticlePreviewRenderer();
+    private VanillaParticleIcon icon;
+    private String iconKey;
+    private Object resourceManager;
+    private IEntity worldEntity;
 
     public VanillaParticleFormRenderer(VanillaParticleForm form)
     {
         super(form);
+
+        this.emitter = new VanillaParticleEmitter(form);
+        this.previewEmitter = new VanillaParticleEmitter(form, true);
     }
 
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        Texture texture = context.render.getTextures().getTexture(PARTICLE_PREVIEW);
+        ParticleSettings settings = this.form.settings.get();
+        String key = settings.particle + "\n" + settings.arguments;
+        Object resources = MinecraftClient.getInstance().getResourceManager();
 
-        float min = Math.min(texture.width, texture.height);
-        int ow = (x2 - x1) - 4;
-        int oh = (y2 - y1) - 4;
+        if (this.icon == null || !key.equals(this.iconKey) || this.resourceManager != resources)
+        {
+            this.icon = new VanillaParticleIcon(settings);
+            this.iconKey = key;
+            this.resourceManager = resources;
+        }
 
-        int w = (int) ((texture.width / min) * ow);
-        int h = (int) ((texture.height / min) * ow);
-
-        int x = x1 + (ow - w) / 2 + 2;
-        int y = y1 + (oh - h) / 2 + 2;
-
-        context.batcher.fullTexturedBox(texture, x, y, w, h);
+        this.icon.draw(context, x1 + 2, y1 + 2, Math.max(0, x2 - x1 - 4), Math.max(0, y2 - y1 - 4),
+            this.form.colored.get() ? this.form.color.get().getRGBColor() | Colors.A100 : Colors.WHITE);
     }
 
     @Override
@@ -68,7 +67,11 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     {
         super.render3D(context);
 
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
+        if (context.isPicking() || BBSRendering.isIrisShadowPass() || context.color != Colors.WHITE)
+        {
+            return;
+        }
+
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
         matrix.mul(RenderSystem.getModelViewMatrix());
@@ -76,95 +79,31 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
 
-        translation.add(camera.getPos().x, camera.getPos().y, camera.getPos().z);
-        context.stack.push();
-        context.stack.loadIdentity();
-        context.stack.multiplyPositionMatrix(new Matrix4f(InverseView.get()).invert());
-
+        translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
         this.pos.set(translation);
-        this.vel.set(0F, 0F, 1F);
-        this.rot.set(matrix).transform(this.vel);
+        this.rot.set(matrix);
 
-        context.stack.pop();
+        if (context.modelRenderer)
+        {
+            float tick = Float.isNaN(context.previewTick) ? 0F : context.previewTick;
+            float transition = tick - (float) Math.floor(tick);
+
+            this.previewEmitter.synchronize(this.pos, this.rot, tick, transition);
+            this.previewRenderer.render(this.previewEmitter.getParticles(), context, transition);
+
+            return;
+        }
+
+        this.worldEntity = context.entity;
+        this.emitter.synchronize(this.pos, this.rot, context.animationTick, context.getTransition());
     }
 
     @Override
     public void tick(IEntity entity)
     {
-        World world = entity.getWorld();
-        boolean paused = this.form.paused.get();
-        Vector3f temp3f = new Vector3f();
-
-        if (world != null && !paused)
+        if (entity == this.worldEntity && entity.getWorld() == MinecraftClient.getInstance().world)
         {
-            float velocity = this.form.velocity.get();
-            int count = this.form.count.get();
-            int frequency = this.form.frequency.get();
-
-            if (this.tick <= 0)
-            {
-                Matrix3f m = Matrices.TEMP_3F;
-                Vector3f v = Vectors.TEMP_3F;
-                ParticleSettings settings = this.form.settings.get();
-                ParticleType<?> type = Registries.PARTICLE_TYPE.get(settings.particle);
-                ParticleEffect effect = ParticleTypes.FLAME;
-
-                try
-                {
-                    String args = settings.arguments == null ? "" : settings.arguments.trim();
-                    boolean bareId = !args.isEmpty() && args.charAt(0) != '{';
-
-                    if (bareId && type == ParticleTypes.BLOCK)
-                    {
-                        effect = new BlockStateParticleEffect(ParticleTypes.BLOCK, Registries.BLOCK.get(Identifier.of(args)).getDefaultState());
-                    }
-                    else if (bareId && type == ParticleTypes.ITEM)
-                    {
-                        effect = new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(Registries.ITEM.get(Identifier.of(args))));
-                    }
-                    else if (type instanceof ParticleEffect particleEffect)
-                    {
-                        effect = particleEffect;
-                    }
-                }
-                catch (Exception e)
-                {}
-
-                for (int i = 0; i < count; i++)
-                {
-                    float velocityX = this.vel.x * velocity;
-                    float velocityY = this.vel.y * velocity;
-                    float velocityZ = this.vel.z * velocity;
-                    float sh = MathUtils.toRad(this.form.scatteringYaw.get()) * (float) (Math.random() - 0.5D);
-                    float sv = MathUtils.toRad(this.form.scatteringPitch.get()) * (float) (Math.random() - 0.5D);
-
-                    m.identity()
-                        .rotateY(sh)
-                        .rotateX(sv)
-                        .transform(v.set(velocityX, velocityY, velocityZ));
-
-                    temp3f.set(
-                        (Math.random() * 2F - 1F) * this.form.offsetX.get(),
-                        (Math.random() * 2F - 1F) * this.form.offsetY.get(),
-                        (Math.random() * 2F - 1F) * this.form.offsetZ.get()
-                    );
-
-                    if (this.form.local.get())
-                    {
-                        this.rot.transform(temp3f);
-                    }
-
-                    double x = this.pos.x + temp3f.x;
-                    double y = this.pos.y + temp3f.y;
-                    double z = this.pos.z + temp3f.z;
-
-                    world.addParticle(effect, true, x, y, z, v.x, v.y, v.z);
-                }
-
-                this.tick = frequency;
-            }
-
-            this.tick -= 1;
+            this.emitter.tick();
         }
     }
 }

@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Schleife",
     "bbs.ui.forms.editors.trail.title": "Spur",
     "bbs.ui.forms.editors.transforms": "Transformationen",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Benutzerdefinierte Farbe",
     "bbs.ui.forms.editors.vanilla_particle.count": "Menge",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Partikel auswählen...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Partikel",
