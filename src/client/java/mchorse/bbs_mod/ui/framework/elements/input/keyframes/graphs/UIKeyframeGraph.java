@@ -252,6 +252,15 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     }
 
     @Override
+    public void afterKeyframeInserted(UIKeyframeSheet sheet, Keyframe keyframe)
+    {
+        if (this.keyframes != null && keyframe != null)
+        {
+            this.keyframes.notifyKeyframeInserted(sheet, keyframe.getTick());
+        }
+    }
+
+    @Override
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY)
     {
         List keyframes = this.sheet.channel.getKeyframes();

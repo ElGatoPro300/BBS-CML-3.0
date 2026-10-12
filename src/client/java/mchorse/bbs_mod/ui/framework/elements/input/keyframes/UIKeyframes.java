@@ -85,6 +85,8 @@ public class UIKeyframes extends UIElement
      * before remapping, destination tick after insert.
      */
     private PasteTickListener pasteTickListener;
+    /** Fired after a keyframe is inserted on a sheet (ctrl+click create, etc.). */
+    private PasteTickListener keyframeInsertedListener;
 
     /* Fields */
 
@@ -856,6 +858,25 @@ public class UIKeyframes extends UIElement
         this.pasteTickListener = listener;
 
         return this;
+    }
+
+    public UIKeyframes keyframeInsertedListener(PasteTickListener listener)
+    {
+        this.keyframeInsertedListener = listener;
+
+        return this;
+    }
+
+    /**
+     * Notify listeners after a graph/dope insert (ctrl+click). Source and dest
+     * ticks are the same insert tick.
+     */
+    public void notifyKeyframeInserted(UIKeyframeSheet sheet, float tick)
+    {
+        if (this.keyframeInsertedListener != null && sheet != null)
+        {
+            this.keyframeInsertedListener.onPasted(sheet, tick, tick);
+        }
     }
 
     @FunctionalInterface

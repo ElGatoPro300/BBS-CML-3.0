@@ -145,11 +145,23 @@ public interface IUIKeyframeGraph
             keyframe.copyOverExtra(extra);
         }
 
+        /* Notify before pickKeyframe so hosts can pin companions before the
+         * side panel fill() reads mid-fade scope weights. */
+        this.afterKeyframeInserted(sheet, keyframe);
         this.clearSelection();
         this.pickKeyframe(keyframe);
         sheet.selection.add(index);
 
         return keyframe;
+    }
+
+    /**
+     * Hook after a key is inserted but <em>before</em> {@link #pickKeyframe}
+     * (ctrl+click / graph create). Default no-op; dope sheet notifies the
+     * parent {@code UIKeyframes}.
+     */
+    public default void afterKeyframeInserted(UIKeyframeSheet sheet, Keyframe keyframe)
+    {
     }
 
     public default void removeKeyframe(Keyframe keyframe)

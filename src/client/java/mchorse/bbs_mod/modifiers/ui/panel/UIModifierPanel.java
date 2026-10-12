@@ -56,6 +56,9 @@ public abstract class UIModifierPanel extends UIElement
     /** When true, hide type-specific rows (amount/speed, …) — parent multi-track chrome. */
     private boolean commonChromeOnly;
     private final List<UIElement> typeControlElements = new ArrayList<>();
+    /** Stable header rows so filter chrome can be remounted in canonical order. */
+    private UIElement envelopeRow;
+    private UIElement scopeRow;
     /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
     private String limbNavPath;
 
@@ -131,16 +134,12 @@ public abstract class UIModifierPanel extends UIElement
      */
     protected final void mountLayout()
     {
-        this.add(
-            this.enabled,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton),
-            this.componentMask
-        );
+        this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
+        this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
+        this.add(this.enabled, this.envelopeRow, this.scopeRow);
         this.addTypeControls();
-        this.applyTypeControlsVisibility();
-        /* Limb chrome is added/removed in {@link #refreshScopeChrome()} so the
-         * column does not keep reserving space for invisible children. */
+        /* Mask / type / limbs are mounted by {@link #remountFilterChrome(boolean)}. */
+        this.remountFilterChrome(false);
     }
 
     /**
@@ -159,7 +158,6 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.typeControlElements.add(element);
-        this.add(element);
     }
 
     /**
@@ -168,15 +166,60 @@ public abstract class UIModifierPanel extends UIElement
     public void setCommonChromeOnly(boolean commonChromeOnly)
     {
         this.commonChromeOnly = commonChromeOnly;
-        this.applyTypeControlsVisibility();
+
+        boolean wantLimb = this.modifier != null
+            && this.readScopeLimbWeight() > this.readScopeFormWeight();
+
+        this.remountFilterChrome(wantLimb);
         this.relayoutInspector();
     }
 
-    private void applyTypeControlsVisibility()
+    /**
+     * Canonical column order (always remounted — never leave limbs above T/R/S/P):
+     * enabled → envelope → scope → component mask → type rows → limbs.
+     */
+    private void remountFilterChrome(boolean wantLimb)
     {
+        this.componentMask.removeFromParent();
+
         for (UIElement element : this.typeControlElements)
         {
-            element.setVisible(!this.commonChromeOnly);
+            element.removeFromParent();
+        }
+
+        this.removeLimbChrome();
+
+        if (this.scopeRow == null || this.scopeRow.getParent() != this)
+        {
+            return;
+        }
+
+        this.addAfter(this.scopeRow, this.componentMask);
+        UIElement after = this.componentMask;
+
+        if (!this.commonChromeOnly)
+        {
+            for (UIElement element : this.typeControlElements)
+            {
+                element.setVisible(true);
+                this.addAfter(after, element);
+                after = element;
+            }
+        }
+        else
+        {
+            for (UIElement element : this.typeControlElements)
+            {
+                element.setVisible(false);
+            }
+        }
+
+        if (wantLimb)
+        {
+            this.addAfter(after, this.limbsLabel);
+            this.addAfter(this.limbsLabel, this.bones);
+            this.limbsLabel.setVisible(true);
+            this.bones.setVisible(true);
         }
     }
 
@@ -198,7 +241,7 @@ public abstract class UIModifierPanel extends UIElement
 
         float wForm = this.readScopeFormWeight();
         float wLimb = this.readScopeLimbWeight();
-        boolean wantLimb = wLimb > ModifierScopeWeights.applyEpsilon();
+        boolean wantLimb = wLimb > wForm;
         boolean hasLimb = this.limbsLabel.getParent() == this;
 
         this.scopeButton.label = this.scopeLabel(wForm, wLimb);
@@ -218,6 +261,8 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
+            /* Heal chrome order every sync — limbs must never sit above T/R/S/P. */
+            this.remountFilterChrome(wantLimb);
             /* Mask options can change Form↔Limb even while both weights stay > ε. */
             this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
 
@@ -225,6 +270,8 @@ public abstract class UIModifierPanel extends UIElement
             {
                 this.applySinkBoneChecks();
             }
+
+            this.relayoutInspector();
         }
 
         this.enabled.setValue(this.readEnabled());
@@ -456,21 +503,24 @@ public abstract class UIModifierPanel extends UIElement
 
         float wForm = this.readScopeFormWeight();
         float wLimb = this.readScopeLimbWeight();
+        /* Match scope label: limb tree only when Limb is dominant (not mid-fade ε). */
+        boolean wantLimb = wLimb > wForm;
 
         this.scopeButton.label = this.scopeLabel(wForm, wLimb);
-        this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
 
-        if (wLimb > ModifierScopeWeights.applyEpsilon())
-        {
-            this.ensureLimbChrome();
-            this.fillBoneTree();
-        }
-        else
+        if (!wantLimb)
         {
             this.limbNavPath = null;
             this.bones.clear();
             this.bones.clearNavChrome();
-            this.removeLimbChrome();
+        }
+
+        this.remountFilterChrome(wantLimb);
+        this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
+
+        if (wantLimb)
+        {
+            this.fillBoneTree();
         }
 
         this.relayoutInspector();
@@ -523,17 +573,6 @@ public abstract class UIModifierPanel extends UIElement
         return wLimb > wForm ? ModifierScope.LIMB : ModifierScope.FORM;
     }
 
-    private void ensureLimbChrome()
-    {
-        if (this.limbsLabel.getParent() != this)
-        {
-            this.add(this.limbsLabel, this.bones);
-        }
-
-        this.limbsLabel.setVisible(true);
-        this.bones.setVisible(true);
-    }
-
     private void removeLimbChrome()
     {
         this.limbsLabel.removeFromParent();
@@ -568,10 +607,16 @@ public abstract class UIModifierPanel extends UIElement
         if (options.isEmpty())
         {
             this.componentMask.clearMask();
-            this.componentMask.setVisible(false);
+            /* Keep out of the column so layout does not reserve an empty band. */
+            this.componentMask.removeFromParent();
         }
         else
         {
+            if (this.componentMask.getParent() != this && this.scopeRow != null && this.scopeRow.getParent() == this)
+            {
+                this.addAfter(this.scopeRow, this.componentMask);
+            }
+
             this.componentMask.setVisible(true);
             this.componentMask.bind(this.modifier, options, defaults, this.animatableSink);
         }

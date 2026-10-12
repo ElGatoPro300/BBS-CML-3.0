@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -68,6 +69,13 @@ public class UIModifiersTimelineView extends UIElement
     private UIModifierPanel boundTimelineInspector;
     private double lastInspectorSyncTick = Double.NaN;
     private String lastInspectorSyncToken = "";
+    /**
+     * Last tick from a selected keyframe of the active modifier. Survives
+     * {@code pickKeyframe} remount when {@code editor} is briefly null (avoids
+     * Form keys flashing the limb tree from the playhead tick).
+     */
+    private double stickyAnimatableTick = Double.NaN;
+    private String stickyAnimatableInstanceId = "";
 
     public UIModifiersTimelineView(ModifierTimelineHost host)
     {
@@ -103,6 +111,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.duration(this.host.getDuration());
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
         this.keyframeEditor.view.pasteTickListener(this::onModifierDopeKeyPasted);
+        this.keyframeEditor.view.keyframeInsertedListener(this::onModifierDopeKeyInserted);
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
@@ -252,14 +261,21 @@ public class UIModifiersTimelineView extends UIElement
 
         token.append('@');
 
+        Keyframe keyframe = null;
+
         if (this.keyframeEditor.editor != null)
         {
-            Keyframe keyframe = this.keyframeEditor.editor.getKeyframe();
+            keyframe = this.keyframeEditor.editor.getKeyframe();
+        }
 
-            if (keyframe != null)
-            {
-                token.append(System.identityHashCode(keyframe)).append(':').append(keyframe.getTick());
-            }
+        if (keyframe == null && this.keyframeEditor.view.getGraph() != null)
+        {
+            keyframe = this.keyframeEditor.view.getGraph().getSelected();
+        }
+
+        if (keyframe != null)
+        {
+            token.append(System.identityHashCode(keyframe)).append(':').append(keyframe.getTick());
         }
 
         return token.toString();
@@ -330,6 +346,20 @@ public class UIModifiersTimelineView extends UIElement
      */
     private UIElement createModifierKeyframeSidePanel(Keyframe keyframe)
     {
+        /* pickKeyframe clears editor before this runs — pin sticky from the
+         * picked key so fill()/scope chrome use the correct tick immediately. */
+        if (keyframe != null)
+        {
+            UIKeyframeSheet earlySheet = this.keyframeEditor.getSheet(keyframe);
+            String earlyId = earlySheet == null ? "" : ModifierKeyframePaths.extractInstanceId(earlySheet.id);
+
+            if (!earlyId.isEmpty())
+            {
+                this.stickyAnimatableInstanceId = earlyId;
+                this.stickyAnimatableTick = keyframe.getTick();
+            }
+        }
+
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
         boolean expandedParam = this.isExpandedParamSheet(sheet);
@@ -537,26 +567,12 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void onModifierDopeKeyPasted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
-        if (sheet == null || sheet.id == null)
+        if (!this.isModifierDopeSheet(sheet))
         {
             return;
         }
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
-
-        if (instanceId.isEmpty() || paramId.isEmpty())
-        {
-            return;
-        }
-
-        if (ModifierKeyframePaths.isMaskPath(sheet.id)
-            || ModifierKeyframePaths.isScopePath(sheet.id)
-            || ModifierKeyframePaths.isTargetPath(sheet.id))
-        {
-            return;
-        }
-
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
@@ -581,28 +597,130 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Prefer the picked keyframe tick when it belongs to this modifier;
-     * otherwise use the timeline playhead.
+     * Ctrl+click (and other dope inserts): pin exclusive scope at the new tick
+     * when scope is already keyed, so mid-fade interpolation does not flash the
+     * limb tree under a Form-dominant label.
+     */
+    private void onModifierDopeKeyInserted(UIKeyframeSheet sheet, float sourceTick, float destTick)
+    {
+        if (!this.isModifierDopeSheet(sheet))
+        {
+            return;
+        }
+
+        float tick = destTick;
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null)
+        {
+            return;
+        }
+
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = tick;
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        ModifierScopeChannelSeeder.pinExclusiveScopeAtTick(
+            maps,
+            instanceId,
+            modifier.targetFilter,
+            type,
+            this.host.getKeyframeContext(),
+            tick
+        );
+        this.host.onModified();
+    }
+
+    private boolean isModifierDopeSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.id == null)
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+        if (instanceId.isEmpty() || paramId.isEmpty())
+        {
+            return false;
+        }
+
+        return !ModifierKeyframePaths.isMaskPath(sheet.id)
+            && !ModifierKeyframePaths.isScopePath(sheet.id)
+            && !ModifierKeyframePaths.isTargetPath(sheet.id);
+    }
+
+    /**
+     * Tick for sink/inspector: factory keyframe → dope selection → sticky →
+     * playhead. Dope selection / sticky matter while {@code pickKeyframe}
+     * remounts the panel and {@code editor} is still null.
      */
     private double resolveAnimatableTick(Modifier modifier)
     {
-        if (modifier != null && this.keyframeEditor.editor != null)
+        if (modifier == null)
         {
-            Keyframe keyframe = this.keyframeEditor.editor.getKeyframe();
-            UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+            return this.keyframeEditor.view.getTick();
+        }
 
-            if (sheet != null)
+        String wantId = modifier.instanceId.get();
+
+        if (this.keyframeEditor.editor != null)
+        {
+            double tick = this.tickIfModifierKeyframe(this.keyframeEditor.editor.getKeyframe(), wantId);
+
+            if (!Double.isNaN(tick))
             {
-                String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-
-                if (modifier.instanceId.get().equals(instanceId))
-                {
-                    return keyframe.getTick();
-                }
+                return tick;
             }
         }
 
+        if (this.keyframeEditor.view.getGraph() != null)
+        {
+            double tick = this.tickIfModifierKeyframe(this.keyframeEditor.view.getGraph().getSelected(), wantId);
+
+            if (!Double.isNaN(tick))
+            {
+                return tick;
+            }
+        }
+
+        if (wantId.equals(this.stickyAnimatableInstanceId) && !Double.isNaN(this.stickyAnimatableTick))
+        {
+            return this.stickyAnimatableTick;
+        }
+
         return this.keyframeEditor.view.getTick();
+    }
+
+    private double tickIfModifierKeyframe(Keyframe keyframe, String wantInstanceId)
+    {
+        if (keyframe == null || wantInstanceId == null || wantInstanceId.isEmpty())
+        {
+            return Double.NaN;
+        }
+
+        UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+
+        if (sheet == null)
+        {
+            return Double.NaN;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        if (!wantInstanceId.equals(instanceId))
+        {
+            return Double.NaN;
+        }
+
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = keyframe.getTick();
+
+        return this.stickyAnimatableTick;
     }
 
     private void fillContextMenu(ContextMenuManager menu)

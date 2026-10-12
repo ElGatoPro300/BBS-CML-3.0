@@ -69,6 +69,47 @@ public final class ModifierScopeChannelSeeder
     }
 
     /**
+     * When a dope key is created at {@code tick} (e.g. ctrl+click) and scope is
+     * already keyed elsewhere, write an exclusive Form/Limb pair at that tick
+     * from the resolved dominant weight so the inspector does not show mixed
+     * mid-fade chrome on a brand-new amount/speed key.
+     */
+    public static void pinExclusiveScopeAtTick(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierTargetFilter filter,
+        IModifierType type,
+        ModifierKeyframeContext context,
+        float tick
+    )
+    {
+        if (!supportsScope(type) || !ModifierScopeWeights.hasAnyScopeKeys(maps, instanceId))
+        {
+            return;
+        }
+
+        KeyframeChannel<Float> formChannel = formChannel(maps, instanceId);
+        KeyframeChannel<Float> limbChannel = limbChannel(maps, instanceId);
+
+        if (formChannel == null || limbChannel == null)
+        {
+            return;
+        }
+
+        if (hasKeyAt(formChannel, tick) && hasKeyAt(limbChannel, tick))
+        {
+            return;
+        }
+
+        float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, filter);
+        float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, filter);
+        float[] exclusive = ModifierScopeWeights.exclusivePair(wForm, wLimb);
+
+        formChannel.insert(tick, exclusive[0], false);
+        limbChannel.insert(tick, exclusive[1], false);
+    }
+
+    /**
      * After writing one scope weight, ensure the sibling has an explicit
      * complementary key at the same tick (avoids Form default + Limb key mix).
      */
