@@ -1,0 +1,96 @@
+package mchorse.bbs_mod.audio.capture;
+
+import mchorse.bbs_mod.utils.FFMpegUtils;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+
+/** Encodes video first, then mixes the completed loopback and optional film tracks. */
+public final class GameAudioExport
+{
+    private final File directory;
+    private final File filmAudio;
+    private final Path gameAudio;
+    private Path video;
+    private Path output;
+
+    public GameAudioExport(File directory, File filmAudio) throws IOException
+    {
+        this.directory = directory;
+        this.filmAudio = filmAudio;
+        this.gameAudio = Files.createTempFile(directory.toPath(), "game-audio-", ".wav");
+    }
+
+    public File getAudioFile()
+    {
+        return this.gameAudio.toFile();
+    }
+
+    public void prepareVideo(List<String> arguments) throws IOException
+    {
+        int last = arguments.size() - 1;
+        String name = arguments.get(last);
+        this.output = this.directory.toPath().resolve(name).toAbsolutePath();
+        String extension = name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
+
+        if (!List.of("mp4", "mov", "mkv", "webm", "avi").contains(extension) || Files.exists(this.output))
+        {
+            throw new IOException("Game audio requires a new MP4, MOV, MKV, WebM or AVI output file");
+        }
+
+        this.video = Files.createTempFile(this.directory.toPath(), "game-audio-video-", "." + extension);
+        Files.delete(this.video);
+        arguments.set(last, this.video.toString());
+    }
+
+    public void finish() throws IOException, InterruptedException
+    {
+        List<String> arguments = new ArrayList<>(List.of(FFMpegUtils.getFFMPEG(), "-nostdin", "-i", this.video.toString(), "-i", this.gameAudio.toString()));
+
+        if (this.filmAudio != null)
+        {
+            arguments.addAll(List.of("-i", this.filmAudio.getAbsolutePath(), "-filter_complex", "[1:a][2:a]amix=inputs=2:duration=longest:normalize=0[a]", "-map", "0:v:0", "-map", "[a]"));
+        }
+        else
+        {
+            arguments.addAll(List.of("-map", "0:v:0", "-map", "1:a:0"));
+        }
+
+        String name = this.output.toString().toLowerCase(Locale.ROOT);
+        String codec = name.endsWith(".webm") ? "libopus" : name.endsWith(".avi") ? "pcm_s16le" : "aac";
+        arguments.addAll(List.of("-c:v", "copy", "-c:a", codec, "-shortest", this.output.toString()));
+        Path log = this.gameAudio.resolveSibling(this.gameAudio.getFileName() + ".log");
+        Process process = new ProcessBuilder(arguments).directory(this.directory).redirectErrorStream(true).redirectOutput(log.toFile()).start();
+
+        try
+        {
+            if (!process.waitFor(60L, TimeUnit.SECONDS) || process.exitValue() != 0)
+            {
+                throw new IOException("Game audio mux failed; see " + log);
+            }
+
+            this.discard();
+            Files.deleteIfExists(log);
+        }
+        finally
+        {
+            process.destroy();
+        }
+    }
+
+    public void discard() throws IOException
+    {
+        Files.deleteIfExists(this.gameAudio);
+
+        if (this.video != null)
+        {
+            Files.deleteIfExists(this.video);
+        }
+    }
+}
