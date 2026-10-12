@@ -165,13 +165,30 @@ public interface IUIKeyframeGraph
     {
     }
 
+    /**
+     * Ctrl+click remove of a single key. Must notify the same remove hook as
+     * {@link #removeSelected} so hosts (e.g. modifier column sync) can drop
+     * children / companions at that tick.
+     */
     public default void removeKeyframe(Keyframe keyframe)
     {
         UIKeyframeSheet sheet = this.getSheet(keyframe);
 
+        if (sheet == null || keyframe == null)
+        {
+            return;
+        }
+
+        List<UIKeyframeSheet> removedSheets = new ArrayList<>();
+        List<Keyframe> removed = new ArrayList<>();
+
+        removedSheets.add(sheet);
+        removed.add(keyframe);
+
         sheet.remove(keyframe);
         this.clearSelection();
         this.pickKeyframe(null);
+        this.notifySelectedTickRemoves(removedSheets, removed);
     }
 
     public default void removeSelected()
@@ -199,8 +216,9 @@ public interface IUIKeyframeGraph
     }
 
     /**
-     * Hook after {@link #removeSelected}: hosts can drop hidden companion
-     * channels when no dope key remains at that tick. Default is a no-op.
+     * Hook after {@link #removeSelected} / {@link #removeKeyframe}: hosts can
+     * drop hidden companion channels when no dope key remains at that tick.
+     * Default is a no-op.
      */
     public default void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
     {
