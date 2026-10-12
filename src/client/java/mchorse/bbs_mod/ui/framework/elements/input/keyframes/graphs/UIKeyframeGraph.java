@@ -53,6 +53,12 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
         this.yAxis = new Scale(this.keyframes.area, ScrollDirection.VERTICAL).inverse();
     }
 
+    @Override
+    public UIKeyframes getKeyframesView()
+    {
+        return this.keyframes;
+    }
+
     protected double valueY(Object value)
     {
         return this.sheet.channel.getFactory().getY(value);

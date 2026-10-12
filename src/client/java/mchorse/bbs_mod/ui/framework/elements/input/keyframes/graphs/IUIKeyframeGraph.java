@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.interps.Interpolation;
@@ -250,17 +251,49 @@ public interface IUIKeyframeGraph
         this.moveSelectedBy(tick - selected.getTick(), dirty);
     }
 
-    /** Move all selected keyframes on all sheets by the given tick delta. */
+    /**
+     * Parent {@link UIKeyframes} for undo cache/submit. Default null (no batch).
+     */
+    public default UIKeyframes getKeyframesView()
+    {
+        return null;
+    }
+
+    /**
+     * Move all selected keyframes on all sheets by the given tick delta.
+     * {@code dirty == true} (alt-scroll nudge, etc.) wraps
+     * cache → silent move → committed hooks (column coalesce) → submit.
+     * {@code dirty == false} is live drag / trackpad (outer cache/submit).
+     */
     public default void moveSelectedBy(float diff, boolean dirty)
     {
+        if (Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        UIKeyframes view = this.getKeyframesView();
+        boolean batch = dirty && view != null;
+
+        if (batch)
+        {
+            view.cacheKeyframes();
+        }
+
         this.notifySelectedTickMoves(diff);
 
         for (UIKeyframeSheet sheet : this.getSheets())
         {
-            sheet.setTickBy(diff, dirty);
+            /* Silent: undo owned by cache/submit (batch or outer drag). */
+            sheet.setTickBy(diff, false);
         }
 
         this.notifySelectedTickMovesCommitted(diff, dirty);
+
+        if (batch)
+        {
+            view.submitKeyframes();
+        }
     }
 
     /**

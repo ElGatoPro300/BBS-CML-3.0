@@ -286,6 +286,11 @@ dope keys, runs `afterPaste` (companions + column repair, already silent), then
 `submitKeyframes`. Ctrl+Z must drop both pasted dope keys and copied
 scope/mask/targets.
 
+**Discrete nudge** (`moveSelectedBy(..., dirty=true)`, e.g. Alt+scroll): same
+cache → silent `setTickBy` → committed column coalesce → submit. Must not
+`setTick(..., dirty=true)` mid-nudge (that would poison undo oldValue before
+coalesce).
+
 **Scope:** Column rules are **modifiers multi-track only**. Shared KF plumbing
 (`afterBulkTickMutation`, identity selection, cache expander, preSubmit) is
 generic and no-ops for non-modifier hosts that leave the hook unset.

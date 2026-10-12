@@ -455,6 +455,12 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     }
 
     @Override
+    public UIKeyframes getKeyframesView()
+    {
+        return this.keyframes;
+    }
+
+    @Override
     public void removeKeyframe(Keyframe keyframe)
     {
         UIKeyframeSheet sheet = this.getSheet(keyframe);
