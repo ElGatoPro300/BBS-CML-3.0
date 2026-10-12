@@ -129,6 +129,10 @@ public final class ModifierKeyframeSheetBuilder
         return elements;
     }
 
+    /**
+     * Expanded multi-track children: scope + mask floats only. Per-limb
+     * {@code targets/*} weights are inspector-only (no bone dope rows).
+     */
     private static void addScopeAndMaskChildren(
         ModifierTrackGroup group,
         Modifier modInstance,

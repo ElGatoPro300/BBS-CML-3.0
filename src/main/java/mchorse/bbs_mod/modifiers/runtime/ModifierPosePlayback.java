@@ -9,10 +9,10 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -23,6 +23,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
 /**
@@ -271,13 +272,19 @@ public final class ModifierPosePlayback
             return;
         }
 
-        ModifierTargetFilter filter = shake.targetFilter;
+        Set<String> formTargets = shake.targetFilter.targets.get();
 
         if (pose != null)
         {
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
-                if (!filter.matches(ModifierScope.LIMB, entry.getKey()))
+                String limbPath = ModifierLimbPaths.limb(entry.getKey());
+                float boneW = ModifierTargetWeights.resolve(
+                    context, maps, instanceId, limbPath, tick, formTargets
+                );
+                float scale = wLimb * boneW;
+
+                if (scale <= epsilon)
                 {
                     continue;
                 }
@@ -285,22 +292,34 @@ public final class ModifierPosePlayback
                 ModifierTransformShakeApply.apply(
                     entry.getValue(),
                     maskWeights,
-                    sample.dx * wLimb,
-                    sample.dy * wLimb,
-                    sample.dz * wLimb
+                    sample.dx * scale,
+                    sample.dy * scale,
+                    sample.dz * scale
                 );
             }
         }
 
-        if (bodyPartTransform != null && bodyPart != null && filter.matchesBodyPart(bodyPart))
+        if (bodyPartTransform != null && bodyPart != null)
         {
-            ModifierTransformShakeApply.apply(
-                bodyPartTransform,
-                maskWeights,
-                sample.dx * wLimb,
-                sample.dy * wLimb,
-                sample.dz * wLimb
+            String bone = bodyPart.bone.get();
+            String limbPath = bone.isEmpty()
+                ? ""
+                : ModifierLimbPaths.bodyPart(bone, bodyPart.getId());
+            float boneW = ModifierTargetWeights.resolve(
+                context, maps, instanceId, limbPath, tick, formTargets
             );
+            float scale = wLimb * boneW;
+
+            if (scale > epsilon)
+            {
+                ModifierTransformShakeApply.apply(
+                    bodyPartTransform,
+                    maskWeights,
+                    sample.dx * scale,
+                    sample.dy * scale,
+                    sample.dz * scale
+                );
+            }
         }
     }
 

@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
@@ -217,6 +219,11 @@ public abstract class UIModifierPanel extends UIElement
         else
         {
             this.componentMask.refreshToggleStates();
+
+            if (wantLimb)
+            {
+                this.applySinkBoneChecks();
+            }
         }
 
         this.enabled.setValue(this.readEnabled());
@@ -365,9 +372,33 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
+        Set<String> visible = ModifierLimbTreeFiller.visibleTargetIds(this.bones);
+
+        if (this.animatableSink != null)
+        {
+            Set<String> selectedSet = selected == null
+                ? Collections.emptySet()
+                : new HashSet<>(selected);
+
+            for (String id : visible)
+            {
+                if (id == null || id.isEmpty() || ModifierLimbPaths.isBack(id))
+                {
+                    continue;
+                }
+
+                this.animatableSink.writeFloat(
+                    "targets/" + id,
+                    selectedSet.contains(id) ? 1F : 0F
+                );
+            }
+
+            return;
+        }
+
         Set<String> merged = ModifierLimbTreeFiller.mergeTargets(
             this.modifier.targetFilter.targets.get(),
-            ModifierLimbTreeFiller.visibleTargetIds(this.bones),
+            visible,
             selected
         );
 
@@ -524,6 +555,7 @@ public abstract class UIModifierPanel extends UIElement
                         targets,
                         this::drillIntoLimb
                     );
+                    this.applySinkBoneChecks();
 
                     return;
                 }
@@ -536,6 +568,7 @@ public abstract class UIModifierPanel extends UIElement
                 targets,
                 this::drillIntoLimb
             );
+            this.applySinkBoneChecks();
         }
         finally
         {
@@ -563,11 +596,60 @@ public abstract class UIModifierPanel extends UIElement
                 targets,
                 this::navigateBack
             );
+            this.applySinkBoneChecks();
         }
         finally
         {
             this.suppressTargetSync = previous;
         }
+    }
+
+    /**
+     * Timeline: checkbox state follows keyed {@code targets/*} weights (threshold
+     * 0.5). Form editor uses instance set from {@link ModifierLimbTreeFiller}.
+     */
+    private void applySinkBoneChecks()
+    {
+        if (this.animatableSink == null || this.modifier == null)
+        {
+            return;
+        }
+
+        Set<String> formTargets = this.modifier.targetFilter.targets.get();
+        List<String> checked = new ArrayList<>();
+
+        for (String id : ModifierLimbTreeFiller.visibleTargetIds(this.bones))
+        {
+            if (this.readTargetWeight(id, formTargets) >= 0.5F)
+            {
+                checked.add(id);
+            }
+        }
+
+        boolean previous = this.suppressTargetSync;
+
+        this.suppressTargetSync = true;
+
+        try
+        {
+            this.bones.setCurrent(checked);
+        }
+        finally
+        {
+            this.suppressTargetSync = previous;
+        }
+    }
+
+    private float readTargetWeight(String limbPath, Set<String> formTargets)
+    {
+        float formDefault = ModifierTargetWeights.formDefaultWeight(formTargets, limbPath);
+
+        if (this.animatableSink == null)
+        {
+            return formDefault;
+        }
+
+        return this.animatableSink.readFloat("targets/" + limbPath, formDefault);
     }
 
     private void drillIntoLimb(String limbPath)

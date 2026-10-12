@@ -8,6 +8,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<paramId>} — amount, speed, …</li>
  *   <li>{@code instances/<instanceId>/mask/<componentId>} — per-axis mask weights</li>
  *   <li>{@code instances/<instanceId>/scope/form|limb} — dual scope weights</li>
+ *   <li>{@code instances/<instanceId>/targets/<limbPath>} — per-limb target weights</li>
  * </ul>
  *
  * <p>All methods are null-safe and return an empty string for invalid inputs
@@ -19,6 +20,7 @@ public final class ModifierKeyframePaths
     private static final String SEPARATOR = "/";
     private static final String MASK_SEGMENT = "mask";
     private static final String SCOPE_SEGMENT = "scope";
+    private static final String TARGETS_SEGMENT = "targets";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
 
@@ -73,6 +75,19 @@ public final class ModifierKeyframePaths
     public static String scopeLimbPath(String instanceId)
     {
         return scopePath(instanceId, SCOPE_LIMB);
+    }
+
+    /**
+     * Channel for one limb / body-part target path (e.g. {@code limb/head}).
+     */
+    public static String targetPath(String instanceId, String limbPath)
+    {
+        if (instanceId == null || instanceId.isEmpty() || limbPath == null || limbPath.isEmpty())
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + TARGETS_SEGMENT + SEPARATOR + limbPath;
     }
 
     /**
@@ -132,6 +147,13 @@ public final class ModifierKeyframePaths
         return param.startsWith(SCOPE_SEGMENT + SEPARATOR);
     }
 
+    public static boolean isTargetPath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.startsWith(TARGETS_SEGMENT + SEPARATOR);
+    }
+
     public static String extractMaskComponentId(String path)
     {
         String param = extractParamId(path);
@@ -154,5 +176,20 @@ public final class ModifierKeyframePaths
         }
 
         return param.substring(SCOPE_SEGMENT.length() + 1);
+    }
+
+    /**
+     * Limb path after {@code targets/} (may itself contain slashes).
+     */
+    public static String extractTargetLimbPath(String path)
+    {
+        String param = extractParamId(path);
+
+        if (!param.startsWith(TARGETS_SEGMENT + SEPARATOR))
+        {
+            return "";
+        }
+
+        return param.substring(TARGETS_SEGMENT.length() + 1);
     }
 }

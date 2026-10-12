@@ -19,7 +19,8 @@ import java.util.function.DoubleSupplier;
  * {@link ModifierKeyframeResolver} at the same tick.
  *
  * <p>Supports instance {@link BaseKeyframeFactoryValue} params (amount/speed/
- * enabled/envelope) and path-only channels ({@code mask/*}, {@code scope/*}).</p>
+ * enabled/envelope) and path-only channels ({@code mask/*}, {@code scope/*},
+ * {@code targets/*}).</p>
  *
  * <p>Writes are batched through {@link UIKeyframes#cacheKeyframes()} /
  * {@link UIKeyframes#submitKeyframes()} so trackpad drags become one undo step.</p>
@@ -202,6 +203,11 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return ModifierKeyframePaths.scopePath(instanceId, paramId.substring("scope/".length()));
         }
 
+        if (paramId.startsWith("targets/"))
+        {
+            return ModifierKeyframePaths.targetPath(instanceId, paramId.substring("targets/".length()));
+        }
+
         return ModifierKeyframePaths.path(instanceId, paramId);
     }
 
@@ -215,8 +221,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return this.maps.getOrCreate(path, factoryValue.getFactory());
         }
 
-        /* mask/* and scope/* use the shared float factory. */
-        if (paramId.startsWith("mask/") || paramId.startsWith("scope/"))
+        /* mask/*, scope/*, and targets/* use the shared float factory. */
+        if (paramId.startsWith("mask/") || paramId.startsWith("scope/") || paramId.startsWith("targets/"))
         {
             return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }

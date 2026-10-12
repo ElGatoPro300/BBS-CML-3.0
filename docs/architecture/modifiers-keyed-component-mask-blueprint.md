@@ -32,13 +32,11 @@
 | Mask toggle / scope edit affects whole clip | Edit writes **active tick** only |
 | Axis / scope hard on/off | Interpolated **0…1** × contribution; CONST holds, linear fades, etc. |
 | Expanded multi-track: parent track chrome weak / common UI duplicated on param keys | **Parent track** keeps common UI (mask, scope, …); **child tracks** factory-only (+ param label) |
-| `amount` / `speed` only animatable | Also `mask/<componentId>`, `scope/form`, `scope/limb` |
-
-**Still instance-level (not keyed in this landing)**
-
-- Limb **bone list** (`targetFilter.targets`) — selection of which bones; fade-in uses `scope/limb` weight × those bones.
+| `amount` / `speed` only animatable | Also `mask/<componentId>`, `scope/form`, `scope/limb`, `targets/<limbPath>` |
 
 **Also keyed (Shake `getAnimatableParams`):** `enabled` (boolean hold), `envelope` (float), plus `amount` / `speed`.
+
+**Keyed limb targets:** per-bone floats under `targets/<limbPath>`; **no** bone dope rows in multi-track (inspector limb tree only).
 
 **Unchanged:** stack compose order (4l), procedural phase rules.
 
@@ -62,16 +60,19 @@ instances/<instanceId>/<paramId>              # amount, speed, …
 instances/<instanceId>/mask/<componentId>     # translate_x, …
 instances/<instanceId>/scope/form             # 0…1
 instances/<instanceId>/scope/limb             # 0…1
+instances/<instanceId>/targets/<limbPath>     # limb/head, limb/head/bp/…, 0…1
 ```
 
 API on `ModifierKeyframePaths`:
 
 * `maskPath(instanceId, componentId)`
 * `scopePath(instanceId, "form"|"limb")` (or `scopeFormPath` / `scopeLimbPath`)
-* `isMaskPath` / `isScopePath` + extractors (do not overload `extractParamId` blindly)
+* `targetPath(instanceId, limbPath)`
+* `isMaskPath` / `isScopePath` / `isTargetPath` + extractors (do not overload `extractParamId` blindly)
 
-Path spelling **`mask/`** and **`scope/`** are fixed (sign-off). Multi-track UI
+Path spelling **`mask/`**, **`scope/`**, and **`targets/`** are fixed. Multi-track UI
 does **not** change path scheme — only which inspector edits which channels.
+**Bone target channels are never shown as dope child rows** (inspector-only).
 
 ### 3.2 Mask weight semantics
 
@@ -105,11 +106,13 @@ channels; timeline writes do **not** overwrite instance scope on every key edit
 (same bug class as mask). Optional: keep instance enum in sync with “last edited”
 only if needed for form-tab consistency — prefer **not** syncing from timeline.
 
-### 3.4 Limb bones
+### 3.4 Limb bones (keyed weights)
 
-* Bone list stays on the instance.
-* When `scope/limb` fades 0→1, selected bones receive shake × `w_limb` (and mask
-  weights). No per-bone keyed weights in this landing.
+* Form defaults: instance `targetFilter.targets` set → weight `1` / `0`.
+* Timeline: sparse `targets/<limbPath>` floats (same resolve rules as mask).
+* Playback: limb contribution × `w_limb` × `w_bone` (and mask weights).
+* UI check ON iff `w ≥ 0.5` (visual only).
+* Multi-track: **no** per-bone dope sheets; limb tree on parent inspector writes keys.
 * Form root receives shake × `w_form` (× mask weights).
 
 ### 3.5 Instance fields vs maps
@@ -118,7 +121,7 @@ only if needed for form-tab consistency — prefer **not** syncing from timeline
 |-------|----------|-----------------|----------|
 | `componentMask` | edit defaults | fallback read; write → `mask/*` | default weights |
 | `targetFilter.scope` | edit defaults | fallback for scope weights; write → `scope/form`+`scope/limb` | default weights |
-| `targetFilter.targets` | edit | edit instance (shared bones) | bone filter |
+| `targetFilter.targets` | edit defaults | fallback read; write → `targets/*` | default bone weights |
 | `amount` / `speed` | defaults | maps (existing) | resolver |
 
 ### 3.6 Type API
@@ -282,12 +285,12 @@ Functional reference only — no monolith paste.
       hold; linear = smooth, etc.).
 - [ ] Form→Limb: `scope/form` → 0 and `scope/limb` → 1 can coexist mid-way;
       form root and limbs both receive weighted shake.
-- [ ] Limb bones = instance targets × `scope/limb` (no per-bone keys yet).
+- [ ] Limb bones = keyed `targets/<limbPath>` × `scope/limb` (no bone dope rows).
 - [ ] Form editor still instance defaults only.
 - [ ] Expanded multi-track: parent track visible; common UI on parent; children
-      factory-only with labeled value.
+      factory-only with labeled value; **no** individual bone tracks.
 - [ ] Film and animation-state share sink rules.
-- [ ] Ownership / cleanup cover `mask/` and `scope/`.
+- [ ] Ownership / cleanup cover `mask/`, `scope/`, and `targets/`.
 - [ ] Domain free of `net.minecraft.*`; imports organized.
 
 ---
@@ -297,11 +300,9 @@ Functional reference only — no monolith paste.
 | # | Decision |
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
-| 2 | Multi-track parent holds common UI; param/mask/scope tracks factory-only + label. Dope child rows for mask/scope **landed** (expanded mode). |
+| 2 | Multi-track parent holds common UI; param/mask/scope tracks factory-only + label. Dope child rows for mask/scope **landed** (expanded mode). **No** per-bone dope rows. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
-| 5 | Paths **`mask/`** and **`scope/`** (UI ownership does not rename paths). |
+| 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** (UI ownership does not rename paths). |
 | + | All transitions obey **per-keyframe interpolation** on those float channels. |
-| + | Limb bone **list** remains instance-level; fade-in via `scope/limb`. |
-
-No remaining product questions for this landing. Ready to implement on request.
+| + | Limb bones keyed as per-path floats; edited via inspector tree only. |

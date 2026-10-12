@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Domain ownership moves between {@link Form#modifiers} and context stacks (4j).
@@ -186,10 +188,10 @@ public final class ModifierOwnershipTransfer
             }
         }
 
-        bakeMaskAndScopeDefaults(modifier, maps, context, tick, type);
+        bakeMaskScopeAndTargetDefaults(modifier, maps, context, tick, type);
     }
 
-    private static void bakeMaskAndScopeDefaults(
+    private static void bakeMaskScopeAndTargetDefaults(
         Modifier modifier,
         ModifierKeyframeMaps maps,
         ModifierKeyframeContext context,
@@ -231,5 +233,22 @@ public final class ModifierOwnershipTransfer
 
             modifier.targetFilter.scope.set(wLimb > wForm ? ModifierScope.LIMB.id : ModifierScope.FORM.id);
         }
+
+        HashSet<String> targetSelected = new HashSet<>();
+        Set<String> formTargets = modifier.targetFilter.targets.get();
+
+        for (String limbPath : ModifierTargetWeights.collectCandidatePaths(formTargets, maps, instanceId))
+        {
+            float weight = ModifierTargetWeights.resolve(
+                context, maps, instanceId, limbPath, tick, formTargets
+            );
+
+            if (weight >= 0.5F)
+            {
+                targetSelected.add(limbPath);
+            }
+        }
+
+        modifier.targetFilter.targets.set(targetSelected);
     }
 }

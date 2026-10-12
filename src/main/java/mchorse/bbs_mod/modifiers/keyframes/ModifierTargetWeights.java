@@ -1,0 +1,142 @@
+package mchorse.bbs_mod.modifiers.keyframes;
+
+import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
+
+/**
+ * Resolves per-limb target weights (0…1) from form defaults and/or sparse
+ * {@code targets/<limbPath>} float channels.
+ */
+public final class ModifierTargetWeights
+{
+    private ModifierTargetWeights()
+    {
+    }
+
+    public static float resolve(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String limbPath,
+        float tick,
+        Set<String> formTargets
+    )
+    {
+        float formDefault = formDefaultWeight(formTargets, limbPath);
+        String path = ModifierKeyframePaths.targetPath(instanceId, limbPath);
+
+        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+    }
+
+    /**
+     * Form-tab default: {@code 1} when the limb path (or legacy bare bone) is in
+     * the instance target set.
+     */
+    public static float formDefaultWeight(Set<String> targets, String limbPath)
+    {
+        if (targets == null || limbPath == null || limbPath.isEmpty())
+        {
+            return 0F;
+        }
+
+        if (ModifierLimbPaths.isLimbPath(limbPath))
+        {
+            return ModifierLimbPaths.matchesLimbBone(targets, ModifierLimbPaths.boneFromLimbPath(limbPath))
+                ? 1F
+                : 0F;
+        }
+
+        if (ModifierLimbPaths.isBodyPartPath(limbPath))
+        {
+            return targets.contains(limbPath) ? 1F : 0F;
+        }
+
+        return targets.contains(limbPath) ? 1F : 0F;
+    }
+
+    /**
+     * Canonical limb paths to evaluate when baking playhead weights into the
+     * instance target set (instance members + keyed {@code targets/} channels).
+     */
+    public static Set<String> collectCandidatePaths(
+        Set<String> formTargets,
+        ModifierKeyframeMaps maps,
+        String instanceId
+    )
+    {
+        Set<String> out = new HashSet<>();
+
+        if (formTargets != null)
+        {
+            for (String raw : formTargets)
+            {
+                String normalized = normalizeTargetId(raw);
+
+                if (!normalized.isEmpty())
+                {
+                    out.add(normalized);
+                }
+            }
+        }
+
+        if (maps != null && instanceId != null && !instanceId.isEmpty())
+        {
+            String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+            maps.forEachPath((path) ->
+            {
+                if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
+                {
+                    return;
+                }
+
+                String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
+
+                if (!limbPath.isEmpty())
+                {
+                    out.add(limbPath);
+                }
+            });
+        }
+
+        return out.isEmpty() ? Collections.emptySet() : out;
+    }
+
+    public static String normalizeTargetId(String raw)
+    {
+        if (raw == null || raw.isEmpty() || ModifierLimbPaths.isBack(raw))
+        {
+            return "";
+        }
+
+        if (ModifierLimbPaths.isLimbPath(raw) || ModifierLimbPaths.isBodyPartPath(raw))
+        {
+            return raw;
+        }
+
+        if (!raw.contains("/"))
+        {
+            return ModifierLimbPaths.limb(raw);
+        }
+
+        return raw;
+    }
+
+    private static float clamp01(float value)
+    {
+        if (value <= 0F)
+        {
+            return 0F;
+        }
+
+        if (value >= 1F)
+        {
+            return 1F;
+        }
+
+        return value;
+    }
+}

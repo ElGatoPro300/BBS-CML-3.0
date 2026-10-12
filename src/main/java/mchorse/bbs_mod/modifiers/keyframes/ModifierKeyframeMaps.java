@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Stores per-modifier-instance keyframe channels keyed by canonical path strings
@@ -82,6 +83,22 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         return this.channels.get(path);
+    }
+
+    /**
+     * Invokes {@code consumer} for every registered channel path (including empty).
+     */
+    public void forEachPath(Consumer<String> consumer)
+    {
+        if (consumer == null)
+        {
+            return;
+        }
+
+        for (String path : this.channels.keySet())
+        {
+            consumer.accept(path);
+        }
     }
 
     /**
