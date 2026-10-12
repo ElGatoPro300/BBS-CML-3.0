@@ -172,6 +172,10 @@ public class UIReplayList extends UIList<ReplayListEntry>
             .label(UIKeys.SCENE_REPLAYS_CONTEXT_COPY)
             .active(this::hasReplaySelection)
             .category(UIKeys.FILM_REPLAY_TITLE);
+        this.keys().register(Keys.CUT, this::cutReplay)
+            .inside()
+            .active(this::hasReplaySelection)
+            .category(UIKeys.FILM_REPLAY_TITLE);
         this.keys().register(Keys.PASTE, () ->
         {
             MapType data = Window.getClipboardMap("_CopyReplay");
@@ -843,6 +847,15 @@ public class UIReplayList extends UIList<ReplayListEntry>
     public void copyReplay()
     {
         this.actions.copyReplay();
+    }
+
+    public void cutReplay()
+    {
+        if (this.hasReplaySelection())
+        {
+            this.copyReplay();
+            this.removeReplay();
+        }
     }
 
     public void pasteReplay(MapType data)
