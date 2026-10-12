@@ -49,6 +49,8 @@ public final class ModifierKeyframeCompanionCopy
             return;
         }
 
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
         if (type != null && type.supportsKeyedScopeWeights())
         {
             float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, sourceTick, filter);
@@ -57,14 +59,14 @@ public final class ModifierKeyframeCompanionCopy
 
             copyFloatPath(
                 maps,
-                ModifierKeyframePaths.scopeFormPath(instanceId),
+                ModifierKeyframePaths.scopeFormPath(instanceId, bank),
                 exclusive[0],
                 sourceTick,
                 destTick
             );
             copyFloatPath(
                 maps,
-                ModifierKeyframePaths.scopeLimbPath(instanceId),
+                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
                 exclusive[1],
                 sourceTick,
                 destTick
@@ -113,7 +115,8 @@ public final class ModifierKeyframeCompanionCopy
             }
         }
 
-        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
 
         maps.forEachPath(path ->
         {
@@ -149,7 +152,7 @@ public final class ModifierKeyframeCompanionCopy
 
             copyFloatPath(
                 maps,
-                ModifierKeyframePaths.maskPath(instanceId, componentId),
+                ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
                 value,
                 sourceTick,
                 destTick
@@ -168,7 +171,8 @@ public final class ModifierKeyframeCompanionCopy
     {
         Set<String> limbPaths = new HashSet<>();
         Set<String> formTargets = filter == null ? Set.of() : filter.targets.get();
-        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
 
         maps.forEachPath(path ->
         {
@@ -206,7 +210,7 @@ public final class ModifierKeyframeCompanionCopy
 
             copyFloatPath(
                 maps,
-                ModifierKeyframePaths.targetPath(instanceId, limbPath),
+                ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
                 value,
                 sourceTick,
                 destTick

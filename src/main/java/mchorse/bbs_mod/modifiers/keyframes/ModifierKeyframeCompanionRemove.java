@@ -54,7 +54,7 @@ public final class ModifierKeyframeCompanionRemove
             return;
         }
 
-        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
 
         maps.forEachPath(path ->
         {
@@ -81,9 +81,11 @@ public final class ModifierKeyframeCompanionRemove
         float tick
     )
     {
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
         for (String paramId : dopeParams(type))
         {
-            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(instanceId, paramId));
+            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId));
 
             if (channel == null || channel.isEmpty())
             {

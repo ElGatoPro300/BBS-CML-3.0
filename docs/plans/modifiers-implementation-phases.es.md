@@ -258,7 +258,7 @@ Alineado con el blueprint **M1–M6** + Variables. Las subtareas con ★ son **c
 
 - **DoD:** icono drag + compact/expanded en timeline modifiers; film **y** state; compact = un track paquete, expanded = tracks anidados por param.
 - **Spec:** controles de cabecera de track en la doc de arquitectura.
-- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); builder compact vs `ModifierTrackGroup` + hijos; chrome hover (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag → `moveModifier` con highlight de slot; expanded persistido en `ValueEditorLayout.expanded_modifier_tracks`.
+- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); builder compact vs `ModifierTrackGroup` + hijos; chrome hover (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag → `moveModifier` con highlight de slot; **bancos duales** (`instances/<id>/{compact|expanded}/…`) con banco activo en maps `__active_banks` (layout = espejo UI); toggle expand **S2** seed one-shot vía `ModifierKeyframeBankSeeder`.
 
 ### 4f — Máscara de componentes (Media → Fuerte) ✅
 

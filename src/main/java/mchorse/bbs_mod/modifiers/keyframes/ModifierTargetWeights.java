@@ -25,8 +25,25 @@ public final class ModifierTargetWeights
         Set<String> formTargets
     )
     {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return resolve(context, maps, instanceId, bank, limbPath, tick, formTargets);
+    }
+
+    public static float resolve(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String limbPath,
+        float tick,
+        Set<String> formTargets
+    )
+    {
         float formDefault = formDefaultWeight(formTargets, limbPath);
-        String path = ModifierKeyframePaths.targetPath(instanceId, limbPath);
+        String path = ModifierKeyframePaths.targetPath(instanceId, bank, limbPath);
 
         return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
     }
@@ -67,6 +84,20 @@ public final class ModifierTargetWeights
         String instanceId
     )
     {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return collectCandidatePaths(formTargets, maps, instanceId, bank);
+    }
+
+    public static Set<String> collectCandidatePaths(
+        Set<String> formTargets,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank
+    )
+    {
         Set<String> out = new HashSet<>();
 
         if (formTargets != null)
@@ -82,9 +113,9 @@ public final class ModifierTargetWeights
             }
         }
 
-        if (maps != null && instanceId != null && !instanceId.isEmpty())
+        if (maps != null && instanceId != null && !instanceId.isEmpty() && bank != null)
         {
-            String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
 
             maps.forEachPath((path) ->
             {

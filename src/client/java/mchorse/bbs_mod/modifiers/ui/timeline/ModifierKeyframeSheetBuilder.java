@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -147,13 +148,14 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         String instanceId = modInstance.instanceId.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         ModifierScope scope = modInstance.targetFilter.getScope();
 
         if (type.supportsKeyedScopeWeights())
         {
             UIKeyframeSheet formScope = createFloatPathSheet(
                 maps,
-                ModifierKeyframePaths.scopeFormPath(instanceId),
+                ModifierKeyframePaths.scopeFormPath(instanceId, bank),
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                     UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
@@ -162,7 +164,7 @@ public final class ModifierKeyframeSheetBuilder
             );
             UIKeyframeSheet limbScope = createFloatPathSheet(
                 maps,
-                ModifierKeyframePaths.scopeLimbPath(instanceId),
+                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                     UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
@@ -194,7 +196,7 @@ public final class ModifierKeyframeSheetBuilder
             {
                 UIKeyframeSheet maskSheet = createFloatPathSheet(
                     maps,
-                    ModifierKeyframePaths.maskPath(instanceId, componentId),
+                    ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
                     maskComponentLabel(componentId),
                     color
                 );
@@ -297,7 +299,9 @@ public final class ModifierKeyframeSheetBuilder
             return null;
         }
 
-        String path = ModifierKeyframePaths.path(modInstance.instanceId.get(), paramId);
+        String instanceId = modInstance.instanceId.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
 
         if (path.isEmpty())
         {

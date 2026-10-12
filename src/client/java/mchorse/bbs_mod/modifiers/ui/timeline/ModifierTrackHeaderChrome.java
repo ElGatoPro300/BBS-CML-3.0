@@ -25,7 +25,8 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public static final int CHROME_W = HANDLE_W + EXPAND_W;
 
     private final Supplier<ModifierTrackListModel> model;
-    private final Runnable onExpandToggled;
+    /** Receives instance id; host seeds bank + flips active flag + resyncs. */
+    private final Consumer<String> onExpandToggleRequest;
     private final Runnable onReorderCommitted;
     private final Consumer<UIKeyframeElement> onHeaderSelect;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
@@ -33,13 +34,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
-        Runnable onExpandToggled,
+        Consumer<String> onExpandToggleRequest,
         Runnable onReorderCommitted,
         Consumer<UIKeyframeElement> onHeaderSelect
     )
     {
         this.model = model;
-        this.onExpandToggled = onExpandToggled;
+        this.onExpandToggleRequest = onExpandToggleRequest;
         this.onReorderCommitted = onReorderCommitted;
         this.onHeaderSelect = onHeaderSelect;
     }
@@ -118,19 +119,12 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     {
         String id = this.instanceId(element);
 
-        if (id == null || BBSSettings.editorLayoutSettings == null)
+        if (id == null || this.onExpandToggleRequest == null)
         {
             return false;
         }
 
-        boolean next = !BBSSettings.editorLayoutSettings.isModifierTrackExpanded(id);
-
-        BBSSettings.editorLayoutSettings.setModifierTrackExpanded(id, next);
-
-        if (this.onExpandToggled != null)
-        {
-            this.onExpandToggled.run();
-        }
+        this.onExpandToggleRequest.accept(id);
 
         return true;
     }

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -241,23 +242,24 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private String resolveWritePath(String paramId)
     {
         String instanceId = this.modifier.instanceId.get();
+        ModifierKeyframeBank bank = this.maps.getActiveBank(instanceId);
 
         if (paramId.startsWith("mask/"))
         {
-            return ModifierKeyframePaths.maskPath(instanceId, paramId.substring("mask/".length()));
+            return ModifierKeyframePaths.maskPath(instanceId, bank, paramId.substring("mask/".length()));
         }
 
         if (paramId.startsWith("scope/"))
         {
-            return ModifierKeyframePaths.scopePath(instanceId, paramId.substring("scope/".length()));
+            return ModifierKeyframePaths.scopePath(instanceId, bank, paramId.substring("scope/".length()));
         }
 
         if (paramId.startsWith("targets/"))
         {
-            return ModifierKeyframePaths.targetPath(instanceId, paramId.substring("targets/".length()));
+            return ModifierKeyframePaths.targetPath(instanceId, bank, paramId.substring("targets/".length()));
         }
 
-        return ModifierKeyframePaths.path(instanceId, paramId);
+        return ModifierKeyframePaths.path(instanceId, bank, paramId);
     }
 
     @SuppressWarnings("rawtypes")

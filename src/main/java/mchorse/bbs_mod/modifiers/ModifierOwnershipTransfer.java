@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -157,10 +158,15 @@ public final class ModifierOwnershipTransfer
             ? ModifierKeyframeContext.FILM_REPLAY
             : keyframeContext;
 
+        String instanceId = modifier.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
         for (String paramId : type.getAnimatableParams())
         {
             BaseValue value = modifier.get(paramId);
-            String path = ModifierKeyframePaths.path(modifier.instanceId.get(), paramId);
+            String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
 
             if (value instanceof ValueFloat valueFloat)
             {

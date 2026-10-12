@@ -3,13 +3,14 @@ package mchorse.bbs_mod.modifiers.keyframes;
 /**
  * Builds canonical keyframe-channel path strings for modifier parameters.
  *
- * <p>Path scheme:
+ * <p>Path scheme (dual banks — approach B):
  * <ul>
- *   <li>{@code instances/<instanceId>/<paramId>} — amount, speed, …</li>
- *   <li>{@code instances/<instanceId>/mask/<componentId>} — per-axis mask weights</li>
- *   <li>{@code instances/<instanceId>/scope/form|limb} — dual scope weights</li>
- *   <li>{@code instances/<instanceId>/targets/<limbPath>} — per-limb target weights</li>
+ *   <li>{@code instances/<instanceId>/<bank>/<paramId>} — amount, speed, …</li>
+ *   <li>{@code instances/<instanceId>/<bank>/mask/<componentId>}</li>
+ *   <li>{@code instances/<instanceId>/<bank>/scope/form|limb}</li>
+ *   <li>{@code instances/<instanceId>/<bank>/targets/<limbPath>}</li>
  * </ul>
+ * where {@code bank} is {@code compact} or {@code expanded}.
  *
  * <p>All methods are null-safe and return an empty string for invalid inputs
  * so callers can treat a blank path as "no channel" without null-checks.
@@ -29,12 +30,9 @@ public final class ModifierKeyframePaths
         /* Utility class — do not instantiate */
     }
 
-    /**
-     * Builds the channel path for {@code instanceId} + {@code paramId}.
-     */
-    public static String path(String instanceId, String paramId)
+    public static String path(String instanceId, ModifierKeyframeBank bank, String paramId)
     {
-        if (instanceId == null || instanceId.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null)
         {
             return "";
         }
@@ -44,50 +42,53 @@ public final class ModifierKeyframePaths
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + paramId;
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR + paramId;
     }
 
-    public static String maskPath(String instanceId, String componentId)
+    public static String maskPath(String instanceId, ModifierKeyframeBank bank, String componentId)
     {
-        if (instanceId == null || instanceId.isEmpty() || componentId == null || componentId.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null
+            || componentId == null || componentId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + MASK_SEGMENT + SEPARATOR + componentId;
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+            + SEPARATOR + MASK_SEGMENT + SEPARATOR + componentId;
     }
 
-    public static String scopePath(String instanceId, String scopeId)
+    public static String scopePath(String instanceId, ModifierKeyframeBank bank, String scopeId)
     {
-        if (instanceId == null || instanceId.isEmpty() || scopeId == null || scopeId.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null
+            || scopeId == null || scopeId.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + SCOPE_SEGMENT + SEPARATOR + scopeId;
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+            + SEPARATOR + SCOPE_SEGMENT + SEPARATOR + scopeId;
     }
 
-    public static String scopeFormPath(String instanceId)
+    public static String scopeFormPath(String instanceId, ModifierKeyframeBank bank)
     {
-        return scopePath(instanceId, SCOPE_FORM);
+        return scopePath(instanceId, bank, SCOPE_FORM);
     }
 
-    public static String scopeLimbPath(String instanceId)
+    public static String scopeLimbPath(String instanceId, ModifierKeyframeBank bank)
     {
-        return scopePath(instanceId, SCOPE_LIMB);
+        return scopePath(instanceId, bank, SCOPE_LIMB);
     }
 
-    /**
-     * Channel for one limb / body-part target path (e.g. {@code limb/head}).
-     */
-    public static String targetPath(String instanceId, String limbPath)
+    public static String targetPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
     {
-        if (instanceId == null || instanceId.isEmpty() || limbPath == null || limbPath.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null
+            || limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
-        return INSTANCES_PREFIX + instanceId + SEPARATOR + TARGETS_SEGMENT + SEPARATOR + limbPath;
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+            + SEPARATOR + TARGETS_SEGMENT + SEPARATOR + limbPath;
     }
 
     /**
@@ -103,6 +104,19 @@ public final class ModifierKeyframePaths
         return INSTANCES_PREFIX + instanceId + SEPARATOR;
     }
 
+    /**
+     * Prefix for one bank: {@code instances/<instanceId>/<bank>/}.
+     */
+    public static String bankPrefix(String instanceId, ModifierKeyframeBank bank)
+    {
+        if (instanceId == null || instanceId.isEmpty() || bank == null)
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment + SEPARATOR;
+    }
+
     public static String extractInstanceId(String path)
     {
         if (path == null || !path.startsWith(INSTANCES_PREFIX))
@@ -116,21 +130,51 @@ public final class ModifierKeyframePaths
         return slash == -1 ? path.substring(start) : path.substring(start, slash);
     }
 
+    public static ModifierKeyframeBank extractBank(String path)
+    {
+        String afterId = afterInstanceId(path);
+
+        if (afterId.isEmpty())
+        {
+            return ModifierKeyframeBank.COMPACT;
+        }
+
+        int slash = afterId.indexOf('/');
+        String segment = slash == -1 ? afterId : afterId.substring(0, slash);
+
+        return ModifierKeyframeBank.fromPathSegment(segment);
+    }
+
     /**
-     * Parameter segment after {@code instances/<id>/}. For mask/scope paths this
-     * is {@code mask/<componentId>} or {@code scope/form} (not only the leaf).
+     * Parameter segment after {@code instances/<id>/<bank>/}.
+     * For mask/scope paths this is {@code mask/<componentId>} or {@code scope/form}.
      */
     public static String extractParamId(String path)
     {
-        if (path == null || !path.startsWith(INSTANCES_PREFIX))
+        String afterId = afterInstanceId(path);
+
+        if (afterId.isEmpty())
         {
             return "";
         }
 
-        int start = INSTANCES_PREFIX.length();
-        int slash = path.indexOf('/', start);
+        int slash = afterId.indexOf('/');
 
-        return slash == -1 ? "" : path.substring(slash + 1);
+        if (slash == -1)
+        {
+            return "";
+        }
+
+        String first = afterId.substring(0, slash);
+        String rest = afterId.substring(slash + 1);
+
+        if (ModifierKeyframeBank.isBankSegment(first))
+        {
+            return rest;
+        }
+
+        /* Legacy flat path (pre-bank): treat whole remainder as param. */
+        return afterId;
     }
 
     public static boolean isMaskPath(String path)
@@ -178,9 +222,6 @@ public final class ModifierKeyframePaths
         return param.substring(SCOPE_SEGMENT.length() + 1);
     }
 
-    /**
-     * Limb path after {@code targets/} (may itself contain slashes).
-     */
     public static String extractTargetLimbPath(String path)
     {
         String param = extractParamId(path);
@@ -191,5 +232,18 @@ public final class ModifierKeyframePaths
         }
 
         return param.substring(TARGETS_SEGMENT.length() + 1);
+    }
+
+    private static String afterInstanceId(String path)
+    {
+        if (path == null || !path.startsWith(INSTANCES_PREFIX))
+        {
+            return "";
+        }
+
+        int start = INSTANCES_PREFIX.length();
+        int slash = path.indexOf('/', start);
+
+        return slash == -1 ? "" : path.substring(slash + 1);
     }
 }

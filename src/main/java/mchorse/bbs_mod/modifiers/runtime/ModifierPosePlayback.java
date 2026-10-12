@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -211,10 +212,14 @@ public final class ModifierPosePlayback
                 continue;
             }
 
+            String instanceId = shake.instanceId.get();
+            ModifierKeyframeBank bank = maps == null
+                ? ModifierKeyframeBank.COMPACT
+                : maps.getActiveBank(instanceId);
             boolean enabled = ModifierKeyframeResolver.resolveBoolean(
                 context,
                 maps,
-                ModifierKeyframePaths.path(shake.instanceId.get(), "enabled"),
+                ModifierKeyframePaths.path(instanceId, bank, "enabled"),
                 tick,
                 shake.enabled.get()
             );
@@ -344,10 +349,13 @@ public final class ModifierPosePlayback
     )
     {
         String instanceId = shake.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
         float envelope = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            ModifierKeyframePaths.path(instanceId, "envelope"),
+            ModifierKeyframePaths.path(instanceId, bank, "envelope"),
             tick,
             shake.envelope.get()
         );
@@ -365,14 +373,14 @@ public final class ModifierPosePlayback
         float amount = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            ModifierKeyframePaths.path(instanceId, "amount"),
+            ModifierKeyframePaths.path(instanceId, bank, "amount"),
             tick,
             shake.amount.get()
         );
         float speed = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            ModifierKeyframePaths.path(instanceId, "speed"),
+            ModifierKeyframePaths.path(instanceId, bank, "speed"),
             tick,
             shake.speed.get()
         );

@@ -5,9 +5,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /**
- * Dual Form/Limb scope weights (0…1).
+ * Dual Form/Limb scope weights (0…1) within the active (or explicit) keyframe bank.
  *
- * <p>With no {@code scope/*} keys yet, missing values use the instance
+ * <p>With no {@code scope/*} keys yet in that bank, missing values use the instance
  * {@link ModifierTargetFilter#getScope()} enum. Once either channel is keyed,
  * a missing/empty sibling falls back to {@code 0} (not the opposite enum
  * default) so a lone Limb key cannot inherit Form=1.</p>
@@ -33,8 +33,24 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        float formDefault = fallbackFormWeight(maps, instanceId, filter);
-        String path = ModifierKeyframePaths.scopeFormPath(instanceId);
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return resolveForm(context, maps, instanceId, bank, tick, filter);
+    }
+
+    public static float resolveForm(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        float tick,
+        ModifierTargetFilter filter
+    )
+    {
+        float formDefault = fallbackFormWeight(maps, instanceId, bank, filter);
+        String path = ModifierKeyframePaths.scopeFormPath(instanceId, bank);
 
         return resolveScopeChannel(context, maps, path, tick, formDefault);
     }
@@ -47,8 +63,24 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        float limbDefault = fallbackLimbWeight(maps, instanceId, filter);
-        String path = ModifierKeyframePaths.scopeLimbPath(instanceId);
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return resolveLimb(context, maps, instanceId, bank, tick, filter);
+    }
+
+    public static float resolveLimb(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        float tick,
+        ModifierTargetFilter filter
+    )
+    {
+        float limbDefault = fallbackLimbWeight(maps, instanceId, bank, filter);
+        String path = ModifierKeyframePaths.scopeLimbPath(instanceId, bank);
 
         return resolveScopeChannel(context, maps, path, tick, limbDefault);
     }
@@ -100,7 +132,21 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        return hasAnyScopeKeys(maps, instanceId) ? 0F : defaultFormWeight(filter);
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return fallbackFormWeight(maps, instanceId, bank, filter);
+    }
+
+    public static float fallbackFormWeight(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        ModifierTargetFilter filter
+    )
+    {
+        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultFormWeight(filter);
     }
 
     public static float fallbackLimbWeight(
@@ -109,25 +155,49 @@ public final class ModifierScopeWeights
         ModifierTargetFilter filter
     )
     {
-        return hasAnyScopeKeys(maps, instanceId) ? 0F : defaultLimbWeight(filter);
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return fallbackLimbWeight(maps, instanceId, bank, filter);
+    }
+
+    public static float fallbackLimbWeight(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        ModifierTargetFilter filter
+    )
+    {
+        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultLimbWeight(filter);
     }
 
     public static boolean hasAnyScopeKeys(ModifierKeyframeMaps maps, String instanceId)
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty())
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return hasAnyScopeKeys(maps, instanceId, bank);
+    }
+
+    public static boolean hasAnyScopeKeys(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || bank == null)
         {
             return false;
         }
 
-        KeyframeChannel<?> form = maps.get(ModifierKeyframePaths.scopeFormPath(instanceId));
-        KeyframeChannel<?> limb = maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId));
+        KeyframeChannel<?> form = maps.get(ModifierKeyframePaths.scopeFormPath(instanceId, bank));
+        KeyframeChannel<?> limb = maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId, bank));
 
         return (form != null && !form.isEmpty()) || (limb != null && !limb.isEmpty());
     }
 
-    /**
-     * Exclusive Form/Limb pair matching the dominant weight at a tick (no mixed).
-     */
     public static float[] exclusivePair(float wForm, float wLimb)
     {
         if (wLimb > wForm)

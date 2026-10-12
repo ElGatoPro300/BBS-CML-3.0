@@ -614,8 +614,11 @@ Expanded-mode parent track:
 
 Persistence: compact vs expanded is **per modifier instance** on the **film
 replay** modifiers timeline **and** on the **animation state** Modifiers view
-(same UX). Stored in modifier/timeline UI state without changing evaluation
-semantics. Implementation phase: **4e** (drag handle + compact/expanded icons).
+(same UX). **Approach B:** each mode owns an isolated keyframe bank under
+`instances/<id>/{compact|expanded}/…`; the active bank is stored in maps
+`__active_banks` (layout chrome mirrors it). First switch into an empty bank
+seeds one sample at the playhead (**S2**). Playback evaluates only the active
+bank. Implementation phase: **4e** (+ keyed-mask dual-bank landing).
 
 ### Modifier parameter keyframes (numeric and boolean)
 

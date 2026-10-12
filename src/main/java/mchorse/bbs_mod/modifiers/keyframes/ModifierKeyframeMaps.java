@@ -15,7 +15,8 @@ import java.util.function.Consumer;
 
 /**
  * Stores per-modifier-instance keyframe channels keyed by canonical path strings
- * (see {@link ModifierKeyframePaths}).
+ * (see {@link ModifierKeyframePaths}), plus the active compact/expanded bank
+ * flag per instance (approach B / P1).
  *
  * <p>Extends {@link ValueGroup} so that the standard {@code toData} / {@code fromData}
  * round-trip delegates to each registered {@link KeyframeChannel}.
@@ -25,27 +26,51 @@ import java.util.function.Consumer;
  */
 public class ModifierKeyframeMaps extends ValueGroup
 {
+    private static final String ACTIVE_BANKS_KEY = "__active_banks";
+
     /* Raw channel map for O(1) lookup; mirrors ValueGroup children for I/O */
     private final Map<String, KeyframeChannel<?>> channels = new HashMap<>();
+    /** Per-instance active bank; missing = {@link ModifierKeyframeBank#COMPACT}. */
+    private final Map<String, ModifierKeyframeBank> activeBanks = new HashMap<>();
 
     public ModifierKeyframeMaps(String id)
     {
         super(id);
     }
 
+    public ModifierKeyframeBank getActiveBank(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return ModifierKeyframeBank.COMPACT;
+        }
+
+        ModifierKeyframeBank bank = this.activeBanks.get(instanceId);
+
+        return bank == null ? ModifierKeyframeBank.COMPACT : bank;
+    }
+
+    public void setActiveBank(String instanceId, ModifierKeyframeBank bank)
+    {
+        if (instanceId == null || instanceId.isEmpty() || bank == null)
+        {
+            return;
+        }
+
+        this.activeBanks.put(instanceId, bank);
+        this.preNotify(0);
+        this.postNotify(0);
+    }
+
+    public boolean isExpandedBankActive(String instanceId)
+    {
+        return this.getActiveBank(instanceId) == ModifierKeyframeBank.EXPANDED;
+    }
+
     /* -------------------------------------------------------------------
      * Channel access
      * ------------------------------------------------------------------- */
 
-    /**
-     * Returns the channel at {@code path}, creating it with the supplied
-     * {@code factory} if it does not yet exist.
-     *
-     * @param path    canonical path built by {@link ModifierKeyframePaths#path}
-     * @param factory factory used to create the channel when missing
-     * @return existing or newly created channel; {@code null} if {@code path} is
-     *         blank
-     */
     public KeyframeChannel<?> getOrCreate(String path, IKeyframeFactory<?> factory)
     {
         if (path == null || path.isEmpty())
@@ -68,13 +93,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         return channel;
     }
 
-    /**
-     * Returns the channel at {@code path}, or {@code null} if it has not been
-     * created yet.
-     *
-     * @param path canonical path
-     * @return channel or {@code null}
-     */
     public KeyframeChannel<?> get(String path)
     {
         if (path == null || path.isEmpty())
@@ -85,9 +103,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         return this.channels.get(path);
     }
 
-    /**
-     * Invokes {@code consumer} for every registered channel path (including empty).
-     */
     public void forEachPath(Consumer<String> consumer)
     {
         if (consumer == null)
@@ -101,9 +116,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
     }
 
-    /**
-     * {@code true} if any non-empty channel exists for {@code instanceId}.
-     */
     public boolean hasNonEmptyChannelsForInstance(String instanceId)
     {
         if (instanceId == null || instanceId.isEmpty())
@@ -129,11 +141,31 @@ public class ModifierKeyframeMaps extends ValueGroup
         return false;
     }
 
-    /**
-     * Removes all keyframe channels associated with {@code instanceId}.
-     *
-     * @param instanceId canonical modifier instance id
-     */
+    public boolean hasNonEmptyChannelsForBank(String instanceId, ModifierKeyframeBank bank)
+    {
+        if (instanceId == null || instanceId.isEmpty() || bank == null)
+        {
+            return false;
+        }
+
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+
+        if (prefix.isEmpty())
+        {
+            return false;
+        }
+
+        for (Map.Entry<String, KeyframeChannel<?>> entry : this.channels.entrySet())
+        {
+            if (entry.getKey().startsWith(prefix) && entry.getValue() != null && !entry.getValue().isEmpty())
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     public void removeChannelsForInstance(String instanceId)
     {
         if (instanceId == null || instanceId.isEmpty())
@@ -160,18 +192,10 @@ public class ModifierKeyframeMaps extends ValueGroup
                 iterator.remove();
             }
         }
+
+        this.activeBanks.remove(instanceId);
     }
 
-    /* -------------------------------------------------------------------
-     * Timeline support
-     * ------------------------------------------------------------------- */
-
-    /**
-     * Shifts every keyframe in every channel by {@code tick} ticks.
-     * Used when a clip is offset on the timeline.
-     *
-     * @param tick offset in ticks (may be negative)
-     */
     public void shift(float tick)
     {
         for (KeyframeChannel<?> channel : this.channels.values())
@@ -180,24 +204,43 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
     }
 
-    /* -------------------------------------------------------------------
-     * Serialization
-     * ------------------------------------------------------------------- */
+    @Override
+    public BaseType toData()
+    {
+        MapType data = (MapType) super.toData();
 
-    /**
-     * Rebuilds the channel map from persisted data.
-     *
-     * <p>Reads a flat {@link MapType} where each key is a channel path and each
-     * value is a channel map produced by {@link KeyframeChannel#toData()}.
-     * Only entries whose factory type is registered in
-     * {@link KeyframeFactories#FACTORIES} are accepted; unknown entries are
-     * silently dropped to avoid breaking the domain layer with unknown types.
-     */
+        if (data == null)
+        {
+            data = new MapType();
+        }
+
+        if (!this.activeBanks.isEmpty())
+        {
+            MapType banks = new MapType();
+
+            for (Map.Entry<String, ModifierKeyframeBank> entry : this.activeBanks.entrySet())
+            {
+                if (entry.getKey() != null && entry.getValue() != null)
+                {
+                    banks.putString(entry.getKey(), entry.getValue().pathSegment);
+                }
+            }
+
+            if (!banks.isEmpty())
+            {
+                data.put(ACTIVE_BANKS_KEY, banks);
+            }
+        }
+
+        return data;
+    }
+
     @Override
     public void fromData(BaseType data)
     {
         this.removeAll();
         this.channels.clear();
+        this.activeBanks.clear();
 
         if (!data.isMap())
         {
@@ -206,9 +249,31 @@ public class ModifierKeyframeMaps extends ValueGroup
 
         MapType map = data.asMap();
 
+        if (map.has(ACTIVE_BANKS_KEY) && map.get(ACTIVE_BANKS_KEY).isMap())
+        {
+            MapType banks = map.getMap(ACTIVE_BANKS_KEY);
+
+            for (Map.Entry<String, BaseType> entry : banks)
+            {
+                if (entry.getValue() != null && entry.getValue().isString())
+                {
+                    this.activeBanks.put(
+                        entry.getKey(),
+                        ModifierKeyframeBank.fromPathSegment(entry.getValue().asString())
+                    );
+                }
+            }
+        }
+
         for (Map.Entry<String, BaseType> entry : map)
         {
             String path = entry.getKey();
+
+            if (ACTIVE_BANKS_KEY.equals(path))
+            {
+                continue;
+            }
+
             BaseType value = entry.getValue();
 
             if (!value.isMap())
@@ -238,10 +303,6 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
     }
 
-    /**
-     * Skips empty channels during serialization so that the persisted map
-     * contains only paths that actually carry keyframe data.
-     */
     @Override
     protected boolean canPersist(BaseValue value)
     {
@@ -252,4 +313,5 @@ public class ModifierKeyframeMaps extends ValueGroup
 
         return super.canPersist(value);
     }
+
 }

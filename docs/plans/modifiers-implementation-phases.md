@@ -257,7 +257,7 @@ Maps to blueprint **M1–M6** + Variables. Subtasks marked ★ are the **premium
 
 - **DoD:** hover drag handle + compact/expanded icon on modifiers timeline; works in **film and state** editors; compact = one package track, expanded = nested param tracks.
 - **Spec:** track header controls section in the architecture doc.
-- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); `ModifierKeyframeSheetBuilder` compact package vs `ModifierTrackGroup` + param children; hover chrome via `IKeyframeTrackHeaderChrome` / `ModifierTrackHeaderChrome` (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag reorder → `moveModifier` with slot highlight; expanded set persisted in `ValueEditorLayout.expanded_modifier_tracks`.
+- **Landed:** `IModifierType.getAnimatableParams()` (+ Shake amount/speed); `ModifierKeyframeSheetBuilder` compact package vs `ModifierTrackGroup` + param children; hover chrome via `IKeyframeTrackHeaderChrome` / `ModifierTrackHeaderChrome` (`ALL_DIRECTIONS` + `LIST`/`VERTICAL_ARROW`); drag reorder → `moveModifier` with slot highlight; **dual banks** (`instances/<id>/{compact|expanded}/…`) with active bank in maps `__active_banks` (layout `expanded_modifier_tracks` = UI mirror); expand toggle **S2** one-shot seed via `ModifierKeyframeBankSeeder`.
 
 ### 4f — Component mask (Media → Fuerte) ✅
 

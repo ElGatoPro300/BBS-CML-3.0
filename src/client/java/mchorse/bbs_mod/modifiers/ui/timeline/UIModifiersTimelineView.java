@@ -5,6 +5,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBankSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
@@ -85,7 +87,7 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel = new ModifierTrackListModel();
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
-            this::forceResync,
+            this::toggleModifierKeyframeBank,
             this::afterStackChange,
             this::openModifierInspectorFromHeader
         );
@@ -217,6 +219,61 @@ public class UIModifiersTimelineView extends UIElement
         this.sync();
     }
 
+    /**
+     * Compact ↔ expanded (approach B / P1): flip active bank on maps, S2-seed
+     * the destination once if empty, mirror UI layout, rebuild sheets.
+     */
+    private void toggleModifierKeyframeBank(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null)
+        {
+            return;
+        }
+
+        ModifierKeyframeBank current = maps.getActiveBank(instanceId);
+        ModifierKeyframeBank next = current == ModifierKeyframeBank.EXPANDED
+            ? ModifierKeyframeBank.COMPACT
+            : ModifierKeyframeBank.EXPANDED;
+        Keyframe selected = this.keyframeEditor.view.getGraph() == null
+            ? null
+            : this.keyframeEditor.view.getGraph().getSelected();
+        float tick = selected != null
+            ? selected.getTick()
+            : this.keyframeEditor.view.getTick();
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        ModifierKeyframeBankSeeder.seedOnceIfEmpty(
+            this.host.getKeyframeContext(),
+            maps,
+            instanceId,
+            current,
+            next,
+            tick,
+            modifier,
+            type
+        );
+        maps.setActiveBank(instanceId, next);
+
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(
+                instanceId,
+                next == ModifierKeyframeBank.EXPANDED
+            );
+        }
+
+        this.host.onModified();
+        this.forceResync();
+    }
+
     @Override
     public void render(UIContext context)
     {
@@ -294,11 +351,24 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
+        /* Mirror maps active-bank flags into layout chrome (UI affordance only). */
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
+            {
+                String instanceId = entry.modifier().instanceId.get();
+
+                BBSSettings.editorLayoutSettings.setModifierTrackExpanded(
+                    instanceId,
+                    maps.isExpandedBankActive(instanceId)
+                );
+            }
+        }
+
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
             this.trackModel.getEntries(),
             maps,
-            (instanceId) -> BBSSettings.editorLayoutSettings != null
-                && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId),
+            maps::isExpandedBankActive,
             this::ownershipIcon
         );
 
@@ -320,18 +390,19 @@ public class UIModifiersTimelineView extends UIElement
 
     private String expandFingerprint()
     {
-        if (BBSSettings.editorLayoutSettings == null || this.trackModel.isEmpty())
+        if (this.trackModel.isEmpty())
         {
             return "";
         }
 
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         StringBuilder builder = new StringBuilder();
 
         for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
         {
             String id = entry.modifier().instanceId.get();
 
-            if (BBSSettings.editorLayoutSettings.isModifierTrackExpanded(id))
+            if (maps != null && maps.isExpandedBankActive(id))
             {
                 builder.append(id).append('\n');
             }
@@ -419,8 +490,9 @@ public class UIModifiersTimelineView extends UIElement
             return false;
         }
 
-        return BBSSettings.editorLayoutSettings != null
-            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        return maps != null && maps.isExpandedBankActive(instanceId);
     }
 
     private IKey paramLabelForSheet(UIKeyframeSheet sheet)
@@ -479,9 +551,10 @@ public class UIModifiersTimelineView extends UIElement
             instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         }
 
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         boolean commonOnly = instanceId != null
-            && BBSSettings.editorLayoutSettings != null
-            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
+            && maps != null
+            && maps.isExpandedBankActive(instanceId);
         UIElement panel = this.asScrollableSidePanel(
             this.createModifierInspectorForInstance(instanceId, commonOnly)
         );

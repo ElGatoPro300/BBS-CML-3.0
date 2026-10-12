@@ -29,8 +29,26 @@ public final class ModifierComponentMaskWeights
         List<String> defaultsWhenEmpty
     )
     {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return resolve(context, maps, instanceId, bank, componentId, tick, mask, defaultsWhenEmpty);
+    }
+
+    public static float resolve(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String componentId,
+        float tick,
+        ModifierComponentMask mask,
+        List<String> defaultsWhenEmpty
+    )
+    {
         float formDefault = formDefaultWeight(mask, defaultsWhenEmpty, componentId);
-        String path = ModifierKeyframePaths.maskPath(instanceId, componentId);
+        String path = ModifierKeyframePaths.maskPath(instanceId, bank, componentId);
 
         return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
     }
@@ -44,6 +62,9 @@ public final class ModifierComponentMaskWeights
         List<String> defaultsWhenEmpty
     )
     {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
         Map<String, Float> cache = new HashMap<>();
 
         return (componentId) ->
@@ -60,7 +81,9 @@ public final class ModifierComponentMaskWeights
                 return cached;
             }
 
-            float weight = resolve(context, maps, instanceId, componentId, tick, mask, defaultsWhenEmpty);
+            float weight = resolve(
+                context, maps, instanceId, bank, componentId, tick, mask, defaultsWhenEmpty
+            );
 
             cache.put(componentId, weight);
 

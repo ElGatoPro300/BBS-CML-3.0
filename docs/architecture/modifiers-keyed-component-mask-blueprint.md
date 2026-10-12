@@ -53,26 +53,50 @@
 
 ## 3. Data model
 
-### 3.1 Channel paths
+### 3.1 Channel paths (dual banks — approach B)
+
+Compact and expanded timeline modes use **isolated** keyframe banks so edits in
+one mode cannot contaminate the other (2.2-like separation).
 
 ```text
-instances/<instanceId>/<paramId>              # amount, speed, …
-instances/<instanceId>/mask/<componentId>     # translate_x, …
-instances/<instanceId>/scope/form             # 0…1
-instances/<instanceId>/scope/limb             # 0…1
-instances/<instanceId>/targets/<limbPath>     # limb/head, limb/head/bp/…, 0…1
+instances/<instanceId>/<bank>/<paramId>              # amount, speed, …
+instances/<instanceId>/<bank>/mask/<componentId>     # translate_x, …
+instances/<instanceId>/<bank>/scope/form             # 0…1
+instances/<instanceId>/<bank>/scope/limb             # 0…1
+instances/<instanceId>/<bank>/targets/<limbPath>     # limb/head, …, 0…1
 ```
 
-API on `ModifierKeyframePaths`:
+where `<bank>` is `compact` or `expanded` (`ModifierKeyframeBank`).
 
-* `maskPath(instanceId, componentId)`
-* `scopePath(instanceId, "form"|"limb")` (or `scopeFormPath` / `scopeLimbPath`)
-* `targetPath(instanceId, limbPath)`
-* `isMaskPath` / `isScopePath` / `isTargetPath` + extractors (do not overload `extractParamId` blindly)
+**Active bank (P1):** playback, sink writes, sheet build, companions, and weight
+resolvers use only the **active** bank for that instance. Flag lives in
+`ModifierKeyframeMaps` under serialized key `__active_banks` (missing →
+`compact`). Layout chrome (`ValueEditorLayout.expanded_modifier_tracks`) is a
+**UI mirror only** — not the source of truth.
 
-Path spelling **`mask/`**, **`scope/`**, and **`targets/`** are fixed. Multi-track UI
-does **not** change path scheme — only which inspector edits which channels.
-**Bone target channels are never shown as dope child rows** (inspector-only).
+API on `ModifierKeyframePaths` (all take `ModifierKeyframeBank`):
+
+* `path` / `maskPath` / `scopePath` / `scopeFormPath` / `scopeLimbPath` / `targetPath`
+* `bankPrefix` / `extractBank` / `isMaskPath` / `isScopePath` / `isTargetPath` + extractors
+
+Path spelling **`mask/`**, **`scope/`**, and **`targets/`** under the bank
+segment are fixed. **Bone target channels are never shown as dope child rows**
+(inspector-only).
+
+#### Bank switch seed (S2 — locked)
+
+On compact↔expanded toggle, if the **destination** bank has no non-empty
+channels for that instance, `ModifierKeyframeBankSeeder.seedOnceIfEmpty`
+inserts **one key per channel at the current tick**, sampling the **source**
+bank (params, scope, mask, targets). Destination already populated → no-op
+(no overwrite, no curve clone). **No migration** of legacy flat paths.
+
+#### Future alternative (S1 — not implemented)
+
+If product later wants full-curve parity on first expand, replace S2 with a
+one-shot **clone** of all source-bank channels into the empty dest bank
+(preserve ticks/interp), still without bidirectional live sync. Document only;
+do not implement unless re-signed.
 
 ### 3.2 Mask weight semantics
 
@@ -290,7 +314,8 @@ Functional reference only — no monolith paste.
 - [ ] Expanded multi-track: parent track visible; common UI on parent; children
       factory-only with labeled value; **no** individual bone tracks.
 - [ ] Film and animation-state share sink rules.
-- [ ] Ownership / cleanup cover `mask/`, `scope/`, and `targets/`.
+- [ ] Ownership / cleanup cover `mask/`, `scope/`, and `targets/` under both banks; remove clears `__active_banks` entry.
+- [ ] Compact↔expanded: isolated banks; first visit to empty bank seeds via S2; subsequent toggles keep each bank’s keys.
 - [ ] Domain free of `net.minecraft.*`; imports organized.
 
 ---
@@ -303,6 +328,8 @@ Functional reference only — no monolith paste.
 | 2 | Multi-track parent holds common UI; param/mask/scope tracks factory-only + label. Dope child rows for mask/scope **landed** (expanded mode). **No** per-bone dope rows. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
-| 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** (UI ownership does not rename paths). |
+| 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under dual banks (UI ownership does not rename paths). |
+| 6 | **Dual banks (approach B / P1):** `instances/<id>/{compact\|expanded}/…`; active bank in maps `__active_banks`; playback + edits use active bank only. |
+| 7 | **Bank seed S2:** empty dest ← one-shot sample from source at toggle tick; S1 (full curve clone) deferred as future alt. |
 | + | All transitions obey **per-keyframe interpolation** on those float channels. |
 | + | Limb bones keyed as per-path floats; edited via inspector tree only. |
