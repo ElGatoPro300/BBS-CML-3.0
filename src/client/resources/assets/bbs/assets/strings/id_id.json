@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Loop",
     "bbs.ui.forms.editors.trail.title": "Jejak",
     "bbs.ui.forms.editors.transforms": "Transformasi",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Warna khusus",
     "bbs.ui.forms.editors.vanilla_particle.count": "Count",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Pick particle...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Particles",

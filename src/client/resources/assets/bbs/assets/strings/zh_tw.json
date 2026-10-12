@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "循環",
     "bbs.ui.forms.editors.trail.title": "拖影",
     "bbs.ui.forms.editors.transforms": "變換",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "自訂顏色",
     "bbs.ui.forms.editors.vanilla_particle.count": "數量",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "選取粒子...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "粒子",

@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "วนซ้ำ",
     "bbs.ui.forms.editors.trail.title": "เส้นทาง",
     "bbs.ui.forms.editors.transforms": "การแปลง",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "สีที่กำหนดเอง",
     "bbs.ui.forms.editors.vanilla_particle.count": "นับ",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "เลือกอนุภาค...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "อนุภาค",

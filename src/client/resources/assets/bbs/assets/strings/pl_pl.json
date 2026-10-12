@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Pętla",
     "bbs.ui.forms.editors.trail.title": "Szlak",
     "bbs.ui.forms.editors.transforms": "Transformacje",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Własny kolor",
     "bbs.ui.forms.editors.vanilla_particle.count": "Liczba",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Wybierz cząstkę...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Cząstki",
