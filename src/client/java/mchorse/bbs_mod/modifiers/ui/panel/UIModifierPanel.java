@@ -218,7 +218,8 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
-            this.componentMask.refreshToggleStates();
+            /* Mask options can change Form↔Limb even while both weights stay > ε. */
+            this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
 
             if (wantLimb)
             {

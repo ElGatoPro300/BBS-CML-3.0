@@ -232,23 +232,23 @@ public final class ModifierOwnershipTransfer
             );
 
             modifier.targetFilter.scope.set(wLimb > wForm ? ModifierScope.LIMB.id : ModifierScope.FORM.id);
-        }
 
-        HashSet<String> targetSelected = new HashSet<>();
-        Set<String> formTargets = modifier.targetFilter.targets.get();
+            HashSet<String> targetSelected = new HashSet<>();
+            Set<String> formTargets = modifier.targetFilter.targets.get();
 
-        for (String limbPath : ModifierTargetWeights.collectCandidatePaths(formTargets, maps, instanceId))
-        {
-            float weight = ModifierTargetWeights.resolve(
-                context, maps, instanceId, limbPath, tick, formTargets
-            );
-
-            if (weight >= 0.5F)
+            for (String limbPath : ModifierTargetWeights.collectCandidatePaths(formTargets, maps, instanceId))
             {
-                targetSelected.add(limbPath);
-            }
-        }
+                float weight = ModifierTargetWeights.resolve(
+                    context, maps, instanceId, limbPath, tick, formTargets
+                );
 
-        modifier.targetFilter.targets.set(targetSelected);
+                if (weight >= 0.5F)
+                {
+                    targetSelected.add(limbPath);
+                }
+            }
+
+            modifier.targetFilter.targets.set(targetSelected);
+        }
     }
 }

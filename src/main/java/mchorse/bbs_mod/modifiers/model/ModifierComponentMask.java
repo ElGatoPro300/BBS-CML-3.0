@@ -10,11 +10,21 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Selected transform channel ids for a modifier instance. Empty set means
- * “use type defaults at evaluate time” for types that define them (e.g. Shake).
+ * Selected transform channel ids for a modifier instance.
+ *
+ * <ul>
+ *   <li>Empty stored set — legacy / uninitialized: {@link #effectiveSelected} falls
+ *       back to type defaults.</li>
+ *   <li>{@link #EXPLICIT_NONE} — intentional mute-all (bake or UI cleared every axis).</li>
+ * </ul>
  */
 public class ModifierComponentMask extends ValueGroup
 {
+    /**
+     * Stored when the user / bake wants every axis off. Not a transform component id.
+     */
+    public static final String EXPLICIT_NONE = "__none__";
+
     public final ValueStringKeys selected = new ValueStringKeys("selected");
 
     public ModifierComponentMask(String id)
@@ -26,21 +36,50 @@ public class ModifierComponentMask extends ValueGroup
 
     public boolean contains(String componentId)
     {
-        return this.selected.get().contains(componentId);
+        if (componentId == null || componentId.isEmpty() || EXPLICIT_NONE.equals(componentId))
+        {
+            return false;
+        }
+
+        return this.realSelected().contains(componentId);
     }
 
     public void setSelected(Collection<String> ids)
     {
-        this.selected.set(ids == null ? Collections.emptySet() : new HashSet<>(ids));
+        if (ids == null || ids.isEmpty())
+        {
+            this.selected.set(Collections.singleton(EXPLICIT_NONE));
+
+            return;
+        }
+
+        HashSet<String> next = new HashSet<>();
+
+        for (String id : ids)
+        {
+            if (id != null && !id.isEmpty() && !EXPLICIT_NONE.equals(id))
+            {
+                next.add(id);
+            }
+        }
+
+        this.selected.set(next.isEmpty() ? Collections.singleton(EXPLICIT_NONE) : next);
     }
 
     /**
-     * Effective selection for playback/UI: stored ids, or {@code defaultsWhenEmpty}
-     * when the stored set is empty (legacy / fresh instances).
+     * Effective selection for playback/UI: real stored ids; empty legacy →
+     * {@code defaultsWhenEmpty}; {@link #EXPLICIT_NONE} alone → empty (all muted).
      */
     public Set<String> effectiveSelected(List<String> defaultsWhenEmpty)
     {
         Set<String> stored = this.selected.get();
+
+        if (stored.contains(EXPLICIT_NONE))
+        {
+            Set<String> real = this.realSelected();
+
+            return real.isEmpty() ? Collections.emptySet() : real;
+        }
 
         if (!stored.isEmpty())
         {
@@ -57,12 +96,12 @@ public class ModifierComponentMask extends ValueGroup
 
     public void setComponent(String componentId, boolean on)
     {
-        if (componentId == null || componentId.isEmpty())
+        if (componentId == null || componentId.isEmpty() || EXPLICIT_NONE.equals(componentId))
         {
             return;
         }
 
-        Set<String> next = new HashSet<>(this.selected.get());
+        Set<String> next = new HashSet<>(this.realSelected());
 
         if (on)
         {
@@ -73,6 +112,34 @@ public class ModifierComponentMask extends ValueGroup
             next.remove(componentId);
         }
 
-        this.selected.set(next);
+        if (next.isEmpty())
+        {
+            this.selected.set(Collections.singleton(EXPLICIT_NONE));
+        }
+        else
+        {
+            this.selected.set(next);
+        }
+    }
+
+    private Set<String> realSelected()
+    {
+        Set<String> stored = this.selected.get();
+
+        if (stored == null || stored.isEmpty())
+        {
+            return Collections.emptySet();
+        }
+
+        if (!stored.contains(EXPLICIT_NONE))
+        {
+            return stored;
+        }
+
+        HashSet<String> real = new HashSet<>(stored);
+
+        real.remove(EXPLICIT_NONE);
+
+        return real;
     }
 }

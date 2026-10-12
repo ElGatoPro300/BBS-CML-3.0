@@ -290,8 +290,11 @@ public class UIModifierComponentMaskSection extends UIElement
         }
 
         ModifierComponentMask mask = this.modifier.componentMask;
+        Set<String> stored = mask.selected.get();
 
-        if (mask.selected.get().isEmpty() && !this.defaults.isEmpty())
+        /* Legacy empty → materialize type defaults before first edit. Explicit
+         * mute-all ({@link ModifierComponentMask#EXPLICIT_NONE}) stays muted. */
+        if (stored.isEmpty() && !this.defaults.isEmpty())
         {
             mask.setSelected(new HashSet<>(this.defaults));
         }
