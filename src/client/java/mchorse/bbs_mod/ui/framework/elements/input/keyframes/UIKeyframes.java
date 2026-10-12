@@ -208,6 +208,13 @@ public class UIKeyframes extends UIElement
         {
             if (this.copyPasteController.copy()) UIUtils.playClick();
         }).inside().category(category);
+        this.keys().register(Keys.CUT, () ->
+        {
+            if (this.copyPasteController.cut(() -> this.currentGraph.removeSelected()))
+            {
+                UIUtils.playClick();
+            }
+        }).inside().category(category).active(() -> canModify.get() && this.copyPasteController.canCopy());
         this.keys().register(Keys.PASTE, () ->
         {
             UIContext context = this.getContext();

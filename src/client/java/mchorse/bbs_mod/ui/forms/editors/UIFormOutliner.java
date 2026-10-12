@@ -55,6 +55,13 @@ public class UIFormOutliner extends UIElement
                 this.updateBodyPartListButtons();
             }
         }).inside().label(UIKeys.FORMS_EDITOR_CONTEXT_COPY).active(this.copyPasteController::canCopy);
+        this.formsList.keys().register(Keys.CUT, () ->
+        {
+            if (this.copyPasteController.cut(this.editor::removeBodyPart))
+            {
+                this.updateBodyPartListButtons();
+            }
+        }).inside().active(this.copyPasteController::canCopy);
         this.formsList.keys().register(Keys.PASTE, () ->
         {
             if (this.copyPasteController.paste(0, 0))
