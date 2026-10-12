@@ -55,11 +55,11 @@ public final class ModifierKeyframeCompanionMove
                 return;
             }
 
-            moveKeyAt(maps.get(path), fromTick, diff);
+            moveKeyAt(maps.get(path), fromTick, fromTick + diff);
         });
     }
 
-    private static void moveKeyAt(KeyframeChannel<?> channel, float fromTick, float diff)
+    private static void moveKeyAt(KeyframeChannel<?> channel, float fromTick, float toTick)
     {
         if (channel == null || channel.isEmpty())
         {
@@ -73,8 +73,9 @@ public final class ModifierKeyframeCompanionMove
             return;
         }
 
-        key.setTick(fromTick + diff, false);
+        key.setTick(toTick, false);
         channel.sort();
+        /* Coalesce deferred to drag submit / dirty commit (live drag safe). */
     }
 
     private static Keyframe<?> findKeyAt(KeyframeChannel<?> channel, float tick)

@@ -118,7 +118,13 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.pasteTickListener(this::onModifierDopeKeyPasted);
         this.keyframeEditor.view.keyframeInsertedListener(this::onModifierDopeKeyInserted);
         this.keyframeEditor.view.keyframeMovedListener(this::onModifierDopeKeyMoved);
+        this.keyframeEditor.view.keyframeMovedCommittedListener(this::onModifierDopeKeyMovedCommitted);
         this.keyframeEditor.view.keyframeRemovedListener(this::onModifierDopeKeyRemoved);
+        this.keyframeEditor.view.preSubmitKeyframes(this::finalizeModifierColumnMerges);
+        this.keyframeEditor.view.cacheSheetExpander(new ModifierColumnCacheExpander(
+            this.host::getModifierKeyframes,
+            () -> this.trackModel
+        ));
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
@@ -722,8 +728,8 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Drag / nudge of a visible dope key: parent moves dope children in the same
-     * column; always relocates explicit scope/mask/targets companions.
+     * Before {@code setTickBy}: parent column relocates dope children +
+     * inspector companions (C1: child-only moves skip companions).
      */
     private void onModifierDopeKeyMoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -750,18 +756,167 @@ public class UIModifiersTimelineView extends UIElement
             ModifierKeyframeColumnSync.moveChildrenWithParent(
                 maps, instanceId, type, sourceTick, diff
             );
-        }
-        else
-        {
-            ModifierKeyframeColumnSync.removeOrphanParent(
-                maps, instanceId, type, sourceTick
-            );
+            ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
         }
 
-        ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = destTick;
+    }
+
+    /**
+     * After {@code setTickBy}: bind parent / orphan cleanup every frame.
+     * S1 coalesce only when {@code dirty} (discrete nudge) — live drag defers
+     * merge to {@link #finalizeModifierColumnMerges} so overlapping another key
+     * on the same track does not delete it mid-gesture.
+     */
+    private void onModifierDopeKeyMovedCommitted(
+        UIKeyframeSheet sheet,
+        float sourceTick,
+        float destTick,
+        boolean dirty
+    )
+    {
+        if (!this.isModifierDopeSheet(sheet))
+        {
+            return;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || instanceId.isEmpty() || modifier == null)
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        if (!ModifierKeyframeColumnSync.isPackageParam(paramId))
+        {
+            ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
+            ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
+        }
+
+        if (dirty)
+        {
+            Keyframe keep = null;
+
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                if (keyframe != null && Math.abs(keyframe.getTick() - destTick) <= 1.0E-4F)
+                {
+                    keep = keyframe;
+                    break;
+                }
+            }
+
+            this.coalesceModifierSelectionAt(
+                sheet, maps, instanceId, type, paramId, destTick, keep
+            );
+            sheet.rebindSelection(keep == null ? List.of() : List.of(keep));
+        }
+
         this.stickyAnimatableInstanceId = instanceId;
         this.stickyAnimatableTick = destTick;
         this.host.onModified();
+    }
+
+    /**
+     * Before undo submit: S1/C1 coalesce for selected modifier keys at their
+     * current ticks (end of dope drag / tick trackpad).
+     */
+    private void finalizeModifierColumnMerges()
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (maps == null || this.keyframeEditor == null || this.keyframeEditor.view.getGraph() == null)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (!this.isModifierDopeSheet(sheet) || !sheet.selection.hasAny())
+            {
+                continue;
+            }
+
+            String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+            Modifier modifier = this.trackModel.findModifier(instanceId);
+
+            if (modifier == null)
+            {
+                continue;
+            }
+
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            List<Keyframe> selected = new ArrayList<>(sheet.selection.getSelected());
+            List<Keyframe> kept = new ArrayList<>();
+
+            for (Keyframe keyframe : selected)
+            {
+                if (keyframe == null)
+                {
+                    continue;
+                }
+
+                Keyframe keep = this.coalesceModifierSelectionAt(
+                    sheet, maps, instanceId, type, paramId, keyframe.getTick(), keyframe
+                );
+
+                if (keep != null)
+                {
+                    kept.add(keep);
+                }
+            }
+
+            sheet.rebindSelection(kept);
+        }
+    }
+
+    private Keyframe coalesceModifierSelectionAt(
+        UIKeyframeSheet sheet,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        String paramId,
+        float destTick,
+        Keyframe keep
+    )
+    {
+        if (ModifierKeyframeColumnSync.isPackageParam(paramId))
+        {
+            ModifierKeyframeColumnSync.coalesceColumnAt(
+                maps, instanceId, type, destTick, keep
+            );
+            /* Companions at dest: incoming already moved; drop duplicates. */
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+
+            maps.forEachPath(path ->
+            {
+                if (path == null || !path.startsWith(prefix))
+                {
+                    return;
+                }
+
+                if (ModifierKeyframePaths.isScopePath(path)
+                    || ModifierKeyframePaths.isMaskPath(path)
+                    || ModifierKeyframePaths.isTargetPath(path))
+                {
+                    ModifierKeyframeColumnSync.coalesceKeep(maps.get(path), destTick, null);
+                }
+            });
+        }
+        else
+        {
+            ModifierKeyframeColumnSync.coalesceKeep(sheet.channel, destTick, keep);
+        }
+
+        return keep;
     }
 
     /**

@@ -48,8 +48,10 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
@@ -93,10 +95,22 @@ public class UIKeyframes extends UIElement
      */
     private PasteTickListener keyframeMovedListener;
     /**
+     * Fired after selected keys have been relocated ({@code setTickBy} done).
+     * Args: sheet, tick before move, tick after move, dirty (false = live drag).
+     */
+    private MovedCommittedListener keyframeMovedCommittedListener;
+    /** Runs immediately before {@link #submitKeyframes()} (e.g. defer column merge). */
+    private Runnable preSubmitKeyframes;
+    /**
      * Fired before selected dope keys are removed. Args: sheet, tick, tick
      * (same) so hosts can drop companion channels at that tick.
      */
     private PasteTickListener keyframeRemovedListener;
+    /**
+     * Optional: expand undo cache beyond visually selected sheets (e.g. modifier
+     * column siblings) without changing on-screen selection.
+     */
+    private CacheSheetExpander cacheSheetExpander;
 
     /* Fields */
 
@@ -114,6 +128,7 @@ public class UIKeyframes extends UIElement
     private Supplier<Integer> duration;
 
     private SheetCache cache;
+    private ChannelCache extraChannelCache;
 
     private IKeyframeTrackHeaderChrome trackHeaderChrome;
 
@@ -662,29 +677,71 @@ public class UIKeyframes extends UIElement
 
     public void cacheKeyframes()
     {
-        this.cache = new SheetCache(this.currentGraph.getSheets());
+        List<UIKeyframeSheet> sheets = this.currentGraph.getSheets();
+
+        this.cache = new SheetCache(sheets, this.cacheSheetExpander);
+        this.extraChannelCache = ChannelCache.capture(
+            this.cacheSheetExpander == null
+                ? List.of()
+                : this.cacheSheetExpander.extraChannels(sheets)
+        );
     }
 
     public void submitKeyframes()
     {
+        if (this.cache == null)
+        {
+            return;
+        }
+
+        if (this.preSubmitKeyframes != null)
+        {
+            this.preSubmitKeyframes.run();
+        }
+
         /* Cache selection indices */
         Map<UIKeyframeSheet, Pair<List<Integer>, List<Integer>>> selection = new HashMap<>();
+        List<UIKeyframeSheet> sheets = this.currentGraph.getSheets();
 
-        for (UIKeyframeSheet sheet : this.currentGraph.getSheets())
+        for (UIKeyframeSheet sheet : sheets)
         {
             List<Integer> last = sheet.sort();
 
             selection.put(sheet, new Pair<>(last, new ArrayList<>(sheet.selection.getIndices())));
         }
 
-        /* Apply the data in order and submit to pre-/post-handlers */
-        SheetCache cache = new SheetCache(this.currentGraph.getSheets());
+        /*
+         * AFTER must cover every sheet from the BEFORE cache. Same-tick coalesce
+         * can briefly clear selection; rebuilding AFTER only from selection would
+         * omit the dragged sheet and leave the BEFORE restore as the final state
+         * (key snaps back to pre-drag tick).
+         */
+        SheetCache cache = SheetCache.captureAfter(sheets, this.cacheSheetExpander, this.cache);
+        ChannelCache afterExtras = ChannelCache.captureAfter(
+            this.cacheSheetExpander == null
+                ? List.of()
+                : this.cacheSheetExpander.extraChannels(sheets),
+            this.extraChannelCache
+        );
+
+        if (this.extraChannelCache != null)
+        {
+            for (Pair<BaseType, KeyframeChannel<?>> pair : this.extraChannelCache.data)
+            {
+                pair.b.fromData(pair.a);
+                pair.b.preNotify(IValueListener.FLAG_UNMERGEABLE);
+            }
+        }
 
         for (Pair<BaseType, UIKeyframeSheet> pair : this.cache.data)
         {
             pair.b.channel.fromData(pair.a);
             pair.b.selection.clear();
-            pair.b.selection.addAll(selection.get(pair.b).a);
+            List<Integer> beforeSel = selection.get(pair.b) == null
+                ? List.of()
+                : selection.get(pair.b).a;
+
+            pair.b.selection.addAll(beforeSel);
             pair.b.channel.preNotify(IValueListener.FLAG_UNMERGEABLE);
         }
 
@@ -692,11 +749,22 @@ public class UIKeyframes extends UIElement
         {
             pair.b.channel.fromData(pair.a);
             pair.b.selection.clear();
-            pair.b.selection.addAll(selection.get(pair.b).b);
+            List<Integer> afterSel = selection.get(pair.b) == null
+                ? List.of()
+                : selection.get(pair.b).b;
+
+            pair.b.selection.addAll(afterSel);
             pair.b.channel.postNotify(IValueListener.FLAG_UNMERGEABLE);
         }
 
+        for (Pair<BaseType, KeyframeChannel<?>> pair : afterExtras.data)
+        {
+            pair.b.fromData(pair.a);
+            pair.b.postNotify(IValueListener.FLAG_UNMERGEABLE);
+        }
+
         this.cache = null;
+        this.extraChannelCache = null;
     }
 
     /* Copy-pasting */
@@ -884,9 +952,30 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    public UIKeyframes keyframeMovedCommittedListener(MovedCommittedListener listener)
+    {
+        this.keyframeMovedCommittedListener = listener;
+
+        return this;
+    }
+
+    public UIKeyframes preSubmitKeyframes(Runnable runnable)
+    {
+        this.preSubmitKeyframes = runnable;
+
+        return this;
+    }
+
     public UIKeyframes keyframeRemovedListener(PasteTickListener listener)
     {
         this.keyframeRemovedListener = listener;
+
+        return this;
+    }
+
+    public UIKeyframes cacheSheetExpander(CacheSheetExpander expander)
+    {
+        this.cacheSheetExpander = expander;
 
         return this;
     }
@@ -914,6 +1003,14 @@ public class UIKeyframes extends UIElement
         }
     }
 
+    public void notifyKeyframeMovedCommitted(UIKeyframeSheet sheet, float fromTick, float toTick, boolean dirty)
+    {
+        if (this.keyframeMovedCommittedListener != null && sheet != null)
+        {
+            this.keyframeMovedCommittedListener.onMoved(sheet, fromTick, toTick, dirty);
+        }
+    }
+
     /**
      * Notify listeners before a dope key is deleted (companion cleanup).
      */
@@ -929,6 +1026,26 @@ public class UIKeyframes extends UIElement
     public interface PasteTickListener
     {
         public void onPasted(UIKeyframeSheet sheet, float sourceTick, float destTick);
+    }
+
+    @FunctionalInterface
+    public interface MovedCommittedListener
+    {
+        public void onMoved(UIKeyframeSheet sheet, float sourceTick, float destTick, boolean dirty);
+    }
+
+    /**
+     * Expands undo cache to non-selected sheets/channels that must share history
+     * with the current selection (modifier column bind). Must not alter selection.
+     */
+    public interface CacheSheetExpander
+    {
+        public void contributeSheets(List<UIKeyframeSheet> allSheets, List<UIKeyframeSheet> into);
+
+        public default List<KeyframeChannel<?>> extraChannels(List<UIKeyframeSheet> allSheets)
+        {
+            return List.of();
+        }
     }
 
     /* Getters & setters */
@@ -1560,13 +1677,130 @@ public class UIKeyframes extends UIElement
 
         public SheetCache(Collection<UIKeyframeSheet> sheets)
         {
-            for (UIKeyframeSheet sheet : sheets)
+            this(sheets, null);
+        }
+
+        public SheetCache(Collection<UIKeyframeSheet> sheets, CacheSheetExpander expander)
+        {
+            this.capture(sheets, expander, null);
+        }
+
+        public static SheetCache captureAfter(
+            Collection<UIKeyframeSheet> sheets,
+            CacheSheetExpander expander,
+            SheetCache before
+        )
+        {
+            SheetCache cache = new SheetCache();
+            cache.capture(sheets, expander, before);
+
+            return cache;
+        }
+
+        private SheetCache()
+        {
+        }
+
+        private void capture(
+            Collection<UIKeyframeSheet> sheets,
+            CacheSheetExpander expander,
+            SheetCache before
+        )
+        {
+            List<UIKeyframeSheet> all = sheets instanceof List
+                ? (List<UIKeyframeSheet>) sheets
+                : new ArrayList<>(sheets);
+            Set<UIKeyframeSheet> included = new LinkedHashSet<>();
+
+            for (UIKeyframeSheet sheet : all)
             {
                 if (sheet.selection.hasAny())
                 {
-                    this.data.add(new Pair<>(sheet.channel.toData(), sheet));
+                    included.add(sheet);
                 }
             }
+
+            if (expander != null)
+            {
+                List<UIKeyframeSheet> extra = new ArrayList<>();
+
+                expander.contributeSheets(all, extra);
+                included.addAll(extra);
+            }
+
+            if (before != null)
+            {
+                for (Pair<BaseType, UIKeyframeSheet> pair : before.data)
+                {
+                    if (pair.b != null)
+                    {
+                        included.add(pair.b);
+                    }
+                }
+            }
+
+            for (UIKeyframeSheet sheet : included)
+            {
+                if (sheet == null || sheet.channel == null)
+                {
+                    continue;
+                }
+
+                this.data.add(new Pair<>(sheet.channel.toData(), sheet));
+            }
+        }
+    }
+
+    private static class ChannelCache
+    {
+        public final List<Pair<BaseType, KeyframeChannel<?>>> data = new ArrayList<>();
+
+        public static ChannelCache capture(Collection<KeyframeChannel<?>> channels)
+        {
+            return captureAfter(channels, null);
+        }
+
+        /**
+         * Like sheets' {@link SheetCache#captureAfter}: always re-snapshot every
+         * channel from the BEFORE extras set so merge undo cannot drop dest-only
+         * companion channels.
+         */
+        public static ChannelCache captureAfter(
+            Collection<KeyframeChannel<?>> channels,
+            ChannelCache before
+        )
+        {
+            ChannelCache cache = new ChannelCache();
+            Set<KeyframeChannel<?>> included = new LinkedHashSet<>();
+
+            if (channels != null)
+            {
+                for (KeyframeChannel<?> channel : channels)
+                {
+                    if (channel != null)
+                    {
+                        included.add(channel);
+                    }
+                }
+            }
+
+            if (before != null)
+            {
+                for (Pair<BaseType, KeyframeChannel<?>> pair : before.data)
+                {
+                    if (pair.b != null)
+                    {
+                        included.add(pair.b);
+                    }
+                }
+            }
+
+            for (KeyframeChannel<?> channel : included)
+            {
+                cache.data.add(new Pair<>(channel.toData(), channel));
+            }
+
+            return cache;
         }
     }
 }

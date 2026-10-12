@@ -59,20 +59,41 @@ public class UIKeyframeSheet extends UIKeyframeElement
 
     public List<Integer> sort()
     {
-        List<Keyframe> selected = this.selection.getSelected();
+        List<Keyframe> selected = new ArrayList<>(this.selection.getSelected());
         List<Integer> lastSelection = new ArrayList<>(this.selection.getIndices());
 
         this.channel.sort();
         this.selection.clear();
 
-        List keyframes = this.channel.getKeyframes();
-
+        /* Re-bind by identity (not equals) so same-tick merges stay selected. */
         for (Keyframe keyframe : selected)
         {
-            this.selection.add(keyframes.indexOf(keyframe));
+            this.selection.add(keyframe);
         }
 
         return lastSelection;
+    }
+
+    /**
+     * After mid-channel removes (e.g. same-tick coalesce), refresh selection
+     * indices for the given keyframe identities still present in the channel.
+     */
+    public void rebindSelection(List<Keyframe> keep)
+    {
+        this.selection.clear();
+
+        if (keep == null)
+        {
+            return;
+        }
+
+        for (Keyframe keyframe : keep)
+        {
+            if (keyframe != null)
+            {
+                this.selection.add(keyframe);
+            }
+        }
     }
 
     public void setTickBy(float diff, boolean dirty)

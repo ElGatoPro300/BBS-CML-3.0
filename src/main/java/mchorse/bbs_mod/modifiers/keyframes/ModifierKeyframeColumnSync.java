@@ -15,14 +15,14 @@ import java.util.List;
  * share ticks.
  *
  * <ul>
- *   <li>Moving the parent moves dope children at that tick.</li>
+ *   <li>Moving the parent moves dope children at that tick (S1 merge: incoming wins).</li>
+ *   <li>Moving a child ensures a bound parent at the destination; orphan parents drop.</li>
  *   <li>Deleting the parent deletes dope children at that tick.</li>
- *   <li>No orphan parents: if no dope child remains at a tick, drop parent there.</li>
  *   <li>Inserting a parent seeds missing dope children; inserting a child seeds parent.</li>
  * </ul>
  *
  * <p>Inspector-only companions ({@code scope/*}, {@code mask/*}, {@code targets/*})
- * stay on {@link ModifierKeyframeCompanionMove} / {@link ModifierKeyframeCompanionRemove}.</p>
+ * move with the <em>parent</em> column only (child moves leave dest chrome — C1).</p>
  */
 public final class ModifierKeyframeColumnSync
 {
@@ -52,10 +52,47 @@ public final class ModifierKeyframeColumnSync
         }
 
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        float toTick = fromTick + diff;
 
         for (String paramId : dopeParams(type))
         {
-            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, diff);
+            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, toTick);
+        }
+    }
+
+    /**
+     * After parent key landed on {@code toTick}: drop duplicate keys at that
+     * tick on package + dope channels, keeping {@code keepPackage} on the
+     * package channel when provided (S1 incoming wins).
+     */
+    public static void coalesceColumnAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float toTick,
+        Keyframe<?> keepPackage
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        coalesceKeep(
+            maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)),
+            toTick,
+            keepPackage
+        );
+
+        for (String paramId : dopeParams(type))
+        {
+            coalesceKeep(
+                maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)),
+                toTick,
+                null
+            );
         }
     }
 
@@ -103,6 +140,53 @@ public final class ModifierKeyframeColumnSync
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
 
         removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)), tick);
+    }
+
+    /**
+     * Ensure a package parent exists at {@code tick} (child move / insert bind).
+     */
+    public static void ensureParentAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        Modifier modifier,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null)
+        {
+            return;
+        }
+
+        BaseValue enabledField = modifier.get(PACKAGE_PARAM);
+
+        if (!(enabledField instanceof BaseKeyframeFactoryValue<?> factoryValue))
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        String path = ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM);
+        @SuppressWarnings({"rawtypes", "unchecked"})
+        KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
+
+        if (channel == null || hasKeyAt(channel, tick))
+        {
+            return;
+        }
+
+        Object fallback = factoryValue.get();
+        Object value = fallback;
+        Object interpolated = channel.isEmpty() ? null : channel.interpolate(tick, fallback);
+
+        if (interpolated != null)
+        {
+            value = interpolated;
+        }
+
+        if (value != null)
+        {
+            channel.insert(tick, value, false);
+        }
     }
 
     /**
@@ -169,34 +253,7 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        BaseValue enabledField = modifier.get(PACKAGE_PARAM);
-
-        if (!(enabledField instanceof BaseKeyframeFactoryValue<?> factoryValue))
-        {
-            return;
-        }
-
-        String path = ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM);
-        KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
-
-        if (channel == null || hasKeyAt(channel, tick))
-        {
-            return;
-        }
-
-        Object fallback = factoryValue.get();
-        Object value = fallback;
-        Object interpolated = channel.isEmpty() ? null : channel.interpolate(tick, fallback);
-
-        if (interpolated != null)
-        {
-            value = interpolated;
-        }
-
-        if (value != null)
-        {
-            channel.insert(tick, value, false);
-        }
+        ensureParentAt(maps, instanceId, modifier, tick);
     }
 
     private static boolean hasDopeKeyAt(
@@ -236,7 +293,12 @@ public final class ModifierKeyframeColumnSync
         return List.of("amount", "speed");
     }
 
-    private static void moveKeyAt(KeyframeChannel<?> channel, float fromTick, float diff)
+    /**
+     * Moves key at {@code fromTick} to {@code toTick}. Does <em>not</em> coalesce
+     * same-tick duplicates — that runs on drag submit / dirty commit so live
+     * drag can pass over another key without deleting it mid-gesture.
+     */
+    private static void moveKeyAt(KeyframeChannel<?> channel, float fromTick, float toTick)
     {
         Keyframe<?> key = findKeyAt(channel, fromTick);
 
@@ -245,8 +307,53 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        key.setTick(fromTick + diff, false);
+        key.setTick(toTick, false);
         channel.sort();
+    }
+
+    /**
+     * At {@code tick}, keep {@code keep} (or the last key if null) and remove
+     * other keys sharing that tick (S1 / mask-target union uses keep=incoming).
+     */
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    public static void coalesceKeep(KeyframeChannel<?> channel, float tick, Keyframe<?> keep)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        Keyframe<?> preferred = keep;
+
+        if (preferred == null)
+        {
+            for (Keyframe<?> keyframe : channel.getKeyframes())
+            {
+                if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+                {
+                    preferred = keyframe;
+                }
+            }
+        }
+
+        if (preferred == null)
+        {
+            return;
+        }
+
+        for (int i = channel.getKeyframes().size() - 1; i >= 0; i--)
+        {
+            Keyframe<?> keyframe = channel.getKeyframes().get(i);
+
+            if (keyframe != null
+                && keyframe != preferred
+                && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+            {
+                /* Sparse mask/targets: when keep is null we already preferred
+                 * the last (incoming) key; dropping earlier = incoming wins. */
+                channel.remove(i);
+            }
+        }
     }
 
     private static void removeKeyAt(KeyframeChannel<?> channel, float tick)

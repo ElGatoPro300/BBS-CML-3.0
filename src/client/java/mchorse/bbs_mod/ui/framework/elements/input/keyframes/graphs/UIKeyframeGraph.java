@@ -280,6 +280,25 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     }
 
     @Override
+    public void notifySelectedTickMovesCommitted(float diff, boolean dirty)
+    {
+        if (this.keyframes == null || Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : this.getSheets())
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                float toTick = keyframe.getTick();
+
+                this.keyframes.notifyKeyframeMovedCommitted(sheet, toTick - diff, toTick, dirty);
+            }
+        }
+    }
+
+    @Override
     public void notifySelectedTickRemoves(List<UIKeyframeSheet> sheets, List<Keyframe> keyframes)
     {
         if (this.keyframes == null || sheets == null || keyframes == null)

@@ -241,6 +241,8 @@ public interface IUIKeyframeGraph
         {
             sheet.setTickBy(diff, dirty);
         }
+
+        this.notifySelectedTickMovesCommitted(diff, dirty);
     }
 
     /**
@@ -248,6 +250,15 @@ public interface IUIKeyframeGraph
      * channels that share the selected keys' ticks. Default is a no-op.
      */
     public default void notifySelectedTickMoves(float diff)
+    {
+    }
+
+    /**
+     * Hook after selected keys have actually moved ({@code setTickBy} done).
+     * {@code dirty} is false during live drag / trackpad scrub (defer merges
+     * until submit); true for discrete nudges that commit immediately.
+     */
+    public default void notifySelectedTickMovesCommitted(float diff, boolean dirty)
     {
     }
 

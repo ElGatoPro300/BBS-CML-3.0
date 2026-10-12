@@ -253,7 +253,8 @@ When a modifier is in **expanded / multiple tracks** mode:
 
 | Action | Effect |
 |--------|--------|
-| Move parent key at tick T → T' | Move all dope-child keys at T by the same delta |
+| Move parent T → T' | Move dope children + inspector companions. **S1** coalesce deferred to mouse-up / dirty nudge (not mid-drag — overlapping another key on the same track must not delete it live). Same path for dope drag **and** tick trackpad (`moveSelectedBy`). |
+| Move dope child T → T' | Ensure bound parent at T'; orphan cleanup at T; **C1** no companion move (dest chrome stays); param coalesce on submit / dirty |
 | Delete parent at T | Delete dope-child keys at T (+ inspector companions) |
 | Delete last dope child at T | Delete orphan parent `enabled` at T |
 | Insert parent at T | Seed missing dope-child keys at T (sampled values) |
@@ -261,9 +262,18 @@ When a modifier is in **expanded / multiple tracks** mode:
 
 No orphan parents: a package key must not remain alone in its column.
 
+**Undo (option A):** `ModifierColumnCacheExpander` snapshots **all** dope sheets
++ companion channels for the instance (whole-channel `toData`), not only keys at
+the selected tick — required so parent merge T1→T2 still undo-restores dest-only
+children. AFTER submit always unions BEFORE sheet/channel sets. No visual
+multi-select.
+
+Mask/targets on parent merge: sparse **union** with incoming preference on
+shared paths (dest-only paths kept).
+
 Implementation: `ModifierKeyframeSheetBuilder`, `ModifierKeyframeColumnSync`,
-`UIModifiersTimelineView` side-panel routing, `UINumericKeyframeFactory`
-label layout.
+`ModifierColumnCacheExpander`, `UIModifiersTimelineView` side-panel routing,
+`UINumericKeyframeFactory` label layout.
 
 ### 5.6 Rebind on tick / selection
 
@@ -349,7 +359,7 @@ Functional reference only — no monolith paste.
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
 | 1b | **MTI amount×scope:** playback uses `interp(amount×w)` per scope (not `interp(a)×interp(w)`), so Form+amt0 → Limb+amt1 does not shake the form mid-fade. |
-| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync: parent moves/deletes children; no orphan parents. |
+| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync + undo A (invisible cache); S1 parent merge; C1 child merge; tick field = same as drag. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
 | 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under dual banks (UI ownership does not rename paths). |

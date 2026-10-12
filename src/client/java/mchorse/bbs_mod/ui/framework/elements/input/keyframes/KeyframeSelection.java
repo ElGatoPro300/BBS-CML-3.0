@@ -92,11 +92,17 @@ public class KeyframeSelection
 
     public void add(Keyframe keyframe)
     {
-        int index = this.channel.getKeyframes().indexOf(keyframe);
+        /* Identity match — equals() can collide when two keys share a tick. */
+        List keyframes = this.channel.getKeyframes();
 
-        if (index >= 0)
+        for (int i = 0; i < keyframes.size(); i++)
         {
-            this.add(index);
+            if (keyframes.get(i) == keyframe)
+            {
+                this.add(i);
+
+                return;
+            }
         }
     }
 
