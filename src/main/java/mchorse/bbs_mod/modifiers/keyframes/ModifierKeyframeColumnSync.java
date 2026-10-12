@@ -38,6 +38,45 @@ public final class ModifierKeyframeColumnSync
         return PACKAGE_PARAM.equals(paramId);
     }
 
+    /**
+     * Compact UI backs the single visible track with the first dope param
+     * ({@code amount}). That track is the column anchor: moving/deleting it
+     * must relocate/wipe sibling dope + inspector companions like the expanded
+     * {@code enabled} parent (C1 still applies to expanded dope children).
+     */
+    public static boolean isCompactVisibleParam(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        String paramId
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || paramId == null)
+        {
+            return false;
+        }
+
+        if (maps.isExpandedBankActive(instanceId))
+        {
+            return false;
+        }
+
+        List<String> dope = dopeParams(type);
+
+        return !dope.isEmpty() && dope.get(0).equals(paramId);
+    }
+
+    public static boolean isColumnAnchorParam(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        String paramId
+    )
+    {
+        return isPackageParam(paramId)
+            || isCompactVisibleParam(maps, instanceId, type, paramId);
+    }
+
     public static void moveChildrenWithParent(
         ModifierKeyframeMaps maps,
         String instanceId,
@@ -57,6 +96,68 @@ public final class ModifierKeyframeColumnSync
         for (String paramId : dopeParams(type))
         {
             moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, toTick);
+        }
+    }
+
+    /**
+     * Move dope keys at {@code fromTick} except {@code excludeParamId} (the
+     * sheet already being shifted by {@code setTickBy}).
+     */
+    public static void moveOtherDopeParams(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        String excludeParamId,
+        float fromTick,
+        float diff
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || Math.abs(diff) <= TICK_EPSILON)
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        float toTick = fromTick + diff;
+
+        for (String paramId : dopeParams(type))
+        {
+            if (paramId.equals(excludeParamId))
+            {
+                continue;
+            }
+
+            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, toTick);
+        }
+    }
+
+    /**
+     * Remove dope keys at {@code tick} except {@code excludeParamId} (already
+     * removed by the visible sheet delete).
+     */
+    public static void removeOtherDopeParams(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        String excludeParamId,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            if (paramId.equals(excludeParamId))
+            {
+                continue;
+            }
+
+            removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick);
         }
     }
 

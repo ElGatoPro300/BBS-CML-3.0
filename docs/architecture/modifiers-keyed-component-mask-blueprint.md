@@ -254,9 +254,11 @@ When a modifier is in **expanded / multiple tracks** mode:
 | Action | Effect |
 |--------|--------|
 | Move parent T → T' | Move dope children + inspector companions. **S1** coalesce deferred to mouse-up / dirty nudge (not mid-drag — overlapping another key on the same track must not delete it live). Same path for dope drag **and** tick trackpad (`moveSelectedBy`). |
-| Move dope child T → T' | Ensure bound parent at T'; orphan cleanup at T; **C1** no companion move (dest chrome stays); param coalesce on submit / dirty |
+| Move dope child T → T' (expanded) | Ensure bound parent at T'; orphan cleanup at T; **C1** no companion move (dest chrome stays); param coalesce on submit / dirty |
+| Move compact visible track T → T' | Compact’s single track is the first dope param (usually `amount`) and is a **column anchor**: move sibling dope + inspector companions + bind `enabled` (same undo cache/expander as parent). |
 | Delete parent at T | Delete dope-child keys at T (+ inspector companions) |
-| Delete last dope child at T | Delete orphan parent `enabled` at T |
+| Delete compact visible key at T | Wipe sibling dope + companions + orphan `enabled` at T (mirrored parent delete) |
+| Delete last dope child at T (expanded) | Delete orphan parent `enabled` at T |
 | Insert parent at T | Seed missing dope-child keys at T (sampled values) |
 | Insert dope child at T | Seed missing parent `enabled` at T if absent |
 | Scale / spread / round / stack / paste / sink write | Same invariant via `ModifierColumnInvariant` (`afterParamWrite` / `afterPaste` / `repairInstance`) — not only `moveSelectedBy` |
@@ -395,7 +397,7 @@ Functional reference only — no monolith paste.
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
 | 1b | **MTI amount×scope:** playback uses `interp(amount×w)` per scope (not `interp(a)×interp(w)`), so Form+amt0 → Limb+amt1 does not shake the form mid-fade. |
-| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync + undo A (invisible cache); S1 parent merge; C1 child merge; tick field = same as drag. |
+| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync + undo A (invisible cache); S1 parent merge; C1 expanded child merge; **compact visible track = column anchor** (siblings + companions move/delete with it); tick field = same as drag. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
 | 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under dual banks (UI ownership does not rename paths). |

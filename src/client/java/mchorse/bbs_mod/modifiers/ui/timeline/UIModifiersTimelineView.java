@@ -778,8 +778,9 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Before {@code setTickBy}: parent column relocates dope children +
-     * inspector companions (C1: child-only moves skip companions).
+     * Before {@code setTickBy}: column anchor relocates sibling dope +
+     * inspector companions. Expanded dope children keep C1 (no companion move).
+     * Compact visible track (first dope param) is a column anchor.
      */
     private void onModifierDopeKeyMoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -805,6 +806,13 @@ public class UIModifiersTimelineView extends UIElement
         {
             ModifierKeyframeColumnSync.moveChildrenWithParent(
                 maps, instanceId, type, sourceTick, diff
+            );
+            ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
+        }
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        {
+            ModifierKeyframeColumnSync.moveOtherDopeParams(
+                maps, instanceId, type, paramId, sourceTick, diff
             );
             ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
         }
@@ -842,9 +850,18 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        boolean columnAnchor = ModifierKeyframeColumnSync.isColumnAnchorParam(
+            maps, instanceId, type, paramId
+        );
 
-        if (!ModifierKeyframeColumnSync.isPackageParam(paramId))
+        if (!columnAnchor)
         {
+            ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
+            ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
+        }
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        {
+            /* Compact amount move: keep enabled parent bound to the new tick. */
             ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
             ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
         }
@@ -938,11 +955,19 @@ public class UIModifiersTimelineView extends UIElement
         Keyframe keep
     )
     {
-        if (ModifierKeyframeColumnSync.isPackageParam(paramId))
+        if (ModifierKeyframeColumnSync.isColumnAnchorParam(maps, instanceId, type, paramId))
         {
+            Keyframe packageKeep = ModifierKeyframeColumnSync.isPackageParam(paramId) ? keep : null;
+
             ModifierKeyframeColumnSync.coalesceColumnAt(
-                maps, instanceId, type, destTick, keep
+                maps, instanceId, type, destTick, packageKeep
             );
+
+            if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+            {
+                ModifierKeyframeColumnSync.coalesceKeep(sheet.channel, destTick, keep);
+            }
+
             /* Companions at dest: incoming already moved; drop duplicates. */
             String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
 
@@ -970,8 +995,8 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Delete of a visible dope key: parent wipes the column; child may drop an
-     * orphan parent; then drop orphan scope/mask/targets at that tick.
+     * Delete of a visible dope key: column anchor wipes sibling dope +
+     * companions; expanded child may drop orphan parent / companions.
      */
     private void onModifierDopeKeyRemoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
@@ -998,6 +1023,16 @@ public class UIModifiersTimelineView extends UIElement
                 maps, instanceId, type, sourceTick
             );
             ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
+        }
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        {
+            ModifierKeyframeColumnSync.removeOtherDopeParams(
+                maps, instanceId, type, paramId, sourceTick
+            );
+            ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
+            ModifierKeyframeColumnSync.removeOrphanParent(
+                maps, instanceId, type, sourceTick
+            );
         }
         else
         {
