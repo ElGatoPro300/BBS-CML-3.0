@@ -261,17 +261,14 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
-            /* Heal chrome order every sync — limbs must never sit above T/R/S/P. */
-            this.remountFilterChrome(wantLimb);
-            /* Mask options can change Form↔Limb even while both weights stay > ε. */
-            this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
+            /* Value-only sync while dragging keys — remount/relayout every tick
+             * re-wraps ChildResizers and opens vertical gaps between rows. */
+            this.componentMask.refreshToggleStates();
 
             if (wantLimb)
             {
                 this.applySinkBoneChecks();
             }
-
-            this.relayoutInspector();
         }
 
         this.enabled.setValue(this.readEnabled());

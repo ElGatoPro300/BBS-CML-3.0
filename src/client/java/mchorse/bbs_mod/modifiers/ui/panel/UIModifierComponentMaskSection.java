@@ -61,9 +61,24 @@ public class UIModifierComponentMaskSection extends UIElement
         ModifierAnimatableSink sink
     )
     {
+        List<String> nextOptions = options == null ? List.of() : options;
+        List<String> nextDefaults = defaults == null ? List.of() : defaults;
+
+        /* Same row set: only refresh toggle weights (avoids layout thrash on drag). */
+        if (modifier == this.modifier
+            && sink == this.sink
+            && nextOptions.equals(this.options)
+            && nextDefaults.equals(this.defaults)
+            && !this.togglesByComponent.isEmpty())
+        {
+            this.refreshToggleStates();
+
+            return;
+        }
+
         this.modifier = modifier;
-        this.options = options == null ? List.of() : options;
-        this.defaults = defaults == null ? List.of() : defaults;
+        this.options = nextOptions;
+        this.defaults = nextDefaults;
         this.sink = sink;
         this.rebuild();
     }
