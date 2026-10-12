@@ -11,6 +11,7 @@ import org.joml.Vector3f;
 
 import java.util.List;
 import java.util.Set;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Sequential (Blender-style) transform composition for DATA modifiers (4l).
@@ -58,14 +59,42 @@ public final class ModifierTransformCompose
     }
 
     /**
-     * Fills {@code deltaOut} (identity first) from a Shake-style sample and
-     * component mask. Scale channels use {@code 1 + sample} so
-     * {@link #composeLocal} multiply approximates small additive noise.
+     * Fills {@code deltaOut} from a Shake sample using boolean mask selection
+     * (selected → weight 1, else 0). Prefer {@link #writeShakeDelta(Transform,
+     * ToDoubleFunction, float, float, float)} when keyed weights are available.
      */
     public static void writeShakeDelta(
         Transform deltaOut,
         ModifierComponentMask mask,
         List<String> defaultsWhenEmpty,
+        float dx,
+        float dy,
+        float dz
+    )
+    {
+        if (mask == null)
+        {
+            if (deltaOut != null)
+            {
+                deltaOut.identity();
+            }
+
+            return;
+        }
+
+        Set<String> selected = mask.effectiveSelected(defaultsWhenEmpty);
+
+        writeShakeDelta(deltaOut, (id) -> selected.contains(id) ? 1D : 0D, dx, dy, dz);
+    }
+
+    /**
+     * Fills {@code deltaOut} (identity first) from a Shake-style sample scaled
+     * by per-component weights (0…1). Scale channels use {@code 1 + sample * w}
+     * so {@link #composeLocal} multiply approximates small additive noise.
+     */
+    public static void writeShakeDelta(
+        Transform deltaOut,
+        ToDoubleFunction<String> weightOf,
         float dx,
         float dy,
         float dz
@@ -78,69 +107,33 @@ public final class ModifierTransformCompose
 
         deltaOut.identity();
 
-        if (mask == null)
+        if (weightOf == null)
         {
             return;
         }
 
-        Set<String> selected = mask.effectiveSelected(defaultsWhenEmpty);
+        float wx = (float) weightOf.applyAsDouble(ModifierTransformComponent.TRANSLATE_X.id);
+        float wy = (float) weightOf.applyAsDouble(ModifierTransformComponent.TRANSLATE_Y.id);
+        float wz = (float) weightOf.applyAsDouble(ModifierTransformComponent.TRANSLATE_Z.id);
 
-        if (selected.isEmpty())
-        {
-            return;
-        }
+        deltaOut.translate.x = dx * wx;
+        deltaOut.translate.y = dy * wy;
+        deltaOut.translate.z = dz * wz;
 
-        if (selected.contains(ModifierTransformComponent.TRANSLATE_X.id))
-        {
-            deltaOut.translate.x = dx;
-        }
-
-        if (selected.contains(ModifierTransformComponent.TRANSLATE_Y.id))
-        {
-            deltaOut.translate.y = dy;
-        }
-
-        if (selected.contains(ModifierTransformComponent.TRANSLATE_Z.id))
-        {
-            deltaOut.translate.z = dz;
-        }
-
-        float rx = selected.contains(ModifierTransformComponent.ROTATE_X.id) ? dx : 0F;
-        float ry = selected.contains(ModifierTransformComponent.ROTATE_Y.id) ? dy : 0F;
-        float rz = selected.contains(ModifierTransformComponent.ROTATE_Z.id) ? dz : 0F;
+        float rx = dx * (float) weightOf.applyAsDouble(ModifierTransformComponent.ROTATE_X.id);
+        float ry = dy * (float) weightOf.applyAsDouble(ModifierTransformComponent.ROTATE_Y.id);
+        float rz = dz * (float) weightOf.applyAsDouble(ModifierTransformComponent.ROTATE_Z.id);
 
         deltaOut.rotate.set(rx, ry, rz);
         deltaOut.rotationMode = RotationMode.EULER;
 
-        if (selected.contains(ModifierTransformComponent.SCALE_X.id))
-        {
-            deltaOut.scale.x = 1F + dx;
-        }
+        deltaOut.scale.x = 1F + dx * (float) weightOf.applyAsDouble(ModifierTransformComponent.SCALE_X.id);
+        deltaOut.scale.y = 1F + dy * (float) weightOf.applyAsDouble(ModifierTransformComponent.SCALE_Y.id);
+        deltaOut.scale.z = 1F + dz * (float) weightOf.applyAsDouble(ModifierTransformComponent.SCALE_Z.id);
 
-        if (selected.contains(ModifierTransformComponent.SCALE_Y.id))
-        {
-            deltaOut.scale.y = 1F + dy;
-        }
-
-        if (selected.contains(ModifierTransformComponent.SCALE_Z.id))
-        {
-            deltaOut.scale.z = 1F + dz;
-        }
-
-        if (selected.contains(ModifierTransformComponent.PIVOT_X.id))
-        {
-            deltaOut.pivot.x = dx;
-        }
-
-        if (selected.contains(ModifierTransformComponent.PIVOT_Y.id))
-        {
-            deltaOut.pivot.y = dy;
-        }
-
-        if (selected.contains(ModifierTransformComponent.PIVOT_Z.id))
-        {
-            deltaOut.pivot.z = dz;
-        }
+        deltaOut.pivot.x = dx * (float) weightOf.applyAsDouble(ModifierTransformComponent.PIVOT_X.id);
+        deltaOut.pivot.y = dy * (float) weightOf.applyAsDouble(ModifierTransformComponent.PIVOT_Y.id);
+        deltaOut.pivot.z = dz * (float) weightOf.applyAsDouble(ModifierTransformComponent.PIVOT_Z.id);
     }
 
     private static boolean hasRotation(Transform delta)

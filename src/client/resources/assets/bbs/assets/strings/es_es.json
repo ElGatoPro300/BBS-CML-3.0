@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Parte del cuerpo",
     "bbs.ui.forms.editors.modifiers.scope.form": "Forma",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Miembro",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Forma + Extremidad",
     "bbs.ui.forms.editors.modifiers.speed": "Velocidad",
     "bbs.ui.forms.editors.modifiers.title": "Modificadores",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Temblor",

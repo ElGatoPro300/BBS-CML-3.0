@@ -5,6 +5,8 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -24,6 +26,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Set;
@@ -48,6 +51,9 @@ public abstract class UIModifierPanel extends UIElement
     /** Non-null when mounted from film/state Modifiers timeline (keys, not form defaults). */
     protected ModifierAnimatableSink animatableSink;
     private boolean suppressTargetSync;
+    /** When true, hide type-specific rows (amount/speed, …) — parent multi-track chrome. */
+    private boolean commonChromeOnly;
+    private final List<UIElement> typeControlElements = new ArrayList<>();
     /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
     private String limbNavPath;
 
@@ -109,15 +115,46 @@ public abstract class UIModifierPanel extends UIElement
             this.componentMask
         );
         this.addTypeControls();
+        this.applyTypeControlsVisibility();
         /* Limb chrome is added/removed in {@link #refreshScopeChrome()} so the
          * column does not keep reserving space for invisible children. */
     }
 
     /**
      * Type-specific rows go between component mask and the limb tree.
+     * Prefer {@link #addTypeControl(UIElement)} so common-chrome mode can hide them.
      */
     protected void addTypeControls()
     {
+    }
+
+    protected final void addTypeControl(UIElement element)
+    {
+        if (element == null)
+        {
+            return;
+        }
+
+        this.typeControlElements.add(element);
+        this.add(element);
+    }
+
+    /**
+     * Parent multi-track inspector: common mask/scope/limbs only (no amount/speed rows).
+     */
+    public void setCommonChromeOnly(boolean commonChromeOnly)
+    {
+        this.commonChromeOnly = commonChromeOnly;
+        this.applyTypeControlsVisibility();
+        this.relayoutInspector();
+    }
+
+    private void applyTypeControlsVisibility()
+    {
+        for (UIElement element : this.typeControlElements)
+        {
+            element.setVisible(!this.commonChromeOnly);
+        }
     }
 
     public void setForm(Form form)
@@ -190,10 +227,31 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope current = this.modifier.targetFilter.getScope();
-        ModifierScope next = current == ModifierScope.FORM ? ModifierScope.LIMB : ModifierScope.FORM;
+        if (this.animatableSink != null)
+        {
+            float wForm = this.readScopeFormWeight();
+            float wLimb = this.readScopeLimbWeight();
+            boolean preferLimb = wLimb >= wForm;
 
-        this.modifier.targetFilter.scope.set(next.id);
+            if (preferLimb)
+            {
+                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
+                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
+            }
+            else
+            {
+                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
+                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
+            }
+        }
+        else
+        {
+            ModifierScope current = this.modifier.targetFilter.getScope();
+            ModifierScope next = current == ModifierScope.FORM ? ModifierScope.LIMB : ModifierScope.FORM;
+
+            this.modifier.targetFilter.scope.set(next.id);
+        }
+
         this.limbNavPath = null;
         this.refreshScopeChrome();
     }
@@ -221,12 +279,13 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        ModifierScope scope = this.modifier.targetFilter.getScope();
+        float wForm = this.readScopeFormWeight();
+        float wLimb = this.readScopeLimbWeight();
 
-        this.scopeButton.label = this.scopeLabel(scope);
-        this.refreshComponentMask(scope);
+        this.scopeButton.label = this.scopeLabel(wForm, wLimb);
+        this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
 
-        if (scope == ModifierScope.LIMB)
+        if (wLimb > ModifierScopeWeights.applyEpsilon())
         {
             this.ensureLimbChrome();
             this.fillBoneTree();
@@ -240,6 +299,35 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.relayoutInspector();
+    }
+
+    private float readScopeFormWeight()
+    {
+        float formDefault = ModifierScopeWeights.defaultFormWeight(this.modifier.targetFilter);
+
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, formDefault);
+        }
+
+        return formDefault;
+    }
+
+    private float readScopeLimbWeight()
+    {
+        float formDefault = ModifierScopeWeights.defaultLimbWeight(this.modifier.targetFilter);
+
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, formDefault);
+        }
+
+        return formDefault;
+    }
+
+    private ModifierScope maskOptionsScope(float wForm, float wLimb)
+    {
+        return wLimb > wForm ? ModifierScope.LIMB : ModifierScope.FORM;
     }
 
     private void ensureLimbChrome()
@@ -292,7 +380,7 @@ public abstract class UIModifierPanel extends UIElement
         else
         {
             this.componentMask.setVisible(true);
-            this.componentMask.bind(this.modifier, options, defaults);
+            this.componentMask.bind(this.modifier, options, defaults, this.animatableSink);
         }
     }
 
@@ -395,9 +483,17 @@ public abstract class UIModifierPanel extends UIElement
         this.fillLimbRoot();
     }
 
-    private IKey scopeLabel(ModifierScope scope)
+    private IKey scopeLabel(float wForm, float wLimb)
     {
-        if (scope == ModifierScope.LIMB)
+        boolean formOn = wForm > ModifierScopeWeights.applyEpsilon();
+        boolean limbOn = wLimb > ModifierScopeWeights.applyEpsilon();
+
+        if (formOn && limbOn)
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_MIXED;
+        }
+
+        if (limbOn)
         {
             return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
         }

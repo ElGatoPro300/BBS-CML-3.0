@@ -40,6 +40,25 @@ public interface IModifierType
     }
 
     /**
+     * Component ids that may be keyed as {@code mask/<id>} float weights.
+     * Default: same as {@link #getComponentMaskOptions(ModifierScope)} for FORM.
+     */
+    public default List<String> getAnimatableMaskComponents()
+    {
+        return this.getComponentMaskOptions(ModifierScope.FORM);
+    }
+
+    /**
+     * When true, film/animation-state timelines may key {@code scope/form} and
+     * {@code scope/limb} float weights. Default: true when mask options exist.
+     */
+    public default boolean supportsKeyedScopeWeights()
+    {
+        return !this.getComponentMaskOptions(ModifierScope.FORM).isEmpty()
+            || !this.getComponentMaskOptions(ModifierScope.LIMB).isEmpty();
+    }
+
+    /**
      * Component ids offered in the inspector mask UI for {@code scope}. Empty
      * → no component-mask chrome (e.g. future Leash). Default: none.
      * The UI groups these via {@link mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout}

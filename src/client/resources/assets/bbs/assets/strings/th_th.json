@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "ส่วนร่างกาย",
     "bbs.ui.forms.editors.modifiers.scope.form": "ฟอร์ม",
     "bbs.ui.forms.editors.modifiers.scope.limb": "แขนขา",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "ฟอร์ม + แขนขา",
     "bbs.ui.forms.editors.modifiers.speed": "ความเร็ว",
     "bbs.ui.forms.editors.modifiers.title": "ตัวปรับแต่ง",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

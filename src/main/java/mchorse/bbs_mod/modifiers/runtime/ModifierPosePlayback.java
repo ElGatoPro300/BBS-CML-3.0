@@ -3,10 +3,12 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
@@ -21,6 +23,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.ToDoubleFunction;
 
 /**
  * Applies ephemeral Shake offsets onto form-root / limb / body-part transform
@@ -214,7 +217,7 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            dispatchShake(formTransform, pose, bodyPartTransform, bodyPart, shake, sample);
+            dispatchShake(formTransform, pose, bodyPartTransform, bodyPart, shake, sample, context, maps, tick);
         }
     }
 
@@ -224,30 +227,33 @@ public final class ModifierPosePlayback
         Transform bodyPartTransform,
         BodyPart bodyPart,
         ShakeModifier shake,
-        ShakeSample sample
+        ShakeSample sample,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
     )
     {
-        ModifierScope scope = shake.targetFilter.getScope();
+        String instanceId = shake.instanceId.get();
         List<String> defaults = defaultsFor(shake);
+        ToDoubleFunction<String> maskWeights = ModifierComponentMaskWeights.resolver(
+            context, maps, instanceId, tick, shake.componentMask, defaults
+        );
+        float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, shake.targetFilter);
+        float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, shake.targetFilter);
+        float epsilon = ModifierScopeWeights.applyEpsilon();
 
-        if (scope == ModifierScope.FORM)
+        if (wForm > epsilon && formTransform != null)
         {
-            if (formTransform != null)
-            {
-                ModifierTransformShakeApply.apply(
-                    formTransform,
-                    shake.componentMask,
-                    defaults,
-                    sample.dx,
-                    sample.dy,
-                    sample.dz
-                );
-            }
-
-            return;
+            ModifierTransformShakeApply.apply(
+                formTransform,
+                maskWeights,
+                sample.dx * wForm,
+                sample.dy * wForm,
+                sample.dz * wForm
+            );
         }
 
-        if (scope != ModifierScope.LIMB)
+        if (wLimb <= epsilon)
         {
             return;
         }
@@ -265,11 +271,10 @@ public final class ModifierPosePlayback
 
                 ModifierTransformShakeApply.apply(
                     entry.getValue(),
-                    shake.componentMask,
-                    defaults,
-                    sample.dx,
-                    sample.dy,
-                    sample.dz
+                    maskWeights,
+                    sample.dx * wLimb,
+                    sample.dy * wLimb,
+                    sample.dz * wLimb
                 );
             }
         }
@@ -278,11 +283,10 @@ public final class ModifierPosePlayback
         {
             ModifierTransformShakeApply.apply(
                 bodyPartTransform,
-                shake.componentMask,
-                defaults,
-                sample.dx,
-                sample.dy,
-                sample.dz
+                maskWeights,
+                sample.dx * wLimb,
+                sample.dy * wLimb,
+                sample.dz * wLimb
             );
         }
     }

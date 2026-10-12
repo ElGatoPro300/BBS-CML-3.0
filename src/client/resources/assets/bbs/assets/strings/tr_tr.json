@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Vücut parçası",
     "bbs.ui.forms.editors.modifiers.scope.form": "Form",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Uzuv",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Form + Uzuv",
     "bbs.ui.forms.editors.modifiers.speed": "Hız",
     "bbs.ui.forms.editors.modifiers.title": "Değiştiriciler",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

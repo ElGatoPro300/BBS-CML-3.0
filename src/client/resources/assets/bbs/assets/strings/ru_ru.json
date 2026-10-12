@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Часть тела",
     "bbs.ui.forms.editors.modifiers.scope.form": "Форма",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Конечность",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Форма + Конечность",
     "bbs.ui.forms.editors.modifiers.speed": "Скорость",
     "bbs.ui.forms.editors.modifiers.title": "Модификаторы",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

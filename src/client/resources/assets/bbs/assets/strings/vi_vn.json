@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Bộ phận cơ thể",
     "bbs.ui.forms.editors.modifiers.scope.form": "Form",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Chi",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Form + Chi",
     "bbs.ui.forms.editors.modifiers.speed": "Tốc độ",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

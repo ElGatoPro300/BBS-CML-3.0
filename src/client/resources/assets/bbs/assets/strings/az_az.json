@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Bədən hissəsi",
     "bbs.ui.forms.editors.modifiers.scope.form": "Form",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Əza",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Form + Əza",
     "bbs.ui.forms.editors.modifiers.speed": "Sürət",
     "bbs.ui.forms.editors.modifiers.title": "Modifikatorlar",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

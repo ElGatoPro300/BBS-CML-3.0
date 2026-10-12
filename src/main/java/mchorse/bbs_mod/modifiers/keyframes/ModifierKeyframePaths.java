@@ -3,7 +3,12 @@ package mchorse.bbs_mod.modifiers.keyframes;
 /**
  * Builds canonical keyframe-channel path strings for modifier parameters.
  *
- * <p>Path scheme: {@code instances/<instanceId>/<paramId>}
+ * <p>Path scheme:
+ * <ul>
+ *   <li>{@code instances/<instanceId>/<paramId>} — amount, speed, …</li>
+ *   <li>{@code instances/<instanceId>/mask/<componentId>} — per-axis mask weights</li>
+ *   <li>{@code instances/<instanceId>/scope/form|limb} — dual scope weights</li>
+ * </ul>
  *
  * <p>All methods are null-safe and return an empty string for invalid inputs
  * so callers can treat a blank path as "no channel" without null-checks.
@@ -12,6 +17,10 @@ public final class ModifierKeyframePaths
 {
     private static final String INSTANCES_PREFIX = "instances/";
     private static final String SEPARATOR = "/";
+    private static final String MASK_SEGMENT = "mask";
+    private static final String SCOPE_SEGMENT = "scope";
+    public static final String SCOPE_FORM = "form";
+    public static final String SCOPE_LIMB = "limb";
 
     private ModifierKeyframePaths()
     {
@@ -20,11 +29,6 @@ public final class ModifierKeyframePaths
 
     /**
      * Builds the channel path for {@code instanceId} + {@code paramId}.
-     *
-     * @param instanceId UUID string of the modifier instance (from
-     *                   {@link mchorse.bbs_mod.modifiers.model.Modifier#instanceId})
-     * @param paramId    serialized parameter name (e.g. {@code "amount"})
-     * @return canonical path, or {@code ""} if either argument is null or blank
      */
     public static String path(String instanceId, String paramId)
     {
@@ -41,10 +45,38 @@ public final class ModifierKeyframePaths
         return INSTANCES_PREFIX + instanceId + SEPARATOR + paramId;
     }
 
+    public static String maskPath(String instanceId, String componentId)
+    {
+        if (instanceId == null || instanceId.isEmpty() || componentId == null || componentId.isEmpty())
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + MASK_SEGMENT + SEPARATOR + componentId;
+    }
+
+    public static String scopePath(String instanceId, String scopeId)
+    {
+        if (instanceId == null || instanceId.isEmpty() || scopeId == null || scopeId.isEmpty())
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + SCOPE_SEGMENT + SEPARATOR + scopeId;
+    }
+
+    public static String scopeFormPath(String instanceId)
+    {
+        return scopePath(instanceId, SCOPE_FORM);
+    }
+
+    public static String scopeLimbPath(String instanceId)
+    {
+        return scopePath(instanceId, SCOPE_LIMB);
+    }
+
     /**
      * Prefix shared by all channels of one instance: {@code instances/<instanceId>/}.
-     *
-     * @return prefix, or {@code ""} if {@code instanceId} is null or blank
      */
     public static String instancePrefix(String instanceId)
     {
@@ -56,12 +88,6 @@ public final class ModifierKeyframePaths
         return INSTANCES_PREFIX + instanceId + SEPARATOR;
     }
 
-    /**
-     * Extracts the modifier {@code instanceId} from a canonical channel path.
-     *
-     * @param path canonical path formatted as {@code instances/<instanceId>/<paramId>}
-     * @return instanceId, or {@code ""} if invalid or not prefixed
-     */
     public static String extractInstanceId(String path)
     {
         if (path == null || !path.startsWith(INSTANCES_PREFIX))
@@ -76,10 +102,8 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Extracts the parameter name from a canonical channel path.
-     *
-     * @param path canonical path formatted as {@code instances/<instanceId>/<paramId>}
-     * @return parameter id, or {@code ""} if invalid or not prefixed
+     * Parameter segment after {@code instances/<id>/}. For mask/scope paths this
+     * is {@code mask/<componentId>} or {@code scope/form} (not only the leaf).
      */
     public static String extractParamId(String path)
     {
@@ -92,5 +116,43 @@ public final class ModifierKeyframePaths
         int slash = path.indexOf('/', start);
 
         return slash == -1 ? "" : path.substring(slash + 1);
+    }
+
+    public static boolean isMaskPath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.startsWith(MASK_SEGMENT + SEPARATOR);
+    }
+
+    public static boolean isScopePath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.startsWith(SCOPE_SEGMENT + SEPARATOR);
+    }
+
+    public static String extractMaskComponentId(String path)
+    {
+        String param = extractParamId(path);
+
+        if (!param.startsWith(MASK_SEGMENT + SEPARATOR))
+        {
+            return "";
+        }
+
+        return param.substring(MASK_SEGMENT.length() + 1);
+    }
+
+    public static String extractScopeId(String path)
+    {
+        String param = extractParamId(path);
+
+        if (!param.startsWith(SCOPE_SEGMENT + SEPARATOR))
+        {
+            return "";
+        }
+
+        return param.substring(SCOPE_SEGMENT.length() + 1);
     }
 }

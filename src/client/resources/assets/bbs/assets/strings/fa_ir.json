@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "بخش بدن",
     "bbs.ui.forms.editors.modifiers.scope.form": "فرم",
     "bbs.ui.forms.editors.modifiers.scope.limb": "اندام",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "فرم + اندام",
     "bbs.ui.forms.editors.modifiers.speed": "سرعت",
     "bbs.ui.forms.editors.modifiers.title": "اصلاح‌گرها",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "لرزش",

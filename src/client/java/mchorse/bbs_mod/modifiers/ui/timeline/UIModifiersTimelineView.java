@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -259,19 +260,32 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Side panel when a keyframe is picked: standard keyframe factory (interp,
-     * tick, forced duration, shape, color, Bezier handles) plus the modifier
-     * inspector below. The factory's primary numeric value field is hidden —
-     * type panels already expose it (e.g. Shake amount / speed).
+     * Side panel when a keyframe is picked.
+     * <ul>
+     *   <li>Expanded param child: factory only (value field + param label).</li>
+     *   <li>Compact package track: factory (primary hidden) + full modifier inspector
+     *       (mask/scope keys via sink).</li>
+     * </ul>
      */
     private UIElement createModifierKeyframeSidePanel(Keyframe keyframe)
     {
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
-        UIElement inspector = this.createModifierInspector(keyframe);
+        UIKeyframeSheet sheet = this.keyframeEditor.getSheet(keyframe);
+        boolean expandedParam = this.isExpandedParamSheet(sheet);
 
         if (factory == null)
         {
-            return this.asScrollableSidePanel(inspector);
+            return this.asScrollableSidePanel(expandedParam ? null : this.createModifierInspector(keyframe));
+        }
+
+        if (expandedParam)
+        {
+            if (factory instanceof UINumericKeyframeFactory numeric)
+            {
+                numeric.showPrimaryValueWithLabel(this.paramLabelForSheet(sheet));
+            }
+
+            return factory;
         }
 
         if (factory instanceof UINumericKeyframeFactory numeric)
@@ -279,12 +293,55 @@ public class UIModifiersTimelineView extends UIElement
             numeric.hidePrimaryValueField();
         }
 
+        UIElement inspector = this.createModifierInspector(keyframe);
+
         if (inspector != null)
         {
             factory.scroll.add(inspector.marginTop(UIConstants.SECTION_GAP));
         }
 
         return factory;
+    }
+
+    private boolean isExpandedParamSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null)
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+        if (instanceId.isEmpty() || paramId.isEmpty())
+        {
+            return false;
+        }
+
+        if (ModifierKeyframePaths.isMaskPath(sheet.id) || ModifierKeyframePaths.isScopePath(sheet.id))
+        {
+            return false;
+        }
+
+        return BBSSettings.editorLayoutSettings != null
+            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
+    }
+
+    private IKey paramLabelForSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null)
+        {
+            return IKey.EMPTY;
+        }
+
+        if (sheet.title != null)
+        {
+            return sheet.title;
+        }
+
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+        return IKey.constant(paramId.isEmpty() ? "?" : paramId);
     }
 
     /**
@@ -326,7 +383,12 @@ public class UIModifiersTimelineView extends UIElement
             instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         }
 
-        UIElement panel = this.asScrollableSidePanel(this.createModifierInspectorForInstance(instanceId));
+        boolean commonOnly = instanceId != null
+            && BBSSettings.editorLayoutSettings != null
+            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
+        UIElement panel = this.asScrollableSidePanel(
+            this.createModifierInspectorForInstance(instanceId, commonOnly)
+        );
 
         if (panel != null)
         {
@@ -349,10 +411,15 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
 
-        return this.createModifierInspectorForInstance(instanceId);
+        return this.createModifierInspectorForInstance(instanceId, false);
     }
 
     private UIElement createModifierInspectorForInstance(String instanceId)
+    {
+        return this.createModifierInspectorForInstance(instanceId, false);
+    }
+
+    private UIElement createModifierInspectorForInstance(String instanceId, boolean commonChromeOnly)
     {
         Form form = this.host.getForm();
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
@@ -391,6 +458,7 @@ public class UIModifiersTimelineView extends UIElement
             this.keyframeEditor.view,
             this.host::onModified
         ));
+        panel.setCommonChromeOnly(commonChromeOnly);
         panel.setForm(form);
         panel.fill(modifier);
 

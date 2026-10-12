@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "جسم کا حصہ",
     "bbs.ui.forms.editors.modifiers.scope.form": "فارم",
     "bbs.ui.forms.editors.modifiers.scope.limb": "عضو",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "فارم + لمب",
     "bbs.ui.forms.editors.modifiers.speed": "رفتار",
     "bbs.ui.forms.editors.modifiers.title": "موڈيفائرز",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "شیک",

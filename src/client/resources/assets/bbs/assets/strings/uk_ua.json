@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Частина тіла",
     "bbs.ui.forms.editors.modifiers.scope.form": "Форма",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Кінцівка",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Форма + Кінцівка",
     "bbs.ui.forms.editors.modifiers.speed": "Швидкість",
     "bbs.ui.forms.editors.modifiers.title": "Модифікатори",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

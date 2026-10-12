@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
@@ -25,16 +26,20 @@ import java.util.Set;
 
 /**
  * Data-driven component-mask chrome: one compact row per
- * {@link ModifierComponentMaskGroup} derived from the type's options list.
+ * {@link ModifierComponentMaskGroup}. Form editor writes the instance mask;
+ * timeline sink writes {@code mask/<id>} float weights (toggle ON when
+ * {@code w >= 0.5}).
  */
 public class UIModifierComponentMaskSection extends UIElement
 {
     private static final int AXIS_TOGGLE_WIDTH = 30;
     private static final int GROUP_LABEL_MIN = 40;
+    private static final float TOGGLE_ON_THRESHOLD = 0.5F;
 
     private Modifier modifier;
     private List<String> options = List.of();
     private List<String> defaults = List.of();
+    private ModifierAnimatableSink sink;
 
     public UIModifierComponentMaskSection()
     {
@@ -43,9 +48,20 @@ public class UIModifierComponentMaskSection extends UIElement
 
     public void bind(Modifier modifier, List<String> options, List<String> defaults)
     {
+        this.bind(modifier, options, defaults, null);
+    }
+
+    public void bind(
+        Modifier modifier,
+        List<String> options,
+        List<String> defaults,
+        ModifierAnimatableSink sink
+    )
+    {
         this.modifier = modifier;
         this.options = options == null ? List.of() : options;
         this.defaults = defaults == null ? List.of() : defaults;
+        this.sink = sink;
         this.rebuild();
     }
 
@@ -54,6 +70,7 @@ public class UIModifierComponentMaskSection extends UIElement
         this.modifier = null;
         this.options = List.of();
         this.defaults = List.of();
+        this.sink = null;
         this.removeAll();
         this.resize();
     }
@@ -69,18 +86,17 @@ public class UIModifierComponentMaskSection extends UIElement
             return;
         }
 
-        Set<String> selected = this.modifier.componentMask.effectiveSelected(this.defaults);
         List<ModifierComponentMaskGroup> groups = ModifierComponentMaskLayout.fromOptions(this.options);
 
         for (ModifierComponentMaskGroup group : groups)
         {
-            this.addMaskRow(group, selected);
+            this.addMaskRow(group);
         }
 
         this.resize();
     }
 
-    private void addMaskRow(ModifierComponentMaskGroup group, Set<String> selected)
+    private void addMaskRow(ModifierComponentMaskGroup group)
     {
         if (group.componentIds.isEmpty())
         {
@@ -106,7 +122,7 @@ public class UIModifierComponentMaskSection extends UIElement
 
         for (String componentId : group.componentIds)
         {
-            cells.add(this.componentToggle(componentId, selected));
+            cells.add(this.componentToggle(componentId));
         }
 
         UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, cells.toArray(new UIElement[0]));
@@ -115,12 +131,12 @@ public class UIModifierComponentMaskSection extends UIElement
         this.add(row);
     }
 
-    private UIToggle componentToggle(String componentId, Set<String> selected)
+    private UIToggle componentToggle(String componentId)
     {
         ModifierTransformComponent known = ModifierTransformComponent.fromId(componentId);
         IKey axisLabel = known == null ? IKey.constant(componentId) : this.axisLabel(known.axis);
         int color = known == null ? Colors.WHITE : this.axisColor(known.axis);
-        boolean on = selected.contains(componentId);
+        boolean on = this.readWeight(componentId) >= TOGGLE_ON_THRESHOLD;
         UIToggle toggle = new UIToggle(axisLabel, on, (b) -> this.write(componentId, b.getValue()));
 
         toggle.color(color, true);
@@ -128,6 +144,30 @@ public class UIModifierComponentMaskSection extends UIElement
         toggle.h(UIConstants.CONTROL_HEIGHT);
 
         return toggle;
+    }
+
+    private float readWeight(String componentId)
+    {
+        float formDefault = this.formDefaultWeight(componentId);
+
+        if (this.sink != null)
+        {
+            return this.sink.readFloat("mask/" + componentId, formDefault);
+        }
+
+        return formDefault;
+    }
+
+    private float formDefaultWeight(String componentId)
+    {
+        if (this.modifier == null)
+        {
+            return 0F;
+        }
+
+        Set<String> selected = this.modifier.componentMask.effectiveSelected(this.defaults);
+
+        return selected.contains(componentId) ? 1F : 0F;
     }
 
     private Icon iconForGroup(String groupId)
@@ -177,7 +217,6 @@ public class UIModifierComponentMaskSection extends UIElement
             return UIKeys.TRANSFORMS_PIVOT;
         }
 
-        /* Unknown / future group ids are technical identifiers (data). */
         return IKey.constant(groupId);
     }
 
@@ -214,9 +253,15 @@ public class UIModifierComponentMaskSection extends UIElement
             return;
         }
 
+        if (this.sink != null)
+        {
+            this.sink.writeFloat("mask/" + componentId, on ? 1F : 0F);
+
+            return;
+        }
+
         ModifierComponentMask mask = this.modifier.componentMask;
 
-        /* Materialize defaults into storage the first time the user edits. */
         if (mask.selected.get().isEmpty() && !this.defaults.isEmpty())
         {
             mask.setSelected(new HashSet<>(this.defaults));

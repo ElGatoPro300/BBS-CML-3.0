@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "身體部件",
     "bbs.ui.forms.editors.modifiers.scope.form": "形態",
     "bbs.ui.forms.editors.modifiers.scope.limb": "肢體",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "形態 + 肢體",
     "bbs.ui.forms.editors.modifiers.speed": "速度",
     "bbs.ui.forms.editors.modifiers.title": "修改器",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "震動",

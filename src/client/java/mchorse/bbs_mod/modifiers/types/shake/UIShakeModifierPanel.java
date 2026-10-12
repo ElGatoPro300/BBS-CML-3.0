@@ -79,10 +79,8 @@ public class UIShakeModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.add(
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SPEED, this.speed)
-        );
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SPEED, this.speed));
     }
 
     @Override

@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "חלק גוף",
     "bbs.ui.forms.editors.modifiers.scope.form": "טופס",
     "bbs.ui.forms.editors.modifiers.scope.limb": "גפה",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "טופס + גפה",
     "bbs.ui.forms.editors.modifiers.speed": "מהירות",
     "bbs.ui.forms.editors.modifiers.title": "משנים",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

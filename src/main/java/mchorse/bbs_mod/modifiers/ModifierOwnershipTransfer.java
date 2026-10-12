@@ -2,11 +2,14 @@ package mchorse.bbs_mod.modifiers;
 
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -14,6 +17,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
+import java.util.HashSet;
 import java.util.List;
 
 /**
@@ -180,6 +184,52 @@ public final class ModifierOwnershipTransfer
 
                 valueBoolean.set(resolved);
             }
+        }
+
+        bakeMaskAndScopeDefaults(modifier, maps, context, tick, type);
+    }
+
+    private static void bakeMaskAndScopeDefaults(
+        Modifier modifier,
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext context,
+        float tick,
+        IModifierType type
+    )
+    {
+        String instanceId = modifier.instanceId.get();
+        List<String> maskComponents = type.getAnimatableMaskComponents();
+        List<String> defaults = type.getDefaultComponentMask();
+
+        if (maskComponents != null && !maskComponents.isEmpty())
+        {
+            HashSet<String> selected = new HashSet<>();
+
+            for (String componentId : maskComponents)
+            {
+                float weight = ModifierComponentMaskWeights.resolve(
+                    context, maps, instanceId, componentId, tick, modifier.componentMask, defaults
+                );
+
+                if (weight >= 0.5F)
+                {
+                    selected.add(componentId);
+                }
+            }
+
+            modifier.componentMask.setSelected(selected);
+        }
+
+        if (type.supportsKeyedScopeWeights())
+        {
+            float wForm = ModifierScopeWeights.resolveForm(
+                context, maps, instanceId, tick, modifier.targetFilter
+            );
+            float wLimb = ModifierScopeWeights.resolveLimb(
+                context, maps, instanceId, tick, modifier.targetFilter
+            );
+
+            modifier.targetFilter.scope.set(wLimb > wForm ? ModifierScope.LIMB.id : ModifierScope.FORM.id);
         }
     }
 }

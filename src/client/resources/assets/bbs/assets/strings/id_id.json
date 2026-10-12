@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Bagian tubuh",
     "bbs.ui.forms.editors.modifiers.scope.form": "Form",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Anggota",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Form + Limb",
     "bbs.ui.forms.editors.modifiers.speed": "Kecepatan",
     "bbs.ui.forms.editors.modifiers.title": "Modifier",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",

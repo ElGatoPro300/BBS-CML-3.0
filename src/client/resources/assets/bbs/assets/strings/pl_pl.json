@@ -1386,6 +1386,7 @@
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Część ciała",
     "bbs.ui.forms.editors.modifiers.scope.form": "Forma",
     "bbs.ui.forms.editors.modifiers.scope.limb": "Kończyna",
+    "bbs.ui.forms.editors.modifiers.scope.mixed": "Forma + Kończyna",
     "bbs.ui.forms.editors.modifiers.speed": "Prędkość",
     "bbs.ui.forms.editors.modifiers.title": "Modyfikatory",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
