@@ -6,6 +6,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
@@ -112,6 +113,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
         this.keyframeEditor.view.pasteTickListener(this::onModifierDopeKeyPasted);
         this.keyframeEditor.view.keyframeInsertedListener(this::onModifierDopeKeyInserted);
+        this.keyframeEditor.view.keyframeMovedListener(this::onModifierDopeKeyMoved);
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
@@ -594,6 +596,30 @@ public class UIModifiersTimelineView extends UIElement
             destTick
         );
         this.host.onModified();
+    }
+
+    /**
+     * Drag / nudge of a visible dope key: relocate explicit scope/mask/targets
+     * companions that share the source tick (approach A — no interp pin).
+     */
+    private void onModifierDopeKeyMoved(UIKeyframeSheet sheet, float sourceTick, float destTick)
+    {
+        if (!this.isModifierDopeSheet(sheet))
+        {
+            return;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (maps == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, destTick - sourceTick);
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = destTick;
     }
 
     /**

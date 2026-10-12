@@ -261,6 +261,25 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     }
 
     @Override
+    public void notifySelectedTickMoves(float diff)
+    {
+        if (this.keyframes == null || Math.abs(diff) <= 1.0E-4F)
+        {
+            return;
+        }
+
+        for (UIKeyframeSheet sheet : this.getSheets())
+        {
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                float fromTick = keyframe.getTick();
+
+                this.keyframes.notifyKeyframeMoved(sheet, fromTick, fromTick + diff);
+            }
+        }
+    }
+
+    @Override
     public Pair<Keyframe, KeyframeType> findKeyframe(int mouseX, int mouseY)
     {
         List keyframes = this.sheet.channel.getKeyframes();

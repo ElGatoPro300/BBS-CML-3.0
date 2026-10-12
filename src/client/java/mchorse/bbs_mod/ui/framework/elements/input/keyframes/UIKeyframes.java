@@ -87,6 +87,11 @@ public class UIKeyframes extends UIElement
     private PasteTickListener pasteTickListener;
     /** Fired after a keyframe is inserted on a sheet (ctrl+click create, etc.). */
     private PasteTickListener keyframeInsertedListener;
+    /**
+     * Fired before selected dope keys shift by a tick delta (drag / nudge).
+     * Args: sheet, tick before move, tick after move.
+     */
+    private PasteTickListener keyframeMovedListener;
 
     /* Fields */
 
@@ -867,6 +872,13 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    public UIKeyframes keyframeMovedListener(PasteTickListener listener)
+    {
+        this.keyframeMovedListener = listener;
+
+        return this;
+    }
+
     /**
      * Notify listeners after a graph/dope insert (ctrl+click). Source and dest
      * ticks are the same insert tick.
@@ -876,6 +888,17 @@ public class UIKeyframes extends UIElement
         if (this.keyframeInsertedListener != null && sheet != null)
         {
             this.keyframeInsertedListener.onPasted(sheet, tick, tick);
+        }
+    }
+
+    /**
+     * Notify listeners before selected keys move by a delta (companion relocate).
+     */
+    public void notifyKeyframeMoved(UIKeyframeSheet sheet, float fromTick, float toTick)
+    {
+        if (this.keyframeMovedListener != null && sheet != null)
+        {
+            this.keyframeMovedListener.onPasted(sheet, fromTick, toTick);
         }
     }
 

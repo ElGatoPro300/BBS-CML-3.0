@@ -200,7 +200,19 @@ public interface IUIKeyframeGraph
     public default void setTick(float tick, boolean dirty)
     {
         Keyframe selected = this.getSelected();
-        float diff = tick - selected.getTick();
+
+        if (selected == null)
+        {
+            return;
+        }
+
+        this.moveSelectedBy(tick - selected.getTick(), dirty);
+    }
+
+    /** Move all selected keyframes on all sheets by the given tick delta. */
+    public default void moveSelectedBy(float diff, boolean dirty)
+    {
+        this.notifySelectedTickMoves(diff);
 
         for (UIKeyframeSheet sheet : this.getSheets())
         {
@@ -208,13 +220,12 @@ public interface IUIKeyframeGraph
         }
     }
 
-    /** Move all selected keyframes on all sheets by the given tick delta. */
-    public default void moveSelectedBy(float diff, boolean dirty)
+    /**
+     * Hook before {@link #moveSelectedBy}: hosts can relocate hidden companion
+     * channels that share the selected keys' ticks. Default is a no-op.
+     */
+    public default void notifySelectedTickMoves(float diff)
     {
-        for (UIKeyframeSheet sheet : this.getSheets())
-        {
-            sheet.setTickBy(diff, dirty);
-        }
     }
 
     public default void setDuration(float duration)
