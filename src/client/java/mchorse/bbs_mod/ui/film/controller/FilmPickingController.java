@@ -428,6 +428,7 @@ public class FilmPickingController implements GizmoViewport
 
                     BaseFilmController.renderEntity(FilmControllerContext.instance
                         .setup(entities, entry.getValue(), replay, renderContext)
+                        .animationTick(replay.getTick(this.host.panel().getCursor()))
                         .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
                         .stencil(this.stencilMap)
                         .relative(replay.relative.get()));
@@ -440,6 +441,7 @@ public class FilmPickingController implements GizmoViewport
 
                 BaseFilmController.renderEntity(FilmControllerContext.instance
                     .setup(entities, entity, replay, renderContext)
+                    .animationTick(replay.getTick(this.host.panel().getCursor()))
                     .transition(isPlaying ? renderContext.tickCounter().getTickDelta(false) : 0)
                     .stencil(this.stencilMap)
                     .relative(replay.relative.get())

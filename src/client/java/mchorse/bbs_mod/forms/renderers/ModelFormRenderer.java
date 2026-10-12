@@ -7,7 +7,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.cubic.animation.Animator;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
-import mchorse.bbs_mod.cubic.animation.ProceduralAnimator;
+import mchorse.bbs_mod.cubic.animation.VanillaPlayerAnimator;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -194,9 +194,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
             return;
         }
 
-        /* Match 2.2 / FS: procedural players use ProceduralAnimator. VanillaPlayerAnimator
-         * copies biped rest pivots (±1.9 leg offsets) and spreads the legs at idle. */
-        this.animator = model.procedural ? new ProceduralAnimator() : new Animator();
+        this.animator = model.procedural ? new VanillaPlayerAnimator() : new Animator();
         this.animator.setup(model, actionsConfig, false);
 
         this.lastConfigs = new ActionsConfig();
