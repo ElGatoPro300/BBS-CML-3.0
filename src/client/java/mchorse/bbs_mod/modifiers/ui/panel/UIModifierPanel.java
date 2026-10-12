@@ -342,15 +342,24 @@ public abstract class UIModifierPanel extends UIElement
             float wLimb = this.readScopeLimbWeight();
             boolean preferLimb = wLimb >= wForm;
 
-            if (preferLimb)
+            this.animatableSink.beginEdit();
+
+            try
             {
-                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
-                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
+                if (preferLimb)
+                {
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
+                }
+                else
+                {
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
+                }
             }
-            else
+            finally
             {
-                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
-                this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
+                this.animatableSink.endEdit();
             }
         }
         else
@@ -376,22 +385,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (this.animatableSink != null)
         {
-            Set<String> selectedSet = selected == null
-                ? Collections.emptySet()
-                : new HashSet<>(selected);
-
-            for (String id : visible)
-            {
-                if (id == null || id.isEmpty() || ModifierLimbPaths.isBack(id))
-                {
-                    continue;
-                }
-
-                this.animatableSink.writeFloat(
-                    "targets/" + id,
-                    selectedSet.contains(id) ? 1F : 0F
-                );
-            }
+            this.writeKeyedTargets(visible, selected);
 
             return;
         }
@@ -403,6 +397,53 @@ public abstract class UIModifierPanel extends UIElement
         );
 
         this.modifier.targetFilter.targets.set(merged);
+    }
+
+    /**
+     * Timeline: write {@code targets/*} only for bones whose check state changed
+     * (threshold 0.5), preserving sparse channels. Batched as one undo step.
+     */
+    private void writeKeyedTargets(Set<String> visible, List<String> selected)
+    {
+        Set<String> selectedSet = selected == null
+            ? Collections.emptySet()
+            : new HashSet<>(selected);
+        Set<String> formTargets = this.modifier.targetFilter.targets.get();
+        boolean started = false;
+
+        try
+        {
+            for (String id : visible)
+            {
+                if (id == null || id.isEmpty() || ModifierLimbPaths.isBack(id))
+                {
+                    continue;
+                }
+
+                boolean wantOn = selectedSet.contains(id);
+                boolean wasOn = this.readTargetWeight(id, formTargets) >= 0.5F;
+
+                if (wantOn == wasOn)
+                {
+                    continue;
+                }
+
+                if (!started)
+                {
+                    this.animatableSink.beginEdit();
+                    started = true;
+                }
+
+                this.animatableSink.writeFloat("targets/" + id, wantOn ? 1F : 0F);
+            }
+        }
+        finally
+        {
+            if (started)
+            {
+                this.animatableSink.endEdit();
+            }
+        }
     }
 
     private void refreshScopeChrome()
