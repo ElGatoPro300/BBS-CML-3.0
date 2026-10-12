@@ -495,10 +495,14 @@ public class UIKeyframes extends UIElement
                 this.scalingAnchor = Math.min(this.scalingAnchor, keyframe.getTick());
             }
         }
+
+        /* BEFORE snapshot before live silent tick moves. */
+        this.cacheKeyframes();
     }
 
     /**
-     * Commit or cancel an in-progress scale. Cancel restores original ticks.
+     * Commit or cancel an in-progress scale. Cancel restores original ticks
+     * and discards the BEFORE cache; commit repairs then submits undo.
      */
     private void finishScaling(boolean cancel)
     {
@@ -513,13 +517,16 @@ public class UIKeyframes extends UIElement
         {
             for (Map.Entry<Keyframe, Float> entry : this.scaleTicks.entrySet())
             {
-                entry.getKey().setTick(entry.getValue(), true);
+                entry.getKey().setTick(entry.getValue(), false);
             }
+
+            this.discardKeyframeCache();
 
             return;
         }
 
         this.notifyAfterBulkTickMutation();
+        this.submitKeyframes();
     }
 
     private void stackKeyframes(boolean cancel)
@@ -530,54 +537,59 @@ public class UIKeyframes extends UIElement
 
             if (!cancel)
             {
-                UIContext context = this.getContext();
-                List<UIKeyframeSheet> sheets = new ArrayList<>();
-                float currentTick = (float) this.fromGraphX(context.mouseX);
-
-                for (UIKeyframeSheet sheet : this.getGraph().getSheets())
+                this.runBulkTickMutation(() ->
                 {
-                    if (sheet.selection.hasAny())
-                    {
-                        sheets.add(sheet);
-                    }
-                }
+                    UIContext context = this.getContext();
+                    List<UIKeyframeSheet> sheets = new ArrayList<>();
+                    float currentTick = (float) this.fromGraphX(context.mouseX);
 
-                for (UIKeyframeSheet current : sheets)
-                {
-                    List<Keyframe> selected = current.selection.getSelected();
-                    float mMin = Integer.MAX_VALUE;
-                    float mMax = Integer.MIN_VALUE;
-
-                    for (Keyframe keyframe : selected)
+                    for (UIKeyframeSheet sheet : this.getGraph().getSheets())
                     {
-                        mMin = Math.min(keyframe.getTick(), mMin);
-                        mMax = Math.max(keyframe.getTick(), mMax);
+                        if (sheet.selection.hasAny())
+                        {
+                            sheets.add(sheet);
+                        }
                     }
 
-                    float length = mMax - mMin + this.getStackOffset();
-                    int times = (int) Math.max(1, Math.ceil((currentTick - mMax) / length));
-                    float x = 0;
-
-                    current.selection.clear();
-
-                    for (int i = 0; i < times; i++)
+                    for (UIKeyframeSheet current : sheets)
                     {
+                        List<Keyframe> selected = current.selection.getSelected();
+                        float mMin = Integer.MAX_VALUE;
+                        float mMax = Integer.MIN_VALUE;
+
                         for (Keyframe keyframe : selected)
                         {
-                            float tick = mMax + this.getStackOffset() + (keyframe.getTick() - mMin) + x;
-                            int index = current.channel.insert(tick, keyframe.getFactory().copy(keyframe.getValue()));
-                            Keyframe kf = current.channel.get(index);
-                            
-                            kf.copy(keyframe);
-                            kf.setTick(tick);
-                            current.selection.add(index);
+                            mMin = Math.min(keyframe.getTick(), mMin);
+                            mMax = Math.max(keyframe.getTick(), mMax);
                         }
 
-                        x += length;
-                    }
-                }
+                        float length = mMax - mMin + this.getStackOffset();
+                        int times = (int) Math.max(1, Math.ceil((currentTick - mMax) / length));
+                        float x = 0;
 
-                this.notifyAfterBulkTickMutation();
+                        current.selection.clear();
+
+                        for (int i = 0; i < times; i++)
+                        {
+                            for (Keyframe keyframe : selected)
+                            {
+                                float tick = mMax + this.getStackOffset() + (keyframe.getTick() - mMin) + x;
+                                int index = current.channel.insert(
+                                    tick,
+                                    keyframe.getFactory().copy(keyframe.getValue()),
+                                    false
+                                );
+                                Keyframe kf = current.channel.get(index);
+
+                                kf.copy(keyframe);
+                                kf.setTick(tick);
+                                current.selection.add(index);
+                            }
+
+                            x += length;
+                        }
+                    }
+                });
             }
 
             return;
@@ -599,77 +611,96 @@ public class UIKeyframes extends UIElement
 
     private void roundKeyframes()
     {
-        for (UIKeyframeSheet sheet : this.getGraph().getSheets())
+        this.runBulkTickMutation(() ->
         {
-            List<Keyframe> selected = sheet.selection.getSelected();
-
-            if (selected.isEmpty())
+            for (UIKeyframeSheet sheet : this.getGraph().getSheets())
             {
-                continue;
+                List<Keyframe> selected = sheet.selection.getSelected();
+
+                if (selected.isEmpty())
+                {
+                    continue;
+                }
+
+                for (Keyframe kf : selected)
+                {
+                    kf.setTick(Math.round(kf.getTick()), false);
+                }
             }
-
-            sheet.channel.preNotify();
-
-            for (Keyframe kf : selected)
-            {
-                kf.setTick(Math.round(kf.getTick()), false);
-            }
-
-            sheet.channel.postNotify();
-        }
-
-        this.notifyAfterBulkTickMutation();
+        });
     }
 
     private void spreadKeyframes()
     {
-        for (UIKeyframeSheet sheet : this.getGraph().getSheets())
+        this.runBulkTickMutation(() ->
         {
-            List<Keyframe> selected = sheet.selection.getSelected();
-
-            if (selected.isEmpty())
+            for (UIKeyframeSheet sheet : this.getGraph().getSheets())
             {
-                continue;
+                List<Keyframe> selected = sheet.selection.getSelected();
+
+                if (selected.isEmpty())
+                {
+                    continue;
+                }
+
+                int min = Integer.MAX_VALUE;
+                int max = Integer.MIN_VALUE;
+
+                for (Keyframe keyframe : selected)
+                {
+                    int index = sheet.channel.getKeyframes().indexOf(keyframe);
+
+                    min = Math.min(min, index);
+                    max = Math.max(max, index);
+                }
+
+                Keyframe minKf = sheet.channel.get(min);
+                Keyframe maxKf = sheet.channel.get(max);
+                int count = max - min;
+                float distance = (maxKf.getTick() - minKf.getTick()) / count;
+
+                for (int i = 1; i < count; i++)
+                {
+                    int index = i + min;
+                    Keyframe kf = sheet.channel.get(index);
+
+                    kf.setTick(minKf.getTick() + i * distance, false);
+                }
+
+                sheet.selection.clear();
+
+                for (int i = min; i <= max; i++)
+                {
+                    sheet.selection.add(i);
+                }
             }
 
-            int min = Integer.MAX_VALUE;
-            int max = Integer.MIN_VALUE;
+            this.getGraph().pickSelected();
+        });
+    }
 
-            for (Keyframe keyframe : selected)
-            {
-                int index = sheet.channel.getKeyframes().indexOf(keyframe);
+    /**
+     * Bulk tick rewrite (spread / round / stack / future ops): one undo step
+     * that includes host {@link #afterBulkTickMutation} repairs (e.g. modifier
+     * column invariant).
+     */
+    private void runBulkTickMutation(Runnable mutation)
+    {
+        this.cacheKeyframes();
 
-                min = Math.min(min, index);
-                max = Math.max(max, index);
-            }
-
-            Keyframe minKf = sheet.channel.get(min);
-            Keyframe maxKf = sheet.channel.get(max);
-            int count = max - min;
-            float distance = (maxKf.getTick() - minKf.getTick()) / count;
-
-            sheet.channel.preNotify();
-
-            for (int i = 1; i < count; i++)
-            {
-                int index = i + min;
-                Keyframe kf = sheet.channel.get(index);
-
-                kf.setTick(minKf.getTick() + i * distance);
-            }
-
-            sheet.channel.postNotify();
-
-            sheet.selection.clear();
-
-            for (int i = min; i <= max; i++)
-            {
-                sheet.selection.add(i);
-            }
+        if (mutation != null)
+        {
+            mutation.run();
         }
 
-        this.getGraph().pickSelected();
         this.notifyAfterBulkTickMutation();
+        this.submitKeyframes();
+    }
+
+    private void discardKeyframeCache()
+    {
+        this.cache = null;
+        this.extraChannelCache = null;
     }
 
     /* Sheet editing */
@@ -1593,7 +1624,8 @@ public class UIKeyframes extends UIElement
                     newTick = Math.round(newTick);
                 }
 
-                keyframe.setTick(newTick, true);
+                /* Silent: BEFORE was cached at scale start; submit on commit. */
+                keyframe.setTick(newTick, false);
             }
         }
         else if (this.dragging == 0 && mouseHasMoved)

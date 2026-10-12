@@ -274,6 +274,12 @@ still use `ModifierKeyframeColumnSync` move paths; bulk UI ops hook
 (e.g. a variant of scale) should call the same helper / hook rather than
 re-implementing column rules.
 
+Bulk tick ops (**scale / spread / round / stack**) must use
+`cacheKeyframes` → silent channel mutates → `afterBulkTickMutation` (repair) →
+`submitKeyframes`. Scale caches at gesture start and submits on commit (cancel
+discards the cache). Otherwise `repairInstance` parent inserts/orphan drops
+land outside the undo pair.
+
 **Scope:** Column rules are **modifiers multi-track only**. Shared KF plumbing
 (`afterBulkTickMutation`, identity selection, cache expander, preSubmit) is
 generic and no-ops for non-modifier hosts that leave the hook unset.
