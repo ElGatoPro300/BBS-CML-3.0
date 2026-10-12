@@ -702,6 +702,11 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            if (videoRecorder != null)
+            {
+                videoRecorder.close();
+            }
+
             BBSMod.events.post(new AddonShutdownEvent());
             BBSResources.stopWatchdog();
             BBSRendering.deleteEffects();

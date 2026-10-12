@@ -133,7 +133,7 @@ public class UIFilmRecorder extends UIElement
         VideoRecorder recorder = this.getRecorder();
         UIContext context = this.getUIContext();
 
-        if (this.isRunning() || this.preparing || recorder.isRecording() || duration <= 0)
+        if (this.isRunning() || this.preparing || recorder.isRecording() || recorder.isFinalizing() || duration <= 0)
         {
             return;
         }
@@ -228,6 +228,12 @@ public class UIFilmRecorder extends UIElement
             return;
         }
 
+        if (!recorder.isRecording())
+        {
+            this.stop();
+            return;
+        }
+
         this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
@@ -306,6 +312,11 @@ public class UIFilmRecorder extends UIElement
 
         if (!this.isRecording())
         {
+            if (this.recordingStartTimeMs > 0L)
+            {
+                this.stop();
+            }
+
             return;
         }
 

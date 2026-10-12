@@ -61,6 +61,8 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
         this.keys().register(Keys.COPY, this.replays::copyReplay)
             .label(UIKeys.SCENE_REPLAYS_CONTEXT_COPY)
             .active(() -> this.replays.hasReplaySelection());
+        this.keys().register(Keys.CUT, this.replays::cutReplay)
+            .active(() -> this.replays.hasReplaySelection());
         this.keys().register(Keys.PASTE, () ->
         {
             MapType data = Window.getClipboardMap("_CopyReplay");
