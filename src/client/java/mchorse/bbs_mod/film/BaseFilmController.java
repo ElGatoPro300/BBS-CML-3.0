@@ -146,6 +146,7 @@ public abstract class BaseFilmController
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
             .camera(camera)
+            .animationTick(context.animationTick)
             .stencilMap(context.map)
             .color(context.color);
 
@@ -732,6 +733,7 @@ public abstract class BaseFilmController
     {
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)
+            .animationTick(replay.getTick(this.getTick()))
             .shadow(replay.shadow.get(), replay.shadowSize.get())
             .nameTag(replay.nameTag.get())
             .relative(replay.relative.get());

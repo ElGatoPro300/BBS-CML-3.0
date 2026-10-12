@@ -172,7 +172,7 @@ flowchart TB
 | Status | Feature | 2.2 refs | 3.0 notes |
 |--------|---------|----------|-----------|
 | ✅ | Billboard / Label / Model / Particle / Extruded / Block / Item / Anchor / Mob / VanillaParticle / Trail / Framebuffer / Structure | form registry | Present (deep options often 🟨) |
-| 🔳 | VideoForm (+ `UIVideoForm` / panel) | `VideoForm` | Missing |
+| ✅ | VideoForm (+ `UIVideoForm` / panel) | `VideoForm` | World-space playback implemented; positional audio deferred ([plan](video-form-plan.md)) |
 | 🔳 | FluidForm + fluid sim (+ UI) | `FluidForm`, `UIFluidForm*` | Missing |
 | 🔳 | LightForm (+ UI) | `LightForm`, `UILightForm*` | Missing |
 | ❌ | ShapeForm | `ShapeForm` | Excluded |
