@@ -38,14 +38,14 @@ import org.lwjgl.opengl.GL13;
 
 import java.util.function.Supplier;
 
-public class BillboardFormRenderer extends FormRenderer<BillboardForm>
+public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer<T>
 {
     private static final Quad quad = new Quad();
     private static final Quad uvQuad = new Quad();
 
     private static final Matrix4f matrix = new Matrix4f();
 
-    public BillboardFormRenderer(BillboardForm form)
+    public BillboardFormRenderer(T form)
     {
         super(form);
     }
@@ -97,14 +97,12 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
 
     private void renderModel(VertexFormat format, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
     {
-        Link t = this.form.texture.get();
+        Texture texture = this.getTexture(transition);
 
-        if (t == null)
+        if (texture == null || texture.width <= 0 || texture.height <= 0)
         {
             return;
         }
-
-        Texture texture = BBSModClient.getTextures().getTexture(t);
 
         float w = texture.width;
         float h = texture.height;
@@ -169,6 +167,13 @@ public class BillboardFormRenderer extends FormRenderer<BillboardForm>
         }
 
         this.renderQuad(format, texture, shader, matrices, overlay, light, overlayColor, transition);
+    }
+
+    protected Texture getTexture(float transition)
+    {
+        Link link = this.form.texture.get();
+
+        return link == null ? null : BBSModClient.getTextures().getTexture(link);
     }
 
     private void renderQuad(VertexFormat format, Texture texture, Supplier<ShaderProgram> shader, MatrixStack matrices, int overlay, int light, int overlayColor, float transition)
