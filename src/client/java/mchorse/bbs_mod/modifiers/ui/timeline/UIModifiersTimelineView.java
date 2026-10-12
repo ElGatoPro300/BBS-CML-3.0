@@ -35,6 +35,9 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
@@ -547,34 +550,93 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * Unified Scope companion: tick/interp factory chrome without a free float,
-     * plus Form↔Limb cycle (writes the exclusive weight pair).
+     * Form↔Limb cycle, and independent 0…1 weight trackpads for each scope.
      */
     private UIElement createScopeCompanionSidePanel(Keyframe keyframe, UIKeyframeSheet sheet)
     {
         String instanceId = sheet == null ? "" : ModifierKeyframePaths.extractInstanceId(sheet.id);
-        IKey title = this.paramLabelForSheet(sheet);
-        UIButton scopeButton = new UIButton(this.scopeCompanionButtonLabel(instanceId, keyframe), (b) ->
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        float[] weights = this.readScopeCompanionWeights(instanceId, keyframe);
+        float tick = this.scopeCompanionTick(modifier, keyframe);
+
+        ModifierTimelineAnimatableSink sink = null;
+
+        if (modifier != null && maps != null)
+        {
+            sink = new ModifierTimelineAnimatableSink(
+                modifier,
+                maps,
+                this.host.getKeyframeContext(),
+                () -> tick,
+                this.keyframeEditor.view,
+                this.host::onModified
+            );
+        }
+
+        ModifierTimelineAnimatableSink scopeSink = sink;
+        UITrackpad[] pads = new UITrackpad[2];
+
+        pads[0] = new UITrackpad((v) ->
+        {
+            if (scopeSink == null || pads[1] == null || v == null)
+            {
+                return;
+            }
+
+            this.writeScopeCompanionWeights(
+                scopeSink, instanceId, keyframe, v.floatValue(), (float) pads[1].getValue()
+            );
+        });
+        pads[1] = new UITrackpad((v) ->
+        {
+            if (scopeSink == null || pads[0] == null || v == null)
+            {
+                return;
+            }
+
+            this.writeScopeCompanionWeights(
+                scopeSink, instanceId, keyframe, (float) pads[0].getValue(), v.floatValue()
+            );
+        });
+
+        pads[0].limit(0D, 1D).setValue(weights[0]);
+        pads[1].limit(0D, 1D).setValue(weights[1]);
+        this.wireScopeCompanionTrackpad(pads[0], scopeSink);
+        this.wireScopeCompanionTrackpad(pads[1], scopeSink);
+
+        UIButton scopeButton = new UIButton(this.scopeCompanionButtonLabel(weights[0], weights[1]), (b) ->
         {
             this.cycleScopeCompanion(instanceId, keyframe);
-            b.label = this.scopeCompanionButtonLabel(instanceId, keyframe);
 
             if (keyframe != null)
             {
                 this.keyframeEditor.showEditPanel(this.createModifierKeyframeSidePanel(keyframe));
             }
+            else if (sheet != null)
+            {
+                this.keyframeEditor.showEditPanel(this.createScopeCompanionSidePanel(null, sheet));
+            }
         });
-        UIElement scopeRow = UI.labelRow(title, scopeButton);
+
+        UIElement chrome = new UIElement();
+        UIElement scopeRow = UI.labelRow(this.paramLabelForSheet(sheet), scopeButton);
+        UIElement formRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, pads[0]);
+        UIElement limbRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB, pads[1]);
+
+        chrome.column(UIConstants.SECTION_GAP).vertical().stretch();
+        chrome.add(scopeRow, formRow, limbRow);
 
         if (keyframe == null)
         {
-            return this.asScrollableSidePanel(scopeRow);
+            return this.asScrollableSidePanel(chrome);
         }
 
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
 
         if (factory == null)
         {
-            return this.asScrollableSidePanel(scopeRow);
+            return this.asScrollableSidePanel(chrome);
         }
 
         if (factory instanceof UINumericKeyframeFactory numeric)
@@ -584,43 +646,115 @@ public class UIModifiersTimelineView extends UIElement
 
         if (factory.scroll.getChildren().isEmpty())
         {
-            factory.scroll.add(scopeRow);
+            factory.scroll.add(chrome);
         }
         else
         {
-            factory.scroll.addBefore(factory.scroll.getChildren().get(0), scopeRow);
+            factory.scroll.addBefore(factory.scroll.getChildren().get(0), chrome);
         }
 
         return factory;
     }
 
-    private IKey scopeCompanionButtonLabel(String instanceId, Keyframe keyframe)
+    private float scopeCompanionTick(Modifier modifier, Keyframe keyframe)
+    {
+        if (keyframe != null)
+        {
+            return keyframe.getTick();
+        }
+
+        return modifier == null ? 0F : (float) this.resolveAnimatableTick(modifier);
+    }
+
+    private float[] readScopeCompanionWeights(String instanceId, Keyframe keyframe)
     {
         Modifier modifier = this.trackModel.findModifier(instanceId);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
         if (modifier == null || maps == null)
         {
-            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
+            return new float[] {1F, 0F};
         }
 
-        float tick = keyframe != null
-            ? keyframe.getTick()
-            : (float) this.resolveAnimatableTick(modifier);
-        float wForm = ModifierScopeWeights.resolveForm(
-            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
-        );
-        float wLimb = ModifierScopeWeights.resolveLimb(
-            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
-        );
+        float tick = this.scopeCompanionTick(modifier, keyframe);
 
+        return new float[] {
+            ModifierScopeWeights.resolveForm(
+                this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+            ),
+            ModifierScopeWeights.resolveLimb(
+                this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
+            )
+        };
+    }
+
+    private IKey scopeCompanionButtonLabel(float wForm, float wLimb)
+    {
         return wLimb > wForm
             ? UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
             : UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM;
     }
 
+    private void wireScopeCompanionTrackpad(UITrackpad trackpad, ModifierTimelineAnimatableSink sink)
+    {
+        if (trackpad == null || sink == null)
+        {
+            return;
+        }
+
+        trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) -> sink.beginEdit());
+        trackpad.getEvents().register(UITrackpadDragEndEvent.class, (e) -> sink.endEdit());
+    }
+
+    /**
+     * Writes both scope weights in one undo batch when already editing; otherwise
+     * opens a short batch so Form/Limb stay keyed together at the tick.
+     */
+    private void writeScopeCompanionWeights(
+        ModifierTimelineAnimatableSink sink,
+        String instanceId,
+        Keyframe keyframe,
+        float form,
+        float limb
+    )
+    {
+        if (sink == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        float clampedForm = form < 0F ? 0F : (form > 1F ? 1F : form);
+        float clampedLimb = limb < 0F ? 0F : (limb > 1F ? 1F : limb);
+        boolean batching = sink.isEditing();
+
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = this.scopeCompanionTick(
+            this.trackModel.findModifier(instanceId), keyframe
+        );
+
+        if (!batching)
+        {
+            sink.beginEdit();
+        }
+
+        try
+        {
+            sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, clampedForm);
+            sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, clampedLimb);
+        }
+        finally
+        {
+            if (!batching)
+            {
+                sink.endEdit();
+            }
+        }
+    }
+
     private void cycleScopeCompanion(String instanceId, Keyframe keyframe)
     {
+        float[] weights = this.readScopeCompanionWeights(instanceId, keyframe);
+        boolean preferLimb = weights[1] >= weights[0];
         Modifier modifier = this.trackModel.findModifier(instanceId);
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
@@ -629,16 +763,7 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        float tick = keyframe != null
-            ? keyframe.getTick()
-            : (float) this.resolveAnimatableTick(modifier);
-        float wForm = ModifierScopeWeights.resolveForm(
-            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
-        );
-        float wLimb = ModifierScopeWeights.resolveLimb(
-            this.host.getKeyframeContext(), maps, instanceId, tick, modifier.targetFilter
-        );
-        boolean preferLimb = wLimb >= wForm;
+        float tick = this.scopeCompanionTick(modifier, keyframe);
 
         this.stickyAnimatableInstanceId = instanceId;
         this.stickyAnimatableTick = tick;
@@ -652,25 +777,13 @@ public class UIModifiersTimelineView extends UIElement
             this.host::onModified
         );
 
-        sink.beginEdit();
-
-        try
-        {
-            if (preferLimb)
-            {
-                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
-                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
-            }
-            else
-            {
-                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
-                sink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
-            }
-        }
-        finally
-        {
-            sink.endEdit();
-        }
+        this.writeScopeCompanionWeights(
+            sink,
+            instanceId,
+            keyframe,
+            preferLimb ? 1F : 0F,
+            preferLimb ? 0F : 1F
+        );
     }
 
     private boolean isExpandedPackageSheet(UIKeyframeSheet sheet)

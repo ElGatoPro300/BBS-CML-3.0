@@ -251,7 +251,8 @@ When a modifier is in **expanded / multiple tracks** mode:
 5. Optional setting `bbs.config.modifiers.show_companion_tracks` (default
    **off**): when on, expanded multi-track nests companions under foldable
    subgroups (empty subgroups omitted):
-   - **Masks**: Scope first (unified `scope/form` + Form↔Limb cycle UI), then
+   - **Masks**: Scope first (unified track; side panel = Form↔Limb cycle +
+     independent 0…1 Form/Limb weight trackpads writing both channels), then
      mask weights ordered Translate→Rotate→Scale→Pivot × X→Y→Z.
    - **Limbs**: per-bone `targets/*` rows (sorted by path), factory 0…1.
    - Mask/target side panels stay factory-only (clamped **0…1**).
