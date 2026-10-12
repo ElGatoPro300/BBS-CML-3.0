@@ -280,6 +280,12 @@ Bulk tick ops (**scale / spread / round / stack**) must use
 discards the cache). Otherwise `repairInstance` parent inserts/orphan drops
 land outside the undo pair.
 
+**Paste / alt+duplicate:** `pasteKeyframes` caches while source selection is
+live (expander companions), ensures dest sheet(s) are in BEFORE, silent-inserts
+dope keys, runs `afterPaste` (companions + column repair, already silent), then
+`submitKeyframes`. Ctrl+Z must drop both pasted dope keys and copied
+scope/mask/targets.
+
 **Scope:** Column rules are **modifiers multi-track only**. Shared KF plumbing
 (`afterBulkTickMutation`, identity selection, cache expander, preSubmit) is
 generic and no-ops for non-modifier hosts that leave the hook unset.

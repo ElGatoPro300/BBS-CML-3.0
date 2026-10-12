@@ -908,24 +908,63 @@ public class UIKeyframes extends UIElement
     }
 
     /**
-     * Paste copied keyframes to clipboard
+     * Paste copied keyframes. One undo step: BEFORE (incl. dest sheet +
+     * companion extras while source selection is still live) → silent inserts
+     * + paste listeners → AFTER submit.
      */
     protected void pasteKeyframes(Map<String, PastedKeyframes> keyframes, float offset, int mouseY)
     {
         List<UIKeyframeSheet> sheets = this.currentGraph.getSheets();
-
-        this.currentGraph.clearSelection();
+        List<UIKeyframeSheet> destSheets = new ArrayList<>();
 
         if (keyframes.size() == 1)
         {
             UIKeyframeSheet current = this.currentGraph.getSheet(mouseY);
 
-            if (current == null)
+            if (current == null && !sheets.isEmpty())
             {
-                current =  sheets.get(0);
+                current = sheets.get(0);
             }
 
-            this.pasteKeyframesTo(current, keyframes.get(keyframes.keySet().iterator().next()), offset);
+            if (current != null)
+            {
+                destSheets.add(current);
+            }
+        }
+        else
+        {
+            for (Map.Entry<String, PastedKeyframes> entry : keyframes.entrySet())
+            {
+                for (UIKeyframeSheet property : sheets)
+                {
+                    if (property.id.equals(entry.getKey()))
+                    {
+                        destSheets.add(property);
+                    }
+                }
+            }
+        }
+
+        /* Snapshot while source selection still marks the column for expander. */
+        this.cacheKeyframes();
+
+        for (UIKeyframeSheet dest : destSheets)
+        {
+            this.ensureCachedSheet(dest);
+        }
+
+        this.currentGraph.clearSelection();
+
+        if (keyframes.size() == 1)
+        {
+            if (!destSheets.isEmpty())
+            {
+                this.pasteKeyframesTo(
+                    destSheets.get(0),
+                    keyframes.get(keyframes.keySet().iterator().next()),
+                    offset
+                );
+            }
         }
         else
         {
@@ -945,6 +984,11 @@ public class UIKeyframes extends UIElement
 
             for (Map.Entry<String, PastedKeyframes> entry : keyframes.entrySet())
             {
+                if (entry.getValue().keyframes.isEmpty())
+                {
+                    continue;
+                }
+
                 float entryMin = entry.getValue().keyframes.get(0).getTick();
 
                 for (UIKeyframeSheet property : sheets)
@@ -962,6 +1006,7 @@ public class UIKeyframes extends UIElement
         }
 
         this.currentGraph.pickSelected();
+        this.submitKeyframes();
     }
 
     private void pasteKeyframesTo(UIKeyframeSheet sheet, PastedKeyframes pastedKeyframes, float offset)
@@ -981,7 +1026,7 @@ public class UIKeyframes extends UIElement
 
             keyframe.setTick(destTick);
 
-            int index = sheet.channel.insert(keyframe.getTick(), keyframe.getValue());
+            int index = sheet.channel.insert(keyframe.getTick(), keyframe.getValue(), false);
             Keyframe inserted = sheet.channel.get(index);
 
             inserted.copy(keyframe);
@@ -997,6 +1042,28 @@ public class UIKeyframes extends UIElement
         {
             sheet.selection.add(sheet.channel.getKeyframes().indexOf(select));
         }
+    }
+
+    /**
+     * Force a sheet into the open BEFORE cache so paste/undo covers dest tracks
+     * that were not in the source selection.
+     */
+    private void ensureCachedSheet(UIKeyframeSheet sheet)
+    {
+        if (this.cache == null || sheet == null || sheet.channel == null)
+        {
+            return;
+        }
+
+        for (Pair<BaseType, UIKeyframeSheet> pair : this.cache.data)
+        {
+            if (pair.b == sheet)
+            {
+                return;
+            }
+        }
+
+        this.cache.data.add(new Pair<>(sheet.channel.toData(), sheet));
     }
 
     public UIKeyframes pasteTickListener(PasteTickListener listener)
