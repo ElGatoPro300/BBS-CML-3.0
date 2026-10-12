@@ -163,28 +163,39 @@ channels under the instance prefix.
 
 ## 4. Playback / compose
 
-### 4.1 Dual application
+### 4.1 Dual application (MTI amount × scope)
 
 For each applicable Shake (and similar DATA types) at tick `t`:
 
-1. Sample procedural `dx,dy,dz` and resolve `amount`/`speed`/`envelope` as today.
-2. Resolve mask weights `w_c` and scope weights `w_form`, `w_limb`.
-3. If `w_form > ε`: build delta with mask weights, scale contribution by `w_form`,
-   compose onto **form root** (existing form-scope path).
-4. If `w_limb > ε`: build delta with mask weights, scale by `w_limb`, compose onto
-   **selected limbs** (existing limb path + instance targets).
+1. Sample a **unit** procedural waveform from `speed` / phase (amount not baked in).
+2. Resolve **formStrength** / **limbStrength** via **multiply-then-interpolate (MTI)**
+   on `amount × w_form` and `amount × w_limb` (`ModifierAmountScopeMti`), then
+   multiply by `envelope(t)`.
+3. Resolve mask weights `w_c` as today.
+4. If `formStrength > ε`: apply unit sample × `formStrength` × mask onto **form root**.
+5. If `limbStrength > ε`: apply unit sample × `limbStrength` × `w_bone` × mask onto
+   **selected limbs**.
 
-Same sample can feed both applies; phase/stack index unchanged.
+**Why MTI:** `interp(amount) × interp(wScope)` bumps mid-fade when Form+amount0 →
+Limb+amount1 (form briefly receives rising amount while `wForm` is still &gt; 0).
+MTI interpolates the **products at amount-segment endpoints**, so that case stays
+form=0 and limb fades 0→1. Coexistence mid-fade remains valid when both endpoint
+products are non-zero.
+
+Same unit sample feeds both applies; phase/stack index unchanged.
 
 ### 4.2 Mask in compose
 
 `writeShakeDelta` (or overload) multiplies each axis by `w_c` (scale: `1 + dx*w_c`).
-Weight `0` ⇒ identity on that channel.
+Weight `0` ⇒ identity on that channel. (Mask×amount MTI is a possible later
+hardening; not required for the Form→Limb amount0 bump.)
 
 ### 4.3 Interpolation
 
-No custom easing in playback beyond `KeyframeChannel.interpolate`. CONST ⇒ hold
-until next key; linear ⇒ default crossfade; etc.
+Amount×scope strengths use the **amount** key’s interpolation on the products.
+Other channels (`speed`, `envelope`, mask, bones) still use plain
+`KeyframeChannel.interpolate`. CONST ⇒ hold product until next amount key;
+linear ⇒ product crossfade; etc.
 
 ---
 
@@ -318,8 +329,9 @@ Functional reference only — no monolith paste.
 - [ ] Mask toggle at key A does not change resolved weights at key B.
 - [ ] Axis / scope weight fades follow **that channel’s** interpolation (CONST =
       hold; linear = smooth, etc.).
-- [ ] Form→Limb: `scope/form` → 0 and `scope/limb` → 1 can coexist mid-way;
-      form root and limbs both receive weighted shake.
+- [ ] Form→Limb: `scope/form` → 0 and `scope/limb` → 1 can coexist mid-way when
+      both endpoint products are non-zero; Form+amt0 → Limb+amt1 keeps form at 0
+      (MTI).
 - [ ] Limb bones = keyed `targets/<limbPath>` × `scope/limb` (no bone dope rows).
 - [ ] Form editor still instance defaults only.
 - [ ] Expanded multi-track: parent track visible; common UI on parent; children
@@ -336,6 +348,7 @@ Functional reference only — no monolith paste.
 | # | Decision |
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
+| 1b | **MTI amount×scope:** playback uses `interp(amount×w)` per scope (not `interp(a)×interp(w)`), so Form+amt0 → Limb+amt1 does not shake the form mid-fade. |
 | 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync: parent moves/deletes children; no orphan parents. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |

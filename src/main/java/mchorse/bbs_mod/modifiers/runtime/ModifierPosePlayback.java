@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierAmountScopeMti;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -229,14 +230,18 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            ShakeSample sample = sampleShake(shake, context, maps, tick, index);
+            ShakeContribution contribution = resolveShakeContribution(
+                shake, context, maps, tick, index
+            );
 
-            if (sample == null)
+            if (contribution == null)
             {
                 continue;
             }
 
-            dispatchShake(formTransform, pose, bodyPartTransform, bodyPart, shake, sample, context, maps, tick);
+            dispatchShake(
+                formTransform, pose, bodyPartTransform, bodyPart, shake, contribution, context, maps, tick
+            );
         }
     }
 
@@ -246,7 +251,7 @@ public final class ModifierPosePlayback
         Transform bodyPartTransform,
         BodyPart bodyPart,
         ShakeModifier shake,
-        ShakeSample sample,
+        ShakeContribution contribution,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
@@ -257,22 +262,23 @@ public final class ModifierPosePlayback
         ToDoubleFunction<String> maskWeights = ModifierComponentMaskWeights.resolver(
             context, maps, instanceId, tick, shake.componentMask, defaults
         );
-        float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, shake.targetFilter);
-        float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, shake.targetFilter);
         float epsilon = ModifierScopeWeights.applyEpsilon();
+        ShakeSample sample = contribution.sample;
+        float formStrength = contribution.formStrength;
+        float limbStrength = contribution.limbStrength;
 
-        if (wForm > epsilon && formTransform != null)
+        if (formStrength > epsilon && formTransform != null)
         {
             ModifierTransformShakeApply.apply(
                 formTransform,
                 maskWeights,
-                sample.dx * wForm,
-                sample.dy * wForm,
-                sample.dz * wForm
+                sample.dx * formStrength,
+                sample.dy * formStrength,
+                sample.dz * formStrength
             );
         }
 
-        if (wLimb <= epsilon)
+        if (limbStrength <= epsilon)
         {
             return;
         }
@@ -287,7 +293,7 @@ public final class ModifierPosePlayback
                 float boneW = ModifierTargetWeights.resolve(
                     context, maps, instanceId, limbPath, tick, formTargets
                 );
-                float scale = wLimb * boneW;
+                float scale = limbStrength * boneW;
 
                 if (scale <= epsilon)
                 {
@@ -313,7 +319,7 @@ public final class ModifierPosePlayback
             float boneW = ModifierTargetWeights.resolve(
                 context, maps, instanceId, limbPath, tick, formTargets
             );
-            float scale = wLimb * boneW;
+            float scale = limbStrength * boneW;
 
             if (scale > epsilon)
             {
@@ -340,7 +346,11 @@ public final class ModifierPosePlayback
         return type == null ? ModifierTransformComponent.SHAKE_DEFAULT_IDS : type.getDefaultComponentMask();
     }
 
-    private static ShakeSample sampleShake(
+    /**
+     * Unit procedural sample (amount=1) plus MTI {@code amount×scope} strengths
+     * scaled by envelope. Skips when both strengths are ~0.
+     */
+    private static ShakeContribution resolveShakeContribution(
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
@@ -370,13 +380,20 @@ public final class ModifierPosePlayback
             envelope = 1F;
         }
 
-        float amount = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "amount"),
-            tick,
-            shake.amount.get()
-        );
+        float amountFallback = shake.amount.get();
+        float formStrength = ModifierAmountScopeMti.formStrength(
+            context, maps, instanceId, tick, amountFallback, shake.targetFilter
+        ) * envelope;
+        float limbStrength = ModifierAmountScopeMti.limbStrength(
+            context, maps, instanceId, tick, amountFallback, shake.targetFilter
+        ) * envelope;
+        float epsilon = ModifierScopeWeights.applyEpsilon();
+
+        if (formStrength <= epsilon && limbStrength <= epsilon)
+        {
+            return null;
+        }
+
         float speed = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
@@ -385,27 +402,20 @@ public final class ModifierPosePlayback
             shake.speed.get()
         );
 
-        amount *= envelope;
-
-        if (amount == 0F)
-        {
-            return null;
-        }
-
         /*
          * Phase follows concat stack index (form list / timeline order), not
          * instanceId — reordering slots changes the procedural mix (including
          * translate-only pairs) the same way swapping amount/speed between
          * tracks does. Compose math for pure T⊕T still commutes; this is
-         * order-dependent sampling.
+         * order-dependent sampling. Amplitude is applied per-scope via MTI.
          */
         float phase = phaseForStackIndex(stackIndex);
         float angle = tick * speed + phase;
-        float dx = (float) (Math.sin(angle) * amount);
-        float dy = (float) (Math.cos(angle) * amount * 0.5F);
-        float dz = (float) (Math.sin(angle * 0.5F) * amount * 0.5F);
+        float dx = (float) Math.sin(angle);
+        float dy = (float) (Math.cos(angle) * 0.5F);
+        float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
 
-        return new ShakeSample(dx, dy, dz);
+        return new ShakeContribution(new ShakeSample(dx, dy, dz), formStrength, limbStrength);
     }
 
     /** Stable per-slot phase in radians (golden-angle steps). */
@@ -417,6 +427,20 @@ public final class ModifierPosePlayback
         }
 
         return stackIndex * 2.3999632F;
+    }
+
+    private static final class ShakeContribution
+    {
+        private final ShakeSample sample;
+        private final float formStrength;
+        private final float limbStrength;
+
+        private ShakeContribution(ShakeSample sample, float formStrength, float limbStrength)
+        {
+            this.sample = sample;
+            this.formStrength = formStrength;
+            this.limbStrength = limbStrength;
+        }
     }
 
     private static final class ShakeSample
