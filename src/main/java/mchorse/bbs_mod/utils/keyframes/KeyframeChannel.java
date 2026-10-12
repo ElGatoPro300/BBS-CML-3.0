@@ -172,15 +172,33 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
     public void remove(int index)
     {
+        this.remove(index, true);
+    }
+
+    /**
+     * @param notify when false, mutates without Value pre/post notify (for
+     *               batching inside {@code cacheKeyframes}/{@code submitKeyframes}
+     *               so mid-coalesce removes cannot poison undo oldValue).
+     */
+    public void remove(int index, boolean notify)
+    {
         if (index < 0 || index > this.list.size() - 1)
         {
             return;
         }
 
-        this.preNotify();
+        if (notify)
+        {
+            this.preNotify();
+        }
+
         this.list.remove(index);
         this.sync();
-        this.postNotify();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
     }
 
     public void insertSpace(int where, int ticks)

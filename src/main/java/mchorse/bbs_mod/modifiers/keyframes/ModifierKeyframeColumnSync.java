@@ -350,8 +350,11 @@ public final class ModifierKeyframeColumnSync
                 && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
             {
                 /* Sparse mask/targets: when keep is null we already preferred
-                 * the last (incoming) key; dropping earlier = incoming wins. */
-                channel.remove(i);
+                 * the last (incoming) key; dropping earlier = incoming wins.
+                 * Silent: coalesce runs inside cache/submit (or dirty nudge);
+                 * notifying here would cache mid-merge "two keys at dest" as
+                 * undo oldValue and break Ctrl+Z. */
+                channel.remove(i, false);
             }
         }
     }
