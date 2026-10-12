@@ -16,6 +16,7 @@ public class ShakeModifierType implements IModifierType
 
     /* Compact package track uses params.get(0) — keep a float curve (amount) first. */
     private static final List<String> ANIMATABLE = List.of("amount", "speed", "envelope", "enabled");
+    private static final List<String> DOPE_TRACKS = List.of("amount", "speed");
 
     @Override
     public Link getId()
@@ -45,6 +46,12 @@ public class ShakeModifierType implements IModifierType
     public List<String> getAnimatableParams()
     {
         return ANIMATABLE;
+    }
+
+    @Override
+    public List<String> getDopeTrackParams()
+    {
+        return DOPE_TRACKS;
     }
 
     @Override

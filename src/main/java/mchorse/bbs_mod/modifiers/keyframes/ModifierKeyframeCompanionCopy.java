@@ -1,0 +1,265 @@
+package mchorse.bbs_mod.modifiers.keyframes;
+
+import mchorse.bbs_mod.modifiers.model.ModifierComponentMask;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
+
+/**
+ * Copies inspector-only companion channels ({@code scope/*}, {@code mask/*},
+ * {@code targets/*}) from one tick to another by sampling resolved weights at
+ * the source tick. Used when dope-track keys are duplicated/pasted.
+ *
+ * <p>Scope is written as an <em>exclusive</em> Form/Limb pair matching the
+ * dominant weight at the source (never a mixed form+limb state on the dest).</p>
+ */
+public final class ModifierKeyframeCompanionCopy
+{
+    private static final float TICK_EPSILON = 1.0E-4F;
+
+    private ModifierKeyframeCompanionCopy()
+    {
+    }
+
+    public static void copyTick(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        ModifierTargetFilter filter,
+        ModifierComponentMask componentMask,
+        float sourceTick,
+        float destTick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        if (Math.abs(sourceTick - destTick) <= TICK_EPSILON)
+        {
+            return;
+        }
+
+        if (type != null && type.supportsKeyedScopeWeights())
+        {
+            float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, sourceTick, filter);
+            float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, sourceTick, filter);
+            float[] exclusive = ModifierScopeWeights.exclusivePair(wForm, wLimb);
+
+            copyFloatPath(
+                maps,
+                ModifierKeyframePaths.scopeFormPath(instanceId),
+                exclusive[0],
+                sourceTick,
+                destTick
+            );
+            copyFloatPath(
+                maps,
+                ModifierKeyframePaths.scopeLimbPath(instanceId),
+                exclusive[1],
+                sourceTick,
+                destTick
+            );
+        }
+
+        copyMaskCompanions(context, maps, instanceId, type, filter, componentMask, sourceTick, destTick);
+        copyTargetCompanions(context, maps, instanceId, filter, sourceTick, destTick);
+    }
+
+    private static void copyMaskCompanions(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        ModifierTargetFilter filter,
+        ModifierComponentMask componentMask,
+        float sourceTick,
+        float destTick
+    )
+    {
+        Set<String> componentIds = new HashSet<>();
+
+        if (type != null)
+        {
+            ModifierScope scope = filter == null ? ModifierScope.FORM : filter.getScope();
+            List<String> options = type.getComponentMaskOptions(scope);
+
+            if (options != null)
+            {
+                componentIds.addAll(options);
+            }
+
+            List<String> animatable = type.getAnimatableMaskComponents();
+
+            if (animatable != null)
+            {
+                componentIds.addAll(animatable);
+            }
+
+            List<String> defaults = type.getDefaultComponentMask();
+
+            if (defaults != null)
+            {
+                componentIds.addAll(defaults);
+            }
+        }
+
+        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        maps.forEachPath(path ->
+        {
+            if (path != null && path.startsWith(prefix) && ModifierKeyframePaths.isMaskPath(path))
+            {
+                String componentId = ModifierKeyframePaths.extractMaskComponentId(path);
+
+                if (!componentId.isEmpty())
+                {
+                    componentIds.add(componentId);
+                }
+            }
+        });
+
+        List<String> defaultsWhenEmpty = type == null ? List.of() : type.getDefaultComponentMask();
+
+        for (String componentId : componentIds)
+        {
+            if (componentId == null || componentId.isEmpty())
+            {
+                continue;
+            }
+
+            float value = ModifierComponentMaskWeights.resolve(
+                context,
+                maps,
+                instanceId,
+                componentId,
+                sourceTick,
+                componentMask,
+                defaultsWhenEmpty
+            );
+
+            copyFloatPath(
+                maps,
+                ModifierKeyframePaths.maskPath(instanceId, componentId),
+                value,
+                sourceTick,
+                destTick
+            );
+        }
+    }
+
+    private static void copyTargetCompanions(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierTargetFilter filter,
+        float sourceTick,
+        float destTick
+    )
+    {
+        Set<String> limbPaths = new HashSet<>();
+        Set<String> formTargets = filter == null ? Set.of() : filter.targets.get();
+        String prefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        maps.forEachPath(path ->
+        {
+            if (path != null && path.startsWith(prefix) && ModifierKeyframePaths.isTargetPath(path))
+            {
+                String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
+
+                if (!limbPath.isEmpty())
+                {
+                    limbPaths.add(limbPath);
+                }
+            }
+        });
+
+        if (formTargets != null)
+        {
+            limbPaths.addAll(formTargets);
+        }
+
+        for (String limbPath : limbPaths)
+        {
+            if (limbPath == null || limbPath.isEmpty())
+            {
+                continue;
+            }
+
+            float value = ModifierTargetWeights.resolve(
+                context,
+                maps,
+                instanceId,
+                limbPath,
+                sourceTick,
+                formTargets
+            );
+
+            copyFloatPath(
+                maps,
+                ModifierKeyframePaths.targetPath(instanceId, limbPath),
+                value,
+                sourceTick,
+                destTick
+            );
+        }
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void copyFloatPath(
+        ModifierKeyframeMaps maps,
+        String path,
+        float value,
+        float sourceTick,
+        float destTick
+    )
+    {
+        if (path == null || path.isEmpty())
+        {
+            return;
+        }
+
+        KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(path, KeyframeFactories.FLOAT);
+
+        if (channel == null)
+        {
+            return;
+        }
+
+        Keyframe<Float> sourceKey = findKeyAt(channel, sourceTick);
+        int index = channel.insert(destTick, value, false);
+        Keyframe<Float> inserted = channel.get(index);
+
+        if (inserted != null && sourceKey != null)
+        {
+            inserted.copyOverExtra(sourceKey);
+        }
+    }
+
+    private static Keyframe<Float> findKeyAt(KeyframeChannel<Float> channel, float tick)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return null;
+        }
+
+        for (Keyframe<Float> keyframe : channel.getKeyframes())
+        {
+            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+            {
+                return keyframe;
+            }
+        }
+
+        return null;
+    }
+}

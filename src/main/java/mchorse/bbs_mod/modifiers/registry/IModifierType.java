@@ -40,6 +40,15 @@ public interface IModifierType
     }
 
     /**
+     * Params that define dope-sheet track ticks (and scope-seed sibling ticks).
+     * Default: {@link #getAnimatableParams()}.
+     */
+    public default List<String> getDopeTrackParams()
+    {
+        return this.getAnimatableParams();
+    }
+
+    /**
      * Component ids that may be keyed as {@code mask/<id>} float weights.
      * Default: same as {@link #getComponentMaskOptions(ModifierScope)} for FORM.
      */

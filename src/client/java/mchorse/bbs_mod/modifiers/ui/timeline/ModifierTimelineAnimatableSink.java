@@ -4,7 +4,10 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -35,6 +38,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     private final Runnable afterCommit;
 
     private boolean batching;
+    /** Frozen tick for the open batch so mid-click selection loss cannot move writes. */
+    private Double writeTickPin;
 
     public ModifierTimelineAnimatableSink(
         Modifier modifier,
@@ -56,6 +61,12 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public ModifierKeyframeMaps getMaps()
+    {
+        return this.maps;
+    }
+
+    @Override
     public void beginEdit()
     {
         if (this.batching)
@@ -64,6 +75,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         this.batching = true;
+        this.writeTickPin = this.tickSupplier.getAsDouble();
 
         if (this.keyframes != null)
         {
@@ -80,6 +92,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         this.batching = false;
+        this.writeTickPin = null;
 
         if (this.keyframes != null)
         {
@@ -113,7 +126,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.context,
             this.maps,
             this.resolveWritePath(paramId),
-            (float) this.tickSupplier.getAsDouble(),
+            this.activeTick(),
             formDefault
         );
     }
@@ -136,9 +149,19 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.context,
             this.maps,
             this.resolveWritePath(paramId),
-            (float) this.tickSupplier.getAsDouble(),
+            this.activeTick(),
             formDefault
         );
+    }
+
+    private float activeTick()
+    {
+        if (this.writeTickPin != null)
+        {
+            return this.writeTickPin.floatValue();
+        }
+
+        return (float) this.tickSupplier.getAsDouble();
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
@@ -171,7 +194,33 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             this.keyframes.cacheKeyframes();
         }
 
-        channel.insert((float) this.tickSupplier.getAsDouble(), value, !useCacheSubmit);
+        float tick = singleShot ? (float) this.tickSupplier.getAsDouble() : this.activeTick();
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+
+        if (paramId.startsWith("scope/"))
+        {
+            ModifierScopeChannelSeeder.ensureSiblingTicksPinned(
+                this.maps,
+                this.modifier.instanceId.get(),
+                this.modifier.targetFilter,
+                type,
+                tick
+            );
+        }
+
+        channel.insert(tick, value, !useCacheSubmit);
+
+        if (paramId.startsWith("scope/") && value instanceof Float scopeValue)
+        {
+            ModifierScopeChannelSeeder.ensureComplementaryKeyAtTick(
+                this.maps,
+                this.modifier.instanceId.get(),
+                type,
+                tick,
+                paramId.substring("scope/".length()),
+                scopeValue.floatValue()
+            );
+        }
 
         if (useCacheSubmit)
         {

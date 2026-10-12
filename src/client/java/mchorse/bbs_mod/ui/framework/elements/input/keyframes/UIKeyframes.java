@@ -79,6 +79,12 @@ public class UIKeyframes extends UIElement
     private Object originalV;
 
     private Runnable changeCallback;
+    /**
+     * Optional hook after a keyframe is pasted/duplicated onto a sheet
+     * (clipboard paste and alt+click column duplicate). Args: sheet, source tick
+     * before remapping, destination tick after insert.
+     */
+    private PasteTickListener pasteTickListener;
 
     /* Fields */
 
@@ -822,19 +828,40 @@ public class UIKeyframes extends UIElement
 
         for (Keyframe keyframe : pastedKeyframes.keyframes)
         {
-            keyframe.setTick(keyframe.getTick() - firstX + offset);
+            float sourceTick = keyframe.getTick();
+            float destTick = sourceTick - firstX + offset;
+
+            keyframe.setTick(destTick);
 
             int index = sheet.channel.insert(keyframe.getTick(), keyframe.getValue());
             Keyframe inserted = sheet.channel.get(index);
 
             inserted.copy(keyframe);
             toSelect.add(inserted);
+
+            if (this.pasteTickListener != null)
+            {
+                this.pasteTickListener.onPasted(sheet, sourceTick, destTick);
+            }
         }
 
         for (Keyframe select : toSelect)
         {
             sheet.selection.add(sheet.channel.getKeyframes().indexOf(select));
         }
+    }
+
+    public UIKeyframes pasteTickListener(PasteTickListener listener)
+    {
+        this.pasteTickListener = listener;
+
+        return this;
+    }
+
+    @FunctionalInterface
+    public interface PasteTickListener
+    {
+        public void onPasted(UIKeyframeSheet sheet, float sourceTick, float destTick);
     }
 
     /* Getters & setters */

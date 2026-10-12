@@ -478,26 +478,44 @@ public abstract class UIModifierPanel extends UIElement
 
     private float readScopeFormWeight()
     {
-        float formDefault = ModifierScopeWeights.defaultFormWeight(this.modifier.targetFilter);
+        if (this.modifier == null)
+        {
+            return 1F;
+        }
 
         if (this.animatableSink != null)
         {
-            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, formDefault);
+            float fallback = ModifierScopeWeights.fallbackFormWeight(
+                this.animatableSink.getMaps(),
+                this.modifier.instanceId.get(),
+                this.modifier.targetFilter
+            );
+
+            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, fallback);
         }
 
-        return formDefault;
+        return ModifierScopeWeights.defaultFormWeight(this.modifier.targetFilter);
     }
 
     private float readScopeLimbWeight()
     {
-        float formDefault = ModifierScopeWeights.defaultLimbWeight(this.modifier.targetFilter);
+        if (this.modifier == null)
+        {
+            return 0F;
+        }
 
         if (this.animatableSink != null)
         {
-            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, formDefault);
+            float fallback = ModifierScopeWeights.fallbackLimbWeight(
+                this.animatableSink.getMaps(),
+                this.modifier.instanceId.get(),
+                this.modifier.targetFilter
+            );
+
+            return this.animatableSink.readFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, fallback);
         }
 
-        return formDefault;
+        return ModifierScopeWeights.defaultLimbWeight(this.modifier.targetFilter);
     }
 
     private ModifierScope maskOptionsScope(float wForm, float wLimb)
@@ -709,17 +727,12 @@ public abstract class UIModifierPanel extends UIElement
         this.fillLimbRoot();
     }
 
+    /**
+     * Scope chrome is Form or Limb (dominant), never a mixed "form + limb" label.
+     */
     private IKey scopeLabel(float wForm, float wLimb)
     {
-        boolean formOn = wForm > ModifierScopeWeights.applyEpsilon();
-        boolean limbOn = wLimb > ModifierScopeWeights.applyEpsilon();
-
-        if (formOn && limbOn)
-        {
-            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_MIXED;
-        }
-
-        if (limbOn)
+        if (wLimb > wForm)
         {
             return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;
         }

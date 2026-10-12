@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+
 /**
  * When set on a timeline-mounted {@code UIModifierPanel}, animatable params
  * read/write replay or state keyframes instead of form defaults.
@@ -9,6 +11,12 @@ public interface ModifierAnimatableSink
     void writeFloat(String paramId, float value);
 
     float readFloat(String paramId, float formDefault);
+
+    /** Maps for pair-aware scope fallbacks; {@code null} when not timeline-backed. */
+    default ModifierKeyframeMaps getMaps()
+    {
+        return null;
+    }
 
     default void writeBoolean(String paramId, boolean value)
     {

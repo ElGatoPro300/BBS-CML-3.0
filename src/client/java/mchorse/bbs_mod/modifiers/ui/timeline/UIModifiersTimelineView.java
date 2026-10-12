@@ -5,11 +5,13 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionCopy;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
@@ -100,6 +102,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.setUndoId(this.host.getUndoId());
         this.keyframeEditor.view.duration(this.host.getDuration());
         this.keyframeEditor.view.trackHeaderChrome(this.headerChrome);
+        this.keyframeEditor.view.pasteTickListener(this::onModifierDopeKeyPasted);
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
@@ -525,6 +528,56 @@ public class UIModifiersTimelineView extends UIElement
         this.lastInspectorSyncToken = this.inspectorSyncToken(modifier);
 
         return panel;
+    }
+
+    /**
+     * Alt+click / clipboard paste of a visible dope key does not include hidden
+     * companion channels — sample scope/mask/targets at the source onto dest.
+     * Scope is written as an exclusive Form/Limb pair (never mixed).
+     */
+    private void onModifierDopeKeyPasted(UIKeyframeSheet sheet, float sourceTick, float destTick)
+    {
+        if (sheet == null || sheet.id == null)
+        {
+            return;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+        if (instanceId.isEmpty() || paramId.isEmpty())
+        {
+            return;
+        }
+
+        if (ModifierKeyframePaths.isMaskPath(sheet.id)
+            || ModifierKeyframePaths.isScopePath(sheet.id)
+            || ModifierKeyframePaths.isTargetPath(sheet.id))
+        {
+            return;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null)
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        ModifierKeyframeCompanionCopy.copyTick(
+            this.host.getKeyframeContext(),
+            maps,
+            instanceId,
+            type,
+            modifier.targetFilter,
+            modifier.componentMask,
+            sourceTick,
+            destTick
+        );
+        this.host.onModified();
     }
 
     /**
