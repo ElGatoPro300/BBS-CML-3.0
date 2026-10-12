@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.model.Dilation;
 import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.ModelTransform;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
@@ -45,12 +46,12 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
 
         this.prepareBiped(target, transition);
-        this.applyPart(model, "head", this.biped.head, 0F, 0F, 0F);
-        this.applyPart(model, "torso", this.biped.body, 0F, 0F, 0F);
-        this.applyPart(model, "right_arm", this.biped.rightArm, -5F, 2F, 0F);
-        this.applyPart(model, "left_arm", this.biped.leftArm, 5F, 2F, 0F);
-        this.applyPart(model, "right_leg", this.biped.rightLeg, -1.9F, 12F, 0F);
-        this.applyPart(model, "left_leg", this.biped.leftLeg, 1.9F, 12F, 0F);
+        this.applyPart(model, "head", this.biped.head);
+        this.applyPart(model, "torso", this.biped.body);
+        this.applyPart(model, "right_arm", this.biped.rightArm);
+        this.applyPart(model, "left_arm", this.biped.leftArm);
+        this.applyPart(model, "right_leg", this.biped.rightLeg);
+        this.applyPart(model, "left_leg", this.biped.leftLeg);
         this.applyRoot(target, model, state, transition);
 
         if (this.basePost != null)
@@ -61,6 +62,15 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
 
     private void prepareBiped(IEntity target, float transition)
     {
+        /* Vanilla leaves some pivots untouched in individual poses. Start each
+         * evaluation from the model's own neutral pivots, including after seeking. */
+        this.biped.head.resetTransform();
+        this.biped.body.resetTransform();
+        this.biped.rightArm.resetTransform();
+        this.biped.leftArm.resetTransform();
+        this.biped.rightLeg.resetTransform();
+        this.biped.leftLeg.resetTransform();
+
         PlayerAnimationState state = target.getPlayerAnimationState();
         this.biped.sneaking = this.entity.isSneaking();
         this.biped.riding = state.has(PlayerAnimationState.RIDING);
@@ -75,7 +85,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             target.getAge() + transition, sleeping ? 0F : headYaw - bodyYaw, sleeping ? 0F : pitch);
     }
 
-    private void applyPart(IModel model, String name, ModelPart part, float restX, float restY, float restZ)
+    private void applyPart(IModel model, String name, ModelPart part)
     {
         RigBone bone = model.getBone(name);
 
@@ -90,7 +100,12 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         float units = bone.isRotationInDegrees() ? 1F : 1F / 16F;
 
         transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -part.yaw * factor, (flipped ? -part.roll : part.roll) * factor);
-        transform.translate.add(-(part.pivotX - restX) * units, -(part.pivotY - restY) * units, (part.pivotZ - restZ) * units);
+        ModelTransform rest = part.getDefaultTransform();
+
+        /* Transfer only animation displacement; the destination rig retains its
+         * own rest offsets instead of inheriting the vanilla player's dimensions. */
+        transform.translate.add(-(part.pivotX - rest.pivotX) * units,
+            -(part.pivotY - rest.pivotY) * units, (part.pivotZ - rest.pivotZ) * units);
     }
 
     private void applyRoot(IEntity target, IModel model, PlayerAnimationState state, float transition)
