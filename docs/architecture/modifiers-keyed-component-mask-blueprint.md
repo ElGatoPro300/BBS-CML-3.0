@@ -248,6 +248,9 @@ When a modifier is in **expanded / multiple tracks** mode:
 3. Selecting a **dope child** (`amount` / `speed` / …) shows **factory only**:
    param **label above** + primary value field moved **down** (`IKey` titles).
 4. Compact mode: one package track (first dope param) + full inspector as today.
+5. Optional setting `bbs.config.modifiers.show_companion_tracks` (default
+   **off**): when on, expanded multi-track also lists companion channels
+   (scope / mask / existing targets) as child dope rows.
 
 #### Column sync (parent ↔ dope children)
 

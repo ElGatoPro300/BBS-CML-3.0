@@ -244,6 +244,8 @@
     "bbs.config.model_blocks.tooltip": "Opciones relacionadas con los bloques de modelos",
     "bbs.config.modifiers.enabled": "Activar modificadores de forma experimentales",
     "bbs.config.modifiers.enabled-comment": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
+    "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks compañeros",
+    "bbs.config.modifiers.show_companion_tracks-comment": "En el modo de múltiples tracks, muestra también en la timeline los canales compañeros secundarios (scope, máscara y objetivos de limbs). Desactivado por defecto.",
     "bbs.config.modifiers.title": "Modificadores",
     "bbs.config.modifiers.tooltip": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
     "bbs.config.multiskin.multithreaded": "Procesamiento multihilo",

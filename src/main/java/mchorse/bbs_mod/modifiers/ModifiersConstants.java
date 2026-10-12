@@ -23,6 +23,12 @@ public final class ModifiersConstants
     public static final String SETTINGS_ENABLED_KEY = "enabled";
 
     /**
+     * When true, expanded multi-track timeline also shows inspector-only
+     * companion channels (scope / mask / targets). Default off.
+     */
+    public static final String SETTINGS_SHOW_COMPANION_TRACKS_KEY = "show_companion_tracks";
+
+    /**
      * Default for the unfinished feature gate. Keep false until form/film UI
      * is ready to show; flipping the setting alone must not expose unfinished
      * panels until those panels check {@link ModifiersFeatures#isEnabled()}.

@@ -244,6 +244,8 @@
     "bbs.config.model_blocks.tooltip": "Options related to model blocks",
     "bbs.config.modifiers.enabled": "Enable experimental form modifiers",
     "bbs.config.modifiers.enabled-comment": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
+    "bbs.config.modifiers.show_companion_tracks": "Show companion tracks",
+    "bbs.config.modifiers.show_companion_tracks-comment": "In multiple-tracks mode, also show secondary companion channels (scope, mask, and limb targets) on the timeline. Off by default.",
     "bbs.config.modifiers.title": "Modifiers",
     "bbs.config.modifiers.tooltip": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
     "bbs.config.multiskin.multithreaded": "Multi-threaded processing",

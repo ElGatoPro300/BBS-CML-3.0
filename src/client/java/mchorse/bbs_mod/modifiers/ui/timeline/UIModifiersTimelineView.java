@@ -408,6 +408,9 @@ public class UIModifiersTimelineView extends UIElement
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         StringBuilder builder = new StringBuilder();
 
+        builder.append(BBSSettings.modifiersShowCompanionTracks != null
+            && BBSSettings.modifiersShowCompanionTracks.get() ? '1' : '0').append('\n');
+
         for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
         {
             String id = entry.modifier().instanceId.get();
