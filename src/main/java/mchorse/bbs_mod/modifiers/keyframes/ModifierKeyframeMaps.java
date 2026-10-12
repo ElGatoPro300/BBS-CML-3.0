@@ -4,6 +4,7 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
+import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -194,6 +195,88 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         this.activeBanks.remove(instanceId);
+    }
+
+    /**
+     * Undo/redo safety: channel ids contain {@code '/'} and empty channels are
+     * omitted from {@link #toData()}, so a later maps reload can drop a path that
+     * a {@code ValueChangeUndo} still points at. Recreate the channel from the
+     * undo payload so Ctrl+Z after wiping keys cannot crash.
+     */
+    public static KeyframeChannel<?> ensureChannelForUndo(
+        ValueGroup root,
+        DataPath absolutePath,
+        BaseType channelData
+    )
+    {
+        if (root == null || absolutePath == null || channelData == null || !channelData.isMap())
+        {
+            return null;
+        }
+
+        MapType map = channelData.asMap();
+        String typeKey = map.getString("type");
+
+        if (typeKey == null || typeKey.isEmpty() || !KeyframeFactories.FACTORIES.containsKey(typeKey))
+        {
+            return null;
+        }
+
+        int mapsIndex = -1;
+
+        for (int i = 0; i < absolutePath.size(); i++)
+        {
+            if ("modifier_keyframes".equals(absolutePath.strings.get(i)))
+            {
+                mapsIndex = i;
+
+                break;
+            }
+        }
+
+        if (mapsIndex < 0 || mapsIndex >= absolutePath.size() - 1)
+        {
+            return null;
+        }
+
+        BaseValue mapsValue;
+
+        try
+        {
+            mapsValue = root.getRecursively(absolutePath.getTo(mapsIndex + 1));
+        }
+        catch (IllegalStateException ignored)
+        {
+            return null;
+        }
+
+        if (!(mapsValue instanceof ModifierKeyframeMaps maps))
+        {
+            return null;
+        }
+
+        StringBuilder channelPath = new StringBuilder();
+
+        for (int i = mapsIndex + 1; i < absolutePath.size(); i++)
+        {
+            if (channelPath.length() > 0)
+            {
+                channelPath.append('/');
+            }
+
+            channelPath.append(absolutePath.strings.get(i));
+        }
+
+        String path = channelPath.toString();
+
+        if (path.isEmpty())
+        {
+            return null;
+        }
+
+        IKeyframeFactory<?> factory = KeyframeFactories.FACTORIES.get(typeKey);
+
+        return maps.getOrCreate(path, factory);
     }
 
     public void shift(float tick)
