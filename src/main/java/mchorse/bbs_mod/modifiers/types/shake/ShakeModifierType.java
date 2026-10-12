@@ -14,7 +14,7 @@ public class ShakeModifierType implements IModifierType
 {
     public static final Link ID = Link.bbs("shake");
 
-    private static final List<String> ANIMATABLE = List.of("amount", "speed");
+    private static final List<String> ANIMATABLE = List.of("enabled", "envelope", "amount", "speed");
 
     @Override
     public Link getId()

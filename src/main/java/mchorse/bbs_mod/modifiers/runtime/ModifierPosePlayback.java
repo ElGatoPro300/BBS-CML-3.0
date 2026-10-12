@@ -205,7 +205,20 @@ public final class ModifierPosePlayback
             /* Every visible stack slot consumes an index (matches timeline / form list). */
             int index = stackIndex[0]++;
 
-            if (!(modifier instanceof ShakeModifier shake) || !shake.enabled.get())
+            if (!(modifier instanceof ShakeModifier shake))
+            {
+                continue;
+            }
+
+            boolean enabled = ModifierKeyframeResolver.resolveBoolean(
+                context,
+                maps,
+                ModifierKeyframePaths.path(shake.instanceId.get(), "enabled"),
+                tick,
+                shake.enabled.get()
+            );
+
+            if (!enabled)
             {
                 continue;
             }
@@ -311,7 +324,14 @@ public final class ModifierPosePlayback
         int stackIndex
     )
     {
-        float envelope = shake.envelope.get();
+        String instanceId = shake.instanceId.get();
+        float envelope = ModifierKeyframeResolver.resolveFloat(
+            context,
+            maps,
+            ModifierKeyframePaths.path(instanceId, "envelope"),
+            tick,
+            shake.envelope.get()
+        );
 
         if (envelope <= 0F)
         {
@@ -323,21 +343,17 @@ public final class ModifierPosePlayback
             envelope = 1F;
         }
 
-        String instanceId = shake.instanceId.get();
-        String amountPath = ModifierKeyframePaths.path(instanceId, "amount");
-        String speedPath = ModifierKeyframePaths.path(instanceId, "speed");
-
         float amount = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            amountPath,
+            ModifierKeyframePaths.path(instanceId, "amount"),
             tick,
             shake.amount.get()
         );
         float speed = ModifierKeyframeResolver.resolveFloat(
             context,
             maps,
-            speedPath,
+            ModifierKeyframePaths.path(instanceId, "speed"),
             tick,
             shake.speed.get()
         );

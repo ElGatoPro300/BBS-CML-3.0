@@ -18,9 +18,8 @@ import java.util.function.DoubleSupplier;
  * tick (selected keyframe of this modifier, else playhead); reads via
  * {@link ModifierKeyframeResolver} at the same tick.
  *
- * <p>Supports instance {@link BaseKeyframeFactoryValue} params (amount/speed)
- * and path-only channels ({@code mask/*}, {@code scope/*}) without instance
- * ValueFloat children.</p>
+ * <p>Supports instance {@link BaseKeyframeFactoryValue} params (amount/speed/
+ * enabled/envelope) and path-only channels ({@code mask/*}, {@code scope/*}).</p>
  *
  * <p>Writes are batched through {@link UIKeyframes#cacheKeyframes()} /
  * {@link UIKeyframes#submitKeyframes()} so trackpad drags become one undo step.</p>
@@ -98,7 +97,53 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     @Override
     public void writeFloat(String paramId, float value)
     {
+        this.insertValue(paramId, value);
+    }
+
+    @Override
+    public float readFloat(String paramId, float formDefault)
+    {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return formDefault;
+        }
+
+        return ModifierKeyframeResolver.resolveFloat(
+            this.context,
+            this.maps,
+            this.resolveWritePath(paramId),
+            (float) this.tickSupplier.getAsDouble(),
+            formDefault
+        );
+    }
+
+    @Override
+    public void writeBoolean(String paramId, boolean value)
+    {
+        this.insertValue(paramId, value);
+    }
+
+    @Override
+    public boolean readBoolean(String paramId, boolean formDefault)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return formDefault;
+        }
+
+        return ModifierKeyframeResolver.resolveBoolean(
+            this.context,
+            this.maps,
+            this.resolveWritePath(paramId),
+            (float) this.tickSupplier.getAsDouble(),
+            formDefault
+        );
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private void insertValue(String paramId, Object value)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty() || value == null)
         {
             return;
         }
@@ -110,7 +155,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return;
         }
 
-        KeyframeChannel<Float> channel = this.channelForWrite(paramId, path);
+        KeyframeChannel channel = this.channelForWrite(paramId, path);
 
         if (channel == null)
         {
@@ -143,25 +188,6 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
     }
 
-    @Override
-    public float readFloat(String paramId, float formDefault)
-    {
-        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
-        {
-            return formDefault;
-        }
-
-        String path = this.resolveWritePath(paramId);
-
-        return ModifierKeyframeResolver.resolveFloat(
-            this.context,
-            this.maps,
-            path,
-            (float) this.tickSupplier.getAsDouble(),
-            formDefault
-        );
-    }
-
     private String resolveWritePath(String paramId)
     {
         String instanceId = this.modifier.instanceId.get();
@@ -179,24 +205,20 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         return ModifierKeyframePaths.path(instanceId, paramId);
     }
 
-    @SuppressWarnings("unchecked")
-    private KeyframeChannel<Float> channelForWrite(String paramId, String path)
+    @SuppressWarnings("rawtypes")
+    private KeyframeChannel channelForWrite(String paramId, String path)
     {
         BaseValue field = this.modifier.get(paramId);
 
         if (field instanceof BaseKeyframeFactoryValue<?> factoryValue)
         {
-            KeyframeChannel<?> raw = this.maps.getOrCreate(path, factoryValue.getFactory());
-
-            return raw == null ? null : (KeyframeChannel<Float>) raw;
+            return this.maps.getOrCreate(path, factoryValue.getFactory());
         }
 
-        /* mask/* and scope/* (and unknown float overlays) use the shared float factory. */
+        /* mask/* and scope/* use the shared float factory. */
         if (paramId.startsWith("mask/") || paramId.startsWith("scope/"))
         {
-            KeyframeChannel<?> raw = this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
-
-            return raw == null ? null : (KeyframeChannel<Float>) raw;
+            return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }
 
         return null;

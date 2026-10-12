@@ -10,6 +10,15 @@ public interface ModifierAnimatableSink
 
     float readFloat(String paramId, float formDefault);
 
+    default void writeBoolean(String paramId, boolean value)
+    {
+    }
+
+    default boolean readBoolean(String paramId, boolean formDefault)
+    {
+        return formDefault;
+    }
+
     /** Begin a batched edit (e.g. trackpad drag) for a single undo step. */
     default void beginEdit()
     {

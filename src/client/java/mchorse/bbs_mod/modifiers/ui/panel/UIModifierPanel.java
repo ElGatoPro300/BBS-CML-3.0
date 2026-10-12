@@ -61,34 +61,55 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.enabled = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_ENABLED, true, (b) ->
         {
-            if (this.modifier != null)
+            if (this.modifier == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean("enabled", b.getValue());
+            }
+            else
             {
                 this.modifier.enabled.set(b.getValue());
             }
         });
-        UIValues.resettable(this.enabled, () -> this.modifier == null ? null : this.modifier.enabled, () ->
+        UIValues.resettable(this.enabled, () ->
+            this.animatableSink != null || this.modifier == null ? null : this.modifier.enabled, () ->
         {
             if (this.modifier != null)
             {
-                this.enabled.setValue(this.modifier.enabled.get());
+                this.enabled.setValue(this.readEnabled());
             }
         });
 
         this.envelope = new UITrackpad((v) ->
         {
-            if (this.modifier != null)
+            if (this.modifier == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat("envelope", v.floatValue());
+            }
+            else
             {
                 this.modifier.envelope.set(v.floatValue());
             }
         });
         this.envelope.limit(0D, 1D);
-        UIValues.resettable(this.envelope, () -> this.modifier == null ? null : this.modifier.envelope, () ->
+        UIValues.resettable(this.envelope, () ->
+            this.animatableSink != null || this.modifier == null ? null : this.modifier.envelope, () ->
         {
             if (this.modifier != null)
             {
-                this.envelope.setValue(this.modifier.envelope.get());
+                this.envelope.setValue(this.readEnvelope());
             }
         });
+        this.wireAnimatableTrackpad(this.envelope);
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
         this.componentMask = new UIModifierComponentMaskSection();
@@ -198,12 +219,44 @@ public abstract class UIModifierPanel extends UIElement
             this.componentMask.refreshToggleStates();
         }
 
+        this.enabled.setValue(this.readEnabled());
+        this.envelope.setValue(this.readEnvelope());
         this.fillTypeFields();
     }
 
     public Modifier getModifier()
     {
         return this.modifier;
+    }
+
+    private boolean readEnabled()
+    {
+        if (this.modifier == null)
+        {
+            return true;
+        }
+
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readBoolean("enabled", this.modifier.enabled.get());
+        }
+
+        return this.modifier.enabled.get();
+    }
+
+    private float readEnvelope()
+    {
+        if (this.modifier == null)
+        {
+            return 1F;
+        }
+
+        if (this.animatableSink != null)
+        {
+            return this.animatableSink.readFloat("envelope", this.modifier.envelope.get());
+        }
+
+        return this.modifier.envelope.get();
     }
 
     public void setForm(Form form)
@@ -256,8 +309,8 @@ public abstract class UIModifierPanel extends UIElement
 
         try
         {
-            this.enabled.setValue(modifier.enabled.get());
-            this.envelope.setValue(modifier.envelope.get());
+            this.enabled.setValue(this.readEnabled());
+            this.envelope.setValue(this.readEnvelope());
             this.refreshScopeChrome();
             this.fillTypeFields();
         }

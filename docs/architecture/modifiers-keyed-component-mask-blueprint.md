@@ -37,7 +37,8 @@
 **Still instance-level (not keyed in this landing)**
 
 - Limb **bone list** (`targetFilter.targets`) — selection of which bones; fade-in uses `scope/limb` weight × those bones.
-- `enabled`, `envelope` (global).
+
+**Also keyed (Shake `getAnimatableParams`):** `enabled` (boolean hold), `envelope` (float), plus `amount` / `speed`.
 
 **Unchanged:** stack compose order (4l), procedural phase rules.
 
