@@ -112,6 +112,8 @@ public class UIKeyframes extends UIElement
      * (same) so hosts can drop companion channels at that tick.
      */
     private PasteTickListener keyframeRemovedListener;
+    /** Fired after a dope-sheet group fold arrow toggles {@link UIKeyframeGroup#collapsed}. */
+    private Consumer<UIKeyframeGroup> groupCollapseListener;
     /**
      * Optional: expand undo cache beyond visually selected sheets (e.g. modifier
      * column siblings) without changing on-screen selection.
@@ -1154,6 +1156,21 @@ public class UIKeyframes extends UIElement
         this.keyframeMovedCommittedListener = listener;
 
         return this;
+    }
+
+    public UIKeyframes groupCollapseListener(Consumer<UIKeyframeGroup> listener)
+    {
+        this.groupCollapseListener = listener;
+
+        return this;
+    }
+
+    public void notifyGroupCollapsed(UIKeyframeGroup group)
+    {
+        if (this.groupCollapseListener != null && group != null)
+        {
+            this.groupCollapseListener.accept(group);
+        }
     }
 
     public UIKeyframes preSubmitKeyframes(Runnable runnable)

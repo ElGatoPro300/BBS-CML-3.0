@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
@@ -36,6 +37,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIBooleanKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyframeFactory;
@@ -127,6 +129,7 @@ public class UIModifiersTimelineView extends UIElement
         this.keyframeEditor.view.keyframeRemovedListener(this::onModifierDopeKeyRemoved);
         this.keyframeEditor.view.afterBulkTickMutation(this::onModifierBulkTickMutation);
         this.keyframeEditor.view.preSubmitKeyframes(this::finalizeModifierColumnMerges);
+        this.keyframeEditor.view.groupCollapseListener(this::onModifierGroupCollapsed);
         this.keyframeEditor.view.cacheSheetExpander(new ModifierColumnCacheExpander(
             this.host::getModifierKeyframes,
             () -> this.trackModel
@@ -399,6 +402,32 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return this.host.getFormOwnershipIcon();
+    }
+
+    private void onModifierGroupCollapsed(UIKeyframeGroup group)
+    {
+        if (BBSSettings.editorLayoutSettings == null || group == null)
+        {
+            return;
+        }
+
+        if (group instanceof ModifierTrackGroup modifierGroup)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackFolded(
+                ModifiersConstants.modifierTrackFoldKey(modifierGroup.instanceId),
+                group.collapsed
+            );
+
+            return;
+        }
+
+        if (group instanceof ModifierCompanionTrackGroup companion)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackFolded(
+                companion.foldKey(),
+                group.collapsed
+            );
+        }
     }
 
     private String expandFingerprint()

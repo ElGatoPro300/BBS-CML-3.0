@@ -1379,6 +1379,7 @@
     "bbs.ui.forms.editors.modifiers.incompatible": "This modifier is not compatible with the associated target.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "This modifier still has timeline keys. Clear keys first, then remove.",
     "bbs.ui.forms.editors.modifiers.limbs": "Limbs",
+    "bbs.ui.forms.editors.modifiers.masks": "Masks",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Whitelist",
     "bbs.ui.forms.editors.modifiers.not_found": "Not found",

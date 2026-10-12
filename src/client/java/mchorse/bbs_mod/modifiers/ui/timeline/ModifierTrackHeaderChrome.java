@@ -215,13 +215,16 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
         }
 
-        /* Compact sheets already show ownership via sheet.icon(); groups need it here. */
+        /* Compact sheets already show ownership via sheet.icon(); groups need it here.
+         * Shift left when the dope sheet also draws a fold arrow at lx+w-16. */
         if (element instanceof ModifierTrackGroup group && group.ownershipIcon != null && th >= 12)
         {
+            int iconX = !group.children.isEmpty() ? lx + w - 34 : lx + w - 16;
+
             context.batcher.icon(
                 group.ownershipIcon,
                 Colors.setA(Colors.WHITE, 0.7F),
-                lx + w - 16,
+                iconX,
                 y + th / 2 - group.ownershipIcon.h / 2
             );
         }

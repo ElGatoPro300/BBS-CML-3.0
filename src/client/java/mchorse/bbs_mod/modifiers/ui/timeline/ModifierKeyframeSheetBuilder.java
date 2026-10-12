@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -34,8 +36,7 @@ import java.util.function.Predicate;
 /**
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
- * Optional setting shows inspector companions (scope / mask / targets) as
- * extra children in expanded multi-track mode only.
+ * Optional setting nests companion channels under Masks / Limbs subgroups.
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -57,6 +58,7 @@ public final class ModifierKeyframeSheetBuilder
 
         boolean showCompanionTracks = BBSSettings.modifiersShowCompanionTracks != null
             && BBSSettings.modifiersShowCompanionTracks.get();
+        ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
         List<UIKeyframeElement> elements = new ArrayList<>();
 
         for (ModifierTrackListModel.Entry entry : entries)
@@ -74,6 +76,10 @@ public final class ModifierKeyframeSheetBuilder
             if (isExpanded)
             {
                 ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);
+
+                group.collapsed = layout != null
+                    && layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(instanceId), false);
+
                 UIKeyframeSheet packageSheet = createParamSheet(
                     modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
                 );
@@ -98,7 +104,7 @@ public final class ModifierKeyframeSheetBuilder
 
                 if (showCompanionTracks)
                 {
-                    appendInspectorCompanionSheets(group, modInstance, maps, type, color);
+                    appendCompanionSubgroups(group, modInstance, maps, type, color, layout);
                 }
 
                 if (group.packageSheet != null || !group.children.isEmpty())
@@ -148,30 +154,157 @@ public final class ModifierKeyframeSheetBuilder
         return elements;
     }
 
-    private static void appendInspectorCompanionSheets(
+    private static void appendCompanionSubgroups(
         ModifierTrackGroup group,
         Modifier modInstance,
         ModifierKeyframeMaps maps,
         IModifierType type,
-        int color
+        int color,
+        ValueEditorLayout layout
     )
     {
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+        List<UIKeyframeSheet> maskChildren = new ArrayList<>();
+        List<UIKeyframeSheet> limbChildren = new ArrayList<>();
 
         if (type != null && type.supportsKeyedScopeWeights())
         {
-            /* Unified Scope track: backed by scope/form; limb stays a hidden pair. */
-            addFloatSheet(
-                group,
+            UIKeyframeSheet scope = createFloatSheet(
                 maps,
                 ModifierKeyframePaths.scopeFormPath(instanceId, bank),
                 UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
                 color
             );
+
+            if (scope != null)
+            {
+                maskChildren.add(scope);
+            }
         }
 
+        Set<String> maskIds = collectMaskIds(type, maps, prefix);
+
+        for (ModifierTransformComponent component : ModifierTransformComponent.ALL)
+        {
+            if (!maskIds.remove(component.id))
+            {
+                continue;
+            }
+
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.maskPath(instanceId, bank, component.id),
+                maskTrackTitle(component.id),
+                color
+            );
+
+            if (sheet != null)
+            {
+                maskChildren.add(sheet);
+            }
+        }
+
+        List<String> leftover = new ArrayList<>(maskIds);
+
+        Collections.sort(leftover);
+
+        for (String componentId : leftover)
+        {
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
+                maskTrackTitle(componentId),
+                color
+            );
+
+            if (sheet != null)
+            {
+                maskChildren.add(sheet);
+            }
+        }
+
+        List<String> limbPaths = new ArrayList<>();
+
+        maps.forEachPath(path ->
+        {
+            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
+            {
+                return;
+            }
+
+            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
+
+            if (!limbPath.isEmpty())
+            {
+                limbPaths.add(limbPath);
+            }
+        });
+
+        Collections.sort(limbPaths);
+
+        for (String limbPath : limbPaths)
+        {
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
+                UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
+                    IKey.constant(limbPath)
+                ),
+                color
+            );
+
+            if (sheet != null)
+            {
+                limbChildren.add(sheet);
+            }
+        }
+
+        if (!maskChildren.isEmpty())
+        {
+            ModifierCompanionTrackGroup masks = new ModifierCompanionTrackGroup(
+                instanceId,
+                ModifierCompanionTrackGroup.Kind.MASKS,
+                UIKeys.FORMS_EDITORS_MODIFIERS_MASKS,
+                color
+            );
+
+            masks.collapsed = layout == null
+                || layout.isModifierTrackFolded(masks.foldKey(), true);
+
+            for (UIKeyframeSheet child : maskChildren)
+            {
+                masks.add(child);
+            }
+
+            group.add(masks);
+        }
+
+        if (!limbChildren.isEmpty())
+        {
+            ModifierCompanionTrackGroup limbs = new ModifierCompanionTrackGroup(
+                instanceId,
+                ModifierCompanionTrackGroup.Kind.LIMBS,
+                UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
+                color
+            );
+
+            limbs.collapsed = layout == null
+                || layout.isModifierTrackFolded(limbs.foldKey(), true);
+
+            for (UIKeyframeSheet child : limbChildren)
+            {
+                limbs.add(child);
+            }
+
+            group.add(limbs);
+        }
+    }
+
+    private static Set<String> collectMaskIds(IModifierType type, ModifierKeyframeMaps maps, String prefix)
+    {
         Set<String> maskIds = new HashSet<>();
 
         if (type != null)
@@ -197,42 +330,7 @@ public final class ModifierKeyframeSheetBuilder
             }
         });
 
-        for (String componentId : maskIds)
-        {
-            addFloatSheet(
-                group,
-                maps,
-                ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
-                maskTrackTitle(componentId),
-                color
-            );
-        }
-
-        maps.forEachPath(path ->
-        {
-            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
-            {
-                return;
-            }
-
-            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
-
-            if (limbPath.isEmpty())
-            {
-                return;
-            }
-
-            addFloatSheet(
-                group,
-                maps,
-                path,
-                UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
-                    IKey.constant(limbPath)
-                ),
-                color
-            );
-        });
+        return maskIds;
     }
 
     private static IKey maskTrackTitle(String componentId)
@@ -294,23 +392,21 @@ public final class ModifierKeyframeSheetBuilder
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})
-    private static void addFloatSheet(
-        ModifierTrackGroup group,
+    private static UIKeyframeSheet createFloatSheet(
         ModifierKeyframeMaps maps,
         String path,
         IKey title,
         int color
     )
     {
-        if (group == null || maps == null || path == null || path.isEmpty())
+        if (maps == null || path == null || path.isEmpty())
         {
-            return;
+            return null;
         }
 
         KeyframeChannel channel = maps.getOrCreate(path, KeyframeFactories.FLOAT);
-        UIKeyframeSheet sheet = new UIKeyframeSheet(path, title, color, false, channel, null);
 
-        group.add(sheet);
+        return new UIKeyframeSheet(path, title, color, false, channel, null);
     }
 
     private static List<String> dopeTrackParams(IModifierType type)

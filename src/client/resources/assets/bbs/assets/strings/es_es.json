@@ -1379,6 +1379,7 @@
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador no es compatible con el objetivo asociado.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador aún tiene keys en la timeline. Borra las keys primero y luego elimínalo.",
     "bbs.ui.forms.editors.modifiers.limbs": "Miembros",
+    "bbs.ui.forms.editors.modifiers.masks": "Máscaras",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista blanca",
     "bbs.ui.forms.editors.modifiers.not_found": "No encontrado",

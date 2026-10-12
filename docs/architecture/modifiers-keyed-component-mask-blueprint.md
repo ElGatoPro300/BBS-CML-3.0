@@ -249,12 +249,16 @@ When a modifier is in **expanded / multiple tracks** mode:
    param **label above** + primary value field moved **down** (`IKey` titles).
 4. Compact mode: one package track (first dope param) + full inspector as today.
 5. Optional setting `bbs.config.modifiers.show_companion_tracks` (default
-   **off**): when on, expanded multi-track also lists companion channels
-   as child dope rows:
-   - **Scope**: one unified track (backed by `scope/form`; limb is the hidden
-     pair). Side panel = Form↔Limb cycle button + title (no free float).
-   - **Mask / targets**: factory-only numeric weights, clamped **0…1**.
-   - Per-bone `targets/*` rows remain when the setting is on (subgroups later).
+   **off**): when on, expanded multi-track nests companions under foldable
+   subgroups (empty subgroups omitted):
+   - **Masks**: Scope first (unified `scope/form` + Form↔Limb cycle UI), then
+     mask weights ordered Translate→Rotate→Scale→Pivot × X→Y→Z.
+   - **Limbs**: per-bone `targets/*` rows (sorted by path), factory 0…1.
+   - Mask/target side panels stay factory-only (clamped **0…1**).
+   - Fold state persists in `ValueEditorLayout.modifier_track_folds`
+     (main modifier default **expanded**; Masks/Limbs default **collapsed**).
+   - Expanded modifier header also has a fold arrow (children hide/show)
+     separate from the multi-track bank toggle.
 
 #### Column sync (parent ↔ dope children)
 

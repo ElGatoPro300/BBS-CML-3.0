@@ -42,6 +42,11 @@ public class ValueEditorLayout extends BaseValue
     private final Set<String> unlockedDocks = new HashSet<>();
     /** Modifier timeline tracks shown in expanded (per-param) mode, by instance id. */
     private final Set<String> expandedModifierTracks = new HashSet<>();
+    /**
+     * Explicit fold overrides for modifier dope groups / companion subgroups.
+     * Key = instance id, or {@code instanceId/masks|limbs}. Absent → caller default.
+     */
+    private final Map<String, Boolean> modifierTrackFolds = new LinkedHashMap<>();
 
     private float stateEditorSizeH = 0.7F;
     private float stateEditorSizeV = 0.25F;
@@ -240,6 +245,40 @@ public class ValueEditorLayout extends BaseValue
         });
     }
 
+    /**
+     * Whether a modifier track group / companion subgroup is folded.
+     * Missing keys use {@code defaultFolded} (main group default expanded,
+     * Masks/Limbs default folded).
+     */
+    public boolean isModifierTrackFolded(String foldKey, boolean defaultFolded)
+    {
+        if (foldKey == null || foldKey.isEmpty())
+        {
+            return defaultFolded;
+        }
+
+        Boolean stored = this.modifierTrackFolds.get(foldKey);
+
+        return stored == null ? defaultFolded : stored.booleanValue();
+    }
+
+    public void setModifierTrackFolded(String foldKey, boolean folded)
+    {
+        if (foldKey == null || foldKey.isEmpty())
+        {
+            return;
+        }
+
+        Boolean currently = this.modifierTrackFolds.get(foldKey);
+
+        if (currently != null && currently.booleanValue() == folded)
+        {
+            return;
+        }
+
+        BaseValue.edit(this, (v) -> this.modifierTrackFolds.put(foldKey, folded));
+    }
+
     /* Editor sizes that are not layout trees, kept here because they ship in the same settings key */
 
     public void setStateEditorSizeH(float stateEditorSizeH)
@@ -380,6 +419,21 @@ public class ValueEditorLayout extends BaseValue
             data.put("expanded_modifier_tracks", expandedTracks);
         }
 
+        MapType folds = new MapType();
+
+        for (Map.Entry<String, Boolean> entry : this.modifierTrackFolds.entrySet())
+        {
+            if (entry.getKey() != null && entry.getValue() != null)
+            {
+                folds.putBool(entry.getKey(), entry.getValue().booleanValue());
+            }
+        }
+
+        if (!folds.isEmpty())
+        {
+            data.put("modifier_track_folds", folds);
+        }
+
         data.putFloat("state_editor_size_h", this.stateEditorSizeH);
         data.putFloat("state_editor_size_v", this.stateEditorSizeV);
         data.putInt("keyframe_label_width", this.keyframeLabelWidth);
@@ -407,6 +461,7 @@ public class ValueEditorLayout extends BaseValue
         this.hiddenByLayout.clear();
         this.unlockedDocks.clear();
         this.expandedModifierTracks.clear();
+        this.modifierTrackFolds.clear();
         this.splitSizes.clear();
         this.sectionStates.clear();
 
@@ -487,6 +542,13 @@ public class ValueEditorLayout extends BaseValue
             {
                 this.expandedModifierTracks.add(id.asString());
             }
+        }
+
+        MapType folds = map.getMap("modifier_track_folds");
+
+        for (String key : folds.keys())
+        {
+            this.modifierTrackFolds.put(key, folds.getBool(key));
         }
 
         this.stateEditorSizeH = map.getFloat("state_editor_size_h", 0.7F);

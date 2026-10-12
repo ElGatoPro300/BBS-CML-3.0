@@ -28,12 +28,33 @@ public final class ModifiersConstants
      */
     public static final String SETTINGS_SHOW_COMPANION_TRACKS_KEY = "show_companion_tracks";
 
+    /** Fold-key suffix for the Masks companion subgroup ({@code instanceId/masks}). */
+    public static final String TRACK_FOLD_MASKS = "masks";
+
+    /** Fold-key suffix for the Limbs companion subgroup ({@code instanceId/limbs}). */
+    public static final String TRACK_FOLD_LIMBS = "limbs";
+
     /**
      * Default for the unfinished feature gate. Keep false until form/film UI
      * is ready to show; flipping the setting alone must not expose unfinished
      * panels until those panels check {@link ModifiersFeatures#isEnabled()}.
      */
     public static final boolean FEATURE_ENABLED_DEFAULT = false;
+
+    public static String modifierTrackFoldKey(String instanceId)
+    {
+        return instanceId == null ? "" : instanceId;
+    }
+
+    public static String modifierSubgroupFoldKey(String instanceId, String subgroup)
+    {
+        if (instanceId == null || instanceId.isEmpty() || subgroup == null || subgroup.isEmpty())
+        {
+            return "";
+        }
+
+        return instanceId + "/" + subgroup;
+    }
 
     private ModifiersConstants()
     {}

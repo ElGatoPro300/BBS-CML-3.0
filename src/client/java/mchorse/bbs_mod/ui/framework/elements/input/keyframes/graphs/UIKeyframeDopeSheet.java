@@ -833,6 +833,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                             return true;
                         }
 
+                        if (!group.children.isEmpty() && this.isGroupFoldArrowHit(context, y, labelWidth))
+                        {
+                            group.collapsed = !group.collapsed;
+                            this.keyframes.notifyGroupCollapsed(group);
+                            this.updateScrollSize();
+
+                            return true;
+                        }
+
                         if (context.mouseX < this.keyframes.area.x + labelWidth && chrome.onHeaderSelect(group))
                         {
                             return true;
@@ -843,6 +852,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                     }
 
                     group.collapsed = !group.collapsed;
+                    this.keyframes.notifyGroupCollapsed(group);
                     this.updateScrollSize();
 
                     return true;
@@ -1281,13 +1291,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int textColor = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.75F);
         context.batcher.textShadow(label, lx + 5 + offset + chromePad, my - font.getHeight() / 2, textColor);
 
-        /* Render toggle — hidden when modifier chrome owns expand */
-        if (chrome == null || !chrome.applies(group))
+        /* Fold arrow: always when children exist; otherwise only without chrome. */
+        boolean showFold = !group.children.isEmpty()
+            || chrome == null
+            || !chrome.applies(group);
+
+        if (showFold)
         {
             int ty = my - 8;
 
             context.batcher.icon(group.collapsed ? Icons.HORIZONTAL_ARROW : Icons.VERTICAL_ARROW, lx + w - 16, ty);
         }
+    }
+
+    private boolean isGroupFoldArrowHit(UIContext context, int y, int labelWidth)
+    {
+        int lx = this.keyframes.area.x;
+        int arrowX = lx + labelWidth - 16;
+
+        return context.mouseX >= arrowX
+            && context.mouseX < lx + labelWidth
+            && context.mouseY >= y
+            && context.mouseY < y + this.trackHeight;
     }
 
     private void renderSheetLabel(UIContext context, Area area, UIKeyframeSheet sheet, int offset, int y, int w)
