@@ -19,4 +19,10 @@ public interface ModifierAnimatableSink
     default void endEdit()
     {
     }
+
+    /** True while a batched edit (e.g. trackpad drag) is open. */
+    default boolean isEditing()
+    {
+        return false;
+    }
 }

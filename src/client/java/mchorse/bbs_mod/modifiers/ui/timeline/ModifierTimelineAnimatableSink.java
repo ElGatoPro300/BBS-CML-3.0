@@ -90,6 +90,12 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public boolean isEditing()
+    {
+        return this.batching;
+    }
+
+    @Override
     public void writeFloat(String paramId, float value)
     {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())

@@ -62,6 +62,9 @@ public class UIModifiersTimelineView extends UIElement
     private ModifierKeyframeMaps lastMaps;
     private ModifierStack lastContextStack;
     private String lastFingerprint = "";
+    private UIModifierPanel boundTimelineInspector;
+    private double lastInspectorSyncTick = Double.NaN;
+    private String lastInspectorSyncToken = "";
 
     public UIModifiersTimelineView(ModifierTimelineHost host)
     {
@@ -201,7 +204,61 @@ public class UIModifiersTimelineView extends UIElement
     public void render(UIContext context)
     {
         this.sync();
+        this.syncBoundTimelineInspector();
         super.render(context);
+    }
+
+    /**
+     * When the modifier inspector is open with a timeline sink, refresh mask /
+     * scope / type fields if the resolved tick or selected key identity changed.
+     */
+    private void syncBoundTimelineInspector()
+    {
+        if (this.boundTimelineInspector == null || !this.boundTimelineInspector.hasParent())
+        {
+            this.boundTimelineInspector = null;
+            this.lastInspectorSyncTick = Double.NaN;
+            this.lastInspectorSyncToken = "";
+
+            return;
+        }
+
+        Modifier modifier = this.boundTimelineInspector.getModifier();
+        double tick = this.resolveAnimatableTick(modifier);
+        String token = this.inspectorSyncToken(modifier);
+
+        if (tick == this.lastInspectorSyncTick && token.equals(this.lastInspectorSyncToken))
+        {
+            return;
+        }
+
+        this.lastInspectorSyncTick = tick;
+        this.lastInspectorSyncToken = token;
+        this.boundTimelineInspector.resyncTimelineChrome();
+    }
+
+    private String inspectorSyncToken(Modifier modifier)
+    {
+        StringBuilder token = new StringBuilder();
+
+        if (modifier != null)
+        {
+            token.append(modifier.instanceId.get());
+        }
+
+        token.append('@');
+
+        if (this.keyframeEditor.editor != null)
+        {
+            Keyframe keyframe = this.keyframeEditor.editor.getKeyframe();
+
+            if (keyframe != null)
+            {
+                token.append(System.identityHashCode(keyframe)).append(':').append(keyframe.getTick());
+            }
+        }
+
+        return token.toString();
     }
 
     private void updateKeyframeSheets(ModifierKeyframeMaps maps)
@@ -461,6 +518,9 @@ public class UIModifiersTimelineView extends UIElement
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setForm(form);
         panel.fill(modifier);
+        this.boundTimelineInspector = panel;
+        this.lastInspectorSyncTick = this.resolveAnimatableTick(modifier);
+        this.lastInspectorSyncToken = this.inspectorSyncToken(modifier);
 
         return panel;
     }

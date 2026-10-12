@@ -20,8 +20,10 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 
 /**
@@ -40,6 +42,7 @@ public class UIModifierComponentMaskSection extends UIElement
     private List<String> options = List.of();
     private List<String> defaults = List.of();
     private ModifierAnimatableSink sink;
+    private final Map<String, UIToggle> togglesByComponent = new HashMap<>();
 
     public UIModifierComponentMaskSection()
     {
@@ -71,13 +74,38 @@ public class UIModifierComponentMaskSection extends UIElement
         this.options = List.of();
         this.defaults = List.of();
         this.sink = null;
+        this.togglesByComponent.clear();
         this.removeAll();
         this.resize();
+    }
+
+    /**
+     * Updates toggle ON/OFF from current weights without rebuilding the row tree
+     * (timeline playhead / selection sync).
+     */
+    public void refreshToggleStates()
+    {
+        if (this.modifier == null || this.togglesByComponent.isEmpty())
+        {
+            return;
+        }
+
+        for (Map.Entry<String, UIToggle> entry : this.togglesByComponent.entrySet())
+        {
+            boolean on = this.readWeight(entry.getKey()) >= TOGGLE_ON_THRESHOLD;
+            UIToggle toggle = entry.getValue();
+
+            if (toggle.getValue() != on)
+            {
+                toggle.setValue(on);
+            }
+        }
     }
 
     private void rebuild()
     {
         this.removeAll();
+        this.togglesByComponent.clear();
 
         if (this.modifier == null || this.options.isEmpty())
         {
@@ -142,6 +170,7 @@ public class UIModifierComponentMaskSection extends UIElement
         toggle.color(color, true);
         toggle.w(AXIS_TOGGLE_WIDTH);
         toggle.h(UIConstants.CONTROL_HEIGHT);
+        this.togglesByComponent.put(componentId, toggle);
 
         return toggle;
     }

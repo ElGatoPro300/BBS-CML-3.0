@@ -157,6 +157,55 @@ public abstract class UIModifierPanel extends UIElement
         }
     }
 
+    /**
+     * Re-read timeline-bound mask/scope/type fields at the sink's current tick
+     * without remounting the panel (playhead / selection sync).
+     */
+    public void resyncTimelineChrome()
+    {
+        if (this.modifier == null || this.animatableSink == null)
+        {
+            return;
+        }
+
+        if (this.animatableSink.isEditing())
+        {
+            return;
+        }
+
+        float wForm = this.readScopeFormWeight();
+        float wLimb = this.readScopeLimbWeight();
+        boolean wantLimb = wLimb > ModifierScopeWeights.applyEpsilon();
+        boolean hasLimb = this.limbsLabel.getParent() == this;
+
+        this.scopeButton.label = this.scopeLabel(wForm, wLimb);
+
+        if (wantLimb != hasLimb)
+        {
+            this.suppressTargetSync = true;
+
+            try
+            {
+                this.refreshScopeChrome();
+            }
+            finally
+            {
+                this.suppressTargetSync = false;
+            }
+        }
+        else
+        {
+            this.componentMask.refreshToggleStates();
+        }
+
+        this.fillTypeFields();
+    }
+
+    public Modifier getModifier()
+    {
+        return this.modifier;
+    }
+
     public void setForm(Form form)
     {
         this.form = form;

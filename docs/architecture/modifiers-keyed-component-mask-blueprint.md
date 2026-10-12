@@ -216,7 +216,9 @@ routing in `UIModifiersTimelineView` (or equivalent), `UINumericKeyframeFactory`
 ### 5.6 Rebind on tick / selection
 
 Mask toggles + scope UI rebind from resolved weights when playhead or selected
-key changes.
+key changes. **Landed:** `UIModifierPanel.resyncTimelineChrome()` +
+`UIModifiersTimelineView.syncBoundTimelineInspector()` (skip while sink
+`isEditing()`; in-place toggle refresh when limb chrome visibility unchanged).
 
 ### 5.7 Form editor
 
