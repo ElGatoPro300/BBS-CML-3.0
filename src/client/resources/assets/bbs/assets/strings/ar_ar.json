@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "حلقة",
     "bbs.ui.forms.editors.trail.title": "أثر",
     "bbs.ui.forms.editors.transforms": "التحويلات",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "لون مخصص",
     "bbs.ui.forms.editors.vanilla_particle.count": "العدد",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "اختيار جسيم...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "الجسيمات",

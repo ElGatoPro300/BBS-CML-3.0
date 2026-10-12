@@ -59,6 +59,47 @@ public abstract class FormRenderer <T extends Form>
 
     public final void renderUI(UIContext context, int x1, int y1, int x2, int y2)
     {
+        if (this.requires3DUIPass())
+        {
+            this.render3DInUI(context, x1, y1, x2, y2);
+        }
+        else
+        {
+            this.renderInUI(context, x1, y1, x2, y2);
+        }
+
+        FontRenderer font = context.batcher.getFont();
+        String name = this.form.name.get();
+
+        if (!name.isEmpty())
+        {
+            name = font.limitToWidth(name, x2 - x1 - 3);
+
+            int w = font.getWidth(name);
+
+            context.batcher.textCard(name, (x2 + x1 - w) / 2, y1 + 6, Colors.WHITE, Colors.ACTIVE | Colors.A50);
+        }
+
+        int keybind = this.form.hotkey.get();
+
+        if (keybind > 0)
+        {
+            name = KeyCodes.getName(keybind);
+            name = font.limitToWidth(name, x2 - x1 - 3);
+
+            int w = font.getWidth(name);
+
+            context.batcher.textCard(name, (x2 + x1 - w) / 2, y2 - 6 - font.getHeight(), Colors.WHITE, Colors.A50);
+        }
+    }
+
+    protected boolean requires3DUIPass()
+    {
+        return true;
+    }
+
+    private void render3DInUI(UIContext context, int x1, int y1, int x2, int y2)
+    {
         context.batcher.flush();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
@@ -87,29 +128,6 @@ public abstract class FormRenderer <T extends Form>
         context.batcher.flush();
         GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
 
-        FontRenderer font = context.batcher.getFont();
-        String name = this.form.name.get();
-
-        if (!name.isEmpty())
-        {
-            name = font.limitToWidth(name, x2 - x1 - 3);
-
-            int w = font.getWidth(name);
-
-            context.batcher.textCard(name, (x2 + x1 - w) / 2, y1 + 6, Colors.WHITE, Colors.ACTIVE | Colors.A50);
-        }
-
-        int keybind = this.form.hotkey.get();
-
-        if (keybind > 0)
-        {
-            name = KeyCodes.getName(keybind);
-            name = font.limitToWidth(name, x2 - x1 - 3);
-
-            int w = font.getWidth(name);
-
-            context.batcher.textCard(name, (x2 + x1 - w) / 2, y2 - 6 - font.getHeight(), Colors.WHITE, Colors.A50);
-        }
     }
 
     protected abstract void renderInUI(UIContext context, int x1, int y1, int x2, int y2);

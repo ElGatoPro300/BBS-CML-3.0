@@ -17,6 +17,7 @@ public class FormRenderingContext
     public int overlay;
     public float transition;
     public float animationTick = Float.NaN;
+    public float previewTick = Float.NaN;
     public final Camera camera = new Camera();
     public StencilMap stencilMap;
     public boolean ui;
@@ -41,6 +42,7 @@ public class FormRenderingContext
         this.overlay = overlay;
         this.transition = transition;
         this.animationTick = Float.NaN;
+        this.previewTick = Float.NaN;
         this.stencilMap = null;
         this.ui = false;
         this.captureAlbedo = false;
@@ -54,6 +56,13 @@ public class FormRenderingContext
     public FormRenderingContext animationTick(float tick)
     {
         this.animationTick = tick;
+
+        return this;
+    }
+
+    public FormRenderingContext previewTick(float tick)
+    {
+        this.previewTick = tick;
 
         return this;
     }

@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Цикл",
     "bbs.ui.forms.editors.trail.title": "Слід",
     "bbs.ui.forms.editors.transforms": "Трансформації",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Власний колір",
     "bbs.ui.forms.editors.vanilla_particle.count": "Кількість",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Обрати частинку...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Частинки",

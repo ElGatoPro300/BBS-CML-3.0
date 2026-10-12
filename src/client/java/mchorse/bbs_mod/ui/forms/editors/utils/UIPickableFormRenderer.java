@@ -201,6 +201,7 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
         FormRenderingContext formContext = new FormRenderingContext()
             .set(previewType, previewEntity, this.stack, previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
             .camera(this.camera)
+            .previewTick(this.formEditor.getPreviewTick(context))
             .modelRenderer();
 
         if (worldAlignedGizmos)
