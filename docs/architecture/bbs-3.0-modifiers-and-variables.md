@@ -378,10 +378,16 @@ Replay
 * `FORM` — whole form root transform / form-level targets.
 * `LIMB` — hybrid rig selection: bones **and** nested body parts via one tree
   (see below). There is **no** separate `BODY_PART` scope.
+* `REPLAY` — additive overlay on replay property/pose **tracks** (film/state UI
+  label **Replay**) or form **Values** (form editor label **Properties**).
+  Opt-in per `IModifierType` (Shake supports it). Ordered `replayBindings`;
+  overlay only (no key writes). Operator guide:
+  [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
 
 **Removed / not used as a modifier scope:** `BODY_PART` (folded into `LIMB`).
 
-**Not supported as a modifier scope:** Replay/entity root world position.
+**Not supported as a modifier scope:** Replay/entity root world position
+(distinct from scope `REPLAY`, which targets channels/values, not world XYZ).
 
 Replay-root motion stays on existing replay position/rotation tracks. If a user
 needs to remap or override form XYZ via modifiers, use:
@@ -767,10 +773,11 @@ documented per type.
 **Planning new modifiers**
 
 Authoring checklist and feasibility tiers:
-[how-to-modifier.md](how-to-modifier.md). Each new `IModifierType` should
-document stack behavior, pipeline writes, instance awareness, and 2–3
-order-dependent examples before registration. This file stays the architecture
-reference; the how-to is the living implementation guide.
+[how-to-modifier.md](how-to-modifier.md). Operator guide for scope REPLAY:
+[how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
+Each new `IModifierType` should document stack behavior, pipeline writes,
+instance awareness, and 2–3 order-dependent examples before registration. This
+file stays the architecture reference; the how-tos are the living guides.
 
 ---
 

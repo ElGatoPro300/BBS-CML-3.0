@@ -1,7 +1,8 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Signed off — **R0–R5 landed** (Replay/Properties + binding companion weights).  
+> **Status:** Signed off — **R0–R6 complete** (feature + docs).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
+> **Operator how-to:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
 ---
@@ -266,7 +267,13 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 - [x] Compact bank: single binding-channel weight trackpad (like limb weight)  
 - [x] Undo: keyframe cache/submit via sink + expander; structural toggles still `markUndo`  
 
-Next: **R6** docs (product/how-to; camera-clip note already in §7).
+### R6 landed
+
+- [x] Operator how-to: [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
+- [x] Cross-links: `how-to-modifier.md`, `bbs-3.0-modifiers-and-variables.md` scopes, `docs/architecture/README.md`, PROJECT-STRUCTURE how-tos  
+- [x] Camera-clip modifiers remain follow-up only (§7)  
+
+**Replay / Properties v1 is documentation-complete.** Further work is optional polish, new types opting into REPLAY, or the camera-clip follow-up.
 
 ---
 

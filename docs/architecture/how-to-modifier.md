@@ -7,7 +7,9 @@
 > **Architecture reference (source of truth):**
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)  
 > **Core skeleton (packages / PR order):**
-> [modifiers-core-blueprint.md](modifiers-core-blueprint.md)
+> [modifiers-core-blueprint.md](modifiers-core-blueprint.md)  
+> **Replay / Properties scope (product how-to):**
+> [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)
 
 This guide is for **core contributors and addon authors** who want to introduce a
 new modifier type: data model, evaluation behavior, editor UI, and (when needed)
@@ -61,7 +63,7 @@ Copy this block into your proposal and fill it in:
 - **Pipeline category:** DATA | RENDER | EXTRA
 - **UI category:** Transform | Deform | Appearance | Timing/Value | Generate | Shaders/Extra
 - **Difficulty tier:** S | M | L | R
-- **Supported scopes:** FORM | LIMB | BODY_PART (list which)
+- **Supported scopes:** FORM | LIMB | REPLAY (list which; REPLAY = film Replay / form Properties)
 - **Compatible form types:** all | list form type ids (empty set = all)
 - **Scopes vs form:** will `S ∩ A` be non-empty (LIMB needs rig/bones, BODY_PART needs parts)?
 - **Limb requirement:** `BONE_TRANSFORM` vs `LIMB_WITH_GEOMETRY` for LIMB scope
@@ -97,11 +99,15 @@ comment in the type class) covering:
 
 1. **Identity:** `getId()`, display name keys, icon.
 2. **Categories:** `ModifierPipelineCategory` + UI category id.
-3. **Scopes and targets:** `getSupportedScopes()` — public scopes are **FORM** and
-   **LIMB** only (nested body parts / bones are LIMB targets; legacy `body_part`
-   rewrites to LIMB). Engine playback uses StructuralWalk
-   (`ModifierPosePlayback.applyOrdered`); addons do not call that API — they
-   register an `IModifierType` and write through evaluate / compose helpers.
+3. **Scopes and targets:** `getSupportedScopes()` — public scopes are **FORM**,
+   **LIMB**, and opt-in **REPLAY** (UI label **Replay** on film/state,
+   **Properties** on the form editor; nested body parts / bones are LIMB targets;
+   legacy `body_part` rewrites to LIMB). REPLAY uses ordered
+   `replayBindings` overlays — see
+   [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
+   Engine Form/Limb playback uses StructuralWalk
+   (`ModifierPosePlayback`); addons do not call that API — they register an
+   `IModifierType` and write through evaluate / compose helpers.
 4. **Compatibility:** `getCompatibleFormTypeIds()` + `evaluateCompatibility(FormCapabilities)`; tooltip keys for rig/scope failures.
 5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
 6. **Composition:** sequential local transform compose vs additive numeric
@@ -161,7 +167,8 @@ MyModifierClientDescriptor implements IModifierClientDescriptor
 ```
 
 * All user-visible strings: `IKey` / `UIKeys` + localization JSON.
-* Reuse rig mini-tree patterns from architecture doc for LIMB/BODY_PART scope.
+* Reuse rig mini-tree patterns from architecture doc for LIMB scope; REPLAY
+  bindings use the shared binding list chrome (not the limb tree).
 * **Add modifier** picker: shared component with Modifiers timeline; category
   groups + `ColorfulContextAction`-style rows (see architecture doc).
 * Register boolean keyframe factories for any animatable `ValueBoolean` fields.
@@ -272,6 +279,8 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | Doc | Use |
 |---|---|
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Full system design |
+| [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay / Properties scope operator guide |
+| [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties design + R0–R6 |
 | [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | Render-pass constraints |
 | 2.2 [values-and-registration](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/values-and-registration.md) | Value system patterns |
@@ -289,3 +298,4 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | 2026-04-04 | Keyframe context rules (film vs state); FormCapabilities compatibility matrix |
 | 2026-04-04 | Mirrored empty modifier tracks; limb bone vs geometry requirements |
 | 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |
+| 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |

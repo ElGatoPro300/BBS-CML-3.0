@@ -87,7 +87,9 @@ Suggested future topics (do not pre-fill until asked): UI framework widgets, Val
 
 ## How-tos
 
-*None yet.* When how-to guides exist under `docs/architecture/`, list them here (e.g. new UI element, new Form, new Clip).
+- New modifier type → `docs/architecture/how-to-modifier.md`
+- Modifier Replay / Properties scope (operators) → `docs/architecture/how-to-modifier-replay-properties.md`
+- Terminal-primary `agy` phases → `docs/architecture/how-to-agy-terminal-phases.md`
 
 ---
 
