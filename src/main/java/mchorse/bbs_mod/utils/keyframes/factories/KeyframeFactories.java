@@ -50,32 +50,31 @@ public class KeyframeFactories
     }
 
     /**
-     * Resolve an overlay-capable factory from a form {@link BaseValueBasic}
-     * (Properties) or a sampled runtime object.
+     * Prefer {@link BaseKeyframeFactoryValue#getFactory()} when present; this
+     * bridge is the MVP fallback for Values without a typed factory attachment
+     * (runtime-type map). Long-term: first-class factory on every overlayable Value.
      */
-    @SuppressWarnings("rawtypes")
-    public static IKeyframeFactory resolveOverlayFactory(BaseValueBasic property)
+    public static IOverlayChannelProvider resolveOverlayProvider(BaseValueBasic property)
     {
         if (property instanceof BaseKeyframeFactoryValue<?> factoryValue)
         {
-            IKeyframeFactory factory = factoryValue.getFactory();
+            IOverlayChannelProvider provider = IOverlayChannelProvider.of(factoryValue.getFactory());
 
-            if (factory != null && factory.supportsKeyframeOverlay())
+            if (provider != null && provider.supportsKeyframeOverlay())
             {
-                return factory;
+                return provider;
             }
         }
 
         Object runtime = property == null ? null : property.getOriginalValue();
 
-        return resolveOverlayFactory(runtime);
+        return resolveOverlayProvider(runtime);
     }
 
     /**
      * Runtime-type fallback when the Value has no attached factory.
      */
-    @SuppressWarnings("rawtypes")
-    public static IKeyframeFactory resolveOverlayFactory(Object runtime)
+    public static IOverlayChannelProvider resolveOverlayProvider(Object runtime)
     {
         if (runtime instanceof Float)
         {
@@ -141,5 +140,13 @@ public class KeyframeFactories
         FACTORIES.put("actions_config", ACTIONS_CONFIG);
         FACTORIES.put("shape_keys", SHAPE_KEYS);
         FACTORIES.put("particle_settings", PARTICLE_SETTINGS);
+
+        KeyframeOverlayContract.assertConsistent(FLOAT, 0F);
+        KeyframeOverlayContract.assertConsistent(DOUBLE, 0D);
+        KeyframeOverlayContract.assertConsistent(INTEGER, 0);
+        KeyframeOverlayContract.assertConsistent(LONG, 0L);
+        KeyframeOverlayContract.assertConsistent(BOOLEAN, false);
+        KeyframeOverlayContract.assertConsistent(SHAPE_KEYS, new ShapeKeys());
+        KeyframeOverlayContract.assertConsistent(POSE, null);
     }
 }

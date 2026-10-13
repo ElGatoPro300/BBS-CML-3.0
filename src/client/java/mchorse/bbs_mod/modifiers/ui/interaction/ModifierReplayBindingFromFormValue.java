@@ -5,7 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
@@ -40,15 +40,15 @@ public final class ModifierReplayBindingFromFormValue
             return null;
         }
 
-        IKeyframeFactory factory = KeyframeFactories.resolveOverlayFactory(property);
+        IOverlayChannelProvider provider = KeyframeFactories.resolveOverlayProvider(property);
 
-        if (factory == null)
+        if (provider == null)
         {
             return null;
         }
 
         Object sample = property.getOriginalValue();
-        List<String> defaults = factory.defaultOverlayChannels(sample);
+        List<String> defaults = provider.defaultOverlayChannels(sample);
         ModifierReplayBinding binding = new ModifierReplayBinding();
 
         binding.targetPath.set(path);
@@ -59,7 +59,7 @@ public final class ModifierReplayBindingFromFormValue
                 : defaults
         ));
 
-        if (factory == KeyframeFactories.POSE)
+        if (provider == KeyframeFactories.POSE)
         {
             binding.setKind(ModifierReplayBindingKind.POSE_TRACK);
         }

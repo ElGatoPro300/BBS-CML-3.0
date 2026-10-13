@@ -34,7 +34,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
@@ -351,14 +351,14 @@ public class UIModifierReplayBindingRow extends UIElement
     {
         LinkedHashSet<String> options = new LinkedHashSet<>();
         BaseValueBasic property = this.resolveProperty();
-        IKeyframeFactory factory = property == null
+        IOverlayChannelProvider provider = property == null
             ? null
-            : KeyframeFactories.resolveOverlayFactory(property);
+            : KeyframeFactories.resolveOverlayProvider(property);
         Object runtime = property == null ? null : property.get();
 
-        if (factory != null)
+        if (provider != null)
         {
-            options.addAll(factory.listOverlayChannels(runtime));
+            options.addAll(provider.listOverlayChannels(runtime));
         }
 
         for (String channel : this.binding.channels.get())

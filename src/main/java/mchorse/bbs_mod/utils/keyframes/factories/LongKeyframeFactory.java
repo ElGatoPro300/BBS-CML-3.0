@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.List;
 
-public class LongKeyframeFactory implements IKeyframeFactory<Long>
+public class LongKeyframeFactory implements IKeyframeFactory<Long>, IOverlayChannelProvider
 {
     @Override
     public Long fromData(BaseType data)
@@ -68,12 +68,6 @@ public class LongKeyframeFactory implements IKeyframeFactory<Long>
     public Object yToValue(double y)
     {
         return (long) y;
-    }
-
-    @Override
-    public boolean supportsKeyframeOverlay()
-    {
-        return true;
     }
 
     @Override

@@ -3,14 +3,14 @@ package mchorse.bbs_mod.modifiers.ui.interaction;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Form-editor PROPERTIES picker: paths whose factory supports Replay overlays.
+ * Form-editor PROPERTIES picker: paths whose overlay provider supports Replay.
  */
 public final class ModifierFormPropertyCandidates
 {
@@ -52,8 +52,8 @@ public final class ModifierFormPropertyCandidates
             return false;
         }
 
-        IKeyframeFactory factory = KeyframeFactories.resolveOverlayFactory(property);
+        IOverlayChannelProvider provider = KeyframeFactories.resolveOverlayProvider(property);
 
-        return factory != null && factory.supportsKeyframeOverlay();
+        return provider != null && provider.supportsKeyframeOverlay();
     }
 }

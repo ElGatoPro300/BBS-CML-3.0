@@ -10,7 +10,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>
+public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>, IOverlayChannelProvider
 {
     private static Set<String> keys = new HashSet<>();
     private ShapeKeys i = new ShapeKeys();
@@ -73,12 +73,6 @@ public class ShapeKeysKeyframeFactory implements IKeyframeFactory<ShapeKeys>
         }
 
         return this.i;
-    }
-
-    @Override
-    public boolean supportsKeyframeOverlay()
-    {
-        return true;
     }
 
     @Override

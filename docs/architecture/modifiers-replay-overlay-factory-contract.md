@@ -1,6 +1,6 @@
-# Replay overlay — `IKeyframeFactory` channel contract
+# Replay overlay — channel provider contract
 
-> **Status:** MVP landed (C0–C4).  
+> **Status:** MVP + ISP peel landed.  
 > **Parent:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md)  
 > **Operator guide:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)
 
@@ -11,29 +11,33 @@ UI + runtime consume that contract instead of hard-coded factory whitelists.
 
 ## Decisions
 
-- Defaults on `IKeyframeFactory` (empty / no-op = not overlayable).
-- Pose transform mask ids live in `KeyframeOverlayChannels` (utils); keep in sync
-  with `ModifierTransformComponent` ids.
-- No persistence migration: channel ids stay `*`, shape-key names, `translate_x`, …
-- Form Properties: resolve factory from `BaseKeyframeFactoryValue.getFactory()` or
-  runtime type via `KeyframeFactories.resolveOverlayFactory`.
+- **ISP:** overlay API lives on `IOverlayChannelProvider`, not on `IKeyframeFactory`
+  (create / interpolate / serialize stay separate).
+- Overlayable factories implement both interfaces; resolve via
+  `IOverlayChannelProvider.of(factory)` or `KeyframeFactories.resolveOverlayProvider`.
+- Channel ids stay stable `String`s in `KeyframeOverlayChannels` (no persistence migration).
+  `ModifierTransformComponent.ALL_IDS` / `SHAKE_DEFAULT_IDS` alias those lists.
+- Form Properties: prefer `BaseKeyframeFactoryValue.getFactory()`; runtime-type map in
+  `resolveOverlayProvider` is an MVP bridge — long-term every overlayable Value should
+  carry its factory.
+- Pose is a **partial** provider: mask channel ids only; bones + shake apply stay on
+  the Replay binding / `ModifierTransformShakeApply`.
+- Boot check: `KeyframeOverlayContract.assertConsistent` in `KeyframeFactories.setup()`.
 
 ## Phases
 
 | Phase | Deliverable |
 |-------|-------------|
-| **C0** | Doc + `KeyframeOverlayChannels` + defaults on `IKeyframeFactory` ✅ |
-| **C1** | Impl: Float/Double/Int/Long/Bool, ShapeKeys, Pose ✅ |
-| **C2** | Bridge `KeyframeFactories.resolveOverlayFactory`; wire FromSheet / FormCandidates / FromFormValue ✅ |
-| **C3** | Wire binding-row channel lists + `ModifierReplayOverlay` numeric apply ✅ |
-| **C4** | How-to / blueprint cross-links ✅ |
-
-Pose bone tree + `ModifierTransformShakeApply` remain specialized; only the **mask
-channel id list** comes from the Pose factory contract.
+| **C0–C4** | Initial contract on `IKeyframeFactory` + wiring ✅ |
+| **C5** | Extract `IOverlayChannelProvider`; factories implement it; consumers use provider ✅ |
+| **C6** | `KeyframeOverlayContract` + Pose/bridge docs ✅ |
 
 ## Authoring a new overlayable factory
 
-1. Override `supportsKeyframeOverlay()` → `true`.
+1. `implements IKeyframeFactory<T>, IOverlayChannelProvider`.
 2. Implement `listOverlayChannels` / `defaultOverlayChannels` / `readOverlayChannel` /
-   `writeOverlayChannel`.
-3. Keep channel id strings stable once shipped (bindings + companion tracks key them).
+   `writeOverlayChannel` (`supportsKeyframeOverlay` defaults to `true`).
+3. Keep channel id strings stable (bindings + companion tracks key them).
+4. Pose-like mask rows: extend `KeyframeOverlayChannels.POSE_TRANSFORM_IDS` (and matching
+   `ModifierTransformComponent` if UI grouping is needed).
+5. Do not put overlay logic on `IKeyframeFactory` alone.

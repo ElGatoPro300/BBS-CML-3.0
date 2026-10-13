@@ -6,7 +6,7 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 
 import java.util.List;
 
-public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>
+public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>, IOverlayChannelProvider
 {
     @Override
     public Boolean fromData(BaseType data)
@@ -36,12 +36,6 @@ public class BooleanKeyframeFactory implements IKeyframeFactory<Boolean>
     public Boolean interpolate(Boolean preA, Boolean a, Boolean b, Boolean postB, IInterp interpolation, float x)
     {
         return a;
-    }
-
-    @Override
-    public boolean supportsKeyframeOverlay()
-    {
-        return true;
     }
 
     @Override

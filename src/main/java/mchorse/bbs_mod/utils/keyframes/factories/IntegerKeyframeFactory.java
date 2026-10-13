@@ -9,7 +9,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.List;
 
-public class IntegerKeyframeFactory implements IKeyframeFactory<Integer>
+public class IntegerKeyframeFactory implements IKeyframeFactory<Integer>, IOverlayChannelProvider
 {
     @Override
     public Integer fromData(BaseType data)
@@ -68,12 +68,6 @@ public class IntegerKeyframeFactory implements IKeyframeFactory<Integer>
     public Object yToValue(double y)
     {
         return (int) y;
-    }
-
-    @Override
-    public boolean supportsKeyframeOverlay()
-    {
-        return true;
     }
 
     @Override

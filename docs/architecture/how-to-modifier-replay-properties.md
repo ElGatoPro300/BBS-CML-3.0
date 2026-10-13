@@ -132,12 +132,13 @@ World-space replay root XYZ remains on existing replay tracks, not this scope.
 
 ## Author checklist (new overlayable keyframe factories)
 
-1. Override `supportsKeyframeOverlay()` → `true` on `IKeyframeFactory`.
+1. `implements IKeyframeFactory<T>, IOverlayChannelProvider`.
 2. Implement `listOverlayChannels` / `defaultOverlayChannels` / `readOverlayChannel` /
    `writeOverlayChannel` (see [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md)).
 3. Keep channel id strings stable (bindings + companion tracks key them).
 4. Pose-like factories: add mask ids to `KeyframeOverlayChannels.POSE_TRANSFORM_IDS`
-   (and matching `ModifierTransformComponent` if UI grouping is needed).
+   (and matching `ModifierTransformComponent` if UI grouping is needed). Bone apply stays
+   outside the provider (partial Pose template).
 
 ---
 

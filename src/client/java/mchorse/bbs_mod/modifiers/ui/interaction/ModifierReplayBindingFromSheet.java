@@ -4,7 +4,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
@@ -34,9 +34,9 @@ public final class ModifierReplayBindingFromSheet
             return !boneNameFromSheetId(sheet.id).isEmpty();
         }
 
-        IKeyframeFactory factory = sheet.channel.getFactory();
+        IOverlayChannelProvider provider = IOverlayChannelProvider.of(sheet.channel.getFactory());
 
-        return factory != null && factory.supportsKeyframeOverlay();
+        return provider != null && provider.supportsKeyframeOverlay();
     }
 
     public static ModifierReplayBinding create(UIKeyframeSheet sheet)
@@ -46,16 +46,16 @@ public final class ModifierReplayBindingFromSheet
             return null;
         }
 
-        IKeyframeFactory factory = sheet.channel.getFactory();
+        IOverlayChannelProvider provider = IOverlayChannelProvider.of(sheet.channel.getFactory());
 
         if (sheet.isBoneTrack)
         {
             return poseBoneBinding(sheet);
         }
 
-        if (factory == KeyframeFactories.POSE)
+        if (provider == KeyframeFactories.POSE)
         {
-            return poseTrackBinding(sheet.id, factory);
+            return poseTrackBinding(sheet.id, provider);
         }
 
         ModifierReplayBinding binding = new ModifierReplayBinding();
@@ -64,7 +64,7 @@ public final class ModifierReplayBindingFromSheet
         binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
         binding.targetPath.set(sheet.id == null ? "" : sheet.id);
         binding.timelineFamily.set(guessFamily(sheet));
-        binding.channels.set(new HashSet<>(factory.defaultOverlayChannels(sample)));
+        binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sample)));
 
         if (binding.channels.get().isEmpty())
         {
@@ -93,12 +93,12 @@ public final class ModifierReplayBindingFromSheet
             : keyframe.getValue();
     }
 
-    private static ModifierReplayBinding poseTrackBinding(String posePath, IKeyframeFactory factory)
+    private static ModifierReplayBinding poseTrackBinding(String posePath, IOverlayChannelProvider provider)
     {
         ModifierReplayBinding binding = new ModifierReplayBinding();
-        List<String> defaults = factory == null
+        List<String> defaults = provider == null
             ? KeyframeOverlayChannels.POSE_TRANSFORM_DEFAULT_IDS
-            : factory.defaultOverlayChannels(null);
+            : provider.defaultOverlayChannels(null);
 
         binding.setKind(ModifierReplayBindingKind.POSE_TRACK);
         binding.targetPath.set(posePath == null || posePath.isEmpty() ? "pose" : posePath);

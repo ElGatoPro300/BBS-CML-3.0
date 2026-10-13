@@ -19,7 +19,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import mchorse.bbs_mod.utils.pose.Pose;
@@ -28,6 +28,7 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.function.ToDoubleFunction;
 
@@ -242,9 +243,9 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        IKeyframeFactory factory = KeyframeFactories.resolveOverlayFactory(property);
+        IOverlayChannelProvider provider = KeyframeFactories.resolveOverlayProvider(property);
 
-        if (factory == null || !factory.supportsKeyframeOverlay())
+        if (provider == null || !provider.supportsKeyframeOverlay())
         {
             return;
         }
@@ -273,7 +274,7 @@ public final class ModifierReplayOverlay
 
         if (allKeys)
         {
-            List<String> listed = factory.listOverlayChannels(runtime);
+            List<String> listed = provider.listOverlayChannels(runtime);
 
             if (listed.isEmpty() || listed.equals(KeyframeOverlayChannels.SCALAR_IDS))
             {
@@ -310,10 +311,10 @@ public final class ModifierReplayOverlay
             }
 
             float delta = sample.dx * sample.strength * weight;
-            float base = factory.readOverlayChannel(current, channelId);
-            Object next = factory.writeOverlayChannel(current, channelId, base + delta);
+            float base = provider.readOverlayChannel(current, channelId);
+            Object next = provider.writeOverlayChannel(current, channelId, base + delta);
 
-            if (next != null && !factory.compare(current, next))
+            if (next != null && !Objects.equals(current, next))
             {
                 current = next;
                 changed = true;

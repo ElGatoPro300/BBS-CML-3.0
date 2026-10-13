@@ -13,7 +13,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
+public class PoseKeyframeFactory implements IKeyframeFactory<Pose>, IOverlayChannelProvider
 {
     private final Set<String> keys = new HashSet<>();
 
@@ -109,16 +109,12 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
         return this.i;
     }
 
-    @Override
-    public boolean supportsKeyframeOverlay()
-    {
-        return true;
-    }
-
     /**
-     * Mask channel ids (T/R/S/P). Bone selection stays on the Replay binding;
-     * additive pose apply uses {@code ModifierTransformShakeApply}, not
-     * {@link #readOverlayChannel}/{@link #writeOverlayChannel}.
+     * <p><b>Partial overlay provider:</b> only transform <em>mask</em> channel ids
+     * (T/R/S/P × axes). Bone selection and additive apply stay on the Replay
+     * binding + {@code ModifierTransformShakeApply} — do <em>not</em> treat this
+     * as a template for full per-bone {@link #readOverlayChannel}/
+     * {@link #writeOverlayChannel} (defaults no-op).
      */
     @Override
     public List<String> listOverlayChannels(Object value)
