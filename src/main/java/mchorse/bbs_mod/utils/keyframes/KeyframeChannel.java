@@ -165,9 +165,32 @@ public class KeyframeChannel <T> extends ValueList<Keyframe<T>>
 
     public void removeAll()
     {
-        this.preNotify();
+        this.removeAll(true);
+    }
+
+    /**
+     * @param notify when false, mutates without Value pre/post notify (for
+     *               batching inside {@code cacheKeyframes}/{@code submitKeyframes}).
+     */
+    public void removeAll(boolean notify)
+    {
+        if (this.list.isEmpty())
+        {
+            return;
+        }
+
+        if (notify)
+        {
+            this.preNotify();
+        }
+
         this.list.clear();
-        this.postNotify();
+        this.sync();
+
+        if (notify)
+        {
+            this.postNotify();
+        }
     }
 
     public void remove(int index)

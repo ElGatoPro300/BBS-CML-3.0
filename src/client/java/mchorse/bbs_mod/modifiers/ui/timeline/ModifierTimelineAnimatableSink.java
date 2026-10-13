@@ -16,6 +16,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.List;
 import java.util.function.DoubleSupplier;
 
 /**
@@ -117,6 +118,66 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    @SuppressWarnings("rawtypes")
+    public void clearFloatChannel(String paramId)
+    {
+        if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
+        {
+            return;
+        }
+
+        if (!paramId.startsWith("mask/") && !paramId.startsWith("scope/") && !paramId.startsWith("targets/"))
+        {
+            return;
+        }
+
+        String path = this.resolveWritePath(paramId);
+
+        if (path.isEmpty())
+        {
+            return;
+        }
+
+        KeyframeChannel channel = this.maps.get(path);
+
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        boolean singleShot = !this.batching;
+        boolean useCacheSubmit = this.keyframes != null;
+
+        if (singleShot && useCacheSubmit)
+        {
+            this.keyframes.cacheKeyframes();
+        }
+
+        /* Pin BEFORE snapshot even when no dope/package sheet is selected. */
+        if (useCacheSubmit)
+        {
+            this.keyframes.ensureCachedChannels(List.of(channel));
+        }
+
+        channel.removeAll(!useCacheSubmit);
+
+        if (useCacheSubmit)
+        {
+            this.keyframes.triggerChange();
+        }
+
+        if (singleShot)
+        {
+            if (useCacheSubmit)
+            {
+                this.keyframes.submitKeyframes();
+            }
+
+            this.afterCommit.run();
+        }
+    }
+
+    @Override
     public float readFloat(String paramId, float formDefault)
     {
         if (this.modifier == null || this.maps == null || paramId == null || paramId.isEmpty())
@@ -194,6 +255,14 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         if (singleShot && useCacheSubmit)
         {
             this.keyframes.cacheKeyframes();
+        }
+
+        /* Companion writes must share undo with BEFORE even without sheet selection. */
+        if (useCacheSubmit && (paramId.startsWith("mask/")
+            || paramId.startsWith("scope/")
+            || paramId.startsWith("targets/")))
+        {
+            this.keyframes.ensureCachedChannels(List.of(channel));
         }
 
         float tick = singleShot ? (float) this.tickSupplier.getAsDouble() : this.activeTick();

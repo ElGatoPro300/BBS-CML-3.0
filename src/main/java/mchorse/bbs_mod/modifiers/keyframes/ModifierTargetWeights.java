@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
-import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -16,7 +15,7 @@ import java.util.Set;
  */
 public final class ModifierTargetWeights
 {
-    /** Checkbox / Miembros-track visibility threshold (matches inspector tree). */
+    /** Checkbox on/off threshold (matches inspector tree). */
     public static final float ON_THRESHOLD = 0.5F;
 
     private ModifierTargetWeights()
@@ -24,38 +23,9 @@ public final class ModifierTargetWeights
     }
 
     /**
-     * True when the channel has any float keyframe at or above
-     * {@link #ON_THRESHOLD}. Used so unchecking a bone (writing {@code 0})
-     * hides its Miembros companion track without deleting the sparse channel.
-     */
-    public static boolean hasOnKeyframe(KeyframeChannel<?> channel)
-    {
-        if (channel == null || channel.isEmpty())
-        {
-            return false;
-        }
-
-        for (Keyframe<?> keyframe : channel.getKeyframes())
-        {
-            if (keyframe == null)
-            {
-                continue;
-            }
-
-            Object value = keyframe.getValue();
-
-            if (value instanceof Number && ((Number) value).floatValue() >= ON_THRESHOLD)
-            {
-                return true;
-            }
-        }
-
-        return false;
-    }
-
-    /**
-     * Sorted limb paths under the active bank that currently warrant a Miembros
-     * companion track (any keyed weight ≥ {@link #ON_THRESHOLD}).
+     * Sorted limb paths under the active bank that warrant a Miembros companion
+     * track (non-empty {@code targets/*} channel). Weight may be below
+     * {@link #ON_THRESHOLD}; tree uncheck clears the channel instead.
      */
     public static List<String> collectVisibleKeyedLimbPaths(
         ModifierKeyframeMaps maps,
@@ -85,8 +55,9 @@ public final class ModifierTargetWeights
             }
 
             String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
+            KeyframeChannel<?> channel = maps.get(path);
 
-            if (limbPath.isEmpty() || !hasOnKeyframe(maps.get(path)))
+            if (limbPath.isEmpty() || channel == null || channel.isEmpty())
             {
                 return;
             }

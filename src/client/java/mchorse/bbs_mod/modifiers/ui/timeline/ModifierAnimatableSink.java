@@ -10,6 +10,15 @@ public interface ModifierAnimatableSink
 {
     void writeFloat(String paramId, float value);
 
+    /**
+     * Clears all keyframes on a path-only float channel ({@code targets/*},
+     * etc.) without removing the channel object — preferred for undo via
+     * cache/submit. No-op when the channel is missing or already empty.
+     */
+    default void clearFloatChannel(String paramId)
+    {
+    }
+
     float readFloat(String paramId, float formDefault);
 
     /** Maps for pair-aware scope fallbacks; {@code null} when not timeline-backed. */

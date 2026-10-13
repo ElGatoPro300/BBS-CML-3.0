@@ -244,8 +244,8 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        /* Only limbs with any keyed weight ≥ ON_THRESHOLD — writing 0 on uncheck
-         * leaves the sparse channel but must drop the Miembros row immediately. */
+        /* Non-empty targets/* only — tree uncheck clears the channel; editing
+         * weight below 0.5 must keep the Miembros row editable. */
         List<String> limbPaths = ModifierTargetWeights.collectVisibleKeyedLimbPaths(
             maps, instanceId, bank
         );

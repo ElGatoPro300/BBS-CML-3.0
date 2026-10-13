@@ -445,8 +445,9 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
-     * Timeline: write {@code targets/*} only for bones whose check state changed
-     * (threshold 0.5), preserving sparse channels. Batched as one undo step.
+     * Timeline: for bones whose check state changed (threshold 0.5), either
+     * insert weight {@code 1} or clear the {@code targets/*} channel (so the
+     * Miembros track drops when empty). Batched as one undo step.
      */
     private void writeKeyedTargets(Set<String> visible, List<String> selected)
     {
@@ -466,7 +467,7 @@ public abstract class UIModifierPanel extends UIElement
                 }
 
                 boolean wantOn = selectedSet.contains(id);
-                boolean wasOn = this.readTargetWeight(id, formTargets) >= 0.5F;
+                boolean wasOn = this.readTargetWeight(id, formTargets) >= ModifierTargetWeights.ON_THRESHOLD;
 
                 if (wantOn == wasOn)
                 {
@@ -479,7 +480,14 @@ public abstract class UIModifierPanel extends UIElement
                     started = true;
                 }
 
-                this.animatableSink.writeFloat("targets/" + id, wantOn ? 1F : 0F);
+                if (wantOn)
+                {
+                    this.animatableSink.writeFloat("targets/" + id, 1F);
+                }
+                else
+                {
+                    this.animatableSink.clearFloatChannel("targets/" + id);
+                }
             }
         }
         finally
