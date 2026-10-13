@@ -16,7 +16,6 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
-import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -35,6 +34,9 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -349,19 +351,14 @@ public class UIModifierReplayBindingRow extends UIElement
     {
         LinkedHashSet<String> options = new LinkedHashSet<>();
         BaseValueBasic property = this.resolveProperty();
+        IKeyframeFactory factory = property == null
+            ? null
+            : KeyframeFactories.resolveOverlayFactory(property);
+        Object runtime = property == null ? null : property.get();
 
-        if (property != null)
+        if (factory != null)
         {
-            Object runtime = property.get();
-
-            if (runtime instanceof ShapeKeys shapeKeys)
-            {
-                options.addAll(shapeKeys.shapeKeys.keySet());
-            }
-            else
-            {
-                options.add("*");
-            }
+            options.addAll(factory.listOverlayChannels(runtime));
         }
 
         for (String channel : this.binding.channels.get())
@@ -374,7 +371,7 @@ public class UIModifierReplayBindingRow extends UIElement
 
         if (options.isEmpty())
         {
-            options.add("*");
+            options.add(KeyframeOverlayChannels.SCALAR);
         }
 
         return new ArrayList<>(options);
@@ -488,13 +485,14 @@ public class UIModifierReplayBindingRow extends UIElement
 
     /**
      * Same T/R/S/P grouped chrome as Form/Limb {@link UIModifierComponentMaskSection}.
-     * Options = all transform components; ON set stays the binding's channels
-     * (defaults seed translate only via {@link ModifierTransformComponent#SHAKE_DEFAULT_IDS}).
+     * Channel ids come from {@link KeyframeFactories#POSE} overlay contract.
      */
     private void mountPoseMaskToggles()
     {
         Set<String> selected = this.binding.channels.get();
-        LinkedHashSet<String> options = new LinkedHashSet<>(ModifierTransformComponent.ALL_IDS);
+        LinkedHashSet<String> options = new LinkedHashSet<>(
+            KeyframeFactories.POSE.listOverlayChannels(null)
+        );
 
         for (String id : selected)
         {

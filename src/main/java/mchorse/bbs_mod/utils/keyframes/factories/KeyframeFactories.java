@@ -1,6 +1,10 @@
 package mchorse.bbs_mod.utils.keyframes.factories;
 
 import mchorse.bbs_mod.effects.color.ColorEffectsKeyframeFactory;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
+import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.utils.pose.Pose;
 
 import org.joml.Vector3f;
 
@@ -43,6 +47,72 @@ public class KeyframeFactories
             || factory instanceof IntegerKeyframeFactory
             || factory instanceof LongKeyframeFactory
             || factory instanceof Vector3fKeyframeFactory;
+    }
+
+    /**
+     * Resolve an overlay-capable factory from a form {@link BaseValueBasic}
+     * (Properties) or a sampled runtime object.
+     */
+    @SuppressWarnings("rawtypes")
+    public static IKeyframeFactory resolveOverlayFactory(BaseValueBasic property)
+    {
+        if (property instanceof BaseKeyframeFactoryValue<?> factoryValue)
+        {
+            IKeyframeFactory factory = factoryValue.getFactory();
+
+            if (factory != null && factory.supportsKeyframeOverlay())
+            {
+                return factory;
+            }
+        }
+
+        Object runtime = property == null ? null : property.getOriginalValue();
+
+        return resolveOverlayFactory(runtime);
+    }
+
+    /**
+     * Runtime-type fallback when the Value has no attached factory.
+     */
+    @SuppressWarnings("rawtypes")
+    public static IKeyframeFactory resolveOverlayFactory(Object runtime)
+    {
+        if (runtime instanceof Float)
+        {
+            return FLOAT;
+        }
+
+        if (runtime instanceof Double)
+        {
+            return DOUBLE;
+        }
+
+        if (runtime instanceof Integer)
+        {
+            return INTEGER;
+        }
+
+        if (runtime instanceof Long)
+        {
+            return LONG;
+        }
+
+        if (runtime instanceof Boolean)
+        {
+            return BOOLEAN;
+        }
+
+        if (runtime instanceof ShapeKeys)
+        {
+            return SHAPE_KEYS;
+        }
+
+        if (runtime instanceof Pose)
+        {
+            return POSE;
+        }
+
+        return null;
     }
 
     public static void setup()

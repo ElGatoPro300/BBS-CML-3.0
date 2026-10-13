@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
@@ -106,5 +107,28 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>
         }
 
         return this.i;
+    }
+
+    @Override
+    public boolean supportsKeyframeOverlay()
+    {
+        return true;
+    }
+
+    /**
+     * Mask channel ids (T/R/S/P). Bone selection stays on the Replay binding;
+     * additive pose apply uses {@code ModifierTransformShakeApply}, not
+     * {@link #readOverlayChannel}/{@link #writeOverlayChannel}.
+     */
+    @Override
+    public List<String> listOverlayChannels(Object value)
+    {
+        return KeyframeOverlayChannels.POSE_TRANSFORM_IDS;
+    }
+
+    @Override
+    public List<String> defaultOverlayChannels(Object value)
+    {
+        return KeyframeOverlayChannels.POSE_TRANSFORM_DEFAULT_IDS;
     }
 }

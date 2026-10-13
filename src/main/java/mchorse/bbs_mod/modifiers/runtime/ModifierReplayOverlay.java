@@ -18,11 +18,14 @@ import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
-import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
+import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -35,7 +38,7 @@ import java.util.function.ToDoubleFunction;
 public final class ModifierReplayOverlay
 {
     public static final float APPLY_EPSILON = 1.0E-5F;
-    public static final float BOOL_THRESHOLD = 0.5F;
+    public static final float BOOL_THRESHOLD = KeyframeOverlayChannels.BOOL_THRESHOLD;
 
     private ModifierReplayOverlay()
     {
@@ -213,7 +216,7 @@ public final class ModifierReplayOverlay
         }
     }
 
-    @SuppressWarnings({"rawtypes", "unchecked"})
+    @SuppressWarnings("rawtypes")
     private static void applyNumericBinding(
         Form form,
         ModifierReplayBinding binding,
@@ -239,6 +242,13 @@ public final class ModifierReplayOverlay
             return;
         }
 
+        IKeyframeFactory factory = KeyframeFactories.resolveOverlayFactory(property);
+
+        if (factory == null || !factory.supportsKeyframeOverlay())
+        {
+            return;
+        }
+
         /* FORM_DEFAULTS: always overlay from stored value so runtime does not
          * accumulate across frames. Film/state already refresh runtime via
          * FormProperties.applyProperties before this hook. */
@@ -246,115 +256,74 @@ public final class ModifierReplayOverlay
             ? property.getOriginalValue()
             : property.get();
 
-        if (runtime instanceof ShapeKeys shapeKeys)
-        {
-            ShapeKeys copy = shapeKeys.copy();
-            boolean changed = false;
-            Set<String> channelIds = binding.channels.get();
-            boolean allKeys = channelIds != null && channelIds.contains("*");
-            Iterable<String> ids = allKeys ? copy.shapeKeys.keySet() : channelIds;
-
-            if (ids != null)
-            {
-                for (String channelId : ids)
-                {
-                    if (channelId == null || channelId.isEmpty() || "*".equals(channelId))
-                    {
-                        continue;
-                    }
-
-                    float weight = resolveChannelWeight(
-                        binding, context, maps, instanceId, bank, tick,
-                        allKeys ? "*" : channelId
-                    );
-
-                    if (weight <= APPLY_EPSILON)
-                    {
-                        continue;
-                    }
-
-                    float base = copy.shapeKeys.getOrDefault(channelId, 0F);
-                    float delta = sample.dx * sample.strength * weight;
-
-                    copy.shapeKeys.put(channelId, base + delta);
-                    changed = true;
-                }
-            }
-
-            if (changed)
-            {
-                property.setRuntimeValue(copy);
-            }
-
-            return;
-        }
-
-        Set<String> channels = binding.channels.get();
-
-        if (channels == null || channels.isEmpty())
+        if (runtime == null)
         {
             return;
         }
 
-        float weight = 0F;
+        Set<String> selected = binding.channels.get();
 
-        for (String channelId : channels)
+        if (selected == null || selected.isEmpty())
+        {
+            return;
+        }
+
+        boolean allKeys = selected.contains(KeyframeOverlayChannels.SCALAR);
+        List<String> applyIds = new ArrayList<>();
+
+        if (allKeys)
+        {
+            List<String> listed = factory.listOverlayChannels(runtime);
+
+            if (listed.isEmpty() || listed.equals(KeyframeOverlayChannels.SCALAR_IDS))
+            {
+                applyIds.add(KeyframeOverlayChannels.SCALAR);
+            }
+            else
+            {
+                applyIds.addAll(listed);
+            }
+        }
+        else
+        {
+            applyIds.addAll(selected);
+        }
+
+        Object current = runtime;
+        boolean changed = false;
+
+        for (String channelId : applyIds)
         {
             if (channelId == null || channelId.isEmpty())
             {
                 continue;
             }
 
-            weight = Math.max(
-                weight,
-                resolveChannelWeight(binding, context, maps, instanceId, bank, tick, channelId)
+            float weight = resolveChannelWeight(
+                binding, context, maps, instanceId, bank, tick,
+                allKeys ? KeyframeOverlayChannels.SCALAR : channelId
             );
+
+            if (weight <= APPLY_EPSILON)
+            {
+                continue;
+            }
+
+            float delta = sample.dx * sample.strength * weight;
+            float base = factory.readOverlayChannel(current, channelId);
+            Object next = factory.writeOverlayChannel(current, channelId, base + delta);
+
+            if (next != null && !factory.compare(current, next))
+            {
+                current = next;
+                changed = true;
+            }
         }
 
-        if (weight <= APPLY_EPSILON)
+        if (changed)
         {
-            return;
+            property.setRuntimeValue(current);
         }
-
-        float delta = sample.dx * sample.strength * weight;
-        Object overlaid = overlayScalar(runtime, delta);
-
-        if (overlaid != null)
-        {
-            property.setRuntimeValue(overlaid);
-        }
-    }
-
-    private static Object overlayScalar(Object base, float delta)
-    {
-        if (base instanceof Float)
-        {
-            return ((Float) base) + delta;
-        }
-
-        if (base instanceof Double)
-        {
-            return ((Double) base) + delta;
-        }
-
-        if (base instanceof Integer)
-        {
-            return Math.round(((Integer) base) + delta);
-        }
-
-        if (base instanceof Long)
-        {
-            return (long) Math.round(((Long) base) + delta);
-        }
-
-        if (base instanceof Boolean)
-        {
-            float v = ((Boolean) base) ? 1F : 0F;
-
-            return (v + delta) >= BOOL_THRESHOLD;
-        }
-
-        return null;
     }
 
     private static float resolveChannelWeight(

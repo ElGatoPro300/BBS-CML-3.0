@@ -3,6 +3,7 @@
 > **Status:** Signed off — **R0–R6 complete** (feature + docs).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Operator how-to:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
+> **Factory overlay contract:** [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md)  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
 ---

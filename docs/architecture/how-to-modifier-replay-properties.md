@@ -2,6 +2,7 @@
 
 > **Status:** Landed (blueprint phases **R0–R6**).  
 > **Design:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md)  
+> **Factory overlay contract:** [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md)  
 > **System context:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)  
 > **Authoring new types:** [how-to-modifier.md](how-to-modifier.md)
 
@@ -128,6 +129,15 @@ World-space replay root XYZ remains on existing replay tracks, not this scope.
 2. Do not overload Form/Limb MTI for Replay — use binding weights / envelope×amount.
 3. Overlay runtime only; no key writes from evaluate/apply.
 4. Localize any new UI keys in every supported locale.
+
+## Author checklist (new overlayable keyframe factories)
+
+1. Override `supportsKeyframeOverlay()` → `true` on `IKeyframeFactory`.
+2. Implement `listOverlayChannels` / `defaultOverlayChannels` / `readOverlayChannel` /
+   `writeOverlayChannel` (see [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md)).
+3. Keep channel id strings stable (bindings + companion tracks key them).
+4. Pose-like factories: add mask ids to `KeyframeOverlayChannels.POSE_TRANSFORM_IDS`
+   (and matching `ModifierTransformComponent` if UI grouping is needed).
 
 ---
 

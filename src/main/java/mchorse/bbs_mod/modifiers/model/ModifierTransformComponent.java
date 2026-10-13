@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.model;
 
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.List;
 
@@ -31,18 +32,11 @@ public enum ModifierTransformComponent
 
     public static final List<ModifierTransformComponent> ALL = List.of(values());
 
-    public static final List<String> SHAKE_DEFAULT_IDS = List.of(
-        TRANSLATE_X.id,
-        TRANSLATE_Y.id,
-        TRANSLATE_Z.id
-    );
+    /** Same strings as {@link KeyframeOverlayChannels#POSE_TRANSFORM_DEFAULT_IDS}. */
+    public static final List<String> SHAKE_DEFAULT_IDS = KeyframeOverlayChannels.POSE_TRANSFORM_DEFAULT_IDS;
 
-    public static final List<String> ALL_IDS = List.of(
-        TRANSLATE_X.id, TRANSLATE_Y.id, TRANSLATE_Z.id,
-        ROTATE_X.id, ROTATE_Y.id, ROTATE_Z.id,
-        SCALE_X.id, SCALE_Y.id, SCALE_Z.id,
-        PIVOT_X.id, PIVOT_Y.id, PIVOT_Z.id
-    );
+    /** Same strings as {@link KeyframeOverlayChannels#POSE_TRANSFORM_IDS}. */
+    public static final List<String> ALL_IDS = KeyframeOverlayChannels.POSE_TRANSFORM_IDS;
 
     public final String id;
     public final String group;

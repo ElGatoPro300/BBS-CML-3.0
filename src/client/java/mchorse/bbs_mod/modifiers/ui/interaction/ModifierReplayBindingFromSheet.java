@@ -2,17 +2,19 @@ package mchorse.bbs_mod.modifiers.ui.interaction;
 
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
-import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
  * Infers a Replay binding from a film replay {@link UIKeyframeSheet}.
- * Returns {@code null} when the sheet cannot host a Shake overlay.
+ * Returns {@code null} when the sheet's factory does not support overlays.
  */
 public final class ModifierReplayBindingFromSheet
 {
@@ -34,7 +36,7 @@ public final class ModifierReplayBindingFromSheet
 
         IKeyframeFactory factory = sheet.channel.getFactory();
 
-        return factory == KeyframeFactories.POSE || isOverlayableNumeric(factory);
+        return factory != null && factory.supportsKeyframeOverlay();
     }
 
     public static ModifierReplayBinding create(UIKeyframeSheet sheet)
@@ -53,27 +55,55 @@ public final class ModifierReplayBindingFromSheet
 
         if (factory == KeyframeFactories.POSE)
         {
-            return poseTrackBinding(sheet.id);
+            return poseTrackBinding(sheet.id, factory);
         }
 
         ModifierReplayBinding binding = new ModifierReplayBinding();
+        Object sample = sampleValue(sheet);
 
         binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
         binding.targetPath.set(sheet.id == null ? "" : sheet.id);
         binding.timelineFamily.set(guessFamily(sheet));
-        binding.channels.set(Set.of("*"));
+        binding.channels.set(new HashSet<>(factory.defaultOverlayChannels(sample)));
+
+        if (binding.channels.get().isEmpty())
+        {
+            binding.channels.set(Set.of(KeyframeOverlayChannels.SCALAR));
+        }
 
         return binding;
     }
 
-    private static ModifierReplayBinding poseTrackBinding(String posePath)
+    private static Object sampleValue(UIKeyframeSheet sheet)
+    {
+        if (sheet.channel == null)
+        {
+            return null;
+        }
+
+        if (sheet.channel.isEmpty())
+        {
+            return sheet.channel.getFactory().createEmpty();
+        }
+
+        Keyframe<?> keyframe = sheet.channel.get(0);
+
+        return keyframe == null
+            ? sheet.channel.getFactory().createEmpty()
+            : keyframe.getValue();
+    }
+
+    private static ModifierReplayBinding poseTrackBinding(String posePath, IKeyframeFactory factory)
     {
         ModifierReplayBinding binding = new ModifierReplayBinding();
+        List<String> defaults = factory == null
+            ? KeyframeOverlayChannels.POSE_TRANSFORM_DEFAULT_IDS
+            : factory.defaultOverlayChannels(null);
 
         binding.setKind(ModifierReplayBindingKind.POSE_TRACK);
         binding.targetPath.set(posePath == null || posePath.isEmpty() ? "pose" : posePath);
         binding.timelineFamily.set("model");
-        binding.channels.set(new HashSet<>(ModifierTransformComponent.SHAKE_DEFAULT_IDS));
+        binding.channels.set(new HashSet<>(defaults));
 
         return binding;
     }
@@ -87,21 +117,11 @@ public final class ModifierReplayBindingFromSheet
             return null;
         }
 
-        ModifierReplayBinding binding = poseTrackBinding("pose");
+        ModifierReplayBinding binding = poseTrackBinding("pose", KeyframeFactories.POSE);
 
         binding.bones.set(Set.of(bone));
 
         return binding;
-    }
-
-    private static boolean isOverlayableNumeric(IKeyframeFactory factory)
-    {
-        return factory == KeyframeFactories.FLOAT
-            || factory == KeyframeFactories.DOUBLE
-            || factory == KeyframeFactories.INTEGER
-            || factory == KeyframeFactories.LONG
-            || factory == KeyframeFactories.BOOLEAN
-            || factory == KeyframeFactories.SHAPE_KEYS;
     }
 
     private static String guessFamily(UIKeyframeSheet sheet)
