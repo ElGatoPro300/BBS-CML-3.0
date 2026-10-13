@@ -46,6 +46,10 @@ public class UIScreen extends Screen implements IFileDropListener
 
     private final UIScreenScale scale = new UIScreenScale();
     private boolean responsiveLayout;
+    private GuiGraphicsExtractor pendingContext;
+    private int pendingMouseX;
+    private int pendingMouseY;
+    private float pendingTransition;
 
     public static void open(UIBaseMenu menu)
     {
@@ -120,6 +124,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public void removed()
     {
+        this.pendingContext = null;
         this.scale.close(this.minecraft);
 
         super.removed();
@@ -215,8 +220,24 @@ public class UIScreen extends Screen implements IFileDropListener
     {
         super.extractRenderState(context, mouseX, mouseY, delta);
 
+        this.pendingContext = context;
+        this.pendingMouseX = mouseX;
+        this.pendingMouseY = mouseY;
+        this.pendingTransition = this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+    }
+
+    public void renderPendingMenu()
+    {
+        GuiGraphicsExtractor context = this.pendingContext;
+        this.pendingContext = null;
+
+        if (context == null || this.minecraft.screen != this || this.minecraft.getOverlay() != null)
+        {
+            return;
+        }
+
         this.context.batcher.setContext(context);
-        this.menu.context.setTransition(this.minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false));
+        this.menu.context.setTransition(this.pendingTransition);
         try (RenderPassState state = new RenderPassState())
         {
             MatrixStackUtils.cacheMatrices();
@@ -225,8 +246,9 @@ public class UIScreen extends Screen implements IFileDropListener
                 Framebuffer.bindMinecraft(this.minecraft.getMainRenderTarget());
                 BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
                 RenderSystem.setShaderFog(((GameRendererAccessor) this.minecraft.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
-                this.menu.renderMenu(this.context, mouseX, mouseY);
+                this.menu.renderMenu(this.context, this.pendingMouseX, this.pendingMouseY);
                 this.menu.context.render.executeRunnables();
+                this.context.batcher.flush();
             }
             finally
             {

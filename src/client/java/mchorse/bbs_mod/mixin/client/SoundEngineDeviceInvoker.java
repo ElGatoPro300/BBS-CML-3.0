@@ -9,7 +9,7 @@ import com.mojang.blaze3d.audio.Library;
 public interface SoundEngineDeviceInvoker
 {
     @Invoker("openDeviceOrFallback")
-    static long bbs$openDevice(String name)
+    static long bbs$openDevice(String name, String fallbackName)
     {
         throw new UnsupportedOperationException();
     }

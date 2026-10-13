@@ -17,7 +17,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 @Mixin(QuadParticleGroup.class)
 public abstract class BillboardParticleRendererFormMixin
 {
-    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;extract(Lnet/minecraft/client/renderer/state/QuadParticleRenderState;Lnet/minecraft/client/Camera;F)V"))
+    @WrapOperation(method = "extractRenderState", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/particle/SingleQuadParticle;extract(Lnet/minecraft/client/renderer/state/level/QuadParticleRenderState;Lnet/minecraft/client/Camera;F)V"))
     private void bbs$renderOwned(SingleQuadParticle particle, QuadParticleRenderState batch, Camera camera, float transition, Operation<Void> original)
     {
         VanillaParticleEmitter emitter = ((ManagedVanillaParticle) particle).bbs$getEmitter();

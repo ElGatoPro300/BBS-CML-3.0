@@ -10,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -27,10 +28,10 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(Player.class)
 public class PlayerEntityMixin
 {
-    @WrapMethod(method = "interact")
-    private InteractionResult bbs$recordEntityInteraction(Entity entity, InteractionHand hand, Operation<InteractionResult> original)
+    @WrapMethod(method = "interactOn(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/InteractionResult;")
+    private InteractionResult bbs$recordEntityInteraction(Entity entity, InteractionHand hand, Vec3 hit, Operation<InteractionResult> original)
     {
-        return EntityInteractionCapture.record((Player) (Object) this, entity, hand, null, () -> original.call(entity, hand));
+        return EntityInteractionCapture.record((Player) (Object) this, entity, hand, null, () -> original.call(entity, hand, hit));
     }
 
     @Inject(method = "addAdditionalSaveData", at = @At("TAIL"))

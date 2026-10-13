@@ -4,25 +4,24 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.Camera;
 import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
-import net.minecraft.client.renderer.culling.Frustum;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-import org.joml.Matrix4f;
-import org.joml.Matrix4fc;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.textures.GpuSampler;
 
 import org.lwjgl.opengl.GL11;
 
@@ -40,7 +39,7 @@ public class WorldRendererMixin
     }
 
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
-    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo info)
+    public void onRenderSky(FrameGraphBuilder frameGraphBuilder, CameraRenderState cameraState, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled())
         {
@@ -64,22 +63,13 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "prepareChunkRenders", at = @At("HEAD"), cancellable = true)
-    public void onRenderBlockLayers(Matrix4fc positionMatrix, double cameraX, double cameraY, double cameraZ, CallbackInfoReturnable<ChunkSectionsToRender> info)
+    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
+    private void bbs$renderChromaTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, GpuSampler sampler, Operation<Void> original)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
+        if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyTerrain())
         {
-            Matrix4f pos = new Matrix4f(positionMatrix);
-            BBSRendering.onRenderChunkLayer(pos);
-
-            info.cancel();
+            original.call(sections, group, sampler);
         }
-    }
-
-    @Inject(method = "prepareCullFrustum", at = @At("HEAD"))
-    private void onSetupFrustum(Matrix4f positionMatrix, Matrix4f projectionMatrix, Vec3 pos, CallbackInfoReturnable<Frustum> info)
-    {
-        BBSRendering.camera.set(positionMatrix);
     }
 
     @Inject(at = @At("RETURN"), method = "initOutline")

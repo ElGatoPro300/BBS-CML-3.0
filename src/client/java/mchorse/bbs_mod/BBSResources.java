@@ -2,6 +2,8 @@ package mchorse.bbs_mod;
 
 import mchorse.bbs_mod.utils.watchdog.WatchDog;
 
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+
 import net.minecraft.client.Minecraft;
 
 import java.io.File;
@@ -14,7 +16,8 @@ public class BBSResources
     {
         setupWatchdog();
 
-        BBSModClient.getFormCategories().setup();
+        /* Item components are bound during connection configuration in 26.1. */
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) -> BBSModClient.getFormCategories().setup());
     }
 
     public static void setupWatchdog()

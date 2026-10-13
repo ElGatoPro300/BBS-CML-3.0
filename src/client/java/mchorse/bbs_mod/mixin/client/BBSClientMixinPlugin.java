@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.fabricmc.loader.api.FabricLoader;
-
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
@@ -10,7 +8,7 @@ import org.objectweb.asm.tree.ClassNode;
 import java.util.List;
 import java.util.Set;
 
-/** Select optional legacy hooks without resolving classes removed by the 1.21.1 backport. */
+/** Select optional legacy hooks only when their target classes are available. */
 public final class BBSClientMixinPlugin implements IMixinConfigPlugin
 {
     @Override
@@ -31,13 +29,7 @@ public final class BBSClientMixinPlugin implements IMixinConfigPlugin
             return true;
         }
 
-        FabricLoader loader = FabricLoader.getInstance();
-        boolean backport = loader.getModContainer("minecraft")
-            .map(mod -> mod.getMetadata().getVersion().getFriendlyString().equals("1.21.1")).orElse(false)
-            && loader.getModContainer("sodium")
-                .map(mod -> mod.getMetadata().getVersion().getFriendlyString().startsWith("0.8.")).orElse(false);
-
-        return !backport || this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
+        return this.getClass().getClassLoader().getResource(targetClassName.replace('.', '/') + ".class") != null;
     }
 
     @Override

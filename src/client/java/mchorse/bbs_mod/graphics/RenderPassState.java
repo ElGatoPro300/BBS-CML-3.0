@@ -2,10 +2,12 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
+import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.systems.GpuDeviceBackend;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;
@@ -132,7 +134,8 @@ public final class RenderPassState implements AutoCloseable
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         /* The command encoder also caches the last program independently of GlStateManager. */
-        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) RenderSystem.getDevice().createCommandEncoder();
+        GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
         encoder.bbs$setCurrentProgram(null);
         encoder.bbs$setCurrentPipeline(null);
         this.restoreViewport();

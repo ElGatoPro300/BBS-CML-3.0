@@ -17,9 +17,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 @Mixin(ArmorStand.class)
 public class ArmorStandEntityMixin
 {
-    @WrapMethod(method = "interactAt")
-    private InteractionResult bbs$recordPreciseInteraction(Player player, Vec3 hit, InteractionHand hand, Operation<InteractionResult> original)
+    @WrapMethod(method = "interact(Lnet/minecraft/world/entity/player/Player;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/InteractionResult;")
+    private InteractionResult bbs$recordPreciseInteraction(Player player, InteractionHand hand, Vec3 hit, Operation<InteractionResult> original)
     {
-        return EntityInteractionCapture.record(player, (Entity) (Object) this, hand, hit, () -> original.call(player, hit, hand));
+        return EntityInteractionCapture.record(player, (Entity) (Object) this, hand, hit, () -> original.call(player, hand, hit));
     }
 }

@@ -11,6 +11,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
+import com.mojang.blaze3d.audio.DeviceList;
 import com.mojang.blaze3d.audio.Library;
 
 import org.lwjgl.openal.ALC;
@@ -41,12 +42,12 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         return this.bbs$capture;
     }
 
-    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/audio/Library;openDeviceOrFallback(Ljava/lang/String;)J"))
-    private long bbs$openDevice(String name)
+    @Redirect(method = "init(Ljava/lang/String;Lcom/mojang/blaze3d/audio/DeviceList;Z)V", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/audio/Library;openDeviceOrFallback(Ljava/lang/String;Ljava/lang/String;)J"))
+    private long bbs$openDevice(String name, String fallbackName)
     {
         if (!this.bbs$capture)
         {
-            return SoundEngineDeviceInvoker.bbs$openDevice(name);
+            return SoundEngineDeviceInvoker.bbs$openDevice(name, fallbackName);
         }
 
         if (!ALC.getCapabilities().ALC_SOFT_loopback)
@@ -64,8 +65,8 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         return device;
     }
 
-    @Inject(method = "init", at = @At("HEAD"))
-    private void bbs$captureDirectionalAudio(String name, boolean enabled, CallbackInfo info)
+    @Inject(method = "init(Ljava/lang/String;Lcom/mojang/blaze3d/audio/DeviceList;Z)V", at = @At("HEAD"))
+    private void bbs$captureDirectionalAudio(String name, DeviceList devices, boolean enabled, CallbackInfo info)
     {
         if (this.bbs$capture)
         {
@@ -73,7 +74,7 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         }
     }
 
-    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J", remap = false))
+    @Redirect(method = "init(Ljava/lang/String;Lcom/mojang/blaze3d/audio/DeviceList;Z)V", at = @At(value = "INVOKE", target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J", remap = false))
     private long bbs$createContext(long device, IntBuffer attributes)
     {
         if (!this.bbs$capture)
