@@ -171,16 +171,34 @@ public final class ModifierKeyframeSheetBuilder
 
         if (type != null && type.supportsKeyedScopeWeights())
         {
-            UIKeyframeSheet scope = createFloatSheet(
+            /* Independent Form/Limb weight tracks (own interp curves each). */
+            UIKeyframeSheet scopeForm = createFloatSheet(
                 maps,
                 ModifierKeyframePaths.scopeFormPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
+                ),
+                color
+            );
+            UIKeyframeSheet scopeLimb = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
+                ),
                 color
             );
 
-            if (scope != null)
+            if (scopeForm != null)
             {
-                maskChildren.add(scope);
+                maskChildren.add(scopeForm);
+            }
+
+            if (scopeLimb != null)
+            {
+                maskChildren.add(scopeLimb);
             }
         }
 
