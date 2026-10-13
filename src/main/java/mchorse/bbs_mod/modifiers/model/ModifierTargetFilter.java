@@ -81,6 +81,12 @@ public class ModifierTargetFilter extends ValueGroup
             return true;
         }
 
+        if (own == ModifierScope.REPLAY)
+        {
+            /* Limb/Form pose playback does not use REPLAY targets. */
+            return false;
+        }
+
         /* {@code target} is a bare bone name from pose playback. */
         return ModifierLimbPaths.matchesLimbBone(this.targets.get(), target);
     }

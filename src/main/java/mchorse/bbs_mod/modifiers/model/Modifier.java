@@ -26,6 +26,12 @@ public abstract class Modifier extends ValueGroup
      * is non-empty for the active scope.
      */
     public final ModifierComponentMask componentMask = new ModifierComponentMask("components");
+    /**
+     * Ordered Replay/Properties bindings. Used when
+     * {@link ModifierTargetFilter#getScope()} is {@link ModifierScope#REPLAY};
+     * empty for Form/Limb-only instances.
+     */
+    public final ModifierReplayBindings replayBindings = new ModifierReplayBindings("replay_bindings");
 
     public Modifier()
     {
@@ -36,6 +42,7 @@ public abstract class Modifier extends ValueGroup
         this.add(this.envelope);
         this.add(this.targetFilter);
         this.add(this.componentMask);
+        this.add(this.replayBindings);
     }
 
     public abstract Link getType();

@@ -55,6 +55,12 @@ public class ShakeModifierType implements IModifierType
     }
 
     @Override
+    public List<ModifierScope> getSupportedScopes()
+    {
+        return List.of(ModifierScope.FORM, ModifierScope.LIMB, ModifierScope.REPLAY);
+    }
+
+    @Override
     public List<String> getComponentMaskOptions(ModifierScope scope)
     {
         return ModifierTransformComponent.ALL_IDS;

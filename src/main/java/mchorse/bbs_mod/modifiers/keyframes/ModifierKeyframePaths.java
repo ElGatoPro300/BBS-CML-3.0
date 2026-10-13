@@ -9,6 +9,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/mask/<componentId>}</li>
  *   <li>{@code instances/<instanceId>/<bank>/scope/form|limb}</li>
  *   <li>{@code instances/<instanceId>/<bank>/targets/<limbPath>}</li>
+ *   <li>{@code instances/<instanceId>/<bank>/replay/<bindingId>/mask|channels|bones/…}</li>
  * </ul>
  * where {@code bank} is {@code compact} or {@code expanded}.
  *
@@ -22,8 +23,12 @@ public final class ModifierKeyframePaths
     private static final String MASK_SEGMENT = "mask";
     private static final String SCOPE_SEGMENT = "scope";
     private static final String TARGETS_SEGMENT = "targets";
+    private static final String REPLAY_SEGMENT = "replay";
+    private static final String CHANNELS_SEGMENT = "channels";
+    private static final String BONES_SEGMENT = "bones";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
+    public static final String SCOPE_REPLAY = "replay";
 
     private ModifierKeyframePaths()
     {
@@ -232,6 +237,116 @@ public final class ModifierKeyframePaths
         }
 
         return param.substring(TARGETS_SEGMENT.length() + 1);
+    }
+
+    /**
+     * {@code instances/<id>/<bank>/replay/<bindingId>/mask/<componentId>}
+     */
+    public static String replayMaskPath(
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String bindingId,
+        String componentId
+    )
+    {
+        return replayLeafPath(instanceId, bank, bindingId, MASK_SEGMENT, componentId);
+    }
+
+    /**
+     * {@code instances/<id>/<bank>/replay/<bindingId>/channels/<channelId>}
+     */
+    public static String replayChannelPath(
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String bindingId,
+        String channelId
+    )
+    {
+        return replayLeafPath(instanceId, bank, bindingId, CHANNELS_SEGMENT, channelId);
+    }
+
+    /**
+     * {@code instances/<id>/<bank>/replay/<bindingId>/bones/<boneName>}
+     */
+    public static String replayBonePath(
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String bindingId,
+        String boneName
+    )
+    {
+        return replayLeafPath(instanceId, bank, bindingId, BONES_SEGMENT, boneName);
+    }
+
+    public static boolean isReplayPath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.startsWith(REPLAY_SEGMENT + SEPARATOR);
+    }
+
+    public static String extractReplayBindingId(String path)
+    {
+        String param = extractParamId(path);
+
+        if (!param.startsWith(REPLAY_SEGMENT + SEPARATOR))
+        {
+            return "";
+        }
+
+        String rest = param.substring(REPLAY_SEGMENT.length() + 1);
+        int slash = rest.indexOf('/');
+
+        return slash == -1 ? rest : rest.substring(0, slash);
+    }
+
+    public static String extractReplayLeafId(String path)
+    {
+        String param = extractParamId(path);
+
+        if (!param.startsWith(REPLAY_SEGMENT + SEPARATOR))
+        {
+            return "";
+        }
+
+        String rest = param.substring(REPLAY_SEGMENT.length() + 1);
+        int first = rest.indexOf('/');
+
+        if (first == -1)
+        {
+            return "";
+        }
+
+        String afterBinding = rest.substring(first + 1);
+        int second = afterBinding.indexOf('/');
+
+        if (second == -1)
+        {
+            return "";
+        }
+
+        return afterBinding.substring(second + 1);
+    }
+
+    private static String replayLeafPath(
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String bindingId,
+        String leafSegment,
+        String leafId
+    )
+    {
+        if (instanceId == null || instanceId.isEmpty() || bank == null
+            || bindingId == null || bindingId.isEmpty()
+            || leafSegment == null || leafSegment.isEmpty()
+            || leafId == null || leafId.isEmpty())
+        {
+            return "";
+        }
+
+        return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
+            + SEPARATOR + REPLAY_SEGMENT + SEPARATOR + bindingId
+            + SEPARATOR + leafSegment + SEPARATOR + leafId;
     }
 
     private static String afterInstanceId(String path)

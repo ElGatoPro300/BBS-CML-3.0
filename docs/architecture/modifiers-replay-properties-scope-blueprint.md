@@ -1,6 +1,6 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Design approved pending developer sign-off. **No implementation until OK.**  
+> **Status:** Signed off — **R0 in progress / landed** (domain scope + bindings + paths).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
@@ -211,14 +211,24 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 
 ## 10. Sign-off checklist
 
-- [ ] Pose = whole-track binding + shared mask/bones (A)  
-- [ ] Multi-binding same track allowed; Shake additive; remapper top-wins later  
-- [ ] Order on modifier Value  
-- [ ] REPLAY / PROPERTIES labels via adapters  
-- [ ] Overlay only, no key writes  
-- [ ] Minimal interaction mode, Block K-ready  
-- [ ] Camera clip modifiers = follow-up note only  
-- [ ] Developer approves this blueprint → implementation may start at R0  
+- [x] Pose = whole-track binding + shared mask/bones (A)  
+- [x] Multi-binding same track allowed; Shake additive; remapper top-wins later  
+- [x] Order on modifier Value  
+- [x] REPLAY / PROPERTIES labels via adapters  
+- [x] Overlay only, no key writes  
+- [x] Minimal interaction mode, Block K-ready  
+- [x] Camera clip modifiers = follow-up note only  
+- [x] Developer approves this blueprint → implementation may start at R0  
+
+### R0 landed
+
+- [x] `ModifierScope.REPLAY` (+ `properties` alias → REPLAY, unknown → FORM)  
+- [x] `ModifierReplayBinding` / `ModifierReplayBindings` / `ModifierReplayBindingKind`  
+- [x] `Modifier.replayBindings`  
+- [x] `IModifierType.getSupportedScopes()` / `supportsScope()`; Shake includes REPLAY  
+- [x] `ModifierKeyframePaths` replay mask/channels/bones helpers  
+
+Next: **R1** runtime overlay.
 
 ---
 

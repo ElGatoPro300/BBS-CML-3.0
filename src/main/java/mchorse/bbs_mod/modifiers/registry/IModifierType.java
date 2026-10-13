@@ -69,10 +69,25 @@ public interface IModifierType
     }
 
     /**
+     * Scopes this type may use in the inspector cycle. Default: Form + Limb.
+     * Types that support channel/value overlays also list {@link ModifierScope#REPLAY}.
+     */
+    public default List<ModifierScope> getSupportedScopes()
+    {
+        return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+
+    public default boolean supportsScope(ModifierScope scope)
+    {
+        return scope != null && this.getSupportedScopes().contains(scope);
+    }
+
+    /**
      * Component ids offered in the inspector mask UI for {@code scope}. Empty
      * → no component-mask chrome (e.g. future Leash). Default: none.
      * The UI groups these via {@link mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout}
      * (known transform groups + singleton rows for unknown ids).
+     * Replay/Properties pose bindings may reuse this list for T/R/S/P toggles.
      */
     public default List<String> getComponentMaskOptions(ModifierScope scope)
     {

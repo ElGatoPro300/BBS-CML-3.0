@@ -1,25 +1,45 @@
 package mchorse.bbs_mod.modifiers.model;
 
 /**
- * Part of a form a modifier instance targets. Replay-root world pose is
- * never a modifier target. Nested body parts are selected under {@link #LIMB}
- * (phase 4g), not via a separate scope.
+ * What a modifier instance targets.
+ *
+ * <ul>
+ *   <li>{@link #FORM} / {@link #LIMB} — transform masks (and limb bone/body-part
+ *       selection). Nested body parts stay under {@link #LIMB}.</li>
+ *   <li>{@link #REPLAY} — ordered channel/value bindings (film/state UI label
+ *       “Replay”, form editor label “Properties”). Persisted id is always
+ *       {@code replay}; display name is a context adapter on the client.</li>
+ * </ul>
+ *
+ * <p>World-root replay actor pose is not a FORM/LIMB target; pose <em>tracks</em>
+ * are selected under {@link #REPLAY} bindings.</p>
  */
 public enum ModifierScope
 {
     FORM("form"),
-    LIMB("limb");
+    LIMB("limb"),
+    REPLAY("replay");
 
     public final String id;
 
     /**
-     * Resolves a persisted scope id. Legacy {@code body_part} maps to {@link #LIMB}.
+     * Resolves a persisted scope id.
+     * <ul>
+     *   <li>Legacy {@code body_part} → {@link #LIMB}</li>
+     *   <li>Alias {@code properties} → {@link #REPLAY} (form-facing name)</li>
+     *   <li>Unknown → {@link #FORM}</li>
+     * </ul>
      */
     public static ModifierScope fromId(String id)
     {
         if ("body_part".equals(id))
         {
             return LIMB;
+        }
+
+        if ("properties".equals(id))
+        {
+            return REPLAY;
         }
 
         for (ModifierScope scope : values())
@@ -31,6 +51,11 @@ public enum ModifierScope
         }
 
         return FORM;
+    }
+
+    public boolean isReplayProperties()
+    {
+        return this == REPLAY;
     }
 
     ModifierScope(String id)

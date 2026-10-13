@@ -43,7 +43,10 @@ public final class ModifierColumnInvariant
             return;
         }
 
-        if (paramId.startsWith("mask/") || paramId.startsWith("scope/") || paramId.startsWith("targets/"))
+        if (paramId.startsWith("mask/")
+            || paramId.startsWith("scope/")
+            || paramId.startsWith("targets/")
+            || paramId.startsWith("replay/"))
         {
             return;
         }
