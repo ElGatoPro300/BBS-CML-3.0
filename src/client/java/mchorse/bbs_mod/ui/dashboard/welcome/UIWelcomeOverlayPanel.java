@@ -298,7 +298,7 @@ public class UIWelcomeOverlayPanel extends UIElement
 
     private void renderCard(UIContext context, float alpha, float scale, float dy)
     {
-        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        Matrix3x2fStack matrices = context.batcher.getContext().pose();
         float cx = this.slideContainer.area.mx();
         float cy = this.slideContainer.area.my();
         matrices.pushMatrix();

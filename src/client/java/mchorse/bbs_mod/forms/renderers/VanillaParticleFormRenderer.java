@@ -14,7 +14,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -55,7 +55,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     {
         ParticleSettings settings = this.form.settings.get();
         String key = settings.particle + "\n" + settings.arguments;
-        Object resources = MinecraftClient.getInstance().getResourceManager();
+        Object resources = Minecraft.getInstance().getResourceManager();
 
         if (this.icon == null || !key.equals(this.iconKey) || this.resourceManager != resources)
         {
@@ -81,7 +81,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
         Matrix4f matrix = new Matrix4f(InverseView.get());
 
         matrix.mul(RenderSystem.getModelViewMatrix());
-        matrix.mul(context.stack.peek().getPositionMatrix());
+        matrix.mul(context.stack.last().pose());
 
         Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
 
@@ -107,7 +107,7 @@ public class VanillaParticleFormRenderer extends FormRenderer<VanillaParticleFor
     @Override
     public void tick(IEntity entity)
     {
-        if (entity == this.worldEntity && entity.getWorld() == MinecraftClient.getInstance().world)
+        if (entity == this.worldEntity && entity.getWorld() == Minecraft.getInstance().level)
         {
             this.emitter.tick();
         }

@@ -3,7 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.model.ModelPart;
+import net.minecraft.client.model.geom.ModelPart;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -15,8 +15,8 @@ public final class MobPoseMatrices
     {
         Vector3f pivot = pose.pivot;
         Matrix4f posed = new Matrix4f()
-            .translation((part.originX + pivot.x) / 16F, (part.originY + pivot.y) / 16F, (part.originZ + pivot.z) / 16F)
-            .rotateZYX(part.roll, part.yaw, part.pitch)
+            .translation((part.x + pivot.x) / 16F, (part.y + pivot.y) / 16F, (part.z + pivot.z) / 16F)
+            .rotateZYX(part.zRot, part.yRot, part.xRot)
             .scale(part.xScale, part.yScale, part.zScale)
             .translate(-pivot.x / 16F, -pivot.y / 16F, -pivot.z / 16F);
         Matrix4f nativePose = new Matrix4f()

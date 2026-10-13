@@ -8,13 +8,13 @@ import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -27,11 +27,11 @@ import java.util.function.Function;
  * Immediate vertex consumer with optional per-draw layer hijack and color substitute.
  *
  * <p>Layer hijack callbacks are thread-local so an aborted form draw cannot leave a
- * stale {@link RenderLayer} hook for later draws (Phase D4).</p>
+ * stale {@link RenderType} hook for later draws (Phase D4).</p>
  */
-public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immediate
+public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 {
-    private static final ThreadLocal<Consumer<RenderLayer>> RUNNABLES = new ThreadLocal<>();
+    private static final ThreadLocal<Consumer<RenderType>> RUNNABLES = new ThreadLocal<>();
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private boolean ui;
@@ -46,11 +46,11 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
-    public static void drawLayer(RenderLayer layer)
+    public static void drawLayer(RenderType layer)
     {
         StencilFormFramebuffer.rebindActive();
 
-        Consumer<RenderLayer> runnable = RUNNABLES.get();
+        Consumer<RenderType> runnable = RUNNABLES.get();
 
         if (runnable != null)
         {
@@ -60,7 +60,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         StencilFormFramebuffer.rebindActive();
     }
 
-    public static void hijackVertexFormat(Consumer<RenderLayer> runnable)
+    public static void hijackVertexFormat(Consumer<RenderType> runnable)
     {
         RUNNABLES.set(runnable);
     }
@@ -70,7 +70,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         RUNNABLES.remove();
     }
 
-    public CustomVertexConsumerProvider(BufferAllocator allocator, SequencedMap<RenderLayer, BufferAllocator> layers)
+    public CustomVertexConsumerProvider(ByteBufferBuilder allocator, SequencedMap<RenderType, ByteBufferBuilder> layers)
     {
         super(allocator, layers);
     }
@@ -96,7 +96,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     }
 
     @Override
-    public VertexConsumer getBuffer(RenderLayer renderLayer)
+    public VertexConsumer getBuffer(RenderType renderLayer)
     {
         if (MobPoseRenderContext.isCollecting())
         {
@@ -118,7 +118,7 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         return buffer;
     }
 
-    public void drawBuffer(RenderLayer layer, BuiltBuffer buffer)
+    public void drawBuffer(RenderType layer, MeshData buffer)
     {
         RenderPassState previous = this.drawState;
         try (RenderPassState state = new RenderPassState())
@@ -139,9 +139,9 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
         }
     }
 
-    public void draw()
+    public void endBatch()
     {
-        super.draw();
+        super.endBatch();
 
         if (this.ui)
         {

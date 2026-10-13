@@ -2,10 +2,10 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
 
-import net.minecraft.client.gl.GlBackend;
-import net.minecraft.client.texture.GlTexture;
-
+import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -26,13 +26,13 @@ public class Framebuffer
     private boolean deleteTextures;
     private boolean advancedClearing;
 
-    public static void bindMinecraft(net.minecraft.client.gl.Framebuffer framebuffer)
+    public static void bindMinecraft(RenderTarget framebuffer)
     {
-        GlTexture color = (GlTexture) framebuffer.getColorAttachment();
-        GlBackend backend = (GlBackend) RenderSystem.getDevice();
-        int target = color.getOrCreateFramebuffer(backend.getBufferManager(), framebuffer.getDepthAttachment());
+        GlTexture color = (GlTexture) framebuffer.getColorTexture();
+        GlDevice backend = (GlDevice) RenderSystem.getDevice();
+        int target = color.getFbo(backend.directStateAccess(), framebuffer.getDepthTexture());
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
-        GlStateManager._viewport(0, 0, framebuffer.textureWidth, framebuffer.textureHeight);
+        GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);
     }
 
     public Framebuffer()

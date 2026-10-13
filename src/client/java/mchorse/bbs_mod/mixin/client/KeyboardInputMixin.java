@@ -6,8 +6,8 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.input.KeyboardInput;
-import net.minecraft.util.PlayerInput;
+import net.minecraft.client.player.KeyboardInput;
+import net.minecraft.world.entity.player.Input;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -44,7 +44,7 @@ public class KeyboardInputMixin
             boolean sneak = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT);
             boolean sprint = false;
 
-            input.playerInput = new PlayerInput(forward, backward, left, right, jump, sneak, sprint);
+            input.keyPresses = new Input(forward, backward, left, right, jump, sneak, sprint);
         }
     }
 }

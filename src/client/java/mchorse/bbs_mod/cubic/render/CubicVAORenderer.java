@@ -12,17 +12,18 @@ import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+
 public class CubicVAORenderer extends CubicCubeRenderer
 {
-    private ShaderProgram program;
+    private GlProgram program;
     private ModelInstance model;
     private ShaderDrawScope drawScope;
 
@@ -31,7 +32,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
         this.drawScope = drawScope;
     }
 
-    public CubicVAORenderer(ShaderProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
+    public CubicVAORenderer(GlProgram program, ModelInstance model, int light, int overlay, StencilMap stencilMap, ShapeKeys shapeKeys)
     {
         super(light, overlay, stencilMap, shapeKeys);
 
@@ -40,7 +41,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
     }
 
     @Override
-    public boolean renderGroup(BufferBuilder builder, MatrixStack stack, ModelGroup group, Model model)
+    public boolean renderGroup(BufferBuilder builder, PoseStack stack, ModelGroup group, Model model)
     {
         ModelVAO modelVAO = this.model.getVaos().get(group);
 
@@ -58,7 +59,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
             }
             else
             {
-                int u = (int) Lerps.lerp(light & '\uffff', LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, MathUtils.clamp(group.lighting, 0F, 1F));
+                int u = (int) Lerps.lerp(light & '\uffff', LightTexture.FULL_BLOCK, MathUtils.clamp(group.lighting, 0F, 1F));
                 int v = light >> 16 & '\uffff';
 
                 light = u | v << 16;
@@ -66,9 +67,9 @@ public class CubicVAORenderer extends CubicCubeRenderer
 
             if (this.drawScope != null)
             {
-                this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()));
+                this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
                 ModelVAORenderer.setupUniforms(stack, this.program);
-                modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, this.overlay);
+                modelVAO.render(DefaultVertexFormat.NEW_ENTITY, r, g, b, a, light, this.overlay);
             }
             else
             {

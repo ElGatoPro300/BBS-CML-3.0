@@ -5,7 +5,7 @@ import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -70,7 +70,7 @@ public final class HotbarAnimationSampler
             {
                 ItemStack stack = HotbarClientItems.decode(item);
                 ItemStack old = HotbarClientItems.decode(before);
-                if (old.isEmpty() || ItemStack.areItemsAndComponentsEqual(stack, old) && stack.getCount() > old.getCount())
+                if (old.isEmpty() || ItemStack.isSameItemSameComponents(stack, old) && stack.getCount() > old.getCount())
                 {
                     current.putDouble(pulseKey, 6D - offset);
                 }

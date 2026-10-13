@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 
-import net.minecraft.util.Identifier;
+import net.minecraft.resources.Identifier;
 
 public class UIParticleSettings extends UIElement
 {

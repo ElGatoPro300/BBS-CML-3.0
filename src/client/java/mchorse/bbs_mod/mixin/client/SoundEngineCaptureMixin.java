@@ -3,8 +3,6 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.audio.capture.GameAudioCapture;
 import mchorse.bbs_mod.audio.capture.GameAudioEngine;
 
-import net.minecraft.client.sound.SoundEngine;
-
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
@@ -12,6 +10,8 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.mojang.blaze3d.audio.Library;
 
 import org.lwjgl.openal.ALC;
 import org.lwjgl.openal.ALC10;
@@ -22,10 +22,10 @@ import org.lwjgl.system.MemoryStack;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
 
-@Mixin(SoundEngine.class)
+@Mixin(Library.class)
 public abstract class SoundEngineCaptureMixin implements GameAudioEngine
 {
-    @Shadow private long devicePointer;
+    @Shadow private long currentDevice;
     @Unique private boolean bbs$capture;
     @Unique private boolean bbs$directionalAudio;
 
@@ -41,7 +41,7 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         return this.bbs$capture;
     }
 
-    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sound/SoundEngine;openDeviceOrFallback(Ljava/lang/String;)J"))
+    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/audio/Library;openDeviceOrFallback(Ljava/lang/String;)J"))
     private long bbs$openDevice(String name)
     {
         if (!this.bbs$capture)
@@ -102,9 +102,9 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
     @Override
     public void bbs$renderSamples(ByteBuffer buffer, int samples)
     {
-        SOFTLoopback.alcRenderSamplesSOFT(this.devicePointer, buffer, samples);
+        SOFTLoopback.alcRenderSamplesSOFT(this.currentDevice, buffer, samples);
 
-        if (ALC10.alcGetError(this.devicePointer) != ALC10.ALC_NO_ERROR)
+        if (ALC10.alcGetError(this.currentDevice) != ALC10.ALC_NO_ERROR)
         {
             throw new IllegalStateException("OpenAL loopback rendering failed");
         }

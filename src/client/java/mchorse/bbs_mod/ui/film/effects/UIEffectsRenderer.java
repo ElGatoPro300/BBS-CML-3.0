@@ -7,14 +7,14 @@ import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -33,7 +33,7 @@ public class UIEffectsRenderer
         this.shader.delete();
     }
 
-    public void renderEffects(MatrixStack stack, Batcher2D batcher, ClipContext context)
+    public void renderEffects(PoseStack stack, Batcher2D batcher, ClipContext context)
     {
         if (context == null || batcher == null)
         {
@@ -58,14 +58,14 @@ public class UIEffectsRenderer
             this.shader.apply(values, colorValues);
 
             /* 2. 2D geometric and color overlay passes */
-            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-            int width = fb.textureWidth / 2;
-            int height = fb.textureHeight / 2;
+            RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
+            int width = fb.width / 2;
+            int height = fb.height / 2;
 
             if (width <= 0 || height <= 0)
             {
-                width = MinecraftClient.getInstance().getWindow().getScaledWidth();
-                height = MinecraftClient.getInstance().getWindow().getScaledHeight();
+                width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
+                height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
             }
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
@@ -79,7 +79,7 @@ public class UIEffectsRenderer
 
             final int canvasWidth = width;
             final int canvasHeight = height;
-            FormRenderCommands.get().getHudGui().render(fb.getColorAttachmentView(), width, height, local ->
+            FormRenderCommands.get().getHudGui().render(fb.getColorTextureView(), width, height, local ->
             {
                 this.colorTintPass.render(local, canvasWidth, canvasHeight, values, colorValues);
                 this.eyeMaskPass.render(local, canvasWidth, canvasHeight, values, colorValues);

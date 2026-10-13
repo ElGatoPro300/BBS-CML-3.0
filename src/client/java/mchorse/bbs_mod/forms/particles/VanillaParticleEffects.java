@@ -3,23 +3,23 @@ package mchorse.bbs_mod.forms.particles;
 import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.resources.Link;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.DustColorTransitionParticleEffect;
-import net.minecraft.particle.DustParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleEffect;
-import net.minecraft.particle.ParticleType;
-import net.minecraft.particle.ParticleTypes;
-import net.minecraft.particle.SculkChargeParticleEffect;
-import net.minecraft.particle.ShriekParticleEffect;
-import net.minecraft.particle.TintedParticleEffect;
-import net.minecraft.registry.Registries;
-import net.minecraft.resource.Resource;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ColorParticleOption;
+import net.minecraft.core.particles.DustColorTransitionOptions;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.particles.SculkChargeParticleOptions;
+import net.minecraft.core.particles.ShriekParticleOption;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.block.Blocks;
 
 import com.mojang.serialization.JsonOps;
 
@@ -36,55 +36,55 @@ public final class VanillaParticleEffects
     private VanillaParticleEffects()
     {}
 
-    public static ParticleEffect resolve(ParticleSettings settings)
+    public static ParticleOptions resolve(ParticleSettings settings)
     {
-        if (settings.particle == null || !Registries.PARTICLE_TYPE.containsId(settings.particle))
+        if (settings.particle == null || !BuiltInRegistries.PARTICLE_TYPE.containsKey(settings.particle))
         {
             return null;
         }
 
-        ParticleType<?> type = Registries.PARTICLE_TYPE.get(settings.particle);
+        ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.getValue(settings.particle);
         String args = settings.arguments == null ? "" : settings.arguments.trim();
 
         try
         {
             if (args.startsWith("{"))
             {
-                return type.getCodec().codec().parse(JsonOps.INSTANCE, JsonParser.parseString(args)).result().orElse(null);
+                return type.codec().codec().parse(JsonOps.INSTANCE, JsonParser.parseString(args)).result().orElse(null);
             }
 
             if (args.isEmpty())
             {
-                if (type == ParticleTypes.DUST) return DustParticleEffect.DEFAULT;
-                if (type == ParticleTypes.DUST_COLOR_TRANSITION) return DustColorTransitionParticleEffect.DEFAULT;
-                if (type == ParticleTypes.ENTITY_EFFECT) return TintedParticleEffect.create(ParticleTypes.ENTITY_EFFECT, -1);
-                if (type == ParticleTypes.SCULK_CHARGE) return new SculkChargeParticleEffect(0F);
-                if (type == ParticleTypes.SHRIEK) return new ShriekParticleEffect(0);
-                if (type == ParticleTypes.ITEM) return new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(Items.STONE));
+                if (type == ParticleTypes.DUST) return DustParticleOptions.REDSTONE;
+                if (type == ParticleTypes.DUST_COLOR_TRANSITION) return DustColorTransitionOptions.SCULK_TO_REDSTONE;
+                if (type == ParticleTypes.ENTITY_EFFECT) return ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, -1);
+                if (type == ParticleTypes.SCULK_CHARGE) return new SculkChargeParticleOptions(0F);
+                if (type == ParticleTypes.SHRIEK) return new ShriekParticleOption(0);
+                if (type == ParticleTypes.ITEM) return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.STONE));
             }
 
             Identifier id = Identifier.tryParse(args);
 
             if (type == ParticleTypes.BLOCK || type == ParticleTypes.BLOCK_MARKER || type == ParticleTypes.FALLING_DUST || type == ParticleTypes.DUST_PILLAR)
             {
-                if (args.isEmpty() || id != null && Registries.BLOCK.containsId(id))
+                if (args.isEmpty() || id != null && BuiltInRegistries.BLOCK.containsKey(id))
                 {
-                    ParticleType<BlockStateParticleEffect> blockType = type == ParticleTypes.BLOCK ? ParticleTypes.BLOCK
+                    ParticleType<BlockParticleOption> blockType = type == ParticleTypes.BLOCK ? ParticleTypes.BLOCK
                         : type == ParticleTypes.BLOCK_MARKER ? ParticleTypes.BLOCK_MARKER
                         : type == ParticleTypes.FALLING_DUST ? ParticleTypes.FALLING_DUST : ParticleTypes.DUST_PILLAR;
 
-                    return new BlockStateParticleEffect(blockType, args.isEmpty() ? Blocks.STONE.getDefaultState() : Registries.BLOCK.get(id).getDefaultState());
+                    return new BlockParticleOption(blockType, args.isEmpty() ? Blocks.STONE.defaultBlockState() : BuiltInRegistries.BLOCK.getValue(id).defaultBlockState());
                 }
 
                 return null;
             }
 
-            if (type == ParticleTypes.ITEM && id != null && Registries.ITEM.containsId(id))
+            if (type == ParticleTypes.ITEM && id != null && BuiltInRegistries.ITEM.containsKey(id))
             {
-                return new ItemStackParticleEffect(ParticleTypes.ITEM, new ItemStack(Registries.ITEM.get(id)));
+                return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(BuiltInRegistries.ITEM.getValue(id)));
             }
 
-            return type instanceof ParticleEffect effect ? effect : null;
+            return type instanceof ParticleOptions effect ? effect : null;
         }
         catch (RuntimeException e)
         {
@@ -99,16 +99,16 @@ public final class VanillaParticleEffects
             return null;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Optional<Resource> resource = client.getResourceManager().getResource(
-            Identifier.of(particle.getNamespace(), "particles/" + particle.getPath() + ".json"));
+            Identifier.fromNamespaceAndPath(particle.getNamespace(), "particles/" + particle.getPath() + ".json"));
 
         if (resource.isEmpty())
         {
             return null;
         }
 
-        try (Reader reader = resource.get().getReader())
+        try (Reader reader = resource.get().openAsReader())
         {
             JsonObject definition = JsonParser.parseReader(reader).getAsJsonObject();
             JsonArray textures = definition.getAsJsonArray("textures");
@@ -125,7 +125,7 @@ public final class VanillaParticleEffects
                 return null;
             }
 
-            Identifier texture = Identifier.of(sprite.getNamespace(), "textures/particle/" + sprite.getPath() + ".png");
+            Identifier texture = Identifier.fromNamespaceAndPath(sprite.getNamespace(), "textures/particle/" + sprite.getPath() + ".png");
 
             return client.getResourceManager().getResource(texture).isPresent()
                 ? new Link(texture.getNamespace(), texture.getPath()) : null;

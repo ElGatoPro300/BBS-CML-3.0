@@ -5,8 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -105,7 +104,7 @@ final class OutlineView implements AutoCloseable
             GL11.glDisable(GL11.GL_STENCIL_TEST);
             this.targets.horizontal.apply();
 
-            ShaderProgram horizontal = BBSShaders.getOutlineHorizontal();
+            GlProgram horizontal = BBSShaders.getOutlineHorizontal();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(this.targets.mask.textures.get(1).id);
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
@@ -113,16 +112,16 @@ final class OutlineView implements AutoCloseable
             GlStateManager._activeTexture(GL13.GL_TEXTURE2);
             GlStateManager._bindTexture(this.targets.sceneDepth.id);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            if (horizontal != null && horizontal.getGlRef() > 0)
+            if (horizontal != null && horizontal.getProgramId() > 0)
             {
                 BBSShaders.withProgram(horizontal, prog ->
                 {
-                    int sceneLoc = GL20.glGetUniformLocation(prog.getGlRef(), "SceneSampleRadius");
+                    int sceneLoc = GL20.glGetUniformLocation(prog.getProgramId(), "SceneSampleRadius");
                     if (sceneLoc != -1)
                     {
                         GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
                     }
-                    int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
+                    int radiusLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Radius");
                     if (radiusLoc != -1)
                     {
                         GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
@@ -136,7 +135,7 @@ final class OutlineView implements AutoCloseable
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-            ShaderProgram composite = BBSShaders.getOutlineComposite();
+            GlProgram composite = BBSShaders.getOutlineComposite();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             GlStateManager._bindTexture(this.targets.mask.textures.get(0).id);
             GlStateManager._activeTexture(GL13.GL_TEXTURE1);
@@ -148,21 +147,21 @@ final class OutlineView implements AutoCloseable
             GlStateManager._activeTexture(GL13.GL_TEXTURE4);
             GlStateManager._bindTexture(this.targets.horizontal.getMainTexture().id);
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            if (composite != null && composite.getGlRef() > 0)
+            if (composite != null && composite.getProgramId() > 0)
             {
                 BBSShaders.withProgram(composite, prog ->
                 {
-                    int sceneLoc = GL20.glGetUniformLocation(prog.getGlRef(), "SceneSampleRadius");
+                    int sceneLoc = GL20.glGetUniformLocation(prog.getProgramId(), "SceneSampleRadius");
                     if (sceneLoc != -1)
                     {
                         GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
                     }
-                    int radiusLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Radius");
+                    int radiusLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Radius");
                     if (radiusLoc != -1)
                     {
                         GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
                     }
-                    int secondsLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Seconds");
+                    int secondsLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Seconds");
                     if (secondsLoc != -1)
                     {
                         GL20.glUniform1f(secondsLoc, seconds);

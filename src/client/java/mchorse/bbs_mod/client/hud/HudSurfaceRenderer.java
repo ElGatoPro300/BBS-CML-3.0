@@ -11,13 +11,13 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.gui.GuiGraphics;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -43,12 +43,12 @@ public final class HudSurfaceRenderer
         });
     }
 
-    public static void render(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
     {
         BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
     }
 
-    private static void renderSurface(MatrixStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<DrawContext> painter)
+    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))

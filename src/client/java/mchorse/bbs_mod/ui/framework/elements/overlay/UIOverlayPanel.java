@@ -424,7 +424,7 @@ public class UIOverlayPanel extends UIElement
             return;
         }
 
-        Matrix3x2fStack matrices = context.batcher.getContext().getMatrices();
+        Matrix3x2fStack matrices = context.batcher.getContext().pose();
         float cx = this.area.mx();
         float cy = this.area.my();
 

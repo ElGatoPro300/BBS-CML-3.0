@@ -4,45 +4,46 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.model.ElytraEntityModel;
-import net.minecraft.client.render.entity.state.BipedEntityRenderState;
-import net.minecraft.client.render.item.ItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.mob.ElytraFlightController;
-import net.minecraft.entity.player.PlayerModelPart;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.object.equipment.ElytraModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.entity.ItemRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.ElytraAnimationState;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
-    private static final Identifier TEXTURE = Identifier.ofVanilla("textures/entity/equipment/wings/elytra.png");
+    private static final Identifier TEXTURE = Identifier.withDefaultNamespace("textures/entity/equipment/wings/elytra.png");
 
-    private final ModelPart root = ElytraEntityModel.getTexturedModelData().createModel();
-    private final ElytraEntityModel model = new ElytraEntityModel(this.root);
-    private final BipedEntityRenderState state = new BipedEntityRenderState();
+    private final ModelPart root = ElytraModel.createLayer().bakeRoot();
+    private final ElytraModel model = new ElytraModel(this.root);
+    private final HumanoidRenderState state = new HumanoidRenderState();
     private PlayerAnimationEntity entity;
-    private ElytraFlightController flight;
+    private ElytraAnimationState flight;
     private int lastAge = Integer.MIN_VALUE;
 
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition)
+    public void render(PoseStack matrices, MultiBufferSource consumers, IEntity target, int light, float transition)
     {
         ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
 
-        if (!stack.isOf(Items.ELYTRA) || target.getWorld() == null)
+        if (!stack.is(Items.ELYTRA) || target.getWorld() == null)
         {
             return;
         }
 
-        if (this.entity == null || this.entity.getEntityWorld() != target.getWorld())
+        if (this.entity == null || this.entity.level() != target.getWorld())
         {
             this.entity = new PlayerAnimationEntity(target);
             this.lastAge = Integer.MIN_VALUE;
@@ -52,37 +53,37 @@ public final class ElytraRenderer
 
         if (this.lastAge == Integer.MIN_VALUE || target.getAge() < this.lastAge || target.getAge() > this.lastAge + 1)
         {
-            this.flight = new ElytraFlightController(this.entity);
+            this.flight = new ElytraAnimationState(this.entity);
         }
 
         if (this.lastAge != target.getAge())
         {
-            this.flight.update();
+            this.flight.tick();
         }
         this.lastAge = target.getAge();
-        this.state.isInSneakingPose = this.entity.isSneaking();
-        this.state.leftWingPitch = this.flight.leftWingPitch(transition);
-        this.state.leftWingYaw = this.flight.leftWingYaw(transition);
-        this.state.leftWingRoll = this.flight.leftWingRoll(transition);
-        this.model.setAngles(this.state);
-        matrices.push();
+        this.state.isCrouching = this.entity.isShiftKeyDown();
+        this.state.elytraRotX = this.flight.getRotX(transition);
+        this.state.elytraRotY = this.flight.getRotY(transition);
+        this.state.elytraRotZ = this.flight.getRotZ(transition);
+        this.model.setupAnim(this.state);
+        matrices.pushPose();
 
         try
         {
             matrices.translate(0D, 0D, 0.125D);
-            VertexConsumer vertices = ItemRenderer.getItemGlintConsumer(consumers, RenderLayers.armorCutoutNoCull(this.getTexture(target)), false, stack.hasGlint());
+            VertexConsumer vertices = ItemRenderer.getFoilBuffer(consumers, RenderTypes.armorCutoutNoCull(this.getTexture(target)), false, stack.hasFoil());
 
-            this.model.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV);
+            this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY);
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 
     private Identifier getTexture(IEntity target)
     {
-        if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayerEntity player)
+        if (target instanceof MCEntity entity && entity.getMcEntity() instanceof AbstractClientPlayer player)
         {
             Identifier wings = player.getSkin().elytra() == null ? null : player.getSkin().elytra().texturePath();
             Identifier cape = player.getSkin().cape() == null ? null : player.getSkin().cape().texturePath();
@@ -92,7 +93,7 @@ public final class ElytraRenderer
                 return wings;
             }
 
-            if (cape != null && player.isModelPartVisible(PlayerModelPart.CAPE))
+            if (cape != null && player.isModelPartShown(PlayerModelPart.CAPE))
             {
                 return cape;
             }

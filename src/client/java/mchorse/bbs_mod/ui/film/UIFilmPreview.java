@@ -45,11 +45,12 @@ import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Vector2i;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -509,16 +510,16 @@ public class UIFilmPreview extends UIElement
 
     private void renderCursor(UIContext context)
     {
-        net.minecraft.client.render.Camera mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        MatrixStack stack = new MatrixStack();
+        net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        PoseStack stack = new PoseStack();
 
-        stack.push();
+        stack.pushPose();
         stack.translate(this.area.x + 16, this.area.ey() - 12, 0F);
-        stack.multiply(RotationAxis.NEGATIVE_X.rotationDegrees(mcCamera.getPitch()));
-        stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(mcCamera.getYaw()));
+        stack.mulPose(Axis.XN.rotationDegrees(mcCamera.xRot()));
+        stack.mulPose(Axis.YP.rotationDegrees(mcCamera.yRot()));
         stack.scale(-1F, -1F, -1F);
         Draw.coolerAxes(stack, 10F, 0.5F);
-        stack.pop();
+        stack.popPose();
     }
 
     public UIPlacementGizmo2D getPlacementGizmo()

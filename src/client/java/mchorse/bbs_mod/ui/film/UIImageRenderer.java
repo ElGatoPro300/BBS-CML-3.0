@@ -13,17 +13,17 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.video.VideoPlayer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
@@ -36,7 +36,7 @@ public class UIImageRenderer
     private static final Quad uvQuad = new Quad();
     private static final Matrix4f matrix = new Matrix4f();
 
-    public static void renderImages(MatrixStack stack, Batcher2D batcher, List<ImageOverlay> images)
+    public static void renderImages(PoseStack stack, Batcher2D batcher, List<ImageOverlay> images)
     {
         if (images.isEmpty())
         {
@@ -46,9 +46,9 @@ public class UIImageRenderer
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
-            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-            int width = fb.textureWidth;
-            int height = fb.textureHeight;
+            RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
+            int width = fb.width;
+            int height = fb.height;
 
 
             width /= 2;
@@ -115,31 +115,31 @@ public class UIImageRenderer
                 /* Record rendered bounds in ortho frame units for 2D placement gizmo */
                 overlay.box.set(x - fw * overlay.anchorX, y - fh * overlay.anchorY, fw, fh, width, height);
 
-                stack.push();
+                stack.pushPose();
                 stack.translate(x, y, 0);
 
                 if (overlay.rotationX != 0F)
                 {
-                    stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(overlay.rotationX));
+                    stack.mulPose(Axis.XP.rotationDegrees(overlay.rotationX));
                 }
 
                 if (overlay.rotationY != 0F)
                 {
-                    stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(overlay.rotationY));
+                    stack.mulPose(Axis.YP.rotationDegrees(overlay.rotationY));
                 }
 
                 if (overlay.rotation != 0F)
                 {
-                    stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(overlay.rotation));
+                    stack.mulPose(Axis.ZP.rotationDegrees(overlay.rotation));
                 }
 
                 texture.setFilterMipmap(overlay.linear, overlay.mipmap);
 
-                ShaderProgram program = BBSShaders.getImageOverlay();
+                GlProgram program = BBSShaders.getImageOverlay();
 
                 if (program != null)
                 {
-                    int location = GL20.glGetUniformLocation(program.getGlRef(), "BlendMode");
+                    int location = GL20.glGetUniformLocation(program.getProgramId(), "BlendMode");
                     if (location >= 0)
                     {
                         BBSShaders.withProgram(program, bound -> GL20.glUniform1i(location, overlay.blendMode));
@@ -166,14 +166,14 @@ public class UIImageRenderer
                 batcher.flush();
                 texture.setFilterMipmap(false, false);
 
-                stack.pop();
+                stack.popPose();
             }
 
             batcher.flush();
         }
     }
 
-    public static void renderImage(MatrixStack stack, Batcher2D batcher, ImageOverlay overlay)
+    public static void renderImage(PoseStack stack, Batcher2D batcher, ImageOverlay overlay)
     {
         if (overlay == null)
         {

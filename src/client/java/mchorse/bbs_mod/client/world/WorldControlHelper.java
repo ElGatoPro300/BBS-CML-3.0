@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.client.world;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.StatusEffects;
-import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.world.rule.GameRule;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.gamerules.GameRule;
 
 import java.util.function.IntConsumer;
 
@@ -56,27 +56,27 @@ public class WorldControlHelper
             return clientTimeOverride;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc.world != null ? mc.world.getTimeOfDay() % 24000L : 0L;
+        return mc.level != null ? mc.level.getDayTime() % 24000L : 0L;
     }
 
     public static void setTimeOfDay(long time)
     {
         setClientTimeOverride(time);
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        MinecraftServer server = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
 
         if (server != null)
         {
             server.execute(() ->
             {
-                ServerWorld world = server.getOverworld();
+                ServerLevel world = server.overworld();
 
                 if (world != null)
                 {
-                    world.setTimeOfDay(time);
+                    world.setDayTime(time);
                 }
             });
 
@@ -148,9 +148,9 @@ public class WorldControlHelper
             return gammaOverride * 100D;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        return mc.options == null ? 100D : mc.options.getGamma().getValue() * 100D;
+        return mc.options == null ? 100D : mc.options.gamma().get() * 100D;
     }
 
     public static void setNightVision(boolean enabled)
@@ -162,50 +162,50 @@ public class WorldControlHelper
 
     public static boolean hasNightVision()
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        return player != null && player.hasStatusEffect(StatusEffects.NIGHT_VISION);
+        return player != null && player.hasEffect(MobEffects.NIGHT_VISION);
     }
 
     /* Gamerules */
 
     public static void setGamerule(GameRule<Boolean> key, boolean value)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        MinecraftServer server = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
 
         if (server != null)
         {
             server.execute(() ->
             {
-                ServerWorld world = server.getOverworld();
+                ServerLevel world = server.overworld();
 
                 if (world != null)
                 {
-                    world.getGameRules().setValue(key, value, server);
+                    world.getGameRules().set(key, value, server);
                 }
             });
 
             return;
         }
 
-        sendSilentCommand("gamerule " + key.getId().toString() + " " + value);
+        sendSilentCommand("gamerule " + key.getIdentifier().toString() + " " + value);
     }
 
     public static boolean readGamerule(GameRule<Boolean> key, boolean fallback)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        MinecraftServer server = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
 
         if (server != null)
         {
-            ServerWorld world = server.getOverworld();
+            ServerLevel world = server.overworld();
 
             if (world != null)
             {
                 try
                 {
-                    return world.getGameRules().getValue(key);
+                    return world.getGameRules().get(key);
                 }
                 catch (Exception e)
                 {
@@ -239,21 +239,21 @@ public class WorldControlHelper
 
     public static void killAllMobs(IntConsumer callback)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        MinecraftServer server = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
 
         if (server != null)
         {
             server.execute(() ->
             {
-                ServerWorld world = server.getOverworld();
+                ServerLevel world = server.overworld();
                 int count = 0;
 
                 if (world != null)
                 {
-                    for (Entity entity : world.iterateEntities())
+                    for (Entity entity : world.getAllEntities())
                     {
-                        if (!(entity instanceof PlayerEntity))
+                        if (!(entity instanceof Player))
                         {
                             count++;
                         }
@@ -284,8 +284,8 @@ public class WorldControlHelper
 
     public static void executeCommand(String command)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        MinecraftServer server = mc.getServer();
+        Minecraft mc = Minecraft.getInstance();
+        MinecraftServer server = mc.getSingleplayerServer();
 
         if (server != null)
         {
@@ -299,16 +299,16 @@ public class WorldControlHelper
 
     private static void sendSilentCommandOnServer(MinecraftServer server, String command)
     {
-        server.getCommandManager().parseAndExecute(server.getCommandSource(), command);
+        server.getCommands().performPrefixedCommand(server.createCommandSourceStack(), command);
     }
 
     private static void sendSilentCommand(String command)
     {
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
         if (player != null)
         {
-            player.networkHandler.sendChatCommand(command);
+            player.connection.sendCommand(command);
         }
     }
 }

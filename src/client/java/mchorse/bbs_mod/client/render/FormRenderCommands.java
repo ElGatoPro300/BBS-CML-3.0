@@ -10,17 +10,17 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.command.OrderedRenderCommandQueueImpl;
-import net.minecraft.client.render.command.RenderDispatcher;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.SubmitNodeStorage;
+import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.world.item.ItemDisplayContext;
 
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,14 +34,14 @@ public final class FormRenderCommands implements AutoCloseable
         FormRenderCommands bbs$getFormCommands();
     }
 
-    private final List<RenderDispatcher> dispatchers = new ArrayList<>();
+    private final List<FeatureRenderDispatcher> dispatchers = new ArrayList<>();
     private HudGuiRenderer hudGui;
     private int depth;
     private int offscreenDepth;
 
     public static FormRenderCommands get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getFormCommands();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getFormCommands();
     }
 
     public HudGuiRenderer getHudGui()
@@ -67,19 +67,19 @@ public final class FormRenderCommands implements AutoCloseable
         }
     }
 
-    public static void submitForm(OrderedRenderCommandQueue queue, Form form, IEntity entity, ItemDisplayContext mode,
-        MatrixStack matrices, int light, int overlay, float transition)
+    public static void submitForm(SubmitNodeCollector queue, Form form, IEntity entity, ItemDisplayContext mode,
+        PoseStack matrices, int light, int overlay, float transition)
     {
-        queue.submitCustom(matrices, Draw.getPositionColorLayer(), (entry, vertices) ->
+        queue.submitCustomGeometry(matrices, Draw.getPositionColorLayer(), (entry, vertices) ->
         {
-            MatrixStack stack = new MatrixStack();
-            stack.peek().getPositionMatrix().set(entry.getPositionMatrix());
-            stack.peek().getNormalMatrix().set(entry.getNormalMatrix());
+            PoseStack stack = new PoseStack();
+            stack.last().pose().set(entry.pose());
+            stack.last().normal().set(entry.normal());
             try (WorldRenderScope scope = new WorldRenderScope())
             {
                 Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
                     .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
-                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()));
+                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
                 if (mode == ItemDisplayContext.GUI)
                 {
                     RenderSystem.getModelViewStack().pushMatrix().identity();
@@ -118,27 +118,27 @@ public final class FormRenderCommands implements AutoCloseable
         }
     }
 
-    public void render(Consumer<OrderedRenderCommandQueueImpl> submit)
+    public void render(Consumer<SubmitNodeStorage> submit)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         if (this.depth == this.dispatchers.size())
         {
-            this.dispatchers.add(new RenderDispatcher(new OrderedRenderCommandQueueImpl(),
-                client.getBlockRenderManager(), FormUtilsClient.getProvider(), client.getAtlasManager(),
-                client.getBufferBuilders().getOutlineVertexConsumers(), client.getBufferBuilders().getEffectVertexConsumers(), client.textRenderer));
+            this.dispatchers.add(new FeatureRenderDispatcher(new SubmitNodeStorage(),
+                client.getBlockRenderer(), FormUtilsClient.getProvider(), client.getAtlasManager(),
+                client.renderBuffers().outlineBufferSource(), client.renderBuffers().crumblingBufferSource(), client.font));
         }
 
-        RenderDispatcher dispatcher = this.dispatchers.get(this.depth++);
+        FeatureRenderDispatcher dispatcher = this.dispatchers.get(this.depth++);
         try
         {
-            submit.accept(dispatcher.getQueue());
-            dispatcher.render();
-            FormUtilsClient.getProvider().draw();
-            dispatcher.endLayeredCustoms();
+            submit.accept(dispatcher.getSubmitNodeStorage());
+            dispatcher.renderAllFeatures();
+            FormUtilsClient.getProvider().endBatch();
+            dispatcher.endFrame();
         }
         finally
         {
-            dispatcher.getQueue().clear();
+            dispatcher.getSubmitNodeStorage().clear();
             this.depth--;
         }
     }
@@ -146,7 +146,7 @@ public final class FormRenderCommands implements AutoCloseable
     @Override
     public void close()
     {
-        for (RenderDispatcher dispatcher : this.dispatchers)
+        for (FeatureRenderDispatcher dispatcher : this.dispatchers)
         {
             dispatcher.close();
         }

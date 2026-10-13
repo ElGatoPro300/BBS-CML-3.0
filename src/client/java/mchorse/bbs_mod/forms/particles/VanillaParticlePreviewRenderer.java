@@ -5,19 +5,19 @@ import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.particle.BillboardParticle;
-import net.minecraft.client.particle.BillboardParticleSubmittable;
-import net.minecraft.client.particle.ElderGuardianParticleRenderer;
-import net.minecraft.client.particle.ItemPickupParticleRenderer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.particle.ElderGuardianParticleGroup;
+import net.minecraft.client.particle.ItemPickupParticleGroup;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.particle.ParticleManager;
-import net.minecraft.client.particle.ParticleRenderer;
-import net.minecraft.client.particle.ParticleTextureSheet;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.Submittable;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.state.CameraRenderState;
+import net.minecraft.client.particle.ParticleEngine;
+import net.minecraft.client.particle.ParticleGroup;
+import net.minecraft.client.particle.ParticleRenderType;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.ParticleGroupRenderState;
+import net.minecraft.client.renderer.state.QuadParticleRenderState;
 
 import org.joml.Matrix4fStack;
 
@@ -31,9 +31,9 @@ public final class VanillaParticlePreviewRenderer
     private final PreviewCamera camera = new PreviewCamera();
     private final CameraRenderState cameraState = new CameraRenderState();
     private final PreviewBillboards billboards = new PreviewBillboards();
-    private ParticleManager manager;
-    private ElderGuardianParticleRenderer guardians;
-    private ItemPickupParticleRenderer pickups;
+    private ParticleEngine manager;
+    private ElderGuardianParticleGroup guardians;
+    private ItemPickupParticleGroup pickups;
 
     public void render(List<Particle> particles, FormRenderingContext context, float transition)
     {
@@ -42,22 +42,22 @@ public final class VanillaParticlePreviewRenderer
             return;
         }
 
-        ParticleManager current = MinecraftClient.getInstance().particleManager;
+        ParticleEngine current = Minecraft.getInstance().particleEngine;
 
         if (this.manager != current)
         {
             this.manager = current;
-            this.guardians = new ElderGuardianParticleRenderer(current);
-            this.pickups = new ItemPickupParticleRenderer(current);
+            this.guardians = new ElderGuardianParticleGroup(current);
+            this.pickups = new ItemPickupParticleGroup(current);
         }
 
         this.camera.prepare(context.camera);
-        this.cameraState.pos = this.camera.getCameraPos();
-        this.cameraState.orientation = this.camera.getRotation();
+        this.cameraState.pos = this.camera.position();
+        this.cameraState.orientation = this.camera.rotation();
         this.cameraState.initialized = true;
         this.billboards.light = context.light;
-        this.guardians.getParticles().clear();
-        this.pickups.getParticles().clear();
+        this.guardians.getAll().clear();
+        this.pickups.getAll().clear();
 
         for (Particle particle : particles)
         {
@@ -66,15 +66,15 @@ public final class VanillaParticlePreviewRenderer
                 continue;
             }
 
-            if (particle instanceof BillboardParticle billboard)
+            if (particle instanceof SingleQuadParticle billboard)
             {
-                billboard.render(this.billboards, this.camera, transition);
+                billboard.extract(this.billboards, this.camera, transition);
             }
-            else if (particle.textureSheet() == ParticleTextureSheet.ELDER_GUARDIANS)
+            else if (particle.getGroup() == ParticleRenderType.ELDER_GUARDIANS)
             {
                 this.guardians.add(particle);
             }
-            else if (particle.textureSheet() == ParticleTextureSheet.ITEM_PICKUP)
+            else if (particle.getGroup() == ParticleRenderType.ITEM_PICKUP)
             {
                 this.pickups.add(particle);
             }
@@ -83,7 +83,7 @@ public final class VanillaParticlePreviewRenderer
         Matrix4fStack modelView = RenderSystem.getModelViewStack();
         Frustum frustum = new Frustum(context.camera.view, context.camera.projection);
 
-        frustum.setPosition(context.camera.position.x, context.camera.position.y, context.camera.position.z);
+        frustum.prepare(context.camera.position.x, context.camera.position.y, context.camera.position.z);
 
         try (RenderPassState state = new RenderPassState())
         {
@@ -100,42 +100,42 @@ public final class VanillaParticlePreviewRenderer
             }
             finally
             {
-                this.billboards.onFrameEnd();
-                this.guardians.getParticles().clear();
-                this.pickups.getParticles().clear();
+                this.billboards.clear();
+                this.guardians.getAll().clear();
+                this.pickups.getAll().clear();
                 modelView.popMatrix();
             }
         }
     }
 
-    private void submit(ParticleRenderer<?> renderer, Frustum frustum, float transition, OrderedRenderCommandQueue queue)
+    private void submit(ParticleGroup<?> renderer, Frustum frustum, float transition, SubmitNodeCollector queue)
     {
         if (!renderer.isEmpty())
         {
-            Submittable result = renderer.render(frustum, this.camera, transition);
+            ParticleGroupRenderState result = renderer.extractRenderState(frustum, this.camera, transition);
 
             result.submit(queue, this.cameraState);
         }
     }
 
-    private static final class PreviewCamera extends net.minecraft.client.render.Camera
+    private static final class PreviewCamera extends net.minecraft.client.Camera
     {
         private void prepare(Camera camera)
         {
-            this.setPos(camera.position.x, camera.position.y, camera.position.z);
-            this.getRotation().setFromNormalized(camera.view).conjugate();
+            this.setPosition(camera.position.x, camera.position.y, camera.position.z);
+            this.rotation().setFromNormalized(camera.view).conjugate();
         }
     }
 
-    private static final class PreviewBillboards extends BillboardParticleSubmittable
+    private static final class PreviewBillboards extends QuadParticleRenderState
     {
         private int light;
 
         @Override
-        public void render(BillboardParticle.RenderType type, float x, float y, float z, float qx, float qy, float qz, float qw,
+        public void add(SingleQuadParticle.Layer type, float x, float y, float z, float qx, float qy, float qz, float qw,
             float size, float minU, float maxU, float minV, float maxV, int color, int light)
         {
-            super.render(type, x, y, z, qx, qy, qz, qw, size, minU, maxU, minV, maxV, color, this.light);
+            super.add(type, x, y, z, qx, qy, qz, qw, size, minU, maxU, minV, maxV, color, this.light);
         }
     }
 }

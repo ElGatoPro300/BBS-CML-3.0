@@ -6,9 +6,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3d;
 
@@ -59,7 +59,7 @@ public final class FilmEditorUserActivity
     /**
      * Accumulate active time into {@code film.timeSpentActive} when the user is not AFK.
      */
-    public void updateActiveTime(MinecraftClient mc, UIContext context, Film film)
+    public void updateActiveTime(Minecraft mc, UIContext context, Film film)
     {
         if (film == null)
         {
@@ -104,18 +104,18 @@ public final class FilmEditorUserActivity
 
         this.entered = false;
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        ClientPlayerEntity player = mc.player;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer player = mc.player;
 
         if (player == null || camera == null)
         {
             return;
         }
 
-        Vec3d pos = player.getEntityPos();
+        Vec3 pos = player.position();
         Vector3d cameraPos = camera.position;
         double distance = cameraPos.distance(pos.x, pos.y, pos.z);
-        int value = mc.options.getViewDistance().getValue();
+        int value = mc.options.renderDistance().get();
 
         if (distance > value * 12)
         {
@@ -126,9 +126,9 @@ public final class FilmEditorUserActivity
     /**
      * @return {@code true} if the non-AFK timer should accumulate the elapsed real-time delta for this frame.
      */
-    public boolean shouldAccumulateActiveTime(MinecraftClient mc, UIContext context, long nowMs)
+    public boolean shouldAccumulateActiveTime(Minecraft mc, UIContext context, long nowMs)
     {
-        if (!mc.isWindowFocused() || mc.isPaused())
+        if (!mc.isWindowActive() || mc.isPaused())
         {
             return false;
         }
@@ -141,7 +141,7 @@ public final class FilmEditorUserActivity
         return nowMs - this.lastActivityMs < AFK_IDLE_MS;
     }
 
-    private boolean detectActivity(MinecraftClient mc, UIContext context)
+    private boolean detectActivity(Minecraft mc, UIContext context)
     {
         if (context.mouseX != this.lastMouseX || context.mouseY != this.lastMouseY)
         {
@@ -155,7 +155,7 @@ public final class FilmEditorUserActivity
             return true;
         }
 
-        long handle = mc.getWindow().getHandle();
+        long handle = mc.getWindow().handle();
 
         for (int b = 0; b <= GLFW.GLFW_MOUSE_BUTTON_LAST; b++)
         {

@@ -49,7 +49,7 @@ public class EyeMaskPass
         }
 
         boolean transformed = rotation != 0F || zoom != 1F || offsetX != 0F || offsetY != 0F;
-        Matrix3x2fStack stack = batcher.getContext().getMatrices();
+        Matrix3x2fStack stack = batcher.getContext().pose();
 
         if (transformed)
         {

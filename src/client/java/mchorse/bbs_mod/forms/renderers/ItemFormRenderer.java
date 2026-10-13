@@ -11,14 +11,14 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 public class ItemFormRenderer extends FormRenderer<ItemForm>
 {
@@ -33,27 +33,27 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         context.batcher.flush();
 
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
 
         Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
-        matrices.push();
+        matrices.pushPose();
         MatrixStackUtils.multiply(matrices, uiMatrix);
         matrices.scale(this.form.uiScale.get(), this.form.uiScale.get(), this.form.uiScale.get());
 
-        matrices.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-        matrices.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+        matrices.last().normal().getScale(Vectors.EMPTY_3F);
+        matrices.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
         Color set = this.form.color.get();
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightmapTextureManager.MAX_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, MinecraftClient.getInstance().world, null, true);
-        consumers.draw();
+        ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), matrices, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, Minecraft.getInstance().level, null, true);
+        consumers.endBatch();
         consumers.setUI(false);
         consumers.setSubstitute(null);
 
-        matrices.pop();
+        matrices.popPose();
     }
 
     @Override
@@ -62,7 +62,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         int light = context.light;
 
-        context.stack.push();
+        context.stack.pushPose();
 
         try
         {
@@ -87,7 +87,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
 
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
             ItemRenderHelper.renderItem(this.form.stack.get(), this.form.modelTransform.get(), context.stack, light, context.overlay, context.entity.getWorld(), null, true);
-            consumers.draw();
+            consumers.endBatch();
             consumers.setSubstitute(null);
         }
         finally
@@ -95,7 +95,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             CustomVertexConsumerProvider.clearRunnables();
         }
 
-        context.stack.pop();
+        context.stack.popPose();
 
         GlStateManager._enableDepthTest();
     }

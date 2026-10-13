@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.framework;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** Owns the temporary BBS scale and restores the game's setting when the screen closes. */
 public final class UIScreenScale
@@ -12,28 +12,28 @@ public final class UIScreenScale
     private boolean active;
     private boolean applying;
 
-    public void open(MinecraftClient client)
+    public void open(Minecraft client)
     {
-        this.originalScale = client.options.getGuiScale().getValue();
+        this.originalScale = client.options.guiScale().get();
         this.active = true;
 
         if (!this.refresh(client))
         {
-            client.onResolutionChanged();
+            client.resizeDisplay();
         }
     }
 
-    public void close(MinecraftClient client)
+    public void close(Minecraft client)
     {
         if (this.active)
         {
             this.active = false;
-            client.options.getGuiScale().setValue(this.originalScale);
-            client.onResolutionChanged();
+            client.options.guiScale().set(this.originalScale);
+            client.resizeDisplay();
         }
     }
 
-    public boolean refresh(MinecraftClient client)
+    public boolean refresh(Minecraft client)
     {
         if (!this.active || this.applying || BBSRendering.canReplaceFramebuffer())
         {
@@ -47,7 +47,7 @@ public final class UIScreenScale
             scale = this.originalScale;
         }
 
-        if (client.options.getGuiScale().getValue() == scale)
+        if (client.options.guiScale().get() == scale)
         {
             return false;
         }
@@ -56,8 +56,8 @@ public final class UIScreenScale
 
         try
         {
-            client.options.getGuiScale().setValue(scale);
-            client.onResolutionChanged();
+            client.options.guiScale().set(scale);
+            client.resizeDisplay();
         }
         finally
         {

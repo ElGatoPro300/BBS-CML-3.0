@@ -4,12 +4,12 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.client.Minecraft;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtSizeTracker;
 import net.minecraft.server.MinecraftServer;
-import net.minecraft.util.WorldSavePath;
+import net.minecraft.world.level.storage.LevelResource;
 
 import java.io.File;
 import java.io.InputStream;
@@ -72,7 +72,7 @@ public class StructureManager
 
     private static void checkServer()
     {
-        MinecraftServer server = MinecraftClient.getInstance().getServer();
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 
         if (server != lastServer)
         {
@@ -84,9 +84,9 @@ public class StructureManager
 
     private static Path getGeneratedPath()
     {
-        MinecraftServer server = MinecraftClient.getInstance().getServer();
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
 
-        return server == null ? null : server.getSavePath(WorldSavePath.GENERATED);
+        return server == null ? null : server.getWorldPath(LevelResource.GENERATED_DIR);
     }
 
     public static File getAssetsFolder()
@@ -227,7 +227,7 @@ public class StructureManager
                     return null;
                 }
 
-                NbtCompound nbt = NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                CompoundTag nbt = NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
 
                 return StructureRenderData.parse(id, nbt);
             }
@@ -246,7 +246,7 @@ public class StructureManager
 
             if (Files.isRegularFile(file))
             {
-                NbtCompound nbt = NbtIo.readCompressed(file, NbtSizeTracker.ofUnlimitedBytes());
+                CompoundTag nbt = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
 
                 return StructureRenderData.parse(id, nbt);
             }
@@ -258,7 +258,7 @@ public class StructureManager
 
         if (worldFile != null && worldFile.exists())
         {
-            NbtCompound nbt = NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+            CompoundTag nbt = NbtIo.readCompressed(worldFile.toPath(), NbtAccounter.unlimitedHeap());
 
             return StructureRenderData.parse(id, nbt);
         }

@@ -1,28 +1,28 @@
 package mchorse.bbs_mod.api.client.compat;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Entity;
 
 import java.util.Optional;
 
 /** Client-only access and scheduling. Never reference this class from a common entrypoint. */
 public class ClientVanillaAccess
 {
-    public static MinecraftClient client()
+    public static Minecraft client()
     {
-        return MinecraftClient.getInstance();
+        return Minecraft.getInstance();
     }
 
-    public static Optional<ClientPlayerEntity> player()
+    public static Optional<LocalPlayer> player()
     {
         return Optional.ofNullable(client().player);
     }
 
-    public static Optional<ClientWorld> world()
+    public static Optional<ClientLevel> world()
     {
-        return Optional.ofNullable(client().world);
+        return Optional.ofNullable(client().level);
     }
 
     public static Optional<Entity> cameraEntity()

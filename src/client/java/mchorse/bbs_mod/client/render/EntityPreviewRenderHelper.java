@@ -1,31 +1,32 @@
 package mchorse.bbs_mod.client.render;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.entity.EntityRenderManager;
-import net.minecraft.client.render.entity.EntityRenderer;
-import net.minecraft.client.render.entity.state.EntityRenderState;
-import net.minecraft.client.render.state.CameraRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.world.entity.Entity;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 public class EntityPreviewRenderHelper
 {
-    public static void renderEntity(Entity entity, MatrixStack matrices, float tickDelta, int light)
+    public static void renderEntity(Entity entity, PoseStack matrices, float tickDelta, int light)
     {
         if (entity == null)
         {
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        EntityRenderManager dispatcher = mc.getEntityRenderDispatcher();
+        Minecraft mc = Minecraft.getInstance();
+        EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
         EntityRenderer renderer = dispatcher.getRenderer(entity);
 
         if (renderer != null)
         {
-            EntityRenderState state = renderer.getAndUpdateRenderState(entity, tickDelta);
-            state.light = light;
-            FormRenderCommands.get().render(queue -> renderer.render(state, matrices, queue, new CameraRenderState()));
+            EntityRenderState state = renderer.createRenderState(entity, tickDelta);
+            state.lightCoords = light;
+            FormRenderCommands.get().render(queue -> renderer.submit(state, matrices, queue, new CameraRenderState()));
         }
     }
 }

@@ -15,10 +15,10 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.world.biome.Biome;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.world.level.biome.Biome;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -118,17 +118,17 @@ public class UIStructureFormPanel extends UIFormPanel<StructureForm>
 
     private void openBiomePicker()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null)
+        if (mc.level == null)
         {
             return;
         }
 
-        Registry<Biome> registry = mc.world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        Registry<Biome> registry = mc.level.registryAccess().lookupOrThrow(Registries.BIOME);
         List<String> biomes = new ArrayList<>();
 
-        registry.getIds().forEach((id) -> biomes.add(id.toString()));
+        registry.keySet().forEach((id) -> biomes.add(id.toString()));
 
         UIListOverlayPanel overlay = new UIListOverlayPanel(
             UIKeys.FORMS_EDITORS_STRUCTURE_PICK_BIOME,

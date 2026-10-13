@@ -34,11 +34,12 @@ import mchorse.bbs_mod.forms.renderers.VanillaParticleFormRenderer;
 import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderLayers;
-import net.minecraft.client.render.TexturedRenderLayers;
-import net.minecraft.client.render.model.ModelBaker;
-import net.minecraft.client.util.BufferAllocator;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.resources.model.ModelBakery;
+
+import com.mojang.blaze3d.vertex.ByteBufferBuilder;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
@@ -77,38 +78,38 @@ public class FormUtilsClient
     {
         if (customVertexConsumerProvider == null)
         {
-            SequencedMap<RenderLayer, BufferAllocator> layers = new Object2ObjectLinkedOpenHashMap<>();
+            SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
 
-            assignAllocator(layers, TexturedRenderLayers.getEntitySolid());
-            assignAllocator(layers, TexturedRenderLayers.getEntityCutout());
-            assignAllocator(layers, TexturedRenderLayers.getBannerPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getItemTranslucentCull());
-            assignAllocator(layers, TexturedRenderLayers.getShieldPatterns());
-            assignAllocator(layers, TexturedRenderLayers.getBeds());
-            assignAllocator(layers, TexturedRenderLayers.getShulkerBoxes());
-            assignAllocator(layers, TexturedRenderLayers.getSign());
-            assignAllocator(layers, TexturedRenderLayers.getHangingSign());
-            assignAllocator(layers, TexturedRenderLayers.getChest());
-            assignAllocator(layers, RenderLayers.armorEntityGlint());
-            assignAllocator(layers, RenderLayers.glint());
-            assignAllocator(layers, RenderLayers.glintTranslucent());
-            assignAllocator(layers, RenderLayers.entityGlint());
-            assignAllocator(layers, RenderLayers.waterMask());
+            assignAllocator(layers, Sheets.solidBlockSheet());
+            assignAllocator(layers, Sheets.cutoutBlockSheet());
+            assignAllocator(layers, Sheets.bannerSheet());
+            assignAllocator(layers, Sheets.translucentItemSheet());
+            assignAllocator(layers, Sheets.shieldSheet());
+            assignAllocator(layers, Sheets.bedSheet());
+            assignAllocator(layers, Sheets.shulkerBoxSheet());
+            assignAllocator(layers, Sheets.signSheet());
+            assignAllocator(layers, Sheets.hangingSignSheet());
+            assignAllocator(layers, Sheets.chestSheet());
+            assignAllocator(layers, RenderTypes.armorEntityGlint());
+            assignAllocator(layers, RenderTypes.glint());
+            assignAllocator(layers, RenderTypes.glintTranslucent());
+            assignAllocator(layers, RenderTypes.entityGlint());
+            assignAllocator(layers, RenderTypes.waterMask());
 
-            for (RenderLayer layer : ModelBaker.BLOCK_DESTRUCTION_RENDER_LAYERS)
+            for (RenderType layer : ModelBakery.DESTROY_TYPES)
             {
                 assignAllocator(layers, layer);
             }
 
-            customVertexConsumerProvider = new CustomVertexConsumerProvider(new BufferAllocator(1536), layers);
+            customVertexConsumerProvider = new CustomVertexConsumerProvider(new ByteBufferBuilder(1536), layers);
         }
 
         return customVertexConsumerProvider;
     }
 
-    private static void assignAllocator(SequencedMap<RenderLayer, BufferAllocator> layers, RenderLayer layer)
+    private static void assignAllocator(SequencedMap<RenderType, ByteBufferBuilder> layers, RenderType layer)
     {
-        layers.put(layer, new BufferAllocator(layer.getExpectedBufferSize()));
+        layers.put(layer, new ByteBufferBuilder(layer.bufferSize()));
     }
 
     public static <T extends Form> void register(Class<T> clazz, IFormRendererFactory<T> function)

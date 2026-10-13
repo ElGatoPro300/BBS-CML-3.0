@@ -568,7 +568,7 @@ public class UIKeyframeGraph implements IUIKeyframeGraph
     {
         List keyframes = this.sheet.channel.getKeyframes();
         GuiQuadMesh builder = new GuiQuadMesh();
-        Matrix3x2fc matrix = context.batcher.getContext().getMatrices();
+        Matrix3x2fc matrix = context.batcher.getContext().pose();
 
         KeyframeSegment segment = new KeyframeSegment();
 

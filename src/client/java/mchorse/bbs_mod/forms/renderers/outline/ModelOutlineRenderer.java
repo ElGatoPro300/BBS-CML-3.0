@@ -8,12 +8,12 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL20;
 
@@ -38,7 +38,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public static ModelOutlineRenderer get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getModelOutlines();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getModelOutlines();
     }
 
     public void beginWorld()
@@ -92,7 +92,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         return new Scope(previous, inWorld ? null : view);
     }
 
-    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
+    public void captureModel(ModelInstance model, PoseStack stack, Color color, int light, int overlay, ShapeKeys keys)
     {
         this.capture(() ->
         {
@@ -108,7 +108,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
         });
     }
 
-    public void captureLayer(BuiltBuffer buffer)
+    public void captureLayer(MeshData buffer)
     {
         this.capture(() -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
     }
@@ -208,23 +208,23 @@ public final class ModelOutlineRenderer implements AutoCloseable
             this.id = view.addGroup(this.thickness, this.depthSampleRadius > 0F);
         }
 
-        private void uniforms(ShaderProgram shader)
+        private void uniforms(GlProgram shader)
         {
-            if (shader != null && shader.getGlRef() > 0)
+            if (shader != null && shader.getProgramId() > 0)
             {
                 BBSShaders.withProgram(shader, prog ->
                 {
-                    int colorLoc = GL20.glGetUniformLocation(prog.getGlRef(), "OutlineColor");
+                    int colorLoc = GL20.glGetUniformLocation(prog.getProgramId(), "OutlineColor");
                     if (colorLoc != -1)
                     {
                         GL20.glUniform4f(colorLoc, this.color.r, this.color.g, this.color.b, this.color.a);
                     }
-                    int depthLoc = GL20.glGetUniformLocation(prog.getGlRef(), "DepthSampleRadius");
+                    int depthLoc = GL20.glGetUniformLocation(prog.getProgramId(), "DepthSampleRadius");
                     if (depthLoc != -1)
                     {
                         GL20.glUniform1f(depthLoc, this.depthSampleRadius);
                     }
-                    int styleLoc = GL20.glGetUniformLocation(prog.getGlRef(), "OutlineStyle");
+                    int styleLoc = GL20.glGetUniformLocation(prog.getProgramId(), "OutlineStyle");
                     if (styleLoc != -1)
                     {
                         GL20.glUniform4f(styleLoc, (float) this.id, this.thickness, this.speed, this.scale);

@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.forms.renderers.mob;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.client.render.entity.model.CatEntityModel;
-import net.minecraft.client.render.entity.model.ChickenEntityModel;
-import net.minecraft.client.render.entity.model.EntityModel;
-import net.minecraft.client.render.entity.model.QuadrupedEntityModel;
+import net.minecraft.client.model.EntityModel;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.QuadrupedModel;
+import net.minecraft.client.model.animal.chicken.ChickenModel;
+import net.minecraft.client.model.animal.feline.CatModel;
+import net.minecraft.client.model.geom.ModelPart;
 
 import java.lang.reflect.Field;
 import java.util.Collections;
@@ -61,10 +61,10 @@ public final class MobSkeleton
 
         for (ModelPart root : roots)
         {
-            if (!(model instanceof BipedEntityModel)
-                && !(model instanceof QuadrupedEntityModel)
-                && !(model instanceof ChickenEntityModel)
-                && !(model instanceof CatEntityModel))
+            if (!(model instanceof HumanoidModel)
+                && !(model instanceof QuadrupedModel)
+                && !(model instanceof ChickenModel)
+                && !(model instanceof CatModel))
             {
                 this.add(root, "root");
             }
@@ -77,11 +77,11 @@ public final class MobSkeleton
             }
         }
         /* Vanilla renders these head accessories as siblings, not children. */
-        if (model instanceof BipedEntityModel)
+        if (model instanceof HumanoidModel)
         {
             this.addDriver("hat", "head");
         }
-        else if (model instanceof ChickenEntityModel)
+        else if (model instanceof ChickenModel)
         {
             this.addDriver("beak", "head");
             this.addDriver("red_thing", "head");

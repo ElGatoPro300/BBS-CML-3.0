@@ -1,25 +1,25 @@
 package mchorse.bbs_mod.mixin.client;
 
-import net.minecraft.entity.mob.CreeperEntity;
+import net.minecraft.world.entity.monster.Creeper;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.gen.Accessor;
 
-@Mixin(CreeperEntity.class)
+@Mixin(Creeper.class)
 public interface CreeperAnimationAccessor
 {
-    @Accessor("lastFuseTime")
+    @Accessor("oldSwell")
     int bbs$getLastFuseTime();
 
-    @Accessor("lastFuseTime")
+    @Accessor("oldSwell")
     void bbs$setLastFuseTime(int time);
 
-    @Accessor("currentFuseTime")
+    @Accessor("swell")
     int bbs$getCurrentFuseTime();
 
-    @Accessor("currentFuseTime")
+    @Accessor("swell")
     void bbs$setCurrentFuseTime(int time);
 
-    @Accessor("fuseTime")
+    @Accessor("maxSwell")
     int bbs$getFuseTime();
 }

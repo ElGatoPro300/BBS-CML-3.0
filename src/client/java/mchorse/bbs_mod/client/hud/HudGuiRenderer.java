@@ -6,11 +6,11 @@ import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.render.GuiRenderer;
 import net.minecraft.client.gui.render.state.GuiRenderState;
-import net.minecraft.client.render.fog.FogRenderer;
+import net.minecraft.client.renderer.fog.FogRenderer;
 
 import com.mojang.blaze3d.textures.GpuTextureView;
 
@@ -27,14 +27,14 @@ public final class HudGuiRenderer implements AutoCloseable
 
     private final GuiRenderState state = new GuiRenderState();
     private final GuiRenderer renderer;
-    private DrawContext context;
+    private GuiGraphics context;
     private Batcher2D batcher;
 
     public HudGuiRenderer()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        this.renderer = new GuiRenderer(this.state, client.getBufferBuilders().getEntityVertexConsumers(),
-            client.gameRenderer.getEntityRenderCommandQueue(), client.gameRenderer.getEntityRenderDispatcher(), List.of());
+        Minecraft client = Minecraft.getInstance();
+        this.renderer = new GuiRenderer(this.state, client.renderBuffers().bufferSource(),
+            client.gameRenderer.getSubmitNodeStorage(), client.gameRenderer.getFeatureRenderDispatcher(), List.of());
     }
 
     public void render(Framebuffer framebuffer, float width, float height, Consumer<Batcher2D> painter)
@@ -44,31 +44,31 @@ public final class HudGuiRenderer implements AutoCloseable
 
     public void render(GpuTextureView target, float width, float height, Consumer<Batcher2D> painter)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        this.context = new DrawContext(client, this.state, (int) Math.ceil(width), (int) Math.ceil(height));
+        Minecraft client = Minecraft.getInstance();
+        this.context = new GuiGraphics(client, this.state, (int) Math.ceil(width), (int) Math.ceil(height));
         this.batcher = new Batcher2D(this.context);
         this.batcher.setFlushAction(this::flush);
         ((Target) this.renderer).bbs$setHudTarget(target, width, height);
         try
         {
-            this.renderer.incrementFrame();
+            this.renderer.incrementFrameNumber();
             painter.accept(this.batcher);
             this.flush();
         }
         finally
         {
-            this.state.clear();
+            this.state.reset();
             ((Target) this.renderer).bbs$setHudTarget(null, 0F, 0F);
         }
     }
 
     private void flush()
     {
-        this.context.drawDeferredElements();
+        this.context.renderDeferredElements();
         try (RenderPassState scope = new RenderPassState())
         {
-            GameRendererAccessor renderer = (GameRendererAccessor) MinecraftClient.getInstance().gameRenderer;
-            this.renderer.render(renderer.bbs$getFogRenderer().getFogBuffer(FogRenderer.FogType.NONE));
+            GameRendererAccessor renderer = (GameRendererAccessor) Minecraft.getInstance().gameRenderer;
+            this.renderer.render(renderer.bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
         }
     }
 

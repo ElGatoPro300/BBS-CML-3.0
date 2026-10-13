@@ -5,13 +5,12 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
@@ -22,20 +21,20 @@ import java.util.function.Supplier;
 /** Chooses global texture grading or scoped geometry-aware grading, before model lighting. */
 public final class MaskedModelColorPass
 {
-    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
-        Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+    public static void render(ColorEffects effects, boolean picking, PoseStack root,
+        Supplier<GlProgram> programSupplier, Consumer<Supplier<GlProgram>> geometry)
     {
         render(effects, SurfaceColor.DISABLED, 0, picking, root, programSupplier, geometry);
     }
 
-    public static void renderSurface(SurfaceColor surface, int mode, MatrixStack root,
-        Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+    public static void renderSurface(SurfaceColor surface, int mode, PoseStack root,
+        Supplier<GlProgram> programSupplier, Consumer<Supplier<GlProgram>> geometry)
     {
         render(new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), surface, mode, false, root, programSupplier, geometry);
     }
 
     private static void render(ColorEffects effects, SurfaceColor surface, int mode, boolean picking,
-        MatrixStack root, Supplier<ShaderProgram> programSupplier, Consumer<Supplier<ShaderProgram>> geometry)
+        PoseStack root, Supplier<GlProgram> programSupplier, Consumer<Supplier<GlProgram>> geometry)
     {
         if (!effects.mask().enabled() && !effects.paint().mask().enabled() && mode != 2)
         {
@@ -53,11 +52,11 @@ public final class MaskedModelColorPass
             return;
         }
 
-        Supplier<ShaderProgram> supplier = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
+        Supplier<GlProgram> supplier = BBSRendering.isIrisShadersEnabled() && BBSRendering.isRenderingWorld()
             ? programSupplier : mode == 2 ? () -> BBSShaders.getSurfaceEmission(surface.intensity() < 0F) : BBSShaders::getModel;
-        ShaderProgram shader = supplier.get();
+        GlProgram shader = supplier.get();
 
-        if (shader == null || shader.getGlRef() <= 0)
+        if (shader == null || shader.getProgramId() <= 0)
         {
             geometry.accept(programSupplier);
 
@@ -66,7 +65,7 @@ public final class MaskedModelColorPass
 
         BBSShaders.withProgram(shader, prog ->
         {
-            int normalLoc = GL20.glGetUniformLocation(prog.getGlRef(), "NormalMat");
+            int normalLoc = GL20.glGetUniformLocation(prog.getProgramId(), "NormalMat");
 
             if (normalLoc >= 0)
             {
@@ -78,7 +77,7 @@ public final class MaskedModelColorPass
             }
         });
 
-        if (!ColorMaskUniformScope.supports(shader.getGlRef()))
+        if (!ColorMaskUniformScope.supports(shader.getProgramId()))
         {
             /* An unsupported mask must never turn into a global adjustment. */
             if (mode != 2) geometry.accept(programSupplier);
@@ -86,9 +85,9 @@ public final class MaskedModelColorPass
             return;
         }
 
-        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getGlRef(), effects, rootView, surface, mode))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getProgramId(), effects, rootView, surface, mode))
         {
             geometry.accept(supplier);
         }

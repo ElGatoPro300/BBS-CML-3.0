@@ -4,16 +4,15 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlConst;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -25,27 +24,27 @@ import org.lwjgl.opengl.GL30;
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
 public final class ImmediateDraw
 {
-    public static void draw(BuiltBuffer buffer, RenderPipeline pipeline)
+    public static void draw(MeshData buffer, RenderPipeline pipeline)
     {
         draw(buffer, pipeline, BBSRendering.getImmediateProgram(pipeline));
     }
 
-    public static void draw(BuiltBuffer buffer, RenderPipeline pipeline, ShaderProgram shader)
+    public static void draw(MeshData buffer, RenderPipeline pipeline, GlProgram shader)
     {
         draw(buffer, pipeline, shader, false);
     }
 
-    public static void draw(BuiltBuffer buffer, RenderPipeline pipeline, ShaderProgram shader, boolean preserveBlend)
+    public static void draw(MeshData buffer, RenderPipeline pipeline, GlProgram shader, boolean preserveBlend)
     {
         try (buffer)
         {
-            if (shader == null || shader == ShaderProgram.INVALID)
+            if (shader == null || shader == GlProgram.INVALID_PROGRAM)
             {
                 return;
             }
-            try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(RenderSystem.getModelViewMatrix()), buffer.getDrawParameters().format().getElements().contains(VertexFormatElement.UV2)))
+            try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(RenderSystem.getModelViewMatrix()), buffer.drawState().format().getElements().contains(VertexFormatElement.UV2)))
             {
-                int normal = GL20.glGetUniformLocation(shader.getGlRef(), "NormalMat");
+                int normal = GL20.glGetUniformLocation(shader.getProgramId(), "NormalMat");
                 if (normal >= 0)
                 {
                     GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
@@ -62,21 +61,21 @@ public final class ImmediateDraw
                 {
                     GlStateManager._disableBlend();
                 }
-                BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
+                MeshData.DrawState parameters = buffer.drawState();
                 VertexFormat format = parameters.format();
                 int vao = GL30.glGenVertexArrays();
                 try
                 {
                     GL30.glBindVertexArray(vao);
-                    int vertexBuffer = ((GlGpuBufferAccessor) format.uploadImmediateVertexBuffer(buffer.getBuffer())).bbs$getId();
+                    int vertexBuffer = ((GlGpuBufferAccessor) format.uploadImmediateVertexBuffer(buffer.vertexBuffer())).bbs$getId();
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
                     for (VertexFormatElement element : format.getElements())
                     {
-                        int index = GL20.glGetAttribLocation(shader.getGlRef(), format.getElementName(element));
+                        int index = GL20.glGetAttribLocation(shader.getProgramId(), format.getElementName(element));
                         if (index < 0)
                         {
                             /* Iris rewrites vanilla attribute names in shader-pack programs. */
-                            index = GL20.glGetAttribLocation(shader.getGlRef(), "iris_" + format.getElementName(element));
+                            index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + format.getElementName(element));
                         }
                         if (index < 0)
                         {
@@ -104,12 +103,12 @@ public final class ImmediateDraw
         }
     }
 
-    private static void drawElements(BuiltBuffer.DrawParameters parameters)
+    private static void drawElements(MeshData.DrawState parameters)
     {
-        VertexFormat.DrawMode mode = parameters.mode();
+        VertexFormat.Mode mode = parameters.mode();
         if (mode == VertexFormat.DrawMode.QUADS || mode == VertexFormat.DrawMode.LINES)
         {
-            RenderSystem.ShapeIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
+            RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
             int id = ((GlGpuBufferAccessor) indices.getIndexBuffer(parameters.indexCount())).bbs$getId();
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
             GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.getIndexType() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);

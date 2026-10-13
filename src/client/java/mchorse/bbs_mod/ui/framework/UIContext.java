@@ -538,7 +538,7 @@ public class UIContext implements IViewportStack
     public void shiftX(int x)
     {
         this.mouseX += x;
-        this.render.batcher.getContext().getMatrices().translate((float) -x, 0.0F);
+        this.render.batcher.getContext().pose().translate((float) -x, 0.0F);
         this.viewportStack.shiftX(x);
     }
 
@@ -546,7 +546,7 @@ public class UIContext implements IViewportStack
     public void shiftY(int y)
     {
         this.mouseY += y;
-        this.render.batcher.getContext().getMatrices().translate(0.0F, (float) -y);
+        this.render.batcher.getContext().pose().translate(0.0F, (float) -y);
         this.viewportStack.shiftY(y);
     }
 
@@ -570,7 +570,7 @@ public class UIContext implements IViewportStack
 
     public void resetMatrix()
     {
-        this.render.batcher.getContext().getMatrices().identity();
+        this.render.batcher.getContext().pose().identity();
     }
 
     public void update()

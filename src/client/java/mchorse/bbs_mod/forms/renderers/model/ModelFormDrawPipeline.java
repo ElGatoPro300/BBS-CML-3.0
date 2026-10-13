@@ -24,17 +24,17 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import org.lwjgl.opengl.GL11;
 
@@ -58,7 +58,7 @@ public final class ModelFormDrawPipeline
         this.bones = bones;
     }
 
-    public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    public void renderModel(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
         if (model.culling)
         {
@@ -75,15 +75,15 @@ public final class ModelFormDrawPipeline
         GlStateManager._enableBlend();
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
-        MatrixStack newStack = new MatrixStack();
+        PoseStack newStack = new PoseStack();
 
-        MatrixStackUtils.multiply(newStack, stack.peek().getPositionMatrix());
-        newStack.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+        MatrixStackUtils.multiply(newStack, stack.last().pose());
+        newStack.last().normal().set(stack.last().normal());
 
         if (ui)
         {
-            newStack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-            newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+            newStack.last().normal().getScale(Vectors.EMPTY_3F);
+            newStack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
         }
 
         ModelSurfaceColorPass.render(this.form.colorEffects.get(), stencilMap != null, newStack, program, color, light,
@@ -124,7 +124,7 @@ public final class ModelFormDrawPipeline
         model.captureMatrices(this.bones);
     }
 
-    private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
+    private void renderArmor(IEntity target, PoseStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
@@ -132,10 +132,10 @@ public final class ModelFormDrawPipeline
         {
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-            stack.push();
+            stack.pushPose();
             MatrixStackUtils.multiply(stack, matrix);
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-            stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+            stack.mulPose(Axis.XP.rotationDegrees(180F));
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
 
@@ -149,21 +149,21 @@ public final class ModelFormDrawPipeline
                 {
                     ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
                 }
-                consumers.draw();
+                consumers.endBatch();
             }
             finally
             {
                 CustomVertexConsumerProvider.clearRunnables();
             }
 
-            stack.pop();
+            stack.popPose();
 
             GlStateManager._enableBlend();
             GlStateManager._enableDepthTest();
         }
     }
 
-    private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, int overlay, int light)
+    private void renderItems(IEntity target, ModelInstance model, PoseStack stack, EquipmentSlot slot, ItemDisplayContext mode, List<ArmorSlot> items, Color color, int overlay, int light)
     {
         ItemStack itemStack = target.getEquipmentStack(slot);
 
@@ -174,7 +174,7 @@ public final class ModelFormDrawPipeline
 
         if (target.getWorld() != null)
         {
-            if (this.itemEntity == null || this.itemEntity.getEntityWorld() != target.getWorld())
+            if (this.itemEntity == null || this.itemEntity.level() != target.getWorld())
             {
                 this.itemEntity = new PlayerAnimationEntity(target);
             }
@@ -190,10 +190,10 @@ public final class ModelFormDrawPipeline
             {
                 CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
-                stack.push();
+                stack.pushPose();
                 MatrixStackUtils.multiply(stack, matrix);
-                stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(90F));
-                stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(180F));
+                stack.mulPose(Axis.XP.rotationDegrees(90F));
+                stack.mulPose(Axis.YP.rotationDegrees(180F));
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
@@ -206,15 +206,15 @@ public final class ModelFormDrawPipeline
                     /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
                     if (model.model instanceof BOBJModel)
                     {
-                        stack.push();
+                        stack.pushPose();
                         stack.scale(0F, 0F, 0F);
                         ItemRenderHelper.renderItem(new ItemStack(Items.OAK_BUTTON), mode, stack, light, overlay, target.getWorld(), null, true);
-                        consumers.draw();
-                        stack.pop();
+                        consumers.endBatch();
+                        stack.popPose();
                     }
 
                     ItemRenderHelper.renderItem(itemStack, mode, stack, light, overlay, target.getWorld(), null, true);
-                    consumers.draw();
+                    consumers.endBatch();
                     consumers.setSubstitute(null);
                 }
                 finally
@@ -222,7 +222,7 @@ public final class ModelFormDrawPipeline
                     CustomVertexConsumerProvider.clearRunnables();
                 }
 
-                stack.pop();
+                stack.popPose();
 
                 GlStateManager._enableDepthTest();
             }

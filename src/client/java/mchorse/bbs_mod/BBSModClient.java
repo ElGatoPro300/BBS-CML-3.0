@@ -97,18 +97,19 @@ import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderEvents;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.KeyBinding;
-import net.minecraft.client.render.block.entity.BlockEntityRendererFactories;
-import net.minecraft.client.util.InputUtil;
-import net.minecraft.client.util.Window;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.ItemStack;
 
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.Window;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -134,20 +135,20 @@ public class BBSModClient implements ClientModInitializer
 
     private static ParticleManager particles;
 
-    public static final KeyBinding.Category BBS_KEY_CATEGORY = KeyBinding.Category.create(Identifier.of(BBSMod.MOD_ID, "main"));
+    public static final KeyMapping.Category BBS_KEY_CATEGORY = KeyMapping.Category.register(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "main"));
 
-    private static KeyBinding keyDashboard;
-    private static KeyBinding keyItemEditor;
-    private static KeyBinding keyPlayFilm;
-    private static KeyBinding keyPauseFilm;
-    private static KeyBinding keyRecordReplay;
-    private static KeyBinding keyRecordVideo;
-    private static KeyBinding keyPlayFilmAndRecord;
-    private static KeyBinding keyOpenReplays;
-    private static KeyBinding keyOpenMorphing;
-    private static KeyBinding keyDemorph;
-    private static KeyBinding keyTeleport;
-    private static KeyBinding keyZoom;
+    private static KeyMapping keyDashboard;
+    private static KeyMapping keyItemEditor;
+    private static KeyMapping keyPlayFilm;
+    private static KeyMapping keyPauseFilm;
+    private static KeyMapping keyRecordReplay;
+    private static KeyMapping keyRecordVideo;
+    private static KeyMapping keyPlayFilmAndRecord;
+    private static KeyMapping keyOpenReplays;
+    private static KeyMapping keyOpenMorphing;
+    private static KeyMapping keyDemorph;
+    private static KeyMapping keyTeleport;
+    private static KeyMapping keyZoom;
 
     private static UIDashboard dashboard;
 
@@ -266,12 +267,12 @@ public class BBSModClient implements ClientModInitializer
         return modelBlockItemRenderer;
     }
 
-    public static KeyBinding getKeyZoom()
+    public static KeyMapping getKeyZoom()
     {
         return keyZoom;
     }
 
-    public static KeyBinding getKeyRecordVideo()
+    public static KeyMapping getKeyRecordVideo()
     {
         return keyRecordVideo;
     }
@@ -314,18 +315,18 @@ public class BBSModClient implements ClientModInitializer
 
     public static int getGUIScale()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client.currentScreen instanceof UIScreen)
+        if (client.screen instanceof UIScreen)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return Math.max(1, (int) client.getWindow().getGuiScale());
         }
 
         int scale = BBSSettings.userIntefaceScale.get();
 
         if (scale == 0)
         {
-            return Math.max(1, (int) client.getWindow().getScaleFactor());
+            return Math.max(1, (int) client.getWindow().getGuiScale());
         }
 
         return scale;
@@ -362,9 +363,9 @@ public class BBSModClient implements ClientModInitializer
             return;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
 
-        if (player == null || MinecraftClient.getInstance().currentScreen != null)
+        if (player == null || Minecraft.getInstance().screen != null)
         {
             return;
         }
@@ -380,8 +381,8 @@ public class BBSModClient implements ClientModInitializer
             return;
 
         /* Animation state trigger for items*/
-        ModelProperties main = getItemStackProperties(player.getStackInHand(Hand.MAIN_HAND));
-        ModelProperties offhand = getItemStackProperties(player.getStackInHand(Hand.OFF_HAND));
+        ModelProperties main = getItemStackProperties(player.getItemInHand(InteractionHand.MAIN_HAND));
+        ModelProperties offhand = getItemStackProperties(player.getItemInHand(InteractionHand.OFF_HAND));
 
         if (main != null && main.getForm() != null && main.getForm().findState(key, (form, state) ->
         {
@@ -683,7 +684,7 @@ public class BBSModClient implements ClientModInitializer
             }
         });
 
-        HudElementRegistry.addLast(Identifier.of(BBSMod.MOD_ID, "hud"), (drawContext, tickDelta) ->
+        HudElementRegistry.addLast(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "hud"), (drawContext, tickDelta) ->
         {
             BBSRendering.renderHud(drawContext, tickDelta.getTickProgress(false));
 
@@ -753,10 +754,10 @@ public class BBSModClient implements ClientModInitializer
         EntityRendererRegistry.register(BBSMod.ACTOR_ENTITY, ActorEntityRenderer::new);
         EntityRendererRegistry.register(BBSMod.GUN_PROJECTILE_ENTITY, GunProjectileEntityRenderer::new);
 
-        BlockEntityRendererFactories.register(BBSMod.MODEL_BLOCK_ENTITY, ModelBlockEntityRenderer::new);
+        BlockEntityRenderers.register(BBSMod.MODEL_BLOCK_ENTITY, ModelBlockEntityRenderer::new);
 
-        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.of(BBSMod.MOD_ID, "gun"), GunItemRenderer.Unbaked.CODEC);
-        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.of(BBSMod.MOD_ID, "model_block"), ModelBlockItemRenderer.Unbaked.CODEC);
+        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "gun"), GunItemRenderer.Unbaked.CODEC);
+        SpecialModelTypesAccessor.bbs$getIdMapper().put(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "model_block"), ModelBlockItemRenderer.Unbaked.CODEC);
 
         /* Create folders */
         BBSMod.getAudioFolder().mkdirs();
@@ -775,7 +776,7 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new BBSClientReadyEvent());
     }
 
-    private void keyRecordVideo(MinecraftClient mc)
+    private void keyRecordVideo(Minecraft mc)
     {
         if (this.hasPendingVideoRecording())
         {
@@ -805,29 +806,29 @@ public class BBSModClient implements ClientModInitializer
         this.startVideoRecording(videoSize.width, videoSize.height, false);
     }
 
-    private KeyBinding createKey(String id, int key)
+    private KeyMapping createKey(String id, int key)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
-            InputUtil.Type.KEYSYM,
+            InputConstants.Type.KEYSYM,
             key,
             BBS_KEY_CATEGORY
         ));
     }
 
-    private KeyBinding createKeyMouse(String id, int button)
+    private KeyMapping createKeyMouse(String id, int button)
     {
-        return KeyBindingHelper.registerKeyBinding(new KeyBinding(
+        return KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
-            InputUtil.Type.MOUSE,
+            InputConstants.Type.MOUSE,
             button,
             BBS_KEY_CATEGORY
         ));
     }
 
-    private void keyOpenModelBlockEditor(MinecraftClient mc)
+    private void keyOpenModelBlockEditor(Minecraft mc)
     {
-        ItemStack stack = mc.player.getEquippedStack(EquipmentSlot.MAINHAND);
+        ItemStack stack = mc.player.getItemBySlot(EquipmentSlot.MAINHAND);
         ModelBlockItemRenderer.Item item = modelBlockItemRenderer.get(stack);
         GunItemRenderer.Item gunItem = gunItemRenderer.get(stack);
 
@@ -887,7 +888,7 @@ public class BBSModClient implements ClientModInitializer
             return;
         }
 
-        Window window = MinecraftClient.getInstance().getWindow();
+        Window window = Minecraft.getInstance().getWindow();
         VideoSize videoSize = this.getWorldExportVideoSize(window);
 
         playFilmAndRecordFilmId = film.getId();
@@ -1032,8 +1033,8 @@ public class BBSModClient implements ClientModInitializer
             return new VideoSize(width, height);
         }
 
-        int width = this.getEvenVideoDimension(window.getWidth());
-        int height = this.getEvenVideoDimension(window.getHeight());
+        int width = this.getEvenVideoDimension(window.getScreenWidth());
+        int height = this.getEvenVideoDimension(window.getScreenHeight());
 
         return new VideoSize(width, height);
     }
@@ -1187,7 +1188,7 @@ public class BBSModClient implements ClientModInitializer
     {
         if (key.isEmpty())
         {
-            key = MinecraftClient.getInstance().options.language;
+            key = Minecraft.getInstance().options.languageCode;
         }
 
         return key;
@@ -1197,11 +1198,11 @@ public class BBSModClient implements ClientModInitializer
     {
         l10n.reload(language, BBSMod.getProvider());
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc != null && mc.currentScreen instanceof UIScreen screen)
+        if (mc != null && mc.screen instanceof UIScreen screen)
         {
-            screen.resize( mc.getWindow().getScaledWidth(), mc.getWindow().getScaledHeight());
+            screen.resize( mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }
         else if (dashboard != null)
         {

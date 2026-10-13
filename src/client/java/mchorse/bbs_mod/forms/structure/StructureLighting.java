@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.chunk.light.ChunkLightProvider;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.lighting.LightEngine;
+import net.minecraft.world.level.material.FluidState;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -59,9 +59,9 @@ public class StructureLighting
         this.blockLight = blockLight;
     }
 
-    public int getLightLevel(LightType type, BlockPos pos)
+    public int getLightLevel(LightLayer type, BlockPos pos)
     {
-        return type == LightType.SKY ? MAX_LEVEL : this.blockLight.get(pos.asLong());
+        return type == LightLayer.SKY ? MAX_LEVEL : this.blockLight.get(pos.asLong());
     }
 
     public static StructureLighting compute(StructureRenderData data)
@@ -71,7 +71,7 @@ public class StructureLighting
 
         for (Map.Entry<BlockPos, BlockState> entry : data.getBlocks().entrySet())
         {
-            int luminance = entry.getValue().getLuminance();
+            int luminance = entry.getValue().getLightEmission();
 
             if (luminance <= 0)
             {
@@ -94,9 +94,9 @@ public class StructureLighting
 
     private static void propagate(StructureRenderData data, Long2ByteMap levels, LongList[] pending)
     {
-        BlockView view = new LightView(data);
-        BlockPos.Mutable source = new BlockPos.Mutable();
-        BlockPos.Mutable target = new BlockPos.Mutable();
+        BlockGetter view = new LightView(data);
+        BlockPos.MutableBlockPos source = new BlockPos.MutableBlockPos();
+        BlockPos.MutableBlockPos target = new BlockPos.MutableBlockPos();
 
         for (int level = MAX_LEVEL; level > 1; level--)
         {
@@ -121,7 +121,7 @@ public class StructureLighting
 
                 for (Direction direction : DIRECTIONS)
                 {
-                    target.set(source, direction);
+                    target.setWithOffset(source, direction);
 
                     long targetPacked = target.asLong();
 
@@ -132,8 +132,8 @@ public class StructureLighting
 
                     BlockState targetState = data.getBlockState(target);
 
-                    int opacity = ChunkLightProvider.getRealisticOpacity(
-                        sourceState, targetState, direction, targetState.getOpacity());
+                    int opacity = LightEngine.getLightBlockInto(
+                        sourceState, targetState, direction, targetState.getLightBlock());
                     int next = level - Math.max(1, opacity);
 
                     if (next > levels.get(targetPacked))
@@ -163,7 +163,7 @@ public class StructureLighting
         return list;
     }
 
-    private record LightView(StructureRenderData data) implements BlockView
+    private record LightView(StructureRenderData data) implements BlockGetter
     {
         @Nullable
         @Override
@@ -191,7 +191,7 @@ public class StructureLighting
         }
 
         @Override
-        public int getBottomY()
+        public int getMinY()
         {
             return -MAX_LEVEL;
         }

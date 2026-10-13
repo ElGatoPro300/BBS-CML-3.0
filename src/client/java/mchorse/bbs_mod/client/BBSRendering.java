@@ -17,6 +17,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
@@ -44,19 +45,12 @@ import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
 import net.fabricmc.loader.api.FabricLoader;
 
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.gl.WindowFramebuffer;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.client.render.DiffuseLighting;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.client.util.Window;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.dimension.DimensionType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.dimension.DimensionType;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
@@ -65,10 +59,17 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.Lighting;
+import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.logging.LogUtils;
 
 import org.lwjgl.opengl.GL11;
@@ -110,8 +111,8 @@ public class BBSRendering
     private static int height;
 
     private static boolean toggleFramebuffer;
-    private static Framebuffer framebuffer;
-    private static Framebuffer clientFramebuffer;
+    private static RenderTarget framebuffer;
+    private static RenderTarget clientFramebuffer;
     private static Texture texture;
 
     private static Runnable pendingExportResolutionAction;
@@ -259,48 +260,48 @@ public class BBSRendering
 
     /* Framebuffers */
 
-    public static Framebuffer getFramebuffer()
+    public static RenderTarget getFramebuffer()
     {
         return framebuffer;
     }
 
     public static void setupFramebuffer()
     {
-        Window window = MinecraftClient.getInstance().getWindow();
+        Window window = Minecraft.getInstance().getWindow();
 
-        framebuffer = new WindowFramebuffer(window.getFramebufferWidth(), window.getFramebufferHeight());
+        framebuffer = new MainTarget(window.getWidth(), window.getHeight());
     }
 
     public static void resizeExtraFramebuffers()
     {
-        Set<Framebuffer> buffers = new HashSet<>();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Set<RenderTarget> buffers = new HashSet<>();
+        Minecraft mc = Minecraft.getInstance();
 
-        buffers.add(mc.worldRenderer.getEntityOutlinesFramebuffer());
-        buffers.add(mc.worldRenderer.getTranslucentFramebuffer());
-        buffers.add(mc.worldRenderer.getEntityFramebuffer());
-        buffers.add(mc.worldRenderer.getParticlesFramebuffer());
-        buffers.add(mc.worldRenderer.getWeatherFramebuffer());
-        buffers.add(mc.worldRenderer.getCloudsFramebuffer());
+        buffers.add(mc.levelRenderer.entityOutlineTarget());
+        buffers.add(mc.levelRenderer.getTranslucentTarget());
+        buffers.add(mc.levelRenderer.getItemEntityTarget());
+        buffers.add(mc.levelRenderer.getParticlesTarget());
+        buffers.add(mc.levelRenderer.getWeatherTarget());
+        buffers.add(mc.levelRenderer.getCloudsTarget());
 
-        for (Framebuffer buffer : buffers)
+        for (RenderTarget buffer : buffers)
         {
             resizeFramebuffer(buffer);
         }
     }
 
-    public static void resizeFramebuffer(Framebuffer framebuffer)
+    public static void resizeFramebuffer(RenderTarget framebuffer)
     {
         if (framebuffer == null)
         {
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        int w = mc.getWindow().getFramebufferWidth();
-        int h = mc.getWindow().getFramebufferHeight();
+        Minecraft mc = Minecraft.getInstance();
+        int w = mc.getWindow().getWidth();
+        int h = mc.getWindow().getHeight();
 
-        if (framebuffer.textureWidth == w && framebuffer.textureHeight == h)
+        if (framebuffer.width == w && framebuffer.height == h)
         {
             return;
         }
@@ -315,24 +316,24 @@ public class BBSRendering
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
         Window window = mc.getWindow();
 
         BBSRendering.toggleFramebuffer = toggleFramebuffer;
 
         if (toggleFramebuffer)
         {
-            int w = mc.getWindow().getFramebufferWidth();
-            int h = mc.getWindow().getFramebufferHeight();
+            int w = mc.getWindow().getWidth();
+            int h = mc.getWindow().getHeight();
 
             resizeExtraFramebuffers();
 
-            if (framebuffer.textureWidth != w || framebuffer.textureHeight != h)
+            if (framebuffer.width != w || framebuffer.height != h)
             {
                 framebuffer.resize(w, h);
             }
 
-            clientFramebuffer = mc.getFramebuffer();
+            clientFramebuffer = mc.getMainRenderTarget();
 
             reassignFramebuffer(framebuffer);
 
@@ -363,23 +364,23 @@ public class BBSRendering
         }
     }
 
-    private static void reassignFramebuffer(Framebuffer framebuffer)
+    private static void reassignFramebuffer(RenderTarget framebuffer)
     {
-        MinecraftClient.getInstance().framebuffer = framebuffer;
+        Minecraft.getInstance().mainRenderTarget = framebuffer;
     }
 
     /* Rendering */
 
     public static void onWorldRenderBegin()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
-        BBSModClient.getFilms().startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+        Minecraft mc = Minecraft.getInstance();
+        BBSModClient.getFilms().startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         UIBaseMenu menu = UIScreen.getCurrentMenu();
 
         if (menu != null)
         {
-            menu.startRenderFrame(mc.getRenderTickCounter().getTickProgress(false));
+            menu.startRenderFrame(mc.getDeltaTracker().getGameTimeDeltaPartialTick(false));
         }
 
         renderingWorld = true;
@@ -394,16 +395,16 @@ public class BBSRendering
 
     public static void onWorldRenderEnd()
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             Batcher2D batcher = new Batcher2D(null);
 
             try (RenderPassState state = new RenderPassState())
             {
-                mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(mc.getFramebuffer());
+                Framebuffer.bindMinecraft(mc.getMainRenderTarget());
                 effectsRenderer.renderEffects(stack, batcher, controller.getContext());
                 ScreenOverlayRenderer.render(stack, batcher, controller.getContext(), HotbarRenderer.resolveFilm(controller.getContext()));
             }
@@ -424,9 +425,9 @@ public class BBSRendering
             {
                 try (RenderPassState state = new RenderPassState())
                 {
-                    mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(mc.getFramebuffer());
-                    effectsRenderer.renderEffects(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext());
-                    ScreenOverlayRenderer.render(new MatrixStack(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
+                    Framebuffer.bindMinecraft(mc.getMainRenderTarget());
+                    effectsRenderer.renderEffects(new PoseStack(), currentMenu.context.batcher, panel.getRunner().getContext());
+                    ScreenOverlayRenderer.render(new PoseStack(), currentMenu.context.batcher, panel.getRunner().getContext(), panel.getData());
                 }
             }
         }
@@ -439,7 +440,7 @@ public class BBSRendering
     {
         try (RenderPassState state = new RenderPassState())
         {
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(MinecraftClient.getInstance().getFramebuffer());
+            Framebuffer.bindMinecraft(Minecraft.getInstance().getMainRenderTarget());
             ModelGlowRenderer.get().finishWorld();
             ModelOutlineRenderer.get().finishWorld();
         }
@@ -456,16 +457,16 @@ public class BBSRendering
     {
         try (RenderPassState state = new RenderPassState())
         {
-            Framebuffer source = toggleFramebuffer ? framebuffer : MinecraftClient.getInstance().getFramebuffer();
-            mchorse.bbs_mod.graphics.Framebuffer.bindMinecraft(source);
+            RenderTarget source = toggleFramebuffer ? framebuffer : Minecraft.getInstance().getMainRenderTarget();
+            Framebuffer.bindMinecraft(source);
             Texture texture = getTexture();
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             texture.bind();
-            if (texture.width != source.textureWidth || texture.height != source.textureHeight)
+            if (texture.width != source.width || texture.height != source.height)
             {
-                texture.setSize(source.textureWidth, source.textureHeight);
+                texture.setSize(source.width, source.height);
             }
-            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.textureWidth, source.textureHeight);
+            GL11.glCopyTexSubImage2D(GL11.GL_TEXTURE_2D, 0, 0, 0, 0, 0, source.width, source.height);
         }
         toggleFramebuffer(false);
 
@@ -473,7 +474,7 @@ public class BBSRendering
         {
             Runnable action = pendingExportResolutionAction;
             pendingExportResolutionAction = null;
-            MinecraftClient.getInstance().execute(action);
+            Minecraft.getInstance().execute(action);
         }
     }
 
@@ -485,10 +486,10 @@ public class BBSRendering
     public static void onRenderChunkLayer(Matrix4f positionMatrix)
     {
         WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         worldRenderContext.prepare(
-            mc.gameRenderer, mc.worldRenderer, null, null, null, mc.getBufferBuilders().getEntityVertexConsumers()
+            mc.gameRenderer, mc.levelRenderer, null, null, null, mc.renderBuffers().bufferSource()
         );
 
         if (isIrisShadersEnabled())
@@ -497,7 +498,7 @@ public class BBSRendering
         }
     }
 
-    public static void renderHud(DrawContext drawContext, float tickDelta)
+    public static void renderHud(GuiGraphics drawContext, float tickDelta)
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -517,7 +518,7 @@ public class BBSRendering
                 int count = videoRecorder.getCounter();
                 String label = UIKeys.FILM_VIDEO_RECORDING.format(
                     count,
-                    BBSModClient.getKeyRecordVideo().getBoundKeyLocalizedText().getString()
+                    BBSModClient.getKeyRecordVideo().getTranslatedKeyMessage().getString()
                 ).get();
 
                 renderRecordingTimerOverlay(batcher2D, label);
@@ -559,12 +560,12 @@ public class BBSRendering
                 /* Minecraft 1.21.4 and Iris shadow passes already install the view in
                  * RenderSystem's model-view stack. Match the identity stack used for
                  * vanilla entities so buffered geometry and VAOs apply it only once. */
-                impl.setMatrixStack(new MatrixStack());
+                impl.setMatrixStack(new PoseStack());
             }
 
-            InverseView.set(new Matrix3f().rotation(MinecraftClient.getInstance().gameRenderer.getCamera().getRotation()));
+            InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()));
 
-            if (MinecraftClient.getInstance().currentScreen instanceof UIScreen screen)
+            if (Minecraft.getInstance().screen instanceof UIScreen screen)
             {
                 screen.renderInWorld(worldRenderContext);
             }
@@ -630,18 +631,18 @@ public class BBSRendering
     }
 
     /**
-     * Same diffuse choice {@link WorldRenderer} uses before entities:
+     * Same diffuse choice {@link LevelRenderer} uses before entities:
      * The native level uniform in darkened dimensions, otherwise the shared
      * {@link #setupWorldLevelDiffuseLighting()} basis.
      * Keeps model-block F7 world draws and editor UI previews on one lighting basis.
      */
     public static void setupMatchingWorldDiffuseLighting()
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.world != null && client.world.getDimension().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
+        if (client != null && client.level != null && client.level.dimensionType().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
         {
-            MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
 
             return;
         }
@@ -660,9 +661,9 @@ public class BBSRendering
             return fallback;
         }
 
-        BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+        BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
-        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
+        return LevelRenderer.getLightColor(entity.getWorld(), pos);
     }
 
     /**
@@ -739,7 +740,7 @@ public class BBSRendering
 
     public static float getSunPathRotationDegrees()
     {
-        if (MinecraftClient.getInstance().isOnThread()
+        if (Minecraft.getInstance().isSameThread()
             && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
         {
             Map<String, Double> values = CurveClip.getValues(controller.getContext());
@@ -754,7 +755,7 @@ public class BBSRendering
 
     public static Long getTimeOfDay()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }
@@ -775,7 +776,7 @@ public class BBSRendering
 
     public static Double getBrightness()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }
@@ -803,7 +804,7 @@ public class BBSRendering
 
     public static Double getWeather()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }
@@ -824,7 +825,7 @@ public class BBSRendering
 
     private static Double getChromaSkyValue(String id)
     {
-        if (MinecraftClient.getInstance().isOnThread()
+        if (Minecraft.getInstance().isSameThread()
             && BBSModClient.getCameraController().getCurrent() instanceof CameraWorkCameraController controller)
         {
             Double value = CurveClip.getValues(controller.getContext()).get(id);
@@ -859,7 +860,7 @@ public class BBSRendering
 
     public static Integer getChromaSkyColorArgb()
     {
-        if (!MinecraftClient.getInstance().isOnThread())
+        if (!Minecraft.getInstance().isSameThread())
         {
             return null;
         }
@@ -919,11 +920,11 @@ public class BBSRendering
     }
 
 
-    public static ShaderProgram getEntityTranslucentProgram()
+    public static GlProgram getEntityTranslucentProgram()
     {
         if (isIrisShadersEnabled() && isRenderingWorld() && !isRenderingOffscreen())
         {
-            ShaderProgram shader = IrisUtils.getEntityProgram();
+            GlProgram shader = IrisUtils.getEntityProgram();
             if (shader != null)
             {
                 return shader;
@@ -932,7 +933,7 @@ public class BBSRendering
         return BBSShaders.getModel();
     }
 
-    public static ShaderProgram getImmediateProgram(RenderPipeline pipeline)
+    public static GlProgram getImmediateProgram(RenderPipeline pipeline)
     {
         if (isIrisWorldShadersEnabled() && !isRenderingOffscreen())
         {
@@ -943,7 +944,7 @@ public class BBSRendering
             }
             if (path.startsWith("pipeline/draw_position_color"))
             {
-                ShaderProgram shader = IrisUtils.getProgram(pipeline);
+                GlProgram shader = IrisUtils.getProgram(pipeline);
                 if (shader != null)
                 {
                     return shader;
@@ -951,7 +952,7 @@ public class BBSRendering
             }
             if (path.equals("pipeline/trail"))
             {
-                ShaderProgram shader = IrisUtils.getTexturedProgram();
+                GlProgram shader = IrisUtils.getTexturedProgram();
                 if (shader != null)
                 {
                     return shader;
@@ -963,7 +964,7 @@ public class BBSRendering
 
     public static void prepareVanillaEntityLighting()
     {
-        MinecraftClient.getInstance().gameRenderer.getDiffuseLighting().setShaderLights(DiffuseLighting.Type.LEVEL);
+        Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
     }
 
     public static boolean isIrisWorldShadersEnabled()

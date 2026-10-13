@@ -10,8 +10,7 @@ import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -81,7 +80,7 @@ public final class ModelColorEffectsPass
     private static void grade(int source, Framebuffer target, ColorTextureSampling sampling,
         ColorEffects effects, SurfaceColor surface, int mode)
     {
-        ShaderProgram shader = BBSShaders.getColorEffects();
+        GlProgram shader = BBSShaders.getColorEffects();
 
         target.apply();
         GlStateManager._disableScissorTest();
@@ -96,11 +95,11 @@ public final class ModelColorEffectsPass
         GL11.glDisable(GL11.GL_DITHER);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(source);
-        if (shader != null && shader.getGlRef() > 0)
+        if (shader != null && shader.getProgramId() > 0)
         {
             BBSShaders.withProgram(shader, prog ->
             {
-                int adjLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Adjustments");
+                int adjLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Adjustments");
                 if (adjLoc >= 0)
                 {
                     GL20.glUniform4f(adjLoc, effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());

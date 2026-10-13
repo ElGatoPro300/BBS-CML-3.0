@@ -6,9 +6,9 @@ import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.EnumSet;
 
@@ -21,13 +21,13 @@ public final class ReplayGizmoRenderer
     private ReplayGizmoRenderer()
     {}
 
-    public static void render(MatrixStack stack, StencilMap stencil, Matrix4f view)
+    public static void render(PoseStack stack, StencilMap stencil, Matrix4f view)
     {
-        stack.push();
+        stack.pushPose();
 
         if (stencil == null)
         {
-            Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
+            Gizmo.bakeModelViewForCapture(stack.last().pose());
         }
 
         Gizmo.INSTANCE.reorientForSpace(stack, TransformSpace.GLOBAL, view, Matrices.EMPTY_3F);
@@ -41,6 +41,6 @@ public final class ReplayGizmoRenderer
             Gizmo.INSTANCE.renderStencil(stack, stencil, MASK);
         }
 
-        stack.pop();
+        stack.popPose();
     }
 }

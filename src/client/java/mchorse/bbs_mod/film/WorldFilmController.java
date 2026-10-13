@@ -8,7 +8,7 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import java.util.List;
 import java.util.Map;
@@ -75,7 +75,7 @@ public class WorldFilmController extends BaseFilmController
         }
 
         this.context.clipData.clear();
-        this.context.setup(tick, MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+        this.context.setup(tick, Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
         for (Clip clip : clips)
         {

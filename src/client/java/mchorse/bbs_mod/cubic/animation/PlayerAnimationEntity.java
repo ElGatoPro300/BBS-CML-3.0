@@ -2,34 +2,36 @@ package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
 
-import net.minecraft.client.network.OtherClientPlayerEntity;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.player.PlayerModelPart;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Arm;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Direction;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.RemotePlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.authlib.GameProfile;
 
 import java.util.UUID;
 
+import PlayerAnimationState;
+
 /** Unspawned player with a scoped animation source during model evaluation. */
-public final class PlayerAnimationEntity extends OtherClientPlayerEntity
+public final class PlayerAnimationEntity extends RemotePlayer
 {
     private IEntity target;
     private PlayerAnimationState state = PlayerAnimationState.DEFAULT;
 
     public PlayerAnimationEntity(IEntity target)
     {
-        this((ClientWorld) target.getWorld(), new GameProfile(UUID.fromString("761b4b24-5625-4fe3-a8f4-91c184dcb609"), "BBSAnimation"));
+        this((ClientLevel) target.getWorld(), new GameProfile(UUID.fromString("761b4b24-5625-4fe3-a8f4-91c184dcb609"), "BBSAnimation"));
         this.prepare(target);
     }
 
-    public PlayerAnimationEntity(ClientWorld world, GameProfile profile)
+    public PlayerAnimationEntity(ClientLevel world, GameProfile profile)
     {
         super(world, profile);
     }
@@ -45,28 +47,28 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
         this.target = target;
         this.state = target.getPlayerAnimationState();
         this.setPose(target.getEntityPose());
-        this.preferredHand = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? Hand.OFF_HAND : Hand.MAIN_HAND;
+        this.swingingArm = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         this.deathTime = this.state.deathTicks();
-        this.lastHandSwingProgress = target.getHandSwingProgress(0F);
-        this.handSwingProgress = target.getHandSwingProgress(1F);
+        this.oAttackAnim = target.getHandSwingProgress(0F);
+        this.attackAnim = target.getHandSwingProgress(1F);
     }
 
     @Override
-    public boolean isModelPartVisible(PlayerModelPart part)
+    public boolean isModelPartShown(PlayerModelPart part)
     {
         return true;
     }
 
     @Override
-    public ItemStack getEquippedStack(EquipmentSlot slot)
+    public ItemStack getItemBySlot(EquipmentSlot slot)
     {
-        return this.target == null ? super.getEquippedStack(slot) : this.target.getEquipmentStack(slot);
+        return this.target == null ? super.getItemBySlot(slot) : this.target.getEquipmentStack(slot);
     }
 
     @Override
-    public Arm getMainArm()
+    public HumanoidArm getMainArm()
     {
-        return this.target == null ? super.getMainArm() : (this.state.has(PlayerAnimationState.LEFT_HANDED) ? Arm.LEFT : Arm.RIGHT);
+        return this.target == null ? super.getMainArm() : (this.state.has(PlayerAnimationState.LEFT_HANDED) ? HumanoidArm.LEFT : HumanoidArm.RIGHT);
     }
 
     @Override
@@ -76,94 +78,94 @@ public final class PlayerAnimationEntity extends OtherClientPlayerEntity
     }
 
     @Override
-    public Hand getActiveHand()
+    public InteractionHand getUsedItemHand()
     {
-        return this.target == null ? super.getActiveHand() : (this.state.has(PlayerAnimationState.USING_OFFHAND) ? Hand.OFF_HAND : Hand.MAIN_HAND);
+        return this.target == null ? super.getUsedItemHand() : (this.state.has(PlayerAnimationState.USING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND);
     }
 
     @Override
-    public int getItemUseTime()
+    public int getTicksUsingItem()
     {
-        return this.target == null ? super.getItemUseTime() : this.state.useTicks();
+        return this.target == null ? super.getTicksUsingItem() : this.state.useTicks();
     }
 
     @Override
-    public int getItemUseTimeLeft()
+    public int getUseItemRemainingTicks()
     {
         if (this.target == null)
         {
-            return super.getItemUseTimeLeft();
+            return super.getUseItemRemainingTicks();
         }
 
-        ItemStack stack = this.getStackInHand(this.getActiveHand());
+        ItemStack stack = this.getItemInHand(this.getUsedItemHand());
 
-        return Math.max(0, stack.getMaxUseTime(this) - this.state.useTicks());
+        return Math.max(0, stack.getUseDuration(this) - this.state.useTicks());
     }
 
     @Override
-    public ItemStack getActiveItem()
+    public ItemStack getUseItem()
     {
-        return this.target == null ? super.getActiveItem() : this.getStackInHand(this.getActiveHand());
+        return this.target == null ? super.getUseItem() : this.getItemInHand(this.getUsedItemHand());
     }
 
     @Override
-    public boolean isGliding()
+    public boolean isFallFlying()
     {
-        return this.target == null ? super.isGliding() : this.state.isFlying();
+        return this.target == null ? super.isFallFlying() : this.state.isFlying();
     }
 
     @Override
-    public int getGlidingTicks()
+    public int getFallFlyingTicks()
     {
-        return this.target == null ? super.getGlidingTicks() : this.state.flightTicks();
+        return this.target == null ? super.getFallFlyingTicks() : this.state.flightTicks();
     }
 
     @Override
-    public boolean isSneaking()
+    public boolean isShiftKeyDown()
     {
-        return this.target == null ? super.isSneaking() : this.target.getEntityPose() == EntityPose.CROUCHING
+        return this.target == null ? super.isShiftKeyDown() : this.target.getEntityPose() == Pose.CROUCHING
             || (this.state.pose().equals("STANDING") && this.target.isSneaking());
     }
 
     @Override
-    public Vec3d getVelocity()
+    public Vec3 getDeltaMovement()
     {
-        return this.target == null ? super.getVelocity() : this.target.getVelocity();
+        return this.target == null ? super.getDeltaMovement() : this.target.getVelocity();
     }
 
     @Override
-    public float getLeaningPitch(float tickDelta)
+    public float getSwimAmount(float tickDelta)
     {
-        return this.target == null ? super.getLeaningPitch(tickDelta) : this.target.getLeaningPitch(tickDelta);
+        return this.target == null ? super.getSwimAmount(tickDelta) : this.target.getLeaningPitch(tickDelta);
     }
 
     @Override
-    public boolean hasVehicle()
+    public boolean isPassenger()
     {
-        return this.target == null ? super.hasVehicle() : this.state.has(PlayerAnimationState.RIDING);
+        return this.target == null ? super.isPassenger() : this.state.has(PlayerAnimationState.RIDING);
     }
 
     @Override
-    public boolean isTouchingWater()
+    public boolean isInWater()
     {
-        return this.target == null ? super.isTouchingWater() : this.target.isTouchingWater();
+        return this.target == null ? super.isInWater() : this.target.isTouchingWater();
     }
 
     @Override
-    public boolean isUsingRiptide()
+    public boolean isAutoSpinAttack()
     {
-        return this.target == null ? super.isUsingRiptide() : this.target.isUsingRiptide();
+        return this.target == null ? super.isAutoSpinAttack() : this.target.isUsingRiptide();
     }
 
     @Override
-    public float getHandSwingProgress(float tickDelta)
+    public float getAttackAnim(float tickDelta)
     {
-        return this.target == null ? super.getHandSwingProgress(tickDelta) : this.target.getHandSwingProgress(tickDelta);
+        return this.target == null ? super.getAttackAnim(tickDelta) : this.target.getHandSwingProgress(tickDelta);
     }
 
     @Override
-    public Direction getSleepingDirection()
+    public Direction getBedOrientation()
     {
-        return this.target == null ? super.getSleepingDirection() : (this.state.isSleeping() ? Direction.fromHorizontalDegrees(this.state.sleepYaw()) : null);
+        return this.target == null ? super.getBedOrientation() : (this.state.isSleeping() ? Direction.fromYRot(this.state.sleepYaw()) : null);
     }
 }

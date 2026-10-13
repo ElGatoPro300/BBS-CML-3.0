@@ -13,15 +13,15 @@ import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.item.model.special.SpecialModelRenderer;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.special.SpecialModelRenderer;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Vector3fc;
 
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.serialization.MapCodec;
 
 import java.util.HashMap;
@@ -53,26 +53,26 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
     }
 
     @Override
-    public Item getData(ItemStack stack)
+    public Item extractArgument(ItemStack stack)
     {
         return this.get(stack);
     }
 
     @Override
-    public void collectVertices(Consumer<Vector3fc> consumer)
+    public void getExtents(Consumer<Vector3fc> consumer)
     {
         FormRenderCommands.collectItemBounds(consumer);
     }
 
     @Override
-    public void render(Item item, ItemDisplayContext mode, MatrixStack matrices, OrderedRenderCommandQueue queue, int light, int overlay, boolean glint, int glintColor)
+    public void render(Item item, ItemDisplayContext mode, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
     {
         if (item != null)
         {
             GunProperties properties = item.properties;
             Form form = properties.getForm(mode);
             Transform transform = properties.getTransform(mode);
-            boolean zoom = mode.isFirstPerson() && BBSModClient.getGunZoom() != null && properties.getZoomForm() != null;
+            boolean zoom = mode.firstPerson() && BBSModClient.getGunZoom() != null && properties.getZoomForm() != null;
 
             if (zoom)
             {
@@ -91,15 +91,15 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
             {
                 item.expiration = 20;
 
-                matrices.push();
+                matrices.pushPose();
                 matrices.translate(0.5F, 0F, 0.5F);
                 ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
                 FormRenderCommands.submitForm(queue, form, item.formEntity, mode, matrices, light, overlay,
-                    MinecraftClient.getInstance().getRenderTickCounter().getTickProgress(false));
+                    Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
 
-                matrices.pop();
+                matrices.popPose();
             }
         }
     }
@@ -125,16 +125,16 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
 
     public record Unbaked() implements SpecialModelRenderer.Unbaked
     {
-        public static final MapCodec<Unbaked> CODEC = MapCodec.unit(new Unbaked());
+        public static final MapCodec<GunItemRenderer.Unbaked> CODEC = MapCodec.unit(new GunItemRenderer.Unbaked());
 
         @Override
-        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakeContext context)
+        public SpecialModelRenderer<?> bake(SpecialModelRenderer.BakingContext context)
         {
             return BBSModClient.getGunItemRenderer();
         }
 
         @Override
-        public MapCodec<Unbaked> getCodec()
+        public MapCodec<GunItemRenderer.Unbaked> type()
         {
             return CODEC;
         }
@@ -151,7 +151,7 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
         {
             this.properties = properties;
             this.stack = stack;
-            this.formEntity = new StubEntity(MinecraftClient.getInstance().world);
+            this.formEntity = new StubEntity(Minecraft.getInstance().level);
         }
     }
 }

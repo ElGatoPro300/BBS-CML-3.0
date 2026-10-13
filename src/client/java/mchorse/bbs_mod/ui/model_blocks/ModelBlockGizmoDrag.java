@@ -8,9 +8,9 @@ import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -37,9 +37,9 @@ public class ModelBlockGizmoDrag
         }
 
         Transform transform = uiTransform.getTransform();
-        MinecraftClient mc = MinecraftClient.getInstance();
-        net.minecraft.client.render.Camera mcCamera = mc.gameRenderer.getCamera();
-        Vec3d camPos = mcCamera.getCameraPos();
+        Minecraft mc = Minecraft.getInstance();
+        net.minecraft.client.Camera mcCamera = mc.gameRenderer.getMainCamera();
+        Vec3 camPos = mcCamera.position();
 
         Camera camera = new Camera();
 

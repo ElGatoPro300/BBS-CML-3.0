@@ -9,9 +9,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.util.hit.EntityHitResult;
-
 public class UIEntityActionTarget extends UISection
 {
     private final EntityActionTarget target;

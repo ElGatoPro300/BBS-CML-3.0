@@ -7,19 +7,18 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
 import org.joml.Vector2f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /**
@@ -43,11 +42,11 @@ public class GizmoRings
     {
         float radius = 0.22F * BBSSettings.axesScale.get() * radiusScale;
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
-        stack.peek().getPositionMatrix().set(modelView);
+        stack.last().pose().set(modelView);
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.sphere(builder, stack, radius, 24, 24, r, g, b, a);
         try (RenderPassState state = new RenderPassState())
@@ -65,42 +64,42 @@ public class GizmoRings
         }
     }
 
-    public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
+    public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b)
     {
         this.drawOccluded(stack, axis, radius, thickness, r, g, b, 1F);
     }
 
-    public void drawOccluded(MatrixStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float alpha)
+    public void drawOccluded(PoseStack stack, Axis axis, float radius, float thickness, float r, float g, float b, float alpha)
     {
         Vector2f arc = this.arcScratch;
 
         this.visibleArc(stack, axis, arc);
 
-        MatrixStack newStack = new MatrixStack();
+        PoseStack newStack = new PoseStack();
 
-        newStack.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        newStack.last().pose().set(stack.last().pose());
 
         if (axis == Axis.X)
         {
-            newStack.peek().getPositionMatrix().rotateZ(MathUtils.PI / 2F);
+            newStack.last().pose().rotateZ(MathUtils.PI / 2F);
         }
         else if (axis == Axis.Z)
         {
-            newStack.peek().getPositionMatrix().rotateX(MathUtils.PI / 2F);
+            newStack.last().pose().rotateX(MathUtils.PI / 2F);
         }
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
             64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F, alpha);
         Draw.flush(builder, Draw.getPositionColorLayer());
     }
 
-    public void drawBillboard(MatrixStack stack, float radius, float thickness, float r, float g, float b, float a)
+    public void drawBillboard(PoseStack stack, float radius, float thickness, float r, float g, float b, float a)
     {
-        stack.push();
+        stack.pushPose();
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f toCamera = matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));
 
@@ -112,18 +111,18 @@ public class GizmoRings
         if (toCamera.lengthSquared() > 1.0E-8F)
         {
             toCamera.normalize();
-            stack.multiply(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
+            stack.mulPose(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, stack, Axis.Y, radius, thickness, r, g, b, 0F, 360F, 64, 12, 0F, a);
         Draw.flush(builder, Draw.getPositionColorLayer());
 
-        stack.pop();
+        stack.popPose();
     }
 
-    private void visibleArc(MatrixStack stack, Axis axis, Vector2f out)
+    private void visibleArc(PoseStack stack, Axis axis, Vector2f out)
     {
         if (BBSSettings.gizmoFullRotationRings != null && BBSSettings.gizmoFullRotationRings.get())
         {
@@ -141,7 +140,7 @@ public class GizmoRings
         }
 
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
 
         Vector3f camera = matrix.getTranslation(new Vector3f()).negate();
         Matrix3f inverse = GizmoJacobian.inverse(matrix.get3x3(new Matrix3f()));

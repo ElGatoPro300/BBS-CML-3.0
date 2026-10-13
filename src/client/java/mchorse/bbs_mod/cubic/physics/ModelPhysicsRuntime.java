@@ -11,7 +11,7 @@ import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.forms.utils.FormBone;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
-import net.minecraft.world.World;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionf;
@@ -171,7 +171,7 @@ public final class ModelPhysicsRuntime
 
         wind = resolveWindDirection(wind, baseTransform);
 
-        World world = entity == null ? null : entity.getWorld();
+        Level world = entity == null ? null : entity.getWorld();
         int age = entity == null ? 0 : entity.getAge();
 
         applyCompiled(world, age, transition, model, instance, form, compiled.chains(), wind, joints, state, baseTransform);
@@ -191,7 +191,7 @@ public final class ModelPhysicsRuntime
         return new ModelPhysicsConfig.Wind(wind.strength(), dir.x, dir.y, dir.z, wind.turbulence(), wind.turbulenceSpeed(), wind.turbulenceScale(), false);
     }
 
-    private static void applyCompiled(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform)
+    private static void applyCompiled(Level world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, List<ModelPhysicsCache.CompiledChain> compiledChains, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, InstanceState state, Matrix4f baseTransform)
     {
         Set<String> wanted = new HashSet<>();
         Set<String> chainIds = new HashSet<>();
@@ -229,7 +229,7 @@ public final class ModelPhysicsRuntime
         }
     }
 
-    private static void applyChain(World world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState)
+    private static void applyChain(Level world, int age, float transition, IModel model, ModelInstance instance, ModelForm form, ModelPhysicsCache.CompiledChain chain, ModelPhysicsConfig.Wind wind, Map<String, JointDoF> constraints, Map<String, PivotFrame> frames, InstanceState instanceState)
     {
         List<String> ids = chain.chainRootToEnd();
         int pivotCount = ids.size();

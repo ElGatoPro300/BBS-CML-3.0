@@ -8,7 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UIModelRenderer;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 /** World viewport using the shared model viewer's orbit, pan and zoom controls. */
 public class UIMorphPreviewCard extends UIModelRenderer
@@ -53,7 +53,7 @@ public class UIMorphPreviewCard extends UIModelRenderer
         context.batcher.dropShadow(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 16, Colors.A50, 0);
         this.area.render(context.batcher, BBSSettings.surfaceDark() | Colors.A100);
 
-        if (MinecraftClient.getInstance().world != null && BBSRendering.isCustomSize())
+        if (Minecraft.getInstance().level != null && BBSRendering.isCustomSize())
         {
             Texture texture = BBSRendering.getTexture();
 

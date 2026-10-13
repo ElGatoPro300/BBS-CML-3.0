@@ -8,17 +8,17 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.model.Dilation;
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.model.ModelTransform;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.util.math.MathHelper;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
+import net.minecraft.client.model.geom.builders.CubeDeformation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 
 /** Evaluates vanilla limb poses once, then maps them onto either supported rig. */
 public final class VanillaPlayerAnimator extends ProceduralAnimator
 {
-    private final BipedEntityModel<PlayerAnimationRenderState> biped = new BipedEntityModel<>(BipedEntityModel.getModelData(Dilation.NONE, 0F).getRoot().createPart(64, 64));
+    private final HumanoidModel<PlayerAnimationRenderState> biped = new HumanoidModel<>(HumanoidModel.createMesh(CubeDeformation.NONE, 0F).getRoot().bake(64, 64));
     private final PlayerAnimationRenderState renderState = new PlayerAnimationRenderState();
     private PlayerAnimationEntity entity;
 
@@ -30,7 +30,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             return;
         }
 
-        if (this.entity == null || this.entity.getEntityWorld() != target.getWorld())
+        if (this.entity == null || this.entity.level() != target.getWorld())
         {
             this.entity = new PlayerAnimationEntity(target);
         }
@@ -65,15 +65,15 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
     {
         /* Vanilla leaves some pivots untouched in individual poses. Start each
          * evaluation from the model's own neutral pivots, including after seeking. */
-        this.biped.head.resetTransform();
-        this.biped.body.resetTransform();
-        this.biped.rightArm.resetTransform();
-        this.biped.leftArm.resetTransform();
-        this.biped.rightLeg.resetTransform();
-        this.biped.leftLeg.resetTransform();
+        this.biped.head.resetPose();
+        this.biped.body.resetPose();
+        this.biped.rightArm.resetPose();
+        this.biped.leftArm.resetPose();
+        this.biped.rightLeg.resetPose();
+        this.biped.leftLeg.resetPose();
 
         this.renderState.prepare(this.entity, target, transition);
-        this.biped.setAngles(this.renderState);
+        this.biped.setupAnim(this.renderState);
     }
 
     private void applyPart(IModel model, String name, ModelPart part)
@@ -90,13 +90,13 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         float factor = bone.isRotationInDegrees() ? (float) (180D / Math.PI) : 1F;
         float units = bone.isRotationInDegrees() ? 1F : 1F / 16F;
 
-        transform.rotate.add((flipped ? part.pitch : -part.pitch) * factor, -part.yaw * factor, (flipped ? -part.roll : part.roll) * factor);
-        ModelTransform rest = part.getDefaultTransform();
+        transform.rotate.add((flipped ? part.xRot : -part.xRot) * factor, -part.yRot * factor, (flipped ? -part.zRot : part.zRot) * factor);
+        PartPose rest = part.getInitialPose();
 
         /* Transfer only animation displacement; the destination rig retains its
          * own rest offsets instead of inheriting the vanilla player's dimensions. */
-        transform.translate.add(-(part.originX - rest.x()) * units,
-            -(part.originY - rest.y()) * units, (part.originZ - rest.z()) * units);
+        transform.translate.add(-(part.x - rest.x()) * units,
+            -(part.y - rest.y()) * units, (part.z - rest.z()) * units);
     }
 
     private void applyRoot(IEntity target, IModel model, PlayerAnimationState state, float transition)
@@ -109,7 +109,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         }
 
         Transform transform = root.getBoneTransform();
-        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        float pitch = Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
         float degrees = root.fromDegrees();
         float units = root.isRotationInDegrees() ? 1F : 1F / 16F;
 
@@ -118,7 +118,7 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             /* World actors already receive this rotation in ActorEntityRenderer. */
             if (!(target instanceof MCEntity entity && entity.getMcEntity() instanceof ActorEntity actor && actor.deathTime > 0))
             {
-                transform.rotate.z += Math.min(1F, MathHelper.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;
+                transform.rotate.z += Math.min(1F, Mth.sqrt(Math.max(0F, (state.deathTicks() + transition - 1F) / 20F * 1.6F))) * 90F * degrees;
             }
         }
         else if (state.isSleeping())
@@ -126,15 +126,15 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
             /* Sleeping entity coordinates already sit above the bed. Rotate face-up,
              * remove the rig's standing pivot height and keep the head at that origin. */
             float pivotHeight = root.getRestTranslation().y;
-            float bodyYaw = MathHelper.lerpAngleDegrees(transition, target.getPrevBodyYaw(), target.getBodyYaw());
+            float bodyYaw = Mth.rotLerp(transition, target.getPrevBodyYaw(), target.getBodyYaw());
             float yaw = state.sleepYaw() + bodyYaw + 180F;
             float headOffset = 28F * units - pivotHeight;
 
             transform.rotate.x += 90F * degrees;
             transform.rotate.y += yaw * degrees;
             transform.translate.y += 3F * units - pivotHeight;
-            transform.translate.x += MathHelper.sin(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
-            transform.translate.z -= MathHelper.cos(yaw * MathHelper.RADIANS_PER_DEGREE) * headOffset;
+            transform.translate.x += Mth.sin(yaw * Mth.DEG_TO_RAD) * headOffset;
+            transform.translate.z -= Mth.cos(yaw * Mth.DEG_TO_RAD) * headOffset;
         }
         else if (state.has(PlayerAnimationState.RIPTIDE))
         {
@@ -145,17 +145,17 @@ public final class VanillaPlayerAnimator extends ProceduralAnimator
         {
             float ticks = state.flightTicks() + transition;
 
-            transform.rotate.x += MathHelper.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
-            Vec3d look = target.getRotationVec(transition);
-            Vec3d velocity = target.lerpVelocity(transition);
-            double length = look.horizontalLengthSquared() * velocity.horizontalLengthSquared();
+            transform.rotate.x += Mth.clamp(ticks * ticks / 100F, 0F, 1F) * (-90F - pitch) * degrees;
+            Vec3 look = target.getRotationVec(transition);
+            Vec3 velocity = target.lerpVelocity(transition);
+            double length = look.horizontalDistanceSqr() * velocity.horizontalDistanceSqr();
 
             if (length > 0D)
             {
                 double dot = (velocity.x * look.x + velocity.z * look.z) / Math.sqrt(length);
                 double cross = velocity.x * look.z - velocity.z * look.x;
 
-                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(MathHelper.clamp(dot, -1D, 1D))) * degrees;
+                transform.rotate.y += (float) Math.toDegrees(Math.signum(cross) * Math.acos(Mth.clamp(dot, -1D, 1D))) * degrees;
             }
         }
         else if (target.getLeaningPitch(transition) > 0F)

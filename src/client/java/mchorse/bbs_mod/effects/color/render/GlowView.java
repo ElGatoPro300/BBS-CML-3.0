@@ -7,14 +7,14 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -25,7 +25,7 @@ final class GlowView implements AutoCloseable
     final GlowTargets targets = new GlowTargets(true);
     boolean populated;
 
-    void capture(SurfaceColor surface, MatrixStack root, Color color, ModelSurfaceColorPass.Draw draw)
+    void capture(SurfaceColor surface, PoseStack root, Color color, ModelSurfaceColorPass.Draw draw)
     {
         BBSRendering.renderOffscreen(() ->
         {
@@ -52,18 +52,18 @@ final class GlowView implements AutoCloseable
                 state.prepareMask(width, height);
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
-                ShaderProgram shader = BBSShaders.getGlowCapture();
-                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.peek().getPositionMatrix());
+                GlProgram shader = BBSShaders.getGlowCapture();
+                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
                 float strength = (float) Math.log1p(surface.intensity());
                 radiance.r *= strength;
                 radiance.g *= strength;
                 radiance.b *= strength;
-                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getGlRef(),
+                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getProgramId(),
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2))
                 {
-                    draw.render(BBSShaders::getGlowCapture, radiance, LightmapTextureManager.MAX_LIGHT_COORDINATE);
+                    draw.render(BBSShaders::getGlowCapture, radiance, LightTexture.FULL_BRIGHT);
                 }
             }
         });

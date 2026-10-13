@@ -9,8 +9,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.registry.Registries;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.Identifier;
 
 import java.util.HashMap;
 import java.util.List;
@@ -25,9 +25,9 @@ public final class UIParticleListOverlay extends UIOverlayPanel
     {
         super(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE);
 
-        ParticleList rows = new ParticleList(values -> callback.accept(Identifier.of(values.get(0))));
+        ParticleList rows = new ParticleList(values -> callback.accept(Identifier.parse(values.get(0))));
 
-        for (Identifier id : Registries.PARTICLE_TYPE.getIds())
+        for (Identifier id : BuiltInRegistries.PARTICLE_TYPE.keySet())
         {
             String value = id.toString();
             ParticleSettings settings = new ParticleSettings();

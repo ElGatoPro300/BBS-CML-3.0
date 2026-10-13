@@ -4,10 +4,10 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL12;
@@ -212,10 +212,10 @@ public class EffectsShader
             return false;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        Framebuffer fb = mc.getFramebuffer();
-        int fbW = fb.textureWidth;
-        int fbH = fb.textureHeight;
+        Minecraft mc = Minecraft.getInstance();
+        RenderTarget fb = mc.getMainRenderTarget();
+        int fbW = fb.width;
+        int fbH = fb.height;
 
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
 

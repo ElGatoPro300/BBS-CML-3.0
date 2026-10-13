@@ -3,26 +3,26 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gui.DrawContext;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Identifier;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
 
 /** Draws a native-sized vanilla HUD into a transparent surface. No player inventory is modified. */
 public final class HotbarPainter
 {
-    private final DrawContext context;
+    private final GuiGraphics context;
     private final MapType state;
     private final float tick;
     private final HotbarMotion motion;
 
-    public HotbarPainter(DrawContext context, MapType state, float tick)
+    public HotbarPainter(GuiGraphics context, MapType state, float tick)
     {
         this(context, state, tick, new HotbarMotion(false, tick, state.getDouble("health"), 20, 0));
     }
 
-    public HotbarPainter(DrawContext context, MapType state, float tick, HotbarMotion motion)
+    public HotbarPainter(GuiGraphics context, MapType state, float tick, HotbarMotion motion)
     {
         this.motion = motion;
         this.context = context;
@@ -71,7 +71,7 @@ public final class HotbarPainter
             int x = this.state.getBool("right_offhand") ? 9 : 217;
             this.sprite("hotbar_attack_indicator_background", x, 100, 18, 18);
             int progress = (int) (18D * this.unit("attack_cooldown"));
-            this.context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
+            this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/hotbar_attack_indicator_progress"), 18, 18, 0, 18 - progress, x, 118 - progress, 18, progress);
         }
     }
 
@@ -103,17 +103,17 @@ public final class HotbarPainter
             if (pulse > 0F)
             {
                 float scale = 1F + pulse / 5F;
-                this.context.getMatrices().pushMatrix();
-                this.context.getMatrices().translate(x + 8F, y + 12F);
-                this.context.getMatrices().scale(1F / scale, (scale + 1F) / 2F);
-                this.context.getMatrices().translate(-x - 8F, -y - 12F);
+                this.context.pose().pushMatrix();
+                this.context.pose().translate(x + 8F, y + 12F);
+                this.context.pose().scale(1F / scale, (scale + 1F) / 2F);
+                this.context.pose().translate(-x - 8F, -y - 12F);
             }
-            this.context.drawItem(stack, x, y);
+            this.context.renderItem(stack, x, y);
             if (pulse > 0F)
             {
-                this.context.getMatrices().popMatrix();
+                this.context.pose().popMatrix();
             }
-            this.context.drawStackOverlay(MinecraftClient.getInstance().textRenderer, stack, x, y);
+            this.context.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
         }
     }
 
@@ -218,8 +218,8 @@ public final class HotbarPainter
         if (level > 0)
         {
             String text = Integer.toString(level);
-            int x = 122 - MinecraftClient.getInstance().textRenderer.getWidth(text) / 2;
-            this.context.drawTextWithShadow(MinecraftClient.getInstance().textRenderer, text, x, 85, 0xFF80FF20);
+            int x = 122 - Minecraft.getInstance().font.width(text) / 2;
+            this.context.drawString(Minecraft.getInstance().font, text, x, 85, 0xFF80FF20);
         }
     }
 
@@ -229,7 +229,7 @@ public final class HotbarPainter
         int width = (int) (182D * Math.max(0D, Math.min(1D, value)));
         if (width > 0)
         {
-            this.context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
+            this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name + "_progress"), 182, 5, 0, 0, 31, 91, width, 5);
         }
     }
 
@@ -240,6 +240,6 @@ public final class HotbarPainter
 
     private void sprite(String name, int x, int y, int width, int height)
     {
-        this.context.drawGuiTexture(RenderPipelines.GUI_TEXTURED, Identifier.ofVanilla("hud/" + name), x, y, width, height);
+        this.context.blitSprite(RenderPipelines.GUI_TEXTURED, Identifier.withDefaultNamespace("hud/" + name), x, y, width, height);
     }
 }

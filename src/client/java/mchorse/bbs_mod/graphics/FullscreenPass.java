@@ -2,35 +2,35 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 /** Clip-space quad shared by offscreen effects. The caller owns GL state and samplers. */
 public final class FullscreenPass
 {
-    public static void draw(RenderLayer layer)
+    public static void draw(RenderType layer)
     {
-        draw(layer.getRenderPipeline(), BBSRendering.getImmediateProgram(layer.getRenderPipeline()));
+        draw(layer.pipeline(), BBSRendering.getImmediateProgram(layer.pipeline()));
     }
 
-    public static void draw(RenderPipeline pipeline, ShaderProgram shader)
+    public static void draw(RenderPipeline pipeline, GlProgram shader)
     {
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_TEXTURE);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_TEX);
 
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, -1F, 0F).texture(1F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, -1F, 0F).texture(0F, 0F);
-        builder.vertex(1F, 1F, 0F).texture(1F, 1F);
-        builder.vertex(-1F, 1F, 0F).texture(0F, 1F);
+        builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
+        builder.addVertex(1F, -1F, 0F).setUv(1F, 0F);
+        builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
+        builder.addVertex(-1F, -1F, 0F).setUv(0F, 0F);
+        builder.addVertex(1F, 1F, 0F).setUv(1F, 1F);
+        builder.addVertex(-1F, 1F, 0F).setUv(0F, 1F);
 
-        ImmediateDraw.draw(builder.end(), pipeline, shader, true);
+        ImmediateDraw.draw(builder.buildOrThrow(), pipeline, shader, true);
     }
 
     private FullscreenPass()

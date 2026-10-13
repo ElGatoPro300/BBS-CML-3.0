@@ -12,12 +12,10 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.items.GunZoom;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.GameRenderer;
-import net.minecraft.client.render.RenderTickCounter;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Camera;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.GameRenderer;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -31,6 +29,9 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.joml.Matrix4f;
 import org.joml.Quaternionfc;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 @Mixin(GameRenderer.class)
 public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRenderer.Host, FormLighting.Host, FormRenderCommands.Host
@@ -85,7 +86,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         this.bbs$formCommands.close();
     }
 
-    @Inject(method = "renderWorld", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
+    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         BBSRendering.onWorldGeometryComplete();
@@ -94,17 +95,17 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
      * This injection cancels bobbing when camera controller takes over
      */
     @Inject(method = "bobView", at = @At("HEAD"), cancellable = true)
-    public void onBob(MatrixStack matrices, float tickDelta, CallbackInfo ci)
+    public void onBob(PoseStack matrices, float tickDelta, CallbackInfo ci)
     {
         if (BBSModClient.getCameraController().getCurrent() != null
-            || FirstPersonHandBobbing.find(MinecraftClient.getInstance().player, 0F) != null)
+            || FirstPersonHandBobbing.find(Minecraft.getInstance().player, 0F) != null)
         {
             ci.cancel();
         }
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/GameRenderer;bobView(Lnet/minecraft/client/util/math/MatrixStack;F)V"))
-    private void bbs$bobReplayCamera(GameRenderer renderer, MatrixStack matrices, float tickDelta, Operation<Void> original)
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lcom/mojang/blaze3d/vertex/PoseStack;F)V"))
+    private void bbs$bobReplayCamera(GameRenderer renderer, PoseStack matrices, float tickDelta, Operation<Void> original)
     {
         FirstPersonHandBobbing.Sample sample = BBSRendering.isIrisShadersEnabled()
             ? null : FirstPersonHandBobbing.findCamera(tickDelta);
@@ -119,22 +120,22 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         }
     }
 
-    @WrapOperation(method = "renderWorld", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;"))
+    @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lorg/joml/Matrix4f;rotation(Lorg/joml/Quaternionfc;)Lorg/joml/Matrix4f;"))
     private Matrix4f bbs$bobReplayShaderView(Matrix4f matrix, Quaternionfc rotation, Operation<Matrix4f> original)
     {
         Matrix4f view = original.call(matrix, rotation);
 
         if (BBSRendering.isIrisShadersEnabled())
         {
-            float transition = MinecraftClient.getInstance().gameRenderer.getCamera().getLastTickProgress();
+            float transition = Minecraft.getInstance().gameRenderer.getMainCamera().getPartialTickTime();
             FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(transition);
 
             if (sample != null)
             {
                 /* Iris keeps view bobbing out of projection for world-position reconstruction. */
-                MatrixStack bobbing = new MatrixStack();
+                PoseStack bobbing = new PoseStack();
                 FirstPersonHandBobbing.apply(sample, bobbing);
-                view.mulLocal(bobbing.peek().getPositionMatrix());
+                view.mulLocal(bobbing.last().pose());
             }
         }
 
@@ -167,20 +168,20 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     /**
      * This injection replaces the camera roll when camera controller takes over
      */
-    @Inject(method = "tiltViewWhenHurt", at = @At("HEAD"), cancellable = true)
-    public void onTiltViewWhenHurt(MatrixStack matrices, float tickDelta, CallbackInfo info)
+    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    public void onTiltViewWhenHurt(PoseStack matrices, float tickDelta, CallbackInfo info)
     {
         CameraController controller = BBSModClient.getCameraController();
 
         if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
         {
-            matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(controller.getRoll()));
+            matrices.mulPose(Axis.ZP.rotationDegrees(controller.getRoll()));
 
             info.cancel();
         }
     }
 
-    @Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
     public void onRenderHand(float tickDelta, boolean isHandHidden, Matrix4f matrix4f, CallbackInfo info)
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
@@ -191,26 +192,26 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         }
     }
 
-    @Inject(at = @At("HEAD"), method = "renderWorld")
-    private void onWorldRenderBegin(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
+    @Inject(at = @At("HEAD"), method = "renderLevel")
+    private void onWorldRenderBegin(DeltaTracker tickCounter, CallbackInfo callbackInfo)
     {
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
         BBSRendering.onWorldRenderBegin();
     }
 
-    @Inject(at = @At("RETURN"), method = "renderWorld")
-    private void onWorldRenderEnd(RenderTickCounter tickCounter, CallbackInfo callbackInfo)
+    @Inject(at = @At("RETURN"), method = "renderLevel")
+    private void onWorldRenderEnd(DeltaTracker tickCounter, CallbackInfo callbackInfo)
     {
         BBSRendering.onWorldRenderEnd();
     }
 
-     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/hud/InGameHud;render(Lnet/minecraft/client/gui/DrawContext;Lnet/minecraft/client/render/RenderTickCounter;)V"), require = 0)
-    private void onBeforeHudRendering(RenderTickCounter tickCounter, boolean tick, CallbackInfo info)
+     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/Gui;render(Lnet/minecraft/client/gui/GuiGraphics;Lnet/minecraft/client/DeltaTracker;)V"), require = 0)
+    private void onBeforeHudRendering(DeltaTracker tickCounter, boolean tick, CallbackInfo info)
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
-        if (MinecraftClient.getInstance().options.hudHidden && current == null)
+        if (Minecraft.getInstance().options.hideGui && current == null)
         {
             BBSRendering.onRenderBeforeScreen();
         }

@@ -27,8 +27,7 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL13;
@@ -298,17 +297,17 @@ public class UIMultiLinkEditor extends UICanvasEditor
 
                 if (needsMultLinkShader)
                 {
-                    ShaderProgram program = BBSShaders.getMultiLink();
-                    if (program != null && program.getGlRef() > 0)
+                    GlProgram program = BBSShaders.getMultiLink();
+                    if (program != null && program.getProgramId() > 0)
                     {
                         BBSShaders.withProgram(program, prog ->
                         {
-                            int sizeLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Size");
+                            int sizeLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Size");
                             if (sizeLoc != -1)
                             {
                                 GL20.glUniform2f(sizeLoc, (float) ow, (float) oh);
                             }
-                            int filtersLoc = GL20.glGetUniformLocation(prog.getGlRef(), "Filters");
+                            int filtersLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Filters");
                             if (filtersLoc != -1)
                             {
                                 GL20.glUniform4f(filtersLoc, (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);

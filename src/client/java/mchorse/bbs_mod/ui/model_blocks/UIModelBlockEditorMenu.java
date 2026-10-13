@@ -40,12 +40,13 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.option.Perspective;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashMap;
 import java.util.List;
@@ -104,10 +105,10 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
             this.gunProperties = gunProperties;
         }
 
-        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+        LocalPlayer player = Minecraft.getInstance().player;
         OrbitDistanceCamera orbit = new OrbitDistanceCamera();
 
-        this.preview = new UIItemEditorPreview(player.getMainHandStack(), () -> this.currentSection == this.sectionInventory);
+        this.preview = new UIItemEditorPreview(player.getMainHandItem(), () -> this.currentSection == this.sectionInventory);
         this.sectionTitle = UI.label(UIKeys.MODEL_BLOCKS_TRANSFORM_DEFAULT);
 
         orbit.distance.setX(14);
@@ -118,7 +119,7 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         this.uiOrbitCamera.setViewport(this.preview::getViewport);
         this.orbitCameraController = new OrbitCameraController(this.uiOrbitCamera.orbit);
         this.orbitCameraController.camera.position.set(player.getX(), player.getY() + 1D, player.getZ());
-        this.orbitCameraController.camera.rotation.set(0, MathUtils.toRad(player.bodyYaw), 0);
+        this.orbitCameraController.camera.rotation.set(0, MathUtils.toRad(player.yBodyRot), 0);
 
         if (this.gunProperties != null)
         {
@@ -148,17 +149,17 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         return this.gunProperties;
     }
 
-    public void captureItemGizmo(ItemStack stack, ItemDisplayContext mode, Transform transform, MatrixStack matrices)
+    public void captureItemGizmo(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
     {
         boolean inventory = this.currentSection == this.sectionInventory;
         boolean thirdPerson = this.currentSection == this.sectionTp;
         boolean matchingMode = inventory ? mode == ItemDisplayContext.GUI
             : thirdPerson ? mode == ItemDisplayContext.THIRD_PERSON_RIGHT_HAND || mode == ItemDisplayContext.THIRD_PERSON_LEFT_HAND
-            : mode.isFirstPerson();
+            : mode.firstPerson();
 
         if (matchingMode && this.preview.isEditedStack(stack) && this.main.getChildren(UIFormPalette.class).isEmpty())
         {
-            this.preview.getGizmo().capture(transform, matrices, inventory, mode.isFirstPerson(), this.context);
+            this.preview.getGizmo().capture(transform, matrices, inventory, mode.firstPerson(), this.context);
         }
     }
 
@@ -479,7 +480,7 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
 
         this.previewSession.update(visible, this.context, this.preview.getViewport(),
             thirdPerson ? this.orbitCameraController : null,
-            thirdPerson ? Perspective.THIRD_PERSON_FRONT : Perspective.FIRST_PERSON);
+            thirdPerson ? CameraType.THIRD_PERSON_FRONT : CameraType.FIRST_PERSON);
     }
 
     @Override

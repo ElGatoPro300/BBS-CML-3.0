@@ -8,8 +8,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
-import net.minecraft.client.gl.ShaderProgram;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -59,7 +58,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._colorMask(true, true, true, true);
                 GL11.glDisable(GL11.GL_STENCIL_TEST);
                 this.visible.buffer.apply();
-                ShaderProgram visibility = BBSShaders.getGlowVisibility();
+                GlProgram visibility = BBSShaders.getGlowVisibility();
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(view.targets.buffer.getMainTexture().id);
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 1);
@@ -69,7 +68,7 @@ final class GlowCompositePass implements AutoCloseable
                 BBSShaders.uniformInt(visibility, "SceneSampleRadius", jittered ? 1 : 0);
                 FullscreenPass.draw(BBSShaders.glowVisibilityPipeline, visibility);
                 this.horizontal.buffer.apply();
-                ShaderProgram blur = BBSShaders.getGlowBlur();
+                GlProgram blur = BBSShaders.getGlowBlur();
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(this.visible.buffer.getMainTexture().id);
                 BBSShaders.uniform(blur, "Direction", radius / width, 0F);
@@ -79,7 +78,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._enableBlend();
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);
                 GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
-                ShaderProgram composite = BBSShaders.getGlowComposite();
+                GlProgram composite = BBSShaders.getGlowComposite();
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(this.horizontal.buffer.getMainTexture().id);
                 BBSShaders.uniform(composite, "Direction", 0F, radius / height);

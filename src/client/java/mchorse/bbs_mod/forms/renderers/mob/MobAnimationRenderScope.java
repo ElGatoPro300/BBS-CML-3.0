@@ -6,16 +6,16 @@ import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.mixin.client.CreeperAnimationAccessor;
 import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.entity.LivingEntityRenderer;
-import net.minecraft.client.render.entity.model.BipedEntityModel;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.mob.CreeperEntity;
-import net.minecraft.entity.mob.ZombieEntity;
-import net.minecraft.entity.passive.PassiveEntity;
-import net.minecraft.entity.passive.SheepEntity;
-import net.minecraft.entity.passive.TameableEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.model.HumanoidModel;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.entity.AgeableMob;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.monster.Creeper;
+import net.minecraft.world.entity.monster.zombie.Zombie;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -31,12 +31,12 @@ public final class MobAnimationRenderScope implements AutoCloseable
         {
             case "mob_animation_enabled", "mob_walk_position", "mob_walk_strength" -> entity instanceof LivingEntity;
             case "mob_attack_progress" -> entity instanceof LivingEntity && !(entity instanceof PlayerAnimationEntity)
-                && MinecraftClient.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> renderer
-                && renderer.getModel() instanceof BipedEntityModel;
-            case "mob_baby" -> entity instanceof PassiveEntity || entity instanceof ZombieEntity;
-            case "mob_sitting" -> entity instanceof TameableEntity;
-            case "mob_sheared", "mob_eating_progress" -> entity instanceof SheepEntity;
-            case "mob_swelling" -> entity instanceof CreeperEntity;
+                && Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(entity) instanceof LivingEntityRenderer<?, ?, ?> renderer
+                && renderer.getModel() instanceof HumanoidModel;
+            case "mob_baby" -> entity instanceof AgeableMob || entity instanceof Zombie;
+            case "mob_sitting" -> entity instanceof TamableAnimal;
+            case "mob_sheared", "mob_eating_progress" -> entity instanceof Sheep;
+            case "mob_swelling" -> entity instanceof Creeper;
             default -> false;
         };
     }
@@ -53,47 +53,47 @@ public final class MobAnimationRenderScope implements AutoCloseable
             return;
         }
 
-        LimbAnimatorAccessor limbs = (LimbAnimatorAccessor) living.limbAnimator;
+        LimbAnimatorAccessor limbs = (LimbAnimatorAccessor) living.walkAnimation;
         float speed = limbs.getSpeed();
         float previous = limbs.getPrevSpeed();
         float position = limbs.getPos();
-        float attack = living.handSwingProgress;
-        float lastAttack = living.lastHandSwingProgress;
+        float attack = living.attackAnim;
+        float lastAttack = living.oAttackAnim;
         this.restore.add(() ->
         {
             limbs.setSpeed(speed);
             limbs.setPrevSpeed(previous);
             limbs.setPos(position);
-            living.handSwingProgress = attack;
-            living.lastHandSwingProgress = lastAttack;
+            living.attackAnim = attack;
+            living.oAttackAnim = lastAttack;
         });
         limbs.setSpeed(form.mobWalkStrength.get());
         limbs.setPrevSpeed(form.mobWalkStrength.get());
         limbs.setPos(form.mobWalkPosition.get() + form.mobWalkStrength.get() * (1F - transition));
-        living.handSwingProgress = form.mobAttackProgress.get();
-        living.lastHandSwingProgress = form.mobAttackProgress.get();
+        living.attackAnim = form.mobAttackProgress.get();
+        living.oAttackAnim = form.mobAttackProgress.get();
 
-        if (entity instanceof PassiveEntity passive)
+        if (entity instanceof AgeableMob passive)
         {
-            int age = passive.getBreedingAge();
-            this.restore.add(() -> passive.setBreedingAge(age));
+            int age = passive.getAge();
+            this.restore.add(() -> passive.setAge(age));
             passive.setBaby(form.mobBaby.get());
         }
-        else if (entity instanceof ZombieEntity zombie)
+        else if (entity instanceof Zombie zombie)
         {
             boolean baby = zombie.isBaby();
             this.restore.add(() -> zombie.setBaby(baby));
             zombie.setBaby(form.mobBaby.get());
         }
 
-        if (entity instanceof TameableEntity tameable)
+        if (entity instanceof TamableAnimal tameable)
         {
             boolean sitting = tameable.isInSittingPose();
             this.restore.add(() -> tameable.setInSittingPose(sitting));
             tameable.setInSittingPose(form.mobSitting.get());
         }
 
-        if (entity instanceof SheepEntity sheep)
+        if (entity instanceof Sheep sheep)
         {
             boolean sheared = sheep.isSheared();
             SheepAnimationAccessor animation = (SheepAnimationAccessor) sheep;
@@ -108,7 +108,7 @@ public final class MobAnimationRenderScope implements AutoCloseable
             animation.bbs$setEatingTimer(progress <= 0F || progress >= 1F ? 0 : Math.round(40F * (1F - progress)));
         }
 
-        if (entity instanceof CreeperEntity creeper)
+        if (entity instanceof Creeper creeper)
         {
             CreeperAnimationAccessor animation = (CreeperAnimationAccessor) creeper;
             int last = animation.bbs$getLastFuseTime();

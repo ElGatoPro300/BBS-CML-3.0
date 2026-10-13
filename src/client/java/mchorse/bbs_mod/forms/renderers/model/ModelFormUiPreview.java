@@ -20,14 +20,14 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.pose.Pose;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.render.OverlayTexture;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -75,9 +75,9 @@ public final class ModelFormUiPreview
 
         if (animator != null && model != null)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
 
-            stack.push();
+            stack.pushPose();
 
             Matrix4f uiMatrix = ModelFormRenderer.getUIMatrix(context, x1, y1, x2, y2);
 
@@ -104,25 +104,25 @@ public final class ModelFormUiPreview
             GlStateManager._depthMask(true);
             GlStateManager._depthFunc(GL11.GL_LEQUAL);
 
-            Supplier<ShaderProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
+            Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram
                 : BBSShaders::getModel;
 
             try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(form, true, false))
             {
-                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, color, true, null, context.getTransition());
+                this.host.getDrawPipeline().renderModel(this.host.getPreviewEntity(), mainShader, stack, model, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, color, true, null, context.getTransition());
 
-                stack.push();
-                stack.peek().getNormalMatrix().getScale(Vectors.EMPTY_3F);
-                stack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
+                stack.pushPose();
+                stack.last().normal().getScale(Vectors.EMPTY_3F);
+                stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
                 this.host.renderBodyParts(new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+                    .set(FormRenderType.ENTITY, this.host.getPreviewEntity(), stack, LightTexture.pack(15, 15), OverlayTexture.NO_OVERLAY, context.getTransition())
                     .inUI());
 
-                stack.pop();
+                stack.popPose();
             }
-            stack.pop();
+            stack.popPose();
 
             GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }

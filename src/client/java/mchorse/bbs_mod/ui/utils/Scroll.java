@@ -7,7 +7,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 import net.minecraft.util.Util;
 
 /**
@@ -395,7 +395,7 @@ public class Scroll
 
         if (isInside)
         {
-            if (Util.getOperatingSystem() == Util.OperatingSystem.OSX)
+            if (Util.getPlatform() == Util.OS.OSX)
             {
                 this.scrollBy(scroll * BBSSettings.scrollingSensitivity.get());
             }
@@ -434,7 +434,7 @@ public class Scroll
     {
         if (BBSSettings.scrollingSmoothness.get())
         {
-            float delta = MinecraftClient.getInstance().getRenderTickCounter().getDynamicDeltaTicks();
+            float delta = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaTicks();
 
             /* The higher the FPS, the smaller the lerp factor is,
              * the lower the FPS, the bigger the factor is */

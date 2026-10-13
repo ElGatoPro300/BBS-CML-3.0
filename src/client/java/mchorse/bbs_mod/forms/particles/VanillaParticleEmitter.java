@@ -5,11 +5,11 @@ import mchorse.bbs_mod.forms.forms.utils.ParticleSettings;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.particle.BillboardParticle;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.particle.Particle;
-import net.minecraft.client.world.ClientWorld;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.client.particle.SingleQuadParticle;
+import net.minecraft.core.particles.ParticleOptions;
 
 import org.joml.Matrix3f;
 import org.joml.Vector3d;
@@ -33,8 +33,8 @@ public final class VanillaParticleEmitter
     private final Random random = new Random(0L);
     private final Vector3d position = new Vector3d();
     private final Matrix3f rotation = new Matrix3f();
-    private ClientWorld world;
-    private ParticleEffect effect;
+    private ClientLevel world;
+    private ParticleOptions effect;
     private String settingsKey;
     private int countdown;
     private int filmTick = Integer.MIN_VALUE;
@@ -61,7 +61,7 @@ public final class VanillaParticleEmitter
 
     public void synchronize(Vector3d position, Matrix3f rotation, float tick, float transition)
     {
-        ClientWorld current = MinecraftClient.getInstance().world;
+        ClientLevel current = Minecraft.getInstance().level;
         ParticleSettings settings = this.form.settings.get();
         String key = settings.particle + "\n" + settings.arguments;
 
@@ -117,7 +117,7 @@ public final class VanillaParticleEmitter
 
                 if (!this.isolated)
                 {
-                    this.particles.forEach(MinecraftClient.getInstance().particleManager::addParticle);
+                    this.particles.forEach(Minecraft.getInstance().particleEngine::add);
                 }
             }
             else if (target != this.filmTick)
@@ -143,7 +143,7 @@ public final class VanillaParticleEmitter
     {
         if (this.timeline && System.currentTimeMillis() - this.lastRender > 1000L)
         {
-            particle.markDead();
+            particle.remove();
         }
 
         return !this.timeline;
@@ -158,7 +158,7 @@ public final class VanillaParticleEmitter
     {
         ((ManagedVanillaParticle) particle).bbs$restoreColor();
 
-        if (this.form.colored.get() && particle instanceof BillboardParticle billboard)
+        if (this.form.colored.get() && particle instanceof SingleQuadParticle billboard)
         {
             Color color = this.form.color.get();
 
@@ -168,7 +168,7 @@ public final class VanillaParticleEmitter
 
     private void clear()
     {
-        this.particles.forEach(Particle::markDead);
+        this.particles.forEach(Particle::remove);
         this.particles.clear();
         this.countdown = 0;
         this.filmTick = Integer.MIN_VALUE;
@@ -198,7 +198,7 @@ public final class VanillaParticleEmitter
             return;
         }
 
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
         Vector3f velocity = new Vector3f();
         Vector3f offset = new Vector3f();
         Matrix3f scatter = new Matrix3f();
@@ -220,7 +220,7 @@ public final class VanillaParticleEmitter
                 this.rotation.transform(offset);
             }
 
-            Particle particle = ((VanillaParticleFactory) client.particleManager).bbs$createParticle(this.effect,
+            Particle particle = ((VanillaParticleFactory) client.particleEngine).bbs$createParticle(this.effect,
                 this.position.x + offset.x, this.position.y + offset.y, this.position.z + offset.z,
                 velocity.x, velocity.y, velocity.z);
 
@@ -236,7 +236,7 @@ public final class VanillaParticleEmitter
                 this.particles.add(particle);
                 if (!this.reconstructing && !this.isolated)
                 {
-                    client.particleManager.addParticle(particle);
+                    client.particleEngine.add(particle);
                 }
             }
         }

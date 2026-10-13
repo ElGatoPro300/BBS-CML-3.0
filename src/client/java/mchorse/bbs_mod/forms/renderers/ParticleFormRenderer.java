@@ -14,14 +14,12 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.Identifier;
-import net.minecraft.world.World;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.Level;
 
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
@@ -31,18 +29,20 @@ import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.platform.DepthTestFunction;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
     private static final RenderPipeline PARTICLE_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/particle"))
-            .withVertexShader(Identifier.of("minecraft", "core/particle"))
-            .withFragmentShader(Identifier.of("minecraft", "core/particle"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_FOG_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/particle"))
             .withSampler("Sampler0")
             .withSampler("Sampler2")
-            .withVertexFormat(VertexFormats.POSITION_TEXTURE_COLOR_LIGHT, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.PARTICLE, VertexFormat.DrawMode.TRIANGLES)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(true)
@@ -51,14 +51,14 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     );
 
     private static final RenderPipeline PARTICLE_SHADERS_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.TRANSFORMS_PROJECTION_FOG_LIGHTING_SNIPPET)
-            .withLocation(Identifier.of(BBSMod.MOD_ID, "pipeline/particle_shaders"))
-            .withVertexShader(Identifier.of("minecraft", "core/rendertype_entity_translucent"))
-            .withFragmentShader(Identifier.of("minecraft", "core/rendertype_entity_translucent"))
+        RenderPipeline.builder(RenderPipelines.MATRICES_FOG_LIGHT_DIR_SNIPPET)
+            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle_shaders"))
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
             .withSampler("Sampler0")
             .withSampler("Sampler1")
             .withSampler("Sampler2")
-            .withVertexFormat(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.DrawMode.TRIANGLES)
             .withBlend(BlendFunction.TRANSLUCENT)
             .withDepthTestFunction(DepthTestFunction.LEQUAL_DEPTH_TEST)
             .withDepthWrite(true)
@@ -66,12 +66,12 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             .build()
     );
 
-    private static RenderLayer particleLayer;
-    private static RenderLayer particleShadersLayer;
-    private static RenderLayer pickerParticleLayer;
-    private static RenderLayer pickerBillboardLayer;
+    private static RenderType particleLayer;
+    private static RenderType particleShadersLayer;
+    private static RenderType pickerParticleLayer;
+    private static RenderType pickerBillboardLayer;
 
-    public static RenderLayer getParticleLayer(boolean shadersEnabled, boolean picking)
+    public static RenderType getParticleLayer(boolean shadersEnabled, boolean picking)
     {
         if (picking)
         {
@@ -79,8 +79,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             {
                 if (pickerBillboardLayer == null)
                 {
-                    pickerBillboardLayer = RenderLayer.of(BBSMod.MOD_ID + "_picker_billboard",
-                        RenderSetup.builder(BBSShaders.pickerBillboardPipeline).translucent().build());
+                    pickerBillboardLayer = RenderType.create(BBSMod.MOD_ID + "_picker_billboard",
+                        RenderSetup.builder(BBSShaders.pickerBillboardPipeline).sortOnUpload().createRenderSetup());
                 }
 
                 return pickerBillboardLayer;
@@ -88,8 +88,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
             if (pickerParticleLayer == null)
             {
-                pickerParticleLayer = RenderLayer.of(BBSMod.MOD_ID + "_picker_particle",
-                    RenderSetup.builder(BBSShaders.pickerParticlesPipeline).translucent().build());
+                pickerParticleLayer = RenderType.create(BBSMod.MOD_ID + "_picker_particle",
+                    RenderSetup.builder(BBSShaders.pickerParticlesPipeline).sortOnUpload().createRenderSetup());
             }
 
             return pickerParticleLayer;
@@ -99,8 +99,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         {
             if (particleShadersLayer == null)
             {
-                particleShadersLayer = RenderLayer.of(BBSMod.MOD_ID + "_particle_shaders",
-                    RenderSetup.builder(PARTICLE_SHADERS_PIPELINE).translucent().build());
+                particleShadersLayer = RenderType.create(BBSMod.MOD_ID + "_particle_shaders",
+                    RenderSetup.builder(PARTICLE_SHADERS_PIPELINE).sortOnUpload().createRenderSetup());
             }
 
             return particleShadersLayer;
@@ -108,8 +108,8 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
 
         if (particleLayer == null)
         {
-            particleLayer = RenderLayer.of(BBSMod.MOD_ID + "_particle",
-                RenderSetup.builder(PARTICLE_PIPELINE).translucent().build());
+            particleLayer = RenderType.create(BBSMod.MOD_ID + "_particle",
+                RenderSetup.builder(PARTICLE_PIPELINE).sortOnUpload().createRenderSetup());
         }
 
         return particleLayer;
@@ -130,7 +130,7 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
         return this.emitter;
     }
 
-    public void ensureEmitter(World world, float transition)
+    public void ensureEmitter(Level world, float transition)
     {
         long revision = BBSModClient.getParticles().getRevision();
 
@@ -170,16 +170,16 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     @Override
     public void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
-        this.ensureEmitter(MinecraftClient.getInstance().world, context.getTransition());
+        this.ensureEmitter(Minecraft.getInstance().level, context.getTransition());
 
         ParticleEmitter emitter = this.emitter;
 
         if (emitter != null)
         {
-            MatrixStack stack = new MatrixStack();
+            PoseStack stack = new PoseStack();
             int scale = (y2 - y1) / 2;
 
-            stack.push();
+            stack.pushPose();
             stack.translate((x2 + x1) / 2, (y2 + y1) / 2, 40);
             MatrixStackUtils.scaleStack(stack, scale, scale, scale);
 
@@ -188,14 +188,14 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             emitter.rotation.identity();
             emitter.renderUI(stack, context.getTransition());
 
-            stack.pop();
+            stack.popPose();
         }
     }
 
     @Override
     public void render3D(FormRenderingContext context)
     {
-        this.ensureEmitter(MinecraftClient.getInstance().world, context.transition);
+        this.ensureEmitter(Minecraft.getInstance().level, context.transition);
 
         ParticleEmitter emitter = this.emitter;
 
@@ -215,15 +215,15 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             Matrix4f matrix = new Matrix4f(InverseView.get());
 
             matrix.mul(RenderSystem.getModelViewMatrix());
-            matrix.mul(context.stack.peek().getPositionMatrix());
+            matrix.mul(context.stack.last().pose());
 
             Vector3d translation = new Vector3d(matrix.getTranslation(Vectors.TEMP_3F));
             translation.add(context.camera.position.x, context.camera.position.y, context.camera.position.z);
 
-            context.stack.push();
-            context.stack.loadIdentity();
+            context.stack.pushPose();
+            context.stack.setIdentity();
             Matrix4f particleView = new Matrix4f(InverseView.get()).invert();
-            context.stack.multiplyPositionMatrix(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(particleView));
+            context.stack.mulPose(new Matrix4f(RenderSystem.getModelViewMatrix()).invert().mul(particleView));
 
             emitter.lastGlobal.set(translation);
             emitter.rotation.set(matrix);
@@ -231,20 +231,20 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
             if (!BBSRendering.isIrisShadowPass())
             {
                 boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
-                VertexFormat format = shadersEnabled ? VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL : VertexFormats.POSITION_TEXTURE_COLOR_LIGHT;
+                VertexFormat format = shadersEnabled ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.PARTICLE;
 
                 if (context.isPicking())
                 {
                     this.setupTarget(context, shadersEnabled ? BBSShaders.getPickerBillboardProgram() : BBSShaders.getPickerParticlesProgram());
                 }
 
-                RenderLayer layer = getParticleLayer(shadersEnabled, context.isPicking());
+                RenderType layer = getParticleLayer(shadersEnabled, context.isPicking());
 
                 emitter.setupCameraProperties(context.camera);
                 emitter.render(format, layer, context.stack, context.overlay, context.getTransition());
             }
 
-            context.stack.pop();
+            context.stack.popPose();
         }
     }
 

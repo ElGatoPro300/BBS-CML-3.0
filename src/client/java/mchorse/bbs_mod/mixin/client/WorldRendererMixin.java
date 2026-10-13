@@ -4,13 +4,11 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.Framebuffer;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.render.FrameGraphBuilder;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.SectionRenderState;
-import net.minecraft.client.render.WorldRenderer;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.renderer.LevelRenderer;
+import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -23,23 +21,25 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 
 import org.lwjgl.opengl.GL11;
 
-@Mixin(WorldRenderer.class)
+@Mixin(LevelRenderer.class)
 public class WorldRendererMixin
 {
     @Shadow
-    public Framebuffer entityOutlineFramebuffer;
+    public RenderTarget entityOutlineTarget;
 
-    @Inject(method = "render", at = @At("HEAD"))
+    @Inject(method = "renderLevel", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
     {
         /* Frame graph handles are unavailable before render; resize the persistent target only when needed. */
-        BBSRendering.resizeFramebuffer(this.entityOutlineFramebuffer);
+        BBSRendering.resizeFramebuffer(this.entityOutlineTarget);
     }
 
-    @Inject(method = "renderSky", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
     public void onRenderSky(FrameGraphBuilder frameGraphBuilder, Camera camera, GpuBufferSlice fogBuffer, CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled())
@@ -55,7 +55,7 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderClouds", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "addCloudsPass", at = @At("HEAD"), cancellable = true)
     private void bbs$chromaClouds(CallbackInfo info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
@@ -64,8 +64,8 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "renderBlockLayers", at = @At("HEAD"), cancellable = true)
-    public void onRenderBlockLayers(Matrix4fc positionMatrix, double cameraX, double cameraY, double cameraZ, CallbackInfoReturnable<SectionRenderState> info)
+    @Inject(method = "prepareChunkRenders", at = @At("HEAD"), cancellable = true)
+    public void onRenderBlockLayers(Matrix4fc positionMatrix, double cameraX, double cameraY, double cameraZ, CallbackInfoReturnable<ChunkSectionsToRender> info)
     {
         if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyTerrain())
         {
@@ -76,22 +76,22 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "setupFrustum", at = @At("HEAD"))
-    private void onSetupFrustum(Matrix4f positionMatrix, Matrix4f projectionMatrix, Vec3d pos, CallbackInfoReturnable<Frustum> info)
+    @Inject(method = "prepareCullFrustum", at = @At("HEAD"))
+    private void onSetupFrustum(Matrix4f positionMatrix, Matrix4f projectionMatrix, Vec3 pos, CallbackInfoReturnable<Frustum> info)
     {
         BBSRendering.camera.set(positionMatrix);
     }
 
-    @Inject(at = @At("RETURN"), method = "loadEntityOutlinePostProcessor")
+    @Inject(at = @At("RETURN"), method = "initOutline")
     private void onLoadEntityOutlineShader(CallbackInfo info)
     {
         BBSRendering.resizeExtraFramebuffers();
     }
 
-    @Inject(at = @At("RETURN"), method = "onResized")
+    @Inject(at = @At("RETURN"), method = "resize")
     private void onResized(int width, int height, CallbackInfo info)
     {
-        if (this.entityOutlineFramebuffer == null)
+        if (this.entityOutlineTarget == null)
         {
             return;
         }

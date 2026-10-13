@@ -19,17 +19,17 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.item.ItemDisplayContext;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -47,7 +47,7 @@ public final class ItemEditorGizmo implements GizmoViewport
     private boolean captured;
     private boolean corner;
 
-    public static void capture(ItemStack stack, ItemDisplayContext mode, Transform transform, MatrixStack matrices)
+    public static void capture(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
     {
         if (!BBSRendering.isIrisShadowPass() && UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu menu)
         {
@@ -78,14 +78,14 @@ public final class ItemEditorGizmo implements GizmoViewport
         this.captured = false;
     }
 
-    public void capture(Transform transform, MatrixStack matrices, boolean inventory, boolean firstPerson, UIContext context)
+    public void capture(Transform transform, PoseStack matrices, boolean inventory, boolean firstPerson, UIContext context)
     {
         if (this.editor == null || this.editor.getTransform() != transform)
         {
             return;
         }
 
-        this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.peek().getPositionMatrix());
+        this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.last().pose());
         this.camera.position.set(0D, 0D, 0D);
         this.camera.view.identity();
         this.camera.projection.set(BBSRendering.getProjectionMatrix());
@@ -149,7 +149,7 @@ public final class ItemEditorGizmo implements GizmoViewport
         }
 
         Area area = this.getGizmoArea();
-        MatrixStack matrices = new MatrixStack();
+        PoseStack matrices = new PoseStack();
         Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
         int[] viewport = UIUtils.currentViewport();
         boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);

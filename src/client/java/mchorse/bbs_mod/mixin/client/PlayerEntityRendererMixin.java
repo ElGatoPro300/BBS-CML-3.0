@@ -6,16 +6,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.AbstractClientPlayerEntity;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.entity.PlayerEntityRenderer;
-import net.minecraft.client.render.entity.state.PlayerEntityRenderState;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.entity.Entity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.player.AvatarRenderer;
+import net.minecraft.client.renderer.entity.state.AvatarRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -23,11 +22,13 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-@Mixin(PlayerEntityRenderer.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(AvatarRenderer.class)
 public class PlayerEntityRendererMixin
 {
-    @Inject(method = "getPositionOffset(Lnet/minecraft/client/render/entity/state/PlayerEntityRenderState;)Lnet/minecraft/util/math/Vec3d;", at = @At("HEAD"), cancellable = true)
-    public void onPositionOffset(PlayerEntityRenderState state, CallbackInfoReturnable<Vec3d> info)
+    @Inject(method = "getRenderOffset(Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;)Lnet/minecraft/world/phys/Vec3;", at = @At("HEAD"), cancellable = true)
+    public void onPositionOffset(AvatarRenderState state, CallbackInfoReturnable<Vec3> info)
     {
         Entity player = ((IEntityRenderState) state).bbs$getEntity();
 
@@ -37,26 +38,26 @@ public class PlayerEntityRendererMixin
 
             if (morph != null && morph.getForm() != null)
             {
-                info.setReturnValue(Vec3d.ZERO);
+                info.setReturnValue(Vec3.ZERO);
             }
         }
     }
 
-    @Inject(method = "renderRightArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderRightArm(MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
+    @Inject(method = "renderRightHand", at = @At("HEAD"), cancellable = true)
+    public void onRenderRightArm(PoseStack matrices, SubmitNodeCollector renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
     {
-        this.renderArm(matrices, light, Hand.MAIN_HAND, info);
+        this.renderArm(matrices, light, InteractionHand.MAIN_HAND, info);
     }
 
-    @Inject(method = "renderLeftArm", at = @At("HEAD"), cancellable = true)
-    public void onRenderLeftArm(MatrixStack matrices, OrderedRenderCommandQueue renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
+    @Inject(method = "renderLeftHand", at = @At("HEAD"), cancellable = true)
+    public void onRenderLeftArm(PoseStack matrices, SubmitNodeCollector renderCommandQueue, int light, Identifier playerTexture, boolean sleeve, CallbackInfo info)
     {
-        this.renderArm(matrices, light, Hand.OFF_HAND, info);
+        this.renderArm(matrices, light, InteractionHand.OFF_HAND, info);
     }
 
-    private void renderArm(MatrixStack matrices, int light, Hand hand, CallbackInfo info)
+    private void renderArm(PoseStack matrices, int light, InteractionHand hand, CallbackInfo info)
     {
-        AbstractClientPlayerEntity player = MinecraftClient.getInstance().player;
+        AbstractClientPlayer player = Minecraft.getInstance().player;
 
         if (player == null)
         {

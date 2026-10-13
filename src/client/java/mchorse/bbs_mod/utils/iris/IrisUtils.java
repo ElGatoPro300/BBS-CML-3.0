@@ -7,8 +7,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 
-import net.minecraft.client.gl.RenderPipelines;
-import net.minecraft.client.gl.ShaderProgram;
+import net.minecraft.client.renderer.RenderPipelines;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
@@ -39,6 +38,7 @@ import net.irisshaders.iris.vertices.views.TriView;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -188,12 +188,12 @@ public class IrisUtils
         }
     }
 
-    public static ShaderProgram getEntityProgram()
+    public static GlProgram getEntityProgram()
     {
         return getProgram(RenderPipelines.ENTITY_TRANSLUCENT);
     }
 
-    public static ShaderProgram getProgram(RenderPipeline renderPipeline)
+    public static GlProgram getProgram(RenderPipeline renderPipeline)
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
         if (pipeline instanceof IrisRenderingPipeline shaders)
@@ -204,7 +204,7 @@ public class IrisUtils
         return null;
     }
 
-    public static boolean setupProgram(ShaderProgram shader, Matrix4f modelView)
+    public static boolean setupProgram(GlProgram shader, Matrix4f modelView)
     {
         if (!(shader instanceof IrisProgram program))
         {
@@ -223,13 +223,13 @@ public class IrisUtils
         return true;
     }
 
-    public static ShaderProgram getTexturedProgram()
+    public static GlProgram getTexturedProgram()
     {
         WorldRenderingPipeline pipeline = Iris.getPipelineManager().getPipelineNullable();
         return pipeline instanceof IrisRenderingPipeline shaders ? shaders.getShaderMap().getShader(ShaderKey.TEXTURED) : null;
     }
 
-    public static void clearProgram(ShaderProgram shader)
+    public static void clearProgram(GlProgram shader)
     {
         if (shader instanceof IrisProgram program)
         {

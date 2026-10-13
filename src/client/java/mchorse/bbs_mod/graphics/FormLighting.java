@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.graphics;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.DynamicUniformStorage;
-import net.minecraft.client.render.DiffuseLighting;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.DynamicUniformStorage;
 
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.buffers.Std140Builder;
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.nio.ByteBuffer;
@@ -22,7 +22,7 @@ public final class FormLighting implements AutoCloseable
 
     private DynamicUniformStorage<Lights> storage;
 
-    private record Lights(Vector3f first, Vector3f second) implements DynamicUniformStorage.Uploadable
+    private record Lights(Vector3f first, Vector3f second) implements DynamicUniformStorage.DynamicUniform
     {
         @Override
         public void write(ByteBuffer buffer)
@@ -33,7 +33,7 @@ public final class FormLighting implements AutoCloseable
 
     public static FormLighting get()
     {
-        return ((Host) MinecraftClient.getInstance().gameRenderer).bbs$getFormLighting();
+        return ((Host) Minecraft.getInstance().gameRenderer).bbs$getFormLighting();
     }
 
     public void thumbnail()
@@ -65,17 +65,17 @@ public final class FormLighting implements AutoCloseable
     {
         if (this.storage == null)
         {
-            this.storage = new DynamicUniformStorage<>("BBS preview lighting", DiffuseLighting.UBO_SIZE, 16);
+            this.storage = new DynamicUniformStorage<>("BBS preview lighting", Lighting.UBO_SIZE, 16);
         }
 
-        RenderSystem.setShaderLights(this.storage.write(new Lights(first, second)));
+        RenderSystem.setShaderLights(this.storage.writeUniform(new Lights(first, second)));
     }
 
     public void endFrame()
     {
         if (this.storage != null)
         {
-            this.storage.clear();
+            this.storage.endFrame();
         }
     }
 

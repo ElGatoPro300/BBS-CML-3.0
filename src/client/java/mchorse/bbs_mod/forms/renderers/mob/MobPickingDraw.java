@@ -5,27 +5,27 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.render.RenderLayer;
-import net.minecraft.client.render.RenderSetup;
-import net.minecraft.client.texture.GlTexture;
+import net.minecraft.client.renderer.rendertype.RenderSetup;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.opengl.GlTexture;
+import com.mojang.blaze3d.vertex.MeshData;
 
 import org.lwjgl.opengl.GL13;
 
 /** Uses the picking pipeline while preserving each feature's alpha texture. */
 public final class MobPickingDraw
 {
-    public static void draw(RenderLayer layer, BuiltBuffer buffer)
+    public static void draw(RenderType layer, MeshData buffer)
     {
-        RenderSetup.Texture texture = ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup()
-            .resolveTextures().get("Sampler0");
+        RenderSetup.TextureAndSampler texture = ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup()
+            .getTextures().get("Sampler0");
 
         if (texture != null && texture.textureView().texture() instanceof GlTexture glTexture)
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-            GlStateManager._bindTexture(glTexture.getGlId());
+            GlStateManager._bindTexture(glTexture.glId());
         }
 
         CustomVertexConsumerProvider.drawLayer(layer);

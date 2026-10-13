@@ -2,14 +2,14 @@ package mchorse.bbs_mod.forms.renderers.utils;
 
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.render.VertexConsumer;
-
 import org.joml.Matrix4fc;
+
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 /**
  * Multiplies incoming vertex colors by a form tint.
  *
- * <p>Iris/Sodium mixins that write packed ARGB outside {@link #color(int, int, int, int)}
+ * <p>Iris/Sodium mixins that write packed ARGB outside {@link #setColor(int, int, int, int)}
  * read the active tint via {@link #getActiveColor()} (thread-local), not a public static.</p>
  */
 public class RecolorVertexConsumer implements VertexConsumer
@@ -42,66 +42,66 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     @Override
-    public VertexConsumer vertex(float x, float y, float z)
+    public VertexConsumer addVertex(float x, float y, float z)
     {
-        return this.consumer.vertex(x, y, z);
+        return this.consumer.addVertex(x, y, z);
     }
 
     @Override
-    public VertexConsumer vertex(Matrix4fc matrix, float x, float y, float z)
+    public VertexConsumer addVertex(Matrix4fc matrix, float x, float y, float z)
     {
-        return this.consumer.vertex(matrix, x, y, z);
+        return this.consumer.addVertex(matrix, x, y, z);
     }
 
     @Override
-    public VertexConsumer color(int red, int green, int blue, int alpha)
+    public VertexConsumer setColor(int red, int green, int blue, int alpha)
     {
         red = (int) (this.color.r * red);
         green = (int) (this.color.g * green);
         blue = (int) (this.color.b * blue);
         alpha = (int) (this.color.a * alpha);
 
-        return this.consumer.color(red, green, blue, alpha);
+        return this.consumer.setColor(red, green, blue, alpha);
     }
 
     @Override
-    public VertexConsumer color(int argb)
+    public VertexConsumer setColor(int argb)
     {
         int a = (argb >> 24) & 0xFF;
         int r = (argb >> 16) & 0xFF;
         int g = (argb >> 8) & 0xFF;
         int b = argb & 0xFF;
 
-        return this.color(r, g, b, a);
+        return this.setColor(r, g, b, a);
     }
 
     @Override
-    public VertexConsumer texture(float u, float v)
+    public VertexConsumer setUv(float u, float v)
     {
-        return this.consumer.texture(u, v);
+        return this.consumer.setUv(u, v);
     }
 
     @Override
-    public VertexConsumer overlay(int u, int v)
+    public VertexConsumer setUv1(int u, int v)
     {
-        return this.consumer.overlay(u, v);
+        return this.consumer.setUv1(u, v);
     }
 
     @Override
-    public VertexConsumer light(int u, int v)
+    public VertexConsumer setUv2(int u, int v)
     {
-        return this.consumer.light(u, v);
+        return this.consumer.setUv2(u, v);
     }
 
     @Override
-    public VertexConsumer normal(float x, float y, float z)
+    public VertexConsumer setNormal(float x, float y, float z)
     {
-        return this.consumer.normal(x, y, z);
+        return this.consumer.setNormal(x, y, z);
     }
 
     @Override
-    public VertexConsumer lineWidth(float width)
+    public VertexConsumer setLineWidth(float width)
     {
-        return this.consumer.lineWidth(width);
+        return this.consumer.setLineWidth(width);
     }
 }

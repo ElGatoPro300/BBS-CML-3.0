@@ -19,8 +19,8 @@ import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.resources.Identifier;
 
 import java.util.List;
 
@@ -67,7 +67,7 @@ public class UISelectorsOverlayPanel extends UIOverlayPanel
 
             try
             {
-                this.current.entity = id.isEmpty() ? null : Identifier.of(id);
+                this.current.entity = id.isEmpty() ? null : Identifier.parse(id);
             }
             catch (Exception e)
             {
@@ -92,7 +92,7 @@ public class UISelectorsOverlayPanel extends UIOverlayPanel
                 }
                 else
                 {
-                    this.current.nbt = StringNbtReader.readCompound(t);
+                    this.current.nbt = TagParser.parseCompoundFully(t);
                 }
 
                 BBSModClient.getSelectors().update();

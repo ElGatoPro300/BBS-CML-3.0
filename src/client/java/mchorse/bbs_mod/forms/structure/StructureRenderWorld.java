@@ -1,23 +1,23 @@
 package mchorse.bbs_mod.forms.structure;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.fluid.FluidState;
-import net.minecraft.registry.Registry;
-import net.minecraft.registry.RegistryKeys;
-import net.minecraft.util.Identifier;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Direction;
-import net.minecraft.world.BlockRenderView;
-import net.minecraft.world.BlockView;
-import net.minecraft.world.LightType;
-import net.minecraft.world.biome.Biome;
-import net.minecraft.world.biome.BiomeKeys;
-import net.minecraft.world.biome.ColorResolver;
-import net.minecraft.world.chunk.ChunkProvider;
-import net.minecraft.world.chunk.light.LightSourceView;
-import net.minecraft.world.chunk.light.LightingProvider;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.BlockAndTintGetter;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.ColorResolver;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LightChunk;
+import net.minecraft.world.level.chunk.LightChunkGetter;
+import net.minecraft.world.level.lighting.LevelLightEngine;
+import net.minecraft.world.level.material.FluidState;
 
 import org.jetbrains.annotations.Nullable;
 
@@ -27,28 +27,28 @@ import org.jetbrains.annotations.Nullable;
  * Virtual BlockRenderView used by the block and fluid renderers for ambient occlusion (AO)
  * and biome-dependent color resolution.
  */
-public class StructureRenderWorld implements BlockRenderView
+public class StructureRenderWorld implements BlockAndTintGetter
 {
     private final StructureRenderData data;
     private final Biome biome;
-    private final LightingProvider lighting;
+    private final LevelLightEngine lighting;
 
     public StructureRenderWorld(StructureRenderData data, String biomeId)
     {
         this.data = data;
         this.biome = resolveBiome(biomeId);
 
-        this.lighting = new LightingProvider(new ChunkProvider()
+        this.lighting = new LevelLightEngine(new LightChunkGetter()
         {
             @Nullable
             @Override
-            public LightSourceView getChunk(int chunkX, int chunkZ)
+            public LightChunk getChunkForLighting(int chunkX, int chunkZ)
             {
                 return null;
             }
 
             @Override
-            public BlockView getWorld()
+            public BlockGetter getLevel()
             {
                 return StructureRenderWorld.this;
             }
@@ -57,20 +57,20 @@ public class StructureRenderWorld implements BlockRenderView
 
     private static Biome resolveBiome(String id)
     {
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
-        if (mc.world == null)
+        if (mc.level == null)
         {
             return null;
         }
 
-        Registry<Biome> registry = mc.world.getRegistryManager().getOrThrow(RegistryKeys.BIOME);
+        Registry<Biome> registry = mc.level.registryAccess().lookupOrThrow(Registries.BIOME);
         Identifier identifier = Identifier.tryParse(id == null ? "" : id);
-        Biome biome = identifier == null ? null : registry.get(identifier);
+        Biome biome = identifier == null ? null : registry.getValue(identifier);
 
         if (biome == null)
         {
-            biome = registry.get(BiomeKeys.PLAINS);
+            biome = registry.getValue(Biomes.PLAINS);
         }
 
         if (biome == null)
@@ -85,19 +85,19 @@ public class StructureRenderWorld implements BlockRenderView
     }
 
     @Override
-    public float getBrightness(Direction direction, boolean shaded)
+    public float getShade(Direction direction, boolean shaded)
     {
         return StructureLighting.getBrightness(direction, shaded);
     }
 
     @Override
-    public LightingProvider getLightingProvider()
+    public LevelLightEngine getLightEngine()
     {
         return this.lighting;
     }
 
     @Override
-    public int getColor(BlockPos pos, ColorResolver colorResolver)
+    public int getBlockTint(BlockPos pos, ColorResolver colorResolver)
     {
         if (this.biome == null)
         {
@@ -108,7 +108,7 @@ public class StructureRenderWorld implements BlockRenderView
     }
 
     @Override
-    public int getLightLevel(LightType type, BlockPos pos)
+    public int getBrightness(LightLayer type, BlockPos pos)
     {
         return this.data.getLighting().getLightLevel(type, pos);
     }
@@ -139,7 +139,7 @@ public class StructureRenderWorld implements BlockRenderView
     }
 
     @Override
-    public int getBottomY()
+    public int getMinY()
     {
         return 0;
     }

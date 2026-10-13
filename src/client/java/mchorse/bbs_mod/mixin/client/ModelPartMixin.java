@@ -3,9 +3,7 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 
-import net.minecraft.client.model.ModelPart;
-import net.minecraft.client.render.VertexConsumer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.model.geom.ModelPart;
 
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
@@ -15,6 +13,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 import java.util.Map;
 
@@ -54,27 +55,27 @@ public class ModelPartMixin implements MobModelPart
         this.bbs$parent = parent;
     }
 
-    @Inject(method = "applyTransform(Lnet/minecraft/client/util/math/MatrixStack;)V", at = @At("HEAD"))
-    private void bbs$beforeRotate(MatrixStack matrices, CallbackInfo info)
+    @Inject(method = "translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("HEAD"))
+    private void bbs$beforeRotate(PoseStack matrices, CallbackInfo info)
     {
         MobPoseRenderContext.beforeRotate((ModelPart) (Object) this, matrices);
     }
 
-    @Inject(method = "applyTransform(Lnet/minecraft/client/util/math/MatrixStack;)V", at = @At("RETURN"))
-    private void bbs$afterRotate(MatrixStack matrices, CallbackInfo info)
+    @Inject(method = "translateAndRotate(Lcom/mojang/blaze3d/vertex/PoseStack;)V", at = @At("RETURN"))
+    private void bbs$afterRotate(PoseStack matrices, CallbackInfo info)
     {
         MobPoseRenderContext.afterRotate((ModelPart) (Object) this, matrices);
     }
 
-    @Inject(method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V", at = @At("HEAD"))
-    private void bbs$prepareLayer(MatrixStack matrices, VertexConsumer vertices, int light, int overlay, int color, CallbackInfo info)
+    @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V", at = @At("HEAD"))
+    private void bbs$prepareLayer(PoseStack matrices, VertexConsumer vertices, int light, int overlay, int color, CallbackInfo info)
     {
         MobPoseRenderContext.prepare((ModelPart) (Object) this);
     }
 
     @ModifyArg(
-        method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart;renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V"),
+        method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V",
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/geom/ModelPart;compile(Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V"),
         index = 2
     )
     private int bbs$pickBone(int light)

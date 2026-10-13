@@ -2,33 +2,34 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.film.FirstPersonHandBobbing;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.render.command.OrderedRenderCommandQueue;
-import net.minecraft.client.render.item.HeldItemRenderer;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.ItemInHandRenderer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 
 import org.spongepowered.asm.mixin.Mixin;
 
 import com.llamalad7.mixinextras.injector.wrapmethod.WrapMethod;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 
-@Mixin(HeldItemRenderer.class)
+import com.mojang.blaze3d.vertex.PoseStack;
+
+@Mixin(ItemInHandRenderer.class)
 public class HeldItemRendererMixin
 {
-    @WrapMethod(method = "renderItem(FLnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/command/OrderedRenderCommandQueue;Lnet/minecraft/client/network/ClientPlayerEntity;I)V")
-    private void bbs$renderReplayHands(float tickDelta, MatrixStack matrices, OrderedRenderCommandQueue consumers,
-        ClientPlayerEntity player, int light, Operation<Void> original)
+    @WrapMethod(method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V")
+    private void bbs$renderReplayHands(float tickDelta, PoseStack matrices, SubmitNodeCollector consumers,
+        LocalPlayer player, int light, Operation<Void> original)
     {
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.find(player, tickDelta);
 
-        if (sample == null || !MinecraftClient.getInstance().options.getBobView().getValue())
+        if (sample == null || !Minecraft.getInstance().options.bobView().get())
         {
             original.call(tickDelta, matrices, consumers, player, light);
             return;
         }
 
-        matrices.push();
+        matrices.pushPose();
 
         try
         {
@@ -37,7 +38,7 @@ public class HeldItemRendererMixin
         }
         finally
         {
-            matrices.pop();
+            matrices.popPose();
         }
     }
 }

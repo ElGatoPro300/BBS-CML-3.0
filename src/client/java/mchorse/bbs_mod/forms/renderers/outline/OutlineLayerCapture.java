@@ -2,11 +2,10 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.BuiltBuffer;
-import net.minecraft.client.util.math.MatrixStack;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
 
@@ -26,9 +25,9 @@ final class OutlineLayerCapture implements AutoCloseable
     private int ebo;
     private int eboCapacity;
 
-    void draw(BuiltBuffer buffer, ShaderProgram shader)
+    void draw(MeshData buffer, GlProgram shader)
     {
-        BuiltBuffer.DrawParameters parameters = buffer.getDrawParameters();
+        MeshData.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
 
         if (!format.getElements().contains(VertexFormatElement.POSITION) || !format.getElements().contains(VertexFormatElement.UV0))
@@ -44,7 +43,7 @@ final class OutlineLayerCapture implements AutoCloseable
 
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertices);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.getBuffer(), GL15.GL_STREAM_DRAW);
+        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.vertexBuffer(), GL15.GL_STREAM_DRAW);
         this.attribute(format, VertexFormatElement.POSITION, 0, 3, GL11.GL_FLOAT, false);
         this.attribute(format, VertexFormatElement.UV0, 2, 2, GL11.GL_FLOAT, false);
 
@@ -58,8 +57,8 @@ final class OutlineLayerCapture implements AutoCloseable
             GL20.glVertexAttrib4f(1, 1F, 1F, 1F, 1F);
         }
 
-        ModelVAORenderer.setupUniforms(new MatrixStack(), shader);
-        GlStateManager._glUseProgram(shader.getGlRef());
+        ModelVAORenderer.setupUniforms(new PoseStack(), shader);
+        GlStateManager._glUseProgram(shader.getProgramId());
 
         try
         {
@@ -79,7 +78,7 @@ final class OutlineLayerCapture implements AutoCloseable
         }
     }
 
-    private static int toGlMode(VertexFormat.DrawMode mode)
+    private static int toGlMode(VertexFormat.Mode mode)
     {
         return switch (mode) {
             case LINES, DEBUG_LINES -> GL11.GL_LINES;

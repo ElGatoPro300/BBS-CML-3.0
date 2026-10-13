@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.Unique;
 public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
 {
     @Unique private VanillaParticleEmitter bbs$emitter;
-    @Shadow protected boolean collidesWithWorld;
+    @Shadow protected boolean hasPhysics;
 
     @Override
     public VanillaParticleEmitter bbs$getEmitter()
@@ -39,6 +39,6 @@ public abstract class ParticleOwnershipMixin implements ManagedVanillaParticle
     @Override
     public void bbs$setCollision(boolean collision)
     {
-        this.collidesWithWorld = collision;
+        this.hasPhysics = collision;
     }
 }

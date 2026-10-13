@@ -8,12 +8,11 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 
 import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Frustum;
-import net.minecraft.client.render.VertexConsumerProvider;
-import net.minecraft.client.render.entity.EntityRenderManager;
-import net.minecraft.client.render.state.WorldRenderState;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
+import net.minecraft.client.renderer.state.LevelRenderState;
 
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 
@@ -25,29 +24,31 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.mojang.blaze3d.vertex.PoseStack;
+
 /** Replays are not world entities, so Iris must submit them explicitly to its shadow pass. */
 @Pseudo
 @Mixin(targets = "net.irisshaders.iris.shadows.ShadowRenderer", remap = false)
 public class ShadowRendererMixin
 {
     @Shadow
-    private WorldRenderState levelRenderState;
+    private LevelRenderState levelRenderState;
 
     @Unique
     private final WorldRenderContextImpl bbs$shadowContext = new WorldRenderContextImpl();
 
     @Inject(method = "renderEntities", at = @At("RETURN"))
-    private void bbs$renderReplayShadows(LevelRendererAccessor renderer, EntityRenderManager entities,
-        VertexConsumerProvider.Immediate consumers, MatrixStack matrices, float tickDelta, Frustum frustum,
+    private void bbs$renderReplayShadows(LevelRendererAccessor renderer, EntityRenderDispatcher entities,
+        MultiBufferSource.BufferSource consumers, PoseStack matrices, float tickDelta, Frustum frustum,
         double x, double y, double z, CallbackInfoReturnable<Integer> info)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
-        this.bbs$shadowContext.prepare(client.gameRenderer, client.worldRenderer, this.levelRenderState, null,
-            client.gameRenderer.getEntityRenderDispatcher().getQueue(), FormUtilsClient.getProvider());
+        Minecraft client = Minecraft.getInstance();
+        this.bbs$shadowContext.prepare(client.gameRenderer, client.levelRenderer, this.levelRenderState, null,
+            client.gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage(), FormUtilsClient.getProvider());
         this.bbs$shadowContext.setMatrixStack(matrices);
         try (RenderPassState state = new RenderPassState())
         {
-            if (client.currentScreen instanceof UIScreen screen)
+            if (client.screen instanceof UIScreen screen)
             {
                 screen.renderInWorld(this.bbs$shadowContext);
             }
@@ -59,7 +60,7 @@ public class ShadowRendererMixin
             {
                 BBSModClient.getFilms().getRecorder().renderShadowCasters(this.bbs$shadowContext);
             }
-            FormUtilsClient.getProvider().draw();
+            FormUtilsClient.getProvider().endBatch();
         }
     }
 }

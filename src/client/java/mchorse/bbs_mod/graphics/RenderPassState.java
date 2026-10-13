@@ -2,9 +2,9 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.BufferUtils;

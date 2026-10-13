@@ -7,10 +7,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-import net.minecraft.item.ItemStack;
-import net.minecraft.particle.BlockStateParticleEffect;
-import net.minecraft.particle.ItemStackParticleEffect;
-import net.minecraft.particle.ParticleEffect;
+import net.minecraft.core.particles.BlockParticleOption;
+import net.minecraft.core.particles.ItemParticleOption;
+import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.world.item.ItemStack;
 
 /** A resource-pack sprite or a block/item preview, without spawning UI particles. */
 public final class VanillaParticleIcon
@@ -21,17 +21,17 @@ public final class VanillaParticleIcon
     public VanillaParticleIcon(ParticleSettings settings)
     {
         this.texture = VanillaParticleEffects.texture(settings.particle);
-        ParticleEffect effect = VanillaParticleEffects.resolve(settings);
+        ParticleOptions effect = VanillaParticleEffects.resolve(settings);
 
-        this.stack = effect instanceof ItemStackParticleEffect item ? item.getItemStack()
-            : effect instanceof BlockStateParticleEffect block ? new ItemStack(block.getBlockState().getBlock()) : ItemStack.EMPTY;
+        this.stack = effect instanceof ItemParticleOption item ? item.getItem()
+            : effect instanceof BlockParticleOption block ? new ItemStack(block.getState().getBlock()) : ItemStack.EMPTY;
     }
 
     public void draw(UIContext context, int x, int y, int width, int height, int color)
     {
         if (!this.stack.isEmpty())
         {
-            context.batcher.getContext().drawItem(this.stack, x + (width - 16) / 2, y + (height - 16) / 2);
+            context.batcher.getContext().renderItem(this.stack, x + (width - 16) / 2, y + (height - 16) / 2);
 
             return;
         }

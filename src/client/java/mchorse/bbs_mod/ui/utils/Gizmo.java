@@ -19,11 +19,7 @@ import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.BufferBuilder;
-import net.minecraft.client.render.Tessellator;
-import net.minecraft.client.render.VertexFormats;
-import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.client.Minecraft;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
@@ -32,9 +28,13 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -358,8 +358,8 @@ public class Gizmo
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        float pixelScale = mc.getWindow().getFramebufferWidth() / (float) Math.max(1, context.menu.width);
+        Minecraft mc = Minecraft.getInstance();
+        float pixelScale = mc.getWindow().getWidth() / (float) Math.max(1, context.menu.width);
         int pw = Math.max(1, Math.min(512, Math.round(rw * pixelScale)));
         int ph = Math.max(1, Math.min(512, Math.round(rh * pixelScale)));
         float scaleX = pw / (float) rw;
@@ -521,12 +521,12 @@ public class Gizmo
         this.currentGesture = null;
     }
 
-    public void render(MatrixStack stack)
+    public void render(PoseStack stack)
     {
         this.render(stack, HandleMask.ALL);
     }
 
-    public void render(MatrixStack stack, HandleMask mask)
+    public void render(PoseStack stack, HandleMask mask)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -536,19 +536,19 @@ public class Gizmo
         this.ensureDefaultMode();
         this.mask = mask == null ? HandleMask.ALL : mask;
 
-        stack.push();
+        stack.pushPose();
         this.removePlacementScale(stack);
         this.captureRenderMatrix(stack);
         this.drawGizmo(stack);
-        stack.pop();
+        stack.popPose();
     }
 
-    public void captureVisual(MatrixStack stack)
+    public void captureVisual(PoseStack stack)
     {
         this.captureVisual(stack, HandleMask.ALL);
     }
 
-    public void captureVisual(MatrixStack stack, HandleMask mask)
+    public void captureVisual(PoseStack stack, HandleMask mask)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -558,10 +558,10 @@ public class Gizmo
         this.ensureDefaultMode();
         this.mask = mask == null ? HandleMask.ALL : mask;
 
-        stack.push();
+        stack.pushPose();
         this.removePlacementScale(stack);
         this.captureRenderMatrix(stack);
-        stack.pop();
+        stack.popPose();
     }
 
     public void renderInterface(UIContext context, Matrix4f projection, Area area)
@@ -572,7 +572,7 @@ public class Gizmo
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         this.setViewportHeight(area.h);
 
@@ -584,26 +584,26 @@ public class Gizmo
         /* Match form preview / 2.2 film overlay — not UIUtils.viewportArea (GUI scale only). */
         UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
         GlStateManager._disableDepthTest();
         this.drawGizmo(stack);
         GlStateManager._enableDepthTest();
 
-        GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        GL11.glViewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
 
         GL11.glDepthFunc(GL11.GL_ALWAYS);
     }
 
-    private void drawGizmo(MatrixStack stack)
+    private void drawGizmo(PoseStack stack)
     {
         this.applyBakedRotation(stack);
 
         float distanceScale = this.getDistanceScale(stack);
 
-        stack.push();
+        stack.pushPose();
         stack.scale(distanceScale, distanceScale, distanceScale);
 
         if (BBSSettings.gizmos.get())
@@ -616,7 +616,7 @@ public class Gizmo
             /* Visual / pick space (already distance-scaled). Hover uses lastSphereMatrix. */
             this.lastDistanceScale = distanceScale;
             this.lastSphereLocalRadius = GizmoHandleLayout.trackballRadius(layout);
-            this.lastSphereMatrix.set(stack.peek().getPositionMatrix());
+            this.lastSphereMatrix.set(stack.last().pose());
             this.hasLastSphereMatrix = true;
             this.drawOccludedGizmo(stack);
         }
@@ -625,11 +625,11 @@ public class Gizmo
             Draw.coolerAxes(stack, 0.25F, 0.008F);
         }
 
-        stack.pop();
+        stack.popPose();
         this.drawInfiniteLine(stack);
     }
 
-    private void drawOccludedGizmo(MatrixStack stack)
+    private void drawOccludedGizmo(PoseStack stack)
     {
         GlStateManager._enableDepthTest();
         GL11.glDepthMask(true);
@@ -660,7 +660,7 @@ public class Gizmo
      * Translucent white trackball. Kept out of stencil so bones under the sphere stay pickable.
      * Hover (when no other handle wins the pick) brightens slightly.
      */
-    private void drawFrostedTrackball(MatrixStack stack, float opacity)
+    private void drawFrostedTrackball(PoseStack stack, float opacity)
     {
         if (!Element.SPHERE.isVisible() || !this.mask.allows(Op.TRACKBALL))
         {
@@ -682,7 +682,7 @@ public class Gizmo
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
         this.rings.drawSphere(
-            stack.peek().getPositionMatrix(),
+            stack.last().pose(),
             BBSRendering.getProjectionMatrix(),
             shade, shade, shade, alpha * opacity,
             this.lastSphereLocalRadius / baseRing
@@ -690,12 +690,12 @@ public class Gizmo
         GL11.glDepthMask(true);
     }
 
-    private float getDistanceScale(MatrixStack stack)
+    private float getDistanceScale(PoseStack stack)
     {
-        return GizmoSize.getScale(stack.peek().getPositionMatrix(), BBSRendering.getProjectionMatrix(), this.viewportHeight);
+        return GizmoSize.getScale(stack.last().pose(), BBSRendering.getProjectionMatrix(), this.viewportHeight);
     }
 
-    private void drawInfiniteLine(MatrixStack stack)
+    private void drawInfiniteLine(PoseStack stack)
     {
         int debugIndex = this.currentGesture != null && this.currentGesture.isEditing()
             ? this.currentGesture.getDebugLineStencilIndex()
@@ -710,10 +710,10 @@ public class Gizmo
         float thicknessMul = BBSSettings.gizmoGuideThickness == null ? 2F : BBSSettings.gizmoGuideThickness.get();
         float alpha = BBSSettings.gizmoGuideOpacity == null ? 0.35F : BBSSettings.gizmoGuideOpacity.get();
 
-        stack.push();
+        stack.pushPose();
         this.orientGuide(stack);
 
-        BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float size = 50F * lengthMul;
         float t = 0.0025F * thicknessMul;
@@ -737,14 +737,14 @@ public class Gizmo
         Draw.flush(builder, Draw.getPositionColorLayer());
         GL11.glDepthFunc(GL11.GL_LEQUAL);
 
-        stack.pop();
+        stack.popPose();
     }
 
     /**
      * Camera-facing axis signs. Uses gizmo-local camera position (inverse MV, same as 2.2)
      * plus a small hysteresis band so handles do not flicker when the camera skims a plane.
      */
-    private void updateFlipSigns(MatrixStack stack)
+    private void updateFlipSigns(PoseStack stack)
     {
         if (BBSSettings.gizmoFlipAxes != null && !BBSSettings.gizmoFlipAxes.get())
         {
@@ -766,7 +766,7 @@ public class Gizmo
             return;
         }
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Matrix4f inverse = new Matrix4f(matrix);
 
         if (!Float.isFinite(inverse.determinant()) || Math.abs(inverse.determinant()) < 1.0E-8F)
@@ -800,7 +800,7 @@ public class Gizmo
         return previous;
     }
 
-    private void orientGuide(MatrixStack stack)
+    private void orientGuide(PoseStack stack)
     {
         TransformGesture gesture = this.currentGesture;
         GizmoDrag drag = gesture == null ? null : gesture.drag();
@@ -810,7 +810,7 @@ public class Gizmo
             return;
         }
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f translation = matrix.getTranslation(new Vector3f());
         Matrix3f basis = this.lastCameraView.get3x3(new Matrix3f()).mul(drag.frameBasis(gesture.space()));
 
@@ -883,22 +883,22 @@ public class Gizmo
         return constrained ? channel * 0.25F + 0.3F : channel;
     }
 
-    public void renderStencil(MatrixStack stack)
+    public void renderStencil(PoseStack stack)
     {
         this.renderStencil(stack, HandleMask.ALL);
     }
 
-    public void renderStencil(MatrixStack stack, StencilMap map)
+    public void renderStencil(PoseStack stack, StencilMap map)
     {
         this.renderStencil(stack, HandleMask.ALL);
     }
 
-    public void renderStencil(MatrixStack stack, StencilMap map, HandleMask mask)
+    public void renderStencil(PoseStack stack, StencilMap map, HandleMask mask)
     {
         this.renderStencil(stack, mask);
     }
 
-    public void renderStencil(MatrixStack stack, HandleMask mask)
+    public void renderStencil(PoseStack stack, HandleMask mask)
     {
         if (BBSRendering.isIrisShadowPass())
         {
@@ -912,23 +912,23 @@ public class Gizmo
 
         this.mask = mask == null ? HandleMask.ALL : mask;
 
-        stack.push();
+        stack.pushPose();
         this.removePlacementScale(stack);
         this.captureRenderMatrix(stack);
         this.drawStencilAxes(stack);
-        stack.pop();
+        stack.popPose();
     }
 
-    private void drawStencilAxes(MatrixStack stack)
+    private void drawStencilAxes(PoseStack stack)
     {
         this.applyBakedRotation(stack);
 
         float distanceScale = this.getDistanceScale(stack);
 
-        stack.push();
+        stack.pushPose();
         stack.scale(distanceScale, distanceScale, distanceScale);
         this.drawStencilHandles(stack);
-        stack.pop();
+        stack.popPose();
     }
 
     public void renderStencilInterface(UIContext context, Matrix4f projection, Area area)
@@ -939,7 +939,7 @@ public class Gizmo
             return;
         }
 
-        MinecraftClient mc = MinecraftClient.getInstance();
+        Minecraft mc = Minecraft.getInstance();
 
         this.setViewportHeight(area.h);
 
@@ -948,28 +948,28 @@ public class Gizmo
 
         UIUtils.viewportAreaModelPreview(area, context.menu.width, context.menu.height);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
         MatrixStackUtils.multiply(stack, this.lastRenderMatrix);
 
         this.drawStencilAxes(stack);
 
-        GL11.glViewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
+        GL11.glViewport(0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight());
         MatrixStackUtils.restoreMatrices();
     }
 
-    private void removePlacementScale(MatrixStack stack)
+    private void removePlacementScale(PoseStack stack)
     {
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f translation = matrix.getTranslation(new Vector3f());
         Matrix3f basis = GizmoDrag.basisOf(matrix);
 
         matrix.set(new Matrix4f(basis).setTranslation(translation));
-        stack.peek().getNormalMatrix().set(basis);
+        stack.last().normal().set(basis);
     }
 
-    private void captureRenderMatrix(MatrixStack stack)
+    private void captureRenderMatrix(PoseStack stack)
     {
-        this.lastRenderMatrix.set(stack.peek().getPositionMatrix());
+        this.lastRenderMatrix.set(stack.last().pose());
         this.hasLastRenderMatrix = true;
     }
 
@@ -1033,7 +1033,7 @@ public class Gizmo
         return x * x + y * y + z * z;
     }
 
-    public void reorientForSpace(MatrixStack stack, TransformSpace space, Matrix4f cameraView, Matrix3f globalAxes)
+    public void reorientForSpace(PoseStack stack, TransformSpace space, Matrix4f cameraView, Matrix3f globalAxes)
     {
         this.hasLastCameraView = cameraView != null;
 
@@ -1047,14 +1047,14 @@ public class Gizmo
             return;
         }
 
-        Matrix4f matrix = stack.peek().getPositionMatrix();
+        Matrix4f matrix = stack.last().pose();
         Vector3f translation = matrix.getTranslation(new Vector3f());
         Matrix3f basis = GizmoDrag.stackBasisForSpace(space, cameraView, globalAxes);
 
         matrix.set(new Matrix4f(basis).setTranslation(translation));
     }
 
-    private void applyBakedRotation(MatrixStack stack)
+    private void applyBakedRotation(PoseStack stack)
     {
         DragStrategy gesture = this.ringDragGesture();
 
@@ -1067,11 +1067,11 @@ public class Gizmo
 
         if (this.bakedGesture != gesture)
         {
-            this.bakedRotationMatrix.set(stack.peek().getPositionMatrix());
+            this.bakedRotationMatrix.set(stack.last().pose());
             this.bakedGesture = gesture;
         }
 
-        stack.peek().getPositionMatrix().set(this.bakedRotationMatrix);
+        stack.last().pose().set(this.bakedRotationMatrix);
     }
 
     private DragStrategy ringDragGesture()
@@ -1090,7 +1090,7 @@ public class Gizmo
         return gesture.getStrategy();
     }
 
-    private void drawAxes(MatrixStack stack)
+    private void drawAxes(PoseStack stack)
     {
         GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
             this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, false);
@@ -1131,7 +1131,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             building = true;
 
             final BufferBuilder b = builder;
@@ -1158,7 +1158,7 @@ public class Gizmo
 
             if (!building)
             {
-                builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+                builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                 building = true;
             }
 
@@ -1171,7 +1171,7 @@ public class Gizmo
         }
     }
 
-    private void drawStencilHandles(MatrixStack stack)
+    private void drawStencilHandles(PoseStack stack)
     {
         GizmoHandleLayout.Layout layout = GizmoHandleLayout.layout(
             this.activeDragHandle(), this.mask, this.innerScale(), this.lastSx, this.lastSy, this.lastSz, true);
@@ -1201,7 +1201,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            BufferBuilder builder = Tessellator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, VertexFormats.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {

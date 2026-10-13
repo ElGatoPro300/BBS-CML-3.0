@@ -12,10 +12,11 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.KeyframeSegment;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.network.ClientPlayerEntity;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.math.RotationAxis;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 
 import java.util.List;
 import java.util.Map;
@@ -31,18 +32,18 @@ public final class FirstPersonHandBobbing
 
     public static Sample findCamera(float transition)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        return Films.getActiveEditor() == null && client.options.getBobView().getValue()
+        return Films.getActiveEditor() == null && client.options.bobView().get()
             && !BBSRendering.isIrisShadowPass()
             ? find(client.player, transition) : null;
     }
 
-    public static Sample find(ClientPlayerEntity player, float transition)
+    public static Sample find(LocalPlayer player, float transition)
     {
-        MinecraftClient client = MinecraftClient.getInstance();
+        Minecraft client = Minecraft.getInstance();
 
-        if (player == null || client.getCameraEntity() != player || !client.options.getPerspective().isFirstPerson())
+        if (player == null || client.getCameraEntity() != player || !client.options.getCameraType().isFirstPerson())
         {
             return null;
         }
@@ -68,7 +69,7 @@ public final class FirstPersonHandBobbing
         return null;
     }
 
-    private static Sample find(BaseFilmController controller, ClientPlayerEntity player, float transition)
+    private static Sample find(BaseFilmController controller, LocalPlayer player, float transition)
     {
         if (controller == null || (controller instanceof FilmEditorController editor
             && editor.controller.getPovMode() != UIFilmController.CAMERA_MODE_FIRST_PERSON))
@@ -107,15 +108,15 @@ public final class FirstPersonHandBobbing
         return null;
     }
 
-    public static void apply(Sample sample, MatrixStack matrices)
+    public static void apply(Sample sample, PoseStack matrices)
     {
         HandBobbingTimeline.Frame previous = frame(sample.replay(), sample.tick() - 1);
         HandBobbingTimeline.Frame current = frame(sample.replay(), sample.tick());
         HandBobbingTimeline.Transform transform = HandBobbingTimeline.transform(previous, current, sample.transition());
 
         matrices.translate(transform.x(), transform.y(), 0F);
-        matrices.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(transform.roll()));
-        matrices.multiply(RotationAxis.POSITIVE_X.rotationDegrees(transform.pitch()));
+        matrices.mulPose(Axis.ZP.rotationDegrees(transform.roll()));
+        matrices.mulPose(Axis.XP.rotationDegrees(transform.pitch()));
     }
 
     private static HandBobbingTimeline.Frame frame(Replay replay, int tick)

@@ -6,11 +6,9 @@ import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import net.minecraft.client.gl.ShaderProgram;
-import net.minecraft.client.render.LightmapTextureManager;
-import net.minecraft.client.util.math.MatrixStack;
-
+import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
 
@@ -22,11 +20,11 @@ public final class ModelSurfaceColorPass
     @FunctionalInterface
     public interface Draw
     {
-        void render(Supplier<ShaderProgram> program, Color color, int light);
+        void render(Supplier<GlProgram> program, Color color, int light);
     }
 
-    public static void render(ColorEffects effects, boolean picking, MatrixStack root,
-        Supplier<ShaderProgram> program, Color color, int light, Draw draw)
+    public static void render(ColorEffects effects, boolean picking, PoseStack root,
+        Supplier<GlProgram> program, Color color, int light, Draw draw)
     {
         if (picking || BBSRendering.isIrisShadowPass())
         {

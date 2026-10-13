@@ -2,19 +2,19 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.particles.ManagedVanillaParticle;
 
-import net.minecraft.client.particle.BillboardParticle;
+import net.minecraft.client.particle.SingleQuadParticle;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 
 /** Billboard colors moved out of the base particle in Minecraft 1.21.11. */
-@Mixin(BillboardParticle.class)
+@Mixin(SingleQuadParticle.class)
 public abstract class BillboardParticleColorMixin implements ManagedVanillaParticle
 {
-    @Shadow protected float red;
-    @Shadow protected float green;
-    @Shadow protected float blue;
+    @Shadow protected float rCol;
+    @Shadow protected float gCol;
+    @Shadow protected float bCol;
     @Unique private float bbs$red;
     @Unique private float bbs$green;
     @Unique private float bbs$blue;
@@ -22,16 +22,16 @@ public abstract class BillboardParticleColorMixin implements ManagedVanillaParti
     @Override
     public void bbs$saveColor()
     {
-        this.bbs$red = this.red;
-        this.bbs$green = this.green;
-        this.bbs$blue = this.blue;
+        this.bbs$red = this.rCol;
+        this.bbs$green = this.gCol;
+        this.bbs$blue = this.bCol;
     }
 
     @Override
     public void bbs$restoreColor()
     {
-        this.red = this.bbs$red;
-        this.green = this.bbs$green;
-        this.blue = this.bbs$blue;
+        this.rCol = this.bbs$red;
+        this.gCol = this.bbs$green;
+        this.bCol = this.bbs$blue;
     }
 }

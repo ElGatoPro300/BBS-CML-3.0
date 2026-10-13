@@ -264,7 +264,7 @@ public class UIOceanBackground
      */
     private void renderAbyssAndSurfaceCaustics(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         int midY = area.y + (int) (area.h * 0.48F);
@@ -368,7 +368,7 @@ public class UIOceanBackground
      */
     private void renderCurvedGodRays(UIContext context, Area area, float energy, float timeSec)
     {
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         for (int i = 0; i < RAY_COUNT; i++)
@@ -471,7 +471,7 @@ public class UIOceanBackground
             return;
         }
 
-        Matrix3x2fc mat = context.batcher.getContext().getMatrices();
+        Matrix3x2fc mat = context.batcher.getContext().pose();
         GuiQuadMesh mesh = new GuiQuadMesh();
 
         float wrapPad = 25F;
@@ -546,26 +546,26 @@ public class UIOceanBackground
 
     private static void pushQuad(GuiQuadMesh mesh, Matrix3x2fc mat, float x, float y, float w, float h, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x, y).color(cTopLeft);
-        mesh.vertex(mat, x, y + h).color(cBotLeft);
-        mesh.vertex(mat, x + w, y + h).color(cBotRight);
-        mesh.vertex(mat, x + w, y).color(cTopRight);
+        mesh.addVertexWith2DPose(mat, x, y).setColor(cTopLeft);
+        mesh.addVertexWith2DPose(mat, x, y + h).setColor(cBotLeft);
+        mesh.addVertexWith2DPose(mat, x + w, y + h).setColor(cBotRight);
+        mesh.addVertexWith2DPose(mat, x + w, y).setColor(cTopRight);
     }
 
     private static void pushQuadPoints(GuiQuadMesh mesh, Matrix3x2fc mat, float x1, float y1, float x2, float y2, int cTopLeft, int cTopRight, int cBotLeft, int cBotRight)
     {
-        mesh.vertex(mat, x1, y1).color(cTopLeft);
-        mesh.vertex(mat, x1, y2).color(cBotLeft);
-        mesh.vertex(mat, x2, y2).color(cBotRight);
-        mesh.vertex(mat, x2, y1).color(cTopRight);
+        mesh.addVertexWith2DPose(mat, x1, y1).setColor(cTopLeft);
+        mesh.addVertexWith2DPose(mat, x1, y2).setColor(cBotLeft);
+        mesh.addVertexWith2DPose(mat, x2, y2).setColor(cBotRight);
+        mesh.addVertexWith2DPose(mat, x2, y1).setColor(cTopRight);
     }
 
     private static void pushQuadSkewed(GuiQuadMesh mesh, Matrix3x2fc mat, float xTL, float yTL, float xTR, float yTR, float xBL, float yBL, float xBR, float yBR, int cTL, int cTR, int cBL, int cBR)
     {
-        mesh.vertex(mat, xTL, yTL).color(cTL);
-        mesh.vertex(mat, xBL, yBL).color(cBL);
-        mesh.vertex(mat, xBR, yBR).color(cBR);
-        mesh.vertex(mat, xTR, yTR).color(cTR);
+        mesh.addVertexWith2DPose(mat, xTL, yTL).setColor(cTL);
+        mesh.addVertexWith2DPose(mat, xBL, yBL).setColor(cBL);
+        mesh.addVertexWith2DPose(mat, xBR, yBR).setColor(cBR);
+        mesh.addVertexWith2DPose(mat, xTR, yTR).setColor(cTR);
     }
 
     private static void pushSmoothRadialGlow(GuiQuadMesh mesh, Matrix3x2fc mat, float cx, float cy, float radius, int centerColor)

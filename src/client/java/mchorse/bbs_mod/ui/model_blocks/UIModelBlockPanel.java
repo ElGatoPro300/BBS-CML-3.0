@@ -60,21 +60,21 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.render.Camera;
-import net.minecraft.client.util.math.MatrixStack;
-import net.minecraft.util.hit.BlockHitResult;
-import net.minecraft.util.hit.HitResult;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
+import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.HashSet;
 import java.util.List;
@@ -133,13 +133,13 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.keyDude = new UIElement().noCulling();
         this.keyDude.keys().register(Keys.MODEL_BLOCKS_MOVE_TO, () ->
         {
-            MinecraftClient mc = MinecraftClient.getInstance();
-            Camera camera = mc.gameRenderer.getCamera();
-            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.world, camera.getCameraPos(), RayTracing.fromVector3f(this.mouseDirection), 512F);
+            Minecraft mc = Minecraft.getInstance();
+            Camera camera = mc.gameRenderer.getMainCamera();
+            BlockHitResult blockHitResult = RayTracing.rayTrace(mc.level, camera.position(), RayTracing.fromVector3f(this.mouseDirection), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
-                Vec3d hit = blockHitResult.getPos();
+                Vec3 hit = blockHitResult.getLocation();
                 BlockPos pos = this.modelBlock.getPos();
 
                 this.undoHandler.capture(() ->
@@ -799,7 +799,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         MatrixStackUtils.cacheMatrices();
         BBSRendering.setProjectionMatrix(this.lastProjection, ProjectionType.PERSPECTIVE);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         Gizmo.INSTANCE.setViewportHeight(viewport.h);
         MatrixStackUtils.multiply(stack, this.gizmoComposed);
@@ -849,17 +849,17 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.lastView.mul(context.matrices().peek().getPositionMatrix());
         }
 
-        Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
-        Vec3d pos = camera.getCameraPos();
+        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Vec3 pos = camera.position();
 
-        MinecraftClient mc = MinecraftClient.getInstance();
-        double x = mc.mouse.getX();
-        double y = mc.mouse.getY();
+        Minecraft mc = Minecraft.getInstance();
+        double x = mc.mouseHandler.xpos();
+        double y = mc.mouseHandler.ypos();
 
         this.mouseDirection.set(CameraUtils.getMouseDirection(
             this.lastProjection,
             this.lastView,
-            (int) x, (int) y, 0, 0, mc.getWindow().getWidth(), mc.getWindow().getHeight()
+            (int) x, (int) y, 0, 0, mc.getWindow().getScreenWidth(), mc.getWindow().getScreenHeight()
         ));
         this.hovered = this.getClosestObject(new Vector3d(pos.x, pos.y, pos.z), this.mouseDirection);
 
@@ -905,7 +905,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
      * Store a camera-relative block placement. Vanilla world stacks are unreliable
      * (especially when the cursor leaves the window); Iris may already bake the view.
      */
-    private void captureGizmoPlacement(WorldRenderContext context, Vec3d cameraPos)
+    private void captureGizmoPlacement(WorldRenderContext context, Vec3 cameraPos)
     {
         BlockPos blockPos = this.modelBlock.getPos();
         Transform transform = this.modelBlock.getProperties().getTransform();
@@ -913,23 +913,23 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         double py = blockPos.getY() + transform.translate.y;
         double pz = blockPos.getZ() + 0.5D + transform.translate.z;
 
-        MatrixStack gizmoStack;
+        PoseStack gizmoStack;
 
         if (BBSRendering.isIrisShadersEnabled())
         {
             gizmoStack = context.matrices();
-            gizmoStack.push();
+            gizmoStack.pushPose();
             gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-            gizmoStack.multiply(transform.createRotation());
-            this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
-            gizmoStack.pop();
+            gizmoStack.mulPose(transform.createRotation());
+            this.gizmoPlacement.set(gizmoStack.last().pose());
+            gizmoStack.popPose();
         }
         else
         {
-            gizmoStack = new MatrixStack();
+            gizmoStack = new PoseStack();
             gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-            gizmoStack.multiply(transform.createRotation());
-            this.gizmoPlacement.set(gizmoStack.peek().getPositionMatrix());
+            gizmoStack.mulPose(transform.createRotation());
+            this.gizmoPlacement.set(gizmoStack.last().pose());
         }
 
         this.hasGizmoPlacement = true;
@@ -946,7 +946,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         Gizmo.composeVisualMatrix(this.gizmoPlacement, BBSRendering.camera, this.gizmoComposed);
 
-        MatrixStack stack = new MatrixStack();
+        PoseStack stack = new PoseStack();
 
         MatrixStackUtils.multiply(stack, this.gizmoComposed);
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);

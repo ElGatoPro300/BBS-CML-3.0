@@ -11,7 +11,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 
-import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.Minecraft;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 
@@ -329,7 +329,7 @@ public class VideoRecorder implements AutoCloseable
                     throw new CompletionException(error);
                 }
             });
-            this.finalization.whenComplete((result, error) -> MinecraftClient.getInstance().execute(() ->
+            this.finalization.whenComplete((result, error) -> Minecraft.getInstance().execute(() ->
             {
                 if (error == null)
                 {
@@ -419,7 +419,7 @@ public class VideoRecorder implements AutoCloseable
         if (BBSSettings.videoSettings.openFolderAfterExport.get())
         {
             File folder = BBSRendering.getVideoFolder();
-            MinecraftClient.getInstance().execute(() -> UIUtils.openFolder(folder));
+            Minecraft.getInstance().execute(() -> UIUtils.openFolder(folder));
         }
     }
 
