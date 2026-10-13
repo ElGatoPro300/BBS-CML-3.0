@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -243,24 +244,11 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        List<String> limbPaths = new ArrayList<>();
-
-        maps.forEachPath(path ->
-        {
-            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
-            {
-                return;
-            }
-
-            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
-
-            if (!limbPath.isEmpty())
-            {
-                limbPaths.add(limbPath);
-            }
-        });
-
-        Collections.sort(limbPaths);
+        /* Only limbs with any keyed weight ≥ ON_THRESHOLD — writing 0 on uncheck
+         * leaves the sparse channel but must drop the Miembros row immediately. */
+        List<String> limbPaths = ModifierTargetWeights.collectVisibleKeyedLimbPaths(
+            maps, instanceId, bank
+        );
 
         for (String limbPath : limbPaths)
         {

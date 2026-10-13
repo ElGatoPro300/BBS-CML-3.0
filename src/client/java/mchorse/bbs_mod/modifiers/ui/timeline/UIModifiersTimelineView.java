@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -444,9 +445,20 @@ public class UIModifiersTimelineView extends UIElement
         {
             String id = entry.modifier().instanceId.get();
 
-            if (maps != null && maps.isExpandedBankActive(id))
+            if (maps == null || !maps.isExpandedBankActive(id))
             {
-                builder.append(id).append('\n');
+                continue;
+            }
+
+            builder.append(id).append('\n');
+
+            /* Bone tree toggles write targets/* without changing bank identity —
+             * include visible Miembros limbs so sync rebuilds sheets live. */
+            ModifierKeyframeBank bank = maps.getActiveBank(id);
+
+            for (String limbPath : ModifierTargetWeights.collectVisibleKeyedLimbPaths(maps, id, bank))
+            {
+                builder.append('T').append(limbPath).append('\n');
             }
         }
 

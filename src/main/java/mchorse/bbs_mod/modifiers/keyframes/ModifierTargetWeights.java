@@ -1,9 +1,13 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -12,8 +16,92 @@ import java.util.Set;
  */
 public final class ModifierTargetWeights
 {
+    /** Checkbox / Miembros-track visibility threshold (matches inspector tree). */
+    public static final float ON_THRESHOLD = 0.5F;
+
     private ModifierTargetWeights()
     {
+    }
+
+    /**
+     * True when the channel has any float keyframe at or above
+     * {@link #ON_THRESHOLD}. Used so unchecking a bone (writing {@code 0})
+     * hides its Miembros companion track without deleting the sparse channel.
+     */
+    public static boolean hasOnKeyframe(KeyframeChannel<?> channel)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return false;
+        }
+
+        for (Keyframe<?> keyframe : channel.getKeyframes())
+        {
+            if (keyframe == null)
+            {
+                continue;
+            }
+
+            Object value = keyframe.getValue();
+
+            if (value instanceof Number && ((Number) value).floatValue() >= ON_THRESHOLD)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Sorted limb paths under the active bank that currently warrant a Miembros
+     * companion track (any keyed weight ≥ {@link #ON_THRESHOLD}).
+     */
+    public static List<String> collectVisibleKeyedLimbPaths(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || bank == null)
+        {
+            return List.of();
+        }
+
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+
+        if (prefix.isEmpty())
+        {
+            return List.of();
+        }
+
+        List<String> limbPaths = new ArrayList<>();
+
+        maps.forEachPath((path) ->
+        {
+            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isTargetPath(path))
+            {
+                return;
+            }
+
+            String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
+
+            if (limbPath.isEmpty() || !hasOnKeyframe(maps.get(path)))
+            {
+                return;
+            }
+
+            limbPaths.add(limbPath);
+        });
+
+        if (limbPaths.isEmpty())
+        {
+            return List.of();
+        }
+
+        Collections.sort(limbPaths);
+
+        return limbPaths;
     }
 
     public static float resolve(
