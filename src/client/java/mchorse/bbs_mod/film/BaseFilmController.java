@@ -2,6 +2,7 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -34,13 +35,12 @@ import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Matrices;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
@@ -67,8 +67,6 @@ import io.netty.util.collection.IntObjectMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
-
-import Film;
 
 public abstract class BaseFilmController
 {
@@ -142,8 +140,8 @@ public abstract class BaseFilmController
         }
 
         BlockPos pos = BlockPos.containing(position.x, position.y + 0.5D, position.z);
-        int sky = entity.getWorld().getLightLevel(LightLayer.SKY, pos);
-        int torch = entity.getWorld().getLightLevel(LightLayer.BLOCK, pos);
+        int sky = entity.getWorld().getBrightness(LightLayer.SKY, pos);
+        int torch = entity.getWorld().getBrightness(LightLayer.BLOCK, pos);
         int light = LightTexture.pack(torch, sky);
         int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(entity.getHurtTimer() > 0));
 
@@ -490,11 +488,11 @@ public abstract class BaseFilmController
                         if (anEntity instanceof ActorEntity actor && actor.isAlive())
                         {
                             /* Force synchronize entity angles */
-                            actor.setYaw(replay.keyframes.yaw.interpolate(localTick).floatValue());
-                            actor.setHeadYaw(replay.keyframes.headYaw.interpolate(localTick).floatValue());
-                            actor.setBodyYaw(replay.keyframes.bodyYaw.interpolate(localTick).floatValue());
-                            actor.setPitch(replay.keyframes.pitch.interpolate(localTick).floatValue());
-                            actor.setSneaking(replay.keyframes.sneaking.interpolate(localTick) > 0);
+                            actor.setYRot(replay.keyframes.yaw.interpolate(localTick).floatValue());
+                            actor.setYHeadRot(replay.keyframes.headYaw.interpolate(localTick).floatValue());
+                            actor.setYBodyRot(replay.keyframes.bodyYaw.interpolate(localTick).floatValue());
+                            actor.setXRot(replay.keyframes.pitch.interpolate(localTick).floatValue());
+                            actor.setShiftKeyDown(replay.keyframes.sneaking.interpolate(localTick) > 0);
                             actor.setSprinting(replay.keyframes.sprinting.interpolate(localTick) > 0);
                             ActorAnimationAdapter.applyReplay(localTick, replay.keyframes, actor);
                             replay.applyClientActions(localTick, actor.getWrappingEntity(), this.film);
@@ -703,7 +701,7 @@ public abstract class BaseFilmController
         return i != this.exception;
     }
 
-    public void render(WorldRenderContext context)
+    public void render(LevelRenderContext context)
     {
         GlStateManager._enableDepthTest();
         Gizmo.INSTANCE.forgetPlacement();
@@ -712,7 +710,7 @@ public abstract class BaseFilmController
         FilmEvents.RENDER_AFTER.invoker().onFilmRender(this, context);
     }
 
-    public void renderShadowCasters(WorldRenderContext context)
+    public void renderShadowCasters(LevelRenderContext context)
     {
 
         for (Map.Entry<Integer, IEntity> entry : this.entities.entrySet())
@@ -731,7 +729,7 @@ public abstract class BaseFilmController
 
     }
 
-    protected void renderEntity(WorldRenderContext context, Replay replay, IEntity entity)
+    protected void renderEntity(LevelRenderContext context, Replay replay, IEntity entity)
     {
         if (!replay.actor.get())
         {
@@ -743,7 +741,7 @@ public abstract class BaseFilmController
         }
     }
 
-    protected FilmControllerContext getFilmControllerContext(WorldRenderContext context, Replay replay, IEntity entity)
+    protected FilmControllerContext getFilmControllerContext(LevelRenderContext context, Replay replay, IEntity entity)
     {
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)

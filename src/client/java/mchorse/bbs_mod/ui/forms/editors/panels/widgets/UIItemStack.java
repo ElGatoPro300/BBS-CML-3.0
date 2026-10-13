@@ -111,8 +111,8 @@ public class UIItemStack extends UIElement
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             consumers.setUI(true);
-            context.batcher.getContext().renderItem(this.stack, this.area.mx() - 8, this.area.my() - 8);
-            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), this.stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().item(this.stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), this.stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
         }
 

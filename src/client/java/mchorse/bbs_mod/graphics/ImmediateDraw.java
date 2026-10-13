@@ -49,9 +49,9 @@ public final class ImmediateDraw
                 {
                     GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
                 }
-                if (!preserveBlend && pipeline.getBlendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
+                if (!preserveBlend && pipeline.getColorTargetState() != null && pipeline.getColorTargetState().blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
                 {
-                    BlendFunction blend = pipeline.getBlendFunction().get();
+                    BlendFunction blend = pipeline.getColorTargetState().blendFunction().get();
                     GlStateManager._enableBlend();
                     GlStateManager._blendFuncSeparate(
                         GlConst.toGl(blend.sourceColor()), GlConst.toGl(blend.destColor()),
@@ -82,13 +82,13 @@ public final class ImmediateDraw
                             continue;
                         }
                         int type = GlConst.toGl(element.type());
-                        if (element.usage() == VertexFormatElement.Usage.UV && element.type() != VertexFormatElement.Type.FLOAT)
+                        if ((element == VertexFormatElement.UV1 || element == VertexFormatElement.UV2) && element.type() != VertexFormatElement.Type.FLOAT)
                         {
                             GL30.glVertexAttribIPointer(index, element.count(), type, format.getVertexSize(), format.getOffset(element));
                         }
                         else
                         {
-                            boolean normalized = element.usage() == VertexFormatElement.Usage.COLOR || element.usage() == VertexFormatElement.Usage.NORMAL;
+                            boolean normalized = element.normalized();
                             GL20.glVertexAttribPointer(index, element.count(), type, normalized, format.getVertexSize(), format.getOffset(element));
                         }
                         GL20.glEnableVertexAttribArray(index);
@@ -106,12 +106,12 @@ public final class ImmediateDraw
     private static void drawElements(MeshData.DrawState parameters)
     {
         VertexFormat.Mode mode = parameters.mode();
-        if (mode == VertexFormat.DrawMode.QUADS || mode == VertexFormat.DrawMode.LINES)
+        if (mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.LINES)
         {
             RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
-            int id = ((GlGpuBufferAccessor) indices.getIndexBuffer(parameters.indexCount())).bbs$getId();
+            int id = ((GlGpuBufferAccessor) indices.getBuffer(parameters.indexCount())).bbs$getId();
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
-            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.getIndexType() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
+            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.type() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
         }
         else
         {

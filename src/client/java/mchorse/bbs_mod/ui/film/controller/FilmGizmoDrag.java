@@ -17,7 +17,7 @@ import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -29,7 +29,7 @@ import org.joml.Vector3f;
 final class FilmGizmoDrag
 {
     private final FilmPickingController.Host host;
-    private final WorldRenderContext renderContext;
+    private final LevelRenderContext renderContext;
     private final Replay replay;
     private final IEntity entity;
     private final Form form;
@@ -37,7 +37,7 @@ final class FilmGizmoDrag
     private final float transition;
     private final float tick;
 
-    public FilmGizmoDrag(FilmPickingController.Host host, WorldRenderContext renderContext)
+    public FilmGizmoDrag(FilmPickingController.Host host, LevelRenderContext renderContext)
     {
         this.host = host;
         this.renderContext = renderContext;

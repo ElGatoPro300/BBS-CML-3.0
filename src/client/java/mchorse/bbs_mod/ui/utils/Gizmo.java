@@ -389,7 +389,7 @@ public class Gizmo
                 GlStateManager._disableScissorTest();
                 RenderSystem.disableScissorForRenderTypeDraws();
                 this.sphereHighlight.getFramebuffer().apply();
-                GlStateManager._colorMask(true, true, true, true);
+                BBSRendering.colorMask(true, true, true, true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 GL11.glViewport(
                     Math.round(-(rectX - area.x) * scaleX),
@@ -713,7 +713,7 @@ public class Gizmo
         stack.pushPose();
         this.orientGuide(stack);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float size = 50F * lengthMul;
         float t = 0.0025F * thicknessMul;
@@ -1131,7 +1131,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             building = true;
 
             final BufferBuilder b = builder;
@@ -1158,7 +1158,7 @@ public class Gizmo
 
             if (!building)
             {
-                builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                 building = true;
             }
 
@@ -1201,7 +1201,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {

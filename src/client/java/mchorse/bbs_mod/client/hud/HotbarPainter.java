@@ -4,7 +4,7 @@ import mchorse.bbs_mod.camera.clips.hud.HotbarMotion;
 import mchorse.bbs_mod.data.types.MapType;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
@@ -12,17 +12,17 @@ import net.minecraft.world.item.ItemStack;
 /** Draws a native-sized vanilla HUD into a transparent surface. No player inventory is modified. */
 public final class HotbarPainter
 {
-    private final GuiGraphics context;
+    private final GuiGraphicsExtractor context;
     private final MapType state;
     private final float tick;
     private final HotbarMotion motion;
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick)
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick)
     {
         this(context, state, tick, new HotbarMotion(false, tick, state.getDouble("health"), 20, 0));
     }
 
-    public HotbarPainter(GuiGraphics context, MapType state, float tick, HotbarMotion motion)
+    public HotbarPainter(GuiGraphicsExtractor context, MapType state, float tick, HotbarMotion motion)
     {
         this.motion = motion;
         this.context = context;
@@ -108,12 +108,12 @@ public final class HotbarPainter
                 this.context.pose().scale(1F / scale, (scale + 1F) / 2F);
                 this.context.pose().translate(-x - 8F, -y - 12F);
             }
-            this.context.renderItem(stack, x, y);
+            this.context.item(stack, x, y);
             if (pulse > 0F)
             {
                 this.context.pose().popMatrix();
             }
-            this.context.renderItemDecorations(Minecraft.getInstance().font, stack, x, y);
+            this.context.itemDecorations(Minecraft.getInstance().font, stack, x, y);
         }
     }
 
@@ -219,7 +219,7 @@ public final class HotbarPainter
         {
             String text = Integer.toString(level);
             int x = 122 - Minecraft.getInstance().font.width(text) / 2;
-            this.context.drawString(Minecraft.getInstance().font, text, x, 85, 0xFF80FF20);
+            this.context.text(Minecraft.getInstance().font, text, x, 85, 0xFF80FF20, false);
         }
     }
 

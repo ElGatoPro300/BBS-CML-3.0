@@ -17,8 +17,6 @@ import com.mojang.authlib.GameProfile;
 
 import java.util.UUID;
 
-import PlayerAnimationState;
-
 /** Unspawned player with a scoped animation source during model evaluation. */
 public final class PlayerAnimationEntity extends RemotePlayer
 {

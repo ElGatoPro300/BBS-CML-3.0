@@ -29,7 +29,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Item>
+public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
 {
     private Map<ItemStack, Item> map = new HashMap<>();
 
@@ -53,9 +53,9 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
     }
 
     @Override
-    public Item extractArgument(ItemStack stack)
+    public ItemStack extractArgument(ItemStack stack)
     {
-        return this.get(stack);
+        return stack;
     }
 
     @Override
@@ -65,10 +65,13 @@ public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Ite
     }
 
     @Override
-    public void render(Item item, ItemDisplayContext mode, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
+    public void submit(ItemStack stack, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
     {
+        Item item = this.get(stack);
+
         if (item != null)
         {
+            ItemDisplayContext mode = ItemDisplayContextTracker.resolve();
             GunProperties properties = item.properties;
             Form form = properties.getForm(mode);
             Transform transform = properties.getTransform(mode);

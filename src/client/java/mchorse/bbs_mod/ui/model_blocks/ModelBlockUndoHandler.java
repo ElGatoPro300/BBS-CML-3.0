@@ -92,7 +92,7 @@ public class ModelBlockUndoHandler
             return;
         }
 
-        this.undoManager.pushUndo(new PropertiesUndo(block.getPos(), before, after));
+        this.undoManager.pushUndo(new PropertiesUndo(block.getBlockPos(), before, after));
         this.host.markDirty(block);
         this.host.saveIfNotEditing(block);
     }
@@ -119,11 +119,11 @@ public class ModelBlockUndoHandler
     {
         ModelBlockEntity block = this.host.getModelBlock();
 
-        if (block == null || !block.getPos().equals(pos))
+        if (block == null || !block.getBlockPos().equals(pos))
         {
             for (ModelBlockEntity candidate : this.host.listModelBlocks())
             {
-                if (candidate != null && candidate.getPos().equals(pos))
+                if (candidate != null && candidate.getBlockPos().equals(pos))
                 {
                     block = candidate;
                     this.host.selectModelBlock(candidate);
@@ -133,7 +133,7 @@ public class ModelBlockUndoHandler
             }
         }
 
-        if (block == null || !block.getPos().equals(pos))
+        if (block == null || !block.getBlockPos().equals(pos))
         {
             return;
         }

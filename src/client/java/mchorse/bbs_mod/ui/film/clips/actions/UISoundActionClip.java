@@ -34,7 +34,7 @@ public class UISoundActionClip extends UIActionClip<SoundActionClip>
     {
         super.registerUI();
         this.sound = new UITextbox(256, value -> this.editor.editMultiple(this.clip.sound, field -> field.set(value)));
-        this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundCategory.values()[value.getValue()].name())));
+        this.category = new UIDropdown(value -> this.editor.editMultiple(this.clip.category, field -> field.set(SoundSource.values()[value.getValue()].name())));
 
         for (SoundSource category : SoundSource.values())
         {

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
@@ -27,7 +28,6 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
@@ -40,6 +40,7 @@ import org.joml.Vector4f;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
@@ -67,7 +68,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withShaderDefine("BBS_PICK_TEXTURE")
             .withSampler("Sampler0")
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final RenderPipeline COMPOSITE = RenderPipelines.register(
@@ -77,9 +78,9 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             .withFragmentShader(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "core/model"))
             .withShaderDefine("BBS_FRAMEBUFFER")
             .withSampler("Sampler0")
-            .withBlend(BlendFunction.TRANSLUCENT)
+            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withCull(false)
-            .withVertexFormat(DefaultVertexFormat.NEW_ENTITY, VertexFormat.DrawMode.TRIANGLES)
+            .withVertexFormat(DefaultVertexFormat.ENTITY, VertexFormat.Mode.TRIANGLES)
             .build());
 
     private static final Quad quad = new Quad();
@@ -164,7 +165,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
                 framebuffer.apply();
                 GlStateManager._disableScissorTest();
                 RenderSystem.disableScissorForRenderTypeDraws();
-                GlStateManager._colorMask(true, true, true, true);
+                BBSRendering.colorMask(true, true, true, true);
                 GlStateManager._depthMask(true);
                 GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
                 GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
@@ -193,7 +194,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             }
         }
 
-        VertexFormat format = DefaultVertexFormat.NEW_ENTITY;
+        VertexFormat format = DefaultVertexFormat.ENTITY;
         RenderPipeline pipeline = context.isPicking()
             ? PICK_COMPOSITE
             : COMPOSITE;
@@ -248,7 +249,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         GlStateManager._bindTexture(texture.id);
         BBSModClient.getTextures().bindTexture(texture);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, format);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, format);
 
         /* Front */
         this.fill(format, builder, matrix, quad.p3.x, quad.p3.y, color, uvQuad.p3.x, uvQuad.p3.y, overlay, light, entry, 1F);
@@ -284,7 +285,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
             return consumer.addVertex(matrix, x, y, 0F).setUv(u, v).setColor(color.r, color.g, color.b, color.a);
         }
 
-        return consumer.addVertex(matrix, x, y, 0F).setColor(color.r, color.g, color.b, color.a).texture(u, v).overlay(overlay).light(light).normal(entry, 0F, 0F, nz);
+        return consumer.addVertex(matrix, x, y, 0F).setColor(color.r, color.g, color.b, color.a).setUv(u, v).setOverlay(overlay).setLight(light).setNormal(entry, 0F, 0F, nz);
     }
 
     @Override

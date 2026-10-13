@@ -96,8 +96,8 @@ public class UIBlockStateEditor extends UIElement
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
             consumers.setUI(true);
-            context.batcher.getContext().renderItem(stack, this.area.mx() - 8, this.area.my() - 8);
-            context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().item(stack, this.area.mx() - 8, this.area.my() - 8);
+            context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), stack, this.area.mx() - 8, this.area.my() - 8);
             consumers.setUI(false);
         }
 

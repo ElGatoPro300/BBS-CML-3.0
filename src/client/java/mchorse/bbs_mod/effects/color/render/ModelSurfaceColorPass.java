@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -62,7 +63,7 @@ public final class ModelSurfaceColorPass
             GL11.glBlendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             MaskedModelColorPass.renderSurface(glow, 2, root, program,
-                selected -> draw.render(selected, emission, LightmapTextureManager.MAX_LIGHT_COORDINATE));
+                selected -> draw.render(selected, emission, LightTexture.FULL_BRIGHT));
         }
     }
 

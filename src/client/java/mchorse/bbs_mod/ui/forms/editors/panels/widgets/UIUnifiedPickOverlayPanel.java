@@ -467,7 +467,7 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
 
             menu.actions.add(new ContextAction(Icons.BLOCK, key, () ->
             {
-                BlockState nextState = this.blockState.with((Property) property, (Comparable) value);
+                BlockState nextState = this.blockState.setValue((Property) property, (Comparable) value);
 
                 this.acceptBlock(nextState);
                 this.fillBlockProperties(nextState);
@@ -574,8 +574,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                     CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
                     consumers.setUI(true);
-                    context.batcher.getContext().renderItem(stack, x + 2, y + 2);
-                    context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, x + 2, y + 2);
+                    context.batcher.getContext().item(stack, x + 2, y + 2);
+                    context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), stack, x + 2, y + 2);
                     consumers.setUI(false);
                 }
 
@@ -629,8 +629,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
                 CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
                 consumers.setUI(true);
-                context.batcher.getContext().renderItem(stack, iconLeft + 1, iconTop + 1);
-                context.batcher.getContext().renderItemDecorations(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
+                context.batcher.getContext().item(stack, iconLeft + 1, iconTop + 1);
+                context.batcher.getContext().itemDecorations(context.batcher.getFont().getRenderer(), stack, iconLeft + 1, iconTop + 1);
                 consumers.setUI(false);
             }
 

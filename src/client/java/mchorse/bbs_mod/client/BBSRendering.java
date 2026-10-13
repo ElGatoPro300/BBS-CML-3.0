@@ -41,16 +41,15 @@ import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.iris.ShaderCurves;
 import mchorse.bbs_mod.utils.sodium.SodiumUtils;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
-import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
+import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraft.world.level.dimension.DimensionType;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
@@ -60,8 +59,10 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.MainTarget;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.pipeline.RenderTarget;
@@ -244,7 +245,7 @@ public class BBSRendering
 
         ModelBlockEntityUpdateCallback.EVENT.register((entity) ->
         {
-            if (entity.getWorld().isClient())
+            if (entity.getLevel() != null && entity.getLevel().isClientSide())
             {
                 capturedModelBlocks.add(entity);
             }
@@ -485,20 +486,9 @@ public class BBSRendering
 
     public static void onRenderChunkLayer(Matrix4f positionMatrix)
     {
-        WorldRenderContextImpl worldRenderContext = new WorldRenderContextImpl();
-        Minecraft mc = Minecraft.getInstance();
-
-        worldRenderContext.prepare(
-            mc.gameRenderer, mc.levelRenderer, null, null, null, mc.renderBuffers().bufferSource()
-        );
-
-        if (isIrisShadersEnabled())
-        {
-            renderCoolStuff(worldRenderContext);
-        }
     }
 
-    public static void renderHud(GuiGraphics drawContext, float tickDelta)
+    public static void renderHud(GuiGraphicsExtractor drawContext, float tickDelta)
     {
         Batcher2D batcher2D = new Batcher2D(drawContext);
         VideoRecorder videoRecorder = BBSModClient.getVideoRecorder();
@@ -533,7 +523,7 @@ public class BBSRendering
 
     public static void restoreGuiRenderState()
     {
-        GlStateManager._colorMask(true, true, true, true);
+        colorMask(true, true, true, true);
         GlStateManager._depthMask(true);
         GlStateManager._enableBlend();
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
@@ -551,16 +541,16 @@ public class BBSRendering
         batcher2D.textCard(label, iconX + 3, y + 4, Colors.WHITE, Colors.A50);
     }
 
-    public static void renderCoolStuff(WorldRenderContext worldRenderContext)
+    public static void renderCoolStuff(LevelRenderContext worldRenderContext)
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
-            if (worldRenderContext.matrices() == null && worldRenderContext instanceof WorldRenderContextImpl impl)
+            if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)
             {
                 /* Minecraft 1.21.4 and Iris shadow passes already install the view in
                  * RenderSystem's model-view stack. Match the identity stack used for
                  * vanilla entities so buffered geometry and VAOs apply it only once. */
-                impl.setMatrixStack(new PoseStack());
+                impl.setPoseStack(new PoseStack());
             }
 
             InverseView.set(new Matrix3f().rotation(Minecraft.getInstance().gameRenderer.getMainCamera().rotation()));
@@ -640,14 +630,10 @@ public class BBSRendering
     {
         Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.level != null && client.level.dimensionType().cardinalLightType() == DimensionType.CardinalLightType.NETHER)
+        if (client != null && client.level != null && client.gameRenderer != null)
         {
-            Minecraft.getInstance().gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
-
-            return;
+            client.gameRenderer.getLighting().setupFor(Lighting.Entry.LEVEL);
         }
-
-        setupWorldLevelDiffuseLighting();
     }
 
     /**
@@ -663,7 +649,7 @@ public class BBSRendering
 
         BlockPos pos = BlockPos.containing(entity.getX(), entity.getY(), entity.getZ());
 
-        return LevelRenderer.getLightColor(entity.getWorld(), pos);
+        return LevelRenderer.getLightCoords(entity.getWorld(), pos);
     }
 
     /**
@@ -890,11 +876,11 @@ public class BBSRendering
 
     public static void setProjectionMatrix(Matrix4f matrix, ProjectionType projectionType)
     {
-        if (matrix != null)
+        if (RenderSystem.getDynamicUniforms() != null && matrix != null)
         {
-            /* Each nested viewport needs its own immutable slice until the frame completes. */
-            RenderSystem.setProjectionMatrix(RenderSystem.getDynamicUniforms().write(matrix,
-                new Vector4f(1F), new Vector3f(), new Matrix4f()), projectionType);
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(matrix,
+                new Vector4f(1F), new Vector3f(), new Matrix4f());
+            RenderSystem.setProjectionMatrix(slice, projectionType);
         }
     }
 
@@ -1008,5 +994,11 @@ public class BBSRendering
     public static boolean shouldHideChromaBlockEntity(BlockEntity blockEntity)
     {
         return getChromaSkyColorArgb() != null;
+    }
+
+    public static void colorMask(boolean red, boolean green, boolean blue, boolean alpha)
+    {
+        int mask = (red ? ColorTargetState.WRITE_RED : 0) | (green ? ColorTargetState.WRITE_GREEN : 0) | (blue ? ColorTargetState.WRITE_BLUE : 0) | (alpha ? ColorTargetState.WRITE_ALPHA : 0);
+        GlStateManager._colorMask(mask);
     }
 }

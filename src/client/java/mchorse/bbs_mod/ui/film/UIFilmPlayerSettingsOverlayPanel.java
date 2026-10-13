@@ -48,7 +48,7 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
         this.xpProgress.limit(0, 1).increment(0.01D).setValue(this.film.xpProgress.get());
 
         this.replaceInventory = new UIButton(UIKeys.FILM_REPLACE_INVENTORY, (b) ->
-            BaseValue.edit(this.film.inventory, (inv) -> inv.fromPlayer(MinecraftClient.getInstance().player)));
+            BaseValue.edit(this.film.inventory, (inv) -> inv.fromPlayer(Minecraft.getInstance().player)));
         this.replaceInventory.setEnabled(Minecraft.getInstance().player != null);
         this.replaceInventory.w(1F);
 

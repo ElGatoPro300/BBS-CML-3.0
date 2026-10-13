@@ -46,7 +46,7 @@ public class GizmoRings
 
         stack.last().pose().set(modelView);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.sphere(builder, stack, radius, 24, 24, r, g, b, a);
         try (RenderPassState state = new RenderPassState())
@@ -88,7 +88,7 @@ public class GizmoRings
             newStack.last().pose().rotateX(MathUtils.PI / 2F);
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, newStack, Axis.Y, radius, thickness, r, g, b, arc.x, arc.y,
             64, 12, arc.y < 360F ? RING_TAPER_DEGREES : 0F, alpha);
@@ -114,7 +114,7 @@ public class GizmoRings
             stack.mulPose(new Quaternionf().rotationTo(0F, 1F, 0F, toCamera.x, toCamera.y, toCamera.z));
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         Draw.arc3D(builder, stack, Axis.Y, radius, thickness, r, g, b, 0F, 360F, 64, 12, 0F, a);
         Draw.flush(builder, Draw.getPositionColorLayer());

@@ -58,7 +58,7 @@ public class WorldControlHelper
 
         Minecraft mc = Minecraft.getInstance();
 
-        return mc.level != null ? mc.level.getDayTime() % 24000L : 0L;
+        return mc.level != null ? mc.level.getOverworldClockTime() % 24000L : 0L;
     }
 
     public static void setTimeOfDay(long time)
@@ -70,16 +70,7 @@ public class WorldControlHelper
 
         if (server != null)
         {
-            server.execute(() ->
-            {
-                ServerLevel world = server.overworld();
-
-                if (world != null)
-                {
-                    world.setDayTime(time);
-                }
-            });
-
+            sendSilentCommandOnServer(server, "time set " + time);
             return;
         }
 

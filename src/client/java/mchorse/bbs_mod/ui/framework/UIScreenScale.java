@@ -19,7 +19,7 @@ public final class UIScreenScale
 
         if (!this.refresh(client))
         {
-            client.resizeDisplay();
+            client.resizeGui();
         }
     }
 
@@ -29,7 +29,7 @@ public final class UIScreenScale
         {
             this.active = false;
             client.options.guiScale().set(this.originalScale);
-            client.resizeDisplay();
+            client.resizeGui();
         }
     }
 
@@ -57,7 +57,7 @@ public final class UIScreenScale
         try
         {
             client.options.guiScale().set(scale);
-            client.resizeDisplay();
+            client.resizeGui();
         }
         finally
         {

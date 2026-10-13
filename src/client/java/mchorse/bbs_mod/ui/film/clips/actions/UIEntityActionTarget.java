@@ -9,6 +9,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.UITransformRow;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 
+import net.minecraft.client.Minecraft;
+import net.minecraft.world.phys.EntityHitResult;
+
 public class UIEntityActionTarget extends UISection
 {
     private final EntityActionTarget target;
@@ -33,7 +36,7 @@ public class UIEntityActionTarget extends UISection
         this.radius.limit(0D, 64D).tooltip(UIKeys.ACTIONS_ENTITY_RADIUS);
         UIButton pick = new UIButton(UIKeys.GENERAL_PICK, button ->
         {
-            if (MinecraftClient.getInstance().crosshairTarget instanceof EntityHitResult hit)
+            if (Minecraft.getInstance().hitResult instanceof EntityHitResult hit)
             {
                 editor.editMultiple(target, field -> field.capture(hit.getEntity()));
                 this.fill();

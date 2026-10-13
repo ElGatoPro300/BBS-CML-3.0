@@ -12,6 +12,7 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.random.WeightedList;
 import net.minecraft.world.TickRateManager;
 import net.minecraft.world.attribute.EnvironmentAttributeSystem;
+import net.minecraft.world.clock.ClockManager;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
@@ -171,7 +172,6 @@ public class StructureWorld extends Level
         return this.delegate.enabledFeatures();
     }
 
-    @Override
     public float getShade(Direction direction, boolean shaded)
     {
         return StructureLighting.getBrightness(direction, shaded);
@@ -302,6 +302,12 @@ public class StructureWorld extends Level
     public WorldBorder getWorldBorder()
     {
         return this.delegate.getWorldBorder();
+    }
+
+    @Override
+    public ClockManager clockManager()
+    {
+        return this.delegate.clockManager();
     }
 
     @Override

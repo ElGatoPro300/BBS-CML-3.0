@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -11,13 +12,26 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.core.Direction;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.QuadInstance;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import java.util.ArrayList;
+import java.util.List;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
@@ -48,7 +62,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         consumers.setSubstitute(BBSRendering.getColorConsumer(set));
         consumers.setUI(true);
-        Minecraft.getInstance().getBlockRenderer().renderSingleBlock(this.form.blockState.get(), matrices, consumers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+        this.renderSingleBlock(this.form.blockState.get(), matrices, consumers, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
         consumers.endBatch();
         consumers.setUI(false);
         consumers.setSubstitute(null);
@@ -87,7 +101,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             tint.mul(set);
 
             consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            Minecraft.getInstance().getBlockRenderer().renderSingleBlock(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
+            this.renderSingleBlock(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
             consumers.endBatch();
             consumers.setSubstitute(null);
         }
@@ -99,5 +113,61 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         context.stack.popPose();
 
         GlStateManager._enableDepthTest();
+    }
+
+    private void renderSingleBlock(BlockState blockState, PoseStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
+        BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(blockState);
+
+        if (model == null)
+        {
+            return;
+        }
+
+        List<BlockStateModelPart> parts = new ArrayList<>();
+        model.collectParts(RandomSource.create(42L), parts);
+        ChunkSectionLayer layer = ChunkSectionLayer.SOLID;
+
+        outer: for (BlockStateModelPart part : parts)
+        {
+            for (Direction direction : Direction.values())
+            {
+                for (BakedQuad quad : part.getQuads(direction))
+                {
+                    layer = quad.materialInfo().layer();
+                    break outer;
+                }
+            }
+
+            for (BakedQuad quad : part.getQuads(null))
+            {
+                layer = quad.materialInfo().layer();
+                break outer;
+            }
+        }
+
+        RenderType renderType = layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockSheet() : Sheets.cutoutBlockSheet();
+        VertexConsumer buffer = consumers.getBuffer(renderType);
+        QuadInstance instance = new QuadInstance();
+
+        instance.setLightCoords(light);
+        instance.setOverlayCoords(overlay);
+        instance.setColor(0xFFFFFFFF);
+
+        for (BlockStateModelPart part : parts)
+        {
+            for (Direction direction : Direction.values())
+            {
+                for (BakedQuad quad : part.getQuads(direction))
+                {
+                    buffer.putBakedQuad(stack.last(), quad, instance);
+                }
+            }
+
+            for (BakedQuad quad : part.getQuads(null))
+            {
+                buffer.putBakedQuad(stack.last(), quad, instance);
+            }
+        }
     }
 }

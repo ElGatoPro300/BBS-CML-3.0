@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
 import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -29,7 +30,7 @@ public class Framebuffer
     public static void bindMinecraft(RenderTarget framebuffer)
     {
         GlTexture color = (GlTexture) framebuffer.getColorTexture();
-        GlDevice backend = (GlDevice) RenderSystem.getDevice();
+        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
         int target = color.getFbo(backend.directStateAccess(), framebuffer.getDepthTexture());
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);

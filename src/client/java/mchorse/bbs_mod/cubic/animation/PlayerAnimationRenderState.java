@@ -4,10 +4,11 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
+import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.util.Mth;
 
-/** Adapts recorded limb inputs to the 1.21.4 vanilla biped state contract. */
-public final class PlayerAnimationRenderState extends BipedEntityRenderState
+/** Adapts recorded limb inputs to the 26.1 vanilla humanoid state contract. */
+public final class PlayerAnimationRenderState extends HumanoidRenderState
 {
     public IEntity target;
     public float transition;
@@ -17,17 +18,17 @@ public final class PlayerAnimationRenderState extends BipedEntityRenderState
         HumanoidMobRenderer.extractHumanoidRenderState(entity, this, transition, Minecraft.getInstance().getItemModelResolver());
         this.target = target;
         this.transition = transition;
-        this.age = target.getAge() + transition;
+        this.ageInTicks = target.getAge() + transition;
         this.pose = target.getEntityPose();
-        this.isInSneakingPose = entity.isShiftKeyDown();
-        this.baby = false;
-        this.baseScale = 1F;
+        this.isCrouching = entity.isShiftKeyDown();
+        this.isBaby = false;
+        this.scale = 1F;
         this.ageScale = 1F;
         boolean sleeping = target.getPlayerAnimationState().isSleeping();
-        this.limbSwingAnimationProgress = sleeping ? 0F : target.getLimbPos(transition);
-        this.limbSwingAmplitude = sleeping ? 0F : target.getLimbSpeed(transition);
-        this.relativeHeadYaw = sleeping ? 0F : Mth.rotLerp(transition, target.getPrevHeadYaw(), target.getHeadYaw())
+        this.walkAnimationPos = sleeping ? 0F : target.getLimbPos(transition);
+        this.walkAnimationSpeed = sleeping ? 0F : target.getLimbSpeed(transition);
+        this.yRot = sleeping ? 0F : Mth.rotLerp(transition, target.getPrevHeadYaw(), target.getHeadYaw())
             - Mth.rotLerp(transition, target.getPrevBodyYaw(), target.getBodyYaw());
-        this.pitch = sleeping ? 0F : Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
+        this.xRot = sleeping ? 0F : Mth.lerp(transition, target.getPrevPitch(), target.getPitch());
     }
 }

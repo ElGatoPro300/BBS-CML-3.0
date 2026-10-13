@@ -55,7 +55,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._depthMask(false);
                 GlStateManager._disableBlend();
                 GlStateManager._disableCull();
-                GlStateManager._colorMask(true, true, true, true);
+                BBSRendering.colorMask(true, true, true, true);
                 GL11.glDisable(GL11.GL_STENCIL_TEST);
                 this.visible.buffer.apply();
                 GlProgram visibility = BBSShaders.getGlowVisibility();

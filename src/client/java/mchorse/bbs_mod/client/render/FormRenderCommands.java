@@ -124,8 +124,9 @@ public final class FormRenderCommands implements AutoCloseable
         if (this.depth == this.dispatchers.size())
         {
             this.dispatchers.add(new FeatureRenderDispatcher(new SubmitNodeStorage(),
-                client.getBlockRenderer(), FormUtilsClient.getProvider(), client.getAtlasManager(),
-                client.renderBuffers().outlineBufferSource(), client.renderBuffers().crumblingBufferSource(), client.font));
+                client.getModelManager(), FormUtilsClient.getProvider(), client.getAtlasManager(),
+                client.renderBuffers().outlineBufferSource(), client.renderBuffers().crumblingBufferSource(), client.font,
+                client.gameRenderer.getGameRenderState()));
         }
 
         FeatureRenderDispatcher dispatcher = this.dispatchers.get(this.depth++);

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.graphics;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlCommandEncoderAccessor;
 
 import com.mojang.blaze3d.ProjectionType;
@@ -33,12 +34,12 @@ public final class RenderPassState implements AutoCloseable
     private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
-    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().isEnabled();
+    private final boolean layerScissor = RenderSystem.getScissorStateForRenderTypeDraws().enabled();
     private final int[] layerScissorBox = {
-        RenderSystem.getScissorStateForRenderTypeDraws().getX(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getY(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getWidth(),
-        RenderSystem.getScissorStateForRenderTypeDraws().getHeight()
+        RenderSystem.getScissorStateForRenderTypeDraws().x(),
+        RenderSystem.getScissorStateForRenderTypeDraws().y(),
+        RenderSystem.getScissorStateForRenderTypeDraws().width(),
+        RenderSystem.getScissorStateForRenderTypeDraws().height()
     };
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
     private final boolean stencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
@@ -98,7 +99,7 @@ public final class RenderPassState implements AutoCloseable
         GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(true);
         GlStateManager._disableBlend();
-        GlStateManager._colorMask(true, true, true, true);
+        BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
 
@@ -165,7 +166,7 @@ public final class RenderPassState implements AutoCloseable
         setCapability(GL11.GL_DITHER, this.dither);
         GlStateManager._depthFunc(this.depthFunc);
         GlStateManager._depthMask(this.depthMask);
-        GlStateManager._colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
+        BBSRendering.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
         GlStateManager._blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
 

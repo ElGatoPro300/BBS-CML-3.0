@@ -20,7 +20,7 @@ import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
@@ -54,7 +54,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     public ActorEntityRenderState createShadowState(ActorEntity entity, float radius, float opacity, float tickDelta)
     {
         ActorEntityRenderState state = this.createRenderState();
-        this.updateRenderState(entity, state, tickDelta);
+        this.extractRenderState(entity, state, tickDelta);
         state.customShadowRadius = radius;
         state.customShadowOpacity = opacity;
         this.finalizeRenderState(entity, state);
@@ -73,20 +73,20 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     }
 
     @Override
-    protected float getShadowOpacity(ActorEntityRenderState state)
+    protected float getShadowStrength(ActorEntityRenderState state)
     {
         return state.customShadowOpacity;
     }
 
     @Override
-    public void updateRenderState(ActorEntity livingEntity, ActorEntityRenderState state, float tickDelta)
+    public void extractRenderState(ActorEntity livingEntity, ActorEntityRenderState state, float tickDelta)
     {
         super.extractRenderState(livingEntity, state, tickDelta);
 
         state.actor = livingEntity;
         state.form = livingEntity.getForm();
         state.entity = livingEntity.getWrappingEntity();
-        state.bodyYaw = Mth.rotLerp(tickDelta, livingEntity.lastBodyYaw, livingEntity.bodyYaw);
+        state.bodyYaw = Mth.rotLerp(tickDelta, livingEntity.yBodyRotO, livingEntity.yBodyRot);
         state.deathTime = livingEntity.deathTime;
         state.pose = livingEntity.getPose();
         state.overlay = OverlayTexture.NO_OVERLAY;
@@ -95,7 +95,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     }
 
     @Override
-    public void render(ActorEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
+    public void submit(ActorEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
@@ -114,7 +114,7 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
             if (state.form != null)
             {
                 FormUtilsClient.render(state.form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightColor(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
+                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
             }
 

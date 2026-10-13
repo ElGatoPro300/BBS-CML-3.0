@@ -35,6 +35,7 @@ import mchorse.bbs_mod.forms.renderers.VideoFormRenderer;
 import mchorse.bbs_mod.ui.framework.UIContext;
 
 import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.entity.ThrownTridentRenderer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.ModelBakery;
@@ -80,28 +81,30 @@ public class FormUtilsClient
         {
             SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
 
-            assignAllocator(layers, Sheets.solidBlockSheet());
             assignAllocator(layers, Sheets.cutoutBlockSheet());
-            assignAllocator(layers, Sheets.bannerSheet());
+            assignAllocator(layers, Sheets.cutoutBlockItemSheet());
+            assignAllocator(layers, Sheets.cutoutItemSheet());
+            assignAllocator(layers, Sheets.translucentBlockSheet());
+            assignAllocator(layers, Sheets.translucentBlockItemSheet());
             assignAllocator(layers, Sheets.translucentItemSheet());
-            assignAllocator(layers, Sheets.shieldSheet());
-            assignAllocator(layers, Sheets.bedSheet());
-            assignAllocator(layers, Sheets.shulkerBoxSheet());
-            assignAllocator(layers, Sheets.signSheet());
-            assignAllocator(layers, Sheets.hangingSignSheet());
-            assignAllocator(layers, Sheets.chestSheet());
+            assignAllocator(layers, Sheets.armorTrimsSheet(false));
+            assignAllocator(layers, Sheets.armorTrimsSheet(true));
+            assignAllocator(layers, RenderTypes.solidMovingBlock());
+            assignAllocator(layers, RenderTypes.cutoutMovingBlock());
+            assignAllocator(layers, RenderTypes.translucentMovingBlock());
             assignAllocator(layers, RenderTypes.armorEntityGlint());
             assignAllocator(layers, RenderTypes.glint());
             assignAllocator(layers, RenderTypes.glintTranslucent());
             assignAllocator(layers, RenderTypes.entityGlint());
             assignAllocator(layers, RenderTypes.waterMask());
+            assignAllocator(layers, RenderTypes.entitySolid(ThrownTridentRenderer.TRIDENT_LOCATION));
 
             for (RenderType layer : ModelBakery.DESTROY_TYPES)
             {
                 assignAllocator(layers, layer);
             }
 
-            customVertexConsumerProvider = new CustomVertexConsumerProvider(new ByteBufferBuilder(1536), layers);
+            customVertexConsumerProvider = new CustomVertexConsumerProvider(new ByteBufferBuilder(512 * 1024), layers);
         }
 
         return customVertexConsumerProvider;

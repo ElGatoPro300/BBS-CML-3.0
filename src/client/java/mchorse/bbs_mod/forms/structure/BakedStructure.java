@@ -4,20 +4,18 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandler;
-import net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderHandlerRegistry;
-
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.ItemBlockRenderTypes;
 import net.minecraft.client.renderer.Sheets;
-import net.minecraft.client.renderer.block.BlockRenderDispatcher;
-import net.minecraft.client.renderer.block.model.BakedQuad;
-import net.minecraft.client.renderer.block.model.BlockModelPart;
-import net.minecraft.client.renderer.block.model.BlockStateModel;
+import net.minecraft.client.renderer.block.FluidModel;
+import net.minecraft.client.renderer.block.FluidRenderer;
+import net.minecraft.client.renderer.block.ModelBlockRenderer;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.util.RandomSource;
@@ -88,19 +86,19 @@ public class BakedStructure
     {
         BakedStructure result = new BakedStructure(world);
 
-        BlockRenderDispatcher manager = Minecraft.getInstance().getBlockRenderer();
+        ModelBlockRenderer modelRenderer = new ModelBlockRenderer(true, true, Minecraft.getInstance().getBlockColors());
+        FluidRenderer fluidRenderer = new FluidRenderer(Minecraft.getInstance().getModelManager().getFluidStateModelSet());
         RandomSource random = RandomSource.create();
         PoseStack matrices = new PoseStack();
-        TransformingVertexConsumer fluidConsumer = new TransformingVertexConsumer(new Matrix4f(), new Matrix3f());
 
         for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
         {
-            result.collectSprites(manager, world, e.getKey(), e.getValue(), random);
+            result.collectSprites(world, e.getKey(), e.getValue(), random);
         }
 
         for (ChunkSectionLayer layer : ChunkSectionLayer.values())
         {
-            BufferBuilder builder = beginBuffer(VertexFormat.DrawMode.QUADS, DefaultVertexFormat.BLOCK);
+            BufferBuilder builder = beginBuffer(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
 
             for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
             {
@@ -108,20 +106,37 @@ public class BakedStructure
                 BlockState state = e.getValue();
                 FluidState fluid = state.getFluidState();
 
-                if (renderFluid && !fluid.isEmpty() && ItemBlockRenderTypes.getRenderLayer(fluid) == layer)
+                if (renderFluid && !fluid.isEmpty())
                 {
-                    fluidConsumer.target(builder, pos.getX() & ~15, pos.getY() & ~15, pos.getZ() & ~15);
-                    manager.renderLiquid(pos, world, fluidConsumer, state, fluid);
+                    FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid);
+
+                    if (fluidModel != null && fluidModel.layer() == layer)
+                    {
+                        fluidRenderer.tesselate(world, pos, (l) -> builder, state, fluid);
+                    }
                 }
 
-                if (state.getRenderShape() == RenderShape.MODEL && ItemBlockRenderTypes.getChunkRenderType(state) == layer)
+                if (state.getRenderShape() == RenderShape.MODEL)
                 {
-                    matrices.pushPose();
-                    matrices.translate(pos.getX(), pos.getY(), pos.getZ());
-                    BlockStateModel model = manager.getBlockModel(state);
-                    random.setSeed(state.getSeed(pos));
-                    manager.renderBatched(state, pos, world, matrices, builder, true, model.collectParts(random));
-                    matrices.popPose();
+                    BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
+
+                    if (model != null)
+                    {
+                        matrices.pushPose();
+                        matrices.translate(pos.getX(), pos.getY(), pos.getZ());
+                        modelRenderer.tesselateBlock(
+                            (x, y, z, quad, instance) ->
+                            {
+                                if (quad.materialInfo().layer() == layer)
+                                {
+                                    builder.putBakedQuad(matrices.last(), quad, instance);
+                                }
+                            },
+                            0F, 0F, 0F,
+                            world, pos, state, model, state.getSeed(pos)
+                        );
+                        matrices.popPose();
+                    }
                 }
             }
 
@@ -135,7 +150,7 @@ public class BakedStructure
             ByteBuffer copy = baked.data();
             int vertexCount = baked.vertexCount();
 
-            if (!layer.sortOnUpload())
+            if (!layer.translucent())
             {
                 forceOpaque(copy, vertexCount);
             }
@@ -146,27 +161,31 @@ public class BakedStructure
         return result;
     }
 
-    private void collectSprites(BlockRenderDispatcher manager, StructureRenderWorld world, BlockPos pos, BlockState state, RandomSource random)
+    private void collectSprites(StructureRenderWorld world, BlockPos pos, BlockState state, RandomSource random)
     {
         if (state.getRenderShape() == RenderShape.MODEL)
         {
-            BlockStateModel model = manager.getBlockModel(state);
+            BlockStateModel model = Minecraft.getInstance().getModelManager().getBlockStateModelSet().get(state);
 
-            random.setSeed(state.getSeed(pos));
-
-            for (BlockModelPart part : model.collectParts(random))
+            if (model != null)
             {
-                for (Direction direction : DIRECTIONS)
-                {
-                    for (BakedQuad quad : part.getQuads(direction))
-                    {
-                        this.sprites.add(quad.sprite());
-                    }
-                }
+                List<BlockStateModelPart> parts = new ArrayList<>();
+                model.collectParts(random, parts);
 
-                for (BakedQuad quad : part.getQuads(null))
+                for (BlockStateModelPart part : parts)
                 {
-                    this.sprites.add(quad.sprite());
+                    for (Direction direction : DIRECTIONS)
+                    {
+                        for (BakedQuad quad : part.getQuads(direction))
+                        {
+                            this.sprites.add(quad.materialInfo().sprite());
+                        }
+                    }
+
+                    for (BakedQuad quad : part.getQuads(null))
+                    {
+                        this.sprites.add(quad.materialInfo().sprite());
+                    }
                 }
             }
         }
@@ -175,16 +194,17 @@ public class BakedStructure
 
         if (!fluid.isEmpty())
         {
-            FluidRenderHandler handler = FluidRenderHandlerRegistry.INSTANCE.get(fluid.getType());
+            FluidModel fluidModel = Minecraft.getInstance().getModelManager().getFluidStateModelSet().get(fluid);
 
-            if (handler != null)
+            if (fluidModel != null)
             {
-                for (TextureAtlasSprite sprite : handler.getFluidSprites(world, pos, fluid))
+                if (fluidModel.stillMaterial() != null)
                 {
-                    if (sprite != null)
-                    {
-                        this.sprites.add(sprite);
-                    }
+                    this.sprites.add(fluidModel.stillMaterial().sprite());
+                }
+                if (fluidModel.flowingMaterial() != null)
+                {
+                    this.sprites.add(fluidModel.flowingMaterial().sprite());
                 }
             }
         }
@@ -205,7 +225,7 @@ public class BakedStructure
 
     private static RenderType getEntityLayer(ChunkSectionLayer blockLayer)
     {
-        if (blockLayer.sortOnUpload())
+        if (blockLayer.translucent())
         {
             return Sheets.translucentItemSheet();
         }
@@ -236,7 +256,7 @@ public class BakedStructure
             {
                 target = getEntityLayer(baked.layer());
             }
-            else if (baked.layer().sortOnUpload())
+            else if (baked.layer().translucent())
             {
                 target = Sheets.translucentItemSheet();
             }

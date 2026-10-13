@@ -141,7 +141,7 @@ public final class ModelFormDrawPipeline
 
             try
             {
-                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
+                if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).is(Items.ELYTRA))
                 {
                     this.elytra.render(stack, consumers, target, light, transition);
                 }

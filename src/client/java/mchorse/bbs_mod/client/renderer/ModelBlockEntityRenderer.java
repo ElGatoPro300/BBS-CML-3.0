@@ -37,7 +37,7 @@ import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.phys.Vec3;
@@ -66,15 +66,15 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             return;
         }
 
-        if (entity == null || entity.getEntityWorld() != world)
+        if (entity == null || entity.level() != world)
         {
             entity = new ActorEntity(BBSMod.ACTOR_ENTITY, world);
         }
 
         entity.setPos(x, y, z);
-        entity.lastRenderX = x;
-        entity.lastRenderY = y;
-        entity.lastRenderZ = z;
+        entity.xo = x;
+        entity.yo = y;
+        entity.zo = z;
 
         if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen()) || radius <= 0F || opacity <= 0F)
         {
@@ -122,7 +122,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     }
 
     @Override
-    public void updateRenderState(ModelBlockEntity blockEntity, ModelBlockEntityRenderState state, float tickProgress, Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay)
+    public void extractRenderState(ModelBlockEntity blockEntity, ModelBlockEntityRenderState state, float tickProgress, Vec3 cameraPos, ModelFeatureRenderer.CrumblingOverlay crumblingOverlay)
     {
         BlockEntityRenderer.super.extractRenderState(blockEntity, state, tickProgress, cameraPos, crumblingOverlay);
         state.entity = blockEntity;
@@ -141,7 +141,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     }
 
     @Override
-    public void render(ModelBlockEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
+    public void submit(ModelBlockEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
@@ -155,7 +155,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             Minecraft mc = Minecraft.getInstance();
             ModelProperties properties = entity.getProperties();
             Transform transform = properties.getTransform();
-            BlockPos pos = entity.getPos();
+            BlockPos pos = entity.getBlockPos();
 
             matrices.pushPose();
             matrices.translate(0.5F, 0F, 0.5F);
@@ -183,7 +183,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 MatrixStackUtils.applyTransform(matrices, applied);
 
-                int lightAbove = LevelRenderer.getLightColor(entity.getWorld(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
+                int lightAbove = LevelRenderer.getLightCoords(entity.getLevel(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
                 Camera camera = mc.gameRenderer.getMainCamera();
 
                 GlStateManager._enableDepthTest();
@@ -236,7 +236,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             ? mc.player.getEyePosition(tickDelta)
             : camera.position();
 
-        BlockPos pos = entity.getPos();
+        BlockPos pos = entity.getBlockPos();
         double x = pos.getX() + 0.5D + transform.translate.x;
         double y = pos.getY() + transform.translate.y;
         double z = pos.getZ() + 0.5D + transform.translate.z;

@@ -58,7 +58,7 @@ import mchorse.bbs_mod.utils.RayTracing;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -124,7 +124,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     private final Matrix4f gizmoComposed = new Matrix4f();
     private boolean hasGizmoPlacement;
     private final ModelBlockUndoHandler undoHandler = new ModelBlockUndoHandler(new ModelBlockUndoHost());
-    private WorldRenderContext worldRenderContext;
+    private LevelRenderContext worldRenderContext;
 
     public UIModelBlockPanel(UIDashboard dashboard)
     {
@@ -140,7 +140,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             if (blockHitResult.getType() != HitResult.Type.MISS)
             {
                 Vec3 hit = blockHitResult.getLocation();
-                BlockPos pos = this.modelBlock.getPos();
+                BlockPos pos = this.modelBlock.getBlockPos();
 
                 this.undoHandler.capture(() ->
                 {
@@ -290,7 +290,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.undoHandler.capture(() ->
             {
                 this.modelBlock.getProperties().setGlobal(b.getValue());
-                MinecraftClient.getInstance().worldRenderer.reload();
+                Minecraft.getInstance().levelRenderer.allChanged();
             });
         });
         this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) ->
@@ -437,7 +437,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     {
         if (this.modelBlock != null)
         {
-            BlockPos pos = this.modelBlock.getPos();
+            BlockPos pos = this.modelBlock.getBlockPos();
 
             PlayerUtils.teleport(pos.getX() + 0.5D, pos.getY() + 0.5D, pos.getZ() + 0.5D);
             UIUtils.playClick();
@@ -614,7 +614,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     {
         if (modelBlock != null)
         {
-            ClientNetwork.sendModelBlockForm(modelBlock.getPos(), modelBlock);
+            ClientNetwork.sendModelBlockForm(modelBlock.getBlockPos(), modelBlock);
         }
     }
 
@@ -831,7 +831,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     }
 
     @Override
-    public void renderInWorld(WorldRenderContext context)
+    public void renderInWorld(LevelRenderContext context)
     {
         super.renderInWorld(context);
 
@@ -844,9 +844,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.worldRenderContext = context;
         this.lastProjection.set(BBSRendering.getProjectionMatrix());
         this.lastView.set(BBSRendering.getModelViewMatrix());
-        if (context.matrices() != null)
+        if (context.poseStack() != null)
         {
-            this.lastView.mul(context.matrices().peek().getPositionMatrix());
+            this.lastView.mul(context.poseStack().last().pose());
         }
 
         Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
@@ -867,23 +867,23 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         for (ModelBlockEntity entity : this.modelBlocks.getList())
         {
-            BlockPos blockPos = entity.getPos();
+            BlockPos blockPos = entity.getBlockPos();
 
             if (!this.isEditing(entity))
             {
-                context.matrices().push();
-                context.matrices().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
+                context.poseStack().pushPose();
+                context.poseStack().translate(blockPos.getX() - pos.x, blockPos.getY() - pos.y, blockPos.getZ() - pos.z);
 
                 if (this.hovered == entity || entity == this.modelBlock)
                 {
-                    Draw.renderBox(context.matrices(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
+                    Draw.renderBox(context.poseStack(), 0D, 0D, 0D, 1D, 1D, 1D, 0, 0.5F, 1F);
                 }
                 else
                 {
-                    Draw.renderBox(context.matrices(), 0D, 0D, 0D, 1D, 1D, 1D);
+                    Draw.renderBox(context.poseStack(), 0D, 0D, 0D, 1D, 1D, 1D);
                 }
 
-                context.matrices().pop();
+                context.poseStack().popPose();
             }
         }
 
@@ -905,9 +905,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
      * Store a camera-relative block placement. Vanilla world stacks are unreliable
      * (especially when the cursor leaves the window); Iris may already bake the view.
      */
-    private void captureGizmoPlacement(WorldRenderContext context, Vec3 cameraPos)
+    private void captureGizmoPlacement(LevelRenderContext context, Vec3 cameraPos)
     {
-        BlockPos blockPos = this.modelBlock.getPos();
+        BlockPos blockPos = this.modelBlock.getBlockPos();
         Transform transform = this.modelBlock.getProperties().getTransform();
         double px = blockPos.getX() + 0.5D + transform.translate.x;
         double py = blockPos.getY() + transform.translate.y;
@@ -917,7 +917,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         if (BBSRendering.isIrisShadersEnabled())
         {
-            gizmoStack = context.matrices();
+            gizmoStack = context.poseStack();
             gizmoStack.pushPose();
             gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
             gizmoStack.mulPose(transform.createRotation());
@@ -986,7 +986,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
     private AABB getHitbox(ModelBlockEntity closest)
     {
-        BlockPos pos = closest.getPos();
+        BlockPos pos = closest.getBlockPos();
 
         return new AABB(pos.getX(), pos.getY(), pos.getZ(), 1D, 1D, 1D);
     }

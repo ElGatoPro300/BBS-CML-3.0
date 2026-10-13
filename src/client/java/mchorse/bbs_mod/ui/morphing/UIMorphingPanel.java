@@ -49,7 +49,7 @@ public class UIMorphingPanel extends UIDashboardPanel
 
         this.fromMob = new UIIcon(Icons.MORPH, (b) ->
         {
-            Form form = Morph.getMobForm(MinecraftClient.getInstance().player);
+            Form form = Morph.getMobForm(Minecraft.getInstance().player);
 
             if (form != null)
             {

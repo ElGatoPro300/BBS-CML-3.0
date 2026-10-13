@@ -101,7 +101,7 @@ public final class UISubtitleRenderer
             GlStateManager._disableDepthTest();
             GlStateManager._disableCull();
             GlStateManager._depthMask(false);
-            GlStateManager._colorMask(true, true, true, true);
+            BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, unitsW, 0F, unitsH, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);

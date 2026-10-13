@@ -58,7 +58,7 @@ public class ArmorRenderer
             HumanoidModel<?> bipedModel = this.getModel(armorSlot);
             ModelPart part = this.getPart(bipedModel, type);
 
-            bipedModel.setAllVisible(true);
+            this.setAllVisible(bipedModel, true);
 
             part.resetPose();
 
@@ -175,5 +175,16 @@ public class ArmorRenderer
         }
 
         return found;
+    }
+
+    private void setAllVisible(HumanoidModel<?> model, boolean visible)
+    {
+        model.head.visible = visible;
+        model.hat.visible = visible;
+        model.body.visible = visible;
+        model.rightArm.visible = visible;
+        model.leftArm.visible = visible;
+        model.rightLeg.visible = visible;
+        model.leftLeg.visible = visible;
     }
 }

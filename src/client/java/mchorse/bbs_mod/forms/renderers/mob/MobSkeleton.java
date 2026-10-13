@@ -4,7 +4,7 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.QuadrupedModel;
 import net.minecraft.client.model.animal.chicken.ChickenModel;
-import net.minecraft.client.model.animal.feline.CatModel;
+import net.minecraft.client.model.animal.feline.AbstractFelineModel;
 import net.minecraft.client.model.geom.ModelPart;
 
 import java.lang.reflect.Field;
@@ -64,7 +64,7 @@ public final class MobSkeleton
             if (!(model instanceof HumanoidModel)
                 && !(model instanceof QuadrupedModel)
                 && !(model instanceof ChickenModel)
-                && !(model instanceof CatModel))
+                && !(model instanceof AbstractFelineModel))
             {
                 this.add(root, "root");
             }

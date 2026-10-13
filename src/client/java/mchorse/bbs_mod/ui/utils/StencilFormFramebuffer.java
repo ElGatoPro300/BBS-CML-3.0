@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.PixelReadScope;
@@ -178,7 +179,7 @@ public class StencilFormFramebuffer
         GlStateManager._disableBlend();
         GlStateManager._disableScissorTest();
         RenderSystem.disableScissorForRenderTypeDraws();
-        GlStateManager._colorMask(true, true, true, true);
+        BBSRendering.colorMask(true, true, true, true);
         GlStateManager._depthMask(true);
         this.framebuffer.apply();
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});

@@ -62,7 +62,7 @@ final class OutlineLayerCapture implements AutoCloseable
 
         try
         {
-            if (parameters.mode() == VertexFormat.DrawMode.QUADS)
+            if (parameters.mode() == VertexFormat.Mode.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
                 GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), GL11.GL_UNSIGNED_INT, 0L);

@@ -2,12 +2,11 @@ package mchorse.bbs_mod.effects.color.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
-
-import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 

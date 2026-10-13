@@ -65,11 +65,11 @@ public final class InteractEntityActionClip extends ItemActionClip
 
         if (this.precise.get())
         {
-            entity.interactAt(user, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
+            entity.interact(user, hand, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()));
         }
         else
         {
-            user.interactOn(entity, hand);
+            user.interactOn(entity, hand, entity.position());
         }
 
         if (actor != null && user == player)

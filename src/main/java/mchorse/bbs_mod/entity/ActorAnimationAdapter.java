@@ -5,35 +5,18 @@ import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.fabricmc.fabric.api.object.builder.v1.entity.FabricTrackedDataRegistry;
-
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
-import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.syncher.EntityDataSerializer;
-import net.minecraft.resources.Identifier;
+import net.minecraft.network.syncher.EntityDataSerializers;
 
 /** Transports replay animation snapshots through Minecraft's entity tracker. */
 public final class ActorAnimationAdapter
 {
     public static EntityDataSerializer<CompoundTag> registerHandler()
     {
-        EntityDataSerializer<CompoundTag> handler = new EntityDataSerializer<>()
-        {
-            @Override
-            public StreamCodec<? super RegistryFriendlyByteBuf, CompoundTag> codec()
-            {
-                return ByteBufCodecs.COMPOUND_TAG;
-            }
-
-            @Override
-            public CompoundTag copy(CompoundTag value)
-            {
-                return value.copy();
-            }
-        };
-        FabricTrackedDataRegistry.register(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "actor_animation"), handler);
+        EntityDataSerializer<CompoundTag> handler = EntityDataSerializer.forValueType(ByteBufCodecs.COMPOUND_TAG);
+        EntityDataSerializers.registerSerializer(handler);
         return handler;
     }
 

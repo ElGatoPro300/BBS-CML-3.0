@@ -17,14 +17,14 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
-import net.minecraft.client.gui.render.state.BlitRenderState;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3x2f;
@@ -33,8 +33,10 @@ import org.joml.Matrix3x2fc;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.ColorTargetState;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.DepthTestFunction;
+import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.AddressMode;
 import com.mojang.blaze3d.textures.FilterMode;
@@ -56,15 +58,15 @@ public class Batcher2D
     private static final BlendFunction BLEND = BlendFunction.TRANSLUCENT;
 
     private static final RenderPipeline GUI_QUADS = RenderPipelines.register(
-        guiColorBuilder("gui_color_quads", VertexFormat.DrawMode.QUADS).build()
+        guiColorBuilder("gui_color_quads", VertexFormat.Mode.QUADS).build()
     );
 
     private static final RenderPipeline GUI_TRIANGLES = RenderPipelines.register(
-        guiColorBuilder("gui_color_triangles", VertexFormat.DrawMode.TRIANGLES).build()
+        guiColorBuilder("gui_color_triangles", VertexFormat.Mode.TRIANGLES).build()
     );
 
     private static final RenderPipeline GUI_TRIANGLE_FAN = RenderPipelines.register(
-        guiColorBuilder("gui_color_triangle_fan", VertexFormat.DrawMode.TRIANGLE_FAN).build()
+        guiColorBuilder("gui_color_triangle_fan", VertexFormat.Mode.TRIANGLE_FAN).build()
     );
 
     private static RenderType guiQuadsLayer;
@@ -75,7 +77,7 @@ public class Batcher2D
     private static FontRenderer vanillaFontRenderer = new FontRenderer();
 
     private Runnable flushAction;
-    private GuiGraphics context;
+    private GuiGraphicsExtractor context;
     private FontRenderer font;
     private float opacity = 1F;
 
@@ -84,8 +86,8 @@ public class Batcher2D
         return RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/" + name))
             .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, mode)
-            .withBlend(BLEND)
-            .withDepthTestFunction(DepthTestFunction.NO_DEPTH_TEST)
+            .withColorTargetState(new ColorTargetState(BLEND))
+            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false);
     }
 
@@ -142,7 +144,7 @@ public class Batcher2D
         return vanillaFontRenderer;
     }
 
-    public Batcher2D(GuiGraphics context)
+    public Batcher2D(GuiGraphicsExtractor context)
     {
         this.context = context;
         this.font = Batcher2D.getDefaultTextRenderer();
@@ -153,12 +155,12 @@ public class Batcher2D
         this.flushAction = flushAction;
     }
 
-    public GuiGraphics getContext()
+    public GuiGraphicsExtractor getContext()
     {
         return this.context;
     }
 
-    public void setContext(GuiGraphics context)
+    public void setContext(GuiGraphicsExtractor context)
     {
         this.context = context;
     }
@@ -187,7 +189,7 @@ public class Batcher2D
                 colors[i] = this.applyOpacity(colors[i]);
             }
         }
-        this.context.guiRenderState.submitGuiElement(new GuiQuadMesh.State(
+        this.context.guiRenderState.addGuiElement(new GuiQuadMesh.State(
             RenderPipelines.GUI, TextureSetup.noTexture(),
             mesh.xs(), mesh.ys(), colors, mesh.count(),
             scissor, bounds));
@@ -565,7 +567,7 @@ public class Batcher2D
             return;
         }
 
-        TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().get(
+        TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getSampler(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
         BlitRenderState state = new BlitRenderState(RenderPipelines.GUI_TEXTURED,
             setup, new Matrix3x2f(this.context.pose()), (int) x, (int) y, (int) (x + w), (int) (y + h),
@@ -573,7 +575,7 @@ public class Batcher2D
 
         if (state.bounds() != null)
         {
-            this.context.guiRenderState.submitGuiElement(state);
+            this.context.guiRenderState.addGuiElement(state);
         }
     }
 
@@ -653,7 +655,7 @@ public class Batcher2D
 
     public void flushDraw()
     {
-        this.context.renderDeferredElements();
+        this.context.extractDeferredElements(0, 0, 0F);
     }
 
     public void text(String label, float x, float y)
@@ -758,7 +760,7 @@ public class Batcher2D
         /* TextRenderer promotes alpha below four back to opaque. */
         if ((color >>> 24) >= 4)
         {
-            this.context.drawString(font.getRenderer(), label, (int) x, (int) y, color, shadow);
+            this.context.text(font.getRenderer(), label, (int) x, (int) y, color, shadow);
         }
     }
 
@@ -814,7 +816,7 @@ public class Batcher2D
             return;
         }
 
-        TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().get(
+        TextureSetup setup = TextureSetup.singleTexture(texture, RenderSystem.getSamplerCache().getSampler(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
         /* The old shader ignored this RGB-only default and displayed blue. */
         if (highlightColor == 0xddddff)
@@ -826,7 +828,7 @@ public class Batcher2D
 
         if (state.bounds() != null)
         {
-            this.context.guiRenderState.submitGuiElement(state);
+            this.context.guiRenderState.addGuiElement(state);
         }
     }
 
@@ -842,7 +844,7 @@ public class Batcher2D
             return;
         }
 
-        this.context.renderDeferredElements();
+        this.context.extractDeferredElements(0, 0, 0F);
         Minecraft client = Minecraft.getInstance();
         GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;
         try (RenderPassState state = new RenderPassState())

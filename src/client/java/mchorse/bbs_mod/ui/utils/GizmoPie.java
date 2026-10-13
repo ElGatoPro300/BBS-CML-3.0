@@ -128,7 +128,7 @@ public class GizmoPie
         GlStateManager._depthFunc(GL11.GL_ALWAYS);
         GlStateManager._disableCull();
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         int segments = Math.max(12, (int) (Math.abs(sweepDeg) / 360F * 64F));
         float step = sweepDeg / segments;
@@ -160,7 +160,7 @@ public class GizmoPie
         Draw.flush(builder, Draw.getPositionColorNoDepthLayer());
 
         float lineThickness = 0.005F * scale;
-        builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float endDeg = startDeg + sweepDeg;
 

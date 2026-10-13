@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -11,8 +12,6 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Lerps;
-
-import net.minecraft.client.renderer.LightTexture;
 
 import org.joml.Matrix4f;
 
@@ -69,7 +68,7 @@ public class CubicVAORenderer extends CubicCubeRenderer
             {
                 this.drawScope.updateModelView(new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose()));
                 ModelVAORenderer.setupUniforms(stack, this.program);
-                modelVAO.render(DefaultVertexFormat.NEW_ENTITY, r, g, b, a, light, this.overlay);
+                modelVAO.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, this.overlay);
             }
             else
             {

@@ -6,13 +6,13 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.fabricmc.fabric.impl.client.rendering.world.WorldRenderContextImpl;
+import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
-import net.minecraft.client.renderer.state.LevelRenderState;
+import net.minecraft.client.renderer.state.level.LevelRenderState;
 
 import net.irisshaders.iris.mixin.LevelRendererAccessor;
 
@@ -35,7 +35,7 @@ public class ShadowRendererMixin
     private LevelRenderState levelRenderState;
 
     @Unique
-    private final WorldRenderContextImpl bbs$shadowContext = new WorldRenderContextImpl();
+    private final LevelRenderContextImpl bbs$shadowContext = new LevelRenderContextImpl();
 
     @Inject(method = "renderEntities", at = @At("RETURN"))
     private void bbs$renderReplayShadows(LevelRendererAccessor renderer, EntityRenderDispatcher entities,
@@ -43,9 +43,8 @@ public class ShadowRendererMixin
         double x, double y, double z, CallbackInfoReturnable<Integer> info)
     {
         Minecraft client = Minecraft.getInstance();
-        this.bbs$shadowContext.prepare(client.gameRenderer, client.levelRenderer, this.levelRenderState, null,
-            client.gameRenderer.getFeatureRenderDispatcher().getSubmitNodeStorage(), FormUtilsClient.getProvider());
-        this.bbs$shadowContext.setMatrixStack(matrices);
+        this.bbs$shadowContext.prepare(client.gameRenderer, client.levelRenderer, this.levelRenderState, null, null, consumers);
+        this.bbs$shadowContext.setPoseStack(matrices);
         try (RenderPassState state = new RenderPassState())
         {
             if (client.screen instanceof UIScreen screen)

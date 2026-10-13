@@ -33,7 +33,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
@@ -81,7 +81,7 @@ public class FilmPickingController implements GizmoViewport
     private final StencilFormFramebuffer stencil = new StencilFormFramebuffer();
     private final StencilMap stencilMap = new StencilMap();
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
-    private WorldRenderContext worldRenderContext;
+    private LevelRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
 
     public FilmPickingController(Host host)
@@ -94,7 +94,7 @@ public class FilmPickingController implements GizmoViewport
         return this.stencil;
     }
 
-    public void setWorldRenderContext(WorldRenderContext context)
+    public void setLevelRenderContext(LevelRenderContext context)
     {
         this.worldRenderContext = context;
     }
@@ -299,7 +299,7 @@ public class FilmPickingController implements GizmoViewport
         InverseView.set(new Matrix3f(this.host.panel().lastView).invert());
 
         /* Render the stencil */
-        PoseStack worldStack = this.worldRenderContext.matrices();
+        PoseStack worldStack = this.worldRenderContext.poseStack();
 
         Gizmo.INSTANCE.setViewportHeight(area.h);
         worldStack.pushPose();
@@ -370,7 +370,7 @@ public class FilmPickingController implements GizmoViewport
         }
     }
 
-    private void renderStencil(WorldRenderContext renderContext, UIContext context, boolean altPressed)
+    private void renderStencil(LevelRenderContext renderContext, UIContext context, boolean altPressed)
     {
         Area viewport = this.host.panel().preview.getViewport();
 

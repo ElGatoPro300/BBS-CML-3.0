@@ -86,7 +86,7 @@ public final class EntityActionTarget extends ValueGroup
 
         Vec3 position = new Vec3(this.x.get(), this.y.get(), this.z.get());
         double radius = this.radius.get();
-        return world.getEntities(null, new AABB(position, position).inflate(radius), entity -> this.matches(entity) && filter.test(entity)
+        return world.getEntities((Entity) null, new AABB(position, position).inflate(radius), entity -> this.matches(entity) && filter.test(entity)
             && entity.distanceToSqr(position) <= radius * radius).stream()
             .min(Comparator.comparingDouble(entity -> entity.distanceToSqr(position))).orElse(null);
     }

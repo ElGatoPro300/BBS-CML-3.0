@@ -152,7 +152,7 @@ public final class ModelIKDebug
             stack.mulPose(Axis.YP.rotation(MathUtils.PI));
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float unit = DebugOverlay.modelUnit(model);
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
@@ -259,7 +259,7 @@ public final class ModelIKDebug
 
         if (anyLine && !boxes)
         {
-            BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.DrawMode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
             emitLines(lines, matrix, 0F, dash, pts, target, pole, a, config);
 
             Draw.flushLines(lines);
@@ -270,7 +270,7 @@ public final class ModelIKDebug
             return;
         }
 
-        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         if (boxes)
         {

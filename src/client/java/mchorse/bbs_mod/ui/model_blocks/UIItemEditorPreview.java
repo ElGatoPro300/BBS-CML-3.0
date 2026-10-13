@@ -10,7 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
@@ -111,7 +111,7 @@ public class UIItemEditorPreview extends UIElement
             return;
         }
 
-        GuiGraphics draw = context.batcher.getContext();
+        GuiGraphicsExtractor draw = context.batcher.getContext();
         Matrix3x2fStack matrices = draw.pose();
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = Math.min((this.viewport.w - 24) / (float) ItemInventoryPreview.WIDTH,

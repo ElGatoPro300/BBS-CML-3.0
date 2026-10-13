@@ -3,11 +3,11 @@ package mchorse.bbs_mod.network;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
 
-import net.fabricmc.fabric.api.networking.v1.PacketByteBufs;
-
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Player;
+
+import io.netty.buffer.Unpooled;
 
 import java.io.ByteArrayOutputStream;
 import java.util.Collection;
@@ -86,7 +86,7 @@ public abstract class PacketCrusher
         {
             int offset = index * BUFFER_SIZE;
 
-            FriendlyByteBuf buf = PacketByteBufs.create();
+            FriendlyByteBuf buf = new FriendlyByteBuf(Unpooled.buffer());
             int size = Math.min(BUFFER_SIZE, bytes.length - offset);
 
             buf.writeInt(counter);

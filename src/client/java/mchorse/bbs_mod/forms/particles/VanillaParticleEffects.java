@@ -17,7 +17,6 @@ import net.minecraft.core.particles.ShriekParticleOption;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
-import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Blocks;
 
@@ -60,7 +59,7 @@ public final class VanillaParticleEffects
                 if (type == ParticleTypes.ENTITY_EFFECT) return ColorParticleOption.create(ParticleTypes.ENTITY_EFFECT, -1);
                 if (type == ParticleTypes.SCULK_CHARGE) return new SculkChargeParticleOptions(0F);
                 if (type == ParticleTypes.SHRIEK) return new ShriekParticleOption(0);
-                if (type == ParticleTypes.ITEM) return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(Items.STONE));
+                if (type == ParticleTypes.ITEM) return new ItemParticleOption(ParticleTypes.ITEM, Items.STONE);
             }
 
             Identifier id = Identifier.tryParse(args);
@@ -81,7 +80,7 @@ public final class VanillaParticleEffects
 
             if (type == ParticleTypes.ITEM && id != null && BuiltInRegistries.ITEM.containsKey(id))
             {
-                return new ItemParticleOption(ParticleTypes.ITEM, new ItemStack(BuiltInRegistries.ITEM.getValue(id)));
+                return new ItemParticleOption(ParticleTypes.ITEM, BuiltInRegistries.ITEM.getValue(id));
             }
 
             return type instanceof ParticleOptions effect ? effect : null;

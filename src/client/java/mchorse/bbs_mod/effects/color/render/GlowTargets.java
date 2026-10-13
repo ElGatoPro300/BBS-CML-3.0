@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.effects.color.render;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
@@ -44,7 +45,7 @@ final class GlowTargets implements AutoCloseable
     {
         this.buffer.bind();
         GlStateManager._disableScissorTest();
-        GlStateManager._colorMask(true, true, true, true);
+        BBSRendering.colorMask(true, true, true, true);
         GlStateManager._depthMask(true);
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
         if (this.depth)

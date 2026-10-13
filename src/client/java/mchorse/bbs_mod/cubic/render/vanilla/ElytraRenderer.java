@@ -8,7 +8,6 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.equipment.ElytraModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.MultiBufferSource;
-import net.minecraft.client.renderer.entity.ItemRenderer;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -71,9 +70,14 @@ public final class ElytraRenderer
         try
         {
             matrices.translate(0D, 0D, 0.125D);
-            VertexConsumer vertices = ItemRenderer.getFoilBuffer(consumers, RenderTypes.armorCutoutNoCull(this.getTexture(target)), false, stack.hasFoil());
+            VertexConsumer vertices = consumers.getBuffer(RenderTypes.armorCutoutNoCull(this.getTexture(target)));
 
             this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY);
+
+            if (stack.hasFoil())
+            {
+                this.model.renderToBuffer(matrices, consumers.getBuffer(RenderTypes.armorEntityGlint()), light, OverlayTexture.NO_OVERLAY);
+            }
         }
         finally
         {

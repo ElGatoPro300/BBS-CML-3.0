@@ -11,7 +11,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.film.UIImageRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
-import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 import org.joml.Matrix4f;
 
@@ -43,12 +43,12 @@ public final class HudSurfaceRenderer
         });
     }
 
-    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
+    public static void render(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphicsExtractor> painter)
     {
         BBSRendering.renderOffscreen(() -> renderSurface(stack, batcher, link, layout, painter));
     }
 
-    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphics> painter)
+    private static void renderSurface(PoseStack stack, Batcher2D batcher, Link link, HudLayout layout, Consumer<GuiGraphicsExtractor> painter)
     {
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
@@ -60,7 +60,7 @@ public final class HudSurfaceRenderer
             }
             GlStateManager._disableScissorTest();
             GlStateManager._depthMask(true);
-            GlStateManager._colorMask(true, true, true, true);
+            BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
             BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);

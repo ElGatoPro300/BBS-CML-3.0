@@ -6,7 +6,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
+import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
@@ -68,7 +68,7 @@ public class FilmControllerContext
         this.replayGizmo = false;
     }
 
-    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
+    public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, LevelRenderContext context)
     {
         this.reset();
 
@@ -76,8 +76,8 @@ public class FilmControllerContext
         this.entity = entity;
         this.replay = replay;
         this.camera = Minecraft.getInstance().gameRenderer.getMainCamera();
-        this.stack = context.matrices();
-        this.consumers = context.consumers();
+        this.stack = context.poseStack();
+        this.consumers = Minecraft.getInstance().renderBuffers().bufferSource();
         this.transition = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
 
         return this;

@@ -214,7 +214,7 @@ public class IrisUtils
         try
         {
             RenderSystem.getModelViewStack().set(modelView);
-            program.iris$setupState(null);
+            program.iris$setupState(new HashMap<>(), null);
         }
         finally
         {

@@ -25,7 +25,7 @@ public class ModelVAORenderer
             new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
         {
             setupUniforms(stack, shader);
-            modelVAO.render(DefaultVertexFormat.NEW_ENTITY, r, g, b, a, light, overlay);
+            modelVAO.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay);
         }
     }
 

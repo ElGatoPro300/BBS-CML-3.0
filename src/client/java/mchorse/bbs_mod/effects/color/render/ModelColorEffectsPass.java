@@ -88,7 +88,7 @@ public final class ModelColorEffectsPass
         GlStateManager._depthMask(false);
         GlStateManager._disableBlend();
         GlStateManager._disableCull();
-        GlStateManager._colorMask(true, true, true, true);
+        BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
         GL11.glDisable(GL30.GL_FRAMEBUFFER_SRGB);

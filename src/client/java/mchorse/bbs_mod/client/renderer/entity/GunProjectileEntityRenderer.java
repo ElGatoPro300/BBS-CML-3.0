@@ -15,7 +15,8 @@ import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
-import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 
@@ -37,7 +38,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
     }
 
     @Override
-    public void updateRenderState(GunProjectileEntity projectile, GunProjectileRenderState state, float tickDelta)
+    public void extractRenderState(GunProjectileEntity projectile, GunProjectileRenderState state, float tickDelta)
     {
         super.extractRenderState(projectile, state, tickDelta);
 
@@ -51,16 +52,16 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         {
             int out = properties.lifeSpan - 2;
 
-            state.bodyYaw = Mth.rotLerp(tickDelta, projectile.lastYaw, projectile.getYaw());
-            state.pitch = Mth.rotLerp(tickDelta, projectile.lastPitch, projectile.getPitch());
-            state.scale = Lerps.envelope(projectile.age + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
+            state.bodyYaw = Mth.rotLerp(tickDelta, projectile.lastYaw, projectile.getYRot());
+            state.pitch = Mth.rotLerp(tickDelta, projectile.lastPitch, projectile.getXRot());
+            state.scale = Lerps.envelope(projectile.tickCount + tickDelta, 0, properties.fadeIn, out - properties.fadeOut, out);
         }
 
         state.tickDelta = tickDelta;
     }
 
     @Override
-    public void render(GunProjectileRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
+    public void submit(GunProjectileRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
         matrices.pushPose();
 
@@ -87,7 +88,7 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         if (state.form != null)
         {
             FormUtilsClient.render(state.form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightColor(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.NO_OVERLAY, state.tickDelta)
+                .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, OverlayTexture.NO_OVERLAY, state.tickDelta)
                 .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
         }
 

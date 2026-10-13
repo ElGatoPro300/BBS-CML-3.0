@@ -87,7 +87,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         GlStateManager._enableBlend();
         GlStateManager._enableDepthTest();
         boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
-        VertexFormat format = shadersEnabled ? DefaultVertexFormat.NEW_ENTITY : DefaultVertexFormat.PARTICLE;
+        VertexFormat format = shadersEnabled ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.PARTICLE;
         RenderType layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
         this.emitter.render(format, layer, stack, OverlayTexture.NO_OVERLAY, context.getTransition());
         GlStateManager._disableDepthTest();
@@ -114,7 +114,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         );
         final float alpha = 0.5F;
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         this.calculate(0, 0, a, b, c, d);
         builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);

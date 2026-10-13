@@ -82,7 +82,7 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
         }
-        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().write(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f()));
+        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f()));
 
         for (int i = 0; i < this.samplers.length; i++)
         {
@@ -98,7 +98,7 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             Minecraft client = Minecraft.getInstance();
             this.bindTexture(1, client.gameRenderer.overlayTexture().getTextureView());
-            this.bindTexture(2, client.gameRenderer.lightTexture().getTextureView());
+            this.bindTexture(2, client.gameRenderer.lightmap());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
@@ -117,7 +117,7 @@ public final class ShaderDrawScope implements AutoCloseable
     {
         if (this.shader.getUniform("DynamicTransforms") instanceof Uniform.Ubo block)
         {
-            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().write(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f());
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f());
             GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, block.blockBinding(),
                 ((GlGpuBufferAccessor) slice.buffer()).bbs$getId(), slice.offset(), slice.length());
         }

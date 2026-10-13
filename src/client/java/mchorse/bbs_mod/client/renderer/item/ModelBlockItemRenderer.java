@@ -33,7 +33,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockItemRenderer.Item>
+public class ModelBlockItemRenderer implements SpecialModelRenderer<ItemStack>
 {
     private Map<ItemStack, Item> map = new HashMap<>();
 
@@ -57,9 +57,9 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     }
 
     @Override
-    public Item extractArgument(ItemStack stack)
+    public ItemStack extractArgument(ItemStack stack)
     {
-        return this.get(stack);
+        return stack;
     }
 
     @Override
@@ -69,10 +69,13 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
     }
 
     @Override
-    public void render(Item item, ItemDisplayContext mode, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
+    public void submit(ItemStack stack, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
     {
+        Item item = this.get(stack);
+
         if (item != null)
         {
+            ItemDisplayContext mode = ItemDisplayContextTracker.resolve();
             ModelProperties properties = item.entity.getProperties();
             Form form = properties.getForm(mode);
 
@@ -107,7 +110,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ModelBlockIt
             return this.map.get(stack);
         }
 
-        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.getDefaultState());
+        ModelBlockEntity entity = new ModelBlockEntity(BlockPos.ZERO, BBSMod.MODEL_BLOCK.defaultBlockState());
         Item item = new Item(entity, stack);
 
         this.map.put(stack, item);

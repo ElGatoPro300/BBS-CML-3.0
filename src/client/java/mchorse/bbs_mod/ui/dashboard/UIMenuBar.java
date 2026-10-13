@@ -469,7 +469,7 @@ public class UIMenuBar extends UIElement
     {
         boolean spawn = WorldControlHelper.readGamerule(GameRules.SPAWN_MOBS, true);
         this.checkRow(menu, spawn, UIKeys.WORLD_MOB_SPAWN, () ->
-            WorldControlHelper.setGamerule(GameRules.DO_MOB_SPAWNING, !spawn));
+            WorldControlHelper.setGamerule(GameRules.SPAWN_MOBS, !spawn));
 
         this.row(menu, Icons.TRASH, UIKeys.WORLD_KILL_ALL_MOBS, () -> WorldControlHelper.killAllMobs(null));
     }

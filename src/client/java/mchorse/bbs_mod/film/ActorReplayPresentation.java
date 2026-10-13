@@ -77,9 +77,9 @@ public final class ActorReplayPresentation
             sample.entity().setHurtTimer(Math.max(hurtTime, actor.hurtTime));
             /* Undo the dispatcher translation before using the shared replay render pipeline. */
             matrices.translate(
-                position.x - Lerps.lerp(actor.lastRenderX, actor.getX(), transition),
-                position.y - Lerps.lerp(actor.lastRenderY, actor.getY(), transition),
-                position.z - Lerps.lerp(actor.lastRenderZ, actor.getZ(), transition));
+                position.x - Lerps.lerp(actor.xo, actor.getX(), transition),
+                position.y - Lerps.lerp(actor.yo, actor.getY(), transition),
+                position.z - Lerps.lerp(actor.zo, actor.getZ(), transition));
 
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(sample.entities(), sample.entity(), sample.replay(), camera, matrices, consumers, sample.transition())

@@ -55,8 +55,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
 
-import IModel;
-
 public class ModelInstance implements IModelInstance
 {
     public final String id;
@@ -432,7 +430,7 @@ public class ModelInstance implements IModelInstance
             }
             else
             {
-                BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.DrawMode.TRIANGLES, DefaultVertexFormat.NEW_ENTITY);
+                BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.ENTITY);
                 CubicRenderer.processRenderModel(renderProcessor, builder, stack, model);
                 MeshData built = builder.build();
                 if (built != null)

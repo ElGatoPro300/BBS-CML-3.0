@@ -55,7 +55,7 @@ public class ModelBlockGizmoDrag
             return null;
         }
 
-        BlockPos pos = modelBlock.getPos();
+        BlockPos pos = modelBlock.getBlockPos();
         Matrix4f parentMatrix = new Matrix4f().translate(pos.getX() + 0.5F, pos.getY(), pos.getZ() + 0.5F);
 
         drag.setJacobian(GizmoDrag.computeTranslateJacobian(transform, () ->
