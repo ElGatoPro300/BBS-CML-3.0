@@ -66,10 +66,13 @@ public class UIFormCategory extends UIElement
             FormCategories formCategories = BBSModClient.getFormCategories();
             UserFormSection userForms = formCategories.getUserForms();
 
-            menu.action(Icons.EDIT, UIKeys.GENERAL_EDIT, () ->
+            if (this.selected != null)
             {
-                this.list.palette.toggleEditor();
-            });
+                menu.action(Icons.EDIT, UIKeys.GENERAL_EDIT, () ->
+                {
+                    this.list.palette.toggleEditor();
+                });
+            }
 
             if (this.selected instanceof ModelForm)
             {
