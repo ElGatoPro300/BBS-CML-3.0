@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "מעטפת",
     "bbs.ui.forms.editors.modifiers.incompatible": "המשנה אינו תואם למטרה המשויכת.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "למשנה הזה עדיין יש מפתחות בציר הזמן. נקה מפתחות ואז הסר.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "משקל",
     "bbs.ui.forms.editors.modifiers.limbs": "גפיים",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "רשימה לבנה",

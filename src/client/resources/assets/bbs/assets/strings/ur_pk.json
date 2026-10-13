@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "اینویلپ",
     "bbs.ui.forms.editors.modifiers.incompatible": "یہ موڈيفائر منسلک ہدف سے مطابقت نہیں رکھتا۔",
     "bbs.ui.forms.editors.modifiers.keep_keys": "اس موڈیفائر میں ابھی ٹائم لائن کیز ہیں۔ پہلے کلیدیں صاف کریں، پھر ہٹائیں۔",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "وزن",
     "bbs.ui.forms.editors.modifiers.limbs": "اعضا",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "سفید فہرست",

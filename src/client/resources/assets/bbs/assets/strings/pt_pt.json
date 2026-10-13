@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador não é compatível com o alvo associado.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Este modificador ainda tem keys na timeline. Limpe as keys primeiro e depois remova.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Peso",
     "bbs.ui.forms.editors.modifiers.limbs": "Membros",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista branca",

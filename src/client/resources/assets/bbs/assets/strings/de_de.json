@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Hüllkurve",
     "bbs.ui.forms.editors.modifiers.incompatible": "Dieser Modifikator ist mit dem zugehörigen Ziel nicht kompatibel.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Dieser Modifier hat noch Timeline-Keys. Keys zuerst löschen, dann entfernen.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Gewicht",
     "bbs.ui.forms.editors.modifiers.limbs": "Gliedmaßen",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Whitelist",

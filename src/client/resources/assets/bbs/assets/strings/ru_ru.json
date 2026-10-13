@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Огибающая",
     "bbs.ui.forms.editors.modifiers.incompatible": "Этот модификатор несовместим с выбранной целью.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "У этого модификатора ещё есть ключи на таймлайне. Сначала очистите ключи, затем удалите.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Вес",
     "bbs.ui.forms.editors.modifiers.limbs": "Конечности",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Белый список",

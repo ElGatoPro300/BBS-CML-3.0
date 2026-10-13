@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier này không tương thích với mục tiêu liên kết.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Modifier này vẫn còn key trên timeline. Hãy xóa key trước rồi mới gỡ.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Trọng số",
     "bbs.ui.forms.editors.modifiers.limbs": "Chi",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Danh sách trắng",

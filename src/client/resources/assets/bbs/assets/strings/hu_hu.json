@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Burkológörbe",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ez a módosító nem kompatibilis a kapcsolódó céllal.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ennek a módosítónak még vannak kulcsai az idővonalon. Először töröld a kulcsokat, aztán távolítsd el.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Súly",
     "bbs.ui.forms.editors.modifiers.limbs": "Végtagok",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Fehérlista",

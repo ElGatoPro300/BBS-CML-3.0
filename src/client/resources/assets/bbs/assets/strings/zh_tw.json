@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "包絡",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修改器與關聯目標不相容。",
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在時間軸上仍有關鍵幀。請先清除關鍵幀，然後再刪除。",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "權重",
     "bbs.ui.forms.editors.modifiers.limbs": "肢體",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "白名單",

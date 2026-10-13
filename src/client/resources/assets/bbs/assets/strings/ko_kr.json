@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "엔벨로프",
     "bbs.ui.forms.editors.modifiers.incompatible": "이 수정자는 연결된 대상과 호환되지 않습니다.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "이 수정자에는 타임라인 키가 남아 있습니다. 먼저 키를 지운 다음 제거하세요.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "가중치",
     "bbs.ui.forms.editors.modifiers.limbs": "림",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "화이트리스트",

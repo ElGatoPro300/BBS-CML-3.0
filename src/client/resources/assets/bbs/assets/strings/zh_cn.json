@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "包络",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修饰器与关联目标不兼容。",
     "bbs.ui.forms.editors.modifiers.keep_keys": "此修改器在时间轴上仍有关键帧。请先清除关键帧，然后再删除。",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "权重",
     "bbs.ui.forms.editors.modifiers.limbs": "肢体",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "白名单",

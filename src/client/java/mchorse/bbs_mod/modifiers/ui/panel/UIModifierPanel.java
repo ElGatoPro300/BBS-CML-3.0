@@ -1,10 +1,13 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
@@ -47,20 +50,26 @@ public abstract class UIModifierPanel extends UIElement
     public final UIModifierComponentMaskSection componentMask;
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
+    public final UITrackpad limbWeight;
 
     protected Form form;
     protected Modifier modifier;
     /** Non-null when mounted from film/state Modifiers timeline (keys, not form defaults). */
     protected ModifierAnimatableSink animatableSink;
     private boolean suppressTargetSync;
+    private boolean suppressLimbWeightSync;
     /** When true, hide type-specific rows (amount/speed, …) — parent multi-track chrome. */
     private boolean commonChromeOnly;
     private final List<UIElement> typeControlElements = new ArrayList<>();
     /** Stable header rows so filter chrome can be remounted in canonical order. */
     private UIElement envelopeRow;
     private UIElement scopeRow;
+    /** Compact-only limb weight row under the bone tree. */
+    private UIElement limbWeightRow;
     /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
     private String limbNavPath;
+    /** Last bound modifier instance — focus resets when this changes. */
+    private String boundInstanceId = "";
 
     protected UIModifierPanel()
     {
@@ -120,10 +129,20 @@ public abstract class UIModifierPanel extends UIElement
         this.componentMask = new UIModifierComponentMaskSection();
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
-        this.bones = new UIBoneTreeList((selected) -> this.writeTargets(selected));
+        this.bones = new UIBoneTreeList((selected) ->
+        {
+            this.writeTargets(selected);
+            this.refreshLimbWeightChrome();
+        });
         this.bones.checks();
+        this.bones.rowFocus((id) -> this.refreshLimbWeightChrome());
         this.bones.background();
         this.bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
+
+        this.limbWeight = new UITrackpad((v) -> this.writeFocusedLimbWeight(v.floatValue()));
+        this.limbWeight.limit(0D, 1D);
+        this.wireAnimatableTrackpad(this.limbWeight);
+        this.limbWeightRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_LIMB_WEIGHT, this.limbWeight);
 
         this.column(4).vertical().stretch();
     }
@@ -220,6 +239,7 @@ public abstract class UIModifierPanel extends UIElement
             this.addAfter(this.limbsLabel, this.bones);
             this.limbsLabel.setVisible(true);
             this.bones.setVisible(true);
+            this.mountLimbWeightRow();
         }
     }
 
@@ -268,6 +288,7 @@ public abstract class UIModifierPanel extends UIElement
             if (wantLimb)
             {
                 this.applySinkBoneChecks();
+                this.refreshLimbWeightChrome();
             }
         }
 
@@ -355,6 +376,14 @@ public abstract class UIModifierPanel extends UIElement
 
     public void fill(Modifier modifier)
     {
+        String nextId = modifier == null ? "" : modifier.instanceId.get();
+
+        if (!nextId.equals(this.boundInstanceId))
+        {
+            this.bones.clearFocus();
+            this.boundInstanceId = nextId;
+        }
+
         this.modifier = modifier;
         this.limbNavPath = null;
         this.suppressTargetSync = true;
@@ -582,6 +611,138 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.limbsLabel.removeFromParent();
         this.bones.removeFromParent();
+        this.limbWeightRow.removeFromParent();
+    }
+
+    private void mountLimbWeightRow()
+    {
+        this.limbWeightRow.removeFromParent();
+
+        if (!this.shouldOfferCompactLimbWeight() || this.bones.getParent() != this)
+        {
+            this.limbWeightRow.setVisible(false);
+
+            return;
+        }
+
+        this.addAfter(this.bones, this.limbWeightRow);
+        this.refreshLimbWeightChrome();
+    }
+
+    /**
+     * Compact bank + companion-tracks setting: playhead weight for the focused
+     * checked limb. Expanded mode uses Miembros companion tracks instead.
+     */
+    private boolean shouldOfferCompactLimbWeight()
+    {
+        if (this.animatableSink == null || this.modifier == null)
+        {
+            return false;
+        }
+
+        if (BBSSettings.modifiersShowCompanionTracks == null
+            || !BBSSettings.modifiersShowCompanionTracks.get())
+        {
+            return false;
+        }
+
+        ModifierKeyframeMaps maps = this.animatableSink.getMaps();
+
+        if (maps == null)
+        {
+            return false;
+        }
+
+        return maps.getActiveBank(this.modifier.instanceId.get()) == ModifierKeyframeBank.COMPACT;
+    }
+
+    private void refreshLimbWeightChrome()
+    {
+        if (this.limbWeightRow == null)
+        {
+            return;
+        }
+
+        boolean offer = this.shouldOfferCompactLimbWeight()
+            && this.bones.getParent() == this;
+        String focus = this.bones.getFocusedId();
+        boolean checked = offer && !focus.isEmpty() && this.isLimbChecked(focus);
+
+        if (offer && this.limbWeightRow.getParent() != this && this.bones.getParent() == this)
+        {
+            this.addAfter(this.bones, this.limbWeightRow);
+        }
+
+        if (!offer && this.limbWeightRow.getParent() == this)
+        {
+            this.limbWeightRow.removeFromParent();
+            this.relayoutInspector();
+        }
+
+        boolean wasVisible = this.limbWeightRow.isVisible();
+
+        this.limbWeightRow.setVisible(checked);
+
+        if (wasVisible != checked)
+        {
+            this.relayoutInspector();
+        }
+
+        if (!checked)
+        {
+            return;
+        }
+
+        Set<String> formTargets = this.modifier == null
+            ? Collections.emptySet()
+            : this.modifier.targetFilter.targets.get();
+        float weight = this.readTargetWeight(focus, formTargets);
+
+        this.suppressLimbWeightSync = true;
+
+        try
+        {
+            this.limbWeight.setValue(weight);
+        }
+        finally
+        {
+            this.suppressLimbWeightSync = false;
+        }
+    }
+
+    private boolean isLimbChecked(String limbPath)
+    {
+        if (limbPath == null || limbPath.isEmpty())
+        {
+            return false;
+        }
+
+        for (String id : this.bones.getCurrent())
+        {
+            if (limbPath.equals(id))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private void writeFocusedLimbWeight(float value)
+    {
+        if (this.suppressLimbWeightSync || this.animatableSink == null || this.modifier == null)
+        {
+            return;
+        }
+
+        String focus = this.bones.getFocusedId();
+
+        if (focus.isEmpty() || !this.isLimbChecked(focus))
+        {
+            return;
+        }
+
+        this.animatableSink.writeFloat("targets/" + focus, value);
     }
 
     /**
@@ -731,7 +892,7 @@ public abstract class UIModifierPanel extends UIElement
 
         for (String id : ModifierLimbTreeFiller.visibleTargetIds(this.bones))
         {
-            if (this.readTargetWeight(id, formTargets) >= 0.5F)
+            if (this.readTargetWeight(id, formTargets) >= ModifierTargetWeights.ON_THRESHOLD)
             {
                 checked.add(id);
             }
@@ -749,6 +910,8 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.suppressTargetSync = previous;
         }
+
+        this.refreshLimbWeightChrome();
     }
 
     private float readTargetWeight(String limbPath, Set<String> formTargets)

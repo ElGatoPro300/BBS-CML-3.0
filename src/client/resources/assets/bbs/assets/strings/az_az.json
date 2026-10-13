@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Zərf",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu modifikator əlaqəli hədəflə uyğun deyil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu dəyişdiricinin timeline-da hələ key-ləri var. Əvvəl key-ləri təmizləyin, sonra silin.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Çəki",
     "bbs.ui.forms.editors.modifiers.limbs": "Əzalar",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Ağ siyahı",

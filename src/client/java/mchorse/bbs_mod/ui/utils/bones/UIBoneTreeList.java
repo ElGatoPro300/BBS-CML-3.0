@@ -42,6 +42,10 @@ public class UIBoneTreeList extends UIStringList
     private static final int CHECK_SIZE = 8;
     private static final int CHECK_PAD = 3;
     private static final int DRILL_W = 14;
+    /** Soft primary fill for checked boxes (membership). */
+    private static final float CHECK_FILL_ALPHA = 0.55F;
+    /** Stronger primary row wash for the focused limb. */
+    private static final float FOCUS_ROW_ALPHA = 0.4F;
 
     private static final int MARKER = 4;
     private static final int MARKER_GAP = 2;
@@ -59,6 +63,13 @@ public class UIBoneTreeList extends UIStringList
     private int laneX = Integer.MAX_VALUE;
     private boolean flat;
     private boolean checks;
+    /**
+     * When true with {@link #checks}, row click focuses without toggling the
+     * checkbox; checkbox hit toggles membership and also focuses.
+     */
+    private boolean rowFocus;
+    private String focusedId = "";
+    private Consumer<String> focusCallback;
     private final Set<String> orphans = new HashSet<>();
     private final Set<String> drillable = new HashSet<>();
     private Consumer<String> onDrill;
@@ -116,6 +127,58 @@ public class UIBoneTreeList extends UIStringList
     public boolean hasChecks()
     {
         return this.checks;
+    }
+
+    /**
+     * Decouples checkbox membership from a single focused row (modifier limb
+     * tree). Call after {@link #checks()}.
+     */
+    public UIBoneTreeList rowFocus(Consumer<String> focusCallback)
+    {
+        this.rowFocus = true;
+        this.focusCallback = focusCallback;
+
+        return this;
+    }
+
+    public boolean hasRowFocus()
+    {
+        return this.rowFocus;
+    }
+
+    public String getFocusedId()
+    {
+        return this.focusedId == null ? "" : this.focusedId;
+    }
+
+    public void setFocusedId(String id)
+    {
+        if (id == null || BACK_ID.equals(id))
+        {
+            id = "";
+        }
+
+        if (id.equals(this.focusedId))
+        {
+            return;
+        }
+
+        this.focusedId = id;
+
+        if (this.focusCallback != null)
+        {
+            this.focusCallback.accept(this.focusedId);
+        }
+    }
+
+    public void clearFocus()
+    {
+        this.setFocusedId("");
+    }
+
+    public boolean isFocused(String id)
+    {
+        return id != null && !id.isEmpty() && id.equals(this.focusedId);
     }
 
     public UIBoneTreeList orphans(Collection<String> ids, Function<String, IKey> suffix)
@@ -219,6 +282,26 @@ public class UIBoneTreeList extends UIStringList
 
                     return true;
                 }
+
+                if (this.checks && this.rowFocus)
+                {
+                    if (this.isCheckHit(context, index))
+                    {
+                        this.applySelectionOnClick(index);
+                        this.setFocusedId(element);
+
+                        if (this.callback != null)
+                        {
+                            this.callback.accept(this.getCurrent());
+                        }
+
+                        return true;
+                    }
+
+                    this.setFocusedId(element);
+
+                    return true;
+                }
             }
         }
 
@@ -258,6 +341,11 @@ public class UIBoneTreeList extends UIStringList
         else
         {
             this.toggleIndex(index);
+        }
+
+        if (this.rowFocus && this.exists(index))
+        {
+            this.setFocusedId(this.list.get(index));
         }
     }
 
@@ -481,6 +569,16 @@ public class UIBoneTreeList extends UIStringList
         int guideX = x + this.checkColumnWidth();
         boolean back = BACK_ID.equals(element);
         boolean orphan = this.orphans.contains(element);
+        boolean focused = this.rowFocus && this.isFocused(element);
+
+        if (focused && !back && !orphan)
+        {
+            int wash = BBSSettings.primaryColor != null
+                ? Colors.setA(BBSSettings.primaryColor.get(), FOCUS_ROW_ALPHA)
+                : Colors.setA(Colors.ACTIVE, FOCUS_ROW_ALPHA);
+
+            context.batcher.box(x, y, x + this.area.w, y + h, wash);
+        }
 
         if (orphan)
         {
@@ -511,7 +609,7 @@ public class UIBoneTreeList extends UIStringList
             }
         }
 
-        boolean lit = hover || selected;
+        boolean lit = hover || focused || (!this.rowFocus && selected);
         int color = orphan ? Colors.RED : (this.isDisabled(element) ? Colors.GRAY : (lit ? Colors.WHITE : Colors.LIGHTEST_GRAY));
         int textX = x + this.rowContentX(element);
         boolean canDrill = !back && this.drillable.contains(element);
@@ -547,6 +645,25 @@ public class UIBoneTreeList extends UIStringList
             && context.mouseY >= y && context.mouseY < y + h;
     }
 
+    private boolean isCheckHit(UIContext context, int listIndex)
+    {
+        if (!this.checks)
+        {
+            return false;
+        }
+
+        int h = this.scroll.scrollItemSize;
+        int row = this.getHoveredIndex(context);
+        int y = this.area.y + row * h - (int) this.scroll.getScroll();
+
+        return this.exists(listIndex)
+            && row >= 0
+            && context.mouseX >= this.area.x
+            && context.mouseX < this.area.x + CHECK_COL
+            && context.mouseY >= y
+            && context.mouseY < y + h;
+    }
+
     private void renderCheckbox(UIContext context, int x, int y, int h, boolean checked)
     {
         int left = x + CHECK_PAD;
@@ -559,8 +676,8 @@ public class UIBoneTreeList extends UIStringList
         if (checked)
         {
             int fill = BBSSettings.primaryColor != null
-                ? Colors.A100 | BBSSettings.primaryColor.get()
-                : Colors.ACTIVE;
+                ? Colors.setA(BBSSettings.primaryColor.get(), CHECK_FILL_ALPHA)
+                : Colors.setA(Colors.ACTIVE, CHECK_FILL_ALPHA);
 
             context.batcher.box(left + 2, top + 2, right - 2, bottom - 2, fill);
         }

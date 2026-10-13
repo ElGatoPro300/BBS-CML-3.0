@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "ซอง",
     "bbs.ui.forms.editors.modifiers.incompatible": "ตัวปรับแต่งนี้ไม่เข้ากันกับเป้าหมายที่เกี่ยวข้อง",
     "bbs.ui.forms.editors.modifiers.keep_keys": "ตัวปรับแต่งนี้ยังมีคีย์บนไทม์ไลน์ ล้างคีย์ก่อนแล้วค่อยลบ",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "น้ำหนัก",
     "bbs.ui.forms.editors.modifiers.limbs": "แขนขา",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "รายการอนุญาต",

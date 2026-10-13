@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "پوشش",
     "bbs.ui.forms.editors.modifiers.incompatible": "این اصلاح‌گر با هدف مرتبط سازگار نیست.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "این اصلاح‌گر هنوز کلید در تایم‌لاین دارد. ابتدا کلیدها را پاک کنید، سپس حذف کنید.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "وزن",
     "bbs.ui.forms.editors.modifiers.limbs": "اندام‌ها",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "فهرست سفید",

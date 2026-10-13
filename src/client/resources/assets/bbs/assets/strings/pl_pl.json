@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Obwiednia",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ten modyfikator jest niezgodny z powiązanym celem.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Ten modyfikator ma jeszcze klucze na osi czasu. Najpierw wyczyść klucze, potem usuń.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Waga",
     "bbs.ui.forms.editors.modifiers.limbs": "Kończyny",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Biała lista",

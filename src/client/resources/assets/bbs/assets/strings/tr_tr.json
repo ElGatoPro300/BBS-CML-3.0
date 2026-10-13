@@ -1376,6 +1376,7 @@
     "bbs.ui.forms.editors.modifiers.envelope": "Zarf",
     "bbs.ui.forms.editors.modifiers.incompatible": "Bu değiştirici ilişkili hedefle uyumlu değil.",
     "bbs.ui.forms.editors.modifiers.keep_keys": "Bu değiştiricinin zaman çizelgesinde hâlâ keyleri var. Önce keyleri temizleyin, sonra kaldırın.",
+    "bbs.ui.forms.editors.modifiers.limb_weight": "Ağırlık",
     "bbs.ui.forms.editors.modifiers.limbs": "Uzuvlar",
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Beyaz liste",
