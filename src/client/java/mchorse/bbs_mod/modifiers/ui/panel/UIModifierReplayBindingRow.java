@@ -10,6 +10,8 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
+import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
@@ -29,7 +31,9 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -45,6 +49,7 @@ public class UIModifierReplayBindingRow extends UIElement
 {
     private static final int BONE_ROWS = 6;
     private static final int AXIS_TOGGLE_WIDTH = 30;
+    private static final int GROUP_LABEL_MIN = 40;
 
     private final ModifierReplayBinding binding;
     private final Form form;
@@ -141,12 +146,41 @@ public class UIModifierReplayBindingRow extends UIElement
     {
         this.expanded = !this.expanded;
         this.fold.both(this.expanded ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT);
-        this.body.setVisible(this.expanded);
-        this.resize();
+        /* ColumnResizer still measures invisible children — unmount when folded. */
+        this.applyExpandedChrome();
+        this.relayoutAncestors();
+    }
 
-        if (this.getParent() != null)
+    private void applyExpandedChrome()
+    {
+        if (this.expanded)
         {
-            this.getParent().resize();
+            if (this.body.getParent() != this)
+            {
+                this.add(this.body);
+            }
+
+            this.body.setVisible(true);
+        }
+        else
+        {
+            this.body.removeFromParent();
+        }
+    }
+
+    /**
+     * Scroll side-panels only refresh {@code scrollSize} when ancestors resize.
+     */
+    void relayoutAncestors()
+    {
+        UIElement node = this;
+        int depth = 0;
+
+        while (node != null && depth < 8)
+        {
+            node.resize();
+            node = node.getParent();
+            depth += 1;
         }
     }
 
@@ -218,8 +252,8 @@ public class UIModifierReplayBindingRow extends UIElement
             this.mountNumericBody();
         }
 
-        this.body.setVisible(this.expanded);
-        this.resize();
+        this.applyExpandedChrome();
+        this.relayoutAncestors();
     }
 
     private void mountNumericBody()
@@ -452,48 +486,149 @@ public class UIModifierReplayBindingRow extends UIElement
         this.body.add(bones);
     }
 
+    /**
+     * Same T/R/S/P grouped chrome as Form/Limb {@link UIModifierComponentMaskSection}.
+     * Options = all transform components; ON set stays the binding's channels
+     * (defaults seed translate only via {@link ModifierTransformComponent#SHAKE_DEFAULT_IDS}).
+     */
     private void mountPoseMaskToggles()
     {
         Set<String> selected = this.binding.channels.get();
-        LinkedHashSet<String> ids = new LinkedHashSet<>(ModifierTransformComponent.SHAKE_DEFAULT_IDS);
+        LinkedHashSet<String> options = new LinkedHashSet<>(ModifierTransformComponent.ALL_IDS);
 
         for (String id : selected)
         {
-            if (ModifierTransformComponent.fromId(id) != null)
+            if (id != null && !id.isEmpty())
             {
-                ids.add(id);
+                options.add(id);
             }
         }
 
+        for (ModifierComponentMaskGroup group : ModifierComponentMaskLayout.fromOptions(options))
+        {
+            this.addPoseMaskGroupRow(group, selected);
+        }
+    }
+
+    private void addPoseMaskGroupRow(ModifierComponentMaskGroup group, Set<String> selected)
+    {
+        if (group.componentIds.isEmpty())
+        {
+            return;
+        }
+
+        UIIcon icon = new UIIcon(this.iconForMaskGroup(group.groupId), null);
+
+        icon.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
+        icon.setEnabled(false);
+        icon.disabledColor = Colors.WHITE;
+        icon.hoverColor = Colors.WHITE;
+
+        UILabel label = UI.label(this.labelForMaskGroup(group.groupId), UIConstants.CONTROL_HEIGHT)
+            .labelAnchor(0F, 0.5F);
+
+        label.minW(GROUP_LABEL_MIN);
+
         List<UIElement> cells = new ArrayList<>();
 
-        for (String componentId : ids)
+        cells.add(icon);
+        cells.add(label);
+
+        for (String componentId : group.componentIds)
         {
+            ModifierTransformComponent known = ModifierTransformComponent.fromId(componentId);
+            IKey axisLabel = known == null ? IKey.constant(componentId) : this.axisLabel(known.axis);
+            int color = known == null ? Colors.WHITE : this.axisColor(known.axis);
             boolean on = selected.contains(componentId);
             String id = componentId;
-            UIToggle toggle = new UIToggle(
-                IKey.constant(shortAxis(componentId)),
-                on,
-                (b) -> this.writePoseMask(id, b.getValue())
-            );
+            UIToggle toggle = new UIToggle(axisLabel, on, (b) -> this.writePoseMask(id, b.getValue()));
 
+            toggle.color(color, true);
             toggle.w(AXIS_TOGGLE_WIDTH);
+            toggle.h(UIConstants.CONTROL_HEIGHT);
             cells.add(toggle);
         }
 
-        this.body.add(UI.row(2, 0, UIConstants.CONTROL_HEIGHT, cells.toArray(new UIElement[0])));
+        UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, cells.toArray(new UIElement[0]));
+
+        row.row(2).preferred(1);
+        this.body.add(row);
     }
 
-    private static String shortAxis(String componentId)
+    private Icon iconForMaskGroup(String groupId)
     {
-        ModifierTransformComponent known = ModifierTransformComponent.fromId(componentId);
-
-        if (known == null)
+        if (ModifierTransformComponent.GROUP_TRANSLATE.equals(groupId))
         {
-            return componentId;
+            return Icons.ALL_DIRECTIONS;
         }
 
-        return known.axis.name();
+        if (ModifierTransformComponent.GROUP_ROTATE.equals(groupId))
+        {
+            return Icons.REFRESH;
+        }
+
+        if (ModifierTransformComponent.GROUP_SCALE.equals(groupId))
+        {
+            return Icons.SCALE;
+        }
+
+        if (ModifierTransformComponent.GROUP_PIVOT.equals(groupId))
+        {
+            return Icons.SPHERE;
+        }
+
+        return Icons.GEAR;
+    }
+
+    private IKey labelForMaskGroup(String groupId)
+    {
+        if (ModifierTransformComponent.GROUP_TRANSLATE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_TRANSLATE;
+        }
+
+        if (ModifierTransformComponent.GROUP_ROTATE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_ROTATE;
+        }
+
+        if (ModifierTransformComponent.GROUP_SCALE.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_SCALE;
+        }
+
+        if (ModifierTransformComponent.GROUP_PIVOT.equals(groupId))
+        {
+            return UIKeys.TRANSFORMS_PIVOT;
+        }
+
+        return IKey.constant(groupId);
+    }
+
+    private IKey axisLabel(Axis axis)
+    {
+        switch (axis)
+        {
+            case X:
+                return UIKeys.GENERAL_X;
+            case Y:
+                return UIKeys.GENERAL_Y;
+            default:
+                return UIKeys.GENERAL_Z;
+        }
+    }
+
+    private int axisColor(Axis axis)
+    {
+        switch (axis)
+        {
+            case X:
+                return Colors.RED;
+            case Y:
+                return Colors.GREEN;
+            default:
+                return Colors.BLUE;
+        }
     }
 
     private void writePoseMask(String componentId, boolean on)

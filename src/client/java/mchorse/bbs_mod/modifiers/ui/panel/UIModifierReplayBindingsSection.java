@@ -56,7 +56,7 @@ public class UIModifierReplayBindingsSection extends UIElement
         this.animatableSink = null;
         this.rows.clear();
         this.removeAll();
-        this.resize();
+        this.relayoutAncestors();
     }
 
     public void rebuild()
@@ -67,7 +67,7 @@ public class UIModifierReplayBindingsSection extends UIElement
         if (this.modifier == null
             || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
         {
-            this.resize();
+            this.relayoutAncestors();
 
             return;
         }
@@ -96,7 +96,24 @@ public class UIModifierReplayBindingsSection extends UIElement
             this.add(row);
         }
 
-        this.resize();
+        this.relayoutAncestors();
+    }
+
+    /**
+     * Side-panel scroll size only updates when the {@link mchorse.bbs_mod.ui.framework.elements.UIScrollView}
+     * column re-applies — resize this section alone leaves a stale empty band.
+     */
+    private void relayoutAncestors()
+    {
+        UIElement node = this;
+        int depth = 0;
+
+        while (node != null && depth < 8)
+        {
+            node.resize();
+            node = node.getParent();
+            depth += 1;
+        }
     }
 
     private void markUndo()
