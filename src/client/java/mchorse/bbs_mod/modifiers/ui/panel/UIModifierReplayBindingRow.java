@@ -20,6 +20,7 @@ import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
@@ -45,13 +46,15 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * One foldable Replay binding: header actions + numeric toggles or pose mask/bones.
+ * One foldable Replay binding as {@link UISection}: header actions + numeric/pose body.
  */
-public class UIModifierReplayBindingRow extends UIElement
+public class UIModifierReplayBindingRow extends UISection
 {
     private static final int BONE_ROWS = 6;
     private static final int AXIS_TOGGLE_WIDTH = 30;
     private static final int GROUP_LABEL_MIN = 40;
+    private static final int ACTION_W = UIConstants.CONTROL_HEIGHT;
+    private static final int ACTIONS_W = ACTION_W * 3 + 4;
 
     private final ModifierReplayBinding binding;
     private final Form form;
@@ -62,14 +65,9 @@ public class UIModifierReplayBindingRow extends UIElement
     private final Runnable onMoveUp;
     private final Runnable onMoveDown;
 
-    private boolean expanded = true;
-    private final UIIcon fold;
-    private final UILabel title;
     private final UIIcon moveUp;
     private final UIIcon moveDown;
     private final UIIcon remove;
-    private final UIElement header;
-    private final UIElement body;
     private boolean orphan;
     private boolean suppressBoneSync;
     private boolean suppressWeightSync;
@@ -85,6 +83,8 @@ public class UIModifierReplayBindingRow extends UIElement
         Runnable onMoveDown
     )
     {
+        super(IKey.EMPTY);
+
         this.binding = binding;
         this.form = form;
         this.instanceId = instanceId == null ? "" : instanceId;
@@ -94,9 +94,6 @@ public class UIModifierReplayBindingRow extends UIElement
         this.onMoveUp = onMoveUp;
         this.onMoveDown = onMoveDown;
 
-        this.fold = new UIIcon(Icons.ARROW_DOWN, (b) -> this.toggleExpanded());
-        this.fold.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
-        this.title = UI.label(IKey.EMPTY, UIConstants.CONTROL_HEIGHT).labelAnchor(0F, 0.5F);
         this.moveUp = new UIIcon(Icons.MOVE_UP, (b) ->
         {
             if (this.onMoveUp != null)
@@ -118,22 +115,23 @@ public class UIModifierReplayBindingRow extends UIElement
                 this.onRemove.run();
             }
         });
-        this.moveUp.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
-        this.moveDown.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
-        this.remove.wh(UIConstants.CONTROL_HEIGHT, UIConstants.CONTROL_HEIGHT);
+        this.moveUp.wh(ACTION_W, ACTION_W);
+        this.moveDown.wh(ACTION_W, ACTION_W);
+        this.remove.wh(ACTION_W, ACTION_W);
         this.remove.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_REMOVE);
 
-        this.header = UI.row(
-            2, 0, UIConstants.CONTROL_HEIGHT,
-            this.fold, this.title, this.moveUp, this.moveDown, this.remove
-        );
-        this.header.row(2).preferred(1);
+        this.title.relative(this).x(2).y(2).w(1F, -4 - ACTIONS_W).h(16);
+        this.moveUp.relative(this).x(1F, -ACTIONS_W).y(2);
+        this.moveDown.relative(this).x(1F, -ACTIONS_W + ACTION_W + 2).y(2);
+        this.remove.relative(this).x(1F, -ACTION_W - 2).y(2);
+        this.add(this.moveUp, this.moveDown, this.remove);
 
-        this.body = new UIElement();
-        this.body.column(2).vertical().stretch();
+        String bindingId = this.binding.bindingId.get();
 
-        this.column(2).vertical().stretch();
-        this.add(this.header, this.body);
+        this.stateId("modifier.replay.binding." + (bindingId == null || bindingId.isEmpty()
+            ? Integer.toHexString(System.identityHashCode(this.binding))
+            : bindingId));
+        this.onToggle((expanded) -> this.resizeClipPanels());
         this.refreshTitle();
         this.rebuildBody();
     }
@@ -142,48 +140,6 @@ public class UIModifierReplayBindingRow extends UIElement
     {
         this.moveUp.setEnabled(up);
         this.moveDown.setEnabled(down);
-    }
-
-    private void toggleExpanded()
-    {
-        this.expanded = !this.expanded;
-        this.fold.both(this.expanded ? Icons.ARROW_DOWN : Icons.ARROW_RIGHT);
-        /* ColumnResizer still measures invisible children — unmount when folded. */
-        this.applyExpandedChrome();
-        this.relayoutAncestors();
-    }
-
-    private void applyExpandedChrome()
-    {
-        if (this.expanded)
-        {
-            if (this.body.getParent() != this)
-            {
-                this.add(this.body);
-            }
-
-            this.body.setVisible(true);
-        }
-        else
-        {
-            this.body.removeFromParent();
-        }
-    }
-
-    /**
-     * Scroll side-panels only refresh {@code scrollSize} when ancestors resize.
-     */
-    void relayoutAncestors()
-    {
-        UIElement node = this;
-        int depth = 0;
-
-        while (node != null && depth < 8)
-        {
-            node.resize();
-            node = node.getParent();
-            depth += 1;
-        }
     }
 
     private void refreshTitle()
@@ -243,7 +199,7 @@ public class UIModifierReplayBindingRow extends UIElement
 
     private void rebuildBody()
     {
-        this.body.removeAll();
+        this.fields.removeAll();
 
         if (this.binding.getKind() == ModifierReplayBindingKind.POSE_TRACK)
         {
@@ -254,13 +210,13 @@ public class UIModifierReplayBindingRow extends UIElement
             this.mountNumericBody();
         }
 
-        this.applyExpandedChrome();
-        this.relayoutAncestors();
+        this.h(this.getTargetHeight());
+        this.resizeClipPanels();
     }
 
     private void mountNumericBody()
     {
-        this.body.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS));
+        this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS));
 
         List<String> options = this.numericChannelOptions();
         Set<String> selected = new HashSet<>(this.binding.channels.get());
@@ -275,7 +231,7 @@ public class UIModifierReplayBindingRow extends UIElement
                 (b) -> this.writeChannel(id, b.getValue(), options)
             );
 
-            this.body.add(toggle);
+            this.fields.add(toggle);
         }
 
         this.mountCompactChannelWeight(options, selected);
@@ -314,7 +270,7 @@ public class UIModifierReplayBindingRow extends UIElement
             this.suppressWeightSync = false;
         }
 
-        this.body.add(UI.labelRow(
+        this.fields.add(UI.labelRow(
             UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
                 IKey.constant(this.binding.targetPath.get()),
                 IKey.constant(primary)
@@ -470,9 +426,9 @@ public class UIModifierReplayBindingRow extends UIElement
 
     private void mountPoseBody()
     {
-        this.body.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_MASKS));
+        this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_MASKS));
         this.mountPoseMaskToggles();
-        this.body.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_BONES));
+        this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_BONES));
 
         UIBoneTreeList bones = new UIBoneTreeList((selected) -> this.writeBones(selected));
 
@@ -480,7 +436,7 @@ public class UIModifierReplayBindingRow extends UIElement
         bones.background();
         bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
         this.fillPoseBones(bones);
-        this.body.add(bones);
+        this.fields.add(bones);
     }
 
     /**
@@ -550,7 +506,7 @@ public class UIModifierReplayBindingRow extends UIElement
         UIElement row = UI.row(2, 0, UIConstants.CONTROL_HEIGHT, cells.toArray(new UIElement[0]));
 
         row.row(2).preferred(1);
-        this.body.add(row);
+        this.fields.add(row);
     }
 
     private Icon iconForMaskGroup(String groupId)
@@ -792,10 +748,10 @@ public class UIModifierReplayBindingRow extends UIElement
         if (this.orphan)
         {
             context.batcher.box(
-                this.header.area.x,
-                this.header.area.y,
-                this.header.area.ex(),
-                this.header.area.ey(),
+                this.title.area.x,
+                this.title.area.y,
+                this.title.area.ex(),
+                this.title.area.ey(),
                 Colors.setA(Colors.RED, 0.28F)
             );
         }
@@ -806,10 +762,10 @@ public class UIModifierReplayBindingRow extends UIElement
             if (wash != 0)
             {
                 context.batcher.box(
-                    this.header.area.x,
-                    this.header.area.y,
-                    this.header.area.ex(),
-                    this.header.area.ey(),
+                    this.title.area.x,
+                    this.title.area.y,
+                    this.title.area.ex(),
+                    this.title.area.ey(),
                     wash
                 );
             }

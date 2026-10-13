@@ -16,6 +16,8 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickHost;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.interaction.UIModifierTrackPickOverlay;
 import mchorse.bbs_mod.settings.values.IValueListener;
@@ -96,6 +98,8 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
     /** Shared Replay-scope track pick (Block K–ready); undo via Value preNotify. */
     public final ModifierTrackPickInteraction modifierTrackPick = new ModifierTrackPickInteraction();
+    /** Film Add-binding wizard → Channels pick → restore Modifiers. */
+    public final ModifierReplayBindingPickSession modifierBindingPick;
     private UIModifierTrackPickOverlay modifierTrackPickOverlay;
 
     private FilmLayoutController layoutController;
@@ -131,6 +135,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     static final String PANEL_REPLAYS_LIST_ID = "replaysList";
     static final String PANEL_REPLAY_PROPS_ID = "replayProps";
     static final String PANEL_MODIFIERS_TIMELINE_ID = "modifiersTimeline";
+    private static final String TAB_CHANNELS_ALIAS = ModifierReplayBindingPickHost.TAB_CHANNELS;
     final FilmDockLayout dock;
 
     /**
@@ -194,10 +199,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         };
         this.preview = new UIFilmPreview(this);
-        this.modifierTrackPickOverlay = new UIModifierTrackPickOverlay(this.modifierTrackPick);
-        this.modifierTrackPickOverlay.relative(this.editArea).x(0).y(0).w(1F).h(44);
-        this.modifierTrackPickOverlay.keys().register(Keys.CLOSE, this.modifierTrackPick::cancel);
-        this.editArea.add(this.modifierTrackPickOverlay);
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
         this.panelById.put(PANEL_EDIT_AREA_ID, this.editArea);
@@ -213,6 +214,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.replayEditor = new UIReplaysEditor(this);
         this.replayEditor.setVisible(false);
+        this.modifierBindingPick = new ModifierReplayBindingPickSession(this.createBindingPickHost());
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
 
@@ -228,7 +230,11 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.workspace = new FilmWorkspace(this);
         this.workspace.full(this.editor);
         this.workspace.mount();
-        this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight));
+        this.modifierTrackPickOverlay = new UIModifierTrackPickOverlay(this.modifierTrackPick);
+        /* Film-wide tip (not buried under the inspector) while Channels pick is active. */
+        this.modifierTrackPickOverlay.relative(this.editor).x(0.5F).y(6).w(360).h(48).anchorX(0.5F);
+        this.modifierTrackPickOverlay.keys().ignoreFocus().register(Keys.CLOSE, this.modifierTrackPick::cancel);
+        this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight), this.modifierTrackPickOverlay);
         this.dock.installDragHandles();
         this.add(this.controller);
         this.overlay.namesList.setFileIcon(Icons.FILM);
@@ -461,6 +467,65 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
      * Mount/remove the Modifiers timeline panel and re-ensure the film dock when
      * {@link BBSSettings#modifiersEnabled} changes.
      */
+    private ModifierReplayBindingPickHost createBindingPickHost()
+    {
+        return new ModifierReplayBindingPickHost()
+        {
+            @Override
+            public UIContext uiContext()
+            {
+                return UIFilmPanel.this.getContext();
+            }
+
+            @Override
+            public String resolveActiveTimelineTabId()
+            {
+                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
+                {
+                    return PANEL_MODIFIERS_TIMELINE_ID;
+                }
+
+                if (UIFilmPanel.this.dock.isDockPanelActive(TAB_CHANNELS_ALIAS))
+                {
+                    return TAB_CHANNELS_ALIAS;
+                }
+
+                return PANEL_MODIFIERS_TIMELINE_ID;
+            }
+
+            @Override
+            public void activateTimelineTab(String panelId)
+            {
+                String id = panelId == null || panelId.isEmpty()
+                    ? PANEL_MODIFIERS_TIMELINE_ID
+                    : panelId;
+
+                UIFilmPanel.this.dock.activateDockStackTab(PANEL_MODIFIERS_TIMELINE_ID, id);
+            }
+
+            @Override
+            public UIReplaysEditor.ReplayCategory getReplayCategory()
+            {
+                return UIFilmPanel.this.replayEditor.getCategory();
+            }
+
+            @Override
+            public void setReplayCategory(UIReplaysEditor.ReplayCategory category)
+            {
+                if (category != null)
+                {
+                    UIFilmPanel.this.replayEditor.setCategory(category);
+                }
+            }
+
+            @Override
+            public ModifierTrackPickInteraction getTrackPickInteraction()
+            {
+                return UIFilmPanel.this.modifierTrackPick;
+            }
+        };
+    }
+
     private void syncExperimentalModifiersFeature()
     {
         if (this.workspace != null)

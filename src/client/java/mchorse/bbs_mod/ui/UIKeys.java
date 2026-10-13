@@ -802,6 +802,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_hint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_family_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_family_channels");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_VARIABLES = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_family_variables");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_VARIABLES_SOON = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_CATEGORY_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_category_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDINGS = L10n.lang("bbs.ui.forms.editors.modifiers.bindings");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.binding_remove");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.binding_missing");

@@ -261,7 +261,7 @@ public class UIReplaysEditor extends UIElement {
         this.markContainer();
     }
 
-    private void setCategory(ReplayCategory c) {
+    public void setCategory(ReplayCategory c) {
         this.category = c;
         this.updateChannelsList();
     }
@@ -429,6 +429,9 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
             this.keyframeEditor.view.trackPickHandler(sheet ->
                 this.filmPanel.modifierTrackPick.tryPick(sheet)
+            );
+            this.keyframeEditor.view.trackPickHighlight(sheet ->
+                this.filmPanel.modifierTrackPick.shouldHighlight(sheet)
             );
             this.keyframeEditor.view.context(menu -> {
                 if (this.replay.form.get() instanceof ModelForm modelForm) {

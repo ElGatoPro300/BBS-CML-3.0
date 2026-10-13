@@ -1329,6 +1329,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         /* Hover: whole row (label + track area) */
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
+        boolean pickPulse = this.keyframes.shouldHighlightTrackPick(sheet);
         int my = y + (int) this.trackHeight / 2;
         int lx = area.x;
         int th = (int) this.trackHeight;
@@ -1337,12 +1338,24 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         IKeyframeTrackHeaderChrome chrome = this.keyframes.getTrackHeaderChrome();
         int chromePad = this.chromePad(chrome, sheet, hover);
 
-        if (laneBg != 0 && !hover)
+        if (laneBg != 0 && !hover && !pickPulse)
         {
             context.batcher.box(lx, y, lx + w, y + th, laneBg);
         }
 
-        if (hover)
+        if (pickPulse)
+        {
+            float pulse = (float) Math.sin(context.getTickTransition() * 0.35D) * 0.5F + 0.5F;
+            float aHi = 0.22F + 0.28F * pulse;
+            float aLo = 0.06F + 0.12F * pulse;
+
+            context.batcher.gradientHBox(
+                lx, y, lx + w, y + th,
+                Colors.setA(sheet.color, aHi),
+                Colors.setA(sheet.color, aLo)
+            );
+        }
+        else if (hover)
         {
             context.batcher.gradientHBox(lx, y, lx + w, y + th, Colors.setA(sheet.color, 0.35F), Colors.setA(sheet.color, 0.08F));
         }
@@ -1516,6 +1529,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         List keyframes = sheet.channel.getKeyframes();
 
         boolean hover = area.isInside(context) && context.mouseY >= y && context.mouseY < y + this.trackHeight;
+        boolean pickPulse = this.keyframes.shouldHighlightTrackPick(sheet);
         int my = y + (int) this.trackHeight / 2;
         int th = (int) this.trackHeight;
 
@@ -1535,6 +1549,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         if (hover)
         {
             laneBg = Colors.setA(sheet.color, 0.14F);
+        }
+
+        if (pickPulse)
+        {
+            float pulse = (float) Math.sin(context.getTickTransition() * 0.35D) * 0.5F + 0.5F;
+
+            laneBg = Colors.setA(sheet.color, 0.16F + 0.22F * pulse);
         }
 
         if ((laneBg & Colors.A100) != 0)

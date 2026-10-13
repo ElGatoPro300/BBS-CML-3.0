@@ -148,7 +148,7 @@ World-space replay root XYZ remains on existing replay tracks, not this scope.
 |------|--------|
 | Domain bindings | `ModifierReplayBinding(s)`, `ModifierScope.REPLAY` |
 | Runtime | `ModifierReplayOverlay`, `ModifierReplayShakeSample` |
-| Film pick | `ModifierTrackPickInteraction`, `UIFilmPanel.modifierTrackPick` |
+| Film pick | `ModifierReplayBindingPickSession` / wizard → `ModifierTrackPickInteraction` |
 | Form pick | `ModifierFormPropertyCandidates`, `ModifierReplayBindingFromFormValue` |
 | Inspector | `UIModifierReplayBindingsSection` / `UIModifierReplayBindingRow` |
 | Companions | `ModifierReplayCompanionWeights`, `ModifierCompanionTrackGroup.Kind.BINDINGS` |

@@ -146,6 +146,8 @@ public class UIKeyframes extends UIElement
      * insert keyframes.
      */
     private Predicate<UIKeyframeSheet> trackPickHandler;
+    /** Optional pulse wash for eligible sheets while pick mode is active. */
+    private Predicate<UIKeyframeSheet> trackPickHighlight;
 
     private UICopyPasteController copyPasteController;
 
@@ -1397,9 +1399,24 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    /**
+     * Sheets that return {@code true} get a pulsing row wash while pick mode is live.
+     */
+    public UIKeyframes trackPickHighlight(Predicate<UIKeyframeSheet> highlight)
+    {
+        this.trackPickHighlight = highlight;
+
+        return this;
+    }
+
     public Predicate<UIKeyframeSheet> getTrackPickHandler()
     {
         return this.trackPickHandler;
+    }
+
+    public boolean shouldHighlightTrackPick(UIKeyframeSheet sheet)
+    {
+        return this.trackPickHighlight != null && sheet != null && this.trackPickHighlight.test(sheet);
     }
 
     /**
@@ -1566,6 +1583,13 @@ public class UIKeyframes extends UIElement
         {
             this.lastX = this.originalX = context.mouseX;
             this.lastY = this.originalY = context.mouseY;
+
+            /* Interaction mode: consume track click before select/insert. */
+            if (context.mouseButton == 0
+                && this.tryTrackPick(this.currentGraph.getSheet(context.mouseY)))
+            {
+                return true;
+            }
 
             if (Window.isCtrlPressed() && context.mouseButton == 0)
             {

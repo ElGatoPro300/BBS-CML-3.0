@@ -5,7 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
-import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplaySheetCandidates;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
@@ -13,13 +13,11 @@ import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
 import mchorse.bbs_mod.ui.film.utils.keyframes.UIFilmKeyframes;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -149,14 +147,9 @@ public class UIModifiersTimelinePanel extends UIElement
         }
 
         @Override
-        public Supplier<Map<String, UIKeyframeSheet>> getReplaySheetCandidates()
+        public ModifierReplayBindingPickLauncher getBindingPickLauncher()
         {
-            return () ->
-            {
-                Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
-
-                return ModifierReplaySheetCandidates.collectById(replay);
-            };
+            return UIModifiersTimelinePanel.this.film.modifierBindingPick;
         }
 
         @Override

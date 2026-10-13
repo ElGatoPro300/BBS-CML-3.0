@@ -33,6 +33,14 @@ public final class ModifierTrackPickInteraction
     }
 
     /**
+     * Eligible overlayable sheets pulse while this mode is active.
+     */
+    public boolean shouldHighlight(UIKeyframeSheet sheet)
+    {
+        return this.active && ModifierReplayBindingFromSheet.isEligible(sheet);
+    }
+
+    /**
      * Enter pick mode for {@code modifier}. Replaces any prior session.
      *
      * @param beforeBind runs immediately before the structural Value write

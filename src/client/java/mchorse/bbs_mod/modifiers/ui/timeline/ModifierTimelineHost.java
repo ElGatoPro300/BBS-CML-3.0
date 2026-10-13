@@ -4,16 +4,15 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
-import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -78,11 +77,10 @@ public interface ModifierTimelineHost
     }
 
     /**
-     * Overlayable replay sheets for the Add-binding list picker (id → sheet).
-     * {@code null} when the host has no replay channel set (form PROPERTIES uses
-     * form Values instead).
+     * Film Add-binding wizard launcher; {@code null} when the host uses the form
+     * PROPERTIES value picker instead.
      */
-    default Supplier<Map<String, UIKeyframeSheet>> getReplaySheetCandidates()
+    default ModifierReplayBindingPickLauncher getBindingPickLauncher()
     {
         return null;
     }

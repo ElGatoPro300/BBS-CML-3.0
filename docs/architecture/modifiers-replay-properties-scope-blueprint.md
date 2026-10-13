@@ -137,21 +137,20 @@ Inside:
 
 ### 5.3 Add binding — interaction mode (MVP)
 
-Minimal port (reusable for Block K):
+Landed film flow (P1–P4): see [modifiers-replay-add-binding-pick-plan.md](modifiers-replay-add-binding-pick-plan.md).
 
-1. Context menu: timeline family (replay categories + stub for future variables).  
-2. Enter **interaction mode**: user clicks a sheet/track in the active timeline UI.  
-3. Confirm → append binding (pose vs numeric inferred from factory).  
-4. Cancel / Esc exits mode.
+1. Centered overlay: timeline family (Channels; Variables stub) → Replay category.  
+2. Activate Channels dock tab + ephemeral category; enter **interaction mode** (tip banner).  
+3. User clicks a sheet/track → append binding (pose vs numeric from factory).  
+4. Pick / Esc restores prior dock tab + category + Modifiers inspector.
 
-Form PROPERTIES: tree/picker of numeric Values instead of sheet pick (same list chrome after add).
-
-Package sketch (client):
+Form PROPERTIES: value list picker instead of dock pick (same binding chrome after add).
 
 ```text
 modifiers/ui/interaction/
-  ModifierTrackPickInteraction   # state machine
-  UIModifierTrackPickOverlay     # thin banner / cursor hint
+  ModifierReplayBindingPickSession / Wizard   # film orchestrator + overlay
+  ModifierTrackPickInteraction                # state machine
+  UIModifierTrackPickOverlay                  # tip / Cancel
 ```
 
 Keep free of full `TimelineToolbar` docks; toolbar later calls the same interaction API.
