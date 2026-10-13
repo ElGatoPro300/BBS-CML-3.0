@@ -2,10 +2,10 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -19,7 +19,7 @@ final class WorldItemRecorder
     private static final int MAX_ITEMS = 256;
     private static final double RADIUS = 16D;
     private final Map<UUID, ItemEntity> tracked = new HashMap<>();
-    private final Map<UUID, NbtCompound> previous = new HashMap<>();
+    private final Map<UUID, CompoundTag> previous = new HashMap<>();
 
     WorldItemActionClip observe(ItemEntity item)
     {
@@ -27,26 +27,26 @@ final class WorldItemRecorder
         {
             return null;
         }
-        if (this.tracked.putIfAbsent(item.getUuid(), item) != null)
+        if (this.tracked.putIfAbsent(item.getUUID(), item) != null)
         {
             return null;
         }
         WorldItemActionClip frame = new WorldItemActionClip();
         frame.capture(item);
-        frame.itemStack.set(item.getStack().copy());
+        frame.itemStack.set(item.getItem().copy());
         return frame;
     }
 
-    List<WorldItemActionClip> sample(ServerPlayerEntity player)
+    List<WorldItemActionClip> sample(ServerPlayer player)
     {
-        for (ItemEntity item : player.getEntityWorld().getEntitiesByClass(ItemEntity.class,
-            player.getBoundingBox().expand(RADIUS), entity -> !entity.isRemoved() && !((RecordedWorldItem) entity).bbs$isRecorded()))
+        for (ItemEntity item : player.level().getEntitiesOfClass(ItemEntity.class,
+            player.getBoundingBox().inflate(RADIUS), entity -> !entity.isRemoved() && !((RecordedWorldItem) entity).bbs$isRecorded()))
         {
             if (this.tracked.size() >= MAX_ITEMS)
             {
                 break;
             }
-            this.tracked.putIfAbsent(item.getUuid(), item);
+            this.tracked.putIfAbsent(item.getUUID(), item);
         }
         List<WorldItemActionClip> result = new ArrayList<>();
         List<UUID> finished = new ArrayList<>();
@@ -59,7 +59,7 @@ final class WorldItemRecorder
                 finished.add(entry.getKey());
                 continue;
             }
-            NbtCompound signature = ActionEntityData.capture(item);
+            CompoundTag signature = ActionEntityData.capture(item);
             signature.remove("Age");
             signature.remove("PickupDelay");
             signature.putBoolean("BBSRemoved", item.isRemoved());
@@ -67,7 +67,7 @@ final class WorldItemRecorder
             {
                 WorldItemActionClip clip = new WorldItemActionClip();
                 clip.capture(item);
-                clip.itemStack.set(item.getStack().copy());
+                clip.itemStack.set(item.getItem().copy());
                 clip.removed.set(item.isRemoved());
                 result.add(clip);
                 this.previous.put(entry.getKey(), signature);

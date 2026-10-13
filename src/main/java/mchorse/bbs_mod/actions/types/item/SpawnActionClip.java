@@ -8,12 +8,12 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -45,38 +45,38 @@ public abstract class SpawnActionClip extends ItemActionClip
 
     public void capture(Entity entity)
     {
-        this.recordedIdentity.set(entity.getUuidAsString());
-        Vec3d velocity = entity.getVelocity();
+        this.recordedIdentity.set(entity.getStringUUID());
+        Vec3 velocity = entity.getDeltaMovement();
         this.posX.set(entity.getX());
         this.posY.set(entity.getY());
         this.posZ.set(entity.getZ());
         this.velocityX.set((float) velocity.x);
         this.velocityY.set((float) velocity.y);
         this.velocityZ.set((float) velocity.z);
-        NbtCompound data = ActionEntityData.capture(entity);
-        data.putString("id", EntityType.getId(entity.getType()).toString());
+        CompoundTag data = ActionEntityData.capture(entity);
+        data.putString("id", EntityType.getKey(entity.getType()).toString());
         data.remove("UUID");
         this.entityData.set(data.toString());
     }
 
-    public NbtCompound data()
+    public CompoundTag data()
     {
         try
         {
-            NbtCompound data = this.entityData.get().isEmpty() ? new NbtCompound() : StringNbtReader.readCompound(this.entityData.get());
+            CompoundTag data = this.entityData.get().isEmpty() ? new CompoundTag() : TagParser.parseCompoundFully(this.entityData.get());
             freshIdentities(data);
             return data;
         }
         catch (CommandSyntaxException exception)
         {
-            return new NbtCompound();
+            return new CompoundTag();
         }
     }
 
-    private static void freshIdentities(NbtCompound data)
+    private static void freshIdentities(CompoundTag data)
     {
         data.remove("UUID");
-        NbtList passengers = data.getListOrEmpty("Passengers");
+        ListTag passengers = data.getListOrEmpty("Passengers");
 
         for (int i = 0; i < passengers.size(); i++)
         {
@@ -87,10 +87,10 @@ public abstract class SpawnActionClip extends ItemActionClip
     protected void place(Entity entity, SuperFakePlayer player, Replay replay, int tick)
     {
         this.applyPositionRotation(player, replay, tick);
-        Vec3d origin = this.relative.get() ? player.getEntityPos() : Vec3d.ZERO;
-        entity.setPosition(this.posX.get() + origin.x, this.posY.get() + origin.y, this.posZ.get() + origin.z);
-        Vec3d recorded = entity.getVelocity();
-        entity.setVelocity(velocity(this.velocityX.get(), recorded.x), velocity(this.velocityY.get(), recorded.y), velocity(this.velocityZ.get(), recorded.z));
+        Vec3 origin = this.relative.get() ? player.position() : Vec3.ZERO;
+        entity.setPos(this.posX.get() + origin.x, this.posY.get() + origin.y, this.posZ.get() + origin.z);
+        Vec3 recorded = entity.getDeltaMovement();
+        entity.setDeltaMovement(velocity(this.velocityX.get(), recorded.x), velocity(this.velocityY.get(), recorded.y), velocity(this.velocityZ.get(), recorded.z));
     }
 
     private static double velocity(float edited, double recorded)

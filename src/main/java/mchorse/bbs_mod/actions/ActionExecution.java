@@ -5,9 +5,9 @@ import mchorse.bbs_mod.actions.types.ActionClip;
 import mchorse.bbs_mod.actions.types.item.ItemDropActionClip;
 import mchorse.bbs_mod.entity.ActorEntity;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.List;
 
@@ -21,7 +21,7 @@ public final class ActionExecution
     {
         try (ActionExecutionScope scope = new ActionExecutionScope(player, actor))
         {
-            List<ItemStack> before = actor instanceof PlayerEntity actual ? ActionInventoryCapture.snapshot(actual) : List.of();
+            List<ItemStack> before = actor instanceof Player actual ? ActionInventoryCapture.snapshot(actual) : List.of();
             BBSMod.getActions().beginExecution(player, clip);
 
             try
@@ -35,7 +35,7 @@ public final class ActionExecution
                         entity.getActorInventory().consume(stack);
                     }
                 }
-                else if (actor instanceof PlayerEntity actual)
+                else if (actor instanceof Player actual)
                 {
                     List<ItemStack> removed = ActionInventoryCapture.consumed(before, actual);
                     List<ItemStack> expected = clip.consumedItems.getStacks();
@@ -51,20 +51,20 @@ public final class ActionExecution
 
                         for (ItemStack consumed : removed)
                         {
-                            if (ItemStack.areItemsAndComponentsEqual(stack, consumed))
+                            if (ItemStack.isSameItemSameComponents(stack, consumed))
                             {
                                 amount -= consumed.getCount();
                             }
                         }
 
-                        for (int i = 0; i < actual.getInventory().size() && amount > 0; i++)
+                        for (int i = 0; i < actual.getInventory().getContainerSize() && amount > 0; i++)
                         {
-                            ItemStack owned = actual.getInventory().getStack(i);
+                            ItemStack owned = actual.getInventory().getItem(i);
 
-                            if (ItemStack.areItemsAndComponentsEqual(stack, owned))
+                            if (ItemStack.isSameItemSameComponents(stack, owned))
                             {
                                 int taken = Math.min(amount, owned.getCount());
-                                owned.decrement(taken);
+                                owned.shrink(taken);
                                 amount -= taken;
                             }
                         }

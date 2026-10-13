@@ -16,18 +16,18 @@ import mchorse.bbs_mod.utils.CollectionUtils;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.MathUtils;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.MovementType;
-import net.minecraft.entity.effect.StatusEffectInstance;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -47,8 +47,8 @@ public class ActionPlayer
     public boolean syncing;
     public boolean stopDamage = true;
 
-    private ServerPlayerEntity serverPlayer;
-    private ServerWorld world;
+    private ServerPlayer serverPlayer;
+    private ServerLevel world;
     private int duration;
 
     private Map<String, LivingEntity> actors = new HashMap<>();
@@ -63,10 +63,10 @@ public class ActionPlayer
     private boolean currentTickActionApplied;
     private final Map<String, ActorPlaybackState> eventClocks = new HashMap<>();
     private final Map<String, SuperFakePlayer> proxies = new HashMap<>();
-    private final List<StatusEffectInstance> cachedEffects = new ArrayList<>();
-    private NbtCompound cachedHunger = new NbtCompound();
+    private final List<MobEffectInstance> cachedEffects = new ArrayList<>();
+    private CompoundTag cachedHunger = new CompoundTag();
 
-    public ActionPlayer(ServerPlayerEntity serverPlayer, ServerWorld world, Film film, int tick, int countdown, int exception, PlayerType type)
+    public ActionPlayer(ServerPlayer serverPlayer, ServerLevel world, Film film, int tick, int countdown, int exception, PlayerType type)
     {
         this.world = world;
         this.film = film;
@@ -84,10 +84,10 @@ public class ActionPlayer
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && fpReplay != null)
         {
-            for (int i = 0; i < this.serverPlayer.getInventory().size(); i++)
+            for (int i = 0; i < this.serverPlayer.getInventory().getContainerSize(); i++)
             {
-                this.cachedInventory.add(serverPlayer.getInventory().getStack(i).copy());
-                this.serverPlayer.getInventory().setStack(i, CollectionUtils.getSafe(this.film.inventory.getStacks(), i, ItemStack.EMPTY));
+                this.cachedInventory.add(serverPlayer.getInventory().getItem(i).copy());
+                this.serverPlayer.getInventory().setItem(i, CollectionUtils.getSafe(this.film.inventory.getStacks(), i, ItemStack.EMPTY));
             }
 
             Morph morph = Morph.getMorph(this.serverPlayer);
@@ -100,27 +100,27 @@ public class ActionPlayer
             ServerNetwork.sendMorphToTracked(this.serverPlayer, fpReplay.form.get());
 
             this.cacheHp = this.serverPlayer.getHealth();
-            this.cacheHunger = this.serverPlayer.getHungerManager().getFoodLevel();
+            this.cacheHunger = this.serverPlayer.getFoodData().getFoodLevel();
             this.cacheXpLevel = this.serverPlayer.experienceLevel;
             this.cacheXpProgress = this.serverPlayer.experienceProgress;
-            NbtWriteView hunger = NbtWriteView.create(ErrorReporter.EMPTY);
-            this.serverPlayer.getHungerManager().writeData(hunger);
-            this.cachedHunger = hunger.getNbt();
+            TagValueOutput hunger = TagValueOutput.createWithoutContext(ProblemReporter.DISCARDING);
+            this.serverPlayer.getFoodData().addAdditionalSaveData(hunger);
+            this.cachedHunger = hunger.buildResult();
 
-            for (StatusEffectInstance effect : this.serverPlayer.getStatusEffects())
+            for (MobEffectInstance effect : this.serverPlayer.getActiveEffects())
             {
-                this.cachedEffects.add(new StatusEffectInstance(effect));
+                this.cachedEffects.add(new MobEffectInstance(effect));
             }
 
             applyFilmPlayerSettingsTo(this.serverPlayer, this.film.hp.get(), this.film.hunger.get(), this.film.xpLevel.get(), this.film.xpProgress.get());
         }
     }
 
-    public static void applyFilmPlayerSettingsTo(ServerPlayerEntity player, float hp, float hunger, int xpLevel, float xpProgress)
+    public static void applyFilmPlayerSettingsTo(ServerPlayer player, float hp, float hunger, int xpLevel, float xpProgress)
     {
         player.setHealth(hp);
-        player.getHungerManager().setFoodLevel((int) hunger);
-        player.setExperienceLevel(xpLevel);
+        player.getFoodData().setFoodLevel((int) hunger);
+        player.setExperienceLevels(xpLevel);
         player.experienceProgress = xpProgress;
     }
 
@@ -167,7 +167,7 @@ public class ActionPlayer
 
                 this.apply(actor, replay, this.tick, false);
                 this.actors.put(replay.getId(), actor);
-                this.world.spawnEntity(actor);
+                this.world.addFreshEntity(actor);
             }
         }
 
@@ -176,18 +176,18 @@ public class ActionPlayer
             this.releaseActor(entity);
         }
 
-        for (ServerPlayerEntity player : this.world.getPlayers())
+        for (ServerPlayer player : this.world.players())
         {
             ServerNetwork.sendActors(player, this.film.getId(), this.actors);
         }
     }
 
-    public ServerWorld getWorld()
+    public ServerLevel getWorld()
     {
         return this.world;
     }
 
-    public boolean ownsInventory(ServerPlayerEntity player)
+    public boolean ownsInventory(ServerPlayer player)
     {
         return this.serverPlayer == player && this.type == PlayerType.NORMAL && !this.cachedInventory.isEmpty();
     }
@@ -207,35 +207,35 @@ public class ActionPlayer
         float yawBody = replay.keyframes.bodyYaw.interpolate(tick).floatValue();
         float pitch = replay.keyframes.pitch.interpolate(tick).floatValue();
 
-        Vec3d pos = actor.getEntityPos();
+        Vec3 pos = actor.position();
 
         if (ticking)
         {
-            actor.move(MovementType.SELF, new Vec3d(x - pos.x, y - pos.y, z - pos.z));
+            actor.move(MoverType.SELF, new Vec3(x - pos.x, y - pos.y, z - pos.z));
         }
 
-        actor.setPosition(x, y, z);
-        actor.setYaw(yawHead);
-        actor.setHeadYaw(yawHead);
-        actor.setPitch(pitch);
-        actor.setBodyYaw(yawBody);
-        actor.setSneaking(replay.keyframes.sneaking.interpolate(tick) > 0);
+        actor.setPos(x, y, z);
+        actor.setYRot(yawHead);
+        actor.setYHeadRot(yawHead);
+        actor.setXRot(pitch);
+        actor.setYBodyRot(yawBody);
+        actor.setShiftKeyDown(replay.keyframes.sneaking.interpolate(tick) > 0);
         actor.setSprinting(replay.keyframes.sprinting.interpolate(tick) > 0);
         actor.setOnGround(replay.keyframes.grounded.interpolate(tick) > 0);
         SuperFakePlayer proxy = this.proxies.get(replay.getId());
-        boolean recordedInventory = actor instanceof ServerPlayerEntity && proxy != null && proxy.getRecordedSession().hasInventory();
+        boolean recordedInventory = actor instanceof ServerPlayer && proxy != null && proxy.getRecordedSession().hasInventory();
         if (!recordedInventory)
         {
-            actor.equipStack(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
-            actor.equipStack(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));
-            actor.equipStack(EquipmentSlot.CHEST, replay.keyframes.armorChest.interpolate(tick, ItemStack.EMPTY));
-            actor.equipStack(EquipmentSlot.LEGS, replay.keyframes.armorLegs.interpolate(tick, ItemStack.EMPTY));
-            actor.equipStack(EquipmentSlot.FEET, replay.keyframes.armorFeet.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.OFFHAND, replay.keyframes.offHand.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.HEAD, replay.keyframes.armorHead.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.CHEST, replay.keyframes.armorChest.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.LEGS, replay.keyframes.armorLegs.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.FEET, replay.keyframes.armorFeet.interpolate(tick, ItemStack.EMPTY));
         }
 
-        if (actor instanceof ServerPlayerEntity player)
+        if (actor instanceof ServerPlayer player)
         {
-            int selectedSlot = player.getInventory().selectedSlot;
+            int selectedSlot = player.getInventory().selected;
             int slot = MathUtils.clamp(replay.keyframes.selectedSlot.interpolate(this.tick), 0, 8);
 
             if (selectedSlot != slot)
@@ -245,12 +245,12 @@ public class ActionPlayer
 
             if (!recordedInventory)
             {
-                actor.equipStack(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
+                actor.setItemSlot(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
             }
         }
         else
         {
-            actor.equipStack(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
+            actor.setItemSlot(EquipmentSlot.MAINHAND, replay.keyframes.mainHand.interpolate(tick, ItemStack.EMPTY));
         }
 
         double vx = x - replay.keyframes.x.interpolate(tick - 1);
@@ -262,7 +262,7 @@ public class ActionPlayer
             vy = -0.0784D;
         }
 
-        actor.setVelocity(vx, vy, vz);
+        actor.setDeltaMovement(vx, vy, vz);
 
         actor.fallDistance = replay.keyframes.fall.interpolate(tick);
     }
@@ -419,10 +419,10 @@ public class ActionPlayer
         for (SuperFakePlayer proxy : this.proxies.values())
         {
             proxy.getRecordedSession().clear();
-            if (proxy.fishHook != null)
+            if (proxy.fishing != null)
             {
-                proxy.fishHook.discard();
-                proxy.fishHook = null;
+                proxy.fishing.discard();
+                proxy.fishing = null;
             }
         }
 
@@ -434,23 +434,23 @@ public class ActionPlayer
 
         if (this.type == PlayerType.NORMAL && this.serverPlayer != null && this.film.getFirstPersonReplay() != null)
         {
-            for (int i = 0; i < this.serverPlayer.getInventory().size(); i++)
+            for (int i = 0; i < this.serverPlayer.getInventory().getContainerSize(); i++)
             {
-                this.serverPlayer.getInventory().setStack(i, this.cachedInventory.get(i));
+                this.serverPlayer.getInventory().setItem(i, this.cachedInventory.get(i));
             }
 
             ServerNetwork.sendMorphToTracked(this.serverPlayer, this.cachedForm);
 
             this.serverPlayer.setHealth(this.cacheHp);
-            this.serverPlayer.getHungerManager().setFoodLevel(this.cacheHunger);
+            this.serverPlayer.getFoodData().setFoodLevel(this.cacheHunger);
             this.serverPlayer.experienceProgress = this.cacheXpProgress;
-            this.serverPlayer.setExperienceLevel(this.cacheXpLevel);
-            this.serverPlayer.getHungerManager().readData(NbtReadView.create(ErrorReporter.EMPTY, this.serverPlayer.getEntityWorld().getRegistryManager(), this.cachedHunger));
-            this.serverPlayer.clearStatusEffects();
+            this.serverPlayer.setExperienceLevels(this.cacheXpLevel);
+            this.serverPlayer.getFoodData().readAdditionalSaveData(TagValueInput.create(ProblemReporter.DISCARDING, this.serverPlayer.level().registryAccess(), this.cachedHunger));
+            this.serverPlayer.removeAllEffects();
 
-            for (StatusEffectInstance effect : this.cachedEffects)
+            for (MobEffectInstance effect : this.cachedEffects)
             {
-                this.serverPlayer.addStatusEffect(new StatusEffectInstance(effect));
+                this.serverPlayer.addEffect(new MobEffectInstance(effect));
             }
         }
     }
@@ -468,7 +468,7 @@ public class ActionPlayer
 
     private void releaseActor(LivingEntity entity)
     {
-        if (!entity.isPlayer())
+        if (!entity.isAlwaysTicking())
         {
             if (entity instanceof ActorEntity actor)
             {

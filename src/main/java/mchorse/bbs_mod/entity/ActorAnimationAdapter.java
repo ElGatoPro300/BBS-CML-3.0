@@ -7,33 +7,33 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 
 import net.fabricmc.fabric.api.object.builder.v1.entity.FabricTrackedDataRegistry;
 
-import net.minecraft.entity.data.TrackedDataHandler;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.network.RegistryByteBuf;
-import net.minecraft.network.codec.PacketCodec;
-import net.minecraft.network.codec.PacketCodecs;
-import net.minecraft.util.Identifier;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.syncher.EntityDataSerializer;
+import net.minecraft.resources.Identifier;
 
 /** Transports replay animation snapshots through Minecraft's entity tracker. */
 public final class ActorAnimationAdapter
 {
-    public static TrackedDataHandler<NbtCompound> registerHandler()
+    public static EntityDataSerializer<CompoundTag> registerHandler()
     {
-        TrackedDataHandler<NbtCompound> handler = new TrackedDataHandler<>()
+        EntityDataSerializer<CompoundTag> handler = new EntityDataSerializer<>()
         {
             @Override
-            public PacketCodec<? super RegistryByteBuf, NbtCompound> codec()
+            public StreamCodec<? super RegistryFriendlyByteBuf, CompoundTag> codec()
             {
-                return PacketCodecs.NBT_COMPOUND;
+                return ByteBufCodecs.COMPOUND_TAG;
             }
 
             @Override
-            public NbtCompound copy(NbtCompound value)
+            public CompoundTag copy(CompoundTag value)
             {
                 return value.copy();
             }
         };
-        FabricTrackedDataRegistry.register(Identifier.of(BBSMod.MOD_ID, "actor_animation"), handler);
+        FabricTrackedDataRegistry.register(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "actor_animation"), handler);
         return handler;
     }
 
@@ -48,9 +48,9 @@ public final class ActorAnimationAdapter
         actor.updateAnimationPose();
     }
 
-    public static NbtCompound capture(MCEntity entity)
+    public static CompoundTag capture(MCEntity entity)
     {
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
         PlayerAnimationState current = entity.getRecordedPlayerAnimationState();
 
         data.putInt("hurt", entity.getHurtTimer());
@@ -67,9 +67,9 @@ public final class ActorAnimationAdapter
         return data;
     }
 
-    public static void apply(NbtCompound data, MCEntity entity)
+    public static void apply(CompoundTag data, MCEntity entity)
     {
-        entity.setRecordedHurtTimer(data.getInt("hurt", 0));
+        entity.setRecordedHurtTimer(data.getIntOr("hurt", 0));
 
         if (!data.contains("current"))
         {
@@ -80,12 +80,12 @@ public final class ActorAnimationAdapter
 
         entity.setPlayerAnimationState(decode(data.getCompoundOrEmpty("previous")));
         entity.setPlayerAnimationState(decode(data.getCompoundOrEmpty("current")));
-        entity.setAge(data.getInt("age", 0));
+        entity.setAge(data.getIntOr("age", 0));
     }
 
-    private static NbtCompound encode(PlayerAnimationState state)
+    private static CompoundTag encode(PlayerAnimationState state)
     {
-        NbtCompound data = new NbtCompound();
+        CompoundTag data = new CompoundTag();
 
         data.putString("pose", state.pose());
         data.putInt("flags", state.flags());
@@ -100,10 +100,10 @@ public final class ActorAnimationAdapter
         return data;
     }
 
-    private static PlayerAnimationState decode(NbtCompound data)
+    private static PlayerAnimationState decode(CompoundTag data)
     {
-        return new PlayerAnimationState(data.getString("pose", ""), data.getInt("flags", 0), data.getInt("use", 0),
-            data.getInt("flight", 0), data.getInt("death", 0), data.getFloat("lean", 0F), data.getFloat("swing", 0F),
-            data.getFloat("sleep", 0F), data.getString("action", ""));
+        return new PlayerAnimationState(data.getStringOr("pose", ""), data.getIntOr("flags", 0), data.getIntOr("use", 0),
+            data.getIntOr("flight", 0), data.getIntOr("death", 0), data.getFloatOr("lean", 0F), data.getFloatOr("swing", 0F),
+            data.getFloatOr("sleep", 0F), data.getStringOr("action", ""));
     }
 }

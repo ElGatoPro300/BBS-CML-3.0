@@ -10,13 +10,13 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.passive.AbstractHorseEntity;
-import net.minecraft.entity.passive.TameableEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.util.Hand;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.TamableAnimal;
+import net.minecraft.world.entity.animal.equine.AbstractHorse;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
 
 public final class InteractEntityActionClip extends ItemActionClip
 {
@@ -59,26 +59,26 @@ public final class InteractEntityActionClip extends ItemActionClip
 
         BBSMod.getActions().changedEntity(entity);
         this.applyPositionRotation(player, replay, tick);
-        Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
-        PlayerEntity user = actor instanceof PlayerEntity actual ? actual : player;
-        user.setStackInHand(hand, this.itemStack.get().copy());
+        InteractionHand hand = this.hand.get() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
+        Player user = actor instanceof Player actual ? actual : player;
+        user.setItemInHand(hand, this.itemStack.get().copy());
 
         if (this.precise.get())
         {
-            entity.interactAt(user, new Vec3d(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
+            entity.interactAt(user, new Vec3(this.hitX.get(), this.hitY.get(), this.hitZ.get()), hand);
         }
         else
         {
-            user.interact(entity, hand);
+            user.interactOn(entity, hand);
         }
 
         if (actor != null && user == player)
         {
-            if (entity instanceof TameableEntity tameable && tameable.getOwnerReference() != null && tameable.getOwnerReference().uuidEquals(player))
+            if (entity instanceof TamableAnimal tameable && tameable.getOwnerReference() != null && tameable.getOwnerReference().matches(player))
             {
                 tameable.setOwner(actor);
             }
-            else if (entity instanceof AbstractHorseEntity horse && horse.getOwnerReference() != null && horse.getOwnerReference().uuidEquals(player))
+            else if (entity instanceof AbstractHorse horse && horse.getOwnerReference() != null && horse.getOwnerReference().matches(player))
             {
                 horse.setOwner(actor);
             }

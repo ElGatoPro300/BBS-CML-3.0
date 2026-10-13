@@ -10,11 +10,11 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueLong;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.registry.entry.RegistryEntry;
-import net.minecraft.sound.SoundCategory;
-import net.minecraft.sound.SoundEvent;
-import net.minecraft.util.Identifier;
+import net.minecraft.core.Holder;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.LivingEntity;
 
 public final class SoundActionClip extends ActionClip
 {
@@ -58,11 +58,11 @@ public final class SoundActionClip extends ActionClip
             return;
         }
 
-        SoundCategory category;
+        SoundSource category;
 
         try
         {
-            category = SoundCategory.valueOf(this.category.get());
+            category = SoundSource.valueOf(this.category.get());
         }
         catch (IllegalArgumentException exception)
         {
@@ -70,7 +70,7 @@ public final class SoundActionClip extends ActionClip
         }
 
         Point point = this.position.get();
-        player.getEntityWorld().playSound(null, point.x, point.y, point.z, RegistryEntry.of(SoundEvent.of(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
+        player.level().playSeededSound(null, point.x, point.y, point.z, Holder.direct(SoundEvent.createVariableRangeEvent(id)), category, this.volume.get(), this.pitch.get(), this.seed.get());
     }
 
     @Override

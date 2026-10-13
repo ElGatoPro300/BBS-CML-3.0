@@ -2,10 +2,10 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.items.GunItem;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -19,7 +19,7 @@ final class ActionExecutionScope implements AutoCloseable
     private final boolean creative;
     private final int selectedSlot;
     private final List<ItemStack> inventory = new ArrayList<>();
-    private final Vec3d position;
+    private final Vec3 position;
     private final float yaw;
     private final float pitch;
     private final float headYaw;
@@ -30,17 +30,17 @@ final class ActionExecutionScope implements AutoCloseable
         this.player = player;
         this.gunActor = GunItem.actor;
         this.replayActor = player.getReplayActor();
-        this.creative = player.getAbilities().creativeMode;
-        this.selectedSlot = player.getInventory().selectedSlot;
-        this.position = player.getEntityPos();
-        this.yaw = player.getYaw();
-        this.pitch = player.getPitch();
-        this.headYaw = player.headYaw;
-        this.bodyYaw = player.bodyYaw;
+        this.creative = player.getAbilities().instabuild;
+        this.selectedSlot = player.getInventory().selected;
+        this.position = player.position();
+        this.yaw = player.getYRot();
+        this.pitch = player.getXRot();
+        this.headYaw = player.yHeadRot;
+        this.bodyYaw = player.yBodyRot;
 
-        for (int i = 0; i < player.getInventory().size(); i++)
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++)
         {
-            this.inventory.add(player.getInventory().getStack(i).copy());
+            this.inventory.add(player.getInventory().getItem(i).copy());
         }
 
         player.getRecordedSession().fillProxy(player);
@@ -51,20 +51,20 @@ final class ActionExecutionScope implements AutoCloseable
     @Override
     public void close()
     {
-        this.player.clearActiveItem();
+        this.player.stopUsingItem();
 
         for (int i = 0; i < this.inventory.size(); i++)
         {
-            this.player.getInventory().setStack(i, this.inventory.get(i));
+            this.player.getInventory().setItem(i, this.inventory.get(i));
         }
 
-        this.player.setPosition(this.position);
-        this.player.setYaw(this.yaw);
-        this.player.setPitch(this.pitch);
-        this.player.setHeadYaw(this.headYaw);
-        this.player.setBodyYaw(this.bodyYaw);
-        this.player.getAbilities().creativeMode = this.creative;
-        this.player.getInventory().selectedSlot = this.selectedSlot;
+        this.player.setPos(this.position);
+        this.player.setYRot(this.yaw);
+        this.player.setXRot(this.pitch);
+        this.player.setYHeadRot(this.headYaw);
+        this.player.setYBodyRot(this.bodyYaw);
+        this.player.getAbilities().instabuild = this.creative;
+        this.player.getInventory().selected = this.selectedSlot;
         this.player.setReplayActor(this.replayActor);
         GunItem.actor = this.gunActor;
     }

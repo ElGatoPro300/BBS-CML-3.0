@@ -20,12 +20,12 @@ import mchorse.bbs_mod.film.replays.runtime.RecordedClipLayers;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -36,7 +36,7 @@ import java.util.function.Supplier;
 public class ActionRecorder
 {
     private Film film;
-    private ServerPlayerEntity entity;
+    private ServerPlayer entity;
     private Clips clips = new Clips("...", BBSMod.getFactoryActionClips());
     private int tick;
     private int countdown;
@@ -47,7 +47,7 @@ public class ActionRecorder
     private int lastAttackTick = -1;
     private boolean itemActionAtTick;
 
-    public ActionRecorder(Film film, ServerPlayerEntity entity, int tick, int countdown)
+    public ActionRecorder(Film film, ServerPlayer entity, int tick, int countdown)
     {
         this.film = film;
         this.entity = entity;
@@ -158,7 +158,7 @@ public class ActionRecorder
             {
                 if (outcome instanceof PlaceBlockActionClip placement)
                 {
-                    placement.captureBlockEntity(this.entity.getEntityWorld());
+                    placement.captureBlockEntity(this.entity.level());
                 }
             }
             List<ItemStack> consumed = ActionInventoryCapture.consumed(before, this.entity);
@@ -227,34 +227,34 @@ public class ActionRecorder
 
     public boolean isCapturing(Entity entity)
     {
-        return this.capture != null && entity.getEntityWorld() == this.entity.getEntityWorld();
+        return this.capture != null && entity.level() == this.entity.level();
     }
 
     public boolean containsSpawn(Entity entity)
     {
-        return this.capture != null && this.capture.spawns.contains(entity.getUuid());
+        return this.capture != null && this.capture.spawns.contains(entity.getUUID());
     }
 
     public void spawned(Entity entity)
     {
-        if (entity.hasVehicle() && this.capture != null && this.capture.spawns.contains(entity.getVehicle().getUuid()))
+        if (entity.isPassenger() && this.capture != null && this.capture.spawns.contains(entity.getVehicle().getUUID()))
         {
             return;
         }
 
-        if (this.capture == null || !this.capture.spawns.add(entity.getUuid()))
+        if (this.capture == null || !this.capture.spawns.add(entity.getUUID()))
         {
             return;
         }
 
-        SpawnActionClip clip = entity instanceof ProjectileEntity ? new ProjectileActionClip()
+        SpawnActionClip clip = entity instanceof Projectile ? new ProjectileActionClip()
             : entity instanceof ItemEntity ? new ItemDropActionClip() : new SpawnEntityActionClip();
         clip.capture(entity);
 
         if (entity instanceof ItemEntity item)
         {
             this.observeItem(item);
-            clip.itemStack.set(item.getStack().copy());
+            clip.itemStack.set(item.getItem().copy());
             ((ItemDropActionClip) clip).consumeOwnership.set(false);
 
             if (this.capture.action instanceof UseItemActionClip use)
@@ -265,7 +265,7 @@ public class ActionRecorder
 
         this.capture.action.capturedSpawns.set(true);
 
-        if (entity instanceof ProjectileEntity)
+        if (entity instanceof Projectile)
         {
             this.capture.projectile(clip);
         }
@@ -284,12 +284,12 @@ public class ActionRecorder
         }
     }
 
-    public boolean isCapturing(ServerWorld world)
+    public boolean isCapturing(ServerLevel world)
     {
-        return this.capture != null && this.entity.getEntityWorld() == world;
+        return this.capture != null && this.entity.level() == world;
     }
 
-    public void tick(ServerPlayerEntity player)
+    public void tick(ServerPlayer player)
     {
         if (this.countdown > 0)
         {
@@ -302,7 +302,7 @@ public class ActionRecorder
             return;
         }
 
-        if (player.handSwingTicks == -1)
+        if (player.swingTime == -1)
         {
             this.add(new SwipeActionClip());
 

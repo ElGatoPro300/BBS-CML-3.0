@@ -4,19 +4,19 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.StructureSaver;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Vec3i;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.NbtAccounter;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.nbt.NbtList;
-import net.minecraft.nbt.NbtSizeTracker;
-import net.minecraft.registry.Registries;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3i;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.EmptyBlockView;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.world.level.EmptyBlockGetter;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.io.File;
 import java.io.InputStream;
@@ -42,11 +42,11 @@ public final class StructureCollisionData
     private static final int CELL = 4;
     private static final ThreadLocal<BitSet> QUERY_SEEN = ThreadLocal.withInitial(BitSet::new);
 
-    public final List<Box> localBoxes;
-    public final Box localBounds;
+    public final List<AABB> localBoxes;
+    public final AABB localBounds;
     private final Map<Long, int[]> spatialGrid;
 
-    private StructureCollisionData(List<Box> localBoxes, Box localBounds, Map<Long, int[]> spatialGrid)
+    private StructureCollisionData(List<AABB> localBoxes, AABB localBounds, Map<Long, int[]> spatialGrid)
     {
         this.localBoxes = List.copyOf(localBoxes);
         this.localBounds = localBounds;
@@ -80,7 +80,7 @@ public final class StructureCollisionData
      * Invoke {@code consumer} for every local box whose AABB intersects {@code localQuery}.
      * Uses a coarse spatial grid so large structures only touch nearby cells.
      */
-    public void forEachOverlapping(Box localQuery, Consumer<Box> consumer)
+    public void forEachOverlapping(AABB localQuery, Consumer<AABB> consumer)
     {
         if (this.localBoxes.isEmpty() || !this.localBounds.intersects(localQuery))
         {
@@ -89,7 +89,7 @@ public final class StructureCollisionData
 
         if (this.spatialGrid.isEmpty() || this.localBoxes.size() <= 24)
         {
-            for (Box local : this.localBoxes)
+            for (AABB local : this.localBoxes)
             {
                 if (local.intersects(localQuery))
                 {
@@ -131,7 +131,7 @@ public final class StructureCollisionData
                         }
 
                         seen.set(index);
-                        Box local = this.localBoxes.get(index);
+                        AABB local = this.localBoxes.get(index);
 
                         if (local.intersects(localQuery))
                         {
@@ -145,19 +145,19 @@ public final class StructureCollisionData
 
     private static StructureCollisionData build(String path)
     {
-        NbtCompound root = readStructureNbt(path);
+        CompoundTag root = readStructureNbt(path);
 
         if (root == null || !root.contains("blocks"))
         {
             return empty();
         }
 
-        NbtList sizeList = root.getListOrEmpty("size");
+        ListTag sizeList = root.getListOrEmpty("size");
         Vec3i size = sizeList.size() >= 3
             ? new Vec3i(sizeList.getInt(0).orElse(0), sizeList.getInt(1).orElse(0), sizeList.getInt(2).orElse(0))
             : new Vec3i(1, 1, 1);
 
-        NbtList paletteNbt;
+        ListTag paletteNbt;
 
         if (root.contains("palette"))
         {
@@ -165,9 +165,9 @@ public final class StructureCollisionData
         }
         else if (root.contains("palettes"))
         {
-            NbtList palettes = root.getListOrEmpty("palettes");
+            ListTag palettes = root.getListOrEmpty("palettes");
 
-            paletteNbt = palettes.isEmpty() ? new NbtList() : palettes.getList(0).orElseGet(NbtList::new);
+            paletteNbt = palettes.isEmpty() ? new ListTag() : palettes.getList(0).orElseGet(ListTag::new);
         }
         else
         {
@@ -178,18 +178,18 @@ public final class StructureCollisionData
 
         for (int i = 0; i < palette.length; i++)
         {
-            palette[i] = NbtHelper.toBlockState(Registries.BLOCK, paletteNbt.getCompound(i).orElseGet(NbtCompound::new));
+            palette[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, paletteNbt.getCompound(i).orElseGet(CompoundTag::new));
         }
 
         Set<Long> fullCubes = new HashSet<>();
         List<BlockPos> partialPos = new ArrayList<>();
         List<BlockState> partialStates = new ArrayList<>();
-        NbtList blocks = root.getListOrEmpty("blocks");
+        ListTag blocks = root.getListOrEmpty("blocks");
         boolean hasAny = false;
 
         for (int i = 0; i < blocks.size(); i++)
         {
-            NbtCompound entry = blocks.getCompound(i).orElseGet(NbtCompound::new);
+            CompoundTag entry = blocks.getCompound(i).orElseGet(CompoundTag::new);
             int stateIndex = entry.getInt("state").orElse(0);
 
             if (stateIndex < 0 || stateIndex >= palette.length)
@@ -199,12 +199,12 @@ public final class StructureCollisionData
 
             BlockState state = palette[stateIndex];
 
-            if (state == null || state.isAir() || state.isOf(Blocks.STRUCTURE_VOID))
+            if (state == null || state.isAir() || state.is(Blocks.STRUCTURE_VOID))
             {
                 continue;
             }
 
-            NbtList posList = entry.getListOrEmpty("pos");
+            ListTag posList = entry.getListOrEmpty("pos");
 
             if (posList.size() < 3)
             {
@@ -215,7 +215,7 @@ public final class StructureCollisionData
 
             hasAny = true;
 
-            VoxelShape shape = state.getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+            VoxelShape shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 
             if (shape.isEmpty())
             {
@@ -243,7 +243,7 @@ public final class StructureCollisionData
         float pivotY = 0F;
         float pivotZ = size.getZ() / 2F;
 
-        List<Box> boxes = new ArrayList<>();
+        List<AABB> boxes = new ArrayList<>();
         double boundsMinX = Double.POSITIVE_INFINITY;
         double boundsMinY = Double.POSITIVE_INFINITY;
         double boundsMinZ = Double.POSITIVE_INFINITY;
@@ -251,9 +251,9 @@ public final class StructureCollisionData
         double boundsMaxY = Double.NEGATIVE_INFINITY;
         double boundsMaxZ = Double.NEGATIVE_INFINITY;
 
-        for (Box merged : greedyMergeFullCubes(fullCubes))
+        for (AABB merged : greedyMergeFullCubes(fullCubes))
         {
-            Box local = new Box(
+            AABB local = new AABB(
                 merged.minX - pivotX,
                 merged.minY - pivotY,
                 merged.minZ - pivotZ,
@@ -275,11 +275,11 @@ public final class StructureCollisionData
         {
             BlockPos pos = partialPos.get(i);
             BlockState state = partialStates.get(i);
-            VoxelShape shape = state.getCollisionShape(EmptyBlockView.INSTANCE, BlockPos.ORIGIN);
+            VoxelShape shape = state.getCollisionShape(EmptyBlockGetter.INSTANCE, BlockPos.ZERO);
 
-            for (Box part : shape.getBoundingBoxes())
+            for (AABB part : shape.toAabbs())
             {
-                Box local = new Box(
+                AABB local = new AABB(
                     pos.getX() - pivotX + part.minX,
                     pos.getY() - pivotY + part.minY,
                     pos.getZ() - pivotZ + part.minZ,
@@ -303,12 +303,12 @@ public final class StructureCollisionData
             return empty();
         }
 
-        Box bounds = new Box(boundsMinX, boundsMinY, boundsMinZ, boundsMaxX, boundsMaxY, boundsMaxZ);
+        AABB bounds = new AABB(boundsMinX, boundsMinY, boundsMinZ, boundsMaxX, boundsMaxY, boundsMaxZ);
 
         return new StructureCollisionData(boxes, bounds, buildSpatialGrid(boxes));
     }
 
-    public static NbtCompound readStructureNbt(String pathString)
+    public static CompoundTag readStructureNbt(String pathString)
     {
         if (pathString == null || pathString.isEmpty())
         {
@@ -323,7 +323,7 @@ public final class StructureCollisionData
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                    return NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
                 }
             }
             catch (Exception ignored)
@@ -337,14 +337,14 @@ public final class StructureCollisionData
         {
             if (file != null && file.exists())
             {
-                return NbtIo.readCompressed(file.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+                return NbtIo.readCompressed(file.toPath(), NbtAccounter.unlimitedHeap());
             }
 
             try (InputStream stream = BBSMod.getProvider().getAsset(link))
             {
                 if (stream != null)
                 {
-                    return NbtIo.readCompressed(stream, NbtSizeTracker.ofUnlimitedBytes());
+                    return NbtIo.readCompressed(stream, NbtAccounter.unlimitedHeap());
                 }
             }
         }
@@ -362,7 +362,7 @@ public final class StructureCollisionData
         {
             try
             {
-                return NbtIo.readCompressed(worldFile.toPath(), NbtSizeTracker.ofUnlimitedBytes());
+                return NbtIo.readCompressed(worldFile.toPath(), NbtAccounter.unlimitedHeap());
             }
             catch (Exception ignored)
             {}
@@ -373,19 +373,19 @@ public final class StructureCollisionData
 
     private static StructureCollisionData empty()
     {
-        return new StructureCollisionData(List.of(), new Box(0, 0, 0, 0, 0, 0), Map.of());
+        return new StructureCollisionData(List.of(), new AABB(0, 0, 0, 0, 0, 0), Map.of());
     }
 
     private static boolean isFullBlockCube(VoxelShape shape)
     {
-        List<Box> parts = shape.getBoundingBoxes();
+        List<AABB> parts = shape.toAabbs();
 
         if (parts.size() != 1)
         {
             return false;
         }
 
-        Box part = parts.get(0);
+        AABB part = parts.get(0);
 
         return part.minX <= 1.0E-4D && part.minY <= 1.0E-4D && part.minZ <= 1.0E-4D
             && part.maxX >= 1D - 1.0E-4D && part.maxY >= 1D - 1.0E-4D && part.maxZ >= 1D - 1.0E-4D;
@@ -394,9 +394,9 @@ public final class StructureCollisionData
     /**
      * Merge adjacent full cubes into large AABBs (greedy meshing in X then Z then Y).
      */
-    private static List<Box> greedyMergeFullCubes(Set<Long> fullCubes)
+    private static List<AABB> greedyMergeFullCubes(Set<Long> fullCubes)
     {
-        List<Box> merged = new ArrayList<>();
+        List<AABB> merged = new ArrayList<>();
         Set<Long> remaining = new HashSet<>(fullCubes);
 
         while (!remaining.isEmpty())
@@ -458,19 +458,19 @@ public final class StructureCollisionData
                 }
             }
 
-            merged.add(new Box(x0, y0, z0, x1 + 1, y1 + 1, z1 + 1));
+            merged.add(new AABB(x0, y0, z0, x1 + 1, y1 + 1, z1 + 1));
         }
 
         return merged;
     }
 
-    private static Map<Long, int[]> buildSpatialGrid(List<Box> boxes)
+    private static Map<Long, int[]> buildSpatialGrid(List<AABB> boxes)
     {
         Map<Long, List<Integer>> temp = new HashMap<>();
 
         for (int i = 0; i < boxes.size(); i++)
         {
-            Box box = boxes.get(i);
+            AABB box = boxes.get(i);
             int minCX = floorDiv(box.minX, CELL);
             int minCY = floorDiv(box.minY, CELL);
             int minCZ = floorDiv(box.minZ, CELL);
@@ -525,16 +525,16 @@ public final class StructureCollisionData
 
     private static int unpackX(long key)
     {
-        return BlockPos.unpackLongX(key);
+        return BlockPos.getX(key);
     }
 
     private static int unpackY(long key)
     {
-        return BlockPos.unpackLongY(key);
+        return BlockPos.getY(key);
     }
 
     private static int unpackZ(long key)
     {
-        return BlockPos.unpackLongZ(key);
+        return BlockPos.getZ(key);
     }
 }

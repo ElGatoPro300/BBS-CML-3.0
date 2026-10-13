@@ -6,8 +6,8 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
 
 public class SwipeActionClip extends ActionClip
 {
@@ -30,7 +30,7 @@ public class SwipeActionClip extends ActionClip
 
         if (actor != null)
         {
-            actor.swingHand(Hand.MAIN_HAND, true);
+            actor.swing(InteractionHand.MAIN_HAND, true);
         }
     }
 

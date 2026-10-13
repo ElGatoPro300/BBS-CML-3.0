@@ -7,25 +7,25 @@ import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.network.ServerNetwork;
 
-import net.minecraft.command.permission.PermissionPredicate;
-import net.minecraft.entity.EntityPose;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.attribute.DefaultAttributeContainer;
-import net.minecraft.entity.attribute.EntityAttributes;
-import net.minecraft.entity.data.DataTracker;
-import net.minecraft.entity.data.TrackedData;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.command.ServerCommandSource;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.storage.ReadView;
-import net.minecraft.storage.WriteView;
-import net.minecraft.util.Arm;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.world.World;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.HashMap;
 import java.util.List;
@@ -33,7 +33,7 @@ import java.util.Map;
 
 public class ActorEntity extends LivingEntity implements IEntityFormProvider
 {
-    private static final TrackedData<NbtCompound> ANIMATION = DataTracker.registerData(ActorEntity.class, ActorAnimationAdapter.registerHandler());
+    private static final EntityDataAccessor<CompoundTag> ANIMATION = SynchedEntityData.defineId(ActorEntity.class, ActorAnimationAdapter.registerHandler());
 
     private boolean despawn;
     private MCEntity entity = new MCEntity(this);
@@ -45,16 +45,16 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
     private Map<EquipmentSlot, ItemStack> equipment = new HashMap<>();
 
-    public static DefaultAttributeContainer.Builder createActorAttributes()
+    public static AttributeSupplier.Builder createActorAttributes()
     {
         return LivingEntity.createLivingAttributes()
-            .add(EntityAttributes.ATTACK_DAMAGE, 1D)
-            .add(EntityAttributes.MOVEMENT_SPEED, 0.1D)
-            .add(EntityAttributes.ATTACK_SPEED)
-            .add(EntityAttributes.LUCK);
+            .add(Attributes.ATTACK_DAMAGE, 1D)
+            .add(Attributes.MOVEMENT_SPEED, 0.1D)
+            .add(Attributes.ATTACK_SPEED)
+            .add(Attributes.LUCK);
     }
 
-    public ActorEntity(EntityType<? extends LivingEntity> entityType, World world)
+    public ActorEntity(EntityType<? extends LivingEntity> entityType, Level world)
     {
         super(entityType, world);
     }
@@ -90,7 +90,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public void travel(Vec3d input)
+    public void travel(Vec3 input)
     {
         if (!this.replayDriven)
         {
@@ -99,42 +99,42 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public void takeKnockback(double strength, double x, double z)
+    public void knockback(double strength, double x, double z)
     {
         if (!this.replayDriven)
         {
-            super.takeKnockback(strength, x, z);
+            super.knockback(strength, x, z);
         }
     }
 
     @Override
-    protected void dropInventory(ServerWorld world)
+    protected void dropEquipment(ServerLevel world)
     {
-        super.dropInventory(world);
+        super.dropEquipment(world);
         this.inventory.drop(this, true);
     }
 
     @Override
-    protected void initDataTracker(DataTracker.Builder builder)
+    protected void defineSynchedData(SynchedEntityData.Builder builder)
     {
-        super.initDataTracker(builder);
-        builder.add(ANIMATION, new NbtCompound());
+        super.defineSynchedData(builder);
+        builder.define(ANIMATION, new CompoundTag());
     }
 
     public void syncPlayerAnimation()
     {
         this.updateAnimationPose();
-        this.dataTracker.set(ANIMATION, ActorAnimationAdapter.capture(this.entity));
+        this.entityData.set(ANIMATION, ActorAnimationAdapter.capture(this.entity));
     }
 
     @Override
-    public void onTrackedDataSet(TrackedData<?> data)
+    public void onSyncedDataUpdated(EntityDataAccessor<?> data)
     {
-        super.onTrackedDataSet(data);
+        super.onSyncedDataUpdated(data);
 
-        if (ANIMATION.equals(data) && this.getEntityWorld().isClient() && this.entity != null)
+        if (ANIMATION.equals(data) && this.level().isClientSide() && this.entity != null)
         {
-            ActorAnimationAdapter.apply(this.dataTracker.get(ANIMATION), this.entity);
+            ActorAnimationAdapter.apply(this.entityData.get(ANIMATION), this.entity);
             this.updateAnimationPose();
         }
     }
@@ -143,7 +143,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     {
         PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
 
-        this.setPose(state == null ? (this.isSneaking() ? EntityPose.CROUCHING : EntityPose.STANDING) : PlayerAnimationAdapter.getPose(state));
+        this.setPose(state == null ? (this.isShiftKeyDown() ? Pose.CROUCHING : Pose.STANDING) : PlayerAnimationAdapter.getPose(state));
     }
 
     @Override
@@ -165,7 +165,7 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
         this.form = form;
 
-        if (!this.getEntityWorld().isClient())
+        if (!this.level().isClientSide())
         {
             if (lastForm != null) lastForm.onDemorph(this);
             if (form != null) form.onMorph(this);
@@ -173,9 +173,9 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public boolean shouldRender(double distance)
+    public boolean shouldRenderAtSqrDistance(double distance)
     {
-        double d = this.getBoundingBox().getAverageSideLength();
+        double d = this.getBoundingBox().getSize();
 
         if (Double.isNaN(d))
         {
@@ -187,61 +187,61 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
 
     public Iterable<ItemStack> getHandItems()
     {
-        return List.of(this.getEquippedStack(EquipmentSlot.MAINHAND), this.getEquippedStack(EquipmentSlot.OFFHAND));
+        return List.of(this.getItemBySlot(EquipmentSlot.MAINHAND), this.getItemBySlot(EquipmentSlot.OFFHAND));
     }
 
     public Iterable<ItemStack> getArmorItems()
     {
-        return List.of(this.getEquippedStack(EquipmentSlot.FEET), this.getEquippedStack(EquipmentSlot.LEGS), this.getEquippedStack(EquipmentSlot.CHEST), this.getEquippedStack(EquipmentSlot.HEAD));
+        return List.of(this.getItemBySlot(EquipmentSlot.FEET), this.getItemBySlot(EquipmentSlot.LEGS), this.getItemBySlot(EquipmentSlot.CHEST), this.getItemBySlot(EquipmentSlot.HEAD));
     }
 
     @Override
-    public ItemStack getEquippedStack(EquipmentSlot slot)
+    public ItemStack getItemBySlot(EquipmentSlot slot)
     {
         return this.equipment.getOrDefault(slot, ItemStack.EMPTY);
     }
 
     @Override
-    public void equipStack(EquipmentSlot slot, ItemStack stack)
+    public void setItemSlot(EquipmentSlot slot, ItemStack stack)
     {
         this.equipment.put(slot, stack == null ? ItemStack.EMPTY : stack.copy());
     }
 
     @Override
-    public Arm getMainArm()
+    public HumanoidArm getMainArm()
     {
         PlayerAnimationState state = this.entity.getRecordedPlayerAnimationState();
 
-        return state != null && state.has(PlayerAnimationState.LEFT_HANDED) ? Arm.LEFT : Arm.RIGHT;
+        return state != null && state.has(PlayerAnimationState.LEFT_HANDED) ? HumanoidArm.LEFT : HumanoidArm.RIGHT;
     }
 
     @Override
     public void tick()
     {
-        float yaw = this.getYaw();
-        float pitch = this.getPitch();
-        float headYaw = this.headYaw;
-        float bodyYaw = this.bodyYaw;
+        float yaw = this.getYRot();
+        float pitch = this.getXRot();
+        float headYaw = this.yHeadRot;
+        float bodyYaw = this.yBodyRot;
 
         super.tick();
 
         if (this.replayDriven)
         {
-            this.setYaw(yaw);
-            this.setPitch(pitch);
-            this.headYaw = headYaw;
-            this.bodyYaw = bodyYaw;
+            this.setYRot(yaw);
+            this.setXRot(pitch);
+            this.yHeadRot = headYaw;
+            this.yBodyRot = bodyYaw;
             this.updateAnimationPose();
         }
 
-        this.tickHandSwing();
+        this.updateSwingTime();
 
         if (this.form != null)
         {
             this.form.update(this.entity);
         }
 
-        if (this.getEntityWorld().isClient())
+        if (this.level().isClientSide())
         {
             return;
         }
@@ -272,32 +272,32 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public void onStartedTrackingBy(ServerPlayerEntity player)
+    public void startSeenByPlayer(ServerPlayer player)
     {
-        super.onStartedTrackingBy(player);
+        super.startSeenByPlayer(player);
 
         ServerNetwork.sendEntityForm(player, this);
     }
 
     @Override
-    public void readCustomData(ReadView view)
+    public void readAdditionalSaveData(ValueInput view)
     {
-        super.readCustomData(view);
+        super.readAdditionalSaveData(view);
 
-        this.despawn = view.getBoolean("despawn", false);
+        this.despawn = view.getBooleanOr("despawn", false);
     }
 
     @Override
-    public void writeCustomData(WriteView view)
+    public void addAdditionalSaveData(ValueOutput view)
     {
-        super.writeCustomData(view);
+        super.addAdditionalSaveData(view);
 
         view.putBoolean("despawn", true);
     }
 
     @Override
-    public ServerCommandSource getCommandSource(ServerWorld world)
+    public CommandSourceStack createCommandSourceStackForNameResolution(ServerLevel world)
     {
-        return super.getCommandSource(world).withPermissions(PermissionPredicate.ALL);
+        return super.createCommandSourceStackForNameResolution(world).withPermission(PermissionSet.ALL_PERMISSIONS);
     }
 }

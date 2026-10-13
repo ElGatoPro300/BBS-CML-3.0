@@ -2,15 +2,15 @@ package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -22,21 +22,21 @@ public class DamageControl
 {
     private List<BlockCapture> blocks = new ArrayList<>();
     private List<Entity> entities = new ArrayList<>();
-    private final Map<UUID, NbtCompound> pickedItems = new HashMap<>();
-    private final Map<UUID, NbtCompound> changedEntities = new HashMap<>();
+    private final Map<UUID, CompoundTag> pickedItems = new HashMap<>();
+    private final Map<UUID, CompoundTag> changedEntities = new HashMap<>();
 
-    private ServerWorld world;
+    private ServerLevel world;
 
     public int nested;
     public boolean enable;
 
-    public DamageControl(ServerWorld world)
+    public DamageControl(ServerLevel world)
     {
         this.world = world;
         this.enable = BBSSettings.damageControl.get();
     }
 
-    public void addBlock(BlockPos pos, BlockState state, NbtCompound blockEntity)
+    public void addBlock(BlockPos pos, BlockState state, CompoundTag blockEntity)
     {
         if (!this.enable)
         {
@@ -58,12 +58,12 @@ public class DamageControl
 
     public void addBlock(BlockPos pos, BlockState state, BlockEntity entity)
     {
-        this.addBlock(pos, state, entity == null ? null : entity.createNbtWithIdentifyingData(this.world.getRegistryManager()));
+        this.addBlock(pos, state, entity == null ? null : entity.saveWithFullMetadata(this.world.registryAccess()));
     }
 
     public void addEntity(Entity entity)
     {
-        if (!this.enable || entity.getEntityWorld() != this.world)
+        if (!this.enable || entity.level() != this.world)
         {
             return;
         }
@@ -73,28 +73,28 @@ public class DamageControl
 
     public void changedEntity(Entity entity)
     {
-        if (!this.enable || entity.getEntityWorld() != this.world || this.entities.contains(entity)
-            || this.changedEntities.containsKey(entity.getUuid()))
+        if (!this.enable || entity.level() != this.world || this.entities.contains(entity)
+            || this.changedEntities.containsKey(entity.getUUID()))
         {
             return;
         }
 
-        NbtCompound data = ActionEntityData.capture(entity);
-        data.putString("id", EntityType.getId(entity.getType()).toString());
-        this.changedEntities.put(entity.getUuid(), data);
+        CompoundTag data = ActionEntityData.capture(entity);
+        data.putString("id", EntityType.getKey(entity.getType()).toString());
+        this.changedEntities.put(entity.getUUID(), data);
     }
 
     public void restore()
     {
         for (BlockCapture block : this.blocks)
         {
-            this.world.setBlockState(block.pos, block.lastState, 2);
+            this.world.setBlock(block.pos, block.lastState, 2);
 
             if (block.blockEntity != null)
             {
-                BlockEntity blockEntity = BlockEntity.createFromNbt(block.pos, block.lastState, block.blockEntity, this.world.getRegistryManager());
+                BlockEntity blockEntity = BlockEntity.loadStatic(block.pos, block.lastState, block.blockEntity, this.world.registryAccess());
 
-                this.world.addBlockEntity(blockEntity);
+                this.world.setBlockEntity(blockEntity);
             }
         }
 
@@ -109,7 +109,7 @@ public class DamageControl
             }
         }
 
-        for (Map.Entry<UUID, NbtCompound> entry : this.pickedItems.entrySet())
+        for (Map.Entry<UUID, CompoundTag> entry : this.pickedItems.entrySet())
         {
             Entity existing = this.world.getEntity(entry.getKey());
 
@@ -119,11 +119,11 @@ public class DamageControl
             }
             else
             {
-                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, SpawnReason.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnReason.LOAD, entity -> entity);
 
                 if (restored != null)
                 {
-                    this.world.spawnEntity(restored);
+                    this.world.addFreshEntity(restored);
                 }
             }
         }
@@ -136,7 +136,7 @@ public class DamageControl
 
     private void restoreChangedEntities()
     {
-        for (Map.Entry<UUID, NbtCompound> entry : this.changedEntities.entrySet())
+        for (Map.Entry<UUID, CompoundTag> entry : this.changedEntities.entrySet())
         {
             Entity existing = this.world.getEntity(entry.getKey());
 
@@ -144,13 +144,13 @@ public class DamageControl
             {
                 ActionEntityData.restore(existing, entry.getValue());
             }
-            else if (!entry.getValue().getString("id", "").equals("minecraft:player"))
+            else if (!entry.getValue().getStringOr("id", "").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityWithPassengers(entry.getValue(), this.world, SpawnReason.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnReason.LOAD, entity -> entity);
 
                 if (restored != null)
                 {
-                    this.world.spawnEntity(restored);
+                    this.world.addFreshEntity(restored);
                 }
             }
         }
@@ -160,24 +160,24 @@ public class DamageControl
 
     public void pickedUpItem(ItemEntity item)
     {
-        if (!this.enable || this.entities.contains(item) || this.pickedItems.containsKey(item.getUuid()))
+        if (!this.enable || this.entities.contains(item) || this.pickedItems.containsKey(item.getUUID()))
         {
             return;
         }
 
-        NbtCompound data = ActionEntityData.capture(item);
+        CompoundTag data = ActionEntityData.capture(item);
 
-        data.putString("id", EntityType.getId(item.getType()).toString());
-        this.pickedItems.put(item.getUuid(), data);
+        data.putString("id", EntityType.getKey(item.getType()).toString());
+        this.pickedItems.put(item.getUUID(), data);
     }
 
     private static class BlockCapture
     {
         public BlockPos pos;
         public BlockState lastState;
-        public NbtCompound blockEntity;
+        public CompoundTag blockEntity;
 
-        public BlockCapture(BlockPos pos, BlockState lastState, NbtCompound blockEntity)
+        public BlockCapture(BlockPos pos, BlockState lastState, CompoundTag blockEntity)
         {
             this.pos = pos;
             this.lastState = lastState;

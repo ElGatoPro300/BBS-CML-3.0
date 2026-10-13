@@ -7,10 +7,10 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -108,10 +108,10 @@ public final class RecordedActionSession
         }
         for (int i = 0; i < this.inventory.size(); i++)
         {
-            if (actor instanceof PlayerEntity player)
+            if (actor instanceof Player player)
             {
-                player.getInventory().setStack(i, this.inventory.get(i).copy());
-                player.getInventory().selectedSlot = this.selected;
+                player.getInventory().setItem(i, this.inventory.get(i).copy());
+                player.getInventory().selected = this.selected;
             }
             else if (actor instanceof ActorEntity entity && entity.isAlive())
             {
@@ -177,16 +177,16 @@ public final class RecordedActionSession
             int index = slot.index.get();
             this.inventory.set(index, slot.after.get().copy());
             if (!initial && !faithful && clip.worldTransfer.get()
-                && (!ItemStack.areItemsEqual(slot.before.get(), slot.after.get()) || slot.before.get().getCount() != slot.after.get().getCount()))
+                && (!ItemStack.isSameItem(slot.before.get(), slot.after.get()) || slot.before.get().getCount() != slot.after.get().getCount()))
             {
                 continue;
             }
-            if (actor instanceof PlayerEntity player && index < player.getInventory().size())
+            if (actor instanceof Player player && index < player.getInventory().getContainerSize())
             {
-                ItemStack owned = player.getInventory().getStack(index);
-                if (initial || faithful || ItemStack.areEqual(owned, slot.before.get()))
+                ItemStack owned = player.getInventory().getItem(index);
+                if (initial || faithful || ItemStack.matches(owned, slot.before.get()))
                 {
-                    player.getInventory().setStack(index, slot.after.get().copy());
+                    player.getInventory().setItem(index, slot.after.get().copy());
                 }
             }
             else if (actor instanceof ActorEntity entity)
@@ -197,9 +197,9 @@ public final class RecordedActionSession
         if (clip.selectedSlot.get() >= 0)
         {
             this.selected = clip.selectedSlot.get();
-            if (actor instanceof PlayerEntity player)
+            if (actor instanceof Player player)
             {
-                player.getInventory().selectedSlot = this.selected;
+                player.getInventory().selected = this.selected;
             }
         }
         this.initialized = true;
@@ -216,9 +216,9 @@ public final class RecordedActionSession
         {
             for (int i = 0; i < this.inventory.size(); i++)
             {
-                player.getInventory().setStack(i, this.inventory.get(i).copy());
+                player.getInventory().setItem(i, this.inventory.get(i).copy());
             }
-            player.getInventory().selectedSlot = this.selected;
+            player.getInventory().selected = this.selected;
         }
     }
 

@@ -2,17 +2,17 @@ package mchorse.bbs_mod.utils;
 
 import mchorse.bbs_mod.BBSMod;
 
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.inventory.Inventory;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.nbt.NbtHelper;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.structure.StructureTemplate;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.nbt.NbtUtils;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 
 import java.io.File;
 import java.util.List;
@@ -27,7 +27,7 @@ public class StructureSaver
 {
     public static final String ASSETS_FOLDER = "structures";
 
-    public static boolean save(ServerWorld world, String path, BlockPos from, BlockPos to)
+    public static boolean save(ServerLevel world, String path, BlockPos from, BlockPos to)
     {
         File folder = BBSMod.getAssetsPath(ASSETS_FOLDER);
         File file = new File(folder, path + ".nbt");
@@ -40,12 +40,12 @@ public class StructureSaver
         try
         {
             StructureTemplate template = new StructureTemplate();
-            NbtCompound nbt = new NbtCompound();
+            CompoundTag nbt = new CompoundTag();
 
-            template.saveFromWorld(world, min(from, to), size(from, to), true, List.of(Blocks.STRUCTURE_VOID));
-            template.writeNbt(nbt);
+            template.fillFromWorld(world, min(from, to), size(from, to), true, List.of(Blocks.STRUCTURE_VOID));
+            template.save(nbt);
 
-            NbtHelper.putDataVersion(nbt);
+            NbtUtils.addCurrentDataVersion(nbt);
 
             file.getParentFile().mkdirs();
             NbtIo.writeCompressed(nbt, file.toPath());
@@ -78,14 +78,14 @@ public class StructureSaver
             Math.max(from.getZ(), to.getZ())
         );
 
-        return max.subtract(min).add(1, 1, 1);
+        return max.subtract(min).offset(1, 1, 1);
     }
 
-    public static int clear(ServerWorld world, BlockPos from, BlockPos to)
+    public static int clear(ServerLevel world, BlockPos from, BlockPos to)
     {
-        BlockState air = Blocks.AIR.getDefaultState();
-        BlockPos.Mutable pos = new BlockPos.Mutable();
-        int flags = Block.NOTIFY_LISTENERS | Block.FORCE_STATE | Block.SKIP_DROPS;
+        BlockState air = Blocks.AIR.defaultBlockState();
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int flags = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS;
         int cleared = 0;
 
         int minX = Math.min(from.getX(), to.getX());
@@ -110,12 +110,12 @@ public class StructureSaver
 
                     BlockEntity blockEntity = world.getBlockEntity(pos);
 
-                    if (blockEntity instanceof Inventory inventory)
+                    if (blockEntity instanceof Container inventory)
                     {
-                        inventory.clear();
+                        inventory.clearContent();
                     }
 
-                    world.setBlockState(pos, air, flags);
+                    world.setBlock(pos, air, flags);
                     cleared += 1;
                 }
             }

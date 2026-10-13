@@ -6,11 +6,11 @@ import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.item.CrossbowItem;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.CrossbowItem;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -228,7 +228,7 @@ public class Animator implements IAnimator
      */
     protected void controlActions(IEntity target)
     {
-        Vec3d velocity = target.getVelocity();
+        Vec3 velocity = target.getVelocity();
         double dx = target.getX() - this.prevX;
         double dz = target.getZ() - this.prevZ;
         final float threshold = 0.01F;
@@ -318,7 +318,7 @@ public class Animator implements IAnimator
             name = PlayerActionSelector.itemAction(PlayerAnimationAdapter.getUseAction(target).name());
         }
         else if (state.has(PlayerAnimationState.CROSSBOW_HOLD) || (state.useAction().isEmpty()
-            && ((main.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(main)) || (off.isOf(Items.CROSSBOW) && CrossbowItem.isCharged(off)))))
+            && ((main.is(Items.CROSSBOW) && CrossbowItem.isCharged(main)) || (off.is(Items.CROSSBOW) && CrossbowItem.isCharged(off)))))
         {
             name = "crossbow_hold";
         }

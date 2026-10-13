@@ -1,8 +1,8 @@
 package mchorse.bbs_mod.actions;
 
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -15,19 +15,19 @@ final class ActionInventoryCapture
     private ActionInventoryCapture()
     {}
 
-    static List<ItemStack> snapshot(PlayerEntity player)
+    static List<ItemStack> snapshot(Player player)
     {
         List<ItemStack> result = new ArrayList<>();
 
-        for (int i = 0; i < player.getInventory().size(); i++)
+        for (int i = 0; i < player.getInventory().getContainerSize(); i++)
         {
-            result.add(player.getInventory().getStack(i).copy());
+            result.add(player.getInventory().getItem(i).copy());
         }
 
         return result;
     }
 
-    static List<ItemStack> consumed(List<ItemStack> before, PlayerEntity player)
+    static List<ItemStack> consumed(List<ItemStack> before, Player player)
     {
         Map<Item, Integer> amounts = new HashMap<>();
 
@@ -71,7 +71,7 @@ final class ActionInventoryCapture
 
         for (ItemStack stack : stacks)
         {
-            if (ItemStack.areItemsAndComponentsEqual(stack, requested))
+            if (ItemStack.isSameItemSameComponents(stack, requested))
             {
                 count += stack.getCount();
             }

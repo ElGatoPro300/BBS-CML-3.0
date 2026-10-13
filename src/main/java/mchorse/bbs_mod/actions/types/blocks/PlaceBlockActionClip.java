@@ -8,12 +8,12 @@ import mchorse.bbs_mod.settings.values.mc.ValueBlockState;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.block.Blocks;
-import net.minecraft.block.entity.BlockEntity;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.nbt.StringNbtReader;
-import net.minecraft.server.world.ServerWorld;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.TagParser;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 
@@ -32,13 +32,13 @@ public class PlaceBlockActionClip extends BlockActionClip
         this.add(this.blockEntityData);
     }
 
-    public void captureBlockEntity(ServerWorld world)
+    public void captureBlockEntity(ServerLevel world)
     {
         BlockEntity entity = world.getBlockEntity(new BlockPos(this.x.get(), this.y.get(), this.z.get()));
 
         if (entity != null)
         {
-            this.blockEntityData.set(entity.createNbtWithIdentifyingData(world.getRegistryManager()).toString());
+            this.blockEntityData.set(entity.saveWithFullMetadata(world.registryAccess()).toString());
         }
     }
 
@@ -49,22 +49,22 @@ public class PlaceBlockActionClip extends BlockActionClip
 
         if (this.state.get().getBlock() == Blocks.AIR)
         {
-            player.getEntityWorld().breakBlock(pos, this.drop.get());
+            player.level().destroyBlock(pos, this.drop.get());
         }
         else
         {
-            player.getEntityWorld().setBlockState(pos, this.state.get());
+            player.level().setBlockAndUpdate(pos, this.state.get());
 
             if (!this.blockEntityData.get().isEmpty())
             {
                 try
                 {
-                    BlockEntity entity = BlockEntity.createFromNbt(pos, this.state.get(), StringNbtReader.readCompound(this.blockEntityData.get()), player.getEntityWorld().getRegistryManager());
+                    BlockEntity entity = BlockEntity.loadStatic(pos, this.state.get(), TagParser.parseCompoundFully(this.blockEntityData.get()), player.level().registryAccess());
 
                     if (entity != null)
                     {
-                        player.getEntityWorld().addBlockEntity(entity);
-                        entity.markDirty();
+                        player.level().setBlockEntity(entity);
+                        entity.setChanged();
                     }
                 }
                 catch (CommandSyntaxException exception)

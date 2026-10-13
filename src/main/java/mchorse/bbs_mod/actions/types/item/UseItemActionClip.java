@@ -9,9 +9,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.Hand;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 
 public class UseItemActionClip extends ItemActionClip
 {
@@ -43,11 +43,11 @@ public class UseItemActionClip extends ItemActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
-        Hand hand = this.hand.get() ? Hand.MAIN_HAND : Hand.OFF_HAND;
+        InteractionHand hand = this.hand.get() ? InteractionHand.MAIN_HAND : InteractionHand.OFF_HAND;
 
         this.applyPositionRotation(player, replay, tick);
         ItemStack stack = this.itemStack.get().copy();
-        player.setStackInHand(hand, stack);
+        player.setItemInHand(hand, stack);
 
         if (this.capturedProjectiles.get())
         {
@@ -58,7 +58,7 @@ public class UseItemActionClip extends ItemActionClip
 
         if (this.phase.get() == FINISH)
         {
-            ItemStack result = stack.finishUsing(player.getEntityWorld(), target);
+            ItemStack result = stack.finishUsingItem(player.level(), target);
 
             if (this.recordedResult.get())
             {
@@ -72,17 +72,17 @@ public class UseItemActionClip extends ItemActionClip
             }
             else if (actor != null)
             {
-                actor.setStackInHand(hand, result);
+                actor.setItemInHand(hand, result);
             }
         }
         else if (this.phase.get() == RELEASE)
         {
-            player.setCurrentHand(hand);
-            stack.onStoppedUsing(player.getEntityWorld(), player, this.remainingTicks.get());
+            player.startUsingItem(hand);
+            stack.releaseUsing(player.level(), player, this.remainingTicks.get());
         }
         else
         {
-            stack.use(player.getEntityWorld(), player, hand);
+            stack.use(player.level(), player, hand);
         }
     }
 

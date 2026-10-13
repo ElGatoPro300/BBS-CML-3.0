@@ -27,6 +27,6 @@ public abstract class ItemActionClip extends ActionClip
     protected void applyPositionRotation(SuperFakePlayer player, Replay replay, int tick)
     {
         super.applyPositionRotation(player, replay, tick);
-        player.getAbilities().creativeMode = this.creative.get();
+        player.getAbilities().instabuild = this.creative.get();
     }
 }

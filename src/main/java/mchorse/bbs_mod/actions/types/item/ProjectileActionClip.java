@@ -7,13 +7,13 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.FishingBobberEntityAccessor;
 import mchorse.bbs_mod.utils.clips.Clip;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EntityType;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.SpawnReason;
-import net.minecraft.entity.projectile.FishingBobberEntity;
-import net.minecraft.entity.projectile.ProjectileEntity;
-import net.minecraft.nbt.NbtCompound;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.FishingHook;
+import net.minecraft.world.entity.projectile.Projectile;
 
 /** Replays a successful launch using its original components and initial physics. */
 public final class ProjectileActionClip extends SpawnActionClip
@@ -25,7 +25,7 @@ public final class ProjectileActionClip extends SpawnActionClip
 
         if (entity instanceof FishingBobberEntityAccessor fishing)
         {
-            NbtCompound data = this.data();
+            CompoundTag data = this.data();
             data.putInt("BBSLuck", fishing.bbs$getLuckBonus());
             data.putInt("BBSWaitReduction", fishing.bbs$getWaitTimeReductionTicks());
             this.entityData.set(data.toString());
@@ -35,29 +35,29 @@ public final class ProjectileActionClip extends SpawnActionClip
     @Override
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
-        NbtCompound data = this.data();
+        CompoundTag data = this.data();
         data.remove("UUID");
         data.remove("Owner");
         Entity entity;
 
         if (data.getString("id").equals("minecraft:fishing_bobber"))
         {
-            entity = new FishingBobberEntity(player, player.getEntityWorld(), data.getInt("BBSLuck", 0), data.getInt("BBSWaitReduction", 0));
+            entity = new FishingHook(player, player.level(), data.getIntOr("BBSLuck", 0), data.getIntOr("BBSWaitReduction", 0));
             ActionEntityData.restore(entity, data);
         }
         else
         {
-            entity = EntityType.loadEntityWithPassengers(data, player.getEntityWorld(), SpawnReason.LOAD, value -> value);
+            entity = EntityType.loadEntityRecursive(data, player.level(), EntitySpawnReason.LOAD, value -> value);
         }
 
-        if (!(entity instanceof ProjectileEntity projectile))
+        if (!(entity instanceof Projectile projectile))
         {
             return;
         }
 
-        projectile.setOwner(projectile instanceof FishingBobberEntity ? player : actor == null ? player : actor);
+        projectile.setOwner(projectile instanceof FishingHook ? player : actor == null ? player : actor);
         this.place(projectile, player, replay, tick);
-        if (player.getEntityWorld().spawnEntity(projectile))
+        if (player.level().addFreshEntity(projectile))
         {
             player.getRecordedSession().bind(this.recordedIdentity.get(), projectile);
         }

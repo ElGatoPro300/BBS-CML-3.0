@@ -1,10 +1,10 @@
 package mchorse.bbs_mod.actions;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.nbt.NbtCompound;
-import net.minecraft.storage.NbtReadView;
-import net.minecraft.storage.NbtWriteView;
-import net.minecraft.util.ErrorReporter;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 
 /** Bridges action snapshots to the version-specific entity storage contract. */
 public final class ActionEntityData
@@ -12,15 +12,15 @@ public final class ActionEntityData
     private ActionEntityData()
     {}
 
-    public static NbtCompound capture(Entity entity)
+    public static CompoundTag capture(Entity entity)
     {
-        NbtWriteView view = NbtWriteView.create(ErrorReporter.EMPTY, entity.getEntityWorld().getRegistryManager());
-        entity.writeData(view);
-        return view.getNbt();
+        TagValueOutput view = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, entity.level().registryAccess());
+        entity.saveWithoutId(view);
+        return view.buildResult();
     }
 
-    public static void restore(Entity entity, NbtCompound data)
+    public static void restore(Entity entity, CompoundTag data)
     {
-        entity.readData(NbtReadView.create(ErrorReporter.EMPTY, entity.getEntityWorld().getRegistryManager(), data));
+        entity.load(TagValueInput.create(ProblemReporter.DISCARDING, entity.level().registryAccess(), data));
     }
 }

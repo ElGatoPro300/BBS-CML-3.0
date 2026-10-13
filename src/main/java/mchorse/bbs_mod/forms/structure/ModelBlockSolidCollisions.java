@@ -6,13 +6,13 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.utils.pose.Transform;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.math.Vec3d;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.util.shape.VoxelShapes;
-import net.minecraft.world.World;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.Shapes;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
@@ -41,7 +41,7 @@ public final class ModelBlockSolidCollisions
 
     public static void updateRegistration(ModelBlockEntity entity)
     {
-        if (entity == null || entity.isRemoved() || entity.getWorld() == null)
+        if (entity == null || entity.isRemoved() || entity.getLevel() == null)
         {
             unregister(entity);
 
@@ -102,7 +102,7 @@ public final class ModelBlockSolidCollisions
         return false;
     }
 
-    public static void appendShapes(Entity entity, Box swept, World world, List<VoxelShape> collisions)
+    public static void appendShapes(Entity entity, AABB swept, Level world, List<VoxelShape> collisions)
     {
         if (entity == null || world == null || collisions == null)
         {
@@ -116,11 +116,11 @@ public final class ModelBlockSolidCollisions
             return;
         }
 
-        Box query = swept.expand(0.25D);
+        AABB query = swept.inflate(0.25D);
 
         for (ModelBlockEntity model : active)
         {
-            if (model.isRemoved() || model.getWorld() != world)
+            if (model.isRemoved() || model.getLevel() != world)
             {
                 continue;
             }
@@ -134,7 +134,7 @@ public final class ModelBlockSolidCollisions
         }
     }
 
-    private static void appendStructureShapes(ModelBlockEntity entity, StructureForm structure, Box query, List<VoxelShape> collisions)
+    private static void appendStructureShapes(ModelBlockEntity entity, StructureForm structure, AABB query, List<VoxelShape> collisions)
     {
         StructureCollisionData data = StructureCollisionData.get(structure.structure.get());
 
@@ -144,7 +144,7 @@ public final class ModelBlockSolidCollisions
         }
 
         Matrix4f matrix = buildStructureWorldMatrix(entity, structure);
-        Box worldBounds = transformBox(data.localBounds, matrix);
+        AABB worldBounds = transformBox(data.localBounds, matrix);
 
         if (!worldBounds.intersects(query))
         {
@@ -152,22 +152,22 @@ public final class ModelBlockSolidCollisions
         }
 
         Matrix4f inverse = new Matrix4f(matrix).invert();
-        Box localQuery = transformBox(query, inverse).expand(0.05D);
+        AABB localQuery = transformBox(query, inverse).inflate(0.05D);
 
         data.forEachOverlapping(localQuery, (local) ->
         {
-            Box worldBox = transformBox(local, matrix);
+            AABB worldBox = transformBox(local, matrix);
 
-            if (worldBox.intersects(query) && worldBox.getAverageSideLength() > 1.0E-4D)
+            if (worldBox.intersects(query) && worldBox.getSize() > 1.0E-4D)
             {
-                collisions.add(VoxelShapes.cuboid(worldBox));
+                collisions.add(Shapes.create(worldBox));
             }
         });
     }
 
     private static Matrix4f buildStructureWorldMatrix(ModelBlockEntity entity, StructureForm structure)
     {
-        BlockPos pos = entity.getPos();
+        BlockPos pos = entity.getBlockPos();
         ModelProperties properties = entity.getProperties();
         Transform modelTransform = properties.getTransform().copy();
         Transform formTransform = structure.transform.get();
@@ -185,7 +185,7 @@ public final class ModelBlockSolidCollisions
         return matrix;
     }
 
-    private static Box transformBox(Box box, Matrix4f matrix)
+    private static AABB transformBox(AABB box, Matrix4f matrix)
     {
         Vector4f c000 = new Vector4f((float) box.minX, (float) box.minY, (float) box.minZ, 1F).mul(matrix);
         Vector4f c001 = new Vector4f((float) box.minX, (float) box.minY, (float) box.maxZ, 1F).mul(matrix);
@@ -203,7 +203,7 @@ public final class ModelBlockSolidCollisions
         double maxY = max8(c000.y, c001.y, c010.y, c011.y, c100.y, c101.y, c110.y, c111.y);
         double maxZ = max8(c000.z, c001.z, c010.z, c011.z, c100.z, c101.z, c110.z, c111.z);
 
-        return new Box(minX, minY, minZ, maxX, maxY, maxZ);
+        return new AABB(minX, minY, minZ, maxX, maxY, maxZ);
     }
 
     private static double min8(float a, float b, float c, float d, float e, float f, float g, float h)
@@ -226,14 +226,14 @@ public final class ModelBlockSolidCollisions
         return new ArrayList<>(collisions);
     }
 
-    public static Box sweptBox(Entity entity, Vec3d movement)
+    public static AABB sweptBox(Entity entity, Vec3 movement)
     {
-        return entity.getBoundingBox().stretch(movement);
+        return entity.getBoundingBox().expandTowards(movement);
     }
 
     public static float boostStepHeight(Entity entity, float stepHeight)
     {
-        if (entity == null || entity.getEntityWorld() == null)
+        if (entity == null || entity.level() == null)
         {
             return stepHeight;
         }
@@ -250,13 +250,13 @@ public final class ModelBlockSolidCollisions
             return stepHeight;
         }
 
-        Box feet = entity.getBoundingBox();
-        Box probe = feet.expand(0.4D, 0D, 0.4D).stretch(0D, CLIMB_STEP_HEIGHT + 0.05D, 0D);
-        World world = entity.getEntityWorld();
+        AABB feet = entity.getBoundingBox();
+        AABB probe = feet.inflate(0.4D, 0D, 0.4D).expandTowards(0D, CLIMB_STEP_HEIGHT + 0.05D, 0D);
+        Level world = entity.level();
 
         for (ModelBlockEntity model : active)
         {
-            if (model.isRemoved() || model.getWorld() != world)
+            if (model.isRemoved() || model.getLevel() != world)
             {
                 continue;
             }
@@ -275,7 +275,7 @@ public final class ModelBlockSolidCollisions
         return stepHeight;
     }
 
-    private static boolean hasClimbableBox(ModelBlockEntity entity, StructureForm structure, Box feet, Box probe)
+    private static boolean hasClimbableBox(ModelBlockEntity entity, StructureForm structure, AABB feet, AABB probe)
     {
         StructureCollisionData data = StructureCollisionData.get(structure.structure.get());
 
@@ -285,7 +285,7 @@ public final class ModelBlockSolidCollisions
         }
 
         Matrix4f matrix = buildStructureWorldMatrix(entity, structure);
-        Box worldBounds = transformBox(data.localBounds, matrix);
+        AABB worldBounds = transformBox(data.localBounds, matrix);
 
         if (!worldBounds.intersects(probe))
         {
@@ -293,7 +293,7 @@ public final class ModelBlockSolidCollisions
         }
 
         Matrix4f inverse = new Matrix4f(matrix).invert();
-        Box localQuery = transformBox(probe, inverse).expand(0.05D);
+        AABB localQuery = transformBox(probe, inverse).inflate(0.05D);
         boolean[] found = new boolean[1];
 
         data.forEachOverlapping(localQuery, (local) ->
@@ -312,7 +312,7 @@ public final class ModelBlockSolidCollisions
         return found[0];
     }
 
-    private static boolean isClimbableWorldBox(Box worldBox, Box feet, Box probe)
+    private static boolean isClimbableWorldBox(AABB worldBox, AABB feet, AABB probe)
     {
         double ledge = worldBox.maxY - feet.minY;
 

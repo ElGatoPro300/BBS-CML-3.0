@@ -2,11 +2,11 @@ package mchorse.bbs_mod.entity;
 
 import mchorse.bbs_mod.actions.ItemTransfer;
 
-import net.minecraft.entity.EquipmentSlot;
-import net.minecraft.entity.ItemEntity;
-import net.minecraft.inventory.SimpleInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.server.world.ServerWorld;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -14,11 +14,11 @@ import java.util.Map;
 /** Collected inventory and initial equipment ownership are separate from replay display stacks. */
 public final class ActorInventory
 {
-    private final SimpleInventory collected = new SimpleInventory(36);
+    private final SimpleContainer collected = new SimpleContainer(36);
     private final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
     private boolean seeded;
 
-    public SimpleInventory getCollected()
+    public SimpleContainer getCollected()
     {
         return this.collected;
     }
@@ -34,7 +34,7 @@ public final class ActorInventory
 
         for (EquipmentSlot slot : EquipmentSlot.values())
         {
-            this.equipment.put(slot, actor.getEquippedStack(slot).copy());
+            this.equipment.put(slot, actor.getItemBySlot(slot).copy());
         }
     }
 
@@ -42,10 +42,10 @@ public final class ActorInventory
     {
         if (index < 36)
         {
-            ItemStack owned = this.collected.getStack(index);
-            if (force || ItemStack.areEqual(owned, before))
+            ItemStack owned = this.collected.getItem(index);
+            if (force || ItemStack.matches(owned, before))
             {
-                this.collected.setStack(index, after.copy());
+                this.collected.setItem(index, after.copy());
             }
         }
         else
@@ -58,7 +58,7 @@ public final class ActorInventory
                 case 39 -> EquipmentSlot.HEAD;
                 default -> EquipmentSlot.OFFHAND;
             };
-            if (force || ItemStack.areEqual(this.equipment.getOrDefault(slot, ItemStack.EMPTY), before))
+            if (force || ItemStack.matches(this.equipment.getOrDefault(slot, ItemStack.EMPTY), before))
             {
                 this.equipment.put(slot, after.copy());
             }
@@ -72,12 +72,12 @@ public final class ActorInventory
 
     public void pickup(ActorEntity actor)
     {
-        if (!(actor.getEntityWorld() instanceof ServerWorld world) || !actor.isAlive() || !actor.hasReplayInteractions())
+        if (!(actor.level() instanceof ServerLevel world) || !actor.isAlive() || !actor.hasReplayInteractions())
         {
             return;
         }
 
-        for (ItemEntity item : world.getEntitiesByClass(ItemEntity.class, actor.getBoundingBox().expand(1D, 0.5D, 1D), entity -> !entity.isRemoved() && !entity.cannotPickup()))
+        for (ItemEntity item : world.getEntitiesOfClass(ItemEntity.class, actor.getBoundingBox().inflate(1D, 0.5D, 1D), entity -> !entity.isRemoved() && !entity.hasPickUpDelay()))
         {
             this.pickup(actor, item, Integer.MAX_VALUE);
         }
@@ -97,13 +97,13 @@ public final class ActorInventory
             this.consume(original.copyWithCount(count));
         }
 
-        if (!result.isEmpty() && !ItemStack.areItemsAndComponentsEqual(original, result))
+        if (!result.isEmpty() && !ItemStack.isSameItemSameComponents(original, result))
         {
-            ItemStack overflow = this.collected.addStack(result.copy());
+            ItemStack overflow = this.collected.addItem(result.copy());
 
-            if (!overflow.isEmpty() && actor.getEntityWorld() instanceof ServerWorld world)
+            if (!overflow.isEmpty() && actor.level() instanceof ServerLevel world)
             {
-                actor.dropStack(world, overflow);
+                actor.spawnAtLocation(world, overflow);
             }
         }
     }
@@ -113,9 +113,9 @@ public final class ActorInventory
     {
         int remaining = requested.getCount();
 
-        for (int i = 0; i < this.collected.size() && remaining > 0; i++)
+        for (int i = 0; i < this.collected.getContainerSize() && remaining > 0; i++)
         {
-            ItemStack stack = this.collected.getStack(i);
+            ItemStack stack = this.collected.getItem(i);
             remaining -= this.consume(stack, requested, remaining);
         }
 
@@ -127,32 +127,32 @@ public final class ActorInventory
 
     private int consume(ItemStack stack, ItemStack requested, int amount)
     {
-        if (amount <= 0 || !ItemStack.areItemsAndComponentsEqual(stack, requested))
+        if (amount <= 0 || !ItemStack.isSameItemSameComponents(stack, requested))
         {
             return 0;
         }
 
         int consumed = Math.min(stack.getCount(), amount);
 
-        stack.decrement(consumed);
+        stack.shrink(consumed);
 
         return consumed;
     }
 
     public void drop(ActorEntity actor, boolean includeEquipment)
     {
-        if (!(actor.getEntityWorld() instanceof ServerWorld world))
+        if (!(actor.level() instanceof ServerLevel world))
         {
             return;
         }
 
-        for (int i = 0; i < this.collected.size(); i++)
+        for (int i = 0; i < this.collected.getContainerSize(); i++)
         {
-            ItemStack stack = this.collected.removeStack(i);
+            ItemStack stack = this.collected.removeItemNoUpdate(i);
 
             if (!stack.isEmpty())
             {
-                actor.dropStack(world, stack);
+                actor.spawnAtLocation(world, stack);
             }
         }
 
@@ -162,7 +162,7 @@ public final class ActorInventory
             {
                 if (!stack.isEmpty())
                 {
-                    actor.dropStack(world, stack.copy());
+                    actor.spawnAtLocation(world, stack.copy());
                 }
             }
 

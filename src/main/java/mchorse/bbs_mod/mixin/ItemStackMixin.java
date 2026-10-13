@@ -4,14 +4,14 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.actions.types.item.UseBlockItemActionClip;
 import mchorse.bbs_mod.actions.types.item.UseItemActionClip;
 
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemUsageContext;
-import net.minecraft.server.network.ServerPlayerEntity;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.world.World;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -23,27 +23,27 @@ import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 public class ItemStackMixin
 {
     @WrapMethod(method = "use")
-    private ActionResult bbs$recordUse(World world, PlayerEntity user, Hand hand, Operation<ActionResult> original)
+    private InteractionResult bbs$recordUse(Level world, Player user, InteractionHand hand, Operation<InteractionResult> original)
     {
-        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        if (!(user instanceof ServerPlayer player) || !BBSMod.getActions().isRecording(player))
         {
             return original.call(world, user, hand);
         }
 
         UseItemActionClip clip = this.bbs$useClip(user, hand, UseItemActionClip.START, 0);
-        return BBSMod.getActions().capture(player, clip, () -> original.call(world, user, hand), ActionResult::isAccepted);
+        return BBSMod.getActions().capture(player, clip, () -> original.call(world, user, hand), InteractionResult::consumesAction);
     }
 
-    @WrapMethod(method = "onStoppedUsing")
-    private void bbs$recordRelease(World world, LivingEntity user, int remainingTicks, Operation<Void> original)
+    @WrapMethod(method = "releaseUsing")
+    private void bbs$recordRelease(Level world, LivingEntity user, int remainingTicks, Operation<Void> original)
     {
-        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        if (!(user instanceof ServerPlayer player) || !BBSMod.getActions().isRecording(player))
         {
             original.call(world, user, remainingTicks);
             return;
         }
 
-        UseItemActionClip clip = this.bbs$useClip(player, user.getActiveHand(), UseItemActionClip.RELEASE, remainingTicks);
+        UseItemActionClip clip = this.bbs$useClip(player, user.getUsedItemHand(), UseItemActionClip.RELEASE, remainingTicks);
         BBSMod.getActions().capture(player, clip, () ->
         {
             original.call(world, user, remainingTicks);
@@ -51,15 +51,15 @@ public class ItemStackMixin
         }, result -> result);
     }
 
-    @WrapMethod(method = "finishUsing")
-    private ItemStack bbs$recordFinish(World world, LivingEntity user, Operation<ItemStack> original)
+    @WrapMethod(method = "finishUsingItem")
+    private ItemStack bbs$recordFinish(Level world, LivingEntity user, Operation<ItemStack> original)
     {
-        if (!(user instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        if (!(user instanceof ServerPlayer player) || !BBSMod.getActions().isRecording(player))
         {
             return original.call(world, user);
         }
 
-        UseItemActionClip clip = this.bbs$useClip(player, user.getActiveHand(), UseItemActionClip.FINISH, 0);
+        UseItemActionClip clip = this.bbs$useClip(player, user.getUsedItemHand(), UseItemActionClip.FINISH, 0);
         return BBSMod.getActions().capture(player, clip, () ->
         {
             ItemStack result = original.call(world, user);
@@ -69,29 +69,29 @@ public class ItemStackMixin
         }, result -> true);
     }
 
-    @WrapMethod(method = "useOnBlock")
-    private ActionResult bbs$recordUseOnBlock(ItemUsageContext context, Operation<ActionResult> original)
+    @WrapMethod(method = "useOn")
+    private InteractionResult bbs$recordUseOnBlock(UseOnContext context, Operation<InteractionResult> original)
     {
-        if (!(context.getPlayer() instanceof ServerPlayerEntity player) || !BBSMod.getActions().isRecording(player))
+        if (!(context.getPlayer() instanceof ServerPlayer player) || !BBSMod.getActions().isRecording(player))
         {
             return original.call(context);
         }
 
         UseBlockItemActionClip clip = new UseBlockItemActionClip();
         clip.hit.setHitResult(context);
-        clip.itemStack.set(context.getStack().copy());
-        clip.hand.set(context.getHand() == Hand.MAIN_HAND);
-        clip.creative.set(player.getAbilities().creativeMode);
-        return BBSMod.getActions().capture(player, clip, () -> original.call(context), ActionResult::isAccepted);
+        clip.itemStack.set(context.getItemInHand().copy());
+        clip.hand.set(context.getHand() == InteractionHand.MAIN_HAND);
+        clip.creative.set(player.getAbilities().instabuild);
+        return BBSMod.getActions().capture(player, clip, () -> original.call(context), InteractionResult::consumesAction);
     }
 
     @Unique
-    private UseItemActionClip bbs$useClip(PlayerEntity user, Hand hand, int phase, int remainingTicks)
+    private UseItemActionClip bbs$useClip(Player user, InteractionHand hand, int phase, int remainingTicks)
     {
         UseItemActionClip clip = new UseItemActionClip();
         clip.itemStack.set(((ItemStack) (Object) this).copy());
-        clip.hand.set(hand == Hand.MAIN_HAND);
-        clip.creative.set(user.getAbilities().creativeMode);
+        clip.hand.set(hand == InteractionHand.MAIN_HAND);
+        clip.creative.set(user.getAbilities().instabuild);
         clip.phase.set(phase);
         clip.remainingTicks.set(remainingTicks);
         return clip;

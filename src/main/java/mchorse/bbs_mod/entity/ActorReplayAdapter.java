@@ -3,8 +3,8 @@ package mchorse.bbs_mod.entity;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 
-import net.minecraft.entity.MovementType;
-import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.phys.Vec3;
 
 /** Server-authoritative sampling; recorded motion is not integrated a second time by vanilla. */
 public final class ActorReplayAdapter
@@ -29,7 +29,7 @@ public final class ActorReplayAdapter
 
         if (continuous)
         {
-            actor.move(MovementType.SELF, new Vec3d(
+            actor.move(MoverType.SELF, new Vec3(
                 replay.keyframes.x.interpolate(localTick) - actor.getX(),
                 replay.keyframes.y.interpolate(localTick) - actor.getY(),
                 replay.keyframes.z.interpolate(localTick) - actor.getZ()));

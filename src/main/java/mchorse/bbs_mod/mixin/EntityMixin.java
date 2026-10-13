@@ -5,10 +5,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.structure.ModelBlockSolidCollisions;
 import mchorse.bbs_mod.morphing.IMorphProvider;
 
-import net.minecraft.entity.Entity;
-import net.minecraft.util.math.Box;
-import net.minecraft.util.shape.VoxelShape;
-import net.minecraft.world.World;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,7 +22,7 @@ import java.util.List;
 @Mixin(Entity.class)
 public class EntityMixin
 {
-    @Inject(method = "isCollidable", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "canBeCollidedWith", at = @At("HEAD"), cancellable = true)
     public void onIsCollidable(Entity entity, CallbackInfoReturnable<Boolean> info)
     {
         if ((Object) this instanceof IMorphProvider provider)
@@ -71,12 +71,12 @@ public class EntityMixin
     /**
      * Inject solid model/structure hitboxes into every movement collision list.
      */
-    @Inject(method = "findCollisionsForMovement", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "collectColliders", at = @At("RETURN"), cancellable = true)
     private static void bbs$appendSolidHitboxes(
         @Nullable Entity entity,
-        World world,
+        Level world,
         List<VoxelShape> regularCollisions,
-        Box movingEntityBoundingBox,
+        AABB movingEntityBoundingBox,
         CallbackInfoReturnable<List<VoxelShape>> info)
     {
         if (entity == null || world == null || movingEntityBoundingBox == null)
