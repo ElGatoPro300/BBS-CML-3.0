@@ -636,11 +636,11 @@ public class Gizmo
 
         GL11.glDepthRange(1D, 1D);
         GL11.glDepthFunc(GL11.GL_ALWAYS);
-        GL11.glColorMask(false, false, false, false);
+        BBSRendering.colorMask(false, false, false, false);
         this.drawAxes(stack);
 
         GL11.glDepthRange(0D, 1D);
-        GL11.glColorMask(true, true, true, true);
+        BBSRendering.colorMask(true, true, true, true);
         GL11.glDepthFunc(GL11.GL_LEQUAL);
 
         GlStateManager._enableBlend();

@@ -12,10 +12,12 @@ import org.joml.Vector4f;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlSampler;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.opengl.Uniform;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.GpuTextureView;
 
 import org.lwjgl.opengl.GL11;
@@ -110,6 +112,8 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             GlStateManager._activeTexture(GL13.GL_TEXTURE0 + unit);
             GlStateManager._bindTexture(texture.glId());
+            GlSampler sampler = (GlSampler) RenderSystem.getSamplerCache().getClampToEdge(FilterMode.NEAREST);
+            GL33.glBindSampler(unit, sampler.getId());
         }
     }
 

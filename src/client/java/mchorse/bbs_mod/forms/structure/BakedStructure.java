@@ -29,7 +29,6 @@ import org.joml.Vector3f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.Tesselator;
@@ -53,6 +52,16 @@ import java.util.Set;
  */
 public class BakedStructure
 {
+    /* Structures replay through entity shaders, which still require face normals in 26.1. */
+    private static final VertexFormat BAKED_FORMAT = VertexFormat.builder()
+        .add("Position", VertexFormatElement.POSITION)
+        .add("Color", VertexFormatElement.COLOR)
+        .add("UV0", VertexFormatElement.UV0)
+        .add("UV2", VertexFormatElement.UV2)
+        .add("Normal", VertexFormatElement.NORMAL)
+        .padding(1)
+        .build();
+
     public static final RenderType OVERLAY_LAYER = Sheets.cutoutBlockSheet();
 
     private static final Direction[] DIRECTIONS = Direction.values();
@@ -98,7 +107,7 @@ public class BakedStructure
 
         for (ChunkSectionLayer layer : ChunkSectionLayer.values())
         {
-            BufferBuilder builder = beginBuffer(VertexFormat.Mode.QUADS, DefaultVertexFormat.BLOCK);
+            BufferBuilder builder = beginBuffer(VertexFormat.Mode.QUADS, BAKED_FORMAT);
 
             for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
             {
@@ -363,7 +372,7 @@ public class BakedStructure
         int base = source.position();
         ByteBuffer copy = ByteBuffer.allocate(count * BakedBuffer.STRIDE).order(ByteOrder.nativeOrder());
 
-        if (stride == BakedBuffer.STRIDE && DefaultVertexFormat.BLOCK.equals(format))
+        if (stride == BakedBuffer.STRIDE && BAKED_FORMAT.equals(format))
         {
             copy.put(0, source, base, count * BakedBuffer.STRIDE);
 
