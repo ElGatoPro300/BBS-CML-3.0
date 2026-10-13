@@ -802,6 +802,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_hint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDINGS = L10n.lang("bbs.ui.forms.editors.modifiers.bindings");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.binding_remove");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.binding_missing");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_FAMILY = L10n.lang("bbs.ui.forms.editors.modifiers.binding_family");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channels");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.binding_bones");
     public static final IKey FORMS_EDITORS_STRUCTURE_FLUID = L10n.lang("bbs.ui.forms.editors.structure.fluid");
     public static final IKey FORMS_EDITORS_STRUCTURE_HITBOX = L10n.lang("bbs.ui.forms.editors.structure.hitbox");
     public static final IKey FORMS_EDITORS_STRUCTURE_LIGHT = L10n.lang("bbs.ui.forms.editors.structure.light");

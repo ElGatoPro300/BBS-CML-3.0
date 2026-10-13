@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Місцевість",
     "studio.ui.utility.reload_textures": "Текстури",
     "studio.ui.utility.resize": "Змінити розмір вікна",
-    "studio.ui.utility.title": "Панель утиліт"
+    "studio.ui.utility.title": "Панель утиліт",
+    "bbs.ui.forms.editors.modifiers.bindings": "Прив’язки",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Видалити прив’язку",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(немає доріжки)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Канали",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Кістки"
 }

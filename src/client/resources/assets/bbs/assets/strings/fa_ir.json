@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "زمین",
     "studio.ui.utility.reload_textures": "پوسته‌ها",
     "studio.ui.utility.resize": "تغییر اندازه پنجره",
-    "studio.ui.utility.title": "پنل ابزار"
+    "studio.ui.utility.title": "پنل ابزار",
+    "bbs.ui.forms.editors.modifiers.bindings": "اتصالات",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "حذف اتصال",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(ترک موجود نیست)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "کانال‌ها",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "استخوان‌ها"
 }

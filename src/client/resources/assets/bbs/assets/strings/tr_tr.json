@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Arazi",
     "studio.ui.utility.reload_textures": "Dokular",
     "studio.ui.utility.resize": "Pencereyi yeniden boyutlandır",
-    "studio.ui.utility.title": "Yardımcı öğeler paneli"
+    "studio.ui.utility.title": "Yardımcı öğeler paneli",
+    "bbs.ui.forms.editors.modifiers.bindings": "Bağlamalar",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Bağlamayı kaldır",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(eksik iz)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Kanallar",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Kemikler"
 }

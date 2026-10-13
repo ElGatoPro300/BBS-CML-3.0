@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "지형",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "창 크기 조절",
-    "studio.ui.utility.title": "유틸리티 패널"
+    "studio.ui.utility.title": "유틸리티 패널",
+    "bbs.ui.forms.editors.modifiers.bindings": "바인딩",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "바인딩 제거",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(트랙 없음)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "채널",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "본"
 }

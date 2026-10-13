@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "地形",
     "studio.ui.utility.reload_textures": "纹理",
     "studio.ui.utility.resize": "调整窗口大小",
-    "studio.ui.utility.title": "实用工具面板"
+    "studio.ui.utility.title": "实用工具面板",
+    "bbs.ui.forms.editors.modifiers.bindings": "绑定",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "移除绑定",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(缺少轨道)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "通道",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼"
 }

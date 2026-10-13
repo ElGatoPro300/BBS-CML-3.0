@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Medan",
     "studio.ui.utility.reload_textures": "Tekstur",
     "studio.ui.utility.resize": "Ubah ukuran jendela",
-    "studio.ui.utility.title": "Panel utilitas"
+    "studio.ui.utility.title": "Panel utilitas",
+    "bbs.ui.forms.editors.modifiers.bindings": "Binding",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Hapus binding",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(trek hilang)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Saluran",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Tulang"
 }

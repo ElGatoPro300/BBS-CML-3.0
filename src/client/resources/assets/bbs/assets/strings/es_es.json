@@ -2371,5 +2371,11 @@
     "studio.ui.utility.reload_terrain": "Terreno",
     "studio.ui.utility.reload_textures": "Texturas",
     "studio.ui.utility.resize": "Cambiar tamaño de ventana",
-    "studio.ui.utility.title": "Panel de utilidades"
+    "studio.ui.utility.title": "Panel de utilidades",
+    "bbs.ui.forms.editors.modifiers.bindings": "Enlaces",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Quitar enlace",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(pista ausente)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Canales",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Huesos"
 }

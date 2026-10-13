@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "ภูมิประเทศ",
     "studio.ui.utility.reload_textures": "พื้นผิว",
     "studio.ui.utility.resize": "ปรับขนาดหน้าต่าง",
-    "studio.ui.utility.title": "แผงเครื่องมือ"
+    "studio.ui.utility.title": "แผงเครื่องมือ",
+    "bbs.ui.forms.editors.modifiers.bindings": "การผูก",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "ลบการผูก",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(ไม่มีแทร็ก)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "ช่อง",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "กระดูก"
 }

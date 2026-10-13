@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Terep",
     "studio.ui.utility.reload_textures": "Textúrák",
     "studio.ui.utility.resize": "Az ablak méretének módosítása",
-    "studio.ui.utility.title": "Hasznos panel"
+    "studio.ui.utility.title": "Hasznos panel",
+    "bbs.ui.forms.editors.modifiers.bindings": "Kötések",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Kötés eltávolítása",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(hiányzó sáv)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Csatornák",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok"
 }

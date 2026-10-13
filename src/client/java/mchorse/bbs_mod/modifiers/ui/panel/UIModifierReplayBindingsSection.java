@@ -1,0 +1,136 @@
+package mchorse.bbs_mod.modifiers.ui.panel;
+
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utils.UI;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Ordered Replay/Properties binding list for the modifier inspector.
+ * Structural edits go through {@link mchorse.bbs_mod.modifiers.model.ModifierReplayBindings}
+ * ({@code preNotify}) so film/form undo sees one step when
+ * {@link #markUndoUnmergeable} runs first.
+ */
+public class UIModifierReplayBindingsSection extends UIElement
+{
+    private Modifier modifier;
+    private Form form;
+    private Runnable markUndoUnmergeable;
+    private final List<UIModifierReplayBindingRow> rows = new ArrayList<>();
+
+    public UIModifierReplayBindingsSection()
+    {
+        this.column(4).vertical().stretch();
+    }
+
+    public void setMarkUndoUnmergeable(Runnable markUndoUnmergeable)
+    {
+        this.markUndoUnmergeable = markUndoUnmergeable;
+    }
+
+    public void bind(Modifier modifier, Form form)
+    {
+        this.modifier = modifier;
+        this.form = form;
+        this.rebuild();
+    }
+
+    public void clearBindings()
+    {
+        this.modifier = null;
+        this.form = null;
+        this.rows.clear();
+        this.removeAll();
+        this.resize();
+    }
+
+    public void rebuild()
+    {
+        this.rows.clear();
+        this.removeAll();
+
+        if (this.modifier == null
+            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            this.resize();
+
+            return;
+        }
+
+        this.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDINGS));
+
+        List<ModifierReplayBinding> bindings = this.modifier.replayBindings.getAllTyped();
+
+        for (int i = 0; i < bindings.size(); i++)
+        {
+            ModifierReplayBinding binding = bindings.get(i);
+            int index = i;
+            UIModifierReplayBindingRow row = new UIModifierReplayBindingRow(
+                binding,
+                this.form,
+                () -> this.markUndo(),
+                () -> this.removeAt(index),
+                () -> this.move(index, index - 1),
+                () -> this.move(index, index + 1)
+            );
+
+            row.setMoveEnabled(index > 0, index < bindings.size() - 1);
+            this.rows.add(row);
+            this.add(row);
+        }
+
+        this.resize();
+    }
+
+    private void markUndo()
+    {
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+    }
+
+    private void removeAt(int index)
+    {
+        if (this.modifier == null)
+        {
+            return;
+        }
+
+        List<ModifierReplayBinding> bindings = this.modifier.replayBindings.getAllTyped();
+
+        if (index < 0 || index >= bindings.size())
+        {
+            return;
+        }
+
+        this.markUndo();
+        this.modifier.replayBindings.removeBinding(bindings.get(index));
+        this.rebuild();
+    }
+
+    private void move(int from, int to)
+    {
+        if (this.modifier == null)
+        {
+            return;
+        }
+
+        List<ModifierReplayBinding> bindings = this.modifier.replayBindings.getAllTyped();
+
+        if (from < 0 || to < 0 || from >= bindings.size() || to >= bindings.size())
+        {
+            return;
+        }
+
+        this.markUndo();
+        this.modifier.replayBindings.moveBinding(from, to);
+        this.rebuild();
+    }
+}

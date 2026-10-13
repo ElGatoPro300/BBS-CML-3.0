@@ -53,6 +53,7 @@ public abstract class UIModifierPanel extends UIElement
     public final UIBoneTreeList bones;
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
+    public final UIModifierReplayBindingsSection replayBindings;
 
     protected Form form;
     protected Modifier modifier;
@@ -134,6 +135,7 @@ public abstract class UIModifierPanel extends UIElement
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
         this.componentMask = new UIModifierComponentMaskSection();
         this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginReplayTrackPick());
+        this.replayBindings = new UIModifierReplayBindingsSection();
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
         this.bones = new UIBoneTreeList((selected) ->
@@ -219,6 +221,7 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.componentMask.removeFromParent();
         this.addReplayBinding.removeFromParent();
+        this.replayBindings.removeFromParent();
 
         for (UIElement element : this.typeControlElements)
         {
@@ -239,12 +242,16 @@ public abstract class UIModifierPanel extends UIElement
             this.addAfter(after, this.addReplayBinding);
             this.addReplayBinding.setVisible(this.trackPickInteraction != null);
             after = this.addReplayBinding;
+            this.replayBindings.bind(this.modifier, this.form);
+            this.addAfter(after, this.replayBindings);
+            after = this.replayBindings;
         }
         else
         {
             this.addAfter(after, this.componentMask);
             after = this.componentMask;
             this.addReplayBinding.setVisible(false);
+            this.replayBindings.clearBindings();
         }
 
         if (!this.commonChromeOnly)
@@ -390,6 +397,7 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.trackPickInteraction = interaction;
         this.markUndoUnmergeable = markUndoUnmergeable;
+        this.replayBindings.setMarkUndoUnmergeable(markUndoUnmergeable);
     }
 
     /**

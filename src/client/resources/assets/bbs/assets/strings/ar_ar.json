@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "ﺲﻳﺭﺎﻀﺘﻟﺍ ﻞﻴﻤﺤﺗ ﺓﺩﺎﻋﺇ",
     "studio.ui.utility.reload_textures": "إعادة تحميل القوام",
     "studio.ui.utility.resize": "تغيير حجم النافذة",
-    "studio.ui.utility.title": "أدوات مساعدة"
+    "studio.ui.utility.title": "أدوات مساعدة",
+    "bbs.ui.forms.editors.modifiers.bindings": "الربط",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "إزالة الربط",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(مسار مفقود)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "القنوات",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "العظام"
 }

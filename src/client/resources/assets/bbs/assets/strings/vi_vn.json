@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Địa hình",
     "studio.ui.utility.reload_textures": "texture",
     "studio.ui.utility.resize": "Thay đổi kích thước cửa sổ",
-    "studio.ui.utility.title": "Bảng tiện ích"
+    "studio.ui.utility.title": "Bảng tiện ích",
+    "bbs.ui.forms.editors.modifiers.bindings": "Liên kết",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Xóa liên kết",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(thiếu track)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Kênh",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Xương"
 }

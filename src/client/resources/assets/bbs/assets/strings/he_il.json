@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "שטח",
     "studio.ui.utility.reload_textures": "טקסטורות",
     "studio.ui.utility.resize": "שנה את גודל החלון",
-    "studio.ui.utility.title": "לוח שירות"
+    "studio.ui.utility.title": "לוח שירות",
+    "bbs.ui.forms.editors.modifiers.bindings": "קישורים",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "הסר קישור",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(מסלול חסר)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "ערוצים",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "עצמות"
 }

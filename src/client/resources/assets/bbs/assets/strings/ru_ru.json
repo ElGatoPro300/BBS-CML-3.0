@@ -2368,5 +2368,11 @@
     "studio.ui.utility.reload_terrain": "Ландшафт",
     "studio.ui.utility.reload_textures": "Текстуры",
     "studio.ui.utility.resize": "Изменить размер окна",
-    "studio.ui.utility.title": "Панель утилит"
+    "studio.ui.utility.title": "Панель утилит",
+    "bbs.ui.forms.editors.modifiers.bindings": "Привязки",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Удалить привязку",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(нет дорожки)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Каналы",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Кости"
 }

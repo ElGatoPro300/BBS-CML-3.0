@@ -2371,5 +2371,11 @@
     "studio.ui.utility.reload_terrain": "Terrain",
     "studio.ui.utility.reload_textures": "Textures",
     "studio.ui.utility.resize": "Resize window",
-    "studio.ui.utility.title": "Utility panel"
+    "studio.ui.utility.title": "Utility panel",
+    "bbs.ui.forms.editors.modifiers.bindings": "Bindings",
+    "bbs.ui.forms.editors.modifiers.binding_remove": "Remove binding",
+    "bbs.ui.forms.editors.modifiers.binding_missing": "(missing track)",
+    "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
+    "bbs.ui.forms.editors.modifiers.binding_channels": "Channels",
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Bones"
 }
