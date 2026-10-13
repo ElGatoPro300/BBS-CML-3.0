@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ไม่มีแทร็ก)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "ช่อง",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "กระดูก"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "กระดูก",
+    "bbs.ui.forms.editors.modifiers.value_pick": "เพิ่มค่า…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "เลือกค่าของฟอร์ม",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "ฟอร์มนี้ไม่มีค่าที่ซ้อนทับได้"
 }

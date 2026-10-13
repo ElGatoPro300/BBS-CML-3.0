@@ -13,12 +13,16 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormValue;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -26,6 +30,8 @@ import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
@@ -134,7 +140,7 @@ public abstract class UIModifierPanel extends UIElement
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
         this.componentMask = new UIModifierComponentMaskSection();
-        this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginReplayTrackPick());
+        this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginAddBinding());
         this.replayBindings = new UIModifierReplayBindingsSection();
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
@@ -240,7 +246,12 @@ public abstract class UIModifierPanel extends UIElement
         if (replay)
         {
             this.addAfter(after, this.addReplayBinding);
-            this.addReplayBinding.setVisible(this.trackPickInteraction != null);
+            this.addReplayBinding.setVisible(true);
+            this.addReplayBinding.setEnabled(this.form != null);
+            /* Film uses track pick; form PROPERTIES uses the value list overlay. */
+            this.addReplayBinding.label = this.trackPickInteraction != null
+                ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
+                : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
             after = this.addReplayBinding;
             this.replayBindings.bind(this.modifier, this.form);
             this.addAfter(after, this.replayBindings);
@@ -565,21 +576,85 @@ public abstract class UIModifierPanel extends UIElement
         }
     }
 
-    private void beginReplayTrackPick()
+    private void beginAddBinding()
     {
         if (this.modifier == null
-            || this.trackPickInteraction == null
             || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
         {
             return;
         }
 
-        this.trackPickInteraction.begin(
-            this.modifier,
-            (binding) -> this.refreshScopeChrome(),
-            this.markUndoUnmergeable,
-            null
+        if (this.trackPickInteraction != null)
+        {
+            this.trackPickInteraction.begin(
+                this.modifier,
+                (binding) -> this.refreshScopeChrome(),
+                this.markUndoUnmergeable,
+                null
+            );
+            this.refreshScopeChrome();
+
+            return;
+        }
+
+        this.openFormValuePicker();
+    }
+
+    /**
+     * Form-editor PROPERTIES: pick an overlayable Value path and append a binding.
+     */
+    private void openFormValuePicker()
+    {
+        if (this.form == null || this.modifier == null)
+        {
+            return;
+        }
+
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        List<String> paths = ModifierFormPropertyCandidates.collect(this.form);
+
+        if (paths.isEmpty())
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK_EMPTY);
+
+            return;
+        }
+
+        UIListOverlayPanel panel = new UIListOverlayPanel(
+            UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK_TITLE,
+            this::acceptFormValuePath
         );
+
+        panel.addValues(paths);
+        UIOverlay.addOverlay(context, panel, 240, 0.5F);
+    }
+
+    private void acceptFormValuePath(String path)
+    {
+        if (this.modifier == null || path == null || path.isEmpty())
+        {
+            return;
+        }
+
+        ModifierReplayBinding binding = ModifierReplayBindingFromFormValue.create(this.form, path);
+
+        if (binding == null)
+        {
+            return;
+        }
+
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+
+        this.modifier.replayBindings.addBinding(binding);
         this.refreshScopeChrome();
     }
 

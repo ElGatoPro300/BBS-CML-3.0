@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(fehlende Spur)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanäle",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Knochen"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Knochen",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Wert hinzufügen…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Form-Wert wählen",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Keine überlagerbaren Werte auf diesem Form."
 }

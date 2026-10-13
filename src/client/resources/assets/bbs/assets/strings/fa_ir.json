@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ترک موجود نیست)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "کانال‌ها",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "استخوان‌ها"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "استخوان‌ها",
+    "bbs.ui.forms.editors.modifiers.value_pick": "افزودن مقدار…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "انتخاب مقدار فرم",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "هیچ مقدار قابل همپوشانی در این فرم نیست."
 }

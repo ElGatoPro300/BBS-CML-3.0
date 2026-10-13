@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(faixa ausente)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canais",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Adicionar valor…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Escolher valor do form",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nenhum valor sobreponível neste form."
 }

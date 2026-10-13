@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ٹریک غائب)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "چینلز",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "ہڈیاں"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "ہڈیاں",
+    "bbs.ui.forms.editors.modifiers.value_pick": "ویلیو شامل کریں…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "فارم ویلیو منتخب کریں",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "اس فارم پر کوئی اوورلے ویلیوز نہیں۔"
 }

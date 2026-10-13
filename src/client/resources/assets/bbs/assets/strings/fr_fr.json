@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(piste manquante)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canaux",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Os"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Os",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Ajouter une valeur…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Choisir une valeur du form",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Aucune valeur superposable sur ce form."
 }

@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(thiếu track)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kênh",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Xương"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Xương",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Thêm giá trị…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Chọn giá trị form",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Form này không có giá trị có thể overlay."
 }

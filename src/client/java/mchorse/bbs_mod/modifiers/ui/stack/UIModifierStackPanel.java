@@ -40,6 +40,8 @@ public class UIModifierStackPanel extends UIElement
 
     private Form form;
     private UIModifierPanel inspector;
+    /** Optional: mark form undo unmergeable around structural binding writes. */
+    private Runnable markUndoUnmergeable;
 
     public UIModifierStackPanel()
     {
@@ -96,6 +98,14 @@ public class UIModifierStackPanel extends UIElement
         }
 
         this.updateEmptyHint();
+    }
+
+    /**
+     * Form editor may wire this to {@code UIFormUndoHandler#markNextUndoUnmergeable}.
+     */
+    public void setMarkUndoUnmergeable(Runnable markUndoUnmergeable)
+    {
+        this.markUndoUnmergeable = markUndoUnmergeable;
     }
 
     public void refresh()
@@ -209,6 +219,7 @@ public class UIModifierStackPanel extends UIElement
         }
 
         panel.setForm(this.form);
+        panel.setTrackPickInteraction(null, this.markUndoUnmergeable);
         panel.fill(modifier);
         this.inspector = panel;
         this.add(panel);

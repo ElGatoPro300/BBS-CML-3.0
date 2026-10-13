@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(缺少轨道)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "通道",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼",
+    "bbs.ui.forms.editors.modifiers.value_pick": "添加属性…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "选择表单属性",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "此表单没有可叠加的属性。"
 }

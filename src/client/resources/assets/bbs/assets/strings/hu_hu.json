@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(hiányzó sáv)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Csatornák",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Érték hozzáadása…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Form érték kiválasztása",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nincs rátehető érték ezen a formon."
 }

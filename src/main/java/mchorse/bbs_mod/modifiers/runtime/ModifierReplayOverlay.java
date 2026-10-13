@@ -204,6 +204,7 @@ public final class ModifierReplayOverlay
                 if (kind != ModifierReplayBindingKind.NUMERIC_TRACK
                     && kind != ModifierReplayBindingKind.FORM_VALUE)
                 {
+                    /* Pose bindings apply via ModifierPosePlayback. */
                     continue;
                 }
 
@@ -238,7 +239,12 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        Object runtime = property.get();
+        /* FORM_DEFAULTS: always overlay from stored value so runtime does not
+         * accumulate across frames. Film/state already refresh runtime via
+         * FormProperties.applyProperties before this hook. */
+        Object runtime = context == ModifierKeyframeContext.FORM_DEFAULTS
+            ? property.getOriginalValue()
+            : property.get();
 
         if (runtime instanceof ShapeKeys shapeKeys)
         {

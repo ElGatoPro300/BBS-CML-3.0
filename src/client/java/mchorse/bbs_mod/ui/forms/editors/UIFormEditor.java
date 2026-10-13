@@ -834,10 +834,19 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         else if (form != null)
         {
             /* Offline form editor: animate from form defaults on the render pose copy. */
+            float formTick = tick + context.getTransition();
+
             form.modifierPlayback.set(
                 ModifierKeyframeContext.FORM_DEFAULTS,
                 null,
-                tick + context.getTransition()
+                formTick
+            );
+            ModifierReplayOverlay.applyPropertyOverlays(
+                form,
+                ModifierKeyframeContext.FORM_DEFAULTS,
+                null,
+                formTick,
+                null
             );
         }
 

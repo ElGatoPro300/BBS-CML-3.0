@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(brak toru)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanały",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Kości"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Kości",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Dodaj wartość…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Wybierz wartość formy",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Brak wartości do nałożenia na tej formie."
 }

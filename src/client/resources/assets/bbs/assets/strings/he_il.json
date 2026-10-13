@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(מסלול חסר)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "ערוצים",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "עצמות"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "עצמות",
+    "bbs.ui.forms.editors.modifiers.value_pick": "הוסף ערך…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "בחרו ערך טופס",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "אין ערכים לשכבה בטופס זה."
 }

@@ -16,6 +16,13 @@ public class UIModifiersFormPanel extends UIFormPanel
         super(editor);
 
         this.stack = new UIModifierStackPanel();
+        this.stack.setMarkUndoUnmergeable(() ->
+        {
+            if (this.editor != null && this.editor.editor != null)
+            {
+                this.editor.editor.markNextUndoUnmergeable();
+            }
+        });
         this.options.add(this.stack);
     }
 

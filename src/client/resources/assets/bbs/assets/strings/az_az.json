@@ -2374,5 +2374,8 @@
     "bbs.ui.forms.editors.modifiers.binding_missing": "(iz yoxdur)",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanallar",
-    "bbs.ui.forms.editors.modifiers.binding_bones": "Sümüklər"
+    "bbs.ui.forms.editors.modifiers.binding_bones": "Sümüklər",
+    "bbs.ui.forms.editors.modifiers.value_pick": "Dəyər əlavə et…",
+    "bbs.ui.forms.editors.modifiers.value_pick_title": "Form dəyərini seç",
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Bu formda əlavə edilə bilən dəyər yoxdur."
 }

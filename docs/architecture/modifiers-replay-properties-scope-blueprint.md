@@ -1,6 +1,6 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Signed off — **R0–R3 landed** (domain + overlay + track-pick + inspector binding chrome).  
+> **Status:** Signed off — **R0–R4 landed** (film Replay + form PROPERTIES picker/chrome).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
@@ -250,7 +250,14 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 - [x] Pose: shared T/R/S mask toggles + bone tree via `fillBones` (no body parts); bone orphans  
 - [x] Undo: `markUndo` before `channels`/`bones` sets and `removeBinding`/`moveBinding`  
 
-Next: **R4** PROPERTIES adapter (form value picker + same chrome).
+### R4 landed
+
+- [x] Form PROPERTIES: value list overlay (`ModifierFormPropertyCandidates` + `ModifierReplayBindingFromFormValue`)  
+- [x] Same binding chrome via `UIModifierStackPanel` (no track pick; label **Add value…**)  
+- [x] Form editor `FORM_DEFAULTS` property overlays (base = `getOriginalValue()` to avoid frame stacking)  
+- [x] Undo: `UIFormEditor.markNextUndoUnmergeable` before `addBinding`  
+
+Next: **R5** expanded companions for binding weights (optional), then **R6** docs.
 
 ---
 
