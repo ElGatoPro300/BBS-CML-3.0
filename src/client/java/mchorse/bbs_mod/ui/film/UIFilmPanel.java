@@ -232,6 +232,9 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
 
         this.dock.setup(false);
 
+        /* Live gate: experimental modifiers on/off without world restart. */
+        BBSSettings.modifiersEnabled.postCallback((v, f) -> this.syncExperimentalModifiersFeature());
+
         this.setUndoId("film_panel");
         this.cameraEditor.setUndoId("camera_editor");
         this.replayEditor.setUndoId("replay_editor");
@@ -441,6 +444,32 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public EditorLayoutNode ensureRequiredPanels(EditorLayoutNode root)
     {
         return this.layoutController.ensurePanels(root);
+    }
+
+    /**
+     * Mount/remove the Modifiers timeline panel and re-ensure the film dock when
+     * {@link BBSSettings#modifiersEnabled} changes.
+     */
+    private void syncExperimentalModifiersFeature()
+    {
+        if (this.workspace != null)
+        {
+            this.workspace.syncModifiersFeature();
+        }
+
+        Set<String> hidden = BBSSettings.editorLayoutSettings.getHiddenPanels(ValueEditorLayout.FILM);
+        EditorLayoutNode root = BBSSettings.editorLayoutSettings.getFilmLayoutRoot();
+
+        BBSSettings.editorLayoutSettings.setFilmLayoutRoot(FilmDockRequiredPanels.ensure(root, hidden));
+
+        if (this.dock != null)
+        {
+            this.dock.clearPanelDragState();
+            this.dock.setup(false);
+            this.requestDockResize();
+        }
+
+        this.updateTabVisibility();
     }
 
     @Override

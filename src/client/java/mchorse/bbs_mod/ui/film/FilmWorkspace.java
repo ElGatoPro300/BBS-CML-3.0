@@ -52,12 +52,36 @@ final class FilmWorkspace extends UIElement
             this.film.cameraEditor, this.film.replayEditor, this.film.actionEditor,
             this.film.preview, this.film.replayEditor.replaysList, this.film.replayEditor.replayProperties);
 
-        if (ModifiersFeatures.isEnabled())
-        {
-            UIModifiersTimelinePanel modifiersTimeline = new UIModifiersTimelinePanel(this.film);
+        this.syncModifiersFeature();
+    }
 
-            this.film.panelById.put(UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID, modifiersTimeline);
-            this.add(modifiersTimeline);
+    /**
+     * Mount or tear down the Modifiers timeline when
+     * {@link BBSSettings#modifiersEnabled} toggles without reopening the film.
+     */
+    void syncModifiersFeature()
+    {
+        String id = UIFilmPanel.PANEL_MODIFIERS_TIMELINE_ID;
+        boolean want = ModifiersFeatures.isEnabled();
+        UIElement existing = this.film.panelById.get(id);
+
+        if (want)
+        {
+            if (existing == null)
+            {
+                UIModifiersTimelinePanel modifiersTimeline = new UIModifiersTimelinePanel(this.film);
+
+                this.film.panelById.put(id, modifiersTimeline);
+                this.add(modifiersTimeline);
+            }
+
+            return;
+        }
+
+        if (existing != null)
+        {
+            existing.removeFromParent();
+            this.film.panelById.remove(id);
         }
     }
 

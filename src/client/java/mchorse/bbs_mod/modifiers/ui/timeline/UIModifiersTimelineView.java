@@ -335,6 +335,10 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         token.append('@');
+        /* Companion setting gates compact limb-weight chrome — must resync live. */
+        token.append(BBSSettings.modifiersShowCompanionTracks != null
+            && BBSSettings.modifiersShowCompanionTracks.get() ? '1' : '0');
+        token.append('@');
 
         Keyframe keyframe = null;
 
