@@ -768,6 +768,10 @@ public class UIModifiersTimelineView extends UIElement
             this.keyframeEditor.view,
             this.host::onModified
         ));
+        panel.setTrackPickInteraction(
+            this.host.getTrackPickInteraction(),
+            this.host::onModified
+        );
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setForm(form);
         panel.fill(modifier);

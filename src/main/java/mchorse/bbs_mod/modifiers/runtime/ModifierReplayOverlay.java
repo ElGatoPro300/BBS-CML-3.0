@@ -244,28 +244,35 @@ public final class ModifierReplayOverlay
         {
             ShapeKeys copy = shapeKeys.copy();
             boolean changed = false;
+            Set<String> channelIds = binding.channels.get();
+            boolean allKeys = channelIds != null && channelIds.contains("*");
+            Iterable<String> ids = allKeys ? copy.shapeKeys.keySet() : channelIds;
 
-            for (String channelId : binding.channels.get())
+            if (ids != null)
             {
-                if (channelId == null || channelId.isEmpty())
+                for (String channelId : ids)
                 {
-                    continue;
+                    if (channelId == null || channelId.isEmpty() || "*".equals(channelId))
+                    {
+                        continue;
+                    }
+
+                    float weight = resolveChannelWeight(
+                        binding, context, maps, instanceId, bank, tick,
+                        allKeys ? "*" : channelId
+                    );
+
+                    if (weight <= APPLY_EPSILON)
+                    {
+                        continue;
+                    }
+
+                    float base = copy.shapeKeys.getOrDefault(channelId, 0F);
+                    float delta = sample.dx * sample.strength * weight;
+
+                    copy.shapeKeys.put(channelId, base + delta);
+                    changed = true;
                 }
-
-                float weight = resolveChannelWeight(
-                    binding, context, maps, instanceId, bank, tick, channelId
-                );
-
-                if (weight <= APPLY_EPSILON)
-                {
-                    continue;
-                }
-
-                float base = copy.shapeKeys.getOrDefault(channelId, 0F);
-                float delta = sample.dx * sample.strength * weight;
-
-                copy.shapeKeys.put(channelId, base + delta);
-                changed = true;
             }
 
             if (changed)

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
@@ -136,6 +137,12 @@ public class UIModifiersTimelinePanel extends UIElement
             {
                 UIReplaysEditor.renderBackground(context, view, currentFilm.camera, 0);
             }
+        }
+
+        @Override
+        public ModifierTrackPickInteraction getTrackPickInteraction()
+        {
+            return UIModifiersTimelinePanel.this.film.modifierTrackPick;
         }
 
         @Override

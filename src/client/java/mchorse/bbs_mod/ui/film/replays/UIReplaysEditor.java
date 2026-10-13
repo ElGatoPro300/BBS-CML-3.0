@@ -427,6 +427,9 @@ public class UIReplaysEditor extends UIElement {
                 }
             });
             this.keyframeEditor.view.duration(() -> this.film.camera.calculateDuration());
+            this.keyframeEditor.view.trackPickHandler(sheet ->
+                this.filmPanel.modifierTrackPick.tryPick(sheet)
+            );
             this.keyframeEditor.view.context(menu -> {
                 if (this.replay.form.get() instanceof ModelForm modelForm) {
                     int mouseY = this.getContext().mouseY;

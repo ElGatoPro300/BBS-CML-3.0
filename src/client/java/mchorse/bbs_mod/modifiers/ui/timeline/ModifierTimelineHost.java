@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -61,6 +62,15 @@ public interface ModifierTimelineHost
     }
 
     default Runnable getPickListener()
+    {
+        return null;
+    }
+
+    /**
+     * Shared film Replay track-pick session; {@code null} when the host cannot
+     * offer sheet picking (e.g. form editor later uses a value picker).
+     */
+    default ModifierTrackPickInteraction getTrackPickInteraction()
     {
         return null;
     }

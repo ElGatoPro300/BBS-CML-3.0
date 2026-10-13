@@ -16,11 +16,14 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
+import mchorse.bbs_mod.modifiers.ui.interaction.UIModifierTrackPickOverlay;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
 import mchorse.bbs_mod.ui.ContentType;
+import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.UIDashboard;
 import mchorse.bbs_mod.ui.dashboard.panels.IFlightSupported;
@@ -90,6 +93,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIClipsPanel cameraEditor;
     public UIReplaysEditor replayEditor;
     public UIClipsPanel actionEditor;
+
+    /** Shared Replay-scope track pick (Block K–ready); undo via Value preNotify. */
+    public final ModifierTrackPickInteraction modifierTrackPick = new ModifierTrackPickInteraction();
+    private UIModifierTrackPickOverlay modifierTrackPickOverlay;
 
     private FilmLayoutController layoutController;
 
@@ -187,6 +194,10 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             }
         };
         this.preview = new UIFilmPreview(this);
+        this.modifierTrackPickOverlay = new UIModifierTrackPickOverlay(this.modifierTrackPick);
+        this.modifierTrackPickOverlay.relative(this.editArea).x(0).y(0).w(1F).h(44);
+        this.modifierTrackPickOverlay.keys().register(Keys.CLOSE, this.modifierTrackPick::cancel);
+        this.editArea.add(this.modifierTrackPickOverlay);
         this.panelById.put(PANEL_MAIN_ID, this.main);
         this.panelById.put(PANEL_PREVIEW_ID, this.preview);
         this.panelById.put(PANEL_EDIT_AREA_ID, this.editArea);

@@ -896,6 +896,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                         return true;
                     }
 
+                    if (this.keyframes.tryTrackPick(sheet))
+                    {
+                        return true;
+                    }
+
                     this.addKeyframe(sheet, this.keyframes.getTick(), null);
 
                     return true;

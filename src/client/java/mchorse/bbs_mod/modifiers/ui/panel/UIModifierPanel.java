@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -51,11 +52,16 @@ public abstract class UIModifierPanel extends UIElement
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
     public final UITrackpad limbWeight;
+    public final UIButton addReplayBinding;
 
     protected Form form;
     protected Modifier modifier;
     /** Non-null when mounted from film/state Modifiers timeline (keys, not form defaults). */
     protected ModifierAnimatableSink animatableSink;
+    /** Film Replay track-pick session; null in form editor (PROPERTIES picker is R4). */
+    protected ModifierTrackPickInteraction trackPickInteraction;
+    /** Marks film undo unmergeable around structural binding writes. */
+    protected Runnable markUndoUnmergeable;
     private boolean suppressTargetSync;
     private boolean suppressLimbWeightSync;
     /** When true, hide type-specific rows (amount/speed, …) — parent multi-track chrome. */
@@ -127,6 +133,7 @@ public abstract class UIModifierPanel extends UIElement
 
         this.scopeButton = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM, (b) -> this.cycleScope());
         this.componentMask = new UIModifierComponentMaskSection();
+        this.addReplayBinding = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK, (b) -> this.beginReplayTrackPick());
 
         this.limbsLabel = UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS);
         this.bones = new UIBoneTreeList((selected) ->
@@ -186,20 +193,32 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.commonChromeOnly = commonChromeOnly;
 
-        boolean wantLimb = this.modifier != null
+        boolean replay = this.modifier != null
+            && this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
+        boolean wantLimb = !replay
+            && this.modifier != null
             && this.readScopeLimbWeight() > this.readScopeFormWeight();
 
-        this.remountFilterChrome(wantLimb);
+        this.remountFilterChrome(wantLimb, replay);
         this.relayoutInspector();
     }
 
     /**
      * Canonical column order (always remounted — never leave limbs above T/R/S/P):
-     * enabled → envelope → scope → component mask → type rows → limbs.
+     * enabled → envelope → scope → [mask | add-binding] → type rows → limbs.
      */
     private void remountFilterChrome(boolean wantLimb)
     {
+        boolean replay = this.modifier != null
+            && this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
+
+        this.remountFilterChrome(wantLimb && !replay, replay);
+    }
+
+    private void remountFilterChrome(boolean wantLimb, boolean replay)
+    {
         this.componentMask.removeFromParent();
+        this.addReplayBinding.removeFromParent();
 
         for (UIElement element : this.typeControlElements)
         {
@@ -213,8 +232,20 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
-        this.addAfter(this.scopeRow, this.componentMask);
-        UIElement after = this.componentMask;
+        UIElement after = this.scopeRow;
+
+        if (replay)
+        {
+            this.addAfter(after, this.addReplayBinding);
+            this.addReplayBinding.setVisible(this.trackPickInteraction != null);
+            after = this.addReplayBinding;
+        }
+        else
+        {
+            this.addAfter(after, this.componentMask);
+            after = this.componentMask;
+            this.addReplayBinding.setVisible(false);
+        }
 
         if (!this.commonChromeOnly)
         {
@@ -261,12 +292,14 @@ public abstract class UIModifierPanel extends UIElement
 
         float wForm = this.readScopeFormWeight();
         float wLimb = this.readScopeLimbWeight();
-        boolean wantLimb = wLimb > wForm;
+        boolean replay = this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
+        boolean wantLimb = !replay && wLimb > wForm;
         boolean hasLimb = this.limbsLabel.getParent() == this;
+        boolean hasReplayAdd = this.addReplayBinding.getParent() == this;
 
         this.scopeButton.label = this.scopeLabel(wForm, wLimb);
 
-        if (wantLimb != hasLimb)
+        if (wantLimb != hasLimb || replay != hasReplayAdd)
         {
             this.suppressTargetSync = true;
 
@@ -283,7 +316,10 @@ public abstract class UIModifierPanel extends UIElement
         {
             /* Value-only sync while dragging keys — remount/relayout every tick
              * re-wraps ChildResizers and opens vertical gaps between rows. */
-            this.componentMask.refreshToggleStates();
+            if (!replay)
+            {
+                this.componentMask.refreshToggleStates();
+            }
 
             if (wantLimb)
             {
@@ -345,6 +381,15 @@ public abstract class UIModifierPanel extends UIElement
     public void setAnimatableSink(ModifierAnimatableSink sink)
     {
         this.animatableSink = sink;
+    }
+
+    /**
+     * Film Modifiers timeline wires the shared pick interaction + undo marker.
+     */
+    public void setTrackPickInteraction(ModifierTrackPickInteraction interaction, Runnable markUndoUnmergeable)
+    {
+        this.trackPickInteraction = interaction;
+        this.markUndoUnmergeable = markUndoUnmergeable;
     }
 
     /**
@@ -410,25 +455,99 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
+        IModifierType type = ModifierRegistry.INSTANCE.get(this.modifier.getType());
+        List<ModifierScope> supported = type == null
+            ? List.of(ModifierScope.FORM, ModifierScope.LIMB)
+            : type.getSupportedScopes();
+
+        if (supported == null || supported.isEmpty())
+        {
+            return;
+        }
+
+        ModifierScope current = this.effectiveScope();
+        int index = supported.indexOf(current);
+        ModifierScope next = supported.get((index + 1) % supported.size());
+
+        this.applyScope(next);
+        this.limbNavPath = null;
+        this.refreshScopeChrome();
+    }
+
+    private ModifierScope effectiveScope()
+    {
+        if (this.modifier == null)
+        {
+            return ModifierScope.FORM;
+        }
+
+        if (this.modifier.targetFilter.getScope() == ModifierScope.REPLAY)
+        {
+            return ModifierScope.REPLAY;
+        }
+
+        float wForm = this.readScopeFormWeight();
+        float wLimb = this.readScopeLimbWeight();
+
+        return wLimb > wForm ? ModifierScope.LIMB : ModifierScope.FORM;
+    }
+
+    /**
+     * Persists scope Value (undoable) and Form/Limb MTI weights when keyed.
+     * Entering {@link ModifierScope#REPLAY} zeroes form/limb strengths.
+     */
+    private void applyScope(ModifierScope next)
+    {
+        if (this.modifier == null || next == null)
+        {
+            return;
+        }
+
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+
+        if (next == ModifierScope.REPLAY)
+        {
+            this.modifier.targetFilter.scope.set(ModifierScope.REPLAY.id);
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.beginEdit();
+
+                try
+                {
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
+                }
+                finally
+                {
+                    this.animatableSink.endEdit();
+                }
+            }
+
+            return;
+        }
+
+        /* Leave Replay (or stay Form/Limb): persist structural scope as FORM/LIMB. */
+        this.modifier.targetFilter.scope.set(next.id);
+
         if (this.animatableSink != null)
         {
-            float wForm = this.readScopeFormWeight();
-            float wLimb = this.readScopeLimbWeight();
-            boolean preferLimb = wLimb >= wForm;
-
             this.animatableSink.beginEdit();
 
             try
             {
-                if (preferLimb)
-                {
-                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
-                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
-                }
-                else
+                if (next == ModifierScope.LIMB)
                 {
                     this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 0F);
                     this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 1F);
+                }
+                else
+                {
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_FORM, 1F);
+                    this.animatableSink.writeFloat("scope/" + ModifierKeyframePaths.SCOPE_LIMB, 0F);
                 }
             }
             finally
@@ -436,15 +555,23 @@ public abstract class UIModifierPanel extends UIElement
                 this.animatableSink.endEdit();
             }
         }
-        else
-        {
-            ModifierScope current = this.modifier.targetFilter.getScope();
-            ModifierScope next = current == ModifierScope.FORM ? ModifierScope.LIMB : ModifierScope.FORM;
+    }
 
-            this.modifier.targetFilter.scope.set(next.id);
+    private void beginReplayTrackPick()
+    {
+        if (this.modifier == null
+            || this.trackPickInteraction == null
+            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            return;
         }
 
-        this.limbNavPath = null;
+        this.trackPickInteraction.begin(
+            this.modifier,
+            (binding) -> this.refreshScopeChrome(),
+            this.markUndoUnmergeable,
+            null
+        );
         this.refreshScopeChrome();
     }
 
@@ -537,8 +664,9 @@ public abstract class UIModifierPanel extends UIElement
 
         float wForm = this.readScopeFormWeight();
         float wLimb = this.readScopeLimbWeight();
+        boolean replay = this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
         /* Match scope label: limb tree only when Limb is dominant (not mid-fade ε). */
-        boolean wantLimb = wLimb > wForm;
+        boolean wantLimb = !replay && wLimb > wForm;
 
         this.scopeButton.label = this.scopeLabel(wForm, wLimb);
 
@@ -549,8 +677,17 @@ public abstract class UIModifierPanel extends UIElement
             this.bones.clearNavChrome();
         }
 
-        this.remountFilterChrome(wantLimb);
-        this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
+        this.remountFilterChrome(wantLimb, replay);
+
+        if (replay)
+        {
+            this.componentMask.setVisible(false);
+        }
+        else
+        {
+            this.componentMask.setVisible(true);
+            this.refreshComponentMask(this.maskOptionsScope(wForm, wLimb));
+        }
 
         if (wantLimb)
         {
@@ -942,10 +1079,17 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
-     * Scope chrome is Form or Limb (dominant), never a mixed "form + limb" label.
+     * Scope chrome: Replay/Properties, or Form/Limb (dominant). Never a mixed label.
      */
     private IKey scopeLabel(float wForm, float wLimb)
     {
+        if (this.modifier != null && this.modifier.targetFilter.getScope() == ModifierScope.REPLAY)
+        {
+            return this.animatableSink != null
+                ? UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_REPLAY
+                : UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_PROPERTIES;
+        }
+
         if (wLimb > wForm)
         {
             return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB;

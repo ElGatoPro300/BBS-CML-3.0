@@ -54,6 +54,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 public class UIKeyframes extends UIElement
@@ -139,6 +140,12 @@ public class UIKeyframes extends UIElement
     private ChannelCache extraChannelCache;
 
     private IKeyframeTrackHeaderChrome trackHeaderChrome;
+    /**
+     * Optional sheet-pick interceptor (e.g. Replay binding interaction mode).
+     * When the predicate returns {@code true}, dope-sheet row clicks must not
+     * insert keyframes.
+     */
+    private Predicate<UIKeyframeSheet> trackPickHandler;
 
     private UICopyPasteController copyPasteController;
 
@@ -1381,6 +1388,26 @@ public class UIKeyframes extends UIElement
     public IKeyframeTrackHeaderChrome getTrackHeaderChrome()
     {
         return this.trackHeaderChrome;
+    }
+
+    public UIKeyframes trackPickHandler(Predicate<UIKeyframeSheet> handler)
+    {
+        this.trackPickHandler = handler;
+
+        return this;
+    }
+
+    public Predicate<UIKeyframeSheet> getTrackPickHandler()
+    {
+        return this.trackPickHandler;
+    }
+
+    /**
+     * @return {@code true} if an active handler consumed the sheet pick
+     */
+    public boolean tryTrackPick(UIKeyframeSheet sheet)
+    {
+        return this.trackPickHandler != null && sheet != null && this.trackPickHandler.test(sheet);
     }
 
     public void pickKeyframe(Keyframe keyframe)

@@ -1,0 +1,133 @@
+package mchorse.bbs_mod.modifiers.ui.interaction;
+
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
+
+import java.util.Objects;
+import java.util.function.Consumer;
+
+/**
+ * Minimal Block-K-ready interaction mode: pick a replay timeline sheet and
+ * append a {@link ModifierReplayBinding}. Structural Value writes go through
+ * {@link mchorse.bbs_mod.modifiers.model.ModifierReplayBindings#addBinding}
+ * so film/form undo caches see one step.
+ */
+public final class ModifierTrackPickInteraction
+{
+    private Modifier modifier;
+    private Consumer<ModifierReplayBinding> afterBound;
+    private Runnable beforeBind;
+    private Runnable onEnded;
+    private boolean active;
+
+    public boolean isActive()
+    {
+        return this.active;
+    }
+
+    public Modifier getModifier()
+    {
+        return this.modifier;
+    }
+
+    /**
+     * Enter pick mode for {@code modifier}. Replaces any prior session.
+     *
+     * @param beforeBind runs immediately before the structural Value write
+     *                   (e.g. {@code markNextUndoUnmergeable})
+     */
+    public void begin(
+        Modifier modifier,
+        Consumer<ModifierReplayBinding> afterBound,
+        Runnable beforeBind,
+        Runnable onEnded
+    )
+    {
+        this.cancelQuiet();
+        this.modifier = Objects.requireNonNull(modifier, "modifier");
+        this.afterBound = afterBound;
+        this.beforeBind = beforeBind;
+        this.onEnded = onEnded;
+        this.active = true;
+    }
+
+    public void cancel()
+    {
+        if (!this.active)
+        {
+            return;
+        }
+
+        this.cancelQuiet();
+        this.fireEnded();
+    }
+
+    /**
+     * @return {@code true} if the sheet was consumed (caller must not insert keys)
+     */
+    public boolean tryPick(UIKeyframeSheet sheet)
+    {
+        if (!this.active || this.modifier == null || sheet == null)
+        {
+            return false;
+        }
+
+        if (this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            this.cancel();
+
+            return true;
+        }
+
+        ModifierReplayBinding binding = ModifierReplayBindingFromSheet.create(sheet);
+
+        if (binding == null)
+        {
+            return true;
+        }
+
+        Modifier target = this.modifier;
+        Consumer<ModifierReplayBinding> after = this.afterBound;
+        Runnable before = this.beforeBind;
+
+        this.cancelQuiet();
+
+        if (before != null)
+        {
+            before.run();
+        }
+
+        target.replayBindings.addBinding(binding);
+
+        if (after != null)
+        {
+            after.accept(binding);
+        }
+
+        this.fireEnded();
+
+        return true;
+    }
+
+    private void cancelQuiet()
+    {
+        this.active = false;
+        this.modifier = null;
+        this.afterBound = null;
+        this.beforeBind = null;
+    }
+
+    private void fireEnded()
+    {
+        Runnable ended = this.onEnded;
+
+        this.onEnded = null;
+
+        if (ended != null)
+        {
+            ended.run();
+        }
+    }
+}

@@ -1,6 +1,6 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Signed off — **R0 landed**; **R1 landed** (runtime overlay, no UI yet).  
+> **Status:** Signed off — **R0–R2 landed** (domain + runtime overlay + film track-pick add-binding).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
@@ -235,7 +235,15 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 - [x] Hooks: `FilmModifierPlayback` / `StatePlayer` / `UIFormEditor` (after `applyProperties`); pose via `ModifierPosePlayback` REPLAY branch  
 - [x] `ModifierScopeWeights` defaults for REPLAY: form=0, limb=0  
 
-Next: **R2** interaction mode MVP + film add-binding flow.
+### R2 landed
+
+- [x] `ModifierTrackPickInteraction` + `UIModifierTrackPickOverlay` (Esc/Cancel)  
+- [x] `UIKeyframes.trackPickHandler` / dope-sheet consume (no key insert while picking)  
+- [x] Film wire: `UIFilmPanel.modifierTrackPick`, replay editor handler, inspector **Add binding…**  
+- [x] Scope cycle uses `getSupportedScopes()` (Form → Limb → Replay); Replay hides limb/mask chrome  
+- [x] Undo: `replayBindings.addBinding` + scope Value via `preNotify`; `markNextUndoUnmergeable` before bind/scope writes  
+
+Next: **R3** inspector binding list chrome (fold, reorder, remove, toggles, pose tree, orphans).
 
 ---
 
