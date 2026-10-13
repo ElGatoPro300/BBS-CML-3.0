@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.forms.UIFormList;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
 import mchorse.bbs_mod.ui.utils.animation.UIAnimation;
@@ -126,8 +127,8 @@ public class UIFormCategoryDrawer extends UIElement
                     }
                     else if (context.mouseButton == 1)
                     {
-                        this.category.selected = form;
-                        return this.category.subMouseClicked(context);
+                        this.category.select(form, false);
+                        return this.mouseClickedContextMenu(context);
                     }
                 }
             }
@@ -140,13 +141,25 @@ public class UIFormCategoryDrawer extends UIElement
 
             if (context.mouseButton == 1)
             {
-                return this.category.subMouseClicked(context);
+                this.category.select(null, false);
+                return this.mouseClickedContextMenu(context);
             }
 
             return true;
         }
 
         return super.subMouseClicked(context);
+    }
+
+    @Override
+    public UIContextMenu createContextMenu(UIContext context)
+    {
+        if (!this.isOpen() || this.animation.getProgress() <= 0.05F || this.category == null)
+        {
+            return null;
+        }
+
+        return this.category.createContextMenu(context);
     }
 
     @Override

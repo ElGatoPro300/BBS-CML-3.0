@@ -812,6 +812,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.lastTick = tick;
     }
 
+    public float getPreviewTick(UIContext context)
+    {
+        if (this.statesEditor.isVisible() && this.statesKeyframes.getState() != null)
+        {
+            return this.getCursor(context.getTransition());
+        }
+
+        return context.getTick() + context.getTransition();
+    }
+
     @Override
     public void render(UIContext context)
     {

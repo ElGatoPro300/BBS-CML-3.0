@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Loop",
     "bbs.ui.forms.editors.trail.title": "Trail",
     "bbs.ui.forms.editors.transforms": "Transforms",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Custom color",
     "bbs.ui.forms.editors.vanilla_particle.count": "Count",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Pick particle...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Particles",

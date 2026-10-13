@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Lặp lại",
     "bbs.ui.forms.editors.trail.title": "Trail",
     "bbs.ui.forms.editors.transforms": "Biến đổi",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Màu tùy chỉnh",
     "bbs.ui.forms.editors.vanilla_particle.count": "Đếm",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "chọn particle...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Particle",
