@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -210,6 +211,22 @@ public final class ModifierPosePlayback
 
             if (!(modifier instanceof ShakeModifier shake))
             {
+                continue;
+            }
+
+            if (shake.targetFilter.getScope() == ModifierScope.REPLAY)
+            {
+                ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
+                    shake, context, maps, tick, index
+                );
+
+                if (replaySample != null && pose != null)
+                {
+                    ModifierReplayOverlay.applyPoseBindings(
+                        pose, shake, replaySample, context, maps, tick
+                    );
+                }
+
                 continue;
             }
 

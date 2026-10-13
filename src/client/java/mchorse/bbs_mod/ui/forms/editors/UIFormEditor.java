@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -821,6 +822,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                     stateTick,
                     state.contextModifiers
                 );
+                ModifierReplayOverlay.applyPropertyOverlays(
+                    form,
+                    ModifierKeyframeContext.ANIMATION_STATE,
+                    state.modifierKeyframes,
+                    stateTick,
+                    state.contextModifiers
+                );
             }
         }
         else if (form != null)
@@ -892,6 +900,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         {
             state.properties.applyProperties(this.renderer.form, tick);
             this.renderer.form.modifierPlayback.set(
+                ModifierKeyframeContext.ANIMATION_STATE,
+                state.modifierKeyframes,
+                tick,
+                state.contextModifiers
+            );
+            ModifierReplayOverlay.applyPropertyOverlays(
+                this.renderer.form,
                 ModifierKeyframeContext.ANIMATION_STATE,
                 state.modifierKeyframes,
                 tick,

@@ -118,12 +118,37 @@ public final class ModifierScopeWeights
 
     public static float defaultFormWeight(ModifierTargetFilter filter)
     {
-        return filter != null && filter.getScope() == ModifierScope.LIMB ? 0F : 1F;
+        if (filter == null)
+        {
+            return 1F;
+        }
+
+        ModifierScope scope = filter.getScope();
+
+        if (scope == ModifierScope.LIMB || scope == ModifierScope.REPLAY)
+        {
+            return 0F;
+        }
+
+        return 1F;
     }
 
     public static float defaultLimbWeight(ModifierTargetFilter filter)
     {
-        return filter != null && filter.getScope() == ModifierScope.LIMB ? 1F : 0F;
+        if (filter == null)
+        {
+            return 0F;
+        }
+
+        ModifierScope scope = filter.getScope();
+
+        if (scope == ModifierScope.LIMB)
+        {
+            return 1F;
+        }
+
+        /* FORM and REPLAY: limb strength off unless keyed. */
+        return 0F;
     }
 
     public static float fallbackFormWeight(

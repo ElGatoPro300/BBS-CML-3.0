@@ -1,6 +1,6 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Signed off — **R0 in progress / landed** (domain scope + bindings + paths).  
+> **Status:** Signed off — **R0 landed**; **R1 landed** (runtime overlay, no UI yet).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
@@ -228,7 +228,14 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 - [x] `IModifierType.getSupportedScopes()` / `supportsScope()`; Shake includes REPLAY  
 - [x] `ModifierKeyframePaths` replay mask/channels/bones helpers  
 
-Next: **R1** runtime overlay.
+### R1 landed
+
+- [x] `ModifierReplayShakeSample` — amount×envelope + procedural dx/dy/dz (no Form/Limb MTI)  
+- [x] `ModifierReplayOverlay` — numeric/shape-key/bool/int property overlays; pose-track multi-binding additive  
+- [x] Hooks: `FilmModifierPlayback` / `StatePlayer` / `UIFormEditor` (after `applyProperties`); pose via `ModifierPosePlayback` REPLAY branch  
+- [x] `ModifierScopeWeights` defaults for REPLAY: form=0, limb=0  
+
+Next: **R2** interaction mode MVP + film add-binding flow.
 
 ---
 

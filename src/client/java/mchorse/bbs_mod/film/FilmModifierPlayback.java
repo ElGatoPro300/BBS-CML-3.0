@@ -5,6 +5,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import java.util.Objects;
@@ -74,6 +75,14 @@ public final class FilmModifierPlayback
         }
 
         target.modifierPlayback.set(
+            ModifierKeyframeContext.FILM_REPLAY,
+            replay.modifierKeyframes,
+            tick,
+            replay.contextModifiers
+        );
+        /* Numeric/shape-key Replay overlays after property keyframes this frame. */
+        ModifierReplayOverlay.applyPropertyOverlays(
+            target,
             ModifierKeyframeContext.FILM_REPLAY,
             replay.modifierKeyframes,
             tick,
