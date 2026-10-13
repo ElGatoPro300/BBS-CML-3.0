@@ -7,11 +7,13 @@ import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
+import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Function;
 import java.util.function.Supplier;
@@ -71,6 +73,16 @@ public interface ModifierTimelineHost
      * offer sheet picking (e.g. form editor later uses a value picker).
      */
     default ModifierTrackPickInteraction getTrackPickInteraction()
+    {
+        return null;
+    }
+
+    /**
+     * Overlayable replay sheets for the Add-binding list picker (id → sheet).
+     * {@code null} when the host has no replay channel set (form PROPERTIES uses
+     * form Values instead).
+     */
+    default Supplier<Map<String, UIKeyframeSheet>> getReplaySheetCandidates()
     {
         return null;
     }

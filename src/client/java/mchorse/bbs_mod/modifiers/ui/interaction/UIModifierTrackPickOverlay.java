@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 /**
  * Thin banner while {@link ModifierTrackPickInteraction} is active.
+ * Remounts as the last child of its parent so the inspector cannot cover it.
  */
 public class UIModifierTrackPickOverlay extends UIElement
 {
@@ -29,10 +30,34 @@ public class UIModifierTrackPickOverlay extends UIElement
     {
         boolean want = this.interaction.isActive();
 
-        if (this.isVisible() != want)
+        if (this.isVisible() == want)
         {
-            this.setVisible(want);
+            return;
         }
+
+        this.setVisible(want);
+
+        if (want)
+        {
+            this.bringToFront();
+        }
+    }
+
+    /**
+     * Re-append onto the parent so render / hit-test order is above the inspector.
+     */
+    private void bringToFront()
+    {
+        UIElement parent = this.getParent();
+
+        if (parent == null)
+        {
+            return;
+        }
+
+        parent.remove(this);
+        parent.add(this);
+        parent.resize();
     }
 
     @Override

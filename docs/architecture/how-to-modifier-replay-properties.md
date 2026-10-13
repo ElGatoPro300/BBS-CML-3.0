@@ -45,8 +45,10 @@ ephemeral pose copies for pose-track bindings.
 
 1. Enable experimental modifiers; open the film **Modifiers** timeline for a replay.
 2. Select (or add) a Shake instance; cycle **Scope** until **Replay**.
-3. Click **Add binding…** — banner appears; click a sheet in the **replay channels**
-   timeline (not the modifiers dope sheet). Esc / Cancel aborts.
+3. Click **Add binding…** — a list of overlayable replay tracks/properties opens
+   (needed because the Modifiers dock tab usually hides Channels). Pick an entry to
+   append a binding. If Channels is also visible, click-to-pick still works (banner
+   + Esc / Cancel).
 4. Eligible sheets: float / double / int / long / bool / shape keys / pose (and pose
    bone sheets → pose binding with that bone pre-checked).
 5. Expand the binding row:

@@ -20,9 +20,26 @@ public final class ModifierReplayBindingFromSheet
     {
     }
 
-    public static ModifierReplayBinding create(UIKeyframeSheet sheet)
+    public static boolean isEligible(UIKeyframeSheet sheet)
     {
         if (sheet == null || sheet.channel == null)
+        {
+            return false;
+        }
+
+        if (sheet.isBoneTrack)
+        {
+            return !boneNameFromSheetId(sheet.id).isEmpty();
+        }
+
+        IKeyframeFactory factory = sheet.channel.getFactory();
+
+        return factory == KeyframeFactories.POSE || isOverlayableNumeric(factory);
+    }
+
+    public static ModifierReplayBinding create(UIKeyframeSheet sheet)
+    {
+        if (!isEligible(sheet))
         {
             return null;
         }
@@ -37,11 +54,6 @@ public final class ModifierReplayBindingFromSheet
         if (factory == KeyframeFactories.POSE)
         {
             return poseTrackBinding(sheet.id);
-        }
-
-        if (!isOverlayableNumeric(factory))
-        {
-            return null;
         }
 
         ModifierReplayBinding binding = new ModifierReplayBinding();

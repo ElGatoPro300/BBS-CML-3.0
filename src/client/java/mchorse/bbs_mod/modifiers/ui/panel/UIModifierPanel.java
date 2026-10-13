@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormValue;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromSheet;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -29,6 +30,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
@@ -40,8 +42,11 @@ import mchorse.bbs_mod.ui.utils.values.UIValues;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Shared inspector chrome for a modifier instance (enabled, envelope, scope,
@@ -67,6 +72,14 @@ public abstract class UIModifierPanel extends UIElement
     protected ModifierAnimatableSink animatableSink;
     /** Film Replay track-pick session; null in form editor (PROPERTIES picker is R4). */
     protected ModifierTrackPickInteraction trackPickInteraction;
+    /**
+     * Optional film supplier of overlayable replay sheets (id → sheet). When
+     * present, {@link #beginAddBinding()} opens a list picker — required because
+     * the Modifiers dock tab usually hides the Channels dope sheet.
+     */
+    protected Supplier<Map<String, UIKeyframeSheet>> replaySheetCandidates;
+    /** Last sheet map shown by the film binding list (for accept). */
+    private Map<String, UIKeyframeSheet> pendingSheetCandidates = Map.of();
     /** Marks film undo unmergeable around structural binding writes. */
     protected Runnable markUndoUnmergeable;
     private boolean suppressTargetSync;
@@ -247,9 +260,9 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.addAfter(after, this.addReplayBinding);
             this.addReplayBinding.setVisible(true);
-            this.addReplayBinding.setEnabled(this.form != null);
-            /* Film uses track pick; form PROPERTIES uses the value list overlay. */
-            this.addReplayBinding.label = this.trackPickInteraction != null
+            this.addReplayBinding.setEnabled(true);
+            /* Film: sheet list (+ optional click-pick). Form PROPERTIES: value list. */
+            this.addReplayBinding.label = this.trackPickInteraction != null || this.replaySheetCandidates != null
                 ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
                 : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
             after = this.addReplayBinding;
@@ -406,8 +419,22 @@ public abstract class UIModifierPanel extends UIElement
      */
     public void setTrackPickInteraction(ModifierTrackPickInteraction interaction, Runnable markUndoUnmergeable)
     {
+        this.setTrackPickInteraction(interaction, markUndoUnmergeable, null);
+    }
+
+    /**
+     * @param sheetCandidates film overlayable sheets for the list picker; {@code null}
+     *                        falls back to click-to-pick only (or form value picker)
+     */
+    public void setTrackPickInteraction(
+        ModifierTrackPickInteraction interaction,
+        Runnable markUndoUnmergeable,
+        Supplier<Map<String, UIKeyframeSheet>> sheetCandidates
+    )
+    {
         this.trackPickInteraction = interaction;
         this.markUndoUnmergeable = markUndoUnmergeable;
+        this.replaySheetCandidates = sheetCandidates;
         this.replayBindings.setMarkUndoUnmergeable(markUndoUnmergeable);
     }
 
@@ -584,6 +611,14 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
+        /* Film: open sheet list immediately (Channels tab is often hidden). */
+        if (this.replaySheetCandidates != null)
+        {
+            this.openReplaySheetPicker();
+
+            return;
+        }
+
         if (this.trackPickInteraction != null)
         {
             this.trackPickInteraction.begin(
@@ -598,6 +633,89 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.openFormValuePicker();
+    }
+
+    /**
+     * Film Replay: list overlayable channel / property / pose sheets from the
+     * active replay. Also arms click-to-pick when the Channels dope sheet is visible.
+     */
+    private void openReplaySheetPicker()
+    {
+        if (this.modifier == null || this.replaySheetCandidates == null)
+        {
+            return;
+        }
+
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        Map<String, UIKeyframeSheet> byId = this.replaySheetCandidates.get();
+
+        if (byId == null)
+        {
+            byId = Map.of();
+        }
+
+        this.pendingSheetCandidates = byId.isEmpty() ? Map.of() : new LinkedHashMap<>(byId);
+
+        if (this.pendingSheetCandidates.isEmpty())
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT);
+
+            return;
+        }
+
+        if (this.trackPickInteraction != null)
+        {
+            this.trackPickInteraction.begin(
+                this.modifier,
+                (binding) -> this.refreshScopeChrome(),
+                this.markUndoUnmergeable,
+                null
+            );
+        }
+
+        UIListOverlayPanel panel = new UIListOverlayPanel(
+            UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK,
+            this::acceptReplaySheetId
+        );
+
+        panel.addValues(this.pendingSheetCandidates.keySet());
+        UIOverlay.addOverlay(context, panel, 280, 0.55F);
+    }
+
+    private void acceptReplaySheetId(String sheetId)
+    {
+        if (this.modifier == null || sheetId == null || sheetId.isEmpty())
+        {
+            return;
+        }
+
+        UIKeyframeSheet sheet = this.pendingSheetCandidates.get(sheetId);
+        ModifierReplayBinding binding = ModifierReplayBindingFromSheet.create(sheet);
+
+        if (binding == null)
+        {
+            return;
+        }
+
+        if (this.trackPickInteraction != null && this.trackPickInteraction.isActive())
+        {
+            this.trackPickInteraction.cancel();
+        }
+
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+
+        this.modifier.replayBindings.addBinding(binding);
+        this.pendingSheetCandidates = Map.of();
+        this.refreshScopeChrome();
     }
 
     /**

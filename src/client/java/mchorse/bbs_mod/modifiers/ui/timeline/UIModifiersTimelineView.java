@@ -770,7 +770,8 @@ public class UIModifiersTimelineView extends UIElement
         ));
         panel.setTrackPickInteraction(
             this.host.getTrackPickInteraction(),
-            this.host::onModified
+            this.host::onModified,
+            this.host.getReplaySheetCandidates()
         );
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setForm(form);
