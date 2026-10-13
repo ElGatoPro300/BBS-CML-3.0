@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Зацикливание",
     "bbs.ui.forms.editors.trail.title": "След",
     "bbs.ui.forms.editors.transforms": "Трансформации",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Пользовательский цвет",
     "bbs.ui.forms.editors.vanilla_particle.count": "Количество",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Выбрать частицу...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Частицы",

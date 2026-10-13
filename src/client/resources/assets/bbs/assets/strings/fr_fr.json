@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "Répétition",
     "bbs.ui.forms.editors.trail.title": "Trainée",
     "bbs.ui.forms.editors.transforms": "Transformations",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "Couleur personnalisée",
     "bbs.ui.forms.editors.vanilla_particle.count": "Nombre",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "Prendre une particule...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "Particules",

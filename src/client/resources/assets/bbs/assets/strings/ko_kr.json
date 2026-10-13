@@ -1365,6 +1365,7 @@
     "bbs.ui.forms.editors.trail.loop": "루프",
     "bbs.ui.forms.editors.trail.title": "경로",
     "bbs.ui.forms.editors.transforms": "변형",
+    "bbs.ui.forms.editors.vanilla_particle.colored": "사용자 지정 색상",
     "bbs.ui.forms.editors.vanilla_particle.count": "개수",
     "bbs.ui.forms.editors.vanilla_particle.editor.pick": "파티클 선택...",
     "bbs.ui.forms.editors.vanilla_particle.editor.title": "파티클",
