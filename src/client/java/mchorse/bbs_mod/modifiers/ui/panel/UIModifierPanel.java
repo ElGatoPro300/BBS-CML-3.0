@@ -654,6 +654,7 @@ public abstract class UIModifierPanel extends UIElement
                         this.bones,
                         this.form,
                         instance.model,
+                        instance.getEffectiveDisabledBones(),
                         targets,
                         this::drillIntoLimb
                     );

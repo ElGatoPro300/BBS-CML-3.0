@@ -14,6 +14,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Fills the modifier Limb tree: root bones with optional [+] drill into one
@@ -33,14 +34,33 @@ public final class ModifierLimbTreeFiller
         Consumer<String> onDrill
     )
     {
+        fillRoot(list, form, model, null, targets, onDrill);
+    }
+
+    /**
+     * @param hidden bones to omit (typically {@code ModelInstance#getEffectiveDisabledBones()}),
+     *               matching the form-editor bone tree / {@code apply_model_bone_filters}.
+     */
+    public static void fillRoot(
+        UIBoneTreeList list,
+        Form form,
+        IModel model,
+        Collection<String> hidden,
+        Set<String> targets,
+        Consumer<String> onDrill
+    )
+    {
         list.beginCustomFill();
 
         Set<String> boneNames = new HashSet<>();
         Set<String> drillable = new HashSet<>();
+        Predicate<String> hide = hidden == null || hidden.isEmpty()
+            ? null
+            : hidden::contains;
 
         if (model != null)
         {
-            emitBones(list, form, model, model.getRootGroupKeys(), 0, 0, boneNames, drillable);
+            emitBones(list, form, model, model.getRootGroupKeys(), 0, 0, boneNames, drillable, hide);
         }
 
         Set<String> resolved = ModifierLimbPaths.resolveAll(form, boneNames);
@@ -75,7 +95,7 @@ public final class ModifierLimbTreeFiller
         {
             String id = orphanRows.get(i);
 
-            list.addCustomRow(id, id, 0, i == orphanRows.size() - 1);
+            list.addCustomRow(id, id, 0, 0, i == orphanRows.size() - 1);
         }
 
         list.orphans(orphans, (id) -> UIKeys.FORMS_EDITORS_MODIFIERS_NOT_FOUND);
@@ -115,8 +135,8 @@ public final class ModifierLimbTreeFiller
 
         String bone = ModifierLimbPaths.boneFromLimbPath(limbPath);
 
-        list.addCustomRow(UIBoneTreeList.BACK_ID, UIBoneTreeList.BACK_ID, 0, false);
-        list.addCustomRow(limbPath, bone, 0, false);
+        list.addCustomRow(UIBoneTreeList.BACK_ID, UIBoneTreeList.BACK_ID, 0, 0, false);
+        list.addCustomRow(limbPath, bone, 0, 0, false);
 
         List<BodyPart> parts = partsOnBone(form, bone);
 
@@ -126,7 +146,7 @@ public final class ModifierLimbTreeFiller
             String path = ModifierLimbPaths.bodyPart(bone, part.getId());
             String label = bodyPartLabel(part);
 
-            list.addCustomRow(path, label, 1, i == parts.size() - 1);
+            list.addCustomRow(path, label, 1, 0, i == parts.size() - 1);
         }
 
         list.onBack(onBack);
@@ -214,19 +234,21 @@ public final class ModifierLimbTreeFiller
         int depth,
         int lines,
         Set<String> boneNames,
-        Set<String> drillable
+        Set<String> drillable,
+        Predicate<String> hidden
     )
     {
-        List<String> ordered = new ArrayList<>(bones);
+        List<String> visible = new ArrayList<>();
 
-        for (int i = 0; i < ordered.size(); i++)
+        appendVisibleBones(model, bones, hidden, visible, boneNames);
+
+        for (int i = 0; i < visible.size(); i++)
         {
-            String bone = ordered.get(i);
-            boolean last = i == ordered.size() - 1;
+            String bone = visible.get(i);
+            boolean last = i == visible.size() - 1;
             String path = ModifierLimbPaths.limb(bone);
 
-            boneNames.add(bone);
-            list.addCustomRow(path, bone, depth, last);
+            list.addCustomRow(path, bone, depth, lines, last);
 
             if (!partsOnBone(form, bone).isEmpty())
             {
@@ -235,7 +257,54 @@ public final class ModifierLimbTreeFiller
 
             int childLines = TreeGuides.childLines(lines, depth, last);
 
-            emitBones(list, form, model, model.getDirectChildrenKeys(bone), depth + 1, childLines, boneNames, drillable);
+            emitBones(
+                list,
+                form,
+                model,
+                model.getDirectChildrenKeys(bone),
+                depth + 1,
+                childLines,
+                boneNames,
+                drillable,
+                hidden
+            );
+        }
+    }
+
+    /**
+     * Same hoist as {@code UIBoneTreeList} boneNodes: hidden bones omit their
+     * row and promote children to this level.
+     */
+    private static void appendVisibleBones(
+        IModel model,
+        Collection<String> bones,
+        Predicate<String> hidden,
+        List<String> out,
+        Set<String> boneNames
+    )
+    {
+        if (bones == null)
+        {
+            return;
+        }
+
+        for (String bone : bones)
+        {
+            if (bone == null || bone.isEmpty())
+            {
+                continue;
+            }
+
+            boneNames.add(bone);
+
+            if (hidden != null && hidden.test(bone))
+            {
+                appendVisibleBones(model, model.getDirectChildrenKeys(bone), hidden, out, boneNames);
+            }
+            else
+            {
+                out.add(bone);
+            }
         }
     }
 

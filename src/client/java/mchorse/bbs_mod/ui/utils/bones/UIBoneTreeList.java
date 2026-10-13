@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.utils.bones;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -173,8 +174,17 @@ public class UIBoneTreeList extends UIStringList
 
     public void addCustomRow(String id, String label, int depth, boolean last)
     {
+        this.addCustomRow(id, label, depth, 0, last);
+    }
+
+    /**
+     * Custom fill row with hierarchy guide bitmask ({@code lines}), matching
+     * {@link TreeGuides#childLines(int, int, boolean)} from the form bone tree.
+     */
+    public void addCustomRow(String id, String label, int depth, int lines, boolean last)
+    {
         this.list.add(id);
-        this.metas.put(id, new Meta(depth, 0, last, label, label));
+        this.metas.put(id, new Meta(depth, lines, last, label, label));
     }
 
     public void finishCustomFill()
@@ -548,7 +558,11 @@ public class UIBoneTreeList extends UIStringList
 
         if (checked)
         {
-            context.batcher.box(left + 2, top + 2, right - 2, bottom - 2, Colors.ACTIVE);
+            int fill = BBSSettings.primaryColor != null
+                ? Colors.A100 | BBSSettings.primaryColor.get()
+                : Colors.ACTIVE;
+
+            context.batcher.box(left + 2, top + 2, right - 2, bottom - 2, fill);
         }
     }
 
