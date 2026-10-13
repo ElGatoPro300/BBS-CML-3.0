@@ -285,6 +285,37 @@ public final class ModifierKeyframePaths
         return param.startsWith(REPLAY_SEGMENT + SEPARATOR);
     }
 
+    /**
+     * Relative param id for sink writes:
+     * {@code replay/<bindingId>/channels/<channelId>}.
+     */
+    public static String replayChannelParam(String bindingId, String channelId)
+    {
+        return replayParam(bindingId, CHANNELS_SEGMENT, channelId);
+    }
+
+    public static String replayMaskParam(String bindingId, String componentId)
+    {
+        return replayParam(bindingId, MASK_SEGMENT, componentId);
+    }
+
+    public static String replayBoneParam(String bindingId, String boneName)
+    {
+        return replayParam(bindingId, BONES_SEGMENT, boneName);
+    }
+
+    private static String replayParam(String bindingId, String leafSegment, String leafId)
+    {
+        if (bindingId == null || bindingId.isEmpty()
+            || leafSegment == null || leafSegment.isEmpty()
+            || leafId == null || leafId.isEmpty())
+        {
+            return "";
+        }
+
+        return REPLAY_SEGMENT + SEPARATOR + bindingId + SEPARATOR + leafSegment + SEPARATOR + leafId;
+    }
+
     public static String extractReplayBindingId(String path)
     {
         String param = extractParamId(path);

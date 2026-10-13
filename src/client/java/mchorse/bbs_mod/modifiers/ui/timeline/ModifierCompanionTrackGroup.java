@@ -13,7 +13,8 @@ public class ModifierCompanionTrackGroup extends UIKeyframeGroup
     public enum Kind
     {
         MASKS(ModifiersConstants.TRACK_FOLD_MASKS),
-        LIMBS(ModifiersConstants.TRACK_FOLD_LIMBS);
+        LIMBS(ModifiersConstants.TRACK_FOLD_LIMBS),
+        BINDINGS(ModifiersConstants.TRACK_FOLD_BINDINGS);
 
         public final String foldSuffix;
 

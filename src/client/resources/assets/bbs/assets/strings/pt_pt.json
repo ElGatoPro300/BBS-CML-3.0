@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
     "bbs.ui.forms.editors.modifiers.value_pick": "Adicionar valor…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Escolher valor do form",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nenhum valor sobreponível neste form."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nenhum valor sobreponível neste form.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

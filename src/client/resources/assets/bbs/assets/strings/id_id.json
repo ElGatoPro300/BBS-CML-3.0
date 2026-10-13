@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Tulang",
     "bbs.ui.forms.editors.modifiers.value_pick": "Tambah nilai…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Pilih nilai form",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Tidak ada nilai overlay di form ini."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Tidak ada nilai overlay di form ini.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

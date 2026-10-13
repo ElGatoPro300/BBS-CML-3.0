@@ -8,8 +8,8 @@ import java.util.List;
 
 /**
  * Removes explicit inspector-only companion keys ({@code scope/*},
- * {@code mask/*}, {@code targets/*}) when a visible dope key is deleted, so
- * orphan Form/Limb weights cannot keep contaminating earlier ticks.
+ * {@code mask/*}, {@code targets/*}, {@code replay/*}) when a visible dope key
+ * is deleted, so orphan weights cannot keep contaminating earlier ticks.
  */
 public final class ModifierKeyframeCompanionRemove
 {
@@ -65,7 +65,8 @@ public final class ModifierKeyframeCompanionRemove
 
             if (!ModifierKeyframePaths.isScopePath(path)
                 && !ModifierKeyframePaths.isMaskPath(path)
-                && !ModifierKeyframePaths.isTargetPath(path))
+                && !ModifierKeyframePaths.isTargetPath(path)
+                && !ModifierKeyframePaths.isReplayPath(path))
             {
                 return;
             }

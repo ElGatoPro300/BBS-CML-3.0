@@ -14,8 +14,9 @@ import java.util.Set;
 
 /**
  * Copies inspector-only companion channels ({@code scope/*}, {@code mask/*},
- * {@code targets/*}) from one tick to another by sampling resolved weights at
- * the source tick. Used when dope-track keys are duplicated/pasted.
+ * {@code targets/*}, {@code replay/*}) from one tick to another by sampling
+ * resolved weights at the source tick. Used when dope-track keys are
+ * duplicated/pasted.
  *
  * <p>Scope is written as an <em>exclusive</em> Form/Limb pair matching the
  * dominant weight at the source (never a mixed form+limb state on the dest).</p>
@@ -75,6 +76,33 @@ public final class ModifierKeyframeCompanionCopy
 
         copyMaskCompanions(context, maps, instanceId, type, filter, componentMask, sourceTick, destTick);
         copyTargetCompanions(context, maps, instanceId, filter, sourceTick, destTick);
+        copyReplayCompanions(context, maps, instanceId, sourceTick, destTick);
+    }
+
+    private static void copyReplayCompanions(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        float sourceTick,
+        float destTick
+    )
+    {
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+
+        maps.forEachPath(path ->
+        {
+            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isReplayPath(path))
+            {
+                return;
+            }
+
+            float value = ModifierKeyframeResolver.resolveFloat(
+                context, maps, path, sourceTick, 1F
+            );
+
+            copyFloatPath(maps, path, value, sourceTick, destTick);
+        });
     }
 
     private static void copyMaskCompanions(

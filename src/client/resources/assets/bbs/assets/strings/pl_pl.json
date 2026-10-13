@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Kości",
     "bbs.ui.forms.editors.modifiers.value_pick": "Dodaj wartość…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Wybierz wartość formy",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Brak wartości do nałożenia na tej formie."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Brak wartości do nałożenia na tej formie.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

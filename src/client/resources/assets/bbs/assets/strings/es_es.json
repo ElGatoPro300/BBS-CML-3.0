@@ -2380,5 +2380,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Huesos",
     "bbs.ui.forms.editors.modifiers.value_pick": "Añadir valor…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Elegir valor del form",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Este form no tiene valores enlazables."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Este form no tiene valores enlazables.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

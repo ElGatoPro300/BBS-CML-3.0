@@ -5,7 +5,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /**
  * Relocates explicit inspector-only companion keys ({@code scope/*},
- * {@code mask/*}, {@code targets/*}) when a visible dope key moves.
+ * {@code mask/*}, {@code targets/*}, {@code replay/*}) when a visible dope key moves.
  *
  * <p>Approach A: only keys that already exist at {@code fromTick} are moved —
  * nothing is sampled or pinned from interpolation.</p>
@@ -50,7 +50,8 @@ public final class ModifierKeyframeCompanionMove
 
             if (!ModifierKeyframePaths.isScopePath(path)
                 && !ModifierKeyframePaths.isMaskPath(path)
-                && !ModifierKeyframePaths.isTargetPath(path))
+                && !ModifierKeyframePaths.isTargetPath(path)
+                && !ModifierKeyframePaths.isReplayPath(path))
             {
                 return;
             }

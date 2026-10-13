@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Os",
     "bbs.ui.forms.editors.modifiers.value_pick": "Ajouter une valeur…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Choisir une valeur du form",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Aucune valeur superposable sur ce form."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Aucune valeur superposable sur ce form.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

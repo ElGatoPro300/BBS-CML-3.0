@@ -4,6 +4,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -21,6 +22,7 @@ public class UIModifierReplayBindingsSection extends UIElement
 {
     private Modifier modifier;
     private Form form;
+    private ModifierAnimatableSink animatableSink;
     private Runnable markUndoUnmergeable;
     private final List<UIModifierReplayBindingRow> rows = new ArrayList<>();
 
@@ -36,8 +38,14 @@ public class UIModifierReplayBindingsSection extends UIElement
 
     public void bind(Modifier modifier, Form form)
     {
+        this.bind(modifier, form, null);
+    }
+
+    public void bind(Modifier modifier, Form form, ModifierAnimatableSink sink)
+    {
         this.modifier = modifier;
         this.form = form;
+        this.animatableSink = sink;
         this.rebuild();
     }
 
@@ -45,6 +53,7 @@ public class UIModifierReplayBindingsSection extends UIElement
     {
         this.modifier = null;
         this.form = null;
+        this.animatableSink = null;
         this.rows.clear();
         this.removeAll();
         this.resize();
@@ -74,6 +83,8 @@ public class UIModifierReplayBindingsSection extends UIElement
             UIModifierReplayBindingRow row = new UIModifierReplayBindingRow(
                 binding,
                 this.form,
+                this.modifier.instanceId.get(),
+                this.animatableSink,
                 () -> this.markUndo(),
                 () -> this.removeAt(index),
                 () -> this.move(index, index - 1),

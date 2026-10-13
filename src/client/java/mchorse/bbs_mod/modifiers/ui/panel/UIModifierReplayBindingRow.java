@@ -1,14 +1,19 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -16,6 +21,9 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
+import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -40,6 +48,8 @@ public class UIModifierReplayBindingRow extends UIElement
 
     private final ModifierReplayBinding binding;
     private final Form form;
+    private final String instanceId;
+    private final ModifierAnimatableSink sink;
     private final Runnable markUndo;
     private final Runnable onRemove;
     private final Runnable onMoveUp;
@@ -55,10 +65,13 @@ public class UIModifierReplayBindingRow extends UIElement
     private final UIElement body;
     private boolean orphan;
     private boolean suppressBoneSync;
+    private boolean suppressWeightSync;
 
     public UIModifierReplayBindingRow(
         ModifierReplayBinding binding,
         Form form,
+        String instanceId,
+        ModifierAnimatableSink sink,
         Runnable markUndo,
         Runnable onRemove,
         Runnable onMoveUp,
@@ -67,6 +80,8 @@ public class UIModifierReplayBindingRow extends UIElement
     {
         this.binding = binding;
         this.form = form;
+        this.instanceId = instanceId == null ? "" : instanceId;
+        this.sink = sink;
         this.markUndo = markUndo;
         this.onRemove = onRemove;
         this.onMoveUp = onMoveUp;
@@ -226,6 +241,74 @@ public class UIModifierReplayBindingRow extends UIElement
 
             this.body.add(toggle);
         }
+
+        this.mountCompactChannelWeight(options, selected);
+    }
+
+    private void mountCompactChannelWeight(List<String> options, Set<String> selected)
+    {
+        if (!this.shouldOfferCompactWeight() || options.isEmpty())
+        {
+            return;
+        }
+
+        String primary = selected.contains("*")
+            ? "*"
+            : options.stream().filter(selected::contains).findFirst().orElse(null);
+
+        if (primary == null)
+        {
+            return;
+        }
+
+        String param = ModifierKeyframePaths.replayChannelParam(this.binding.bindingId.get(), primary);
+        float weight = this.sink.readFloat(param, 1F);
+        UITrackpad trackpad = new UITrackpad((v) -> this.writeCompactWeight(param, v.floatValue()));
+
+        trackpad.limit(0D, 1D);
+        this.wireSinkTrackpad(trackpad);
+        this.suppressWeightSync = true;
+
+        try
+        {
+            trackpad.setValue(weight);
+        }
+        finally
+        {
+            this.suppressWeightSync = false;
+        }
+
+        this.body.add(UI.labelRow(
+            UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
+                IKey.constant(this.binding.targetPath.get()),
+                IKey.constant(primary)
+            ),
+            trackpad
+        ));
+    }
+
+    private boolean shouldOfferCompactWeight()
+    {
+        if (this.sink == null)
+        {
+            return false;
+        }
+
+        if (BBSSettings.modifiersShowCompanionTracks == null
+            || !BBSSettings.modifiersShowCompanionTracks.get())
+        {
+            return false;
+        }
+
+        ModifierKeyframeMaps maps = this.sink.getMaps();
+
+        if (maps == null || this.instanceId.isEmpty())
+        {
+            return false;
+        }
+
+        /* Compact bank: single weight chrome; expanded uses Binding companion tracks. */
+        return maps.getActiveBank(this.instanceId) == ModifierKeyframeBank.COMPACT;
     }
 
     private List<String> numericChannelOptions()
@@ -296,6 +379,62 @@ public class UIModifierReplayBindingRow extends UIElement
         }
 
         this.binding.channels.set(next);
+        this.syncKeyedChannel(channelId, on, options);
+    }
+
+    private void syncKeyedChannel(String channelId, boolean on, List<String> options)
+    {
+        if (this.sink == null)
+        {
+            return;
+        }
+
+        String id = "*".equals(channelId) || options.size() == 1 && options.contains("*")
+            ? "*"
+            : channelId;
+        String param = ModifierKeyframePaths.replayChannelParam(this.binding.bindingId.get(), id);
+
+        if (param.isEmpty())
+        {
+            return;
+        }
+
+        if (on)
+        {
+            this.sink.writeFloat(param, 1F);
+        }
+        else
+        {
+            this.sink.clearFloatChannel(param);
+        }
+    }
+
+    private void writeCompactWeight(String param, float value)
+    {
+        if (this.suppressWeightSync || this.sink == null || param == null || param.isEmpty())
+        {
+            return;
+        }
+
+        this.sink.writeFloat(param, value);
+    }
+
+    private void wireSinkTrackpad(UITrackpad trackpad)
+    {
+        trackpad.getEvents().register(UITrackpadDragStartEvent.class, (e) ->
+        {
+            if (this.sink != null)
+            {
+                this.sink.beginEdit();
+            }
+        });
+        trackpad.getEvents().register(UITrackpadDragEndEvent.class, (e) ->
+        {
+            if (this.sink != null)
+            {
+                this.sink.endEdit();
+            }
+        });
     }
 
     private void mountPoseBody()
@@ -376,6 +515,25 @@ public class UIModifierReplayBindingRow extends UIElement
         }
 
         this.binding.channels.set(next);
+
+        if (this.sink != null)
+        {
+            String param = ModifierKeyframePaths.replayMaskParam(
+                this.binding.bindingId.get(), componentId
+            );
+
+            if (!param.isEmpty())
+            {
+                if (on)
+                {
+                    this.sink.writeFloat(param, 1F);
+                }
+                else
+                {
+                    this.sink.clearFloatChannel(param);
+                }
+            }
+        }
     }
 
     private void fillPoseBones(UIBoneTreeList list)
@@ -454,9 +612,45 @@ public class UIModifierReplayBindingRow extends UIElement
             this.markUndo.run();
         }
 
+        Set<String> previous = new HashSet<>(this.binding.bones.get());
         Set<String> next = selected == null ? Set.of() : new HashSet<>(selected);
 
         this.binding.bones.set(next);
+
+        if (this.sink == null)
+        {
+            return;
+        }
+
+        for (String bone : next)
+        {
+            if (bone == null || bone.isEmpty() || previous.contains(bone))
+            {
+                continue;
+            }
+
+            String param = ModifierKeyframePaths.replayBoneParam(this.binding.bindingId.get(), bone);
+
+            if (!param.isEmpty())
+            {
+                this.sink.writeFloat(param, 1F);
+            }
+        }
+
+        for (String bone : previous)
+        {
+            if (bone == null || bone.isEmpty() || next.contains(bone))
+            {
+                continue;
+            }
+
+            String param = ModifierKeyframePaths.replayBoneParam(this.binding.bindingId.get(), bone);
+
+            if (!param.isEmpty())
+            {
+                this.sink.clearFloatChannel(param);
+            }
+        }
     }
 
     @Override

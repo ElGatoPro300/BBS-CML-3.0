@@ -26,7 +26,7 @@ import java.util.function.DoubleSupplier;
  *
  * <p>Supports instance {@link BaseKeyframeFactoryValue} params (amount/speed/
  * enabled/envelope) and path-only channels ({@code mask/*}, {@code scope/*},
- * {@code targets/*}).</p>
+ * {@code targets/*}, {@code replay/*}).</p>
  *
  * <p>Writes are batched through {@link UIKeyframes#cacheKeyframes()} /
  * {@link UIKeyframes#submitKeyframes()} so trackpad drags become one undo step.</p>
@@ -126,7 +126,10 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return;
         }
 
-        if (!paramId.startsWith("mask/") && !paramId.startsWith("scope/") && !paramId.startsWith("targets/"))
+        if (!paramId.startsWith("mask/")
+            && !paramId.startsWith("scope/")
+            && !paramId.startsWith("targets/")
+            && !paramId.startsWith("replay/"))
         {
             return;
         }
@@ -260,7 +263,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         /* Companion writes must share undo with BEFORE even without sheet selection. */
         if (useCacheSubmit && (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
-            || paramId.startsWith("targets/")))
+            || paramId.startsWith("targets/")
+            || paramId.startsWith("replay/")))
         {
             this.keyframes.ensureCachedChannels(List.of(channel));
         }
@@ -343,8 +347,11 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return this.maps.getOrCreate(path, factoryValue.getFactory());
         }
 
-        /* mask/*, scope/*, and targets/* use the shared float factory. */
-        if (paramId.startsWith("mask/") || paramId.startsWith("scope/") || paramId.startsWith("targets/"))
+        /* mask/*, scope/*, targets/*, and replay/* use the shared float factory. */
+        if (paramId.startsWith("mask/")
+            || paramId.startsWith("scope/")
+            || paramId.startsWith("targets/")
+            || paramId.startsWith("replay/"))
         {
             return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }

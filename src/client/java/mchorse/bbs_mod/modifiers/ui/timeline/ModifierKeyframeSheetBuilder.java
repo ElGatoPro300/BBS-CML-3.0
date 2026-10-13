@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
@@ -37,7 +38,7 @@ import java.util.function.Predicate;
 /**
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
- * Optional setting nests companion channels under Masks / Limbs subgroups.
+ * Optional setting nests companion channels under Masks / Limbs / Bindings.
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -306,6 +307,48 @@ public final class ModifierKeyframeSheetBuilder
             }
 
             group.add(limbs);
+        }
+
+        List<UIKeyframeSheet> bindingChildren = new ArrayList<>();
+
+        for (ModifierReplayCompanionWeights.Leaf leaf : ModifierReplayCompanionWeights.collectVisible(
+            modInstance, maps
+        ))
+        {
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                leaf.path,
+                UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
+                    IKey.constant(leaf.bindingLabel),
+                    IKey.constant(leaf.leafId)
+                ),
+                color
+            );
+
+            if (sheet != null)
+            {
+                bindingChildren.add(sheet);
+            }
+        }
+
+        if (!bindingChildren.isEmpty())
+        {
+            ModifierCompanionTrackGroup bindings = new ModifierCompanionTrackGroup(
+                instanceId,
+                ModifierCompanionTrackGroup.Kind.BINDINGS,
+                UIKeys.FORMS_EDITORS_MODIFIERS_BINDINGS,
+                color
+            );
+
+            bindings.collapsed = layout == null
+                || layout.isModifierTrackFolded(bindings.foldKey(), true);
+
+            for (UIKeyframeSheet child : bindingChildren)
+            {
+                bindings.add(child);
+            }
+
+            group.add(bindings);
         }
     }
 

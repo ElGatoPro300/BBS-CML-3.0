@@ -24,7 +24,7 @@ public final class ModifiersConstants
 
     /**
      * When true, expanded multi-track timeline also shows inspector-only
-     * companion channels (scope / mask / targets). Default off.
+     * companion channels (scope / mask / targets / replay bindings). Default off.
      */
     public static final String SETTINGS_SHOW_COMPANION_TRACKS_KEY = "show_companion_tracks";
 
@@ -33,6 +33,9 @@ public final class ModifiersConstants
 
     /** Fold-key suffix for the Limbs companion subgroup ({@code instanceId/limbs}). */
     public static final String TRACK_FOLD_LIMBS = "limbs";
+
+    /** Fold-key suffix for Replay/Properties binding weight companions. */
+    public static final String TRACK_FOLD_BINDINGS = "bindings";
 
     /**
      * Default for the unfinished feature gate. Keep false until form/film UI

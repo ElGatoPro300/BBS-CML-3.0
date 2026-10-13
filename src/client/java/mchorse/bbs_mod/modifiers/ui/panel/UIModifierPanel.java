@@ -253,7 +253,7 @@ public abstract class UIModifierPanel extends UIElement
                 ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
                 : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
             after = this.addReplayBinding;
-            this.replayBindings.bind(this.modifier, this.form);
+            this.replayBindings.bind(this.modifier, this.form, this.animatableSink);
             this.addAfter(after, this.replayBindings);
             after = this.replayBindings;
         }

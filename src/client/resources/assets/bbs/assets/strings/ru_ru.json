@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Кости",
     "bbs.ui.forms.editors.modifiers.value_pick": "Добавить значение…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Выбрать значение формы",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "На форме нет значений для оверлея."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "На форме нет значений для оверлея.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

@@ -1,6 +1,6 @@
 # Modifiers — Replay / Properties scope blueprint
 
-> **Status:** Signed off — **R0–R4 landed** (film Replay + form PROPERTIES picker/chrome).  
+> **Status:** Signed off — **R0–R5 landed** (Replay/Properties + binding companion weights).  
 > **Depends on:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md), current Form/Limb scopes, companion tracks.  
 > **Related later:** Film timeline toolbar / interaction modes (Block K in `cml2-to-cml3-port-roadmap.md`).
 
@@ -257,7 +257,16 @@ Each phase compiles; film path (R0–R3) before form PROPERTIES (R4) is acceptab
 - [x] Form editor `FORM_DEFAULTS` property overlays (base = `getOriginalValue()` to avoid frame stacking)  
 - [x] Undo: `UIFormEditor.markNextUndoUnmergeable` before `addBinding`  
 
-Next: **R5** expanded companions for binding weights (optional), then **R6** docs.
+### R5 landed
+
+- [x] Bindings companion subgroup (`ModifierCompanionTrackGroup.Kind.BINDINGS`) under show-companion-tracks  
+- [x] `ModifierReplayCompanionWeights` → channels / pose mask / bones float sheets  
+- [x] Companion copy / move / remove / column-cache include `replay/*`  
+- [x] Sink path-only writes for `replay/…`; toggle ON seeds weight `1`, OFF clears channel  
+- [x] Compact bank: single binding-channel weight trackpad (like limb weight)  
+- [x] Undo: keyframe cache/submit via sink + expander; structural toggles still `markUndo`  
+
+Next: **R6** docs (product/how-to; camera-clip note already in §7).
 
 ---
 

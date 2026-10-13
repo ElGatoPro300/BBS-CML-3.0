@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Кістки",
     "bbs.ui.forms.editors.modifiers.value_pick": "Додати значення…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Вибрати значення форми",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "На формі немає значень для оверлею."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "На формі немає значень для оверлею.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

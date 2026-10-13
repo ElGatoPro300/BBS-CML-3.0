@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok",
     "bbs.ui.forms.editors.modifiers.value_pick": "Érték hozzáadása…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "Form érték kiválasztása",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nincs rátehető érték ezen a formon."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nincs rátehető érték ezen a formon.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

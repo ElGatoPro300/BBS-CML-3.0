@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "본",
     "bbs.ui.forms.editors.modifiers.value_pick": "값 추가…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "폼 값 선택",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "이 폼에 오버레이 가능한 값이 없습니다."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "이 폼에 오버레이 가능한 값이 없습니다.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }

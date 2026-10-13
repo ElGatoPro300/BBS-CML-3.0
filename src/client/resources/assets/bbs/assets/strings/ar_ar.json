@@ -2377,5 +2377,6 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "العظام",
     "bbs.ui.forms.editors.modifiers.value_pick": "إضافة قيمة…",
     "bbs.ui.forms.editors.modifiers.value_pick_title": "اختر قيمة النموذج",
-    "bbs.ui.forms.editors.modifiers.value_pick_empty": "لا توجد قيم قابلة للتركيب في هذا النموذج."
+    "bbs.ui.forms.editors.modifiers.value_pick_empty": "لا توجد قيم قابلة للتركيب في هذا النموذج.",
+    "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s"
 }
