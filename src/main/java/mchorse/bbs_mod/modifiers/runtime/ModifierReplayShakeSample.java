@@ -28,6 +28,17 @@ public final class ModifierReplayShakeSample
     }
 
     /**
+     * 1D projection of the same procedural triple Form/Limb apply to masks.
+     * Using only {@link #dx} ({@code sin}) zeros at tick 0; including
+     * {@link #dy}/{@link #dz} keeps Replay numeric channels in motion like
+     * Form translate (where {@code cos} already offsets at t=0).
+     */
+    public float scalarWave()
+    {
+        return this.dx + this.dy + this.dz;
+    }
+
+    /**
      * @return {@code null} when disabled / envelope zero / strength ~0
      */
     public static ModifierReplayShakeSample resolve(

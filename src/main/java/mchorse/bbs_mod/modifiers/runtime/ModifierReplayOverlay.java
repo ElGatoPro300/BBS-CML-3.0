@@ -455,7 +455,7 @@ public final class ModifierReplayOverlay
                 continue;
             }
 
-            float delta = sample.dx * sample.strength * weight;
+            float delta = sample.scalarWave() * sample.strength * weight;
             float base = provider.readOverlayChannel(current, channelId);
             Object next = provider.writeOverlayChannel(current, channelId, base + delta);
 
@@ -646,7 +646,7 @@ public final class ModifierReplayOverlay
                     continue;
                 }
 
-                total[0] += sample.dx * sample.strength * weight;
+                total[0] += sample.scalarWave() * sample.strength * weight;
             }
         }
     }
