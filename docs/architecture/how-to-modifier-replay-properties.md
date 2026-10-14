@@ -58,13 +58,15 @@ ephemeral pose copies for pose-track bindings.
    - **Numeric:** channel toggles (`*` or shape-key ids).
    - **Pose:** shared T/R/S mask toggles + bone tree (no body parts) + Phase per
      selected bone (summed with binding Phase + general Phase).
-6. Optional weights:
+6. Optional weights (companion-gated):
    - Setting **Show companion tracks** + **expanded** bank → **Bindings** subgroup
      under the modifier package (`replay/<bindingId>/channels|mask|bones/…`).
+   - Companions **off** → no `replay/…` weight rows (sheet builder skips
+     `appendCompanionSubgroups`; Phase is unaffected).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
      (same spirit as compact limb weight).
-7. Expanded dope **Phase** subgroup (always built) lists general `phase`,
-   `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
+7. Expanded dope **Phase** subgroup (always built, independent of companions)
+   lists general `phase`, `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 
 Undo: structural binding list edits and scope changes go through the Value
 `preNotify` / film undo handler; companion weight keys use the keyframe cache/submit

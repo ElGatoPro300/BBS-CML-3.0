@@ -1,7 +1,7 @@
 # Replay multi-track + binding UI — fix plan
 
 > **Status:** In progress (product answers 2026-10-15).  
-> **Progress:** Phases A–C landed. D–F not started.  
+> **Progress:** Phases A–D landed. E–F not started.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -65,10 +65,12 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - **DoD:** Child key shows only that binding’s dropbox + keyframe factory chrome.
 - **Commit hint:** `feat(modifiers): single-binding inspector on replay weight tracks`
 
-### Phase D — Confirm weight tracks stay companion-gated
+### Phase D — Confirm weight tracks stay companion-gated ✅
 
-- No code if already correct; verify sheet builder still gates Bindings subgroup on
-  `modifiersShowCompanionTracks`. Document in how-to if needed.
+- **Verified (no code change):** `ModifierKeyframeSheetBuilder` calls
+  `appendCompanionSubgroups` only when `BBSSettings.modifiersShowCompanionTracks`
+  is on; `appendPhaseSubgroup` always runs (independent of that setting).
+- How-to note tightened in [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
 - **DoD:** Companions off → no `replay/…` weight rows; Phase group unchanged.
 
 ### Phase E — Dope amount/speed/phase unchanged
