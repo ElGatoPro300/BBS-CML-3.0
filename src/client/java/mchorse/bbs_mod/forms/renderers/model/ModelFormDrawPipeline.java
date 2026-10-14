@@ -37,6 +37,8 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -59,11 +61,34 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        if (!model.culling)
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        try
         {
-            RenderSystem.disableCull();
+            if (model.culling)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+            this.renderGeometry(target, program, stack, model, light, overlay, color, ui, stencilMap, transition);
         }
+        finally
+        {
+            if (previousCulling)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+        }
+    }
 
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
@@ -99,11 +124,6 @@ public final class ModelFormDrawPipeline
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
         RenderSystem.disableBlend();
-
-        if (!model.culling)
-        {
-            RenderSystem.enableCull();
-        }
 
         this.captureMatrices(model);
 
