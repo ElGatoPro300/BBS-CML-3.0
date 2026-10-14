@@ -129,7 +129,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         if (!paramId.startsWith("mask/")
             && !paramId.startsWith("scope/")
             && !paramId.startsWith("targets/")
-            && !paramId.startsWith("replay/"))
+            && !paramId.startsWith("replay/")
+            && !paramId.startsWith("phase/"))
         {
             return;
         }
@@ -339,6 +340,19 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return ModifierKeyframePaths.phasePath(instanceId, bank);
         }
 
+        if (paramId.startsWith("phase/limb/"))
+        {
+            return ModifierKeyframePaths.phaseLimbPath(
+                instanceId, bank, paramId.substring("phase/limb/".length())
+            );
+        }
+
+        if (paramId.startsWith("phase/"))
+        {
+            /* Relative phase extras (limb/bindings) already encoded after bank. */
+            return ModifierKeyframePaths.bankPrefix(instanceId, bank) + paramId;
+        }
+
         return ModifierKeyframePaths.path(instanceId, bank, paramId);
     }
 
@@ -352,11 +366,12 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return this.maps.getOrCreate(path, factoryValue.getFactory());
         }
 
-        /* mask/*, scope/*, targets/*, and replay/* use the shared float factory. */
+        /* mask/*, scope/*, targets/*, replay/*, and phase/* extras use float. */
         if (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
-            || paramId.startsWith("replay/"))
+            || paramId.startsWith("replay/")
+            || paramId.startsWith("phase/"))
         {
             return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }

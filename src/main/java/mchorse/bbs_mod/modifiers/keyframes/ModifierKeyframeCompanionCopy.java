@@ -77,6 +77,39 @@ public final class ModifierKeyframeCompanionCopy
         copyMaskCompanions(context, maps, instanceId, type, filter, componentMask, sourceTick, destTick);
         copyTargetCompanions(context, maps, instanceId, filter, sourceTick, destTick);
         copyReplayCompanions(context, maps, instanceId, sourceTick, destTick);
+        copyPhaseExtras(context, maps, instanceId, filter, sourceTick, destTick);
+    }
+
+    private static void copyPhaseExtras(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierTargetFilter filter,
+        float sourceTick,
+        float destTick
+    )
+    {
+        Set<String> formTargets = filter == null ? Set.of() : filter.targets.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(maps, instanceId, formTargets))
+        {
+            float value = ModifierPhaseExtras.resolveLimb(
+                context, maps, instanceId, limbPath, sourceTick
+            );
+
+            /* Sparse extras: skip writing a dest key when source resolves to 0
+             * and there is no explicit channel (matches empty-channel default). */
+            String path = ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath);
+            KeyframeChannel<?> existing = maps.get(path);
+
+            if ((existing == null || existing.isEmpty()) && value == 0F)
+            {
+                continue;
+            }
+
+            copyFloatPath(maps, path, value, sourceTick, destTick);
+        }
     }
 
     private static void copyReplayCompanions(

@@ -154,9 +154,14 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.writeTargets(selected);
             this.refreshLimbWeightChrome();
+            this.onLimbSelectionChanged();
         });
         this.bones.checks();
-        this.bones.rowFocus((id) -> this.refreshLimbWeightChrome());
+        this.bones.rowFocus((id) ->
+        {
+            this.refreshLimbWeightChrome();
+            this.onLimbSelectionChanged();
+        });
         this.bones.background();
         this.bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
 
@@ -295,7 +300,23 @@ public abstract class UIModifierPanel extends UIElement
             this.limbsLabel.setVisible(true);
             this.bones.setVisible(true);
             this.mountLimbWeightRow();
+            this.onLimbTreeMounted();
         }
+    }
+
+    /** Hook for type panels (e.g. Shake limb Phase) when the bone tree is shown. */
+    protected void onLimbTreeMounted()
+    {
+    }
+
+    /** Hook when limb chrome is torn down. */
+    protected void onLimbTreeRemoved()
+    {
+    }
+
+    /** Hook when checked limbs or row focus change. */
+    protected void onLimbSelectionChanged()
+    {
     }
 
     /**
@@ -349,6 +370,7 @@ public abstract class UIModifierPanel extends UIElement
             {
                 this.applySinkBoneChecks();
                 this.refreshLimbWeightChrome();
+                this.onLimbSelectionChanged();
             }
         }
 
@@ -860,6 +882,7 @@ public abstract class UIModifierPanel extends UIElement
 
     private void removeLimbChrome()
     {
+        this.onLimbTreeRemoved();
         this.limbsLabel.removeFromParent();
         this.bones.removeFromParent();
         this.limbWeightRow.removeFromParent();
@@ -961,7 +984,7 @@ public abstract class UIModifierPanel extends UIElement
         }
     }
 
-    private boolean isLimbChecked(String limbPath)
+    protected boolean isLimbChecked(String limbPath)
     {
         if (limbPath == null || limbPath.isEmpty())
         {
@@ -1000,7 +1023,7 @@ public abstract class UIModifierPanel extends UIElement
      * Column + outer scroll (keyframe side panel) need a full resize pass after
      * scope-driven add/remove, or toggles vanish and gaps remain.
      */
-    private void relayoutInspector()
+    protected final void relayoutInspector()
     {
         this.resize();
 
@@ -1163,6 +1186,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.refreshLimbWeightChrome();
+        this.onLimbSelectionChanged();
     }
 
     private float readTargetWeight(String limbPath, Set<String> formTargets)

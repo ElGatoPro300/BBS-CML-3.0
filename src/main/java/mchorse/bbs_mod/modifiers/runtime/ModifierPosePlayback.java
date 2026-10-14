@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -280,7 +281,7 @@ public final class ModifierPosePlayback
             context, maps, instanceId, tick, shake.componentMask, defaults
         );
         float epsilon = ModifierScopeWeights.applyEpsilon();
-        ShakeSample sample = contribution.sample;
+        ShakeSample sharedSample = contribution.sample;
         float formStrength = contribution.formStrength;
         float limbStrength = contribution.limbStrength;
 
@@ -289,9 +290,9 @@ public final class ModifierPosePlayback
             ModifierTransformShakeApply.apply(
                 formTransform,
                 maskWeights,
-                sample.dx * formStrength,
-                sample.dy * formStrength,
-                sample.dz * formStrength
+                sharedSample.dx * formStrength,
+                sharedSample.dy * formStrength,
+                sharedSample.dz * formStrength
             );
         }
 
@@ -317,6 +318,10 @@ public final class ModifierPosePlayback
                     continue;
                 }
 
+                ShakeSample sample = sampleForLimb(
+                    contribution, context, maps, instanceId, limbPath, tick, sharedSample
+                );
+
                 ModifierTransformShakeApply.apply(
                     entry.getValue(),
                     maskWeights,
@@ -340,6 +345,10 @@ public final class ModifierPosePlayback
 
             if (scale > epsilon)
             {
+                ShakeSample sample = sampleForLimb(
+                    contribution, context, maps, instanceId, limbPath, tick, sharedSample
+                );
+
                 ModifierTransformShakeApply.apply(
                     bodyPartTransform,
                     maskWeights,
@@ -349,6 +358,31 @@ public final class ModifierPosePlayback
                 );
             }
         }
+    }
+
+    /**
+     * Re-sample when this limb's phase extra ≠ 0; otherwise reuse the shared unit sample.
+     */
+    private static ShakeSample sampleForLimb(
+        ShakeContribution contribution,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String limbPath,
+        float tick,
+        ShakeSample sharedSample
+    )
+    {
+        float phaseExtra = ModifierPhaseExtras.resolveLimb(
+            context, maps, instanceId, limbPath, tick
+        );
+
+        if (phaseExtra == 0F)
+        {
+            return sharedSample;
+        }
+
+        return sampleAngle(contribution.angleBase + phaseExtra);
     }
 
     private static boolean hasModifiers(ModifierStack stack)
@@ -427,17 +461,12 @@ public final class ModifierPosePlayback
         );
 
         /*
-         * Angle = tick×speed + stackIndex golden phase + author phase.
-         * Stack phase follows concat order (form list / timeline), not
-         * instanceId — reordering slots still desyncs stacked instances.
-         * Amplitude is applied per-scope via MTI.
+         * Angle base = tick×speed + stackIndex golden phase + general phase.
+         * Per-limb extras are applied in {@link #dispatchShake} (re-sample when ≠ 0).
          */
-        float angle = tick * speed + phaseForStackIndex(stackIndex) + phaseGeneral;
-        float dx = (float) Math.sin(angle);
-        float dy = (float) (Math.cos(angle) * 0.5F);
-        float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
+        float angleBase = tick * speed + phaseForStackIndex(stackIndex) + phaseGeneral;
 
-        return new ShakeContribution(new ShakeSample(dx, dy, dz), formStrength, limbStrength);
+        return new ShakeContribution(sampleAngle(angleBase), formStrength, limbStrength, angleBase);
     }
 
     /** Stable per-slot phase in radians (golden-angle steps). */
@@ -451,17 +480,34 @@ public final class ModifierPosePlayback
         return stackIndex * 2.3999632F;
     }
 
+    private static ShakeSample sampleAngle(float angle)
+    {
+        float dx = (float) Math.sin(angle);
+        float dy = (float) (Math.cos(angle) * 0.5F);
+        float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
+
+        return new ShakeSample(dx, dy, dz);
+    }
+
     private static final class ShakeContribution
     {
         private final ShakeSample sample;
         private final float formStrength;
         private final float limbStrength;
+        /** {@code tick×speed + stackPhase + phaseGeneral} (no limb extra). */
+        private final float angleBase;
 
-        private ShakeContribution(ShakeSample sample, float formStrength, float limbStrength)
+        private ShakeContribution(
+            ShakeSample sample,
+            float formStrength,
+            float limbStrength,
+            float angleBase
+        )
         {
             this.sample = sample;
             this.formStrength = formStrength;
             this.limbStrength = limbStrength;
+            this.angleBase = angleBase;
         }
     }
 

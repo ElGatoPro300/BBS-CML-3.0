@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -168,9 +169,8 @@ public final class ModifierKeyframeSheetBuilder
     }
 
     /**
-     * Always-visible Phase bucket (Shake dope param {@code phase}). Independent
-     * of {@link BBSSettings#modifiersShowCompanionTracks}. Limb/binding extras
-     * join this group in later phases.
+     * Always-visible Phase bucket (Shake dope param {@code phase} + limb extras).
+     * Independent of {@link BBSSettings#modifiersShowCompanionTracks}.
      */
     private static void appendPhaseSubgroup(
         ModifierTrackGroup group,
@@ -190,13 +190,35 @@ public final class ModifierKeyframeSheetBuilder
         UIKeyframeSheet phaseSheet = createParamSheet(
             modInstance, maps, PHASE_PARAM, descriptor, color, true, null
         );
+        String instanceId = modInstance.instanceId.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        List<UIKeyframeSheet> limbPhaseSheets = new ArrayList<>();
 
-        if (phaseSheet == null)
+        for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
+            maps, instanceId, modInstance.targetFilter.targets.get()
+        ))
+        {
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
+                UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                    IKey.constant(limbPath)
+                ),
+                color
+            );
+
+            if (sheet != null)
+            {
+                limbPhaseSheets.add(sheet);
+            }
+        }
+
+        if (phaseSheet == null && limbPhaseSheets.isEmpty())
         {
             return;
         }
 
-        String instanceId = modInstance.instanceId.get();
         ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
             instanceId,
             ModifierCompanionTrackGroup.Kind.PHASE,
@@ -208,7 +230,16 @@ public final class ModifierKeyframeSheetBuilder
         phaseGroup.collapsed = layout != null
             && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
 
-        phaseGroup.add(phaseSheet);
+        if (phaseSheet != null)
+        {
+            phaseGroup.add(phaseSheet);
+        }
+
+        for (UIKeyframeSheet limbSheet : limbPhaseSheets)
+        {
+            phaseGroup.add(limbSheet);
+        }
+
         group.add(phaseGroup);
     }
 

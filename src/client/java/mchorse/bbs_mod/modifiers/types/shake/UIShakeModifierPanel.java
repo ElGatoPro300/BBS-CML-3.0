@@ -1,25 +1,29 @@
 package mchorse.bbs_mod.modifiers.types.shake;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.Direction;
 
 /**
- * Inspector for {@link ShakeModifier}: shared filter chrome + amount / speed / phase.
- * When {@link #animatableSink} is set (film/state timeline), those floats write
- * keyframes at the selected keyframe tick (else playhead).
+ * Inspector for {@link ShakeModifier}: amount / speed / phase, plus per-limb
+ * Phase when the shared limb tree is mounted (not companion-gated).
  */
 public class UIShakeModifierPanel extends UIModifierPanel
 {
     public final UITrackpad amount;
     public final UITrackpad speed;
     public final UITrackpad phase;
+    public final UITrackpad limbPhase;
 
     private ShakeModifier shake;
+    private UIElement limbPhaseRow;
+    private boolean suppressLimbPhaseSync;
 
     public UIShakeModifierPanel()
     {
@@ -102,6 +106,11 @@ public class UIShakeModifierPanel extends UIModifierPanel
         });
         this.wireAnimatableTrackpad(this.phase);
 
+        this.limbPhase = new UITrackpad((v) -> this.writeFocusedLimbPhase(v.floatValue()));
+        this.limbPhase.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
+        this.wireAnimatableTrackpad(this.limbPhase);
+        this.limbPhaseRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, this.limbPhase);
+
         this.mountLayout();
     }
 
@@ -131,6 +140,137 @@ public class UIShakeModifierPanel extends UIModifierPanel
         this.amount.setValue(this.readAmount());
         this.speed.setValue(this.readSpeed());
         this.phase.setValue(this.readPhase());
+        this.refreshLimbPhaseChrome();
+    }
+
+    @Override
+    protected void onLimbTreeMounted()
+    {
+        this.mountLimbPhaseRow();
+    }
+
+    @Override
+    protected void onLimbTreeRemoved()
+    {
+        if (this.limbPhaseRow != null)
+        {
+            this.limbPhaseRow.removeFromParent();
+        }
+    }
+
+    @Override
+    protected void onLimbSelectionChanged()
+    {
+        this.refreshLimbPhaseChrome();
+    }
+
+    private void mountLimbPhaseRow()
+    {
+        if (this.limbPhaseRow == null)
+        {
+            return;
+        }
+
+        this.limbPhaseRow.removeFromParent();
+
+        if (this.animatableSink == null || this.bones.getParent() != this)
+        {
+            this.limbPhaseRow.setVisible(false);
+
+            return;
+        }
+
+        this.addAfter(this.bones, this.limbPhaseRow);
+        this.refreshLimbPhaseChrome();
+    }
+
+    private void refreshLimbPhaseChrome()
+    {
+        if (this.limbPhaseRow == null)
+        {
+            return;
+        }
+
+        boolean offer = this.animatableSink != null
+            && this.shake != null
+            && this.bones.getParent() == this;
+        String focus = this.bones.getFocusedId();
+        boolean show = offer && !focus.isEmpty() && this.isLimbChecked(focus);
+
+        if (offer && this.limbPhaseRow.getParent() != this && this.bones.getParent() == this)
+        {
+            this.addAfter(this.bones, this.limbPhaseRow);
+        }
+
+        if (!offer && this.limbPhaseRow.getParent() == this)
+        {
+            this.limbPhaseRow.removeFromParent();
+            this.relayoutInspector();
+        }
+
+        boolean wasVisible = this.limbPhaseRow.isVisible();
+
+        this.limbPhaseRow.setVisible(show);
+
+        if (wasVisible != show)
+        {
+            this.relayoutInspector();
+        }
+
+        if (!show)
+        {
+            return;
+        }
+
+        this.suppressLimbPhaseSync = true;
+
+        try
+        {
+            this.limbPhase.setValue(this.readLimbPhase(focus));
+        }
+        finally
+        {
+            this.suppressLimbPhaseSync = false;
+        }
+    }
+
+    private void writeFocusedLimbPhase(float value)
+    {
+        if (this.suppressLimbPhaseSync || this.animatableSink == null || this.shake == null)
+        {
+            return;
+        }
+
+        String focus = this.bones.getFocusedId();
+
+        if (focus.isEmpty() || !this.isLimbChecked(focus))
+        {
+            return;
+        }
+
+        String param = ModifierKeyframePaths.phaseLimbParam(focus);
+
+        if (!param.isEmpty())
+        {
+            this.animatableSink.writeFloat(param, value);
+        }
+    }
+
+    private float readLimbPhase(String limbPath)
+    {
+        if (this.animatableSink == null || limbPath == null || limbPath.isEmpty())
+        {
+            return 0F;
+        }
+
+        String param = ModifierKeyframePaths.phaseLimbParam(limbPath);
+
+        if (param.isEmpty())
+        {
+            return 0F;
+        }
+
+        return this.animatableSink.readFloat(param, 0F);
     }
 
     private float readAmount()

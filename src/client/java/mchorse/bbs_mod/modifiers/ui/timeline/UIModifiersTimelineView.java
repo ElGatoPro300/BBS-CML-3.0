@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -464,6 +465,13 @@ public class UIModifiersTimelineView extends UIElement
             {
                 builder.append('T').append(limbPath).append('\n');
             }
+
+            for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
+                maps, id, entry.modifier().targetFilter.targets.get()
+            ))
+            {
+                builder.append('P').append(limbPath).append('\n');
+            }
         }
 
         return builder.toString();
@@ -508,15 +516,17 @@ public class UIModifiersTimelineView extends UIElement
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
+        boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
+        boolean factoryOnly = expandedChild || companionWeight || phaseExtra;
 
         if (factory == null)
         {
             return this.asScrollableSidePanel(
-                expandedChild || companionWeight ? null : this.createModifierInspector(keyframe)
+                factoryOnly ? null : this.createModifierInspector(keyframe)
             );
         }
 
-        if (expandedChild || companionWeight)
+        if (factoryOnly)
         {
             IKey paramLabel = this.paramLabelForSheet(sheet);
 
@@ -627,6 +637,26 @@ public class UIModifiersTimelineView extends UIElement
         if (!ModifierKeyframePaths.isMaskPath(sheet.id)
             && !ModifierKeyframePaths.isScopePath(sheet.id)
             && !ModifierKeyframePaths.isTargetPath(sheet.id))
+        {
+            return false;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        return maps != null && maps.isExpandedBankActive(instanceId);
+    }
+
+    /** Shake Phase extras ({@code phase/limb/…}, later bindings): unbounded factory-only. */
+    private boolean isExpandedPhaseExtraSheet(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
+        {
+            return false;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        if (instanceId.isEmpty())
         {
             return false;
         }

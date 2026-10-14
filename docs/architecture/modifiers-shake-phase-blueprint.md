@@ -1,7 +1,7 @@
 # Shake modifier — Phase (Fase) parameter
 
 > **Status:** Blueprint signed off (product answers 2026-10-14).  
-> **Progress:** Ph0–Ph2 landed (field/paths, general sample/inspector, always-visible Phase dope group). Ph3–Ph5 not started.  
+> **Progress:** Ph0–Ph3 landed (incl. per-limb Phase for bones/body parts). Ph4–Ph5 not started.  
 > Implement remaining phases below (one commit / PR slice each when practical).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
@@ -196,7 +196,7 @@ Each phase should compile and be playable in isolation where noted.
 - Sink writes for `phase` param.
 - **Commit:** `feat(modifiers): always-visible Phase dope group for Shake`
 
-### Ph3 — Limb per-target phase
+### Ph3 — Limb per-target phase ✅
 
 - Resolve + apply per limb path (bones + body parts); re-sample per target when extras differ.
 - UI: limb phase controls + dope sheets `phase/limb/...`.

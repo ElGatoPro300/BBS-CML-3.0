@@ -482,6 +482,14 @@ public final class ModifierKeyframePaths
         return PHASE_SEGMENT.equals(extractParamId(path));
     }
 
+    /** Nested {@code phase/…} extras (limb / bindings), not the general {@code phase} param. */
+    public static boolean isPhaseExtraPath(String path)
+    {
+        String param = extractParamId(path);
+
+        return param.startsWith(PHASE_SEGMENT + SEPARATOR);
+    }
+
     public static boolean isPhaseLimbPath(String path)
     {
         String param = extractParamId(path);

@@ -66,7 +66,8 @@ public final class ModifierKeyframeCompanionRemove
             if (!ModifierKeyframePaths.isScopePath(path)
                 && !ModifierKeyframePaths.isMaskPath(path)
                 && !ModifierKeyframePaths.isTargetPath(path)
-                && !ModifierKeyframePaths.isReplayPath(path))
+                && !ModifierKeyframePaths.isReplayPath(path)
+                && !ModifierKeyframePaths.isPhaseExtraPath(path))
             {
                 return;
             }
