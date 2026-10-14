@@ -112,6 +112,54 @@ public final class FilmModifierPlayback
         );
     }
 
+    /**
+     * Absolute player-transform write at a (possibly fractional) tick — same
+     * sampling cadence as Form/Limb overlays in {@link #apply}.
+     *
+     * <p>When {@code tick} is already {@code floorTick + partialTick} (render
+     * path), prev and current are set to the <em>same</em> sample so the later
+     * entity render lerp does not apply partial-tick a second time (that double
+     * blend reads as choppy, especially at low Shake amounts).
+     */
+    public static void applyEntityTransformOverlays(IEntity entity, Replay replay, float tick)
+    {
+        if (entity == null || replay == null)
+        {
+            return;
+        }
+
+        double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick);
+        double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick);
+        double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick);
+
+        entity.setPosition(x, y, z);
+        entity.setPrevX(x);
+        entity.setPrevY(y);
+        entity.setPrevZ(z);
+
+        float yaw = overlayEntityChannel(
+            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+        float headYaw = overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float bodyYaw = overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+
+        entity.setYaw(yaw);
+        entity.setPitch(pitch);
+        entity.setHeadYaw(headYaw);
+        entity.setBodyYaw(bodyYaw);
+        entity.setPrevYaw(yaw);
+        entity.setPrevPitch(pitch);
+        entity.setPrevHeadYaw(headYaw);
+        entity.setPrevBodyYaw(bodyYaw);
+    }
+
     private static ModifierStack resolveFormModifiers(IEntity entity, Replay replay)
     {
         Form source = replay.form.get();

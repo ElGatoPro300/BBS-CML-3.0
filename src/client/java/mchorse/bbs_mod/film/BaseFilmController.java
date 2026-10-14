@@ -636,6 +636,8 @@ public abstract class BaseFilmController
 
             replay.properties.applyProperties(form1, propertyTick);
             FilmModifierPlayback.apply(form1, replay, propertyTick);
+            /* Replay entity-channel Shake at the same fractional tick as Form/Limb. */
+            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, propertyTick);
 
             if (actors != null)
             {
@@ -651,6 +653,7 @@ public abstract class BaseFilmController
 
                         replay.properties.applyProperties(form, propertyTick);
                         FilmModifierPlayback.apply(form, replay, propertyTick);
+                        this.syncActorAngles(actor, replay, propertyTick);
                     }
                     else if (anEntity instanceof PlayerEntity player)
                     {
@@ -664,56 +667,63 @@ public abstract class BaseFilmController
                             FilmModifierPlayback.apply(form, replay, propertyTick);
                         }
 
-                        float propertyTickAngles = tick + delta;
-                        float yawHead = FilmModifierPlayback.overlayEntityChannel(
-                            "headYaw",
-                            replay.keyframes.headYaw.interpolate(propertyTickAngles).floatValue(),
-                            replay,
-                            propertyTickAngles
-                        );
-                        float yawBody = FilmModifierPlayback.overlayEntityChannel(
-                            "bodyYaw",
-                            replay.keyframes.bodyYaw.interpolate(propertyTickAngles).floatValue(),
-                            replay,
-                            propertyTickAngles
-                        );
-                        float pitch = FilmModifierPlayback.overlayEntityChannel(
-                            "pitch",
-                            replay.keyframes.pitch.interpolate(propertyTickAngles).floatValue(),
-                            replay,
-                            propertyTickAngles
-                        );
-                        float yawPrev = FilmModifierPlayback.overlayEntityChannel(
-                            "headYaw",
-                            replay.keyframes.headYaw.interpolate(propertyTickAngles - 1F).floatValue(),
-                            replay,
-                            propertyTickAngles - 1F
-                        );
-                        float bodyPrev = FilmModifierPlayback.overlayEntityChannel(
-                            "bodyYaw",
-                            replay.keyframes.bodyYaw.interpolate(propertyTickAngles - 1F).floatValue(),
-                            replay,
-                            propertyTickAngles - 1F
-                        );
-                        float pitchPrev = FilmModifierPlayback.overlayEntityChannel(
-                            "pitch",
-                            replay.keyframes.pitch.interpolate(propertyTickAngles - 1F).floatValue(),
-                            replay,
-                            propertyTickAngles - 1F
-                        );
-
-                        player.setYaw(yawHead);
-                        player.setHeadYaw(yawHead);
-                        player.setPitch(pitch);
-                        player.setBodyYaw(yawBody);
-                        player.prevYaw = yawPrev;
-                        player.prevHeadYaw = yawPrev;
-                        player.prevPitch = pitchPrev;
-                        player.prevBodyYaw = bodyPrev;
+                        this.syncPlayerAngles(player, replay, propertyTick);
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Render-path angle sync: sample once at fractional {@code tick}
+     * ({@code floor + partial}) and pin prev=current so the entity render lerp
+     * does not blend a second partial-tick (Replay Shake choppiness).
+     */
+    private void syncActorAngles(ActorEntity actor, Replay replay, float tick)
+    {
+        float yaw = FilmModifierPlayback.overlayEntityChannel(
+            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+        float headYaw = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float bodyYaw = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+
+        actor.setYaw(yaw);
+        actor.setPitch(pitch);
+        actor.setHeadYaw(headYaw);
+        actor.setBodyYaw(bodyYaw);
+        actor.prevYaw = yaw;
+        actor.prevPitch = pitch;
+        actor.prevHeadYaw = headYaw;
+        actor.prevBodyYaw = bodyYaw;
+    }
+
+    private void syncPlayerAngles(PlayerEntity player, Replay replay, float tick)
+    {
+        float yawHead = FilmModifierPlayback.overlayEntityChannel(
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float yawBody = FilmModifierPlayback.overlayEntityChannel(
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick
+        );
+        float pitch = FilmModifierPlayback.overlayEntityChannel(
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick
+        );
+
+        player.setYaw(yawHead);
+        player.setHeadYaw(yawHead);
+        player.setPitch(pitch);
+        player.setBodyYaw(yawBody);
+        player.prevYaw = yawHead;
+        player.prevHeadYaw = yawHead;
+        player.prevPitch = pitch;
+        player.prevBodyYaw = yawBody;
     }
 
     private void clearActorOrMorphPlayback(Map<String, Integer> actors, Replay replay)
