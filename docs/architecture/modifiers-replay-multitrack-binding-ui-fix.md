@@ -1,7 +1,7 @@
 # Replay multi-track + binding UI — fix plan
 
 > **Status:** In progress (product answers 2026-10-15).  
-> **Progress:** Phases A–E landed. F not started.  
+> **Progress:** Phases A–F landed (plan complete).  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -83,10 +83,13 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
     `replay/<bindingId>/…` companion weights).
 - **DoD:** amount/speed/phase / `phase/bindings` still no full binding list.
 
-### Phase F — Insert weight keys at 1
+### Phase F — Insert weight keys at 1 ✅
 
-- When inserting/creating a key on `replay/…` companion weight channels, default value **1**
-  (timeline insert + any getOrCreate seed path that would write 0).
+- Empty `replay/…` channel + dope insert used `FloatKeyframeFactory.createEmpty()` → `0`,
+  which zeroes overlay strength (`resolveFloat` empty fallback is `1`).
+- Fix: `ModifierReplayCompanionWeights.applyInsertDefaultIfNeeded` (domain) called from
+  `UIModifiersTimelineView.onModifierDopeKeyInserted` for replay paths — first sole key
+  at `0` becomes `1`. Later inserts interpolate as usual; drag can still go to `0`.
 - **DoD:** First key on a binding weight track keeps Shake visible; drag still can go to 0.
 - **Commit hint:** `fix(modifiers): default replay companion weight keys to 1`
 
@@ -113,6 +116,8 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - [ ] amount/speed/phase keys: factory only.
 - [ ] First key on weight track: Shake still applies (weight 1).
 - [ ] Companions OFF: no weight tracks; Phase group still present.
+
+In-game verify via `./gradlew runClient` after landing.
 
 ---
 

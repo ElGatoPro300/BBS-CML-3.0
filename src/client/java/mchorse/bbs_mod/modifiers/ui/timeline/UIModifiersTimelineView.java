@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -1283,10 +1284,20 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * Ctrl+click (and other dope inserts): keep parent/child column complete,
-     * then pin exclusive scope when scope is already keyed.
+     * then pin exclusive scope when scope is already keyed. Replay companion
+     * weight inserts seed {@code 1} when the channel was empty (matches
+     * runtime empty-channel fallback).
      */
     private void onModifierDopeKeyInserted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
+        if (sheet != null && sheet.id != null && ModifierKeyframePaths.isReplayPath(sheet.id))
+        {
+            ModifierReplayCompanionWeights.applyInsertDefaultIfNeeded(sheet.channel, destTick);
+            this.host.onModified();
+
+            return;
+        }
+
         if (!this.isModifierDopeSheet(sheet))
         {
             return;

@@ -65,6 +65,8 @@ ephemeral pose copies for pose-track bindings.
      `appendCompanionSubgroups`; Phase is unaffected).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
      (same spirit as compact limb weight).
+   - First dope key on an empty weight channel seeds **1** (same as empty-channel
+     overlay fallback); drag can still go to **0**.
 7. Expanded dope **Phase** subgroup (always built, independent of companions)
    lists general `phase`, `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 

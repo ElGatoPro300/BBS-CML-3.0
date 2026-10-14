@@ -4,7 +4,9 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -18,6 +20,15 @@ import java.util.Set;
  */
 public final class ModifierReplayCompanionWeights
 {
+    /**
+     * Runtime empty-channel fallback ({@code ModifierReplayOverlay} /
+     * {@code resolveFloat(..., 1F)}). Dope insert must match — float factory
+     * {@code createEmpty()} is {@code 0}, which would kill overlay strength.
+     */
+    public static final float EMPTY_CHANNEL_FALLBACK = 1F;
+
+    private static final float TICK_EPSILON = 1.0E-4F;
+
     public static final class Leaf
     {
         public final String path;
@@ -38,6 +49,43 @@ public final class ModifierReplayCompanionWeights
 
     private ModifierReplayCompanionWeights()
     {
+    }
+
+    /**
+     * After a first dope insert on a previously empty {@code replay/…} weight
+     * channel, replace factory {@code 0} with {@link #EMPTY_CHANNEL_FALLBACK}.
+     * No-op when the channel already had keys (interpolate path) or the value
+     * is not exactly {@code 0}.
+     *
+     * @return {@code true} if the inserted key was adjusted
+     */
+    @SuppressWarnings("unchecked")
+    public static boolean applyInsertDefaultIfNeeded(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel == null
+            || channel.getFactory() != KeyframeFactories.FLOAT
+            || channel.getKeyframes().size() != 1)
+        {
+            return false;
+        }
+
+        Keyframe<Float> keyframe = (Keyframe<Float>) channel.get(0);
+
+        if (keyframe == null || Math.abs(keyframe.getTick() - tick) > TICK_EPSILON)
+        {
+            return false;
+        }
+
+        Float value = keyframe.getValue();
+
+        if (value == null || value.floatValue() != 0F)
+        {
+            return false;
+        }
+
+        keyframe.setValue(EMPTY_CHANNEL_FALLBACK, false);
+
+        return true;
     }
 
     public static List<Leaf> collectVisible(Modifier modifier, ModifierKeyframeMaps maps)
