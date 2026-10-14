@@ -145,6 +145,19 @@ public class UIModifierReplayBindingRow extends UISection
         this.moveDown.setEnabled(down);
     }
 
+    /**
+     * Weight-track inspector: hide ↑↓ / delete so the row is display/edit only
+     * (structure stays on the package chrome).
+     */
+    public void setStructuralActionsVisible(boolean visible)
+    {
+        this.moveUp.setVisible(visible);
+        this.moveDown.setVisible(visible);
+        this.remove.setVisible(visible);
+        this.title.relative(this).x(2).y(2).w(1F, visible ? -4 - ACTIONS_W : -4).h(16);
+        this.resize();
+    }
+
     private void refreshTitle()
     {
         String path = this.binding.targetPath.get();

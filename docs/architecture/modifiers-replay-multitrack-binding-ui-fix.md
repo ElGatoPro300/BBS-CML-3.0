@@ -1,7 +1,7 @@
 # Replay multi-track + binding UI — fix plan
 
 > **Status:** In progress (product answers 2026-10-15).  
-> **Progress:** Phases A–B landed. C–F not started.  
+> **Progress:** Phases A–C landed. D–F not started.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -58,7 +58,7 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - **DoD:** First open of package after fresh layout → sections collapsed; reopen after user expands → stays open.
 - **Commit hint:** `fix(modifiers): default-collapse replay binding sections when unset`
 
-### Phase C — Child track: single binding UISection
+### Phase C — Child track: single binding UISection ✅
 
 - For expanded `replay/<bindingId>/…` sheets: factory + one `UIModifierReplayBindingRow`
   for that id (hide move/remove; no Add binding).

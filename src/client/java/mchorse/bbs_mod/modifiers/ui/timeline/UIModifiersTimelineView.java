@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierReplayBindingRow;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
 import mchorse.bbs_mod.resources.Link;
@@ -488,7 +490,9 @@ public class UIModifiersTimelineView extends UIElement
      * <ul>
      *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
      *   <li>Expanded dope child: factory only (value field + param label).</li>
-     *   <li>Expanded companion weight (scope/mask/targets/replay): factory only, clamped 0…1.</li>
+     *   <li>Expanded companion weight (scope/mask/targets): factory only, clamped 0…1.</li>
+     *   <li>Expanded replay binding weight: factory (0…1) + one binding UISection
+     *       (no Add / reorder / delete).</li>
      *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
      */
@@ -522,11 +526,24 @@ public class UIModifiersTimelineView extends UIElement
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
+        boolean replayCompanionWeight = companionWeight
+            && sheet != null
+            && ModifierKeyframePaths.isReplayPath(sheet.id);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
-        boolean factoryOnly = expandedChild || companionWeight || phaseExtra;
+        /* Replay weight tracks get factory + single binding (not factory-only). */
+        boolean factoryOnly = expandedChild
+            || (companionWeight && !replayCompanionWeight)
+            || phaseExtra;
 
         if (factory == null)
         {
+            if (replayCompanionWeight)
+            {
+                return this.asScrollableSidePanel(
+                    this.createSingleReplayBindingInspector(sheet)
+                );
+            }
+
             return this.asScrollableSidePanel(
                 factoryOnly ? null : this.createModifierInspector(keyframe)
             );
@@ -534,20 +551,20 @@ public class UIModifiersTimelineView extends UIElement
 
         if (factoryOnly)
         {
-            IKey paramLabel = this.paramLabelForSheet(sheet);
+            this.applyCompanionFactoryChrome(factory, sheet, companionWeight);
 
-            if (factory instanceof UINumericKeyframeFactory numeric)
-            {
-                if (companionWeight)
-                {
-                    numeric.limitPrimaryValue(0D, 1D);
-                }
+            return factory;
+        }
 
-                numeric.showPrimaryValueWithLabel(paramLabel);
-            }
-            else if (factory instanceof UIBooleanKeyframeFactory boolFactory)
+        if (replayCompanionWeight)
+        {
+            this.applyCompanionFactoryChrome(factory, sheet, true);
+
+            UIElement bindingRow = this.createSingleReplayBindingInspector(sheet);
+
+            if (bindingRow != null)
             {
-                boolFactory.showPrimaryValueWithLabel(paramLabel);
+                factory.scroll.add(bindingRow.marginTop(UIConstants.SECTION_GAP));
             }
 
             return factory;
@@ -566,6 +583,88 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return factory;
+    }
+
+    private void applyCompanionFactoryChrome(
+        UIKeyframeFactory factory,
+        UIKeyframeSheet sheet,
+        boolean clampWeight
+    )
+    {
+        IKey paramLabel = this.paramLabelForSheet(sheet);
+
+        if (factory instanceof UINumericKeyframeFactory numeric)
+        {
+            if (clampWeight)
+            {
+                numeric.limitPrimaryValue(0D, 1D);
+            }
+
+            numeric.showPrimaryValueWithLabel(paramLabel);
+        }
+        else if (factory instanceof UIBooleanKeyframeFactory boolFactory)
+        {
+            boolFactory.showPrimaryValueWithLabel(paramLabel);
+        }
+    }
+
+    /**
+     * One binding UISection for an expanded {@code replay/<bindingId>/…} weight
+     * sheet — no structural actions (package chrome owns Add / reorder / delete).
+     */
+    private UIElement createSingleReplayBindingInspector(UIKeyframeSheet sheet)
+    {
+        if (sheet == null || sheet.id == null)
+        {
+            return null;
+        }
+
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        String bindingId = ModifierKeyframePaths.extractReplayBindingId(sheet.id);
+        Form form = this.host.getForm();
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+
+        if (form == null || maps == null || instanceId.isEmpty() || bindingId.isEmpty())
+        {
+            return null;
+        }
+
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (modifier == null)
+        {
+            return null;
+        }
+
+        ModifierReplayBinding binding = modifier.replayBindings.findByBindingId(bindingId);
+
+        if (binding == null)
+        {
+            return null;
+        }
+
+        ModifierTimelineAnimatableSink sink = new ModifierTimelineAnimatableSink(
+            modifier,
+            maps,
+            this.host.getKeyframeContext(),
+            () -> this.resolveAnimatableTick(modifier),
+            this.keyframeEditor.view,
+            this.host::onModified
+        );
+        UIModifierReplayBindingRow row = new UIModifierReplayBindingRow(
+            binding,
+            form,
+            instanceId,
+            sink,
+            this.host::onModified,
+            null,
+            null,
+            null
+        );
+
+        row.setStructuralActionsVisible(false);
+
+        return row;
     }
 
     private boolean isExpandedPackageSheet(UIKeyframeSheet sheet)
