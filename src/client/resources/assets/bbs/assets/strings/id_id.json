@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Daftar putih",
     "bbs.ui.forms.editors.modifiers.not_found": "Tidak ditemukan",
+    "bbs.ui.forms.editors.modifiers.phase": "Fase",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Offset aditif gelombang goyangan (ditambahkan ke sudut gelombang; fase indeks tumpukan tetap).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier dipindah ke konteks film/state yang masih punya key.",
     "bbs.ui.forms.editors.modifiers.remove": "Hapus",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Seret untuk mengurutkan ulang (atas = dulu). Urutan mengubah compose dan fase Shake (slot). Menyeret form/film mentransfer kepemilikan tanpa bake; Tambah ke form dasar mem-bake playhead.",

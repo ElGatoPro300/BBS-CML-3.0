@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "白名单",
     "bbs.ui.forms.editors.modifiers.not_found": "未找到",
+    "bbs.ui.forms.editors.modifiers.phase": "相位",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "抖动波形的加性偏移（加到波角上；保留堆栈索引相位）。",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "修改器已移至仍含关键帧的影片/状态上下文。",
     "bbs.ui.forms.editors.modifiers.remove": "移除",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "拖动以重排（顶部 = 先应用）。顺序改变合成与 Shake 相位（槽位）。在 form/film 间拖动只转移所有权不烘焙；“添加到形态基底”会烘焙播放头。",

@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Beyaz liste",
     "bbs.ui.forms.editors.modifiers.not_found": "Bulunamadı",
+    "bbs.ui.forms.editors.modifiers.phase": "Faz",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Sarsıntı dalgasının eklemeli kayması (dalga açısına eklenir; yığın indeks fazı korunur).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Değiştirici, hâlâ keyleri olan film/state bağlamlarına taşındı.",
     "bbs.ui.forms.editors.modifiers.remove": "Kaldır",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Yeniden sıralamak için sürükleyin (üst = ilk). Sıra compose ve Shake fazını (dizin) değiştirir. Form/film sürüklemek sahipliği bake olmadan aktarır; Form tabanına ekle playhead’i bake eder.",

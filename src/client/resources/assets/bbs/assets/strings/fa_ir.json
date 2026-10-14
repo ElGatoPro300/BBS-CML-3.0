@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "فهرست سفید",
     "bbs.ui.forms.editors.modifiers.not_found": "یافت نشد",
+    "bbs.ui.forms.editors.modifiers.phase": "فاز",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "افست افزایشی موج لرزش (به زاویه موج اضافه می‌شود؛ فاز ایندکس پشته حفظ می‌شود).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "اصلاح‌گر به بافتارهای فیلم/حالت که هنوز کلید دارند منتقل شد.",
     "bbs.ui.forms.editors.modifiers.remove": "حذف",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "برای مرتب‌سازی بکشید (بالا = اول). ترتیب compose و فاز Shake (شیار) را عوض می‌کند. کشیدن form/film مالکیت را بدون بیک جابه‌جا می‌کند؛ «افزودن به پایه» playhead را می‌پزد.",

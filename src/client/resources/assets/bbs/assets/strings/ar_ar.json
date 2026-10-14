@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "قائمة بيضاء",
     "bbs.ui.forms.editors.modifiers.not_found": "غير موجود",
+    "bbs.ui.forms.editors.modifiers.phase": "الطور",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "إزاحة إضافية لموجة الاهتزاز (تُضاف إلى زاوية الموجة؛ يُبقى طور ترتيب المكدس).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "نُقل المعدّل إلى سياقات الفيلم/الحالة التي ما زالت تحتوي على مفاتيح.",
     "bbs.ui.forms.editors.modifiers.remove": "إزالة",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب لإعادة الترتيب (الأعلى = أولاً). الترتيب يغيّر التركيب وطور Shake (الفتحة). السحب بين form/film ينقل الملكية دون خبز؛ «إضافة إلى الأساس» يخبز رأس التشغيل.",

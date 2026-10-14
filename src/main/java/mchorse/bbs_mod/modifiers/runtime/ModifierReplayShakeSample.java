@@ -113,8 +113,15 @@ public final class ModifierReplayShakeSample
             tick,
             shake.speed.get()
         );
-        float phase = stackIndex < 0 ? 0F : stackIndex * 2.3999632F;
-        float angle = tick * speed + phase;
+        float phaseGeneral = ModifierKeyframeResolver.resolveFloat(
+            context,
+            maps,
+            ModifierKeyframePaths.phasePath(instanceId, bank),
+            tick,
+            shake.phase.get()
+        );
+        float stackPhase = stackIndex < 0 ? 0F : stackIndex * 2.3999632F;
+        float angle = tick * speed + stackPhase + phaseGeneral;
         float dx = (float) Math.sin(angle);
         float dy = (float) (Math.cos(angle) * 0.5F);
         float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);

@@ -1,7 +1,7 @@
 # Shake modifier — Phase (Fase) parameter
 
 > **Status:** Blueprint signed off (product answers 2026-10-14).  
-> **Progress:** Ph0 landed (field + path helpers). Ph1–Ph5 not started.  
+> **Progress:** Ph0–Ph1 landed (field/paths + general phase sample/inspector/locales). Ph2–Ph5 not started.  
 > Implement remaining phases below (one commit / PR slice each when practical).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
@@ -182,7 +182,7 @@ Each phase should compile and be playable in isolation where noted.
 - `ModifierKeyframePaths` phase helpers + bank seeder / column invariant awareness for new param id `phase`.
 - **Commit:** `feat(modifiers): add Shake phase field and keyframe paths`
 
-### Ph1 — Sample math (Form general only)
+### Ph1 — Sample math (Form general only) ✅
 
 - Wire `phaseGeneral` into `resolveShakeContribution` and `ModifierReplayShakeSample.resolve`.
 - Inspector trackpad + compact dope sheet for general phase.

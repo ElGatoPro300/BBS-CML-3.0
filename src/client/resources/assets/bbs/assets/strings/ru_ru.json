@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Белый список",
     "bbs.ui.forms.editors.modifiers.not_found": "Не найдено",
+    "bbs.ui.forms.editors.modifiers.phase": "Фаза",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Аддитивное смещение волны тряски (прибавляется к углу волны; фаза по индексу стека сохраняется).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Модификатор перенесён в контексты film/state, где ещё есть ключи.",
     "bbs.ui.forms.editors.modifiers.remove": "Удалить",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Перетащите для порядка (верх = первым). Порядок меняет compose и фазу Shake (индекс). Перенос form/film меняет владение без запекания; «В базу формы» запекает курсор.",

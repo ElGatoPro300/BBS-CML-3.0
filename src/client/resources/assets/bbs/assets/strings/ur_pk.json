@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "سفید فہرست",
     "bbs.ui.forms.editors.modifiers.not_found": "نہیں ملا",
+    "bbs.ui.forms.editors.modifiers.phase": "فیز",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "شیک ویو کا اضافی آفسیٹ (ویو زاویے میں شامل؛ اسٹیک انڈیکس فیز برقرار رہتی ہے)۔",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "موڈيفائر ان فلم/اسٹیٹ سیاق میں منتقل ہو گیا جن میں ابھی کیز موجود ہیں۔",
     "bbs.ui.forms.editors.modifiers.remove": "ہٹائیں",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "دوبارہ ترتیب کے لیے کھینچیں (اوپر = پہلے). ترتیب compose اور Shake فیز (سلاٹ) بدلتی ہے۔ form/film کھینچنا بغیر بیک ملکیت منتقل کرتا ہے؛ فارم بیس میں شامل کریں playhead بیک کرتا ہے۔",

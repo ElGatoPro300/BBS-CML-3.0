@@ -1391,6 +1391,8 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Danh sách trắng",
     "bbs.ui.forms.editors.modifiers.not_found": "Không tìm thấy",
+    "bbs.ui.forms.editors.modifiers.phase": "Pha",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Độ lệch cộng của sóng rung (cộng vào góc sóng; giữ pha theo chỉ số stack).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier đã chuyển sang các ngữ cảnh film/state vẫn còn key.",
     "bbs.ui.forms.editors.modifiers.remove": "Xóa",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo để sắp xếp lại (trên = trước). Thứ tự đổi compose và pha Shake (slot). Kéo form/film chuyển ownership không bake; Thêm vào form gốc bake playhead.",

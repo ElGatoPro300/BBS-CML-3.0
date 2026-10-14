@@ -418,16 +418,21 @@ public final class ModifierPosePlayback
             tick,
             shake.speed.get()
         );
+        float phaseGeneral = ModifierKeyframeResolver.resolveFloat(
+            context,
+            maps,
+            ModifierKeyframePaths.phasePath(instanceId, bank),
+            tick,
+            shake.phase.get()
+        );
 
         /*
-         * Phase follows concat stack index (form list / timeline order), not
-         * instanceId — reordering slots changes the procedural mix (including
-         * translate-only pairs) the same way swapping amount/speed between
-         * tracks does. Compose math for pure T⊕T still commutes; this is
-         * order-dependent sampling. Amplitude is applied per-scope via MTI.
+         * Angle = tick×speed + stackIndex golden phase + author phase.
+         * Stack phase follows concat order (form list / timeline), not
+         * instanceId — reordering slots still desyncs stacked instances.
+         * Amplitude is applied per-scope via MTI.
          */
-        float phase = phaseForStackIndex(stackIndex);
-        float angle = tick * speed + phase;
+        float angle = tick * speed + phaseForStackIndex(stackIndex) + phaseGeneral;
         float dx = (float) Math.sin(angle);
         float dy = (float) (Math.cos(angle) * 0.5F);
         float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
