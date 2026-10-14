@@ -1,8 +1,7 @@
 # Shake modifier — Phase (Fase) parameter
 
-> **Status:** Blueprint signed off (product answers 2026-10-14).  
-> **Progress:** Ph0–Ph4 landed (incl. per-binding / pose-bone Replay Phase). Ph5 docs not started.  
-> Implement remaining phases below (one commit / PR slice each when practical).  
+> **Status:** **Done** — Ph0–Ph5 landed (product answers 2026-10-14).  
+> **Operator guide:** [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md)  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md),  
@@ -210,12 +209,10 @@ Each phase should compile and be playable in isolation where noted.
 - **Commit:** `feat(modifiers): per-binding Shake phase for Replay`
 - **DoD:** Two bindings on same shake can desync; pose bones sum general+binding+bone.
 
-### Ph5 — Docs + operator how-to
+### Ph5 — Docs + operator how-to ✅
 
-- Update `how-to-modifier-replay-properties.md` / shake notes; mark this blueprint phases Done.
+- Operator guide [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md); Replay how-to + architecture Shake notes updated; this blueprint marked Done.
 - **Commit:** `docs(modifiers): document Shake phase parameter`
-
-Optional split: Ph1 inspector vs sample if diff is large; keep DoD the same.
 
 ---
 

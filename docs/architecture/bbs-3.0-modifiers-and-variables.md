@@ -1215,13 +1215,19 @@ pipeline + UI categories.
 
 * Pipeline: **DATA**
 * UI: **Transform**
-* Procedural oscillation/noise on selected components (amount, speed, phase,
-  component mask, optional envelope).
+* Procedural oscillation on selected components (**amount**, **speed**, author
+  **Phase**, component mask, optional envelope). Operator guide:
+  [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md);
+  design: [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md).
 * Applies via sequential local-frame compose onto the running Form/Limb/
   BodyPart transform (order-dependent when composition is non-commutative).
-* Procedural phase uses the modifier’s **index in the concat stack** (form
-  editor list and film/state timeline share this order). Reordering changes
-  phase assignment; amount/speed/keyframes stay on the instance.
+  Replay/Properties uses binding overlays (`ModifierReplayOverlay`).
+* **Angle** = `tick×speed` + **stackPhase**(concat index, golden-angle) +
+  **phaseGeneral** (instance / keyed, default `0`) + **phaseExtra** (Limb path
+  or Replay binding [+ pose bone], default `0`). Stack phase is kept and
+  summed with author Phase — reordering still desyncs stacked instances.
+* Phase dope group is always visible (not gated by companion tracks). Extras
+  live under `phase/limb/…` and `phase/bindings/…` (keys only).
 
 ### Math Modifier
 

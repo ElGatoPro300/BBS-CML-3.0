@@ -25,12 +25,13 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Operator guide: Replay / Properties scope (bindings, pickers, companions) |
+| [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md) | Operator guide: Shake **Phase** (Form / Limb / Replay extras) |
 | [how-to-agy-terminal-phases.md](how-to-agy-terminal-phases.md) | Terminal-primary `agy` / Gemini for one low-reasoning plan phase (rest Cursor Auto) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties scope design + R0–R6 landing checklist |
 | [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md) | `IKeyframeFactory` overlay channels for Replay (future factories) |
 | [modifiers-replay-add-binding-pick-plan.md](modifiers-replay-add-binding-pick-plan.md) | Film Add-binding overlay wizard + dock restore (P1–P4) |
-| [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) | Shake **Phase** param (Form / Limb / Replay); Ph0–Ph5 commit slices |
+| [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) | Shake **Phase** design; **Ph0–Ph5 landed** |
 | [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
 | [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) | Keyed mask + dual scope weights + multi-track common chrome; **signed off** |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |

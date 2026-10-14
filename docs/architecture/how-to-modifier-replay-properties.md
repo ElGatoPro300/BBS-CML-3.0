@@ -53,17 +53,23 @@ ephemeral pose copies for pose-track bindings.
 4. Eligible sheets: float / double / int / long / bool / shape keys / pose (and pose
    bone sheets → pose binding with that bone pre-checked).
 5. Expand the binding row:
+   - **Phase** trackpad (always shown with a timeline sink; not companion-gated) —
+     offsets this binding’s shake wave. See [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md).
    - **Numeric:** channel toggles (`*` or shape-key ids).
-   - **Pose:** shared T/R/S mask toggles + bone tree (no body parts).
+   - **Pose:** shared T/R/S mask toggles + bone tree (no body parts) + Phase per
+     selected bone (summed with binding Phase + general Phase).
 6. Optional weights:
    - Setting **Show companion tracks** + **expanded** bank → **Bindings** subgroup
      under the modifier package (`replay/<bindingId>/channels|mask|bones/…`).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
      (same spirit as compact limb weight).
+7. Expanded dope **Phase** subgroup (always built) lists general `phase`,
+   `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 
 Undo: structural binding list edits and scope changes go through the Value
 `preNotify` / film undo handler; companion weight keys use the keyframe cache/submit
-path like mask/limb companions.
+path like mask/limb companions. Removing a binding (or bake demote strip) also
+drops that binding’s `phase/bindings/<id>/**` channels.
 
 ---
 
@@ -101,6 +107,13 @@ Keyframe paths for weights:
 instances/<id>/<bank>/replay/<bindingId>/channels/<channelId>
 instances/<id>/<bank>/replay/<bindingId>/mask/<componentId>
 instances/<id>/<bank>/replay/<bindingId>/bones/<boneName>
+```
+
+Shake Phase extras for this binding (sibling family, not under `replay/`):
+
+```text
+instances/<id>/<bank>/phase/bindings/<bindingId>
+instances/<id>/<bank>/phase/bindings/<bindingId>/bones/<boneName>
 ```
 
 Bool overlays use threshold **0.5**; ints are rounded after float-space shake.
@@ -148,6 +161,7 @@ World-space replay root XYZ remains on existing replay tracks, not this scope.
 |------|--------|
 | Domain bindings | `ModifierReplayBinding(s)`, `ModifierScope.REPLAY` |
 | Runtime | `ModifierReplayOverlay`, `ModifierReplayShakeSample` |
+| Shake Phase | [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md), `ModifierPhaseExtras` |
 | Film pick | `ModifierReplayBindingPickSession` / wizard → `ModifierTrackPickInteraction` |
 | Form pick | `ModifierFormPropertyCandidates`, `ModifierReplayBindingFromFormValue` |
 | Inspector | `UIModifierReplayBindingsSection` / `UIModifierReplayBindingRow` |
