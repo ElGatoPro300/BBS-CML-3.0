@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
@@ -15,6 +17,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.ModifierReplayBindingLabels;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
@@ -27,7 +30,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -56,6 +61,17 @@ public final class ModifierKeyframeSheetBuilder
         ModifierKeyframeMaps maps,
         Predicate<String> expanded,
         Function<ModifierTrackOwnership, Icon> ownershipIcon
+    )
+    {
+        return buildElements(entries, maps, expanded, ownershipIcon, null);
+    }
+
+    public static List<UIKeyframeElement> buildElements(
+        List<ModifierTrackListModel.Entry> entries,
+        ModifierKeyframeMaps maps,
+        Predicate<String> expanded,
+        Function<ModifierTrackOwnership, Icon> ownershipIcon,
+        Form form
     )
     {
         if (entries == null || entries.isEmpty() || maps == null)
@@ -119,7 +135,7 @@ public final class ModifierKeyframeSheetBuilder
 
                 if (showCompanionTracks)
                 {
-                    appendCompanionSubgroups(group, modInstance, maps, type, color, layout);
+                    appendCompanionSubgroups(group, modInstance, maps, type, color, layout, form);
                 }
 
                 if (group.packageSheet != null || !group.children.isEmpty())
@@ -311,6 +327,80 @@ public final class ModifierKeyframeSheetBuilder
         return null;
     }
 
+    /**
+     * Bindings companion title: {@code bodyYaw · Value} / {@code shape · All},
+     * matching inspector channel labels (never raw {@code *}).
+     */
+    private static IKey bindingCompanionTitle(
+        Modifier modInstance,
+        Form form,
+        ModifierReplayCompanionWeights.Leaf leaf
+    )
+    {
+        IKey leafLabel;
+
+        if ("channels".equals(leaf.kindSegment))
+        {
+            leafLabel = ModifierReplayBindingLabels.channelDisplayLabel(
+                leaf.leafId,
+                channelOptionsForBinding(modInstance, form, leaf.bindingId)
+            );
+        }
+        else
+        {
+            leafLabel = IKey.constant(leaf.leafId == null ? "" : leaf.leafId);
+        }
+
+        return UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
+            IKey.constant(leaf.bindingLabel),
+            leafLabel
+        );
+    }
+
+    private static List<String> channelOptionsForBinding(
+        Modifier modInstance,
+        Form form,
+        String bindingId
+    )
+    {
+        ModifierReplayBinding binding = findBinding(modInstance, bindingId);
+
+        if (binding == null)
+        {
+            return List.of(KeyframeOverlayChannels.SCALAR);
+        }
+
+        if (form != null)
+        {
+            String path = binding.targetPath.get();
+            BaseValueBasic property = path == null || path.isEmpty()
+                ? null
+                : FormUtils.getProperty(form, path);
+            IOverlayChannelProvider provider = property == null
+                ? null
+                : KeyframeFactories.resolveOverlayProvider(property);
+
+            if (provider != null)
+            {
+                List<String> listed = provider.listOverlayChannels(property.get());
+
+                if (listed != null && !listed.isEmpty())
+                {
+                    return listed;
+                }
+            }
+        }
+
+        Set<String> selected = binding.channels.get();
+
+        if (selected == null || selected.isEmpty())
+        {
+            return List.of(KeyframeOverlayChannels.SCALAR);
+        }
+
+        return new ArrayList<>(selected);
+    }
+
     private static IKey phaseBindingLabel(Modifier modInstance, String bindingId)
     {
         ModifierReplayBinding binding = findBinding(modInstance, bindingId);
@@ -333,7 +423,8 @@ public final class ModifierKeyframeSheetBuilder
         ModifierKeyframeMaps maps,
         IModifierType type,
         int color,
-        ValueEditorLayout layout
+        ValueEditorLayout layout,
+        Form form
     )
     {
         String instanceId = modInstance.instanceId.get();
@@ -489,10 +580,7 @@ public final class ModifierKeyframeSheetBuilder
             UIKeyframeSheet sheet = createFloatSheet(
                 maps,
                 leaf.path,
-                UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
-                    IKey.constant(leaf.bindingLabel),
-                    IKey.constant(leaf.leafId)
-                ),
+                bindingCompanionTitle(modInstance, form, leaf),
                 color
             );
 

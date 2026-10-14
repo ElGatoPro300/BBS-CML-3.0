@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.ui.ModifierReplayBindingLabels;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -248,7 +249,7 @@ public class UIModifierReplayBindingRow extends UISection
             boolean on = selected.contains(channelId) || selected.contains(KeyframeOverlayChannels.SCALAR);
             String id = channelId;
             UIToggle toggle = new UIToggle(
-                channelDisplayLabel(channelId, options),
+                ModifierReplayBindingLabels.channelDisplayLabel(channelId, options),
                 on,
                 (b) -> this.writeChannel(id, b.getValue(), options)
             );
@@ -369,38 +370,6 @@ public class UIModifierReplayBindingRow extends UISection
         }
 
         return KeyframeOverlayChannels.SCALAR;
-    }
-
-    /**
-     * Display label for a channel id. Persisted id {@code *} stays
-     * {@link KeyframeOverlayChannels#SCALAR}; UI shows Value (scalar) or All
-     * (wildcard over named sub-channels).
-     */
-    private static IKey channelDisplayLabel(String channelId, List<String> options)
-    {
-        if (!KeyframeOverlayChannels.SCALAR.equals(channelId))
-        {
-            return IKey.constant(channelId == null ? "" : channelId);
-        }
-
-        boolean multiNamed = false;
-
-        if (options != null)
-        {
-            for (String option : options)
-            {
-                if (option != null && !option.isEmpty() && !KeyframeOverlayChannels.SCALAR.equals(option))
-                {
-                    multiNamed = true;
-
-                    break;
-                }
-            }
-        }
-
-        return multiNamed
-            ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_ALL
-            : UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_VALUE;
     }
 
     private boolean shouldOfferCompactWeight()

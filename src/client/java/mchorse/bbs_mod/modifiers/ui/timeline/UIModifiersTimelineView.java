@@ -388,7 +388,8 @@ public class UIModifiersTimelineView extends UIElement
             this.trackModel.getEntries(),
             maps,
             maps::isExpandedBankActive,
-            this::ownershipIcon
+            this::ownershipIcon,
+            this.host.getForm()
         );
 
         for (UIKeyframeElement element : elements)
