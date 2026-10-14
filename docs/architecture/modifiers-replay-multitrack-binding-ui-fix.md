@@ -2,6 +2,8 @@
 
 > **Status:** In progress (product answers 2026-10-15).  
 > **Progress:** Phases A–F landed (plan complete).  
+> **Follow-up:** Expanded weight-track labels use `· Weight` (not `· Value`); child
+> inspector hides factory primary and mounts the weight slider inside the binding UISection.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)

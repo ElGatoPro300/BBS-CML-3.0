@@ -74,6 +74,13 @@ public class UIModifierReplayBindingRow extends UISection
     private boolean orphan;
     private boolean suppressBoneSync;
     private boolean suppressWeightSync;
+    /**
+     * Expanded weight-track inspector: show the 0…1 weight row inside this
+     * section even when the bank is expanded (compact chrome is normally hidden).
+     */
+    private boolean forceWeightChrome;
+    /** Relative param {@code replay/&lt;id&gt;/channels|mask|bones/…} for the focused track. */
+    private String focusedWeightParam = "";
 
     public UIModifierReplayBindingRow(
         ModifierReplayBinding binding,
@@ -158,6 +165,18 @@ public class UIModifierReplayBindingRow extends UISection
         this.resize();
     }
 
+    /**
+     * Expanded companion weight track: mount the weight slider inside this
+     * UISection for {@code relativeParam} (and rebuild). Package chrome must
+     * not call this — companions stay on dope tracks only.
+     */
+    public void setFocusedCompanionWeight(String relativeParam)
+    {
+        this.forceWeightChrome = relativeParam != null && !relativeParam.isEmpty();
+        this.focusedWeightParam = this.forceWeightChrome ? relativeParam : "";
+        this.rebuildBody();
+    }
+
     private void refreshTitle()
     {
         String path = this.binding.targetPath.get();
@@ -239,6 +258,7 @@ public class UIModifierReplayBindingRow extends UISection
         if (this.binding.getKind() == ModifierReplayBindingKind.POSE_TRACK)
         {
             this.mountPoseBody();
+            this.mountFocusedPoseCompanionWeight();
         }
         else
         {
@@ -311,10 +331,45 @@ public class UIModifierReplayBindingRow extends UISection
             return;
         }
 
-        /* Always show compact weight — do not hide when channel toggles are off
-         * (toggle only gates overlay apply; weight chrome stays editable). */
-        String primary = resolveCompactWeightChannel(options, selected);
+        /* Always show compact / focused weight — do not hide when channel toggles
+         * are off (toggle only gates overlay apply; weight chrome stays editable). */
+        String primary = this.resolveWeightChannel(options, selected);
         String param = ModifierKeyframePaths.replayChannelParam(this.binding.bindingId.get(), primary);
+
+        this.mountWeightTrackpad(param, this.weightSubjectForChannel(primary));
+    }
+
+    /**
+     * Pose bone / mask weight when the side panel was opened from that companion track.
+     */
+    private void mountFocusedPoseCompanionWeight()
+    {
+        if (!this.forceWeightChrome || this.focusedWeightParam.isEmpty() || this.sink == null)
+        {
+            return;
+        }
+
+        if (!this.focusedWeightParam.contains("/bones/")
+            && !this.focusedWeightParam.contains("/mask/"))
+        {
+            return;
+        }
+
+        int slash = this.focusedWeightParam.lastIndexOf('/');
+        String leafId = slash == -1
+            ? this.focusedWeightParam
+            : this.focusedWeightParam.substring(slash + 1);
+
+        this.mountWeightTrackpad(this.focusedWeightParam, IKey.constant(leafId));
+    }
+
+    private void mountWeightTrackpad(String param, IKey subject)
+    {
+        if (this.sink == null || param == null || param.isEmpty())
+        {
+            return;
+        }
+
         float weight = this.sink.readFloat(param, 1F);
         UITrackpad trackpad = new UITrackpad((v) -> this.writeCompactWeight(param, v.floatValue()));
 
@@ -331,24 +386,53 @@ public class UIModifierReplayBindingRow extends UISection
             this.suppressWeightSync = false;
         }
 
-        /* Scalar *: track · Weight. Named sub-channel: mouth · Weight. */
-        IKey weightSubject = KeyframeOverlayChannels.SCALAR.equals(primary)
-            ? IKey.constant(this.binding.targetPath.get() == null ? "" : this.binding.targetPath.get())
-            : IKey.constant(primary);
-
         this.fields.add(UI.labelRow(
             UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
-                weightSubject,
+                subject,
                 UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_WEIGHT
             ),
             trackpad
         ));
     }
 
+    private IKey weightSubjectForChannel(String primary)
+    {
+        if (KeyframeOverlayChannels.SCALAR.equals(primary))
+        {
+            String path = this.binding.targetPath.get();
+
+            if (path == null || path.isEmpty())
+            {
+                return IKey.EMPTY;
+            }
+
+            int slash = path.lastIndexOf('/');
+
+            return IKey.constant(slash == -1 ? path : path.substring(slash + 1));
+        }
+
+        return IKey.constant(primary == null ? "" : primary);
+    }
+
     /**
-     * Channel id for the compact weight companion. Prefers an enabled channel;
-     * falls back to {@code *} / first option so the slider never disappears.
+     * Channel id for the weight companion. Focused track leaf wins; else prefers
+     * an enabled channel, then {@code *} / first option.
      */
+    private String resolveWeightChannel(List<String> options, Set<String> selected)
+    {
+        if (this.forceWeightChrome && this.focusedWeightParam.contains("/channels/"))
+        {
+            int slash = this.focusedWeightParam.lastIndexOf('/');
+
+            if (slash != -1 && slash + 1 < this.focusedWeightParam.length())
+            {
+                return this.focusedWeightParam.substring(slash + 1);
+            }
+        }
+
+        return resolveCompactWeightChannel(options, selected);
+    }
+
     private static String resolveCompactWeightChannel(List<String> options, Set<String> selected)
     {
         if (selected != null && selected.contains(KeyframeOverlayChannels.SCALAR))
@@ -392,6 +476,12 @@ public class UIModifierReplayBindingRow extends UISection
             return false;
         }
 
+        /* Weight-track side panel (expanded bank): force the in-section slider. */
+        if (this.forceWeightChrome && this.focusedWeightParam.contains("/channels/"))
+        {
+            return true;
+        }
+
         if (BBSSettings.modifiersShowCompanionTracks == null
             || !BBSSettings.modifiersShowCompanionTracks.get())
         {
@@ -405,7 +495,7 @@ public class UIModifierReplayBindingRow extends UISection
             return false;
         }
 
-        /* Compact bank: single weight chrome; expanded uses Binding companion tracks. */
+        /* Compact bank: single weight chrome; expanded package uses companion tracks. */
         return maps.getActiveBank(this.instanceId) == ModifierKeyframeBank.COMPACT;
     }
 

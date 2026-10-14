@@ -492,7 +492,8 @@ public class UIModifiersTimelineView extends UIElement
      *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
      *   <li>Expanded dope child: factory only (value field + param label).</li>
      *   <li>Expanded companion weight (scope/mask/targets): factory only, clamped 0…1.</li>
-     *   <li>Expanded replay binding weight: factory (0…1) + one binding UISection
+     *   <li>Expanded replay binding weight: factory chrome (tick/interp; primary
+     *       hidden) + one binding UISection with the weight slider inside
      *       (no Add / reorder / delete).</li>
      *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
@@ -559,7 +560,11 @@ public class UIModifiersTimelineView extends UIElement
 
         if (replayCompanionWeight)
         {
-            this.applyCompanionFactoryChrome(factory, sheet, true);
+            /* Weight lives inside the binding UISection — avoid a duplicate primary. */
+            if (factory instanceof UINumericKeyframeFactory numeric)
+            {
+                numeric.hidePrimaryValueField();
+            }
 
             UIElement bindingRow = this.createSingleReplayBindingInspector(sheet);
 
@@ -611,7 +616,8 @@ public class UIModifiersTimelineView extends UIElement
 
     /**
      * One binding UISection for an expanded {@code replay/<bindingId>/…} weight
-     * sheet — no structural actions (package chrome owns Add / reorder / delete).
+     * sheet — weight slider inside the section; no structural actions (package
+     * chrome owns Add / reorder / delete).
      */
     private UIElement createSingleReplayBindingInspector(UIKeyframeSheet sheet)
     {
@@ -622,6 +628,7 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         String bindingId = ModifierKeyframePaths.extractReplayBindingId(sheet.id);
+        String weightParam = ModifierKeyframePaths.extractParamId(sheet.id);
         Form form = this.host.getForm();
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
@@ -664,6 +671,7 @@ public class UIModifiersTimelineView extends UIElement
         );
 
         row.setStructuralActionsVisible(false);
+        row.setFocusedCompanionWeight(weightParam);
 
         return row;
     }
