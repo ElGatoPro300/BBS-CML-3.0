@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "ہڈیاں",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "سب",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "قدر",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "وزن",
     "bbs.ui.forms.editors.modifiers.binding_channels": "چینلز",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ٹریک غائب)",

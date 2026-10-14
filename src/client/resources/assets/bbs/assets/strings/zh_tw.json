@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "全部",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "數值",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "權重",
     "bbs.ui.forms.editors.modifiers.binding_channels": "通道",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(缺少軌道)",

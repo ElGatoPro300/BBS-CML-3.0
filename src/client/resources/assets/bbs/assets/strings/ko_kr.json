@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "본",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "모두",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "값",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "가중치",
     "bbs.ui.forms.editors.modifiers.binding_channels": "채널",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(트랙 없음)",

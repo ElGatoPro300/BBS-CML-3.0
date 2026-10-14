@@ -1368,6 +1368,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Bones",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "All",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "Value",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Weight",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Channels",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(missing track)",

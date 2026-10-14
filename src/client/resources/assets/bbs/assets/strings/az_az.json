@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Sümüklər",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Hamısı",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "Dəyər",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Çəki",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanallar",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(iz yoxdur)",

@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Кости",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Все",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "Значение",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Вес",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Каналы",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(нет дорожки)",

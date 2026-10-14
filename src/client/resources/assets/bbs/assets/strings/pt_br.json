@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "Valor",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Peso",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canais",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(faixa ausente)",

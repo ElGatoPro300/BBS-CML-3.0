@@ -290,10 +290,15 @@ public class UIModifierReplayBindingRow extends UISection
             this.suppressWeightSync = false;
         }
 
+        /* Scalar *: track · Weight. Named sub-channel: mouth · Weight. */
+        IKey weightSubject = KeyframeOverlayChannels.SCALAR.equals(primary)
+            ? IKey.constant(this.binding.targetPath.get() == null ? "" : this.binding.targetPath.get())
+            : IKey.constant(primary);
+
         this.fields.add(UI.labelRow(
             UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
-                IKey.constant(this.binding.targetPath.get()),
-                channelDisplayLabel(primary, options)
+                weightSubject,
+                UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_WEIGHT
             ),
             trackpad
         ));

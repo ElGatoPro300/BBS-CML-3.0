@@ -1366,6 +1366,7 @@
     "bbs.ui.forms.editors.modifiers.binding_bones": "Os",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Tous",
     "bbs.ui.forms.editors.modifiers.binding_channel_value": "Valeur",
+    "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Poids",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canaux",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(piste manquante)",
