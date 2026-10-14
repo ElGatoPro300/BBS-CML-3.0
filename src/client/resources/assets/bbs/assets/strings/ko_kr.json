@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "사용자 인터페이스(UI) 언어",
     "bbs.config.appearance.primary_color": "기본 색상",
     "bbs.config.appearance.primary_color-comment": "GUI 시스템 전체에서 사용되는 색상입니다",
-    "bbs.config.appearance.responsive_ui_layout": "반응형 인터페이스 배치",
-    "bbs.config.appearance.responsive_ui_layout-comment": "GUI 배율을 유지하면서 패널과 창을 사용 가능한 공간에 맞춥니다.",
     "bbs.config.appearance.secondary_color": "보조 색상",
     "bbs.config.appearance.secondary_color-comment": "GUI 시스템의 그라데이션에 사용되는 보조 악센트 색상입니다",
     "bbs.config.appearance.surface_blur": "블러 효과 (Frosted Glass)",

@@ -151,8 +151,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     {
         super.afterResizeApplied();
 
-        int sidebar = BBSSettings.responsiveInterfaceLayout.get()
-            ? Math.min(SIDEBAR_W, Math.max(80, this.area.w / 3)) : SIDEBAR_W;
+        int sidebar = SIDEBAR_W;
 
         this.search.w(Math.max(1, sidebar - PADDING - SEARCH_ICON_W));
         this.categories.w(Math.max(1, sidebar - PADDING));

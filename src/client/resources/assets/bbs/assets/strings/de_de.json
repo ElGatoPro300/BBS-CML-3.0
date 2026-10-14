@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "Benutzer Oberfläche (UI) Sprache",
     "bbs.config.appearance.primary_color": "Primäre Farbe",
     "bbs.config.appearance.primary_color-comment": "Die Farbe die überall im Benutzeroberflächen-System verwendet wird",
-    "bbs.config.appearance.responsive_ui_layout": "Anpassbares Oberflächenlayout",
-    "bbs.config.appearance.responsive_ui_layout-comment": "Passt Bereiche und Fenster an den verfügbaren Platz an und behält deine GUI-Skalierung bei.",
     "bbs.config.appearance.secondary_color": "Sekundäre Farbe",
     "bbs.config.appearance.secondary_color-comment": "Die sekundäre Akzentfarbe für Verläufe im Benutzeroberflächen-System",
     "bbs.config.appearance.surface_blur": "Unschärfeeffekt",

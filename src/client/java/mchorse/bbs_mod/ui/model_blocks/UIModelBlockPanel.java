@@ -48,7 +48,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -448,7 +447,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     protected void afterResizeApplied()
     {
         super.afterResizeApplied();
-        EditorSidebarSizing.apply(this, this.rightSidebar, 200);
+        this.rightSidebar.minW(200);
     }
 
     @Override

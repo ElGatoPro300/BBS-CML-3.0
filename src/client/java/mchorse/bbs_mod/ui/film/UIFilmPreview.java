@@ -294,7 +294,7 @@ public class UIFilmPreview extends UIElement
             width += button.getFlex().getW();
         }
 
-        this.icons.w(BBSSettings.responsiveInterfaceLayout.get() ? Math.max(1, Math.min(width, this.area.w - 4)) : width);
+        this.icons.w(width);
     }
 
     private void renderTransportHighlights(UIContext context)

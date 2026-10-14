@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "İnterfeys dili",
     "bbs.config.appearance.primary_color": "Əsas rəng",
     "bbs.config.appearance.primary_color-comment": "İnterfeysin hər yerində istifadə olunan rəng",
-    "bbs.config.appearance.responsive_ui_layout": "Uyğunlaşan interfeys düzümü",
-    "bbs.config.appearance.responsive_ui_layout-comment": "İnterfeys miqyasını saxlayaraq panelləri və pəncərələri mövcud sahəyə uyğunlaşdırır.",
     "bbs.config.appearance.secondary_color": "İkinci dərəcəli rəng",
     "bbs.config.appearance.secondary_color-comment": "GUI sistemində gradientlər üçün istifadə edilən ikinci vurğu rəngi",
     "bbs.config.appearance.surface_blur": "Blur effekti",

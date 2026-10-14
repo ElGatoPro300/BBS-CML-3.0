@@ -1,13 +1,11 @@
 package mchorse.bbs_mod.ui.utils.resizers.layout;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.resizers.AutomaticResizer;
 import mchorse.bbs_mod.ui.utils.resizers.ChildResizer;
 import mchorse.bbs_mod.ui.utils.resizers.IResizer;
-import mchorse.bbs_mod.utils.ResponsiveRowLayout;
 
 import java.util.List;
 
@@ -39,9 +37,7 @@ public class RowResizer extends AutomaticResizer
      */
     private boolean reverse;
 
-    private boolean responsive;
     private boolean scroll;
-    private int[][] wrapped;
 
     public static RowResizer apply(UIElement element, int margin)
     {
@@ -55,13 +51,6 @@ public class RowResizer extends AutomaticResizer
     protected RowResizer(UIElement parent, int margin)
     {
         super(parent, margin);
-    }
-
-    public RowResizer responsive()
-    {
-        this.responsive = true;
-
-        return this;
     }
 
     public RowResizer preferred(int index)
@@ -97,8 +86,6 @@ public class RowResizer extends AutomaticResizer
     {
         List<ChildResizer> resizers = this.getResizers();
 
-        this.wrapped = this.measureWrapped(resizers);
-
         this.i = this.x = this.w = 0;
         this.count = resizers.size();
 
@@ -117,25 +104,6 @@ public class RowResizer extends AutomaticResizer
     @Override
     public void apply(Area area, IResizer resizer, ChildResizer child)
     {
-        /* A containing column may have assigned the row's width after its initial pass. */
-        if (this.i == 0)
-        {
-            this.wrapped = this.measureWrapped(this.getResizers());
-        }
-
-        if (this.wrapped != null)
-        {
-            int[] cell = this.wrapped[this.i ++];
-            int x = this.reverse ? this.parent.area.w - this.padding - cell[0] - cell[2] : this.padding + cell[0];
-
-            area.set(this.parent.area.x + x + child.element.margin.left,
-                this.parent.area.y + this.padding + cell[1] + child.element.margin.top,
-                Math.max(1, cell[2] - child.element.margin.horizontal()),
-                Math.max(1, cell[3] - child.element.margin.vertical()));
-
-            return;
-        }
-
         List<ChildResizer> resizers = this.getResizers();
         int c = resizers.size();
         int original = this.parent.area.w - this.padding * 2 - this.margin * (c - 1);
@@ -214,20 +182,6 @@ public class RowResizer extends AutomaticResizer
     public int getH()
     {
         List<ChildResizer> resizers = this.getResizers();
-        int[][] cells = this.measureWrapped(resizers);
-
-        if (cells != null)
-        {
-            int height = 0;
-
-            for (int[] cell : cells)
-            {
-                height = Math.max(height, cell[1] + cell[3]);
-            }
-
-            return height + this.padding * 2;
-        }
-
         int h = 0;
 
         for (ChildResizer child : resizers)
@@ -243,31 +197,6 @@ public class RowResizer extends AutomaticResizer
         return h + this.padding * 2;
     }
 
-    private int[][] measureWrapped(List<ChildResizer> children)
-    {
-        if (!this.responsive || this.resize || !BBSSettings.responsiveInterfaceLayout.get() || children.isEmpty() || this.parent.area.w <= 0)
-        {
-            return null;
-        }
-
-        int available = Math.max(1, this.parent.area.w - this.padding * 2);
-        int required = this.margin * (children.size() - 1);
-        int[] widths = new int[children.size()];
-        int[] heights = new int[children.size()];
-
-        for (int i = 0; i < children.size(); i++)
-        {
-            ChildResizer child = children.get(i);
-            int width = this.width > 0 ? this.width : child.resizer == null ? 0 : child.resizer.getW();
-            int height = child.resizer == null ? 0 : child.resizer.getH();
-
-            widths[i] = width > 0 ? width + child.element.margin.horizontal() : 0;
-            heights[i] = Math.max(1, height > 0 ? height : this.height) + child.element.margin.vertical();
-            required += width > 0 ? widths[i] : 56 + child.element.margin.horizontal();
-        }
-
-        return required > available ? ResponsiveRowLayout.measure(available, this.margin, 56, widths, heights) : null;
-    }
     public RowResizer scroll()
     {
         this.resize = true;
@@ -285,6 +214,5 @@ public class RowResizer extends AutomaticResizer
             this.parent.area.scroll.clamp();
         }
     }
-
 
 }

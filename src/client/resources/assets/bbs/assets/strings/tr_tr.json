@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "Arayüz dili",
     "bbs.config.appearance.primary_color": "Birincil renk",
     "bbs.config.appearance.primary_color-comment": "Arayüzün her yerinde kullanılan renk",
-    "bbs.config.appearance.responsive_ui_layout": "Uyarlanabilir arayüz düzeni",
-    "bbs.config.appearance.responsive_ui_layout-comment": "Arayüz ölçeğinizi koruyarak panelleri ve pencereleri kullanılabilir alana uyarlar.",
     "bbs.config.appearance.secondary_color": "İkincil renk",
     "bbs.config.appearance.secondary_color-comment": "Arayüz sisteminde degradeler için kullanılan ikincil vurgu rengi",
     "bbs.config.appearance.surface_blur": "Bulanıklık efekti",

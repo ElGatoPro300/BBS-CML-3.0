@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
-import mchorse.bbs_mod.settings.values.ui.EditorLayoutSizing;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -41,7 +40,6 @@ public class FilmDockLayout
 
     private int viewportWidth = -1;
     private int viewportHeight = -1;
-    private boolean responsiveViewport;
 
     private final List<DockLayoutSnapshot> layoutUndo = new ArrayList<>();
     private EditorLayoutNode splitterDragUndoRoot;
@@ -265,8 +263,6 @@ public class FilmDockLayout
             this.host.setLayoutRoot(root);
         }
 
-        root = this.fitViewport(root);
-
         EditorLayoutNode passRoot = this.effectiveLayoutTree(root);
         List<EditorLayoutNode.SplitterNode> splitters = new ArrayList<>();
 
@@ -455,27 +451,17 @@ public class FilmDockLayout
         this.host.onDockLayoutApplied();
     }
 
-    private EditorLayoutNode fitViewport(EditorLayoutNode root)
-    {
-        UIElement parent = this.host.getDockParent();
-
-        return BBSSettings.responsiveInterfaceLayout.get()
-            ? EditorLayoutSizing.fit(root, parent.area.w, parent.area.h) : root;
-    }
-
     public void refreshViewport()
     {
         UIElement parent = this.host.getDockParent();
-        boolean responsive = BBSSettings.responsiveInterfaceLayout.get();
 
-        if (this.viewportWidth != parent.area.w || this.viewportHeight != parent.area.h || this.responsiveViewport != responsive)
+        if (this.viewportWidth != parent.area.w || this.viewportHeight != parent.area.h)
         {
             this.viewportWidth = parent.area.w;
             this.viewportHeight = parent.area.h;
-            this.responsiveViewport = responsive;
             EditorLayoutNode root = this.host.getLayoutRoot();
 
-            this.updateBoundsOnly(root, this.effectiveLayoutTree(this.fitViewport(root)));
+            this.updateBoundsOnly(root, this.effectiveLayoutTree(root));
         }
     }
 
