@@ -488,7 +488,7 @@ public class UIModifiersTimelineView extends UIElement
      * <ul>
      *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
      *   <li>Expanded dope child: factory only (value field + param label).</li>
-     *   <li>Expanded companion weight (scope/mask/targets): factory only, clamped 0…1.</li>
+     *   <li>Expanded companion weight (scope/mask/targets/replay): factory only, clamped 0…1.</li>
      *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
      */
@@ -598,7 +598,9 @@ public class UIModifiersTimelineView extends UIElement
             || ModifierKeyframeColumnSync.isPackageParam(paramId)
             || ModifierKeyframePaths.isMaskPath(sheet.id)
             || ModifierKeyframePaths.isScopePath(sheet.id)
-            || ModifierKeyframePaths.isTargetPath(sheet.id))
+            || ModifierKeyframePaths.isTargetPath(sheet.id)
+            || ModifierKeyframePaths.isReplayPath(sheet.id)
+            || ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
         {
             return false;
         }
@@ -624,7 +626,8 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Expanded companion scope / mask / limb-target rows: factory-only numeric weights.
+     * Expanded companion weight rows (scope / mask / targets / replay bindings):
+     * factory-only numeric weights clamped 0…1 — never the full modifier inspector.
      */
     private boolean isExpandedCompanionWeightSheet(UIKeyframeSheet sheet)
     {
@@ -642,7 +645,8 @@ public class UIModifiersTimelineView extends UIElement
 
         if (!ModifierKeyframePaths.isMaskPath(sheet.id)
             && !ModifierKeyframePaths.isScopePath(sheet.id)
-            && !ModifierKeyframePaths.isTargetPath(sheet.id))
+            && !ModifierKeyframePaths.isTargetPath(sheet.id)
+            && !ModifierKeyframePaths.isReplayPath(sheet.id))
         {
             return false;
         }
@@ -1233,7 +1237,9 @@ public class UIModifiersTimelineView extends UIElement
 
         return !ModifierKeyframePaths.isMaskPath(sheet.id)
             && !ModifierKeyframePaths.isScopePath(sheet.id)
-            && !ModifierKeyframePaths.isTargetPath(sheet.id);
+            && !ModifierKeyframePaths.isTargetPath(sheet.id)
+            && !ModifierKeyframePaths.isReplayPath(sheet.id)
+            && !ModifierKeyframePaths.isPhaseExtraPath(sheet.id);
     }
 
     /**
