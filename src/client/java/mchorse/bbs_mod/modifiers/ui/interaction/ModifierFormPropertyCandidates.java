@@ -2,9 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.interaction;
 
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
-import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayBindingFormCompat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -40,20 +38,6 @@ public final class ModifierFormPropertyCandidates
 
     public static boolean isOverlayable(Form form, String path)
     {
-        if (path == null || path.isEmpty())
-        {
-            return false;
-        }
-
-        BaseValueBasic property = FormUtils.getProperty(form, path);
-
-        if (property == null || !property.isVisible())
-        {
-            return false;
-        }
-
-        IOverlayChannelProvider provider = KeyframeFactories.resolveOverlayProvider(property);
-
-        return provider != null && provider.supportsKeyframeOverlay();
+        return ModifierReplayBindingFormCompat.isOverlayableFormPath(form, path);
     }
 }

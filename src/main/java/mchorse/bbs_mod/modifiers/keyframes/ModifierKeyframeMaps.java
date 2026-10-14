@@ -198,6 +198,48 @@ public class ModifierKeyframeMaps extends ValueGroup
     }
 
     /**
+     * Drops companion weight channels for one Replay binding under both banks
+     * ({@code …/replay/&lt;bindingId&gt;/…}). Used when bake demote strips
+     * film-only bindings so ids can be reused without orphan keys.
+     */
+    public void removeChannelsForReplayBinding(String instanceId, String bindingId)
+    {
+        if (instanceId == null || instanceId.isEmpty()
+            || bindingId == null || bindingId.isEmpty())
+        {
+            return;
+        }
+
+        String instancePrefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        if (instancePrefix.isEmpty())
+        {
+            return;
+        }
+
+        Iterator<Map.Entry<String, KeyframeChannel<?>>> iterator = this.channels.entrySet().iterator();
+
+        while (iterator.hasNext())
+        {
+            Map.Entry<String, KeyframeChannel<?>> entry = iterator.next();
+            String path = entry.getKey();
+
+            if (path == null || !path.startsWith(instancePrefix))
+            {
+                continue;
+            }
+
+            if (!bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path)))
+            {
+                continue;
+            }
+
+            this.remove(entry.getValue());
+            iterator.remove();
+        }
+    }
+
+    /**
      * Undo/redo safety: channel ids contain {@code '/'} and empty channels are
      * omitted from {@link #toData()}, so a later maps reload can drop a path that
      * a {@code ValueChangeUndo} still points at. Recreate the channel from the

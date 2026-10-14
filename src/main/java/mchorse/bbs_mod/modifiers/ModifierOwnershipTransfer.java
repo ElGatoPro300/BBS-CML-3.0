@@ -11,14 +11,17 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayBindingFormCompat;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -88,9 +91,12 @@ public final class ModifierOwnershipTransfer
     }
 
     /**
-     * Bake animatable params at {@code tick} into the instance fields, move the
-     * same object from {@code contextStack} onto {@code form.modifiers} (append).
-     * Keyframe channels are <em>not</em> cleared — they keep overriding defaults.
+     * Bake animatable params at {@code tick} into the instance fields, strip
+     * Replay bindings that are not form Properties–compatible (and their
+     * companion keys), then move the same object from {@code contextStack}
+     * onto {@code form.modifiers} (append). Remaining keyframe channels are
+     * <em>not</em> cleared — they keep overriding defaults. Scope is left as-is
+     * even if {@code replayBindings} becomes empty.
      */
     public static void demoteContextToForm(
         Form form,
@@ -107,6 +113,7 @@ public final class ModifierOwnershipTransfer
         }
 
         bakePlayheadIntoDefaults(modifier, maps, keyframeContext, tick);
+        stripIncompatibleReplayBindings(form, modifier, maps);
 
         if (contextStack.findByInstanceId(modifier.instanceId.get()) != null)
         {
@@ -116,6 +123,50 @@ public final class ModifierOwnershipTransfer
         if (form.modifiers.findByInstanceId(modifier.instanceId.get()) == null)
         {
             form.modifiers.addModifier(modifier);
+        }
+    }
+
+    /**
+     * Removes film-only / unresolved Replay bindings (e.g. {@code bodyYaw}) and
+     * drops their {@code replay/&lt;bindingId&gt;/…} companion channels from
+     * {@code maps}. Drag ownership transfer does not call this.
+     */
+    public static void stripIncompatibleReplayBindings(
+        Form form,
+        Modifier modifier,
+        ModifierKeyframeMaps maps
+    )
+    {
+        if (form == null || modifier == null || modifier.replayBindings.size() == 0)
+        {
+            return;
+        }
+
+        List<ModifierReplayBinding> drop = new ArrayList<>();
+
+        for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
+        {
+            if (!ModifierReplayBindingFormCompat.isCompatibleWithForm(form, binding))
+            {
+                drop.add(binding);
+            }
+        }
+
+        if (drop.isEmpty())
+        {
+            return;
+        }
+
+        String instanceId = modifier.instanceId.get();
+
+        for (ModifierReplayBinding binding : drop)
+        {
+            if (maps != null)
+            {
+                maps.removeChannelsForReplayBinding(instanceId, binding.bindingId.get());
+            }
+
+            modifier.replayBindings.removeBinding(binding);
         }
     }
 
