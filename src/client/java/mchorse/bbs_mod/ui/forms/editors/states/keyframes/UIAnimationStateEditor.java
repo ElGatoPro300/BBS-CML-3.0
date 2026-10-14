@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.states.keyframes;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -271,13 +272,15 @@ public class UIAnimationStateEditor extends UIElement
 
     private void flushForm(List<UIKeyframeSheet> sheets, List<UIKeyframeSheet> formSheets, Form form)
     {
-        sheets.addAll(formSheets);
-        formSheets.clear();
-
-        if (form instanceof ModelForm modelForm)
+        for (UIKeyframeSheet sheet : formSheets)
         {
-            UIReplaysEditorUtils.addBoneTrackSheets(modelForm, this.state.properties, sheets);
+            sheets.add(sheet);
+            if (sheet.channel.getFactory() == KeyframeFactories.POSE && PerLimbService.isPoseName(StringUtils.fileName(sheet.id)))
+            {
+                UIReplaysEditorUtils.addBoneTrackSheets(form, this.state.properties, sheets, null, StringUtils.fileName(sheet.id));
+            }
         }
+        formSheets.clear();
     }
 
     public boolean clickViewport(UIContext context, StencilFormFramebuffer stencil)

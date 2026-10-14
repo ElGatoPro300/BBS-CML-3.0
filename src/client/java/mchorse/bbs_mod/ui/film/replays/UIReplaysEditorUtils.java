@@ -104,6 +104,12 @@ public class UIReplaysEditorUtils
         Map<String, TreeGuides.Meta> metaBySheetId
     )
     {
+        addBoneTrackSheets(modelForm, properties, out, metaBySheetId, "pose");
+    }
+
+    public static void addBoneTrackSheets(Form modelForm, FormProperties properties, List<UIKeyframeSheet> out,
+        Map<String, TreeGuides.Meta> metaBySheetId, String pose)
+    {
         if (!(modelForm instanceof IPosedForm posedForm) || !posedForm.hasBoneTracks())
         {
             return;
@@ -157,7 +163,7 @@ public class UIReplaysEditorUtils
         Map<String, Integer> parentToColor = new HashMap<>();
         int[] hueIndex = {0};
 
-        emitBoneSheets(rootNodes, 1, 0, modelForm, parentOf, properties, parentToColor, hueIndex, out, metaBySheetId);
+        emitBoneSheets(rootNodes, 1, 0, modelForm, pose, parentOf, properties, parentToColor, hueIndex, out, metaBySheetId);
     }
 
     private static List<BoneNode> buildBoneNodes(IModel model, Collection<String> bones, Collection<String> disabledBones)
@@ -189,6 +195,7 @@ public class UIReplaysEditorUtils
         int depth,
         int lines,
         Form modelForm,
+        String pose,
         Function<String, String> parentOf,
         FormProperties properties,
         Map<String, Integer> parentToColor,
@@ -209,11 +216,12 @@ public class UIReplaysEditorUtils
             );
 
             String path = FormUtils.getPath(modelForm);
-            String boneKey = PerLimbService.toPoseBoneKey(path, bone);
+            String boneKey = PerLimbService.toPoseBoneKey(path, pose, bone);
 
             String title = path.isEmpty() ? bone : path + "/" + bone;
             KeyframeChannel channel = properties.registerChannel(boneKey, KeyframeFactories.POSE_TRANSFORM);
             ValueTransform transform = new ValueTransform(boneKey, new PoseTransform());
+            transform.setParent(modelForm.get(pose));
 
             out.add(new UIKeyframeSheet(boneKey, IKey.constant(title), color, false, channel, transform, true));
 
@@ -229,6 +237,7 @@ public class UIReplaysEditorUtils
                 depth + 1,
                 childLines,
                 modelForm,
+                pose,
                 parentOf,
                 properties,
                 parentToColor,
@@ -288,7 +297,10 @@ public class UIReplaysEditorUtils
         }
 
         String path = FormUtils.getPath(form);
-        String boneKey = PerLimbService.toPoseBoneKey(path, bone);
+        UIKeyframeSheet active = getActivePoseSheet(keyframeEditor, path);
+        PerLimbService.PoseBonePath activeBone = active == null ? null : PerLimbService.parsePoseBonePath(active.id);
+        String pose = activeBone != null ? activeBone.pose() : active != null ? StringUtils.fileName(active.id) : "pose";
+        String boneKey = PerLimbService.toPoseBoneKey(path, pose, bone);
 
         if (!insert && BBSSettings.posePreKeyframes.get() && preparePoseFrame(keyframeEditor, cursor, path, bone, boneKey))
         {
@@ -351,7 +363,8 @@ public class UIReplaysEditorUtils
         IUIKeyframeGraph graph = editor.view.getGraph();
         UIKeyframeSheet active = editor.editor == null ? null : graph.getSheet(editor.editor.getKeyframe());
         String prefix = path.isEmpty() ? "" : path + FormUtils.PATH_SEPARATOR;
-        UIKeyframeSheet parent = isPoseSheet(active, path) ? active : graph.getSheet(prefix + "pose");
+        PerLimbService.PoseBonePath bonePath = PerLimbService.parsePoseBonePath(boneKey);
+        UIKeyframeSheet parent = isPoseSheet(active, path) ? active : graph.getSheet(prefix + bonePath.pose());
 
         if (parent == null)
         {
@@ -523,7 +536,7 @@ public class UIReplaysEditorUtils
 
         String prefix = formPath.isEmpty() ? "" : formPath + FormUtils.PATH_SEPARATOR;
 
-        return sheet.id.equals(prefix + "pose") || sheet.id.equals(prefix + "pose_overlay");
+        return sheet.id.startsWith(prefix) && PerLimbService.isPoseName(sheet.id.substring(prefix.length()));
     }
 
     private static void forceSelectInSheet(IUIKeyframeGraph graph, UIKeyframeSheet sheet, Keyframe keyframe)
@@ -617,7 +630,9 @@ public class UIReplaysEditorUtils
             return;
         }
 
-        String formPath = poseSheet.id.equals("pose") ? "" : poseSheet.id.substring(0, poseSheet.id.length() - (FormUtils.PATH_SEPARATOR + "pose").length());
+        String layer = StringUtils.fileName(poseSheet.id);
+        int slash = poseSheet.id.lastIndexOf(FormUtils.PATH_SEPARATOR);
+        String formPath = slash < 0 ? "" : poseSheet.id.substring(0, slash);
         Form form = formPath.isEmpty() ? replay.form.get() : FormUtils.getForm(replay.form.get(), formPath);
 
         if (!(form instanceof ModelForm targetModelForm))
@@ -656,7 +671,7 @@ public class UIReplaysEditorUtils
 
             for (String bone : bones)
             {
-                String boneKey = PerLimbService.toPoseBoneKey(formPath, bone);
+                String boneKey = PerLimbService.toPoseBoneKey(formPath, layer, bone);
                 KeyframeChannel<PoseTransform> limbChannel = (KeyframeChannel<PoseTransform>) replay.properties.getOrCreate(form, boneKey);
 
                 if (limbChannel == null)
@@ -665,7 +680,7 @@ public class UIReplaysEditorUtils
                 }
 
                 PoseTransform transform = pose.get(bone);
-                PoseTransform copy = (PoseTransform) transform.copy();
+                PoseTransform copy = transform == null ? new PoseTransform() : (PoseTransform) transform.copy();
                 int index = limbChannel.insert(tick, copy);
                 Keyframe<PoseTransform> limbKf = limbChannel.get(index);
 
