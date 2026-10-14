@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "Wypala wartości playheada do domyślnych form i przenosi modyfikator do Form.modifiers. Przeciąganie form/film tylko przenosi własność i zachowuje klucze.",
     "bbs.ui.forms.editors.modifiers.amount": "Siła",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Kości",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Wszystkie",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Wartość",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanały",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(brak toru)",

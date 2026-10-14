@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "A playhead értékeket a form alapértelmezéseibe süti, majd a módosítót a Form.modifiers-be helyezi. A form/film közötti húzás csak a tulajdonjogot viszi át, a kulcsokat megtartja.",
     "bbs.ui.forms.editors.modifiers.amount": "Erősség",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Összes",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Érték",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Csatornák",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(hiányzó sáv)",

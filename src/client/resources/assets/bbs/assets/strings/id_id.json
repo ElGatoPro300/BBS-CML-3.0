@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "Bake nilai playhead ke default form lalu pindahkan modifier ke Form.modifiers. Menyeret form/film hanya mentransfer kepemilikan dan menjaga key.",
     "bbs.ui.forms.editors.modifiers.amount": "Jumlah",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Tulang",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Semua",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Nilai",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Saluran",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(trek hilang)",

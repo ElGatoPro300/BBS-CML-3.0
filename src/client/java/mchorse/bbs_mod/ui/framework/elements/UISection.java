@@ -329,6 +329,24 @@ public class UISection extends UIElement
         }
     }
 
+    /**
+     * Optional leading icon after the chevron (e.g. Replay binding track icon).
+     * {@code null} or {@link Icons#NONE} skips the slot.
+     */
+    protected Icon getHeaderLeadingIcon()
+    {
+        return null;
+    }
+
+    /**
+     * Optional RGB accent for header wash / subclasses. {@code 0} = none.
+     * Alpha bits are ignored; callers apply their own.
+     */
+    protected int getHeaderAccentRgb()
+    {
+        return 0;
+    }
+
     private void paintBar(UIContext context, UILabel title)
     {
         Area bar = title.area;
@@ -349,17 +367,40 @@ public class UISection extends UIElement
 
         context.batcher.box(bar.x, bar.y, bar.ex(), bar.ey(), headerBg);
 
+        int accentRgb = this.getHeaderAccentRgb() & Colors.RGB;
+
+        if (accentRgb != 0)
+        {
+            /* Soft → fade header wash (2.2-style track / ColorfulContextAction). */
+            context.batcher.gradientHBox(
+                bar.x,
+                bar.y,
+                bar.ex(),
+                bar.ey(),
+                Colors.setA(accentRgb, 0.28F),
+                Colors.setA(accentRgb, 0.04F)
+            );
+        }
+
         Icon chevron = this.animation.getProgress() > 0.5F ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW;
         int ix = bar.x + 4;
         int iy = bar.my() - chevron.h / 2;
 
         context.batcher.icon(chevron, hover ? Colors.WHITE : 0xFFCCCCCC, ix, iy);
 
-        int textX = ix + chevron.w + 4;
-        int maxW = Math.max(8, bar.ex() - textX - 4);
+        int cursor = ix + chevron.w + 4;
+        Icon leading = this.getHeaderLeadingIcon();
+
+        if (leading != null && leading != Icons.NONE && leading.w > 0)
+        {
+            context.batcher.icon(leading, hover ? Colors.WHITE : 0xFFCCCCCC, cursor, bar.my() - leading.h / 2);
+            cursor += leading.w + 4;
+        }
+
+        int maxW = Math.max(8, bar.ex() - cursor - 4);
         String text = font.limitToWidth(title.label.get(), maxW);
 
-        context.batcher.textShadow(text, textX, bar.my() - font.getHeight() / 2, Colors.WHITE);
+        context.batcher.textShadow(text, cursor, bar.my() - font.getHeight() / 2, Colors.WHITE);
 
         if (this.animation.getProgress() > 0.05F)
         {

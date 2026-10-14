@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "مقادیر playhead را در پیش‌فرض‌های فرم می‌پزد و اصلاح‌گر را به Form.modifiers منتقل می‌کند. کشیدن بین form/film فقط مالکیت را جابه‌جا می‌کند و کلیدها را نگه می‌دارد.",
     "bbs.ui.forms.editors.modifiers.amount": "مقدار",
     "bbs.ui.forms.editors.modifiers.binding_bones": "استخوان‌ها",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "همه",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "مقدار",
     "bbs.ui.forms.editors.modifiers.binding_channels": "کانال‌ها",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ترک موجود نیست)",

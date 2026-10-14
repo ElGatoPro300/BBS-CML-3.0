@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "אופה את ערכי ה-playhead לברירות המחדל של הטופס ומעביר את המשנה ל-Form.modifiers. גרירה בין form/film רק מעבירה בעלות ושומרת מפתחות.",
     "bbs.ui.forms.editors.modifiers.amount": "עוצמה",
     "bbs.ui.forms.editors.modifiers.binding_bones": "עצמות",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "הכל",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "ערך",
     "bbs.ui.forms.editors.modifiers.binding_channels": "ערוצים",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(מסלול חסר)",

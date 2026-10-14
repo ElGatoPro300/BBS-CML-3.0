@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "Grava os valores do playhead nos padrões do form e move o modificador para Form.modifiers. Arrastar entre form/film só transfere a propriedade e mantém as keys.",
     "bbs.ui.forms.editors.modifiers.amount": "Intensidade",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Valor",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canais",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(faixa ausente)",

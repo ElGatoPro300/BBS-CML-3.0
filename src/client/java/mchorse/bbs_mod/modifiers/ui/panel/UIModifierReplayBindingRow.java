@@ -18,6 +18,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -242,10 +243,10 @@ public class UIModifierReplayBindingRow extends UISection
 
         for (String channelId : options)
         {
-            boolean on = selected.contains(channelId) || selected.contains("*");
+            boolean on = selected.contains(channelId) || selected.contains(KeyframeOverlayChannels.SCALAR);
             String id = channelId;
             UIToggle toggle = new UIToggle(
-                IKey.constant(channelId),
+                channelDisplayLabel(channelId, options),
                 on,
                 (b) -> this.writeChannel(id, b.getValue(), options)
             );
@@ -263,8 +264,8 @@ public class UIModifierReplayBindingRow extends UISection
             return;
         }
 
-        String primary = selected.contains("*")
-            ? "*"
+        String primary = selected.contains(KeyframeOverlayChannels.SCALAR)
+            ? KeyframeOverlayChannels.SCALAR
             : options.stream().filter(selected::contains).findFirst().orElse(null);
 
         if (primary == null)
@@ -292,10 +293,42 @@ public class UIModifierReplayBindingRow extends UISection
         this.fields.add(UI.labelRow(
             UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
                 IKey.constant(this.binding.targetPath.get()),
-                IKey.constant(primary)
+                channelDisplayLabel(primary, options)
             ),
             trackpad
         ));
+    }
+
+    /**
+     * Display label for a channel id. Persisted id {@code *} stays
+     * {@link KeyframeOverlayChannels#SCALAR}; UI shows Value (scalar) or All
+     * (wildcard over named sub-channels).
+     */
+    private static IKey channelDisplayLabel(String channelId, List<String> options)
+    {
+        if (!KeyframeOverlayChannels.SCALAR.equals(channelId))
+        {
+            return IKey.constant(channelId == null ? "" : channelId);
+        }
+
+        boolean multiNamed = false;
+
+        if (options != null)
+        {
+            for (String option : options)
+            {
+                if (option != null && !option.isEmpty() && !KeyframeOverlayChannels.SCALAR.equals(option))
+                {
+                    multiNamed = true;
+
+                    break;
+                }
+            }
+        }
+
+        return multiNamed
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_ALL
+            : UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_VALUE;
     }
 
     private boolean shouldOfferCompactWeight()
@@ -361,18 +394,19 @@ public class UIModifierReplayBindingRow extends UISection
 
         Set<String> next = new HashSet<>(this.binding.channels.get());
 
-        if ("*".equals(channelId) || options.size() == 1 && options.contains("*"))
+        if (KeyframeOverlayChannels.SCALAR.equals(channelId)
+            || options.size() == 1 && options.contains(KeyframeOverlayChannels.SCALAR))
         {
             next.clear();
 
             if (on)
             {
-                next.add("*");
+                next.add(KeyframeOverlayChannels.SCALAR);
             }
         }
         else
         {
-            next.remove("*");
+            next.remove(KeyframeOverlayChannels.SCALAR);
 
             if (on)
             {
@@ -395,8 +429,9 @@ public class UIModifierReplayBindingRow extends UISection
             return;
         }
 
-        String id = "*".equals(channelId) || options.size() == 1 && options.contains("*")
-            ? "*"
+        String id = KeyframeOverlayChannels.SCALAR.equals(channelId)
+            || options.size() == 1 && options.contains(KeyframeOverlayChannels.SCALAR)
+            ? KeyframeOverlayChannels.SCALAR
             : channelId;
         String param = ModifierKeyframePaths.replayChannelParam(this.binding.bindingId.get(), id);
 
@@ -762,49 +797,80 @@ public class UIModifierReplayBindingRow extends UISection
     }
 
     @Override
-    public void render(UIContext context)
+    protected Icon getHeaderLeadingIcon()
     {
         if (this.orphan)
         {
-            context.batcher.box(
-                this.title.area.x,
-                this.title.area.y,
-                this.title.area.ex(),
-                this.title.area.ey(),
-                Colors.setA(Colors.RED, 0.28F)
-            );
+            return null;
         }
-        else
+
+        String path = this.binding.targetPath.get();
+
+        if (path == null || path.isEmpty())
         {
-            int wash = familyWash(this.binding.timelineFamily.get());
-
-            if (wash != 0)
-            {
-                context.batcher.box(
-                    this.title.area.x,
-                    this.title.area.y,
-                    this.title.area.ex(),
-                    this.title.area.ey(),
-                    wash
-                );
-            }
+            return null;
         }
 
-        super.render(context);
+        Icon icon = UIReplaysEditor.getIcon(path);
+
+        return icon == null || icon == Icons.NONE ? null : icon;
     }
 
-    private static int familyWash(String family)
+    @Override
+    protected int getHeaderAccentRgb()
     {
-        if (family == null || family.isEmpty())
+        if (this.orphan)
         {
             return 0;
         }
 
-        int hash = family.hashCode();
-        int r = 40 + (hash & 0x3F);
-        int g = 40 + ((hash >> 6) & 0x3F);
-        int b = 40 + ((hash >> 12) & 0x3F);
+        return this.resolveTrackColorRgb();
+    }
 
-        return Colors.setA((r << 16) | (g << 8) | b, 0.22F);
+    @Override
+    public void render(UIContext context)
+    {
+        /* Accent after {@link UISection} surface so the recessed fill does not cover it. */
+        super.render(context);
+
+        if (this.orphan)
+        {
+            /* Full section so orphans stay obvious next to red-ish track accents. */
+            context.batcher.box(
+                this.area.x,
+                this.area.y,
+                this.area.ex(),
+                this.area.ey(),
+                Colors.setA(Colors.RED, 0.32F)
+            );
+        }
+        else
+        {
+            int rgb = this.resolveTrackColorRgb();
+
+            if (rgb != 0 && this.title != null && this.title.area.h > 0)
+            {
+                /* Header only — align to title bar, not the padded section outer box. */
+                context.batcher.box(
+                    this.area.x,
+                    this.title.area.y,
+                    this.area.x + 2,
+                    this.title.area.ey(),
+                    Colors.A100 | rgb
+                );
+            }
+        }
+    }
+
+    private int resolveTrackColorRgb()
+    {
+        String path = this.binding.targetPath.get();
+
+        if (path == null || path.isEmpty())
+        {
+            return 0;
+        }
+
+        return UIReplaysEditor.getColor(path) & Colors.RGB;
     }
 }

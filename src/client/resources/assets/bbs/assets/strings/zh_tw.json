@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "將播放頭數值烘焙到形態預設值，並把修改器移到 Form.modifiers。在 form/film 間拖曳僅轉移所有權並保留關鍵幀。",
     "bbs.ui.forms.editors.modifiers.amount": "強度",
     "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "全部",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "數值",
     "bbs.ui.forms.editors.modifiers.binding_channels": "通道",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(缺少軌道)",

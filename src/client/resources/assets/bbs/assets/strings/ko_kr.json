@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "플레이헤드 값을 폼 기본값에 굽고 수정자를 Form.modifiers로 옮깁니다. form/film 사이 드래그는 소유권만 옮기고 키는 유지합니다.",
     "bbs.ui.forms.editors.modifiers.amount": "강도",
     "bbs.ui.forms.editors.modifiers.binding_bones": "본",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "모두",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "값",
     "bbs.ui.forms.editors.modifiers.binding_channels": "채널",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(트랙 없음)",

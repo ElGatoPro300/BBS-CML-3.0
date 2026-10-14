@@ -1366,6 +1366,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "Hornea los valores del cabezal en los valores por defecto del form y mueve el modificador a Form.modifiers. Arrastrar entre form/film solo transfiere la propiedad y conserva las keys.",
     "bbs.ui.forms.editors.modifiers.amount": "Cantidad",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Huesos",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Valor",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canales",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(pista ausente)",

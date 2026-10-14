@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "Запекает значения на курсоре в значения формы по умолчанию и переносит модификатор в Form.modifiers. Перетаскивание form/film только меняет владение и сохраняет ключи.",
     "bbs.ui.forms.editors.modifiers.amount": "Сила",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Кости",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "Все",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Значение",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Каналы",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(нет дорожки)",

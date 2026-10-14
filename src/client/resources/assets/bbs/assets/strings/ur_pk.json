@@ -1364,6 +1364,8 @@
     "bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip": "پلے ہیڈ کی قدروں کو فارم ڈیفالٹس میں بیک کر کے موڈيفائر Form.modifiers میں منتقل کرتا ہے۔ form/film کے درمیان کھینچنا صرف ملکیت منتقل کرتا ہے اور کیز رکھتا ہے۔",
     "bbs.ui.forms.editors.modifiers.amount": "مقدار",
     "bbs.ui.forms.editors.modifiers.binding_bones": "ہڈیاں",
+    "bbs.ui.forms.editors.modifiers.binding_channel_all": "سب",
+    "bbs.ui.forms.editors.modifiers.binding_channel_value": "قدر",
     "bbs.ui.forms.editors.modifiers.binding_channels": "چینلز",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
     "bbs.ui.forms.editors.modifiers.binding_missing": "(ٹریک غائب)",

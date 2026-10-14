@@ -812,6 +812,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.binding_missing");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_FAMILY = L10n.lang("bbs.ui.forms.editors.modifiers.binding_family");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channels");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_VALUE = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_value");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_all");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.binding_bones");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.binding_weight");
     public static final IKey FORMS_EDITORS_MODIFIERS_VALUE_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.value_pick");
