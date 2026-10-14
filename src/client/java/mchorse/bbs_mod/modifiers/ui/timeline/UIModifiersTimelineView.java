@@ -725,8 +725,9 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Expanded companion weight rows (scope / mask / targets / replay bindings):
-     * factory-only numeric weights clamped 0…1 — never the full modifier inspector.
+     * Expanded companion weight rows (scope / mask / targets / replay bindings).
+     * Side-panel routing: mask/scope/targets → factory-only 0…1; replay → factory
+     * + single binding UISection (see {@link #createModifierKeyframeSidePanel}).
      */
     private boolean isExpandedCompanionWeightSheet(UIKeyframeSheet sheet)
     {

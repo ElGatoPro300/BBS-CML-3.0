@@ -1,7 +1,7 @@
 # Replay multi-track + binding UI — fix plan
 
 > **Status:** In progress (product answers 2026-10-15).  
-> **Progress:** Phases A–D landed. E–F not started.  
+> **Progress:** Phases A–E landed. F not started.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -73,9 +73,14 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - How-to note tightened in [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
 - **DoD:** Companions off → no `replay/…` weight rows; Phase group unchanged.
 
-### Phase E — Dope amount/speed/phase unchanged
+### Phase E — Dope amount/speed/phase unchanged ✅
 
-- Regression check only: those sheets remain factory-only (already true after A for non-replay).
+- **Verified (no behavior change):** expanded-bank side-panel routing in
+  `UIModifiersTimelineView.createModifierKeyframeSidePanel`:
+  - `amount` / `speed` / general `phase` → `isExpandedDopeChildSheet` → **factory only**
+  - `phase/limb/…` / `phase/bindings/…` → `isExpandedPhaseExtraSheet` → **factory only**
+  - Neither path mounts a binding list or full inspector (Phase C only touches
+    `replay/<bindingId>/…` companion weights).
 - **DoD:** amount/speed/phase / `phase/bindings` still no full binding list.
 
 ### Phase F — Insert weight keys at 1

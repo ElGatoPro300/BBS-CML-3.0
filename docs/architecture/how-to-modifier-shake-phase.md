@@ -58,6 +58,10 @@ Expanded bank: always-visible **Phase** subgroup under the modifier package
 | `phase/bindings/<id>` | Replay binding exists |
 | `phase/bindings/<id>/bones/<bone>` | Pose binding + bone in binding |
 
+Selecting a key on **amount / speed / general `phase` / `phase/…` extras** opens
+the keyframe factory only (no Replay binding list). Binding weight tracks under
+**Show companion tracks** are separate (`replay/<bindingId>/…`).
+
 Compact bank: package track still keys amount/speed/phase together; open expanded
 (or use the inspector) for extras.
 
