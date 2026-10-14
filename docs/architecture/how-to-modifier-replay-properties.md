@@ -55,7 +55,8 @@ ephemeral pose copies for pose-track bindings.
 5. Expand the binding row:
    - **Phase** trackpad (always shown with a timeline sink; not companion-gated) —
      offsets this binding’s shake wave. See [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md).
-   - **Numeric:** channel toggles (`*` or shape-key ids).
+   - **Numeric:** channel toggles — scalar `*` shows **Apply** (or **All** when
+     several named sub-channels exist); named ids keep their channel name.
    - **Pose:** shared T/R/S mask toggles + bone tree (no body parts) + Phase per
      selected bone (summed with binding Phase + general Phase).
 6. Optional weights (companion-gated):

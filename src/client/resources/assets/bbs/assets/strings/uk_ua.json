@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Сила",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Кістки",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Усі",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Значення",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Застосувати",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Вага",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Канали",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

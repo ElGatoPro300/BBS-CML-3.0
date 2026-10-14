@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Miktar",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Kemikler",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Tümü",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Değer",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Uygula",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Ağırlık",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanallar",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "עוצמה",
     "bbs.ui.forms.editors.modifiers.binding_bones": "עצמות",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "הכל",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "ערך",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "החל",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "משקל",
     "bbs.ui.forms.editors.modifiers.binding_channels": "ערוצים",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

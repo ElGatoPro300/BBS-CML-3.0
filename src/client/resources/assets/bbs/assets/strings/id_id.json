@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Jumlah",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Tulang",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Semua",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Nilai",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Terapkan",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Bobot",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Saluran",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "ความแรง",
     "bbs.ui.forms.editors.modifiers.binding_bones": "กระดูก",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "ทั้งหมด",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "ค่า",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "ใช้",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "น้ำหนัก",
     "bbs.ui.forms.editors.modifiers.binding_channels": "ช่อง",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

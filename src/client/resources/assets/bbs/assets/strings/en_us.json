@@ -1367,7 +1367,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Amount",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Bones",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "All",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Value",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Apply",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Weight",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Channels",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

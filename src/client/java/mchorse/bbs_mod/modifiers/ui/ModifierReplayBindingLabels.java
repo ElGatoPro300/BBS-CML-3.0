@@ -7,9 +7,9 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import java.util.Collection;
 
 /**
- * Shared display labels for Replay binding channel ids (inspector + dope companions).
+ * Shared display labels for Replay binding channel ids (inspector toggles).
  * Persisted id {@code *} stays {@link KeyframeOverlayChannels#SCALAR}; UI shows
- * Value (scalar) or All (wildcard over named sub-channels).
+ * Apply (scalar membership) or All (wildcard over named sub-channels).
  */
 public final class ModifierReplayBindingLabels
 {
@@ -41,6 +41,6 @@ public final class ModifierReplayBindingLabels
 
         return multiNamed
             ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_ALL
-            : UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_VALUE;
+            : UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_APPLY;
     }
 }

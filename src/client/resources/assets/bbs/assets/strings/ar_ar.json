@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "القوة",
     "bbs.ui.forms.editors.modifiers.binding_bones": "العظام",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "الكل",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "القيمة",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "تطبيق",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "الوزن",
     "bbs.ui.forms.editors.modifiers.binding_channels": "القنوات",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

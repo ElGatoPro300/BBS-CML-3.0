@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Cường độ",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Xương",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Tất cả",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Giá trị",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Áp dụng",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Trọng số",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kênh",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",

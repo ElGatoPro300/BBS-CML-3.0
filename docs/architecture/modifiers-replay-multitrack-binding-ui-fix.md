@@ -50,7 +50,7 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - Treat `ModifierKeyframePaths.isReplayPath` like mask/scope/targets in
   `UIModifiersTimelineView.isExpandedCompanionWeightSheet`.
 - Side panel: factory only, primary value clamped **0…1**, **no** full modifier inspector.
-- **DoD:** Selecting a key on `bodyYaw · Value` (Bindings subgroup) does **not** show amount/speed/all bindings.
+- **DoD:** Selecting a key on `bodyYaw · Weight` (Bindings subgroup) does **not** show amount/speed/all bindings.
 - **Commit hint:** `fix(modifiers): treat replay companion weights as factory-only`
 
 ### Phase B — Parent binding sections default collapsed ✅

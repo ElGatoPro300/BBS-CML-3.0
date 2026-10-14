@@ -1365,7 +1365,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Stärke",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Knochen",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Alle",
-    "bbs.ui.forms.editors.modifiers.binding_channel_value": "Wert",
+    "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Anwenden",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Gewicht",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanäle",
     "bbs.ui.forms.editors.modifiers.binding_family": "%s — %s",
