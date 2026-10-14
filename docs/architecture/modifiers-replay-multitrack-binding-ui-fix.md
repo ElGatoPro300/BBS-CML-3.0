@@ -1,0 +1,121 @@
+# Replay multi-track + binding UI — fix plan
+
+> **Status:** In progress (product answers 2026-10-15).  
+> **Progress:** Phase A landed. B–F not started.  
+> **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
+> [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
+> [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
+
+Resume this doc if chat context is lost. Implement **one phase at a time**; mark ✅ when done.
+
+---
+
+## 1. Problem
+
+With Shake (or any type) on **Replay** scope + **expanded / multi-track** bank:
+
+1. Binding **UISections** appear on the package parent **and** incorrectly on individual weight tracks (full parent inspector).
+2. Selecting a key on a binding weight track shows **all** bindings, not one.
+3. Binding weight tracks only exist under **Show companion tracks** (correct) but selecting them mis-routes the side panel.
+4. Inserting a key on a binding weight track can **kill Shake** for that binding: empty channel falls back to weight `1`, but a new key often defaults to `0` → overlay strength 0.
+
+---
+
+## 2. Product decisions (locked)
+
+| # | Decision |
+|---|----------|
+| Tracks in scope | Binding **UISections** (e.g. `bodyYaw — player`), not Phase-only chrome |
+| Weight tracks | Exist **only** when Show companion tracks is on |
+| Parent sections default | Collapsed **only if no saved** `editorLayout` section state; then respect user |
+| Child track UI | Factory header + **one** UISection for that binding; no ↑↓ / delete / Add binding |
+| amount / speed / phase / `phase/…` | Stay factory-only (no binding UISections) |
+| New weight key default | **1** (match empty-channel fallback) |
+
+---
+
+## 3. Why default weight key = 1
+
+`ModifierReplayOverlay.resolveChannelWeight` uses `resolveFloat(…, formDefault=1F)`.  
+No channel / empty → **1**. After insert, channel is non-empty → uses key value. Insert at **0** zeroes the overlay (`delta × 0`). Seeding **1** preserves pre-key behavior.
+
+---
+
+## 4. Implementation phases
+
+### Phase A — `replay/*` factory-only companion weight ✅
+
+- Treat `ModifierKeyframePaths.isReplayPath` like mask/scope/targets in
+  `UIModifiersTimelineView.isExpandedCompanionWeightSheet`.
+- Side panel: factory only, primary value clamped **0…1**, **no** full modifier inspector.
+- **DoD:** Selecting a key on `bodyYaw · Value` (Bindings subgroup) does **not** show amount/speed/all bindings.
+- **Commit hint:** `fix(modifiers): treat replay companion weights as factory-only`
+
+### Phase B — Parent binding sections default collapsed
+
+- When mounting Replay bindings on the **package** inspector (`commonChromeOnly`), UISections
+  default collapsed if `editorLayout` has no saved expanded state for that section path.
+- **DoD:** First open of package after fresh layout → sections collapsed; reopen after user expands → stays open.
+- **Commit hint:** `fix(modifiers): default-collapse replay binding sections when unset`
+
+### Phase C — Child track: single binding UISection
+
+- For expanded `replay/<bindingId>/…` sheets: factory + one `UIModifierReplayBindingRow`
+  for that id (hide move/remove; no Add binding).
+- **DoD:** Child key shows only that binding’s dropbox + keyframe factory chrome.
+- **Commit hint:** `feat(modifiers): single-binding inspector on replay weight tracks`
+
+### Phase D — Confirm weight tracks stay companion-gated
+
+- No code if already correct; verify sheet builder still gates Bindings subgroup on
+  `modifiersShowCompanionTracks`. Document in how-to if needed.
+- **DoD:** Companions off → no `replay/…` weight rows; Phase group unchanged.
+
+### Phase E — Dope amount/speed/phase unchanged
+
+- Regression check only: those sheets remain factory-only (already true after A for non-replay).
+- **DoD:** amount/speed/phase / `phase/bindings` still no full binding list.
+
+### Phase F — Insert weight keys at 1
+
+- When inserting/creating a key on `replay/…` companion weight channels, default value **1**
+  (timeline insert + any getOrCreate seed path that would write 0).
+- **DoD:** First key on a binding weight track keeps Shake visible; drag still can go to 0.
+- **Commit hint:** `fix(modifiers): default replay companion weight keys to 1`
+
+---
+
+## 5. Likely files
+
+| Phase | Files |
+|-------|--------|
+| A | `UIModifiersTimelineView.java` |
+| B | `UIModifierReplayBindingRow` / `UIModifierReplayBindingsSection`, maybe `UISection` default |
+| C | `UIModifiersTimelineView`, `UIModifierReplayBindingRow` (presentation flags) |
+| D | `ModifierKeyframeSheetBuilder` (verify) |
+| E | smoke / timeline view |
+| F | insert path in `UIModifiersTimelineView` / keyframe editor / sink |
+
+---
+
+## 6. Manual test (all phases)
+
+- [ ] Expanded Replay Shake + companions ON: Bindings weight tracks visible.
+- [ ] Package key: all binding sections; collapsed if no saved state.
+- [ ] Weight-track key: factory + one binding only; no Add / reorder / delete on section.
+- [ ] amount/speed/phase keys: factory only.
+- [ ] First key on weight track: Shake still applies (weight 1).
+- [ ] Companions OFF: no weight tracks; Phase group still present.
+
+---
+
+## Sign-off
+
+| Item | Source |
+|------|--------|
+| Binding UISections = whole binding rows, not Phase-only | Product |
+| Weights companion-gated | Product |
+| Collapse default only when unset | Product |
+| Child = factory + single section, no structural actions | Product |
+| Dope floats stay factory-only | Product |
+| Weight insert default 1 | Product |
