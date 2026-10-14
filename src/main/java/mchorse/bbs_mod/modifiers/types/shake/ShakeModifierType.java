@@ -15,8 +15,8 @@ public class ShakeModifierType implements IModifierType
     public static final Link ID = Link.bbs("shake");
 
     /* Compact package track uses params.get(0) — keep a float curve (amount) first. */
-    private static final List<String> ANIMATABLE = List.of("amount", "speed", "envelope", "enabled");
-    private static final List<String> DOPE_TRACKS = List.of("amount", "speed");
+    private static final List<String> ANIMATABLE = List.of("amount", "speed", "phase", "envelope", "enabled");
+    private static final List<String> DOPE_TRACKS = List.of("amount", "speed", "phase");
 
     @Override
     public Link getId()

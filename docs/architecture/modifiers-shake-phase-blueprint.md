@@ -1,7 +1,8 @@
 # Shake modifier — Phase (Fase) parameter
 
-> **Status:** Blueprint signed off for implementation (product answers 2026-10-14).  
-> **Not landed.** Implement in the phases below (one commit / PR slice each when practical).  
+> **Status:** Blueprint signed off (product answers 2026-10-14).  
+> **Progress:** Ph0 landed (field + path helpers). Ph1–Ph5 not started.  
+> Implement remaining phases below (one commit / PR slice each when practical).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md),  
@@ -175,7 +176,7 @@ All labels/tooltips via `UIKeys` / JSON in **every** locale (Phase, Phase group 
 
 Each phase should compile and be playable in isolation where noted.
 
-### Ph0 — Paths + domain field
+### Ph0 — Paths + domain field ✅
 
 - `ShakeModifier.phase`, type animatable/dope lists.
 - `ModifierKeyframePaths` phase helpers + bank seeder / column invariant awareness for new param id `phase`.

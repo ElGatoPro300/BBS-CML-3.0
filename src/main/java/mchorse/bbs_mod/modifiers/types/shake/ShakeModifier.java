@@ -19,12 +19,15 @@ public class ShakeModifier extends Modifier
 
     public final ValueFloat amount = new ValueFloat("amount", 0F);
     public final ValueFloat speed = new ValueFloat("speed", 1F);
+    /** Additive wave offset (radians-ish); default 0 matches pre-phase motion. */
+    public final ValueFloat phase = new ValueFloat("phase", 0F);
 
     public ShakeModifier()
     {
         this.componentMask.setSelected(ModifierTransformComponent.SHAKE_DEFAULT_IDS);
         this.add(this.amount);
         this.add(this.speed);
+        this.add(this.phase);
     }
 
     @Override

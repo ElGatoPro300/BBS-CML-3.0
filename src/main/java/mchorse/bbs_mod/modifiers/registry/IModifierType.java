@@ -41,8 +41,9 @@ public interface IModifierType
 
     /**
      * Params that appear as expanded dope-sheet <em>child</em> tracks (e.g.
-     * Shake {@code amount}, {@code speed}). Package parent uses {@code enabled}.
-     * Mask/scope/targets are never listed here. Default: {@link #getAnimatableParams()}.
+     * Shake {@code amount}, {@code speed}, {@code phase}). Package parent uses {@code enabled}.
+     * Mask/scope/targets and nested {@code phase/…} extras are never listed here.
+     * Default: {@link #getAnimatableParams()}.
      */
     public default List<String> getDopeTrackParams()
     {

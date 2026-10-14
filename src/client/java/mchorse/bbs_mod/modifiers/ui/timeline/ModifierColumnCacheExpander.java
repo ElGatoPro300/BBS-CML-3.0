@@ -300,7 +300,9 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
 
         if (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
-            || paramId.startsWith("targets/"))
+            || paramId.startsWith("targets/")
+            || paramId.startsWith("phase/")
+            || paramId.startsWith("replay/"))
         {
             return false;
         }
