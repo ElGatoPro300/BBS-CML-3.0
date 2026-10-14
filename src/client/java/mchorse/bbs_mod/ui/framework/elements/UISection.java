@@ -213,6 +213,21 @@ public class UISection extends UIElement
         return this.animation.isForward();
     }
 
+    /**
+     * In-memory expand state used as the fallback when
+     * {@link mchorse.bbs_mod.settings.values.ui.ValueEditorLayout#getSectionExpanded}
+     * has no saved entry for this section. Call before the section is parented
+     * so {@link #restoreExpandedState()} picks it up; does not write layout.
+     */
+    public UISection fallbackExpanded(boolean expanded)
+    {
+        this.animation.set(expanded ? 1F : 0F);
+        this.fields.setVisible(expanded);
+        this.h(this.getTargetHeight());
+
+        return this;
+    }
+
     public void toggle()
     {
         this.restoreExpandedState();

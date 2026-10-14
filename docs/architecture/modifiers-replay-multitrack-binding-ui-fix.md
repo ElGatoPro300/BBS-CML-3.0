@@ -1,7 +1,7 @@
 # Replay multi-track + binding UI — fix plan
 
 > **Status:** In progress (product answers 2026-10-15).  
-> **Progress:** Phase A landed. B–F not started.  
+> **Progress:** Phases A–B landed. C–F not started.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -51,7 +51,7 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - **DoD:** Selecting a key on `bodyYaw · Value` (Bindings subgroup) does **not** show amount/speed/all bindings.
 - **Commit hint:** `fix(modifiers): treat replay companion weights as factory-only`
 
-### Phase B — Parent binding sections default collapsed
+### Phase B — Parent binding sections default collapsed ✅
 
 - When mounting Replay bindings on the **package** inspector (`commonChromeOnly`), UISections
   default collapsed if `editorLayout` has no saved expanded state for that section path.

@@ -24,6 +24,11 @@ public class UIModifierReplayBindingsSection extends UIElement
     private Form form;
     private ModifierAnimatableSink animatableSink;
     private Runnable markUndoUnmergeable;
+    /**
+     * When true (multi-track package inspector), binding UISections start collapsed
+     * unless editorLayout already has a saved expand state for that section.
+     */
+    private boolean sectionsDefaultCollapsed;
     private final List<UIModifierReplayBindingRow> rows = new ArrayList<>();
 
     public UIModifierReplayBindingsSection()
@@ -38,14 +43,25 @@ public class UIModifierReplayBindingsSection extends UIElement
 
     public void bind(Modifier modifier, Form form)
     {
-        this.bind(modifier, form, null);
+        this.bind(modifier, form, null, false);
     }
 
     public void bind(Modifier modifier, Form form, ModifierAnimatableSink sink)
     {
+        this.bind(modifier, form, sink, false);
+    }
+
+    public void bind(
+        Modifier modifier,
+        Form form,
+        ModifierAnimatableSink sink,
+        boolean sectionsDefaultCollapsed
+    )
+    {
         this.modifier = modifier;
         this.form = form;
         this.animatableSink = sink;
+        this.sectionsDefaultCollapsed = sectionsDefaultCollapsed;
         this.rebuild();
     }
 
@@ -54,6 +70,7 @@ public class UIModifierReplayBindingsSection extends UIElement
         this.modifier = null;
         this.form = null;
         this.animatableSink = null;
+        this.sectionsDefaultCollapsed = false;
         this.rows.clear();
         this.removeAll();
         this.relayoutAncestors();
@@ -92,6 +109,13 @@ public class UIModifierReplayBindingsSection extends UIElement
             );
 
             row.setMoveEnabled(index > 0, index < bindings.size() - 1);
+
+            if (this.sectionsDefaultCollapsed)
+            {
+                /* Fallback only — restoreExpandedState still honors saved layout. */
+                row.fallbackExpanded(false);
+            }
+
             this.rows.add(row);
             this.add(row);
         }

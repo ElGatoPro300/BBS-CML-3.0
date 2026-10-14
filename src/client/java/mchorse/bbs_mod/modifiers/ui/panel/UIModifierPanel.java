@@ -264,7 +264,11 @@ public abstract class UIModifierPanel extends UIElement
                 ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
                 : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
             after = this.addReplayBinding;
-            this.replayBindings.bind(this.modifier, this.form, this.animatableSink);
+            /* Package multi-track chrome: collapse binding sections until the user
+             * expands them (or a saved editorLayout state exists). */
+            this.replayBindings.bind(
+                this.modifier, this.form, this.animatableSink, this.commonChromeOnly
+            );
             this.addAfter(after, this.replayBindings);
             after = this.replayBindings;
         }
