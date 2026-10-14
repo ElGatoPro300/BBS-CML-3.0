@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "选择时间轴",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "变量",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "即将推出",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "点击回放轨道以绑定。取消或 Esc 中止。",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "单击曲目",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "抖动",
     "bbs.ui.forms.editors.modifiers.value_pick": "添加属性…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "此表单没有可叠加的属性。",

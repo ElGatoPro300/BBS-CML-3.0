@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Pilih timeline",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Variabel",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Segera hadir",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Klik trek replay untuk mengikat. Batal atau Esc untuk membatalkan.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Klik sebuah trek",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Tambah nilai…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Tidak ada nilai overlay di form ini.",

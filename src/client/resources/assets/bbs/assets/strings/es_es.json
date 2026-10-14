@@ -1410,7 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Elegir timeline",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Variables",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Próximamente",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Haz clic en una pista del replay para enlazar. Cancelar o Esc para abortar.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Haz clic en una pista",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Temblor",
     "bbs.ui.forms.editors.modifiers.value_pick": "Añadir valor…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Este form no tiene valores enlazables.",

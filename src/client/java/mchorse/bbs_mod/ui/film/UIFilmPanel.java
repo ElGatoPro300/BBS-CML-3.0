@@ -19,7 +19,6 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickHost;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
-import mchorse.bbs_mod.modifiers.ui.interaction.UIModifierTrackPickOverlay;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
@@ -100,7 +99,6 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public final ModifierTrackPickInteraction modifierTrackPick = new ModifierTrackPickInteraction();
     /** Film Add-binding wizard → Channels pick → restore Modifiers. */
     public final ModifierReplayBindingPickSession modifierBindingPick;
-    private UIModifierTrackPickOverlay modifierTrackPickOverlay;
 
     private FilmLayoutController layoutController;
 
@@ -230,11 +228,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.workspace = new FilmWorkspace(this);
         this.workspace.full(this.editor);
         this.workspace.mount();
-        this.modifierTrackPickOverlay = new UIModifierTrackPickOverlay(this.modifierTrackPick);
-        /* Film-wide tip (not buried under the inspector) while Channels pick is active. */
-        this.modifierTrackPickOverlay.relative(this.editor).x(0.5F).y(6).w(360).h(48).anchorX(0.5F);
-        this.modifierTrackPickOverlay.keys().ignoreFocus().register(Keys.CLOSE, this.modifierTrackPick::cancel);
-        this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight), this.modifierTrackPickOverlay);
+        this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight));
         this.dock.installDragHandles();
         this.add(this.controller);
         this.overlay.namesList.setFileIcon(Icons.FILM);
@@ -951,6 +945,20 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     /**
      * Draw everything on the screen
      */
+    @Override
+    protected boolean subKeyPressed(UIContext context)
+    {
+        /* Consume Esc before UIBaseMenu closes the dashboard (2.2 interaction mode). */
+        if (this.modifierTrackPick.isActive() && context.isPressed(Keys.CLOSE))
+        {
+            this.modifierTrackPick.cancel();
+
+            return true;
+        }
+
+        return super.subKeyPressed(context);
+    }
+
     @Override
     public void render(UIContext context)
     {

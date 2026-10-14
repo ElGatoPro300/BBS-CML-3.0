@@ -1410,7 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Choose timeline",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Variables",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Coming soon",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Click a replay track to bind. Cancel or Esc to abort.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Click a track",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Add value…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "No overlayable values on this form.",

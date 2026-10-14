@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Выберите таймлайн",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Переменные",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Скоро",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Щёлкните дорожку replay для привязки. Отмена или Esc — выход.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Нажмите на трек",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Добавить значение…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "На форме нет значений для оверлея.",

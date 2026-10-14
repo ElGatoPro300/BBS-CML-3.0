@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "انتخاب تایم‌لاین",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "متغیرها",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "به‌زودی",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "برای اتصال روی ترک ریپلی کلیک کنید. لغو یا Esc برای انصراف.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "روی یک ترک کلیک کنید",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "لرزش",
     "bbs.ui.forms.editors.modifiers.value_pick": "افزودن مقدار…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "هیچ مقدار قابل همپوشانی در این فرم نیست.",

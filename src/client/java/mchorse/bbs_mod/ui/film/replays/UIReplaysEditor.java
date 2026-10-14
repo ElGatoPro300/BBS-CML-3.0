@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -433,6 +434,10 @@ public class UIReplaysEditor extends UIElement {
             this.keyframeEditor.view.trackPickHighlight(sheet ->
                 this.filmPanel.modifierTrackPick.shouldHighlight(sheet)
             );
+            this.keyframeEditor.view.trackPickActive(() ->
+                this.filmPanel.modifierTrackPick.isActive()
+            );
+            this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
             this.keyframeEditor.view.context(menu -> {
                 if (this.replay.form.get() instanceof ModelForm modelForm) {
                     int mouseY = this.getContext().mouseY;
@@ -847,6 +852,18 @@ public class UIReplaysEditor extends UIElement {
         );
 
         super.render(context);
+
+        /* 2.2-style interaction hint card (bottom-left of Channels timeline). */
+        if (this.timelineVisible && this.filmPanel.modifierTrackPick.isActive())
+        {
+            Area hintArea = this.keyframeEditor != null ? this.keyframeEditor.view.area : this.area;
+
+            ModifierTrackPickVisuals.renderHint(
+                context,
+                hintArea,
+                UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT
+            );
+        }
     }
 
     @Override

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.window.Window;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickVisuals;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -1345,15 +1346,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (pickPulse)
         {
-            float pulse = (float) Math.sin(context.getTickTransition() * 0.35D) * 0.5F + 0.5F;
-            float aHi = 0.22F + 0.28F * pulse;
-            float aLo = 0.06F + 0.12F * pulse;
+            /* 2.2 TimelineInteractionHints: soft eligible wash, stronger on hover. */
+            float alpha = ModifierTrackPickVisuals.trackAlpha(hover);
 
-            context.batcher.gradientHBox(
-                lx, y, lx + w, y + th,
-                Colors.setA(sheet.color, aHi),
-                Colors.setA(sheet.color, aLo)
-            );
+            context.batcher.box(lx, y, lx + w, y + th, Colors.setA(sheet.color, alpha));
         }
         else if (hover)
         {
@@ -1553,9 +1549,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (pickPulse)
         {
-            float pulse = (float) Math.sin(context.getTickTransition() * 0.35D) * 0.5F + 0.5F;
-
-            laneBg = Colors.setA(sheet.color, 0.16F + 0.22F * pulse);
+            laneBg = Colors.setA(sheet.color, ModifierTrackPickVisuals.trackAlpha(hover));
         }
 
         if ((laneBg & Colors.A100) != 0)

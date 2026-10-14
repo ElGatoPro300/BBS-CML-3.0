@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "選擇時間軸",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "變數",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "即將推出",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "點擊重播軌道以綁定。取消或 Esc 中止。",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "點擊曲目",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "震動",
     "bbs.ui.forms.editors.modifiers.value_pick": "新增屬性…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "此表單沒有可疊加的屬性。",

@@ -81,14 +81,14 @@ Restore order: category first (cheap), then `activateDockStackTab` back to snaps
 
 ## Interaction mode completion (post-P4)
 
-The first landing activated Channels but the tip lived on `editArea` and graph
-clicks never called `tryTrackPick` (only the label column did). Follow-up:
+Follow-ups vs 2.2 `TimelineInteractionHints` / `UIInteractionModeOverlay`:
 
 - Graph left-click → `UIKeyframes.tryTrackPick` before select/insert
-- Pulsing wash on eligible sheets (`trackPickHighlight` + dope label/lane)
-- Tip banner mounted on `UIFilmPanel.editor` (film-wide), Esc via `ignoreFocus`
+- Pulse: 1200 ms period; eligible 0–0.25 alpha, hover 0.1–0.5 (`ModifierTrackPickVisuals`)
+- Hint card bottom-left of Channels timeline (not a separate invisible UIElement)
+- Esc / RMB cancel on `UIKeyframes` + `UIFilmPanel.subKeyPressed` (before dashboard close)
 
-Still out of scope: full Block K timeline toolbar / `UIInteractionModeOverlay` port.
+Still out of scope: full Block K timeline toolbar port.
 
 ## Verification
 

@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Timeline wählen",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Variablen",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Demnächst",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Klicken Sie auf eine Replay-Spur zum Binden. Abbrechen oder Esc zum Abbrechen.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Klicken Sie auf einen Titel",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Wert hinzufügen…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Keine überlagerbaren Werte auf diesem Form.",

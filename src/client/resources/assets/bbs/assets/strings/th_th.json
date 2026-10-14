@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "เลือกไทม์ไลน์",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "ตัวแปร",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "เร็วๆ นี้",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "คลิกแทร็ก replay เพื่อผูก ยกเลิกหรือ Esc เพื่อยกเลิก",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "คลิกแทร็ก",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "เพิ่มค่า…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "ฟอร์มนี้ไม่มีค่าที่ซ้อนทับได้",

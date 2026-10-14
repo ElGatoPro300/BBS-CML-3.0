@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Timeline seçin",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Dəyişənlər",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Tezliklə",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Bağlamaq üçün replay izinə klikləyin. Ləğv və ya Esc ilə dayandırın.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Bir izə klikləyin",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Dəyər əlavə et…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Bu formda əlavə edilə bilən dəyər yoxdur.",

@@ -53,6 +53,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.BooleanSupplier;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
@@ -148,6 +149,9 @@ public class UIKeyframes extends UIElement
     private Predicate<UIKeyframeSheet> trackPickHandler;
     /** Optional pulse wash for eligible sheets while pick mode is active. */
     private Predicate<UIKeyframeSheet> trackPickHighlight;
+    /** When true, Esc/right-click cancel path is armed (film track-pick). */
+    private BooleanSupplier trackPickActive;
+    private Runnable trackPickCancel;
 
     private UICopyPasteController copyPasteController;
 
@@ -1409,9 +1413,28 @@ public class UIKeyframes extends UIElement
         return this;
     }
 
+    public UIKeyframes trackPickActive(BooleanSupplier active)
+    {
+        this.trackPickActive = active;
+
+        return this;
+    }
+
+    public UIKeyframes trackPickCancel(Runnable cancel)
+    {
+        this.trackPickCancel = cancel;
+
+        return this;
+    }
+
     public Predicate<UIKeyframeSheet> getTrackPickHandler()
     {
         return this.trackPickHandler;
+    }
+
+    public boolean isTrackPickActive()
+    {
+        return this.trackPickActive != null && this.trackPickActive.getAsBoolean();
     }
 
     public boolean shouldHighlightTrackPick(UIKeyframeSheet sheet)
@@ -1584,6 +1607,17 @@ public class UIKeyframes extends UIElement
             this.lastX = this.originalX = context.mouseX;
             this.lastY = this.originalY = context.mouseY;
 
+            /* Interaction mode: RMB cancels (2.2 UIInteractionModeOverlay). */
+            if (context.mouseButton == 1 && this.isTrackPickActive())
+            {
+                if (this.trackPickCancel != null)
+                {
+                    this.trackPickCancel.run();
+                }
+
+                return true;
+            }
+
             /* Interaction mode: consume track click before select/insert. */
             if (context.mouseButton == 0
                 && this.tryTrackPick(this.currentGraph.getSheet(context.mouseY)))
@@ -1748,6 +1782,16 @@ public class UIKeyframes extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
+        if (this.isTrackPickActive() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        {
+            if (this.trackPickCancel != null)
+            {
+                this.trackPickCancel.run();
+            }
+
+            return true;
+        }
+
         if (this.currentGraph != this.dopeSheet && context.isPressed(GLFW.GLFW_KEY_ESCAPE) && !this.single)
         {
             this.editSheet(null);

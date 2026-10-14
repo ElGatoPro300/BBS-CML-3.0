@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
@@ -41,8 +42,152 @@ public final class ModifierReplayOverlay
     public static final float APPLY_EPSILON = 1.0E-5F;
     public static final float BOOL_THRESHOLD = KeyframeOverlayChannels.BOOL_THRESHOLD;
 
+    /**
+     * Player / replay keyframe channel ids that map onto {@link IEntity}
+     * (sheet id == binding {@code targetPath}, scalar channel {@code *}).
+     */
+    private static final Set<String> ENTITY_SCALAR_TRACKS = Set.of(
+        "x", "y", "z",
+        "vX", "vY", "vZ",
+        "yaw", "pitch", "headYaw", "bodyYaw",
+        "sneaking", "sprinting", "grounded", "fall", "damage",
+        "stick_lx", "stick_ly", "stick_rx", "stick_ry",
+        "trigger_l", "trigger_r",
+        "extra1_x", "extra1_y", "extra2_x", "extra2_y"
+    );
+
     private ModifierReplayOverlay()
     {
+    }
+
+    /**
+     * Additive Shake delta for a film replay numeric track id (e.g.
+     * {@code bodyYaw}). Use when the consumer interpolates the channel itself
+     * instead of going through {@link #applyEntityChannelOverlays}.
+     */
+    public static float overlayNumericTrack(
+        String trackId,
+        float base,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        return base + resolveNumericTrackDelta(
+            trackId, context, maps, tick, formModifiers, contextModifiers
+        );
+    }
+
+    /**
+     * Sum of Replay-scope Shake deltas for {@code trackId}. Returns {@code 0}
+     * when modifiers are off or no matching numeric binding exists.
+     */
+    public static float resolveNumericTrackDelta(
+        String trackId,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || trackId == null || trackId.isEmpty() || context == null)
+        {
+            return 0F;
+        }
+
+        float[] total = new float[] {0F};
+        int[] stackIndex = new int[] {0};
+
+        walkNumericTrackDeltas(
+            trackId, formModifiers, null, context, maps, tick, stackIndex, total
+        );
+        walkNumericTrackDeltas(
+            trackId, contextModifiers, formModifiers, context, maps, tick, stackIndex, total
+        );
+
+        return total[0];
+    }
+
+    /**
+     * After {@code ReplayKeyframes.apply}, overlay player-channel Shake bindings
+     * onto the entity (position / rotation / sticks). Form property bindings stay
+     * on {@link #applyPropertyOverlays}.
+     */
+    public static void applyEntityChannelOverlays(
+        IEntity entity,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        if (!ModifiersFeatures.isEnabled() || entity == null || context == null)
+        {
+            return;
+        }
+
+        float dx = resolveNumericTrackDelta("x", context, maps, tick, formModifiers, contextModifiers);
+        float dy = resolveNumericTrackDelta("y", context, maps, tick, formModifiers, contextModifiers);
+        float dz = resolveNumericTrackDelta("z", context, maps, tick, formModifiers, contextModifiers);
+        float dxPrev = resolveNumericTrackDelta("x", context, maps, tick - 1F, formModifiers, contextModifiers);
+        float dyPrev = resolveNumericTrackDelta("y", context, maps, tick - 1F, formModifiers, contextModifiers);
+        float dzPrev = resolveNumericTrackDelta("z", context, maps, tick - 1F, formModifiers, contextModifiers);
+
+        if (Math.abs(dx) > APPLY_EPSILON || Math.abs(dy) > APPLY_EPSILON || Math.abs(dz) > APPLY_EPSILON
+            || Math.abs(dxPrev) > APPLY_EPSILON || Math.abs(dyPrev) > APPLY_EPSILON || Math.abs(dzPrev) > APPLY_EPSILON)
+        {
+            entity.setPosition(entity.getX() + dx, entity.getY() + dy, entity.getZ() + dz);
+            entity.setPrevX(entity.getPrevX() + dxPrev);
+            entity.setPrevY(entity.getPrevY() + dyPrev);
+            entity.setPrevZ(entity.getPrevZ() + dzPrev);
+        }
+
+        float vX = resolveNumericTrackDelta("vX", context, maps, tick, formModifiers, contextModifiers);
+        float vY = resolveNumericTrackDelta("vY", context, maps, tick, formModifiers, contextModifiers);
+        float vZ = resolveNumericTrackDelta("vZ", context, maps, tick, formModifiers, contextModifiers);
+
+        if (Math.abs(vX) > APPLY_EPSILON || Math.abs(vY) > APPLY_EPSILON || Math.abs(vZ) > APPLY_EPSILON)
+        {
+            entity.setVelocity(
+                (float) entity.getVelocity().x + vX,
+                (float) entity.getVelocity().y + vY,
+                (float) entity.getVelocity().z + vZ
+            );
+        }
+
+        overlayEntityAngle(entity, "yaw", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityAngle(entity, "pitch", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityAngle(entity, "headYaw", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityAngle(entity, "bodyYaw", context, maps, tick, formModifiers, contextModifiers);
+
+        float fall = resolveNumericTrackDelta("fall", context, maps, tick, formModifiers, contextModifiers);
+
+        if (Math.abs(fall) > APPLY_EPSILON)
+        {
+            entity.setFallDistance(entity.getFallDistance() + fall);
+        }
+
+        float damage = resolveNumericTrackDelta("damage", context, maps, tick, formModifiers, contextModifiers);
+
+        if (Math.abs(damage) > APPLY_EPSILON)
+        {
+            entity.setHurtTimer(entity.getHurtTimer() + Math.round(damage));
+        }
+
+        overlayEntityStick(entity, 0, "stick_lx", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 1, "stick_ly", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 2, "stick_rx", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 3, "stick_ry", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 4, "trigger_l", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 5, "trigger_r", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 6, "extra1_x", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 7, "extra1_y", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 8, "extra2_x", context, maps, tick, formModifiers, contextModifiers);
+        overlayEntityStick(entity, 9, "extra2_y", context, maps, tick, formModifiers, contextModifiers);
     }
 
     /**
@@ -414,5 +559,173 @@ public final class ModifierReplayOverlay
             || "pose_overlay".equals(path)
             || path.endsWith("/pose")
             || path.endsWith("/pose_overlay");
+    }
+
+    private static void walkNumericTrackDeltas(
+        String trackId,
+        ModifierStack stack,
+        ModifierStack skipIfAlsoIn,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        int[] stackIndex,
+        float[] total
+    )
+    {
+        if (stack == null || stack.size() == 0 || !ENTITY_SCALAR_TRACKS.contains(trackId))
+        {
+            return;
+        }
+
+        for (Modifier modifier : stack.getAllTyped())
+        {
+            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
+            {
+                continue;
+            }
+
+            int index = stackIndex[0]++;
+
+            if (!(modifier instanceof ShakeModifier shake))
+            {
+                continue;
+            }
+
+            if (shake.targetFilter.getScope() != ModifierScope.REPLAY)
+            {
+                continue;
+            }
+
+            ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
+                shake, context, maps, tick, index
+            );
+
+            if (sample == null)
+            {
+                continue;
+            }
+
+            String instanceId = shake.instanceId.get();
+            ModifierKeyframeBank bank = maps == null
+                ? ModifierKeyframeBank.COMPACT
+                : maps.getActiveBank(instanceId);
+
+            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+            {
+                if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
+                {
+                    continue;
+                }
+
+                if (!trackId.equals(binding.targetPath.get()))
+                {
+                    continue;
+                }
+
+                Set<String> selected = binding.channels.get();
+
+                if (selected == null || selected.isEmpty())
+                {
+                    continue;
+                }
+
+                if (!selected.contains(KeyframeOverlayChannels.SCALAR) && !selected.contains(trackId))
+                {
+                    continue;
+                }
+
+                String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
+                    ? KeyframeOverlayChannels.SCALAR
+                    : trackId;
+                float weight = resolveChannelWeight(
+                    binding, context, maps, instanceId, bank, tick, weightChannel
+                );
+
+                if (weight <= APPLY_EPSILON)
+                {
+                    continue;
+                }
+
+                total[0] += sample.dx * sample.strength * weight;
+            }
+        }
+    }
+
+    private static void overlayEntityAngle(
+        IEntity entity,
+        String trackId,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        float delta = resolveNumericTrackDelta(
+            trackId, context, maps, tick, formModifiers, contextModifiers
+        );
+        float deltaPrev = resolveNumericTrackDelta(
+            trackId, context, maps, tick - 1F, formModifiers, contextModifiers
+        );
+
+        if (Math.abs(delta) <= APPLY_EPSILON && Math.abs(deltaPrev) <= APPLY_EPSILON)
+        {
+            return;
+        }
+
+        switch (trackId)
+        {
+            case "yaw" ->
+            {
+                entity.setYaw(entity.getYaw() + delta);
+                entity.setPrevYaw(entity.getPrevYaw() + deltaPrev);
+            }
+            case "pitch" ->
+            {
+                entity.setPitch(entity.getPitch() + delta);
+                entity.setPrevPitch(entity.getPrevPitch() + deltaPrev);
+            }
+            case "headYaw" ->
+            {
+                entity.setHeadYaw(entity.getHeadYaw() + delta);
+                entity.setPrevHeadYaw(entity.getPrevHeadYaw() + deltaPrev);
+            }
+            case "bodyYaw" ->
+            {
+                entity.setBodyYaw(entity.getBodyYaw() + delta);
+                entity.setPrevBodyYaw(entity.getPrevBodyYaw() + deltaPrev);
+            }
+            default ->
+            {
+            }
+        }
+    }
+
+    private static void overlayEntityStick(
+        IEntity entity,
+        int index,
+        String trackId,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers
+    )
+    {
+        float delta = resolveNumericTrackDelta(
+            trackId, context, maps, tick, formModifiers, contextModifiers
+        );
+
+        if (Math.abs(delta) <= APPLY_EPSILON)
+        {
+            return;
+        }
+
+        float[] sticks = entity.getExtraVariables();
+
+        if (sticks != null && index >= 0 && index < sticks.length)
+        {
+            sticks[index] += delta;
+        }
     }
 }

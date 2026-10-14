@@ -2,9 +2,11 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 
@@ -60,6 +62,68 @@ public final class FilmModifierPlayback
         }
 
         applyTree(form, replay.form.get(), replay, tick);
+    }
+
+    /**
+     * After {@code ReplayKeyframes.apply}, overlay Replay-scope Shake bindings
+     * that target player channels ({@code bodyYaw}, {@code x}, …) onto the entity.
+     */
+    public static void applyEntityChannels(IEntity entity, Replay replay, float tick)
+    {
+        if (entity == null || replay == null)
+        {
+            return;
+        }
+
+        ModifierStack formModifiers = resolveFormModifiers(entity, replay);
+
+        ModifierReplayOverlay.applyEntityChannelOverlays(
+            entity,
+            ModifierKeyframeContext.FILM_REPLAY,
+            replay.modifierKeyframes,
+            tick,
+            formModifiers,
+            replay.contextModifiers
+        );
+    }
+
+    /**
+     * Overlay a single interpolated player-channel float (render paths that set
+     * LivingEntity angles from keyframes without going through {@link IEntity}).
+     */
+    public static float overlayEntityChannel(String trackId, float base, Replay replay, float tick)
+    {
+        if (replay == null)
+        {
+            return base;
+        }
+
+        Form source = replay.form.get();
+        ModifierStack formModifiers = source == null ? null : source.modifiers;
+
+        return ModifierReplayOverlay.overlayNumericTrack(
+            trackId,
+            base,
+            ModifierKeyframeContext.FILM_REPLAY,
+            replay.modifierKeyframes,
+            tick,
+            formModifiers,
+            replay.contextModifiers
+        );
+    }
+
+    private static ModifierStack resolveFormModifiers(IEntity entity, Replay replay)
+    {
+        Form source = replay.form.get();
+
+        if (source != null)
+        {
+            return source.modifiers;
+        }
+
+        Form form = entity.getForm();
+
+        return form == null ? null : form.modifiers;
     }
 
     private static void applyTree(Form target, Form source, Replay replay, float tick)

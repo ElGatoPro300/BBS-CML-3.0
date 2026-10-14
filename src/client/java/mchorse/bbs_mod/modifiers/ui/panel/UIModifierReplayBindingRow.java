@@ -172,9 +172,28 @@ public class UIModifierReplayBindingRow extends UISection
             return true;
         }
 
-        if (this.binding.getKind() == ModifierReplayBindingKind.POSE_TRACK)
+        ModifierReplayBindingKind kind = this.binding.getKind();
+
+        /* Pose tracks bind by sheet id / bones — not form Values. */
+        if (kind == ModifierReplayBindingKind.POSE_TRACK)
         {
             return false;
+        }
+
+        /*
+         * Film dope channels (x, bodyYaw, headYaw, …) are NUMERIC_TRACK with
+         * family player/actions/model — they are not FormUtils paths. Only
+         * FORM_VALUE (Properties picker) and props-family numeric paths that
+         * point at a form Value can be true orphans when the Value is gone.
+         */
+        if (kind == ModifierReplayBindingKind.NUMERIC_TRACK)
+        {
+            String family = this.binding.timelineFamily.get();
+
+            if (!"props".equals(family) && !"properties".equals(family))
+            {
+                return false;
+            }
         }
 
         return this.resolveProperty() == null;

@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Idővonal választása",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Változók",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Hamarosan",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Kattintson egy replay sávra a kötéshez. Mégse vagy Esc a megszakításhoz.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Kattintson egy számra",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Érték hozzáadása…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Nincs rátehető érték ezen a formon.",

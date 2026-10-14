@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Zaman çizelgesi seç",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Değişkenler",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Yakında",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Bağlamak için bir replay izine tıklayın. İptal veya Esc ile vazgeçin.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Bir parçayı tıklayın",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Değer ekle…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Bu formda üzerine yazılabilir değer yok.",

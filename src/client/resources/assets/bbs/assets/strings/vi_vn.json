@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Chọn timeline",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Biến",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Sắp ra mắt",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Nhấp một track replay để liên kết. Hủy hoặc Esc để bỏ.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Bấm vào một bản nhạc",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Thêm giá trị…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Form này không có giá trị có thể overlay.",

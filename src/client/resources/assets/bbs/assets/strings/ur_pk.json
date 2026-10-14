@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "ٹائم لائن منتخب کریں",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "متغیرات",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "جلد آ رہا ہے",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "بائنڈ کرنے کے لیے ریپلے ٹریک پر کلک کریں۔ منسوخ یا Esc سے روکیں۔",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "ٹریک پر کلک کریں۔",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "شیک",
     "bbs.ui.forms.editors.modifiers.value_pick": "ویلیو شامل کریں…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "اس فارم پر کوئی اوورلے ویلیوز نہیں۔",

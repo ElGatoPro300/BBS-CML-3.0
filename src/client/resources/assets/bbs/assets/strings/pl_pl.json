@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "Wybierz oś czasu",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "Zmienne",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "Wkrótce",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Kliknij tor replay, aby powiązać. Anuluj lub Esc, aby przerwać.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "Kliknij utwór",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "Dodaj wartość…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "Brak wartości do nałożenia na tej formie.",

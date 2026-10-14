@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "בחרו ציר זמן",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "משתנים",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "בקרוב",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "לחצו על מסלול ריפליי לקישור. ביטול או Esc לביטול.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "לחצו על מסלול",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.value_pick": "הוסף ערך…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "אין ערכים לשכבה בטופס זה.",

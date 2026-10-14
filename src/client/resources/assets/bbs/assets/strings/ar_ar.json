@@ -1407,7 +1407,7 @@
     "bbs.ui.forms.editors.modifiers.track_pick_family_title": "اختر الخط الزمني",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables": "المتغيرات",
     "bbs.ui.forms.editors.modifiers.track_pick_family_variables_soon": "قريبًا",
-    "bbs.ui.forms.editors.modifiers.track_pick_hint": "انقر مسار إعادة للربط. إلغاء أو Esc للإيقاف.",
+    "bbs.ui.forms.editors.modifiers.track_pick_hint": "انقر فوق المسار",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "اهتزاز",
     "bbs.ui.forms.editors.modifiers.value_pick": "إضافة قيمة…",
     "bbs.ui.forms.editors.modifiers.value_pick_empty": "لا توجد قيم قابلة للتركيب في هذا النموذج.",
