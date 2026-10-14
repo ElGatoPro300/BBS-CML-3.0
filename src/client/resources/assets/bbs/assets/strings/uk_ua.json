@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "Мова інтерфейсу користувача",
     "bbs.config.appearance.primary_color": "Основний колір",
     "bbs.config.appearance.primary_color-comment": "Колір що використовується по всьому інтерфейсу",
-    "bbs.config.appearance.responsive_ui_layout": "Адаптивне компонування інтерфейсу",
-    "bbs.config.appearance.responsive_ui_layout-comment": "Пристосовує панелі й вікна до доступного простору, зберігаючи вибраний масштаб інтерфейсу.",
     "bbs.config.appearance.secondary_color": "Вторинний колір",
     "bbs.config.appearance.secondary_color-comment": "Вторинний колір акценту, що використовується для градієнтів в інтерфейсі",
     "bbs.config.appearance.surface_blur": "Ефект розмиття (Frosted Glass)",

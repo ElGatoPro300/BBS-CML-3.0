@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "שפת ממשק משתמש (UI).",
     "bbs.config.appearance.primary_color": "צבע ראשוני",
     "bbs.config.appearance.primary_color-comment": "הצבע המשמש בכל מקום במערכת ה-GUI",
-    "bbs.config.appearance.responsive_ui_layout": "פריסת ממשק מותאמת",
-    "bbs.config.appearance.responsive_ui_layout-comment": "מתאים את הלוחות והחלונות לשטח הזמין תוך שמירה על קנה המידה שבחרת לממשק.",
     "bbs.config.appearance.secondary_color": "צבע משני",
     "bbs.config.appearance.secondary_color-comment": "צבע המבטא המשני המשמש עבור מעברי צבע במערכת ה-GUI",
     "bbs.config.appearance.surface_blur": "אפקט טשטוש",

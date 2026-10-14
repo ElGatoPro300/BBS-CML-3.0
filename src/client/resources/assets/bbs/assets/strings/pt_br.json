@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "Idioma de Interface de Usúario (UI) ",
     "bbs.config.appearance.primary_color": "Cor Primária",
     "bbs.config.appearance.primary_color-comment": "A cor usada em todo o sistema de GUI",
-    "bbs.config.appearance.responsive_ui_layout": "Layout adaptável da interface",
-    "bbs.config.appearance.responsive_ui_layout-comment": "Adapta os painéis e as janelas ao espaço disponível, mantendo sua escala da interface.",
     "bbs.config.appearance.secondary_color": "Cor Secundária",
     "bbs.config.appearance.secondary_color-comment": "A cor secundária usada para gradientes em todo o sistema de GUI",
     "bbs.config.appearance.surface_blur": "Efeito de desfoque",

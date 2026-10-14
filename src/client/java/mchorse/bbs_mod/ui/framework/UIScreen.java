@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.framework;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.importers.IImportPathProvider;
 import mchorse.bbs_mod.importers.ImporterContext;
@@ -31,7 +30,6 @@ public class UIScreen extends Screen implements IFileDropListener
     private UIRenderingContext context;
 
     private final UIScreenScale scale = new UIScreenScale();
-    private boolean responsiveLayout;
 
     public static void open(UIBaseMenu menu)
     {
@@ -72,12 +70,6 @@ public class UIScreen extends Screen implements IFileDropListener
     public void update()
     {
         this.scale.refresh(this.client);
-
-        if (this.responsiveLayout != BBSSettings.responsiveInterfaceLayout.get())
-        {
-            this.responsiveLayout = BBSSettings.responsiveInterfaceLayout.get();
-            this.menu.resize();
-        }
 
         this.menu.update();
     }

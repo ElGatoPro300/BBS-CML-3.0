@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "زبان رابط کاربری (UI)",
     "bbs.config.appearance.primary_color": "رنگ اصلی",
     "bbs.config.appearance.primary_color-comment": "رنگی که در همه جای سیستم رابط کاربری استفاده می‌شود",
-    "bbs.config.appearance.responsive_ui_layout": "چیدمان واکنش‌گرای رابط کاربری",
-    "bbs.config.appearance.responsive_ui_layout-comment": "پنل‌ها و پنجره‌ها را با فضای موجود هماهنگ می‌کند و مقیاس انتخابی رابط را حفظ می‌کند.",
     "bbs.config.appearance.secondary_color": "رنگ ثانویه",
     "bbs.config.appearance.secondary_color-comment": "رنگ تاکیدی ثانویه که برای گرادیان ها در سیستم رابط کاربری گرافیکی استفاده می شود",
     "bbs.config.appearance.surface_blur": "جلوه تاری",

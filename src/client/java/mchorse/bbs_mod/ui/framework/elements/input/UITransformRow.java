@@ -7,7 +7,7 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-/** Shared, wrapping axis controls. Values and edit transactions belong to the caller. */
+/** Shared axis controls. Values and edit transactions belong to the caller. */
 public final class UITransformRow extends UIElement
 {
     public UITransformRow(UITrackpad... fields)
@@ -24,7 +24,7 @@ public final class UITransformRow extends UIElement
             throw new IllegalArgumentException("A transform row supports up to three labelled axes");
         }
 
-        this.row(UIConstants.MARGIN).responsive().height(UIConstants.CONTROL_HEIGHT + 14);
+        this.row(UIConstants.MARGIN).height(UIConstants.CONTROL_HEIGHT + 14);
 
         for (int i = 0; i < fields.length; i++)
         {

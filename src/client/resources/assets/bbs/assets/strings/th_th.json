@@ -21,8 +21,6 @@
     "bbs.config.appearance.language-comment": "ภาษาของอินเตอร์เฟซผู้ใช้",
     "bbs.config.appearance.primary_color": "แม่สี",
     "bbs.config.appearance.primary_color-comment": "สีที่มองเห็นได้ในส่วนอินเทอร์เฟซผู้ใช้แบบกราฟิก (GUI)",
-    "bbs.config.appearance.responsive_ui_layout": "เค้าโครงอินเทอร์เฟซแบบปรับตามพื้นที่",
-    "bbs.config.appearance.responsive_ui_layout-comment": "ปรับแผงและหน้าต่างให้เข้ากับพื้นที่ที่มี โดยคงขนาด GUI ที่คุณเลือกไว้",
     "bbs.config.appearance.secondary_color": "สีรอง",
     "bbs.config.appearance.secondary_color-comment": "สีรองที่ใช้สำหรับการไล่ระดับสีในระบบ GUI",
     "bbs.config.appearance.surface_blur": "เอฟเฟกต์เบลอ (Frosted Glass)",
