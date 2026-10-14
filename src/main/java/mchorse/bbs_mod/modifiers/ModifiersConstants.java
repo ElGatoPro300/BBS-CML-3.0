@@ -38,6 +38,12 @@ public final class ModifiersConstants
     public static final String TRACK_FOLD_BINDINGS = "bindings";
 
     /**
+     * Fold-key suffix for the Shake Phase subgroup (always built; not gated by
+     * {@link #SETTINGS_SHOW_COMPANION_TRACKS_KEY}).
+     */
+    public static final String TRACK_FOLD_PHASE = "phase";
+
+    /**
      * Default for the unfinished feature gate. Keep false until form/film UI
      * is ready to show; flipping the setting alone must not expose unfinished
      * panels until those panels check {@link ModifiersFeatures#isEnabled()}.

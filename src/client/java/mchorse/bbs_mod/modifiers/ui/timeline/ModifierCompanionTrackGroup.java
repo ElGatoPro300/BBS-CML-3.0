@@ -5,8 +5,9 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 
 /**
- * Collapsible companion bucket under an expanded {@link ModifierTrackGroup}
- * (Masks or Limbs). No drag handle / multi-track badge — only title + fold arrow.
+ * Collapsible subgroup under an expanded {@link ModifierTrackGroup}
+ * (Masks / Limbs / Bindings companions, or always-visible Phase).
+ * No drag handle / multi-track badge — only title + fold arrow.
  */
 public class ModifierCompanionTrackGroup extends UIKeyframeGroup
 {
@@ -14,7 +15,9 @@ public class ModifierCompanionTrackGroup extends UIKeyframeGroup
     {
         MASKS(ModifiersConstants.TRACK_FOLD_MASKS),
         LIMBS(ModifiersConstants.TRACK_FOLD_LIMBS),
-        BINDINGS(ModifiersConstants.TRACK_FOLD_BINDINGS);
+        BINDINGS(ModifiersConstants.TRACK_FOLD_BINDINGS),
+        /** Shake Phase — not gated by show-companion-tracks. */
+        PHASE(ModifiersConstants.TRACK_FOLD_PHASE);
 
         public final String foldSuffix;
 

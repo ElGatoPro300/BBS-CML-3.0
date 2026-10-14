@@ -39,9 +39,12 @@ import java.util.function.Predicate;
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
  * Optional setting nests companion channels under Masks / Limbs / Bindings.
+ * Shake {@code phase} lives in an always-visible Phase subgroup (not companion-gated).
  */
 public final class ModifierKeyframeSheetBuilder
 {
+    private static final String PHASE_PARAM = "phase";
+
     private ModifierKeyframeSheetBuilder()
     {
     }
@@ -94,6 +97,12 @@ public final class ModifierKeyframeSheetBuilder
 
                 for (String paramId : dopeParams)
                 {
+                    /* General phase sheet nests under the Phase subgroup. */
+                    if (PHASE_PARAM.equals(paramId))
+                    {
+                        continue;
+                    }
+
                     UIKeyframeSheet child = createParamSheet(
                         modInstance, maps, paramId, descriptor, color, true, null
                     );
@@ -103,6 +112,8 @@ public final class ModifierKeyframeSheetBuilder
                         group.add(child);
                     }
                 }
+
+                appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout);
 
                 if (showCompanionTracks)
                 {
@@ -154,6 +165,51 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         return elements;
+    }
+
+    /**
+     * Always-visible Phase bucket (Shake dope param {@code phase}). Independent
+     * of {@link BBSSettings#modifiersShowCompanionTracks}. Limb/binding extras
+     * join this group in later phases.
+     */
+    private static void appendPhaseSubgroup(
+        ModifierTrackGroup group,
+        Modifier modInstance,
+        ModifierKeyframeMaps maps,
+        List<String> dopeParams,
+        IModifierClientDescriptor descriptor,
+        int color,
+        ValueEditorLayout layout
+    )
+    {
+        if (dopeParams == null || !dopeParams.contains(PHASE_PARAM))
+        {
+            return;
+        }
+
+        UIKeyframeSheet phaseSheet = createParamSheet(
+            modInstance, maps, PHASE_PARAM, descriptor, color, true, null
+        );
+
+        if (phaseSheet == null)
+        {
+            return;
+        }
+
+        String instanceId = modInstance.instanceId.get();
+        ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
+            instanceId,
+            ModifierCompanionTrackGroup.Kind.PHASE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+            color
+        );
+
+        /* Open by default so Phase is discoverable with companions off. */
+        phaseGroup.collapsed = layout != null
+            && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
+
+        phaseGroup.add(phaseSheet);
+        group.add(phaseGroup);
     }
 
     private static void appendCompanionSubgroups(

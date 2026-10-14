@@ -334,6 +334,11 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return ModifierKeyframePaths.targetPath(instanceId, bank, paramId.substring("targets/".length()));
         }
 
+        if ("phase".equals(paramId))
+        {
+            return ModifierKeyframePaths.phasePath(instanceId, bank);
+        }
+
         return ModifierKeyframePaths.path(instanceId, bank, paramId);
     }
 

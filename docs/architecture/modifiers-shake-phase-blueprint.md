@@ -1,7 +1,7 @@
 # Shake modifier — Phase (Fase) parameter
 
 > **Status:** Blueprint signed off (product answers 2026-10-14).  
-> **Progress:** Ph0–Ph1 landed (field/paths + general phase sample/inspector/locales). Ph2–Ph5 not started.  
+> **Progress:** Ph0–Ph2 landed (field/paths, general sample/inspector, always-visible Phase dope group). Ph3–Ph5 not started.  
 > Implement remaining phases below (one commit / PR slice each when practical).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
@@ -190,7 +190,7 @@ Each phase should compile and be playable in isolation where noted.
 - **Commit:** `feat(modifiers): apply general Shake phase in sample`
 - **DoD:** Form/Limb/Replay with only general phase offset the wave; default 0 matches old look; stack reorder still shifts phase.
 
-### Ph2 — Timeline Phase group (general visible always)
+### Ph2 — Timeline Phase group (general visible always) ✅
 
 - Sheet builder: Phase group not gated by companion setting; general phase sheet membership.
 - Sink writes for `phase` param.
