@@ -264,15 +264,9 @@ public class UIModifierReplayBindingRow extends UISection
             return;
         }
 
-        String primary = selected.contains(KeyframeOverlayChannels.SCALAR)
-            ? KeyframeOverlayChannels.SCALAR
-            : options.stream().filter(selected::contains).findFirst().orElse(null);
-
-        if (primary == null)
-        {
-            return;
-        }
-
+        /* Always show compact weight — do not hide when channel toggles are off
+         * (toggle only gates overlay apply; weight chrome stays editable). */
+        String primary = resolveCompactWeightChannel(options, selected);
         String param = ModifierKeyframePaths.replayChannelParam(this.binding.bindingId.get(), primary);
         float weight = this.sink.readFloat(param, 1F);
         UITrackpad trackpad = new UITrackpad((v) -> this.writeCompactWeight(param, v.floatValue()));
@@ -302,6 +296,46 @@ public class UIModifierReplayBindingRow extends UISection
             ),
             trackpad
         ));
+    }
+
+    /**
+     * Channel id for the compact weight companion. Prefers an enabled channel;
+     * falls back to {@code *} / first option so the slider never disappears.
+     */
+    private static String resolveCompactWeightChannel(List<String> options, Set<String> selected)
+    {
+        if (selected != null && selected.contains(KeyframeOverlayChannels.SCALAR))
+        {
+            return KeyframeOverlayChannels.SCALAR;
+        }
+
+        if (selected != null && options != null)
+        {
+            for (String option : options)
+            {
+                if (option != null && selected.contains(option))
+                {
+                    return option;
+                }
+            }
+        }
+
+        if (options != null && !options.isEmpty())
+        {
+            if (options.contains(KeyframeOverlayChannels.SCALAR))
+            {
+                return KeyframeOverlayChannels.SCALAR;
+            }
+
+            String first = options.get(0);
+
+            if (first != null && !first.isEmpty())
+            {
+                return first;
+            }
+        }
+
+        return KeyframeOverlayChannels.SCALAR;
     }
 
     /**
