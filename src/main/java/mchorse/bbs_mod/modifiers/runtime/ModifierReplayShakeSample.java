@@ -10,6 +10,9 @@ import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 /**
  * Procedural Shake sample + Replay-scope strength ({@code amount × envelope}).
  * Domain-pure; no Form/Limb MTI (those scopes stay on {@link ModifierPosePlayback}).
+ *
+ * <p>{@link #angleBase} is {@code tick×speed + stackPhase + phaseGeneral}. Binding /
+ * bone extras use {@link #withPhaseExtra(float)} (re-sample when ≠ 0).
  */
 public final class ModifierReplayShakeSample
 {
@@ -18,13 +21,16 @@ public final class ModifierReplayShakeSample
     public final float dz;
     /** {@code amount × envelope} (≥ 0). */
     public final float strength;
+    /** Angle without binding/bone phase extras. */
+    public final float angleBase;
 
-    private ModifierReplayShakeSample(float dx, float dy, float dz, float strength)
+    private ModifierReplayShakeSample(float dx, float dy, float dz, float strength, float angleBase)
     {
         this.dx = dx;
         this.dy = dy;
         this.dz = dz;
         this.strength = strength;
+        this.angleBase = angleBase;
     }
 
     /**
@@ -39,6 +45,20 @@ public final class ModifierReplayShakeSample
     public float scalarWave()
     {
         return this.dy * 2F;
+    }
+
+    /**
+     * Re-sample at {@code angleBase + phaseExtra}. Returns {@code this} when
+     * {@code phaseExtra == 0} (shared unit sample).
+     */
+    public ModifierReplayShakeSample withPhaseExtra(float phaseExtra)
+    {
+        if (phaseExtra == 0F)
+        {
+            return this;
+        }
+
+        return atAngle(this.angleBase + phaseExtra, this.strength, this.angleBase);
     }
 
     /**
@@ -121,11 +141,17 @@ public final class ModifierReplayShakeSample
             shake.phase.get()
         );
         float stackPhase = stackIndex < 0 ? 0F : stackIndex * 2.3999632F;
-        float angle = tick * speed + stackPhase + phaseGeneral;
+        float angleBase = tick * speed + stackPhase + phaseGeneral;
+
+        return atAngle(angleBase, strength, angleBase);
+    }
+
+    private static ModifierReplayShakeSample atAngle(float angle, float strength, float angleBase)
+    {
         float dx = (float) Math.sin(angle);
         float dy = (float) (Math.cos(angle) * 0.5F);
         float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
 
-        return new ModifierReplayShakeSample(dx, dy, dz, strength);
+        return new ModifierReplayShakeSample(dx, dy, dz, strength, angleBase);
     }
 }

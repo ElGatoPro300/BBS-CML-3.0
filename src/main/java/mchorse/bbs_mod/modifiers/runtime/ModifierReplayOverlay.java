@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
@@ -270,6 +271,8 @@ public final class ModifierReplayOverlay
                 binding, context, maps, instanceId, bank, tick, defaults
             );
 
+            String bindingId = binding.bindingId.get();
+
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
                 String bone = entry.getKey();
@@ -287,12 +290,17 @@ public final class ModifierReplayOverlay
                     continue;
                 }
 
+                float phaseExtra = ModifierPhaseExtras.resolvePoseBoneExtra(
+                    context, maps, instanceId, bindingId, bone, tick
+                );
+                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
+
                 ModifierTransformShakeApply.apply(
                     entry.getValue(),
                     maskWeights,
-                    sample.dx * scale,
-                    sample.dy * scale,
-                    sample.dz * scale
+                    local.dx * scale,
+                    local.dy * scale,
+                    local.dz * scale
                 );
             }
         }
@@ -437,6 +445,10 @@ public final class ModifierReplayOverlay
 
         Object current = runtime;
         boolean changed = false;
+        float phaseExtra = ModifierPhaseExtras.resolveBinding(
+            context, maps, instanceId, binding.bindingId.get(), tick
+        );
+        ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
 
         for (String channelId : applyIds)
         {
@@ -455,7 +467,7 @@ public final class ModifierReplayOverlay
                 continue;
             }
 
-            float delta = sample.scalarWave() * sample.strength * weight;
+            float delta = local.scalarWave() * local.strength * weight;
             float base = provider.readOverlayChannel(current, channelId);
             Object next = provider.writeOverlayChannel(current, channelId, base + delta);
 
@@ -646,7 +658,12 @@ public final class ModifierReplayOverlay
                     continue;
                 }
 
-                total[0] += sample.scalarWave() * sample.strength * weight;
+                float phaseExtra = ModifierPhaseExtras.resolveBinding(
+                    context, maps, instanceId, binding.bindingId.get(), tick
+                );
+                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
+
+                total[0] += local.scalarWave() * local.strength * weight;
             }
         }
     }

@@ -198,9 +198,10 @@ public class ModifierKeyframeMaps extends ValueGroup
     }
 
     /**
-     * Drops companion weight channels for one Replay binding under both banks
-     * ({@code …/replay/&lt;bindingId&gt;/…}). Used when bake demote strips
-     * film-only bindings so ids can be reused without orphan keys.
+     * Drops companion weight channels and Phase extras for one Replay binding
+     * under both banks ({@code …/replay/&lt;bindingId&gt;/…} and
+     * {@code …/phase/bindings/&lt;bindingId&gt;/…}). Used when bake demote strips
+     * film-only bindings or the inspector removes a binding.
      */
     public void removeChannelsForReplayBinding(String instanceId, String bindingId)
     {
@@ -229,7 +230,10 @@ public class ModifierKeyframeMaps extends ValueGroup
                 continue;
             }
 
-            if (!bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path)))
+            boolean replayCompanion = bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path));
+            boolean phaseExtra = bindingId.equals(ModifierKeyframePaths.extractPhaseBindingId(path));
+
+            if (!replayCompanion && !phaseExtra)
             {
                 continue;
             }

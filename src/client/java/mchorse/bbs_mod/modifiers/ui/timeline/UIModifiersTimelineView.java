@@ -472,6 +472,11 @@ public class UIModifiersTimelineView extends UIElement
             {
                 builder.append('P').append(limbPath).append('\n');
             }
+
+            for (String bindingId : ModifierPhaseExtras.collectVisibleBindingIds(entry.modifier(), maps))
+            {
+                builder.append('B').append(bindingId).append('\n');
+            }
         }
 
         return builder.toString();

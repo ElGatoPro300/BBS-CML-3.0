@@ -11,6 +11,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -192,7 +193,7 @@ public final class ModifierKeyframeSheetBuilder
         );
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        List<UIKeyframeSheet> limbPhaseSheets = new ArrayList<>();
+        List<UIKeyframeSheet> extraSheets = new ArrayList<>();
 
         for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
             maps, instanceId, modInstance.targetFilter.targets.get()
@@ -210,11 +211,60 @@ public final class ModifierKeyframeSheetBuilder
 
             if (sheet != null)
             {
-                limbPhaseSheets.add(sheet);
+                extraSheets.add(sheet);
             }
         }
 
-        if (phaseSheet == null && limbPhaseSheets.isEmpty())
+        for (String bindingId : ModifierPhaseExtras.collectVisibleBindingIds(modInstance, maps))
+        {
+            IKey bindingLabel = phaseBindingLabel(modInstance, bindingId);
+            UIKeyframeSheet bindingSheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.phaseBindingPath(instanceId, bank, bindingId),
+                UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                    bindingLabel
+                ),
+                color
+            );
+
+            if (bindingSheet != null)
+            {
+                extraSheets.add(bindingSheet);
+            }
+
+            ModifierReplayBinding binding = findBinding(modInstance, bindingId);
+
+            if (binding == null)
+            {
+                continue;
+            }
+
+            for (String bone : ModifierPhaseExtras.collectVisibleBindingBones(
+                binding, maps, instanceId
+            ))
+            {
+                UIKeyframeSheet boneSheet = createFloatSheet(
+                    maps,
+                    ModifierKeyframePaths.phaseBindingBonePath(instanceId, bank, bindingId, bone),
+                    UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
+                        UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                        UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
+                            bindingLabel,
+                            IKey.constant(bone)
+                        )
+                    ),
+                    color
+                );
+
+                if (boneSheet != null)
+                {
+                    extraSheets.add(boneSheet);
+                }
+            }
+        }
+
+        if (phaseSheet == null && extraSheets.isEmpty())
         {
             return;
         }
@@ -235,12 +285,46 @@ public final class ModifierKeyframeSheetBuilder
             phaseGroup.add(phaseSheet);
         }
 
-        for (UIKeyframeSheet limbSheet : limbPhaseSheets)
+        for (UIKeyframeSheet extra : extraSheets)
         {
-            phaseGroup.add(limbSheet);
+            phaseGroup.add(extra);
         }
 
         group.add(phaseGroup);
+    }
+
+    private static ModifierReplayBinding findBinding(Modifier modInstance, String bindingId)
+    {
+        if (modInstance == null || bindingId == null || bindingId.isEmpty())
+        {
+            return null;
+        }
+
+        for (ModifierReplayBinding binding : modInstance.replayBindings.getAllTyped())
+        {
+            if (bindingId.equals(binding.bindingId.get()))
+            {
+                return binding;
+            }
+        }
+
+        return null;
+    }
+
+    private static IKey phaseBindingLabel(Modifier modInstance, String bindingId)
+    {
+        ModifierReplayBinding binding = findBinding(modInstance, bindingId);
+
+        if (binding == null)
+        {
+            return IKey.constant(bindingId);
+        }
+
+        String path = binding.targetPath.get();
+
+        return path == null || path.isEmpty()
+            ? IKey.constant(bindingId)
+            : IKey.constant(path);
     }
 
     private static void appendCompanionSubgroups(

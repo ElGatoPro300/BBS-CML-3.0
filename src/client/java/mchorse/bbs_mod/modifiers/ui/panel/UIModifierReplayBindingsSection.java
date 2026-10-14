@@ -138,8 +138,20 @@ public class UIModifierReplayBindingsSection extends UIElement
             return;
         }
 
+        ModifierReplayBinding removed = bindings.get(index);
+        String bindingId = removed.bindingId.get();
+
         this.markUndo();
-        this.modifier.replayBindings.removeBinding(bindings.get(index));
+
+        if (this.animatableSink != null && this.animatableSink.getMaps() != null
+            && bindingId != null && !bindingId.isEmpty())
+        {
+            this.animatableSink.getMaps().removeChannelsForReplayBinding(
+                this.modifier.instanceId.get(), bindingId
+            );
+        }
+
+        this.modifier.replayBindings.removeBinding(removed);
         this.rebuild();
     }
 

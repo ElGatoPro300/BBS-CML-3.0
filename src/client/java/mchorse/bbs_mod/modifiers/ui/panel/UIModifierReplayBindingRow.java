@@ -35,6 +35,7 @@ import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
+import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -236,6 +237,7 @@ public class UIModifierReplayBindingRow extends UISection
 
     private void mountNumericBody()
     {
+        this.mountBindingPhaseRow();
         this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS));
 
         List<String> options = this.numericChannelOptions();
@@ -255,6 +257,37 @@ public class UIModifierReplayBindingRow extends UISection
         }
 
         this.mountCompactChannelWeight(options, selected);
+    }
+
+    /**
+     * Always-visible binding Phase (not gated by companion-tracks setting).
+     */
+    private void mountBindingPhaseRow()
+    {
+        if (this.sink == null)
+        {
+            return;
+        }
+
+        String param = ModifierKeyframePaths.phaseBindingParam(this.binding.bindingId.get());
+
+        if (param.isEmpty())
+        {
+            return;
+        }
+
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (this.sink != null)
+            {
+                this.sink.writeFloat(param, v.floatValue());
+            }
+        });
+
+        trackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
+        this.wireSinkTrackpad(trackpad);
+        trackpad.setValue(this.sink.readFloat(param, 0F));
+        this.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, trackpad));
     }
 
     private void mountCompactChannelWeight(List<String> options, Set<String> selected)
@@ -519,6 +552,7 @@ public class UIModifierReplayBindingRow extends UISection
 
     private void mountPoseBody()
     {
+        this.mountBindingPhaseRow();
         this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_MASKS));
         this.mountPoseMaskToggles();
         this.fields.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_BONES));
@@ -530,6 +564,64 @@ public class UIModifierReplayBindingRow extends UISection
         bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
         this.fillPoseBones(bones);
         this.fields.add(bones);
+        this.mountPoseBonePhaseRows(bones);
+    }
+
+    /**
+     * Per-bone Phase for selected pose bones (always visible with sink; not companion-gated).
+     */
+    private void mountPoseBonePhaseRows(UIBoneTreeList bones)
+    {
+        if (this.sink == null || bones == null)
+        {
+            return;
+        }
+
+        String bindingId = this.binding.bindingId.get();
+        Set<String> selected = this.binding.bones.get();
+
+        if (selected == null || selected.isEmpty())
+        {
+            return;
+        }
+
+        List<String> sorted = new ArrayList<>(selected);
+
+        sorted.sort(String::compareTo);
+
+        for (String bone : sorted)
+        {
+            if (bone == null || bone.isEmpty())
+            {
+                continue;
+            }
+
+            String param = ModifierKeyframePaths.phaseBindingBoneParam(bindingId, bone);
+
+            if (param.isEmpty())
+            {
+                continue;
+            }
+
+            UITrackpad trackpad = new UITrackpad((v) ->
+            {
+                if (this.sink != null)
+                {
+                    this.sink.writeFloat(param, v.floatValue());
+                }
+            });
+
+            trackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP, Direction.BOTTOM);
+            this.wireSinkTrackpad(trackpad);
+            trackpad.setValue(this.sink.readFloat(param, 0F));
+            this.fields.add(UI.labelRow(
+                UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
+                    UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                    IKey.constant(bone)
+                ),
+                trackpad
+            ));
+        }
     }
 
     /**

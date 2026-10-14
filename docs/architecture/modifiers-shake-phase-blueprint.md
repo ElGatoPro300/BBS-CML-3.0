@@ -1,7 +1,7 @@
 # Shake modifier — Phase (Fase) parameter
 
 > **Status:** Blueprint signed off (product answers 2026-10-14).  
-> **Progress:** Ph0–Ph3 landed (incl. per-limb Phase for bones/body parts). Ph4–Ph5 not started.  
+> **Progress:** Ph0–Ph4 landed (incl. per-binding / pose-bone Replay Phase). Ph5 docs not started.  
 > Implement remaining phases below (one commit / PR slice each when practical).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md),  
 > [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md),  
@@ -203,7 +203,7 @@ Each phase should compile and be playable in isolation where noted.
 - **Commit:** `feat(modifiers): per-limb Shake phase (bones and body parts)`
 - **DoD:** General + bone sum; two bones can be offset independently; body part path works.
 
-### Ph4 — Replay per-binding (+ pose bones)
+### Ph4 — Replay per-binding (+ pose bones) ✅
 
 - Binding phase in overlay numeric walk and pose bindings; per-bone for pose.
 - Binding row Phase UI + dope sheets; strip phase keys on binding remove / bake filter.

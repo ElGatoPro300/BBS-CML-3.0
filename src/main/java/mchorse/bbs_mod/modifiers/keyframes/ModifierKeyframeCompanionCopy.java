@@ -94,22 +94,47 @@ public final class ModifierKeyframeCompanionCopy
 
         for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(maps, instanceId, formTargets))
         {
-            float value = ModifierPhaseExtras.resolveLimb(
-                context, maps, instanceId, limbPath, sourceTick
+            copySparsePhasePath(
+                maps,
+                ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
+                ModifierPhaseExtras.resolveLimb(context, maps, instanceId, limbPath, sourceTick),
+                sourceTick,
+                destTick
             );
+        }
 
-            /* Sparse extras: skip writing a dest key when source resolves to 0
-             * and there is no explicit channel (matches empty-channel default). */
-            String path = ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath);
-            KeyframeChannel<?> existing = maps.get(path);
+        /* Binding / pose-bone phase keys: copy any existing phase/bindings channels. */
+        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
 
-            if ((existing == null || existing.isEmpty()) && value == 0F)
+        maps.forEachPath((path) ->
+        {
+            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isPhaseBindingPath(path))
             {
-                continue;
+                return;
             }
 
-            copyFloatPath(maps, path, value, sourceTick, destTick);
+            float value = ModifierKeyframeResolver.resolveFloat(context, maps, path, sourceTick, 0F);
+
+            copySparsePhasePath(maps, path, value, sourceTick, destTick);
+        });
+    }
+
+    private static void copySparsePhasePath(
+        ModifierKeyframeMaps maps,
+        String path,
+        float value,
+        float sourceTick,
+        float destTick
+    )
+    {
+        KeyframeChannel<?> existing = maps.get(path);
+
+        if ((existing == null || existing.isEmpty()) && value == 0F)
+        {
+            return;
         }
+
+        copyFloatPath(maps, path, value, sourceTick, destTick);
     }
 
     private static void copyReplayCompanions(
