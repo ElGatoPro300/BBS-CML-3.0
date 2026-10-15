@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.utils.DataPath;
@@ -181,6 +182,28 @@ public class ModifierKeyframeMaps extends ValueGroup
             return;
         }
 
+        boolean hadBank = this.activeBanks.containsKey(instanceId);
+        boolean hadChannel = false;
+
+        for (String path : this.channels.keySet())
+        {
+            if (path != null && path.startsWith(prefix))
+            {
+                hadChannel = true;
+
+                break;
+            }
+        }
+
+        if (!hadChannel && !hadBank)
+        {
+            return;
+        }
+
+        /* Snapshot whole maps so Ctrl+Z after remove/clear restores keys
+         * (compact + expanded banks share this prefix). */
+        this.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
         Iterator<Map.Entry<String, KeyframeChannel<?>>> iterator = this.channels.entrySet().iterator();
 
         while (iterator.hasNext())
@@ -195,6 +218,7 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         this.activeBanks.remove(instanceId);
+        this.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
     /**
@@ -217,6 +241,31 @@ public class ModifierKeyframeMaps extends ValueGroup
         {
             return;
         }
+
+        boolean any = false;
+
+        for (String path : this.channels.keySet())
+        {
+            if (path == null || !path.startsWith(instancePrefix))
+            {
+                continue;
+            }
+
+            if (bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path))
+                || bindingId.equals(ModifierKeyframePaths.extractPhaseBindingId(path)))
+            {
+                any = true;
+
+                break;
+            }
+        }
+
+        if (!any)
+        {
+            return;
+        }
+
+        this.preNotify(IValueListener.FLAG_UNMERGEABLE);
 
         Iterator<Map.Entry<String, KeyframeChannel<?>>> iterator = this.channels.entrySet().iterator();
 
@@ -241,6 +290,8 @@ public class ModifierKeyframeMaps extends ValueGroup
             this.remove(entry.getValue());
             iterator.remove();
         }
+
+        this.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 
     /**
