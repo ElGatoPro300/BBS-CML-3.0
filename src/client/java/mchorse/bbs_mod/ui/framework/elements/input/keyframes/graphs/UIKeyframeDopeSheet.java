@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeGroup;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIPoseTrackTree;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -39,6 +40,7 @@ import java.util.Set;
 
 public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 {
+    public final UIPoseTrackTree poseTree = new UIPoseTrackTree();
     private UIKeyframes keyframes;
 
     private List<UIKeyframeElement> elements = new ArrayList<>();
@@ -87,6 +89,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void updateScrollSize()
     {
+        this.poseTree.updateAnimated();
         this.sheetYCache.clear();
         this.dopeSheet.scrollSize = this.calculateLayout(this.elements, 0) + this.getTopMargin();
     }
@@ -145,7 +148,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         UIKeyframeSheet root = this.poseTabRoots.get(sheet);
 
-        return (root == null || this.expandedPoseTabs.contains(root)) && !this.isInCollapsedGroup(this.elements, sheet);
+        return (root == null || this.expandedPoseTabs.contains(root)) && this.poseTree.isVisible(sheet) && !this.isInCollapsedGroup(this.elements, sheet);
     }
 
     private boolean isInCollapsedGroup(List<UIKeyframeElement> elements, UIKeyframeSheet sheet)
@@ -197,7 +200,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private boolean isPoseTabParent(UIKeyframeSheet sheet)
     {
-        return this.poseTabParents.contains(sheet);
+        return this.poseTabParents.contains(sheet) || this.poseTree.hasChildren(sheet);
     }
 
     private List<UIKeyframeSheet> getInteractiveSheets()
@@ -309,6 +312,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             }
         }
 
+        this.poseTree.configure(tabs, metas);
         this.updateScrollSize();
     }
 
@@ -328,6 +332,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         this.elements.clear();
         this.sheets.clear();
+        this.poseTree.configure(Map.of(), Map.of());
         this.poseTabRoots.clear();
         this.poseTabMetas.clear();
         this.poseTabParents.clear();
@@ -1086,7 +1091,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         if (this.isPoseTabParent(sheet) && this.trackHeight >= 12D)
         {
-            context.batcher.icon(this.expandedPoseTabs.contains(sheet) ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW, lx + w - 16, my - 8);
+            context.batcher.icon((this.poseTabParents.contains(sheet) ? this.expandedPoseTabs.contains(sheet) : this.poseTree.isExpanded(sheet)) ? Icons.VERTICAL_ARROW : Icons.HORIZONTAL_ARROW, lx + w - 16, my - 8);
         }
 
         Icon icon = sheet.getIcon();
@@ -1332,6 +1337,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void togglePoseTab(UIKeyframeSheet parent)
     {
+        if (!this.poseTabParents.contains(parent))
+        {
+            this.poseTree.toggle(parent);
+            return;
+        }
         if (this.expandedPoseTabs.contains(parent))
         {
             this.expandedPoseTabs.remove(parent);

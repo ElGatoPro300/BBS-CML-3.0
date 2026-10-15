@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.framework.elements.context;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIList;
 import mchorse.bbs_mod.ui.utils.context.ContextAction;
@@ -41,11 +40,6 @@ public class UISimpleContextMenu extends UIContextMenu
         for (ContextAction action : this.actions.getList())
         {
             w = Math.max(action.getWidth(context.batcher.getFont()), w);
-        }
-
-        if (BBSSettings.responsiveInterfaceLayout.get())
-        {
-            w = Math.min(w, Math.max(1, context.menu.width - 10));
         }
 
         this.set(context.mouseX(), context.mouseY(), w, 0).h(this.actions.scroll.scrollSize).maxH(context.menu.height - 10).bounds(context.menu.overlay, 5);

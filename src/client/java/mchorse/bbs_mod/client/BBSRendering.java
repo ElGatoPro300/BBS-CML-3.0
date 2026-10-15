@@ -34,6 +34,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -501,13 +502,13 @@ public class BBSRendering
             {
                 int countdown = Math.max(0, (int) Math.ceil(BBSModClient.getVideoExportDelayRemainingMs() / 50D));
 
-                renderRecordingTimerOverlay(batcher2D, String.valueOf(countdown / 20F));
+                renderRecordingTimerOverlay(batcher2D, TimeUtilsClient.formatTime(countdown));
             }
             else if (videoRecorder.isRecording())
             {
                 int count = videoRecorder.getCounter();
                 String label = UIKeys.FILM_VIDEO_RECORDING.format(
-                    count,
+                    TimeUtilsClient.formatTime(count * 20D / getVideoFrameRate()),
                     BBSModClient.getKeyRecordVideo().getTranslatedKeyMessage().getString()
                 ).get();
 
@@ -568,6 +569,19 @@ public class BBSRendering
     public static boolean isOptifinePresent()
     {
         return optifine;
+    }
+
+    public static boolean isIrisPresent()
+    {
+        return iris;
+    }
+
+    public static void toggleIrisShaders()
+    {
+        if (iris)
+        {
+            IrisUtils.toggleShaders();
+        }
     }
 
     public static boolean isRenderingWorld()

@@ -2,11 +2,13 @@ package mchorse.bbs_mod.ui.dock;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import java.util.ArrayList;
@@ -19,7 +21,7 @@ import java.util.function.Function;
  */
 public class DockStackTabs extends UIElement
 {
-    private static final int TAB_MIN_WIDTH = 22;
+    private static final int TAB_MIN_WIDTH = 64;
     private static final int TAB_PADDING = 8;
     private static final int DRAG_HANDLE_INSET = 20;
 
@@ -35,6 +37,8 @@ public class DockStackTabs extends UIElement
     private int pressX;
     private int pressY;
     private boolean draggingTab;
+    private int scrollOffset;
+    private boolean revealActive = true;
 
     public DockStackTabs(FilmDockLayout dockLayout, BiConsumer<String, String> onActivateTab, Function<String, Icon> iconForPanel, Function<String, IKey> labelForPanel)
     {
@@ -42,6 +46,15 @@ public class DockStackTabs extends UIElement
         this.onActivateTab = onActivateTab;
         this.iconForPanel = iconForPanel;
         this.labelForPanel = labelForPanel;
+        this.context(menu ->
+        {
+            UIContext context = this.getContext();
+            String id = context == null ? this.activePanelId : this.getPanelIdAt(context.mouseX);
+            if (this.dockLayout.getHost().canFloatDockPanel(id))
+            {
+                menu.action(Icons.EDITOR, UIKeys.DOCK_DETACH, () -> this.dockLayout.getHost().floatDockPanel(id));
+            }
+        });
     }
 
     public String getAnchorPanelId()
@@ -55,6 +68,7 @@ public class DockStackTabs extends UIElement
         this.panelIds.clear();
         this.panelIds.addAll(info.panelIds);
         this.activePanelId = info.activePanelId;
+        this.revealActive = true;
         this.setVisible(true);
     }
 
@@ -107,6 +121,18 @@ public class DockStackTabs extends UIElement
     }
 
     @Override
+    protected boolean subMouseScrolled(UIContext context)
+    {
+        if (this.area.isInside(context))
+        {
+            this.scrollOffset = Math.max(0, this.scrollOffset - (int) (context.mouseWheel * 48));
+            this.revealActive = false;
+            return true;
+        }
+        return super.subMouseScrolled(context);
+    }
+
+    @Override
     public void render(UIContext context)
     {
         if (!this.isVisible() || this.panelIds.isEmpty())
@@ -137,15 +163,18 @@ public class DockStackTabs extends UIElement
             }
         }
 
+        this.updateScroll();
         int hovered = this.area.isInside(context.mouseX, context.mouseY) ? this.getTabIndex(context.mouseX) : -1;
+        this.tooltip = null;
         int y = this.area.y;
         int ey = this.area.ey();
         FontRenderer font = context.batcher.getFont();
         int[] widths = this.calculateTabWidths(font);
 
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.surfaceDark());
+        context.batcher.clip(this.area.x, this.area.y, Math.max(0, this.area.w - DRAG_HANDLE_INSET), this.area.h, context);
 
-        int x = this.area.x;
+        int x = this.area.x - this.scrollOffset;
 
         for (int i = 0; i < this.panelIds.size(); i++)
         {
@@ -168,12 +197,18 @@ public class DockStackTabs extends UIElement
                 context.batcher.box(x, y, ex, ey, BBSSettings.surfaceLight());
             }
 
-            if (active && this.panelIds.size() > 1)
+            if (active)
             {
                 context.batcher.box(x, ey - 2, ex, ey, BBSSettings.primaryColor(Colors.A100));
             }
 
             IKey label = this.labelForPanel.apply(panelId);
+
+            context.batcher.box(ex - 1, y + 5, ex, ey - 5, Colors.setA(Colors.WHITE, 0.1F));
+            if (hover && label != null)
+            {
+                this.tooltip(label);
+            }
 
             if (ex - x >= 20)
             {
@@ -189,7 +224,25 @@ public class DockStackTabs extends UIElement
             x += w;
         }
 
+        context.batcher.unclip(context);
         super.render(context);
+    }
+
+    private void updateScroll()
+    {
+        int[] widths = this.calculateTabWidths(Batcher2D.getDefaultTextRenderer());
+        int available = Math.max(1, this.area.w - DRAG_HANDLE_INSET);
+        int total = 0;
+        for (int i = 0; i < widths.length; i++)
+        {
+            if (this.revealActive && this.panelIds.get(i).equals(this.activePanelId))
+            {
+                this.scrollOffset = Math.max(total + widths[i] - available, Math.min(total, this.scrollOffset));
+            }
+            total += widths[i];
+        }
+        this.scrollOffset = Math.max(0, Math.min(this.scrollOffset, total - available));
+        this.revealActive = false;
     }
 
     private int[] calculateTabWidths(FontRenderer font)
@@ -224,12 +277,9 @@ public class DockStackTabs extends UIElement
         }
         else if (available <= minTotal)
         {
-            int base = available / count;
-            int rem = available % count;
-
             for (int i = 0; i < count; i++)
             {
-                widths[i] = base + (i < rem ? 1 : 0);
+                widths[i] = TAB_MIN_WIDTH;
             }
         }
         else
@@ -249,14 +299,14 @@ public class DockStackTabs extends UIElement
 
     private int getTabIndex(int mouseX)
     {
-        if (this.panelIds.isEmpty() || mouseX < this.area.x)
+        if (this.panelIds.isEmpty() || mouseX < this.area.x || mouseX >= this.area.ex() - DRAG_HANDLE_INSET)
         {
             return -1;
         }
 
         FontRenderer font = Batcher2D.getDefaultTextRenderer();
         int[] widths = this.calculateTabWidths(font);
-        int currentX = this.area.x;
+        int currentX = this.area.x - this.scrollOffset;
 
         for (int i = 0; i < this.panelIds.size(); i++)
         {

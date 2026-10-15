@@ -29,6 +29,35 @@ public class SkyCurveCheck
 
         if (!noSolarConstructor.equals(SolarShaderTransformer.transform(noSolarConstructor))) throw new AssertionError("Unrecognized contract changed");
 
-        System.out.println("PASS Overworld/End celestial constructors, idempotence and unrelated shader preservation");
+        String expandedRotation = "vec2(cos(sunPathRotation * 0.01745329251994), -sin(sunPathRotation * 0.01745329251994))";
+        String[] expandedVectors = {
+            "vec3(-sin(ang), cos(ang) * " + expandedRotation + ") * 2000.0",
+            "vec3(0.0, " + expandedRotation + " * 2000.0)"
+        };
+
+        for (String vector : expandedVectors)
+        {
+            String source = "#version 330 core\nuniform mat4 gbufferModelView; out vec4 result;"
+                + "const float sunPathRotation=30.0; void main(){ float ang=0.2;"
+                + "result=gbufferModelView*vec4(" + vector + ",1.0); }";
+            String patched = SolarShaderTransformer.transform(source);
+
+            if (!patched.contains("bbsRotateCelestial(vec4")) throw new AssertionError("Expanded solar constructor was missed");
+            if (!patched.equals(SolarShaderTransformer.transform(patched))) throw new AssertionError("Expanded vector rotated twice");
+
+            String[] unrelated = {
+                source.replace("sunPathRotation", "otherRotation"),
+                source.replace("gbufferModelView*", "otherMatrix*").replace("uniform mat4 gbufferModelView;", "uniform mat4 otherMatrix;"),
+                source.replace("gbufferModelView*", ""),
+                source.replace("cos(sunPathRotation", "sin(sunPathRotation")
+            };
+
+            for (String other : unrelated)
+            {
+                if (!other.equals(SolarShaderTransformer.transform(other))) throw new AssertionError("Unrelated expanded vector changed");
+            }
+        }
+
+        System.out.println("PASS legacy and expanded Overworld/End celestial constructors, idempotence and unrelated shader preservation");
     }
 }

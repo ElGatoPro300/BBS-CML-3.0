@@ -18,6 +18,7 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -280,11 +281,11 @@ public class FilmRecordingSession
 
         if (this.recordingCountdown <= 0)
         {
-            context.batcher.textCard(UIKeys.FILM_CONTROLLER_TICKS.format(this.host.getTick()).get(), x + 3, y + 4, Colors.WHITE, Colors.A50);
+            context.batcher.textCard(TimeUtilsClient.formatTime(this.host.getTick()), x + 3, y + 4, Colors.WHITE, Colors.A50);
         }
         else
         {
-            context.batcher.textCard(String.valueOf(this.recordingCountdown / 20F), x + 3, y + 4, Colors.WHITE, Colors.A50);
+            context.batcher.textCard(TimeUtilsClient.formatTime(this.recordingCountdown), x + 3, y + 4, Colors.WHITE, Colors.A50);
         }
     }
 }

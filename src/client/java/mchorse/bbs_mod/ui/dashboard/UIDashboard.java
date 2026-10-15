@@ -187,6 +187,12 @@ public class UIDashboard extends UIBaseMenu
             BBSSettings.settingsWindowWidth.get(), BBSSettings.settingsWindowHeight.get());
     }
 
+    public void openSettings(String categoryId)
+    {
+        this.settingsPanel.selectCategory("bbs", categoryId);
+        this.openSettings();
+    }
+
     /** The file manager, for finding a project by browsing rather than by name. */
     public void openAsset()
     {

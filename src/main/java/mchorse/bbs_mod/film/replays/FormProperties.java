@@ -5,12 +5,12 @@ import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueOpaque;
+import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
@@ -31,8 +31,6 @@ import java.util.Set;
 
 public class FormProperties extends ValueGroup
 {
-    private static final String POSE_PROPERTY = "pose";
-
     public final Map<String, KeyframeChannel> properties = new HashMap<>();
 
     public FormProperties(String id)
@@ -145,7 +143,7 @@ public class FormProperties extends ValueGroup
             }
         }
 
-        Set<String> processedForms = new HashSet<>();
+        Set<String> processedLayers = new HashSet<>();
 
         for (KeyframeChannel value : poseBoneChannels)
         {
@@ -153,22 +151,13 @@ public class FormProperties extends ValueGroup
 
             if (poseBonePath != null)
             {
-                String formPath = poseBonePath.formPath();
-
-                if (!processedForms.contains(formPath))
+                String poseKey = poseBonePath.propertyKey();
+                if (processedLayers.add(poseKey) && !this.properties.containsKey(poseKey))
                 {
-                    processedForms.add(formPath);
-
-                    String poseKey = this.toPosePropertyKey(formPath);
-
-                    if (!this.properties.containsKey(poseKey))
+                    BaseValue pose = FormUtils.getProperty(form, poseKey);
+                    if (pose instanceof ValuePose valuePose)
                     {
-                        Form targetForm = FormUtils.getForm(form, formPath);
-
-                        if (targetForm instanceof IPosedForm posedForm)
-                        {
-                            posedForm.getPose().setRuntimeValue(null);
-                        }
+                        valuePose.setRuntimeValue(null);
                     }
                 }
             }
@@ -191,29 +180,28 @@ public class FormProperties extends ValueGroup
 
         if (poseBonePath != null)
         {
-            String formPath = poseBonePath.formPath();
             String bone = poseBonePath.bone();
-            Form targetForm = FormUtils.getForm(form, formPath);
+            BaseValue poseValue = FormUtils.getProperty(form, poseBonePath.propertyKey());
 
-            if (targetForm instanceof IPosedForm posedForm)
+            if (poseValue instanceof ValuePose pose)
             {
                 KeyframeSegment segment = value.find(tick);
 
                 if (segment != null)
                 {
                     /* Copy on write */
-                    if (posedForm.getPose().getRuntimeValue() == null)
+                    if (pose.getRuntimeValue() == null)
                     {
-                        posedForm.getPose().setRuntimeValue(posedForm.getPose().getOriginalValue().copy());
+                        pose.setRuntimeValue(pose.getOriginalValue().copy());
                     }
 
-                    PoseTransform transform = posedForm.getPose().get().get(bone);
+                    PoseTransform transform = pose.get().get(bone);
                     boolean isNew = transform == null;
 
                     if (isNew)
                     {
                         transform = new PoseTransform();
-                        posedForm.getPose().get().transforms.put(bone, transform);
+                        pose.get().transforms.put(bone, transform);
                     }
 
                     Transform interpolated = (Transform) this.interpolateValue(value, new PoseTransform(), segment, blend);
@@ -258,16 +246,6 @@ public class FormProperties extends ValueGroup
         }
 
         return segment.createInterpolated();
-    }
-
-    private String toPosePropertyKey(String formPath)
-    {
-        if (formPath == null || formPath.isEmpty())
-        {
-            return POSE_PROPERTY;
-        }
-
-        return formPath + FormUtils.PATH_SEPARATOR + POSE_PROPERTY;
     }
 
     public void resetProperties(Form form)

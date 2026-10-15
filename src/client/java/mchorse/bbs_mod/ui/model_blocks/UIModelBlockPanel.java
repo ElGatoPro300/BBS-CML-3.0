@@ -48,7 +48,6 @@ import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.AABB;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -448,7 +447,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     protected void afterResizeApplied()
     {
         super.afterResizeApplied();
-        EditorSidebarSizing.apply(this, this.rightSidebar, 200);
+        this.rightSidebar.minW(200);
     }
 
     @Override
@@ -645,7 +644,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     }
 
     /**
-     * Full menu viewport — the block gizmo is drawn on the full-screen world view.
+     * Full menu viewport â€” the block gizmo is drawn on the full-screen world view.
      * Using {@link #area} (panel under the dashboard menu bar) desyncs capture vs draw
      * and makes the gizmo jump when the cursor enters the top chrome (2.2 contract).
      */
@@ -752,8 +751,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         if (this.canUseGizmo() && this.hasGizmoPlacement)
         {
-            /* Re-compose with the latest BBSRendering.camera so leaving the window
-             * (or a stale world stack) cannot leave the UI draw on a bad matrix. */
+            /* Drawing and picking use the same main-pass view and camera-relative placement. */
             this.applyGizmoPlacementToSingleton();
 
             this.renderStencil(context);
@@ -889,7 +887,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
 
         if (this.canUseGizmo())
         {
-            this.captureGizmoPlacement(context, pos);
+            this.captureGizmoPlacement(pos);
             this.applyGizmoPlacementToSingleton();
         }
         else
@@ -902,10 +900,9 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
     }
 
     /**
-     * Store a camera-relative block placement. Vanilla world stacks are unreliable
-     * (especially when the cursor leaves the window); Iris may already bake the view.
+     * Store a camera-relative placement independently of renderer-owned view stacks.
      */
-    private void captureGizmoPlacement(LevelRenderContext context, Vec3 cameraPos)
+    private void captureGizmoPlacement(Vec3 cameraPos)
     {
         BlockPos blockPos = this.modelBlock.getBlockPos();
         Transform transform = this.modelBlock.getProperties().getTransform();
@@ -913,24 +910,11 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         double py = blockPos.getY() + transform.translate.y;
         double pz = blockPos.getZ() + 0.5D + transform.translate.z;
 
-        PoseStack gizmoStack;
+        PoseStack gizmoStack = new PoseStack();
 
-        if (BBSRendering.isIrisShadersEnabled())
-        {
-            gizmoStack = context.poseStack();
-            gizmoStack.pushPose();
-            gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-            gizmoStack.mulPose(transform.createRotation());
-            this.gizmoPlacement.set(gizmoStack.last().pose());
-            gizmoStack.popPose();
-        }
-        else
-        {
-            gizmoStack = new PoseStack();
-            gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
-            gizmoStack.mulPose(transform.createRotation());
-            this.gizmoPlacement.set(gizmoStack.last().pose());
-        }
+        gizmoStack.translate(px - cameraPos.x, py - cameraPos.y, pz - cameraPos.z);
+        gizmoStack.mulPose(transform.createRotation());
+        this.gizmoPlacement.set(gizmoStack.last().pose());
 
         this.hasGizmoPlacement = true;
     }
@@ -944,16 +928,14 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             return;
         }
 
-        Gizmo.composeVisualMatrix(this.gizmoPlacement, BBSRendering.camera, this.gizmoComposed);
+        this.gizmoComposed.set(this.lastView).mul(this.gizmoPlacement);
 
         PoseStack stack = new PoseStack();
 
         MatrixStackUtils.multiply(stack, this.gizmoComposed);
         Gizmo.INSTANCE.setViewportHeight(this.getGizmoArea().h);
-        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), BBSRendering.camera, new Matrix3f());
+        Gizmo.INSTANCE.reorientForSpace(stack, this.transform.getSpace(), this.lastView, new Matrix3f());
         Gizmo.INSTANCE.captureVisual(stack);
-
-        this.lastView.set(BBSRendering.camera);
     }
 
     private ModelBlockEntity getClosestObject(Vector3d finalPosition, Vector3f mouseDirection)
@@ -1023,7 +1005,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         @Override
         public void selectModelBlock(ModelBlockEntity entity)
         {
-            /* Do not go through fill() — that resets the undo stack. */
+            /* Do not go through fill() â€” that resets the undo stack. */
             UIModelBlockPanel.this.modelBlock = entity;
             UIModelBlockPanel.this.scrollView.setVisible(entity != null);
 

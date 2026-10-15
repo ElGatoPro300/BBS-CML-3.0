@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.film.BaseFilmController;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -9,11 +10,15 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.IPosedForm;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
+import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -180,8 +185,20 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Vector3f base = FormUtils.additivePoseRotationBase(posed.getPose(), name);
-        PoseTransform pose = posed.getPose().get().transforms.get(name);
+        ValuePose editedPose = posed.getPose();
+        UIKeyframeEditor editor = this.host.panel().replayEditor.keyframeEditor;
+        UIKeyframeSheet sheet = editor.editor == null ? editor.view.getGraph().getLastSheet() : editor.getSheet(editor.editor.getKeyframe());
+        if (sheet != null)
+        {
+            PerLimbService.PoseBonePath channel = PerLimbService.parsePoseBonePath(sheet.id);
+            String layer = channel == null ? StringUtils.fileName(sheet.id) : channel.pose();
+            if (target.get(layer) instanceof ValuePose selectedPose)
+            {
+                editedPose = selectedPose;
+            }
+        }
+        Vector3f base = FormUtils.additivePoseRotationBase(editedPose, name);
+        PoseTransform pose = editedPose.get().transforms.get(name);
 
         return base == null || pose == null ? null : base.add(pose.rotate).sub(transform.rotate);
     }
