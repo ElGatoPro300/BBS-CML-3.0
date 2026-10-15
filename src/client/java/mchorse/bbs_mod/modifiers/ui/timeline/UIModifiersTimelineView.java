@@ -477,9 +477,32 @@ public class UIModifiersTimelineView extends UIElement
                 builder.append('P').append(limbPath).append('\n');
             }
 
+            /* Sorted set — detects add/remove of phase-visible bindings. */
             for (String bindingId : ModifierPhaseExtras.collectVisibleBindingIds(entry.modifier(), maps))
             {
                 builder.append('B').append(bindingId).append('\n');
+            }
+
+            /* List order — ↑↓ in the inspector must rebuild Bindings companions. */
+            for (ModifierReplayBinding binding : entry.modifier().replayBindings.getAllTyped())
+            {
+                String bindingId = binding.bindingId.get();
+
+                if (bindingId != null && !bindingId.isEmpty())
+                {
+                    builder.append('O').append(bindingId).append('\n');
+                }
+            }
+
+            /* Channel / bone / mask leaves (toggle on → track appears live). */
+            if (BBSSettings.modifiersShowCompanionTracks != null
+                && BBSSettings.modifiersShowCompanionTracks.get())
+            {
+                for (ModifierReplayCompanionWeights.Leaf leaf
+                    : ModifierReplayCompanionWeights.collectVisible(entry.modifier(), maps))
+                {
+                    builder.append('R').append(leaf.path).append('\n');
+                }
             }
         }
 

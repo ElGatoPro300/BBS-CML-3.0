@@ -76,6 +76,10 @@ Undo: structural binding list edits and scope changes go through the Value
 path like mask/limb companions. Removing a binding (or bake demote strip) also
 drops that binding’s `phase/bindings/<id>/**` channels.
 
+Reordering bindings (↑↓ on package inspector sections) updates the **Bindings**
+companion track order live (fingerprint includes list order). Shake overlay is
+still additive regardless of order; order matters for UX and a future remapper.
+
 ---
 
 ## Form editor workflow (Properties)
