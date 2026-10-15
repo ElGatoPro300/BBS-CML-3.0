@@ -57,6 +57,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
 import java.util.HashSet;
@@ -69,6 +70,7 @@ import java.util.Set;
 public class UIModifiersTimelineView extends UIElement
 {
     private static final int VISIBLE_ROWS = 8;
+    private static final float BANK_TOGGLE_TICK_EPSILON = 1.0E-4F;
 
     public final UILabel emptyHint;
     public final UIModifierList tracks;
@@ -242,6 +244,8 @@ public class UIModifiersTimelineView extends UIElement
     /**
      * Compact ↔ expanded (approach B / P1): flip active bank on maps, S2-seed
      * the destination once if empty, mirror UI layout, rebuild sheets.
+     * Drops the side panel (stale across banks), then re-picks the column-anchor
+     * key at the same tick when one was selected (session only).
      */
     private void toggleModifierKeyframeBank(String instanceId)
     {
@@ -265,10 +269,14 @@ public class UIModifiersTimelineView extends UIElement
         Keyframe selected = this.keyframeEditor.view.getGraph() == null
             ? null
             : this.keyframeEditor.view.getGraph().getSelected();
+        boolean restoreSelection = selected != null;
         float tick = selected != null
             ? selected.getTick()
             : this.keyframeEditor.view.getTick();
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        /* Always clear — expanded common-chrome vs compact full inspector diverge. */
+        this.dismissEditPanel();
 
         ModifierKeyframeBankSeeder.seedOnceIfEmpty(
             this.host.getKeyframeContext(),
@@ -292,6 +300,98 @@ public class UIModifiersTimelineView extends UIElement
 
         this.host.onModified();
         this.forceResync();
+
+        if (restoreSelection)
+        {
+            this.reselectColumnAnchorAfterBankToggle(instanceId, tick);
+        }
+    }
+
+    /**
+     * After sheet rebuild, select the package ({@code enabled}) or compact
+     * visible dope key at {@code tick} and remount the matching side panel.
+     */
+    private void reselectColumnAnchorAfterBankToggle(String instanceId, float tick)
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null || this.keyframeEditor.view.getGraph() == null)
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        UIKeyframeSheet sheet = this.findColumnAnchorSheet(instanceId, type, maps);
+
+        if (sheet == null || sheet.channel == null)
+        {
+            return;
+        }
+
+        Keyframe keyframe = this.findKeyframeAtTick(sheet.channel, tick);
+
+        if (keyframe == null)
+        {
+            return;
+        }
+
+        this.keyframeEditor.view.getGraph().clearSelection();
+        sheet.selection.add(keyframe);
+        this.keyframeEditor.view.pickKeyframe(keyframe);
+    }
+
+    private UIKeyframeSheet findColumnAnchorSheet(
+        String instanceId,
+        IModifierType type,
+        ModifierKeyframeMaps maps
+    )
+    {
+        if (this.keyframeEditor.view.getGraph() == null)
+        {
+            return null;
+        }
+
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (sheet == null || sheet.id == null)
+            {
+                continue;
+            }
+
+            String sheetInstance = ModifierKeyframePaths.extractInstanceId(sheet.id);
+            String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+            if (!instanceId.equals(sheetInstance))
+            {
+                continue;
+            }
+
+            if (ModifierKeyframeColumnSync.isColumnAnchorParam(maps, instanceId, type, paramId))
+            {
+                return sheet;
+            }
+        }
+
+        return null;
+    }
+
+    private Keyframe findKeyframeAtTick(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return null;
+        }
+
+        for (Keyframe keyframe : channel.getKeyframes())
+        {
+            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= BANK_TOGGLE_TICK_EPSILON)
+            {
+                return keyframe;
+            }
+        }
+
+        return null;
     }
 
     @Override
