@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Teleportuj gracza do kamery",
     "bbs.ui.film.title": "Filmy",
     "bbs.ui.film.toggle_layout": "Przełącz układ",
+    "bbs.ui.film.toggle_shaders": "Włącz/wyłącz shadery (Iris)",
     "bbs.ui.film.video_recording": "Nagrywanie %s, naciśnij %s, aby zatrzymać...",
     "bbs.ui.film.workspace.actions": "Akcje",
     "bbs.ui.film.workspace.actors": "Aktorzy",

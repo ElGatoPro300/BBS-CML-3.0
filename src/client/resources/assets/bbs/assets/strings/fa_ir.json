@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "تلپورت بازیکن به دوربین",
     "bbs.ui.film.title": "فیلم‌ها",
     "bbs.ui.film.toggle_layout": "تغییر چیدمان",
+    "bbs.ui.film.toggle_shaders": "روشن/خاموش کردن شیدرها (Iris)",
     "bbs.ui.film.video_recording": "در حال ضبط %s، برای توقف %s را فشار دهید...",
     "bbs.ui.film.workspace.actions": "اقدامات",
     "bbs.ui.film.workspace.actors": "بازیگران",

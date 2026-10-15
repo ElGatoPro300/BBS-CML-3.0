@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Játékos teleportálása a kamerához",
     "bbs.ui.film.title": "Filmek",
     "bbs.ui.film.toggle_layout": "Elrendezés váltása",
+    "bbs.ui.film.toggle_shaders": "Árnyalók be-/kikapcsolása (Iris)",
     "bbs.ui.film.video_recording": "%s felvétele, nyomd meg a(z) %s gombot a leállításhoz...",
     "bbs.ui.film.workspace.actions": "Műveletek",
     "bbs.ui.film.workspace.actors": "Szereplők",

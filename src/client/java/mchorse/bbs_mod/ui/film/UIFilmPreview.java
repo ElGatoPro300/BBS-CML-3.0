@@ -77,6 +77,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon perspective;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
+    public UIIcon shaders;
 
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
@@ -233,6 +234,14 @@ public class UIFilmPreview extends UIElement
 
         this.icons.add(this.onionSkin, this.plause, this.teleport, this.flight, this.control, this.perspective, this.recordReplay, this.recordVideo);
 
+        this.shaders = new UIIcon(Icons.SUN, (b) -> BBSRendering.toggleIrisShaders());
+        this.shaders.tooltip(UIKeys.FILM_TOGGLE_SHADERS);
+
+        if (BBSRendering.isIrisPresent())
+        {
+            this.icons.add(this.shaders);
+        }
+
         this.gizmoToolbar = new FilmGizmoToolbar(this);
 
         this.add(this.icons, this.gizmoToolbar.getRoot());
@@ -301,6 +310,11 @@ public class UIFilmPreview extends UIElement
 
     private void renderTransportHighlights(UIContext context)
     {
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.shaders.area);
+        }
+
         if (this.panel.isFlying())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);

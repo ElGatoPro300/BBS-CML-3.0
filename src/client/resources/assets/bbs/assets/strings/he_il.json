@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "טלפורט נגן למצלמה",
     "bbs.ui.film.title": "סרטים",
     "bbs.ui.film.toggle_layout": "החלף פריסה",
+    "bbs.ui.film.toggle_shaders": "הפעלה/כיבוי של שיידרים (Iris)",
     "bbs.ui.film.video_recording": "מקליט %s, הקש %s כדי לעצור...",
     "bbs.ui.film.workspace.actions": "פעולות",
     "bbs.ui.film.workspace.actors": "שחקנים",

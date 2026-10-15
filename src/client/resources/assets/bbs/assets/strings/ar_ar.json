@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "نقل اللاعب إلى الكاميرا",
     "bbs.ui.film.title": "فيلم",
     "bbs.ui.film.toggle_layout": "تبديل التخطيط",
+    "bbs.ui.film.toggle_shaders": "تفعيل/تعطيل المظللات (Iris)",
     "bbs.ui.film.video_recording": "جاري التسجيل %s، اضغط %s للإيقاف...",
     "bbs.ui.film.workspace.actions": "الإجراءات",
     "bbs.ui.film.workspace.actors": "الممثلون",

@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Телепортировать игрока к камере",
     "bbs.ui.film.title": "Фильмы",
     "bbs.ui.film.toggle_layout": "Переключить расскладку",
+    "bbs.ui.film.toggle_shaders": "Включить/выключить шейдеры (Iris)",
     "bbs.ui.film.video_recording": "Записывается %s, нажмите %s чтобы остановить...",
     "bbs.ui.film.workspace.actions": "Действия",
     "bbs.ui.film.workspace.actors": "Актёры",

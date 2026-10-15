@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "ย้ายผู้เล่นไปที่กล้อง",
     "bbs.ui.film.title": "ภาพยนตร์",
     "bbs.ui.film.toggle_layout": "สลับรูปแบบการจัดวาง",
+    "bbs.ui.film.toggle_shaders": "เปิด/ปิดเชเดอร์ (Iris)",
     "bbs.ui.film.video_recording": "กำลังบันทึก %s, กด %s เพื่อหยุด...",
     "bbs.ui.film.workspace.actions": "การกระทำ",
     "bbs.ui.film.workspace.actors": "นักแสดง",

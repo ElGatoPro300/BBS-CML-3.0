@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "플레이어를 카메라로 순간이동",
     "bbs.ui.film.title": "필름",
     "bbs.ui.film.toggle_layout": "레이아웃 전환",
+    "bbs.ui.film.toggle_shaders": "셰이더 켜기/끄기 (Iris)",
     "bbs.ui.film.video_recording": "녹화 중 %s, 중지하려면 %s를 누르세요...",
     "bbs.ui.film.workspace.actions": "동작",
     "bbs.ui.film.workspace.actors": "액터",

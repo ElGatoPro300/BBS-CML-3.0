@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Oyuncuyu kameraya ışınla",
     "bbs.ui.film.title": "Filmler",
     "bbs.ui.film.toggle_layout": "Düzeni değiştir",
+    "bbs.ui.film.toggle_shaders": "Gölgelendiricileri aç/kapat (Iris)",
     "bbs.ui.film.video_recording": "%s kaydediliyor, durdurmak için %s tuşuna basın...",
     "bbs.ui.film.workspace.actions": "Eylemler",
     "bbs.ui.film.workspace.actors": "Aktörler",

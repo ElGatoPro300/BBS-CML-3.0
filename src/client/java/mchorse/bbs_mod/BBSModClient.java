@@ -568,7 +568,8 @@ public class BBSModClient implements ClientModInitializer
             ChromaSkyRenderer.renderBillboard();
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+        /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
             dashboard = null;
             films = new Films();
@@ -583,7 +584,7 @@ public class BBSModClient implements ClientModInitializer
             ClientNetwork.resetHandshake();
             films.reset();
             cameraController.reset();
-        });
+        }));
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {

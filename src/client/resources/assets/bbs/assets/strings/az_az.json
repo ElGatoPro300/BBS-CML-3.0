@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Oyunçunu kameraya işınla",
     "bbs.ui.film.title": "Filmlər",
     "bbs.ui.film.toggle_layout": "Düzülüşü dəyişdir",
+    "bbs.ui.film.toggle_shaders": "Şeyderləri aktiv/deaktiv et (Iris)",
     "bbs.ui.film.video_recording": "%s qeyd edilir, dayandırmaq üçün %s düyməsinə basın...",
     "bbs.ui.film.workspace.actions": "Fəaliyyətlər",
     "bbs.ui.film.workspace.actors": "Aktyorlar",

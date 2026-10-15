@@ -539,6 +539,19 @@ public class BBSRendering
         return optifine;
     }
 
+    public static boolean isIrisPresent()
+    {
+        return iris;
+    }
+
+    public static void toggleIrisShaders()
+    {
+        if (iris)
+        {
+            IrisUtils.toggleShaders();
+        }
+    }
+
     public static boolean isRenderingWorld()
     {
         return renderingWorld;

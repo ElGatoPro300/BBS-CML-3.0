@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "將玩家傳送至攝像機",
     "bbs.ui.film.title": "影片",
     "bbs.ui.film.toggle_layout": "切換界面佈局",
+    "bbs.ui.film.toggle_shaders": "啟用/停用光影 (Iris)",
     "bbs.ui.film.video_recording": "正在錄製 %s, 按 %s 停止...",
     "bbs.ui.film.workspace.actions": "動作",
     "bbs.ui.film.workspace.actors": "演員",

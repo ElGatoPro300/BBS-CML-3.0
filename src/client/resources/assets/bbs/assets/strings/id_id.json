@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Teleport pemain ke kamera",
     "bbs.ui.film.title": "Film",
     "bbs.ui.film.toggle_layout": "Aktifkan/nonaktifkan tata letak",
+    "bbs.ui.film.toggle_shaders": "Aktifkan/nonaktifkan shader (Iris)",
     "bbs.ui.film.video_recording": "Recording %s, press %s to stop...",
     "bbs.ui.film.workspace.actions": "Aksi",
     "bbs.ui.film.workspace.actors": "Aktor",

@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "کھلاڑی کو کیمرہ تک ٹیلی پورٹ کریں",
     "bbs.ui.film.title": "فلمیں",
     "bbs.ui.film.toggle_layout": "لے آؤٹ ٹوگل کریں",
+    "bbs.ui.film.toggle_shaders": "شیڈرز فعال یا غیر فعال کریں (Iris)",
     "bbs.ui.film.video_recording": "ریکارڈنگ %s، روکنے کے لیے %s دبائیں...",
     "bbs.ui.film.workspace.actions": "اعمال",
     "bbs.ui.film.workspace.actors": "اداکار",

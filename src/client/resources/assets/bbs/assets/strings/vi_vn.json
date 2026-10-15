@@ -1097,6 +1097,7 @@
     "bbs.ui.film.teleport.context.player": "Dịch chuyển người chơi đến máy ảnh",
     "bbs.ui.film.title": "Phim",
     "bbs.ui.film.toggle_layout": "Chuyển đổi bố cục",
+    "bbs.ui.film.toggle_shaders": "Bật/tắt bộ đổ bóng (Iris)",
     "bbs.ui.film.video_recording": "Đang ghi %s, nhấn %s để dừng...",
     "bbs.ui.film.workspace.actions": "Hành động",
     "bbs.ui.film.workspace.actors": "Diễn viên",
