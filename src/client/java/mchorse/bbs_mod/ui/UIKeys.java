@@ -449,6 +449,8 @@ public class UIKeys
     public static final IKey FILM_CONTROLLER_SERVER_WARNING = L10n.lang("bbs.ui.film.controller.server_warning");
     public static final IKey FILM_CONTROLLER_SPEED = L10n.lang("bbs.ui.film.controller.speed");
     public static final IKey FILM_CONTROLLER_TICKS = L10n.lang("bbs.ui.film.controller.ticks");
+    public static final IKey FILM_CONTROLLER_SECONDS = L10n.lang("bbs.ui.film.controller.seconds");
+    public static final IKey FILM_CONTROLLER_FRAMES = L10n.lang("bbs.ui.film.controller.frames");
     public static final IKey FILM_GIZMO_COMBINED = L10n.lang("bbs.ui.film.gizmo.combined");
     public static final IKey FILM_GIZMO_MOVE = L10n.lang("bbs.ui.film.gizmo.move");
     public static final IKey FILM_GIZMO_POSE = L10n.lang("bbs.ui.film.gizmo.pose");
@@ -497,7 +499,7 @@ public class UIKeys
     public static final IKey FILM_EXPORTING_TITLE = L10n.lang("bbs.ui.film.exporting.title");
     public static final IKey FILM_EXPORTING_SUBTITLE = L10n.lang("bbs.ui.film.exporting.subtitle");
     public static final IKey FILM_EXPORTING_REMAINING = L10n.lang("bbs.ui.film.exporting.remaining");
-    public static final IKey FILM_EXPORTING_FRAMES = L10n.lang("bbs.ui.film.exporting.frames");
+    public static final IKey FILM_EXPORTING_PROGRESS = L10n.lang("bbs.ui.film.exporting.progress");
     public static final IKey FILM_RENDER_AUDIO = L10n.lang("bbs.ui.film.render_audio");
     public static final IKey FILM_RENDER_AUDIO_ERROR = L10n.lang("bbs.ui.film.render_audio.error");
     public static final IKey FILM_RENDER_AUDIO_SUCCESS = L10n.lang("bbs.ui.film.render_audio.success");

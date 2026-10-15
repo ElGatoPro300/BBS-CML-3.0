@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.AudioRenderer;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
-import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
@@ -39,7 +38,6 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
@@ -65,7 +63,6 @@ public class UIFilmPreview extends UIElement
 
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
-    private List<AudioClip> clips = new ArrayList<>();
     private UIFilmPanel panel;
     private UIPlacementGizmo2D placementGizmo;
 
@@ -434,35 +431,6 @@ public class UIFilmPreview extends UIElement
 
         this.panel.getController().renderHUD(context, area);
         this.placementGizmo.render(context, area);
-
-        if (this.panel.replayEditor.isVisible() && BBSSettings.audioWaveformVisibleInPreview.get())
-        {
-            RunnerCameraController runner = this.panel.getRunner();
-            int w = (int) (area.w * BBSSettings.audioWaveformWidth.get());
-            int x = area.x(0.5F, w);
-            float tick = this.panel.getCursor() + (runner.isRunning() ? context.getTransition() : 0);
-
-            this.clips.clear();
-
-            for (Clip clip : this.panel.getData().camera.get())
-            {
-                if (clip instanceof AudioClip)
-                {
-                    this.clips.add((AudioClip) clip);
-                }
-            }
-
-            int h = BBSSettings.audioWaveformHeight.get();
-
-            if (BBSSettings.audioWaveformPreviewCombined.get())
-            {
-                AudioRenderer.renderPreviewCombined(context.batcher, this.clips, tick, x, area.y + 10, w, h, context.menu.width, context.menu.height);
-            }
-            else
-            {
-                AudioRenderer.renderAll(context.batcher, this.clips, tick, x, area.y + 10, w, h, context.menu.width, context.menu.height);
-            }
-        }
 
         context.batcher.unclip(context);
 

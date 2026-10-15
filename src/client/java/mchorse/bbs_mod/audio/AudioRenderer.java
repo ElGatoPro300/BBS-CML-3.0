@@ -8,7 +8,7 @@ import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.lwjgl.system.MemoryUtil;
@@ -124,11 +124,7 @@ public class AudioRenderer
 
         if (BBSSettings.audioWaveformTime.get())
         {
-            float playback = active != null
-                ? TimeUtils.toSeconds(tick - active.clip.tick.get() + active.clip.offset.get())
-                : TimeUtils.toSeconds(tick);
-
-            drawWaveformTimeLabel(batcher, tick, playback, x, y, w, h);
+            drawWaveformTimeLabel(batcher, tick, x, y, w, h);
         }
     }
 
@@ -164,17 +160,10 @@ public class AudioRenderer
         batcher.box(x + half, y + 1, x + half + 1, y + h - 1, WAVEFORM_PLAYHEAD_COLOR);
     }
 
-    private static String formatWaveformTickLabel(float tick, float playbackSeconds)
-    {
-        int milliseconds = (int) (tick % 20 == 0 ? 0 : tick % 20 * 5D);
-
-        return tick + "t (" + (int) playbackSeconds + "." + StringUtils.leftPad(String.valueOf(milliseconds), 2, "0") + "s)";
-    }
-
-    private static void drawWaveformTimeLabel(Batcher2D batcher, float tick, float playbackSeconds, int x, int y, int w, int h)
+    private static void drawWaveformTimeLabel(Batcher2D batcher, float tick, int x, int y, int w, int h)
     {
         FontRenderer fontRenderer = batcher.getFont();
-        String tickLabel = formatWaveformTickLabel(tick, playbackSeconds);
+        String tickLabel = TimeUtilsClient.formatTime(tick);
 
         batcher.textCard(tickLabel, x + w - 8 - fontRenderer.getWidth(tickLabel), y + h / 2 - 4, 0xffffff, 0x99000000);
     }
@@ -261,7 +250,7 @@ public class AudioRenderer
 
         if (BBSSettings.audioWaveformTime.get())
         {
-            drawWaveformTimeLabel(batcher, tick, playback, x, y, w, h);
+            drawWaveformTimeLabel(batcher, tick, x, y, w, h);
         }
     }
 
