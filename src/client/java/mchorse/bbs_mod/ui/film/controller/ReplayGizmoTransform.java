@@ -4,19 +4,27 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayTransformEdit;
 import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Vector3d;
 
-/** Adapts the existing transform gesture to a replay's current frame. */
+/**
+ * Adapts the existing transform gesture to a replay's current frame.
+ * Not mounted in the film panel tree — {@link #getContext()} comes from the
+ * picking host so trackball promote-during-render cannot mutate panel children.
+ */
 final class ReplayGizmoTransform extends UIPropTransform
 {
+    private final FilmPickingController.Host host;
     private final ReplayTransformEdit edit;
 
     ReplayGizmoTransform(FilmPickingController.Host host)
     {
+        this.host = host;
+
         Replay replay = host.panel().replayEditor.getReplay();
 
         this.edit = new ReplayTransformEdit(replay.keyframes, replay.getTick(host.panel().getCursor()));
@@ -57,6 +65,14 @@ final class ReplayGizmoTransform extends UIPropTransform
         double degrees = Math.toDegrees(radians);
 
         return Math.abs(degrees) < 1E-4D ? 0D : degrees;
+    }
+
+    @Override
+    public UIContext getContext()
+    {
+        UIContext context = this.host.uiContext();
+
+        return context != null ? context : super.getContext();
     }
 
     @Override
