@@ -7,6 +7,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -28,8 +29,10 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
@@ -183,8 +186,14 @@ public abstract class UIModelRenderer extends UIElement
         this.updateLogic(context);
 
         context.batcher.clip(this.area, context);
-        this.renderModel(context);
-        context.batcher.unclip(context);
+        try
+        {
+            this.renderModel(context);
+        }
+        finally
+        {
+            context.batcher.unclip(context);
+        }
 
         super.render(context);
     }
@@ -223,55 +232,46 @@ public abstract class UIModelRenderer extends UIElement
     private void renderModel(UIContext context)
     {
         context.batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
-
-        this.setupPosition();
         int[] previousViewport = UIUtils.currentViewport();
-        this.setupViewport(context);
-
-        /* Cache the global stuff */
-        MatrixStackUtils.cacheMatrices();
-
-        BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
-        InverseView.set(new Matrix3f(this.camera.view).invert());
-
-        /* Rendering begins... */
-        this.stack.push();
-        MatrixStackUtils.multiply(this.stack, this.camera.view);
-        this.stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
-        MatrixStackUtils.multiply(this.stack, this.transform);
-
-        /* Keep diffuse normals in model/block space. Baking the orbit camera into NormalMat
-         * made face shading follow the view angle; the world / F7 pass keeps lighting tied to
-         * how the model sits in the world instead. */
-        Matrix3f lightingNormals = new Matrix3f();
-
-        this.transform.normal(lightingNormals);
-        this.stack.peek().getNormalMatrix().set(lightingNormals);
-
-        /* Match WorldRenderer's entity-pass diffuse (and F7 model-block draws). */
-        BBSRendering.setupMatchingWorldDiffuseLighting();
-
-        if (this.grid)
+        GpuBufferSlice previousLights = RenderSystem.getShaderLights();
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {
-            this.renderGrid(context);
+            /* Clearing depth is ignored when the preceding UI pass left writes disabled. */
+            depth.prepare();
+            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            this.setupPosition();
+            this.setupViewport(context);
+            MatrixStack stack = this.stack;
+            MatrixStackUtils.cacheMatrices();
+            stack.push();
+            try
+            {
+                BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
+                InverseView.set(new Matrix3f(this.camera.view).invert());
+                MatrixStackUtils.multiply(stack, this.camera.view);
+                stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
+                MatrixStackUtils.multiply(stack, this.transform);
+                Matrix3f lightingNormals = new Matrix3f();
+                this.transform.normal(lightingNormals);
+                stack.peek().getNormalMatrix().set(lightingNormals);
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+                if (this.grid)
+                {
+                    this.renderGrid(context);
+                }
+                this.renderUserModel(context);
+            }
+            finally
+            {
+                RenderSystem.setShaderLights(previousLights);
+                stack.pop();
+                MatrixStackUtils.restoreMatrices();
+            }
         }
-
-        this.renderUserModel(context);
-
-        this.stack.pop();
-
-        /* Return back to orthographic projection */
-        UIUtils.restoreViewport(previousViewport);
-        MatrixStackUtils.restoreMatrices();
-
-        BBSRendering.restoreGuiRenderState();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
-
+        finally
+        {
+            UIUtils.restoreViewport(previousViewport);
+        }
         this.processInputs(context);
     }
 

@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.dashboard.openasset;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.list.UIAssetTile;
 import mchorse.bbs_mod.ui.dashboard.listing.ListingViewMode;
@@ -105,8 +104,7 @@ public class OpenAssetListingView
 
     public void fitSearch(UIElement main)
     {
-        int crumb = BBSSettings.responsiveInterfaceLayout.get()
-            ? Math.max(0, Math.min(OpenAssetLayout.CRUMB_W, main.area.w - 220)) : OpenAssetLayout.CRUMB_W;
+        int crumb = OpenAssetLayout.CRUMB_W;
         int searchX = OpenAssetLayout.PADDING + OpenAssetLayout.ROW_H + OpenAssetLayout.GAP
             + crumb + OpenAssetLayout.GAP + OpenAssetLayout.SEARCH_ICON_W;
 

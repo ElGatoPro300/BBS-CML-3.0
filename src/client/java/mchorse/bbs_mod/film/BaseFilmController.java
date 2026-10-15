@@ -206,7 +206,8 @@ public abstract class BaseFilmController
 
     private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
     {
-        String mapKey = bone != null && bone.contains(PerLimbService.POSE_BONES) ? bone.replace(PerLimbService.POSE_BONES, "") : bone;
+        PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
+        String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
         MatrixCacheEntry entry = map.get(mapKey);

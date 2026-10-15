@@ -1,21 +1,21 @@
 package mchorse.bbs_mod.settings.ui;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 
-public class UIVideoSettingsOverlayPanel extends UIOverlayPanel
+public class UIVideoSettingsEditor extends UIElement
 {
     private ValueVideoSettings value;
 
-    private UIScrollView editor;
     private UITextbox arguments;
     private UITextbox argumentsAudio;
     private UIToggle audio;
@@ -31,11 +31,10 @@ public class UIVideoSettingsOverlayPanel extends UIOverlayPanel
     private UIToggle openFolderAfterExport;
     private UIToggle playSoundAfterExport;
 
-    public UIVideoSettingsOverlayPanel(ValueVideoSettings value)
+    public UIVideoSettingsEditor(ValueVideoSettings value)
     {
-        super(UIKeys.VIDEO_SETTINGS_TITLE);
-
         this.value = value;
+        this.column(5).vertical().stretch().height(20);
 
         this.arguments = new UITextbox(1024, (s) -> this.value.arguments.set(s));
         this.argumentsAudio = new UITextbox(1024, (s) -> this.value.argumentsAudio.set(s));
@@ -71,19 +70,36 @@ public class UIVideoSettingsOverlayPanel extends UIOverlayPanel
         this.delay.limit(this.value.delay.getMin(), this.value.delay.getMax(), false);
         this.delay.tooltip(UIKeys.VIDEO_SETTINGS_DELAY_TOOLTIP);
         this.path = new UITextbox(1024, (s) -> this.value.path.set(s));
+        UIIcon browse = new UIIcon(Icons.FOLDER, (b) ->
+        {
+            b.setEnabled(false);
+            NativeFolderPicker.select(UIKeys.VIDEO_SETTINGS_PATH, BBSRendering.getVideoFolder(), (folder) ->
+            {
+                b.setEnabled(true);
+
+                if (folder != null)
+                {
+                    this.value.path.set(folder.getAbsolutePath());
+                    this.path.setText(this.value.path.get());
+                }
+            });
+        });
+        browse.tooltip(UIKeys.GENERAL_BROWSE_FOLDER);
         this.openFolderAfterExport = new UIToggle(UIKeys.VIDEO_SETTINGS_OPEN_FOLDER_AFTER_EXPORT, (b) -> this.value.openFolderAfterExport.set(b.getValue()));
         this.openFolderAfterExport.tooltip(UIKeys.VIDEO_SETTINGS_OPEN_FOLDER_AFTER_EXPORT_TOOLTIP);
         this.playSoundAfterExport = new UIToggle(UIKeys.VIDEO_SETTINGS_PLAY_SOUND_AFTER_EXPORT, (b) -> this.value.playSoundAfterExport.set(b.getValue()));
         this.playSoundAfterExport.tooltip(UIKeys.VIDEO_SETTINGS_PLAY_SOUND_AFTER_EXPORT_TOOLTIP);
 
-        this.editor = UI.scrollView(5, 6,
+        UIIcon presets = this.createPresetsButton();
+
+        this.add(
             UI.label(UIKeys.VIDEO_SETTINGS_ARGS),
             this.arguments,
             UI.label(UIKeys.VIDEO_SETTINGS_AUDIO_ARGS),
             this.argumentsAudio, this.audio, this.gameAudio,
             this.openFolderAfterExport,
             this.playSoundAfterExport,
-            UI.label(UIKeys.VIDEO_SETTINGS_RESOLUTION).marginTop(6),
+            UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_RESOLUTION), 20, presets).marginTop(6),
             UI.row(this.width, this.flip, this.height),
             UI.label(UIKeys.VIDEO_SETTINGS_FRAME_RATE).marginTop(6),
             this.frameRate,
@@ -93,13 +109,16 @@ public class UIVideoSettingsOverlayPanel extends UIOverlayPanel
             this.heldFrames,
             UI.label(UIKeys.VIDEO_SETTINGS_DELAY).marginTop(6),
             this.delay,
-            UI.label(UIKeys.VIDEO_SETTINGS_PATH).marginTop(6),
+            UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_PATH), 20, browse).marginTop(6),
             this.path
         );
 
-        this.content.add(this.editor.full(this.content));
+        this.fill();
+    }
 
-        UIIcon icon = new UIIcon(Icons.FILM, (b) ->
+    private UIIcon createPresetsButton()
+    {
+        UIIcon presets = new UIIcon(Icons.FILM, (b) ->
         {
             this.getContext().replaceContextMenu((menu) ->
             {
@@ -111,9 +130,9 @@ public class UIVideoSettingsOverlayPanel extends UIOverlayPanel
             });
         });
 
-        this.icons.add(icon);
+        presets.tooltip(UIKeys.VIDEO_SETTINGS_RESOLUTION);
 
-        this.fill();
+        return presets;
     }
 
     private void setPreset(int w, int h)

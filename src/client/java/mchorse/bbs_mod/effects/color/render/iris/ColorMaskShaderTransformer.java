@@ -17,7 +17,7 @@ import io.github.douira.glsl_transformer.ast.print.ASTPrinter;
 import io.github.douira.glsl_transformer.ast.transform.ASTInjectionPoint;
 import io.github.douira.glsl_transformer.ast.transform.SingleASTTransformer;
 
-/** Recognizes each supported pack's entity albedo declaration, never arbitrary texture reads. */
+/** Recognizes entity albedo declarations by structure, never arbitrary texture reads. */
 public final class ColorMaskShaderTransformer
 {
     public record Sources(String vertex, String fragment)
@@ -25,10 +25,17 @@ public final class ColorMaskShaderTransformer
 
     public static Sources transform(String vertex, String fragment) throws IOException
     {
-        return transform(vertex, fragment, false);
+        try
+        {
+            return transform(vertex, fragment, false);
+        }
+        catch (IllegalArgumentException unrecognizedColorLayout)
+        {
+            return transform(vertex, fragment, true);
+        }
     }
 
-    public static Sources transform(String vertex, String fragment, boolean bsl) throws IOException
+    public static Sources transform(String vertex, String fragment, boolean albedoLayout) throws IOException
     {
         SingleASTTransformer<?> fragmentParser = new SingleASTTransformer<>();
         String helpers = read("bbs_color_adjustments.glsl") + "\n" + read("bbs_surface_color.glsl")
@@ -42,7 +49,7 @@ public final class ColorMaskShaderTransformer
             }
 
             List<DeclarationMember> candidates = root.nodeIndex.getStream(DeclarationMember.class)
-                .filter(member -> member.getName().getName().equals(bsl ? "albedo" : "color")
+                .filter(member -> member.getName().getName().equals(albedoLayout ? "albedo" : "color")
                     && member.hasAncestor(unit.getOneMainDefinitionBody())).toList();
 
             if (candidates.size() != 1
@@ -53,7 +60,7 @@ public final class ColorMaskShaderTransformer
             }
 
             List<FunctionCallExpression> samples = root.nodeIndex.getStream(FunctionCallExpression.class)
-                .filter(sample -> sample.hasAncestor(candidates.getFirst()) && isAlbedoSample(sample, bsl, false)).toList();
+                .filter(sample -> sample.hasAncestor(candidates.getFirst()) && isAlbedoSample(sample, albedoLayout, false)).toList();
             if (samples.size() != 1) throw new IllegalArgumentException("Ambiguous entity albedo sample");
             FunctionCallExpression call = samples.getFirst();
 
@@ -63,10 +70,10 @@ public final class ColorMaskShaderTransformer
 
             /* POM can replace albedo in GetCustomMaterials; preserve its gradient sampling. */
             List<FunctionCallExpression> parallax = root.nodeIndex.getStream(FunctionCallExpression.class)
-                .filter(sample -> isAlbedoSample(sample, bsl, true)
+                .filter(sample -> isAlbedoSample(sample, albedoLayout, true)
                     && root.nodeIndex.getStream(AssignmentExpression.class).anyMatch(assignment ->
                         sample.hasAncestor(assignment) && assignment.getLeft() instanceof ReferenceExpression destination
-                            && destination.getIdentifier().getName().equals(bsl ? "albedo" : "color"))).toList();
+                            && destination.getIdentifier().getName().equals(albedoLayout ? "albedo" : "color"))).toList();
 
             for (FunctionCallExpression sample : parallax)
             {
@@ -114,13 +121,13 @@ public final class ColorMaskShaderTransformer
         return new Sources(vertexParser.transform(vertex), patchedFragment);
     }
 
-    private static boolean isAlbedoSample(FunctionCallExpression sample, boolean bsl, boolean gradient)
+    private static boolean isAlbedoSample(FunctionCallExpression sample, boolean albedoLayout, boolean gradient)
     {
         if (sample.getFunctionName() == null || sample.getParameters().size() != (gradient ? 4 : 2)
             || !sample.getFunctionName().getName().equals(gradient ? "textureGrad" : "texture")
             || !(sample.getParameters().getFirst() instanceof ReferenceExpression sampler)) return false;
         String name = sampler.getIdentifier().getName();
-        boolean supportedSampler = bsl ? name.equals("gtexture") || name.equals("texture") : name.equals("tex");
+        boolean supportedSampler = albedoLayout ? name.equals("gtexture") || name.equals("texture") : name.equals("tex");
         return supportedSampler && (gradient || sample.getParameters().get(1) instanceof ReferenceExpression uv
             && uv.getIdentifier().getName().equals("texCoord"));
     }

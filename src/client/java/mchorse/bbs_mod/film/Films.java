@@ -7,7 +7,6 @@ import mchorse.bbs_mod.camera.clips.misc.AudioClip;
 import mchorse.bbs_mod.camera.controller.ICameraController;
 import mchorse.bbs_mod.camera.controller.PlayCameraController;
 import mchorse.bbs_mod.camera.controller.RunnerCameraController;
-import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.morphing.Morph;
@@ -20,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -333,8 +333,8 @@ public class Films
         if (recorder != null && BBSSettings.recordingOverlays.get())
         {
             String label = recorder.hasNotStarted() ?
-                String.valueOf(TimeUtils.toSeconds(recorder.countdown)) :
-                UIKeys.FILM_RECORDING.format(recorder.getTick()).get();
+                TimeUtilsClient.formatTime(recorder.countdown) :
+                UIKeys.FILM_RECORDING.format(TimeUtilsClient.formatTime(recorder.getTick())).get();
             int x = 5;
             int y = 5;
             int w = batcher2D.getFont().getWidth(label);

@@ -60,18 +60,34 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        if (model.culling)
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        try
         {
-            GlStateManager._enableCull();
+            if (model.culling)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
+            this.renderGeometry(target, program, stack, model, light, overlay, color, ui, stencilMap, transition);
         }
-        else
+        finally
         {
-            GlStateManager._disableCull();
+            if (previousCulling)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
         }
+    }
 
-        GlStateManager._enableDepthTest();
-        GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+    private void renderGeometry(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    {
         GlStateManager._enableBlend();
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
@@ -101,7 +117,6 @@ public final class ModelFormDrawPipeline
         }
 
         GlStateManager._disableBlend();
-        GlStateManager._enableCull();
 
         this.captureMatrices(model);
 

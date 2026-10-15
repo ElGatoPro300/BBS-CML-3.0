@@ -45,6 +45,14 @@ public interface DockLayoutHost
     default void onDockPanelActivated(String panelId)
     {}
 
+    default boolean canFloatDockPanel(String panelId)
+    {
+        return false;
+    }
+
+    default void floatDockPanel(String panelId)
+    {}
+
     Set<String> getHiddenDockPanels();
 
     void setHiddenDockPanels(Set<String> hidden);
