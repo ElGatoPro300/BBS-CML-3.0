@@ -60,18 +60,34 @@ public final class ModelFormDrawPipeline
 
     public void renderModel(IEntity target, ShaderProgramKey program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        if (model.culling)
+        boolean previousCulling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        try
         {
-            RenderSystem.enableCull();
+            if (model.culling)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+            this.renderGeometry(target, program, stack, model, light, overlay, color, ui, stencilMap, transition);
         }
-        else
+        finally
         {
-            RenderSystem.disableCull();
+            if (previousCulling)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
         }
+    }
 
-        RenderSystem.enableDepthTest();
-        RenderSystem.depthMask(true);
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
+    private void renderGeometry(IEntity target, ShaderProgramKey program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
+    {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
@@ -107,7 +123,6 @@ public final class ModelFormDrawPipeline
         gameRenderer.getLightmapTextureManager().disable();
         gameRenderer.getOverlayTexture().teardownOverlayColor();
         RenderSystem.disableBlend();
-        RenderSystem.enableCull();
 
         this.captureMatrices(model);
 

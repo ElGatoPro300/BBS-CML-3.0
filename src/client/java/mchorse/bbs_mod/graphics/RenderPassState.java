@@ -26,7 +26,7 @@ public final class RenderPassState implements AutoCloseable
     private final int activeTexture = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
     private final int[] textures = new int[5];
     private final int[] samplers = new int[5];
-    private final boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+    private final Depth depth = new Depth();
     private final boolean blend = GL11.glIsEnabled(GL11.GL_BLEND);
     private final boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
     private final boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
@@ -34,8 +34,6 @@ public final class RenderPassState implements AutoCloseable
     private final boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
     private final boolean srgb = GL11.glIsEnabled(GL30.GL_FRAMEBUFFER_SRGB);
     private final boolean dither = GL11.glIsEnabled(GL11.GL_DITHER);
-    private final boolean depthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
-    private final int depthFunc = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
     private final int srcRgb = GL11.glGetInteger(GL14.GL_BLEND_SRC_RGB);
     private final int dstRgb = GL11.glGetInteger(GL14.GL_BLEND_DST_RGB);
     private final int srcAlpha = GL11.glGetInteger(GL14.GL_BLEND_SRC_ALPHA);
@@ -110,14 +108,7 @@ public final class RenderPassState implements AutoCloseable
         GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
         GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         this.restoreViewport();
-        if (this.depth)
-        {
-            RenderSystem.enableDepthTest();
-        }
-        else
-        {
-            RenderSystem.disableDepthTest();
-        }
+        this.depth.close();
         if (this.blend)
         {
             RenderSystem.enableBlend();
@@ -138,8 +129,6 @@ public final class RenderPassState implements AutoCloseable
         setCapability(GL11.GL_POLYGON_OFFSET_FILL, this.polygonOffset);
         setCapability(GL30.GL_FRAMEBUFFER_SRGB, this.srgb);
         setCapability(GL11.GL_DITHER, this.dither);
-        RenderSystem.depthFunc(this.depthFunc);
-        RenderSystem.depthMask(this.depthMask);
         RenderSystem.colorMask(this.colorMask[0], this.colorMask[1], this.colorMask[2], this.colorMask[3]);
         RenderSystem.blendFuncSeparate(this.srcRgb, this.dstRgb, this.srcAlpha, this.dstAlpha);
         GL20.glBlendEquationSeparate(this.equationRgb, this.equationAlpha);
@@ -176,6 +165,36 @@ public final class RenderPassState implements AutoCloseable
         else
         {
             RenderSystem.disableScissor();
+        }
+    }
+
+    /** Lightweight depth scope for on-screen previews, without texture or buffer queries. */
+    public static final class Depth implements AutoCloseable
+    {
+        private final boolean enabled = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
+        private final boolean writable = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
+        private final int function = GL11.glGetInteger(GL11.GL_DEPTH_FUNC);
+
+        public void prepare()
+        {
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.depthFunc(GL11.GL_LEQUAL);
+        }
+
+        @Override
+        public void close()
+        {
+            RenderSystem.depthMask(this.writable);
+            RenderSystem.depthFunc(this.function);
+            if (this.enabled)
+            {
+                RenderSystem.enableDepthTest();
+            }
+            else
+            {
+                RenderSystem.disableDepthTest();
+            }
         }
     }
 

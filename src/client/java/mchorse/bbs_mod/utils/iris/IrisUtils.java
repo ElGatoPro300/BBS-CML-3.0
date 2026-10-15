@@ -9,6 +9,7 @@ import mchorse.bbs_mod.utils.DataPath;
 
 import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.api.v0.IrisApi;
+import net.irisshaders.iris.api.v0.IrisApiConfig;
 import net.irisshaders.iris.gl.uniform.UniformUpdateFrequency;
 import net.irisshaders.iris.pbr.TextureTracker;
 import net.irisshaders.iris.pbr.loader.PBRTextureLoaderRegistry;
@@ -179,6 +180,13 @@ public class IrisUtils
     public static boolean isShaderPackEnabled()
     {
         return IrisApi.getInstance().isShaderPackInUse();
+    }
+
+    public static void toggleShaders()
+    {
+        IrisApiConfig config = IrisApi.getInstance().getConfig();
+
+        config.setShadersEnabledAndApply(!config.areShadersEnabled());
     }
 
     public static boolean isShadowPass()

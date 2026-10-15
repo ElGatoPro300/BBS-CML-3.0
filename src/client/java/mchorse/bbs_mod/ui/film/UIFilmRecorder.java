@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -296,7 +297,7 @@ public class UIFilmRecorder extends UIElement
                 int x = previewArea.x + 5;
                 int y = previewArea.y + 5;
 
-                BBSRendering.renderRecordingTimerOverlay(context.batcher, String.valueOf(TimeUtils.toSeconds(countdown)), x, y);
+                BBSRendering.renderRecordingTimerOverlay(context.batcher, TimeUtilsClient.formatTime(countdown), x, y);
             }
 
             if (System.currentTimeMillis() >= this.startRecordingAtMs)
