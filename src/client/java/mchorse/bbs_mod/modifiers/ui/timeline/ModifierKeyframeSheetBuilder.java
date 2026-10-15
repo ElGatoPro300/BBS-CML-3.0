@@ -43,10 +43,11 @@ import java.util.function.Predicate;
 /**
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
- * Optional setting nests companion channels under Masks / Limbs / Bindings.
- * Non-empty {@code scope/*} weight tracks appear under Masks for any chrome scope;
- * Form/Limb masks+limbs stay Form/Limb-only; Bindings stay Replay-only.
- * Shake {@code phase} lives in an always-visible Phase subgroup (not companion-gated).
+ * Optional setting nests companion channels under Masks / Limbs / Bindings for
+ * every chrome scope (empty channels included). Scope-button changes auto-fold
+ * those subgroups ({@link ModifierCompanionFoldPolicy}); missing fold keys use
+ * the same matrix as defaults. Shake {@code phase} stays always-visible and
+ * not companion-gated.
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -384,19 +385,11 @@ public final class ModifierKeyframeSheetBuilder
     {
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        boolean replayChrome = modInstance.targetFilter.getScope() == ModifierScope.REPLAY;
+        ModifierScope scope = modInstance.targetFilter.getScope();
         List<UIKeyframeSheet> maskChildren = new ArrayList<>();
         List<UIKeyframeSheet> limbChildren = new ArrayList<>();
 
-        appendNonEmptyScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
-
-        if (replayChrome)
-        {
-            appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout);
-            appendBindingsCompanionSubgroup(group, modInstance, maps, color, layout);
-
-            return;
-        }
+        appendScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
 
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
         Set<String> maskIds = collectMaskIds(type, maps, prefix);
@@ -440,11 +433,12 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        /* Non-empty targets/* only — tree uncheck clears the channel; editing
-         * weight below 0.5 must keep the Miembros row editable. */
-        List<String> limbPaths = ModifierTargetWeights.collectVisibleKeyedLimbPaths(
-            maps, instanceId, bank
-        );
+        /* Selected limbs + keyed orphans — empty channels stay editable. */
+        List<String> limbPaths = new ArrayList<>(ModifierTargetWeights.collectCandidatePaths(
+            modInstance.targetFilter.targets.get(), maps, instanceId, bank
+        ));
+
+        Collections.sort(limbPaths);
 
         for (String limbPath : limbPaths)
         {
@@ -464,30 +458,12 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout);
-
-        if (!limbChildren.isEmpty())
-        {
-            ModifierCompanionTrackGroup limbs = new ModifierCompanionTrackGroup(
-                instanceId,
-                ModifierCompanionTrackGroup.Kind.LIMBS,
-                UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
-                color
-            );
-
-            limbs.collapsed = layout == null
-                || layout.isModifierTrackFolded(limbs.foldKey(), true);
-
-            for (UIKeyframeSheet child : limbChildren)
-            {
-                limbs.add(child);
-            }
-
-            group.add(limbs);
-        }
+        appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout, scope);
+        appendLimbsCompanionSubgroup(group, instanceId, limbChildren, color, layout, scope);
+        appendBindingsCompanionSubgroup(group, modInstance, maps, color, layout, scope);
     }
 
-    private static void appendNonEmptyScopeWeightSheets(
+    private static void appendScopeWeightSheets(
         List<UIKeyframeSheet> out,
         ModifierKeyframeMaps maps,
         String instanceId,
@@ -501,8 +477,7 @@ public final class ModifierKeyframeSheetBuilder
             return;
         }
 
-        appendIfNonEmpty(
-            out,
+        UIKeyframeSheet scopeForm = createFloatSheet(
             maps,
             ModifierKeyframePaths.scopeFormPath(instanceId, bank),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
@@ -511,8 +486,7 @@ public final class ModifierKeyframeSheetBuilder
             ),
             color
         );
-        appendIfNonEmpty(
-            out,
+        UIKeyframeSheet scopeLimb = createFloatSheet(
             maps,
             ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
@@ -521,8 +495,7 @@ public final class ModifierKeyframeSheetBuilder
             ),
             color
         );
-        appendIfNonEmpty(
-            out,
+        UIKeyframeSheet scopeReplay = createFloatSheet(
             maps,
             ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
             UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
@@ -531,29 +504,21 @@ public final class ModifierKeyframeSheetBuilder
             ),
             color
         );
-    }
 
-    private static void appendIfNonEmpty(
-        List<UIKeyframeSheet> out,
-        ModifierKeyframeMaps maps,
-        String path,
-        IKey title,
-        int color
-    )
-    {
-        if (maps == null || path == null || path.isEmpty())
+        if (scopeForm != null)
         {
-            return;
+            out.add(scopeForm);
         }
 
-        KeyframeChannel channel = maps.get(path);
-
-        if (channel == null || channel.isEmpty())
+        if (scopeLimb != null)
         {
-            return;
+            out.add(scopeLimb);
         }
 
-        out.add(new UIKeyframeSheet(path, title, color, false, channel, null));
+        if (scopeReplay != null)
+        {
+            out.add(scopeReplay);
+        }
     }
 
     private static void appendMasksCompanionSubgroup(
@@ -561,7 +526,8 @@ public final class ModifierKeyframeSheetBuilder
         String instanceId,
         List<UIKeyframeSheet> maskChildren,
         int color,
-        ValueEditorLayout layout
+        ValueEditorLayout layout,
+        ModifierScope scope
     )
     {
         if (maskChildren == null || maskChildren.isEmpty())
@@ -576,8 +542,9 @@ public final class ModifierKeyframeSheetBuilder
             color
         );
 
-        masks.collapsed = layout == null
-            || layout.isModifierTrackFolded(masks.foldKey(), true);
+        masks.collapsed = companionCollapsed(
+            layout, masks.foldKey(), ModifierCompanionTrackGroup.Kind.MASKS, scope
+        );
 
         for (UIKeyframeSheet child : maskChildren)
         {
@@ -587,12 +554,46 @@ public final class ModifierKeyframeSheetBuilder
         group.add(masks);
     }
 
+    private static void appendLimbsCompanionSubgroup(
+        ModifierTrackGroup group,
+        String instanceId,
+        List<UIKeyframeSheet> limbChildren,
+        int color,
+        ValueEditorLayout layout,
+        ModifierScope scope
+    )
+    {
+        if (limbChildren == null || limbChildren.isEmpty())
+        {
+            return;
+        }
+
+        ModifierCompanionTrackGroup limbs = new ModifierCompanionTrackGroup(
+            instanceId,
+            ModifierCompanionTrackGroup.Kind.LIMBS,
+            UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
+            color
+        );
+
+        limbs.collapsed = companionCollapsed(
+            layout, limbs.foldKey(), ModifierCompanionTrackGroup.Kind.LIMBS, scope
+        );
+
+        for (UIKeyframeSheet child : limbChildren)
+        {
+            limbs.add(child);
+        }
+
+        group.add(limbs);
+    }
+
     private static void appendBindingsCompanionSubgroup(
         ModifierTrackGroup group,
         Modifier modInstance,
         ModifierKeyframeMaps maps,
         int color,
-        ValueEditorLayout layout
+        ValueEditorLayout layout,
+        ModifierScope scope
     )
     {
         String instanceId = modInstance.instanceId.get();
@@ -627,8 +628,9 @@ public final class ModifierKeyframeSheetBuilder
             color
         );
 
-        bindings.collapsed = layout == null
-            || layout.isModifierTrackFolded(bindings.foldKey(), true);
+        bindings.collapsed = companionCollapsed(
+            layout, bindings.foldKey(), ModifierCompanionTrackGroup.Kind.BINDINGS, scope
+        );
 
         for (UIKeyframeSheet child : bindingChildren)
         {
@@ -636,6 +638,23 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         group.add(bindings);
+    }
+
+    private static boolean companionCollapsed(
+        ValueEditorLayout layout,
+        String foldKey,
+        ModifierCompanionTrackGroup.Kind kind,
+        ModifierScope scope
+    )
+    {
+        boolean defaultCollapsed = ModifierCompanionFoldPolicy.defaultCollapsed(kind, scope);
+
+        if (layout == null)
+        {
+            return defaultCollapsed;
+        }
+
+        return layout.isModifierTrackFolded(foldKey, defaultCollapsed);
     }
 
     private static Set<String> collectMaskIds(IModifierType type, ModifierKeyframeMaps maps, String prefix)

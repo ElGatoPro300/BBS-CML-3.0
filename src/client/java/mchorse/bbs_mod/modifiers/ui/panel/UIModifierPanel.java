@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormVal
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
+import mchorse.bbs_mod.modifiers.ui.timeline.ModifierCompanionFoldPolicy;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -564,6 +565,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.modifier.targetFilter.scope.set(next.id);
+        ModifierCompanionFoldPolicy.applyForScope(this.modifier.instanceId.get(), next);
 
         if (this.animatableSink == null)
         {

@@ -749,26 +749,24 @@ public class UIModifiersTimelineView extends UIElement
             builder.append(id).append('\n');
             builder.append('S').append(entry.modifier().targetFilter.getScope().id).append('\n');
 
-            boolean replayScope = entry.modifier().targetFilter.getScope() == ModifierScope.REPLAY;
             ModifierKeyframeBank bank = maps.getActiveBank(id);
 
-            /* Non-empty scope/* weight tracks (any chrome scope). */
+            /* scope/* sheets always mounted when companions on — fingerprint keys. */
             appendScopeWeightFingerprint(builder, maps, id, bank);
 
-            /* Form/Limb limb companions — skipped when chrome is Replay. */
-            if (!replayScope)
+            /* Limb companions + phase limbs for any chrome scope. */
+            for (String limbPath : ModifierTargetWeights.collectCandidatePaths(
+                entry.modifier().targetFilter.targets.get(), maps, id, bank
+            ))
             {
-                for (String limbPath : ModifierTargetWeights.collectVisibleKeyedLimbPaths(maps, id, bank))
-                {
-                    builder.append('T').append(limbPath).append('\n');
-                }
+                builder.append('T').append(limbPath).append('\n');
+            }
 
-                for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
-                    maps, id, entry.modifier().targetFilter.targets.get()
-                ))
-                {
-                    builder.append('P').append(limbPath).append('\n');
-                }
+            for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
+                maps, id, entry.modifier().targetFilter.targets.get()
+            ))
+            {
+                builder.append('P').append(limbPath).append('\n');
             }
 
             /* Sorted set — detects add/remove of phase-visible bindings. */

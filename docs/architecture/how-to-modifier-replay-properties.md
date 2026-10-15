@@ -60,18 +60,20 @@ ephemeral pose copies for pose-track bindings.
    - **Pose:** shared T/R/S mask toggles + bone tree (no body parts) + Phase per
      selected bone (summed with binding Phase + general Phase).
 6. Optional weights (companion-gated):
-   - Setting **Show companion tracks** + **expanded** bank → **Bindings** subgroup
-     under the modifier package (`replay/<bindingId>/channels|mask|bones/…`).
-   - Non-empty **Ámbito** weight tracks (`scope/form`, `scope/limb`, `scope/replay`)
-     appear under **Masks** for any chrome scope (edit crossfades without switching
-     the scope button). Form/Limb **mask components** and **Limbs** groups stay
-     Form/Limb chrome only; **Bindings** stay Replay chrome only.
+   - Setting **Show companion tracks** + **expanded** bank → **Masks**, **Limbs**,
+     and **Bindings** subgroups for **every** chrome scope (empty channels included).
+     **Ámbito** weights (`scope/form|limb|replay`) live under Masks; binding leaves
+     under Bindings (`replay/<bindingId>/…`).
+   - Cycling the parent scope button auto-folds those subgroups (overwrites prior
+     fold state): Form → Masks↑ Limbs↓ Bindings↓ · Limb → Masks↑ Limbs↑ Bindings↓ ·
+     Replay → Masks↓ Limbs↓ Bindings↑. Scrubbing the timeline does **not** change
+     folds. Inspector chrome (limb tree / bindings UI) still follows the enum.
    - Overlay strength uses `amount × envelope × scope/replay × binding weight`.
      Form/Limb pose MTI and Replay overlay may both apply when their weights are
      non-zero (independent 0…1 multipliers).
-   - Cycling the scope button seeds the chosen scope at **1** and the other two at
-     **0** (inspector chrome always follows the button enum, not dominant weight).
-   - Companions **off** → no `replay/…` or scope weight rows (sheet builder skips
+   - Cycling the scope button also seeds the chosen scope at **1** and the other
+     two at **0**.
+   - Companions **off** → no companion subgroups (sheet builder skips
      `appendCompanionSubgroups`; Phase is unaffected).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
      (same spirit as compact limb weight).
