@@ -232,6 +232,11 @@ public class UIPlacementGizmo2D
      */
     public boolean mouseClicked(UIContext context, Area viewport)
     {
+        if (this.panel.isFlying())
+        {
+            return false;
+        }
+
         int filmW = UISubtitleRenderer.getCanvasWidth();
         int filmH = UISubtitleRenderer.getCanvasHeight();
         IPlaceable2D active = this.getActivePlaceable();
@@ -393,6 +398,13 @@ public class UIPlacementGizmo2D
      */
     public void render(UIContext context, Area viewport)
     {
+        if (this.panel.isFlying())
+        {
+            this.mouseReleased(context);
+
+            return;
+        }
+
         int filmW = UISubtitleRenderer.getCanvasWidth();
         int filmH = UISubtitleRenderer.getCanvasHeight();
         IPlaceable2D active = this.getActivePlaceable();
