@@ -49,42 +49,45 @@ public class AudioClientClip extends AudioClip
         for (Map.Entry<Object, Playback> entry : playback.entrySet())
         {
             Playback state = entry.getValue();
-            float tickTime = state.seconds;
-            SoundPlayer player = BBSModClient.getSounds().playUnique(entry.getKey(), state.link);
+            syncSound(entry.getKey(), state.link, state.seconds, state.gain, context.playing);
+        }
+    }
 
-            if (player == null)
-            {
-                continue;
-            }
+    /** Shared transport for camera audio and editor-only reference windows. */
+    public static void syncSound(Object owner, Link link, float seconds, float gain, boolean playing)
+    {
+        SoundPlayer player = BBSModClient.getSounds().playUnique(owner, link);
 
-            player.setVolume(state.gain);
+        if (player == null)
+        {
+            return;
+        }
 
-            if (tickTime < 0 || tickTime >= player.getBuffer().getDuration())
-            {
-                if (player.isPlaying())
-                {
-                    player.pause();
-                }
+        player.setVolume(gain);
 
-                continue;
-            }
-
-            float time = player.getPlaybackPosition();
-            float diff = Math.abs(tickTime - time);
-
-            if (context.playing && !player.isPlaying())
-            {
-                player.play();
-            }
-            else if (!context.playing && player.isPlaying())
+        if (seconds < 0 || seconds >= player.getBuffer().getDuration())
+        {
+            if (player.isPlaying())
             {
                 player.pause();
             }
+            return;
+        }
 
-            if (diff > 0.05F)
-            {
-                player.setPlaybackPosition(tickTime);
-            }
+        float diff = Math.abs(seconds - player.getPlaybackPosition());
+
+        if (playing && !player.isPlaying())
+        {
+            player.play();
+        }
+        else if (!playing && player.isPlaying())
+        {
+            player.pause();
+        }
+
+        if (diff > 0.05F)
+        {
+            player.setPlaybackPosition(seconds);
         }
     }
 

@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.ui.film.replays;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
 import mchorse.bbs_mod.forms.FormUtils;
@@ -176,7 +178,11 @@ public final class ReplayChannelSheetBuilder
 
         for (UIKeyframeSheet sheet : sheets)
         {
-            keys.add(sheet.isBoneTrack ? sheet.title.get() : StringUtils.fileName(sheet.id));
+            keys.add(sheet.isBoneTrack ? sheet.id : StringUtils.fileName(sheet.id));
+            if (sheet.isBoneTrack && BBSSettings.disabledSheets.get().contains(sheet.title.get()))
+            {
+                keys.add(sheet.title.get());
+            }
         }
 
         return keys;
@@ -228,56 +234,28 @@ public final class ReplayChannelSheetBuilder
         Map<UIKeyframeSheet, TreeGuides.Meta> poseTabMetas
     )
     {
-        String path = FormUtils.getPath(form);
-        String poseId = path.isEmpty() ? "pose" : path + FormUtils.PATH_SEPARATOR + "pose";
-        UIKeyframeSheet poseSheet = null;
-
-        for (UIKeyframeSheet sheet : formSheets)
-        {
-            if (poseId.equals(sheet.id) && sheet.channel.getFactory() == KeyframeFactories.POSE)
-            {
-                poseSheet = sheet;
-                break;
-            }
-        }
-
-        List<UIKeyframeSheet> orderedFormSheets = new ArrayList<>(formSheets);
+        List<UIKeyframeSheet> ordered = new ArrayList<>(formSheets);
         formSheets.clear();
-
-        if ((!tabsEnabled || category == UIReplaysEditor.ReplayCategory.POSE)
-            && form instanceof IPosedForm)
+        for (UIKeyframeSheet sheet : ordered)
         {
-            List<UIKeyframeSheet> boneSheets = new ArrayList<>();
-            Map<String, TreeGuides.Meta> metaBySheetId = new HashMap<>();
-            UIReplaysEditorUtils.addBoneTrackSheets(form, replay.properties, boneSheets, metaBySheetId);
-
-            for (UIKeyframeSheet boneSheet : boneSheets)
+            sheets.add(sheet);
+            if ((!tabsEnabled || category == UIReplaysEditor.ReplayCategory.POSE)
+                && form instanceof IPosedForm && sheet.channel.getFactory() == KeyframeFactories.POSE
+                && PerLimbService.isPoseName(StringUtils.fileName(sheet.id)))
             {
-                TreeGuides.Meta meta = metaBySheetId.get(boneSheet.id);
-                poseTabMetas.put(boneSheet, meta == null ? TreeGuides.Meta.ROOT : meta);
-            }
-
-            if (poseSheet != null && !boneSheets.isEmpty())
-            {
-                poseTabs.put(poseSheet, boneSheets);
-
-                int poseIndex = orderedFormSheets.indexOf(poseSheet);
-
-                if (poseIndex >= 0)
+                List<UIKeyframeSheet> bones = new ArrayList<>();
+                Map<String, TreeGuides.Meta> metas = new HashMap<>();
+                UIReplaysEditorUtils.addBoneTrackSheets(form, replay.properties, bones, metas, StringUtils.fileName(sheet.id));
+                if (!bones.isEmpty())
                 {
-                    orderedFormSheets.addAll(poseIndex + 1, boneSheets);
+                    poseTabs.put(sheet, bones);
+                    for (UIKeyframeSheet bone : bones)
+                    {
+                        poseTabMetas.put(bone, metas.getOrDefault(bone.id, TreeGuides.Meta.ROOT));
+                    }
+                    sheets.addAll(bones);
                 }
-                else
-                {
-                    orderedFormSheets.addAll(boneSheets);
-                }
-            }
-            else
-            {
-                orderedFormSheets.addAll(boneSheets);
             }
         }
-
-        sheets.addAll(orderedFormSheets);
     }
 }

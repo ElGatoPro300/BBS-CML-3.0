@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.camera.utils.TimeUtils;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
@@ -8,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.utils.MathUtils;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
@@ -65,7 +67,7 @@ public class UIExportMovieOverlay extends UIElement
         Vector2i previewSize = Vectors.resize(aspect, maxCardW, maxCardH);
         int cardH = previewSize.y;
 
-        int totalContentH = 14 + 14 + 18 + cardH + 10 + 14 + 6 + 14 + 20;
+        int totalContentH = 14 + 14 + 18 + cardH + 10 + 28 + 6 + 14 + 20;
         int startY = centerY - totalContentH / 2;
 
         int subtitleY = startY + 14;
@@ -135,9 +137,9 @@ public class UIExportMovieOverlay extends UIElement
         }
 
         /* 4. Progress calculations */
-        int totalFrames = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
-        int currentFrame = MathUtils.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalFrames);
-        float progress = currentFrame / (float) totalFrames;
+        int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
+        int currentTick = MathUtils.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalTicks);
+        float progress = currentTick / (float) totalTicks;
         float percent = progress * 100F;
 
         int remainingSeconds = 0;
@@ -151,11 +153,11 @@ public class UIExportMovieOverlay extends UIElement
         {
             long elapsedMs = Math.max(1L, System.currentTimeMillis() - this.recorder.getRecordingStartTimeMs());
             float elapsedSec = elapsedMs / 1000F;
-            float fps = currentFrame / elapsedSec;
+            float ticksPerSecond = currentTick / elapsedSec;
 
-            if (fps > 0.05F)
+            if (ticksPerSecond > 0.05F)
             {
-                remainingSeconds = (int) Math.ceil((totalFrames - currentFrame) / fps);
+                remainingSeconds = (int) Math.ceil((totalTicks - currentTick) / ticksPerSecond);
             }
         }
 
@@ -163,18 +165,21 @@ public class UIExportMovieOverlay extends UIElement
         int barW = cardW;
         int barX = cardX;
 
-        /* Left: Remaining time, Right: Frame count & percentage */
-        IKey remainingKey = UIKeys.FILM_EXPORTING_REMAINING.format(remainingSeconds);
-        IKey framesKey = UIKeys.FILM_EXPORTING_FRAMES.format(currentFrame, totalFrames, String.format("%.1f", percent));
+        /* Display both the estimate and timeline progress in the selected time mode. */
+        IKey remainingKey = UIKeys.FILM_EXPORTING_REMAINING.format(TimeUtilsClient.formatTime(remainingSeconds * 20D));
+        IKey progressKey = UIKeys.FILM_EXPORTING_PROGRESS.format(
+            TimeUtils.formatTime(currentTick),
+            TimeUtilsClient.formatTime(totalTicks),
+            String.format("%.1f", percent));
 
         String remStr = remainingKey.get();
-        String framesStr = framesKey.get();
+        String progressStr = progressKey.get();
 
         context.batcher.text(remStr, barX, infoY, Colors.WHITE, true);
-        context.batcher.text(framesStr, barX + barW - context.batcher.getFont().getWidth(framesStr), infoY, Colors.LIGHTER_GRAY, true);
+        context.batcher.text(progressStr, barX + barW - context.batcher.getFont().getWidth(progressStr), infoY + 14, Colors.LIGHTER_GRAY, true);
 
         /* 5. Progress bar */
-        int barY = infoY + 14;
+        int barY = infoY + 28;
         int barH = 6;
 
         context.batcher.box(barX, barY, barX + barW, barY + barH, 0x77000000);

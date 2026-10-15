@@ -57,10 +57,26 @@ public class DockPanelDragController
 
         for (String id : this.host.getDockPanels().keySet())
         {
-            UIDraggable handle = this.createPanelDragHandle(id);
+            this.registerPanel(id);
+        }
+    }
 
+    public void registerPanel(String id)
+    {
+        if (!this.dragHandlesById.containsKey(id))
+        {
+            UIDraggable handle = this.createPanelDragHandle(id);
             this.dragHandlesById.put(id, handle);
-            editor.add(handle);
+            this.host.getDockParent().add(handle);
+        }
+    }
+
+    public void unregisterPanel(String id)
+    {
+        UIDraggable handle = this.dragHandlesById.remove(id);
+        if (handle != null)
+        {
+            handle.removeFromParent();
         }
     }
 

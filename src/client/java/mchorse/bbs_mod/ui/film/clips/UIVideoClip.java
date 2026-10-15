@@ -198,7 +198,9 @@ public class UIVideoClip extends UIClip<VideoClientClip>
         this.global = new UIToggle(UIKeys.CAMERA_PANELS_VIDEO_GLOBAL, (b) ->
         {
             this.editor.editMultiple(this.clip.global, (value) -> value.set(b.getValue()));
+            this.editor.editMultiple(this.clip.referenceHidden, value -> value.set(false));
         });
+        this.global.tooltip(UIKeys.FILM_VIDEO_REFERENCE_HELP);
 
         this.offset = new UITrackpad((v) -> this.clip.offset.set(v.intValue()));
         this.offset.integer();
@@ -331,7 +333,15 @@ public class UIVideoClip extends UIClip<VideoClientClip>
         this.idSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_ID, this.id);
         this.panels.addBefore(this.metricsSection, this.idSection);
 
-        this.videoSection = new UISection(UIKeys.C_CLIP.get("bbs:video"), UI.row(this.pickVideo, this.extendDuration, this.openFolder), UI.row(this.loop, this.global));
+        UIIcon showReference = new UIIcon(Icons.EDITOR, button ->
+        {
+            this.editor.editMultiple(this.clip.global, value -> value.set(true));
+            this.editor.editMultiple(this.clip.referenceHidden, value -> value.set(false));
+            this.global.setValue(true);
+        });
+        showReference.tooltip(UIKeys.DOCK_SHOW);
+        this.videoSection = new UISection(UIKeys.C_CLIP.get("bbs:video"), UI.row(this.pickVideo, this.extendDuration, this.openFolder),
+            this.loop, UI.row(this.global, showReference));
         this.audioParamsSection = new UISection(UIKeys.CAMERA_PANELS_AUDIO_OFFSET, this.offset, this.volume);
         this.filterSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_TEXTURE, this.linear, this.mipmap, this.color);
         this.cropSection = new UISection(UIKeys.CAMERA_PANELS_IMAGE_CROP, this.openCrop, this.resizeCrop);

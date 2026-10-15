@@ -172,7 +172,6 @@ public class FilmPickingController implements GizmoViewport
             this.clearReplayTransform();
             this.replayTransform = new ReplayGizmoTransform(this.host);
             this.replayTransform.setVisible(false);
-            this.host.panel().add(this.replayTransform);
             GizmoDrag replayDrag = new FilmGizmoDrag(this.host, this.worldRenderContext).buildReplay(this.replayTransform);
 
             if (replayDrag != null && Gizmo.INSTANCE.start(stencilIndex, context.mouseX, context.mouseY, this.replayTransform, replayDrag))
@@ -193,11 +192,7 @@ public class FilmPickingController implements GizmoViewport
 
     private void clearReplayTransform()
     {
-        if (this.replayTransform != null)
-        {
-            this.replayTransform.removeFromParent();
-            this.replayTransform = null;
-        }
+        this.replayTransform = null;
     }
 
     private boolean canUseGizmo()
