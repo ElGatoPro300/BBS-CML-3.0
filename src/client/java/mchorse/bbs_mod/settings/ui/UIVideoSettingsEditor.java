@@ -109,8 +109,8 @@ public class UIVideoSettingsEditor extends UIElement
             this.heldFrames,
             UI.label(UIKeys.VIDEO_SETTINGS_DELAY).marginTop(6),
             this.delay,
-            UI.label(UIKeys.VIDEO_SETTINGS_PATH).marginTop(6),
-            UI.labelRow(this.path, 20, browse)
+            UI.labelRow(UI.label(UIKeys.VIDEO_SETTINGS_PATH), 20, browse).marginTop(6),
+            this.path
         );
 
         this.fill();
