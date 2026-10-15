@@ -43,7 +43,6 @@ public class BBSSettings {
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
-	public static ValueBoolean responsiveInterfaceLayout;
 	public static ValueInt tooltipStyle;
 	public static ValueInt taskBarPosition;
 	public static ValueFloat fov;
@@ -87,8 +86,7 @@ public class BBSSettings {
 	/** 1..20; neutral 5 matches baseline translate drag (2.2). */
 	public static ValueInt gizmoTranslateSpeed;
 	public static ValueGizmoToolbar editorGizmoToolbar;
-	/** When true (default), film gizmo strip is a horizontal row; false = vertical column (2.2). */
-	public static ValueBoolean editorGizmoToolbarHorizontal;
+	public static ValueBoolean editorScreenClipGizmo;
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
@@ -383,7 +381,6 @@ public class BBSSettings {
 		recentProjects.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
-		responsiveInterfaceLayout = builder.getBoolean("responsive_ui_layout", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
 		tooltipStyle = builder.getInt("tooltip_style", 1);
 		taskBarPosition = builder.getInt("task_bar_position", 0, 0, 3);
@@ -437,7 +434,7 @@ public class BBSSettings {
 		gizmoDefaultMode = builder.getInt("gizmo_default_mode", 3, 0, 4);
 		gizmoTranslateSpeed = builder.getInt("gizmo_translate_speed", 5, 1, 20);
 		builder.register(editorGizmoToolbar = new ValueGizmoToolbar("gizmo_toolbar"));
-		editorGizmoToolbarHorizontal = builder.getBoolean("gizmo_toolbar_horizontal", true);
+		editorScreenClipGizmo = builder.getBoolean("screen_clip_gizmo", true);
 		builder.register(editorFormGizmoToolbar = new ValueFormEditorGizmoToolbar("form_gizmo_toolbar"));
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);

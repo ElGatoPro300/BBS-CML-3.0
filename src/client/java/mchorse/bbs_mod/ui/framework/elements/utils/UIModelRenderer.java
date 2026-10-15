@@ -5,9 +5,11 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -182,8 +184,14 @@ public abstract class UIModelRenderer extends UIElement
         this.updateLogic(context);
 
         context.batcher.clip(this.area, context);
-        this.renderModel(context);
-        context.batcher.unclip(context);
+        try
+        {
+            this.renderModel(context);
+        }
+        finally
+        {
+            context.batcher.unclip(context);
+        }
 
         super.render(context);
     }
@@ -221,55 +229,44 @@ public abstract class UIModelRenderer extends UIElement
      */
     private void renderModel(UIContext context)
     {
-        RenderSystem.depthFunc(GL11.GL_LEQUAL);
-
-        this.setupPosition();
-        this.setupViewport(context);
-
-        MatrixStack stack = context.render.batcher.getContext().getMatrices();
-
-        /* Cache the global stuff */
-        MatrixStackUtils.cacheMatrices();
-
-        RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorter.BY_Z);
-        RenderSystem.setInverseViewRotationMatrix(new Matrix3f(this.camera.view).invert());
-
-        /* Rendering begins... */
-        stack.push();
-        MatrixStackUtils.multiply(stack, this.camera.view);
-        stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
-        MatrixStackUtils.multiply(stack, this.transform);
-
-        /* Keep diffuse normals in model/block space. Baking the orbit camera into NormalMat
-         * made face shading follow the view angle; the world / F7 pass keeps lighting tied to
-         * how the model sits in the world instead. */
-        Matrix3f lightingNormals = new Matrix3f();
-
-        this.transform.normal(lightingNormals);
-        stack.peek().getNormalMatrix().set(lightingNormals);
-
-        /* Match WorldRenderer's entity-pass diffuse (and F7 model-block draws). */
-        BBSRendering.setupMatchingWorldDiffuseLighting();
-
-        if (this.grid)
+        int[] previousViewport = UIUtils.currentViewport();
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
         {
-            this.renderGrid(context);
+            /* Clearing depth is ignored when the preceding UI pass left writes disabled. */
+            depth.prepare();
+            this.setupPosition();
+            this.setupViewport(context);
+            MatrixStack stack = context.render.batcher.getContext().getMatrices();
+            MatrixStackUtils.cacheMatrices();
+            stack.push();
+            try
+            {
+                RenderSystem.setProjectionMatrix(this.camera.projection, VertexSorter.BY_Z);
+                RenderSystem.setInverseViewRotationMatrix(new Matrix3f(this.camera.view).invert());
+                MatrixStackUtils.multiply(stack, this.camera.view);
+                stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
+                MatrixStackUtils.multiply(stack, this.transform);
+                Matrix3f lightingNormals = new Matrix3f();
+                this.transform.normal(lightingNormals);
+                stack.peek().getNormalMatrix().set(lightingNormals);
+                BBSRendering.setupMatchingWorldDiffuseLighting();
+                if (this.grid)
+                {
+                    this.renderGrid(context);
+                }
+                this.renderUserModel(context);
+            }
+            finally
+            {
+                DiffuseLighting.disableGuiDepthLighting();
+                stack.pop();
+                MatrixStackUtils.restoreMatrices();
+            }
         }
-
-        this.renderUserModel(context);
-
-        DiffuseLighting.disableGuiDepthLighting();
-
-        stack.pop();
-
-        /* Return back to orthographic projection */
-        MinecraftClient mc = MinecraftClient.getInstance();
-
-        RenderSystem.viewport(0, 0, mc.getWindow().getFramebufferWidth(), mc.getWindow().getFramebufferHeight());
-        MatrixStackUtils.restoreMatrices();
-
-        RenderSystem.depthFunc(GL11.GL_ALWAYS);
-
+        finally
+        {
+            UIUtils.restoreViewport(previousViewport);
+        }
         this.processInputs(context);
     }
 

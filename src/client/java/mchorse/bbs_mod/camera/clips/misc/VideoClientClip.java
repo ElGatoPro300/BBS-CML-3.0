@@ -30,6 +30,13 @@ public class VideoClientClip extends VideoClip
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
+        /* Reference windows belong to the editor, never to the camera or exported audio. */
+        if (this.global.get())
+        {
+            BBSModClient.getSounds().stopOwned(this);
+            return;
+        }
+
         float t = context.relativeTick + context.transition;
         Link link = this.getVideoAt(t);
 

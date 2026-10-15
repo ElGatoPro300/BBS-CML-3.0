@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayTransformEdit;
 import mchorse.bbs_mod.settings.values.IValueListener;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -14,9 +15,12 @@ import org.joml.Vector3d;
 final class ReplayGizmoTransform extends UIPropTransform
 {
     private final ReplayTransformEdit edit;
+    private final UIContext context;
 
     ReplayGizmoTransform(FilmPickingController.Host host)
     {
+        /* Gesture input needs the editor context, but this adapter is not a panel child. */
+        this.context = host.uiContext();
         Replay replay = host.panel().replayEditor.getReplay();
 
         this.edit = new ReplayTransformEdit(replay.keyframes, replay.getTick(host.panel().getCursor()));
@@ -24,7 +28,6 @@ final class ReplayGizmoTransform extends UIPropTransform
 
         transform.rotate.set((float) Math.toRadians(this.edit.initial("pitch")),
             (float) Math.toRadians(-this.edit.initial("bodyYaw")), 0F);
-        float pitch = transform.rotate.x;
         float yaw = transform.rotate.y;
 
         this.setTransform(transform);
@@ -34,7 +37,7 @@ final class ReplayGizmoTransform extends UIPropTransform
         this.callbacks(null, () ->
         {
             this.edit.apply(transform.translate.x, transform.translate.y, transform.translate.z,
-                rotationDelta(transform.rotate.x - pitch),
+                0D,
                 -rotationDelta(transform.rotate.y - yaw));
             if (replay.relative.get())
             {
@@ -57,6 +60,12 @@ final class ReplayGizmoTransform extends UIPropTransform
         double degrees = Math.toDegrees(radians);
 
         return Math.abs(degrees) < 1E-4D ? 0D : degrees;
+    }
+
+    @Override
+    public UIContext getContext()
+    {
+        return this.context;
     }
 
     @Override
