@@ -6,7 +6,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import java.util.function.Consumer;
 
 /**
- * Film entry for Add binding… — opens the family/category wizard then track pick.
+ * Film entry for Add binding… — opens the category card picker then track pick.
  */
 @FunctionalInterface
 public interface ModifierReplayBindingPickLauncher

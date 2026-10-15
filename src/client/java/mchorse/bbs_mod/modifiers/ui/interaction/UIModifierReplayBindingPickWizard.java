@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.interaction;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
 import mchorse.bbs_mod.ui.utils.UI;
 
@@ -11,64 +10,58 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Centered 2-step Add-binding wizard: timeline family → Replay category.
+ * Add-binding category picker (Replay timeline). Family step (Channels vs
+ * Variables) is skipped while Variables is unavailable — family UIKeys remain
+ * for a future reintroduction.
  */
 public class UIModifierReplayBindingPickWizard extends UIOverlayPanel
 {
+    private static final int GRID_GAP = 6;
+    private static final int CARD_HEIGHT = 78;
+
     private final Consumer<UIReplaysEditor.ReplayCategory> onCategory;
-    private final UIElement stepRoot;
 
     public UIModifierReplayBindingPickWizard(Consumer<UIReplaysEditor.ReplayCategory> onCategory)
     {
-        super(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_TITLE);
+        super(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_CATEGORY_TITLE);
 
         this.onCategory = Objects.requireNonNull(onCategory, "onCategory");
-        this.stepRoot = new UIElement();
-        this.stepRoot.relative(this.content).xy(8, 8).w(1F, -16).h(1F, -16);
-        this.stepRoot.column(4).vertical().stretch();
-        this.content.add(this.stepRoot);
-        this.showFamilyStep();
+        this.mountCategoryGrid();
     }
 
-    private void showFamilyStep()
+    private void mountCategoryGrid()
     {
-        this.title.label = UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_TITLE;
-        this.stepRoot.removeAll();
+        UIElement root = new UIElement();
 
-        UIButton channels = new UIButton(
-            UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_CHANNELS,
-            (b) -> this.showCategoryStep()
-        );
-        UIButton variables = new UIButton(
-            UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_VARIABLES,
-            (b) ->
-            {
-            }
-        );
+        root.relative(this.content).xy(8, 8).w(1F, -16).h(1F, -16);
+        root.column(GRID_GAP).vertical().stretch();
 
-        variables.setEnabled(false);
-        variables.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_VARIABLES_SOON);
+        UIReplaysEditor.ReplayCategory[] categories = UIReplaysEditor.ReplayCategory.values();
+        UIElement row1 = this.categoryRow(categories[0], categories[1]);
+        UIElement row2 = this.categoryRow(categories[2], categories[3]);
 
-        this.stepRoot.add(channels, variables);
+        root.add(row1, row2);
+        root.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT).background());
+        this.content.add(root);
         this.resize();
     }
 
-    private void showCategoryStep()
+    private UIElement categoryRow(
+        UIReplaysEditor.ReplayCategory left,
+        UIReplaysEditor.ReplayCategory right
+    )
     {
-        this.title.label = UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_CATEGORY_TITLE;
-        this.stepRoot.removeAll();
+        UIElement row = new UIElement();
+        UIReplayCategoryCard leftCard = new UIReplayCategoryCard(left, this::acceptCategory);
+        UIReplayCategoryCard rightCard = new UIReplayCategoryCard(right, this::acceptCategory);
+        int halfGap = GRID_GAP / 2;
 
-        for (UIReplaysEditor.ReplayCategory category : UIReplaysEditor.ReplayCategory.values())
-        {
-            UIReplaysEditor.ReplayCategory selected = category;
-            UIButton button = new UIButton(category.label, (b) -> this.acceptCategory(selected));
+        row.h(CARD_HEIGHT);
+        leftCard.relative(row).x(0).y(0).w(0.5F, -halfGap).h(1F);
+        rightCard.relative(row).x(0.5F, halfGap).y(0).w(0.5F, -halfGap).h(1F);
+        row.add(leftCard, rightCard);
 
-            button.tooltip(category.tooltip);
-            this.stepRoot.add(button);
-        }
-
-        this.stepRoot.add(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT).background());
-        this.resize();
+        return row;
     }
 
     private void acceptCategory(UIReplaysEditor.ReplayCategory category)

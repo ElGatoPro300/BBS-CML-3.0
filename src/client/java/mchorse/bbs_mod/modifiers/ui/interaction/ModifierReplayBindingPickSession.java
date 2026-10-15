@@ -10,8 +10,8 @@ import java.util.Objects;
 import java.util.function.Consumer;
 
 /**
- * Orchestrates film Add-binding: wizard → Channels focus + ephemeral category →
- * track pick → restore dock tab and category.
+ * Orchestrates film Add-binding: category cards → Channels focus + ephemeral
+ * category → track pick → restore dock tab and category.
  */
 public final class ModifierReplayBindingPickSession implements ModifierReplayBindingPickLauncher
 {
@@ -58,7 +58,7 @@ public final class ModifierReplayBindingPickSession implements ModifierReplayBin
             (category) -> this.enterPick(modifier, category, afterBound, beforeBind)
         );
 
-        UIOverlay.addOverlay(context, wizard, 280, 0.5F);
+        UIOverlay.addOverlay(context, wizard, 360, 220);
     }
 
     private void enterPick(
