@@ -28,6 +28,13 @@ public final class ModifiersConstants
      */
     public static final String SETTINGS_SHOW_COMPANION_TRACKS_KEY = "show_companion_tracks";
 
+    /**
+     * When true (default), Masks / Limbs / Bindings companion subgroups
+     * auto-fold when the parent scope button changes. When false, fold state
+     * stays under manual control.
+     */
+    public static final String SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY = "auto_fold_companion_groups";
+
     /** Fold-key suffix for the Masks companion subgroup ({@code instanceId/masks}). */
     public static final String TRACK_FOLD_MASKS = "masks";
 

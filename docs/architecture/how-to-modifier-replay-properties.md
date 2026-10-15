@@ -64,10 +64,11 @@ ephemeral pose copies for pose-track bindings.
      and **Bindings** subgroups for **every** chrome scope (empty channels included).
      **Ámbito** weights (`scope/form|limb|replay`) live under Masks; binding leaves
      under Bindings (`replay/<bindingId>/…`).
-   - Cycling the parent scope button auto-folds those subgroups (overwrites prior
-     fold state): Form → Masks↑ Limbs↓ Bindings↓ · Limb → Masks↑ Limbs↑ Bindings↓ ·
-     Replay → Masks↓ Limbs↓ Bindings↑. Scrubbing the timeline does **not** change
-     folds. Inspector chrome (limb tree / bindings UI) still follows the enum.
+   - Setting **Auto-fold companion groups by scope** (default on): cycling the
+     parent scope button auto-folds those subgroups (overwrites prior fold
+     state): Form → Masks↑ Limbs↓ Bindings↓ · Limb → Masks↑ Limbs↑ Bindings↓ ·
+     Replay → Masks↓ Limbs↓ Bindings↑. Off → folds stay manual. Scrubbing the
+     timeline never changes folds. Inspector chrome still follows the enum.
    - Overlay strength uses `amount × envelope × scope/replay × binding weight`.
      Form/Limb pose MTI and Replay overlay may both apply when their weights are
      non-zero (independent 0…1 multipliers).

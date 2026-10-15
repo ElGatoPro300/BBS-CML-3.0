@@ -53,6 +53,7 @@ public class BBSSettings {
 	public static ValueBoolean freezeModels;
 	public static ValueBoolean modifiersEnabled;
 	public static ValueBoolean modifiersShowCompanionTracks;
+	public static ValueBoolean modifiersAutoFoldCompanionGroups;
 	/**
 	 * When true (default), model {@code disabledBones} / {@code picking_overrides} hide or remap
 	 * bones in form/pose UI. When false, every bone stays selectable (e.g. player torso/body).
@@ -535,6 +536,7 @@ public class BBSSettings {
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
 		modifiersShowCompanionTracks = builder.getBoolean(ModifiersConstants.SETTINGS_SHOW_COMPANION_TRACKS_KEY, false);
+		modifiersAutoFoldCompanionGroups = builder.getBoolean(ModifiersConstants.SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY, true);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
