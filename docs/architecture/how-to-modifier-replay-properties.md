@@ -74,8 +74,10 @@ ephemeral pose copies for pose-track bindings.
    lists general `phase`, `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 
 Undo: structural binding list edits and scope changes go through the Value
-`preNotify` / film undo handler; companion weight keys use the keyframe cache/submit
-path like mask/limb companions. Removing a binding (or bake demote strip) also
+`preNotify` / film undo handler; companion weight keys and nested `phase/…`
+extras (binding / bone Phase) use the keyframe cache/submit path with
+`ensureCachedChannels` (same as mask/limb). Inspector binding chrome resyncs
+after undo via `resyncFromSink`. Removing a binding (or bake demote strip) also
 drops that binding’s `phase/bindings/<id>/**` channels.
 
 Reordering bindings (↑↓ on package inspector sections) updates the **Bindings**

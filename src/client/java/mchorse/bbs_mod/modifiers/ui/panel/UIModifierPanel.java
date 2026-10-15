@@ -369,6 +369,11 @@ public abstract class UIModifierPanel extends UIElement
             {
                 this.componentMask.refreshToggleStates();
             }
+            else
+            {
+                /* Binding Phase / toggles / compact weight — undo must refresh UI. */
+                this.replayBindings.resyncFromSink();
+            }
 
             if (wantLimb)
             {

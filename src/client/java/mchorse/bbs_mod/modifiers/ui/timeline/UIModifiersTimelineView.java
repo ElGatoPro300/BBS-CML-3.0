@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
@@ -362,7 +363,92 @@ public class UIModifiersTimelineView extends UIElement
             token.append(System.identityHashCode(keyframe)).append(':').append(keyframe.getTick());
         }
 
+        /* Replay binding Values + phase/weight channels — undo must bust the token. */
+        this.appendReplayBindingSyncToken(token, modifier);
+
         return token.toString();
+    }
+
+    private void appendReplayBindingSyncToken(StringBuilder token, Modifier modifier)
+    {
+        if (token == null || modifier == null
+            || modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            return;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        float tick = (float) this.resolveAnimatableTick(modifier);
+        String instanceId = modifier.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+        ModifierKeyframeContext context = this.host.getKeyframeContext();
+
+        for (ModifierReplayBinding binding : modifier.replayBindings.getAllTyped())
+        {
+            if (binding == null)
+            {
+                continue;
+            }
+
+            String bindingId = binding.bindingId.get();
+
+            token.append('|').append(bindingId == null ? "" : bindingId);
+            token.append('C').append(binding.channels.get());
+            token.append('B').append(binding.bones.get());
+
+            if (maps == null || bindingId == null || bindingId.isEmpty())
+            {
+                continue;
+            }
+
+            token.append('P').append(Float.floatToIntBits(
+                ModifierKeyframeResolver.resolveFloat(
+                    context,
+                    maps,
+                    ModifierKeyframePaths.phaseBindingPath(instanceId, bank, bindingId),
+                    tick,
+                    0F
+                )
+            ));
+
+            for (String bone : binding.bones.get())
+            {
+                if (bone == null || bone.isEmpty())
+                {
+                    continue;
+                }
+
+                token.append('p').append(bone).append('=').append(Float.floatToIntBits(
+                    ModifierKeyframeResolver.resolveFloat(
+                        context,
+                        maps,
+                        ModifierKeyframePaths.phaseBindingBonePath(instanceId, bank, bindingId, bone),
+                        tick,
+                        0F
+                    )
+                ));
+            }
+
+            for (String channelId : binding.channels.get())
+            {
+                if (channelId == null || channelId.isEmpty())
+                {
+                    continue;
+                }
+
+                token.append('W').append(channelId).append('=').append(Float.floatToIntBits(
+                    ModifierKeyframeResolver.resolveFloat(
+                        context,
+                        maps,
+                        ModifierKeyframePaths.replayChannelPath(instanceId, bank, bindingId, channelId),
+                        tick,
+                        1F
+                    )
+                ));
+            }
+        }
     }
 
     private void updateKeyframeSheets(ModifierKeyframeMaps maps)

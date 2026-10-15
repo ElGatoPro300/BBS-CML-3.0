@@ -159,7 +159,8 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
                 if (!ModifierKeyframePaths.isScopePath(path)
                     && !ModifierKeyframePaths.isMaskPath(path)
                     && !ModifierKeyframePaths.isTargetPath(path)
-                    && !ModifierKeyframePaths.isReplayPath(path))
+                    && !ModifierKeyframePaths.isReplayPath(path)
+                    && !ModifierKeyframePaths.isPhaseExtraPath(path))
                 {
                     return;
                 }
@@ -267,7 +268,8 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
             if (!ModifierKeyframePaths.isScopePath(path)
                 && !ModifierKeyframePaths.isMaskPath(path)
                 && !ModifierKeyframePaths.isTargetPath(path)
-                && !ModifierKeyframePaths.isReplayPath(path))
+                && !ModifierKeyframePaths.isReplayPath(path)
+                && !ModifierKeyframePaths.isPhaseExtraPath(path))
             {
                 return;
             }

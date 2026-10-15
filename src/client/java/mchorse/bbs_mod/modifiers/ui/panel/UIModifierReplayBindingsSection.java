@@ -76,6 +76,21 @@ public class UIModifierReplayBindingsSection extends UIElement
         this.relayoutAncestors();
     }
 
+    /**
+     * Re-read Phase / weight / toggle chrome from the sink after undo or
+     * playhead moves. Remounts rows; section stateIds keep expand.
+     */
+    public void resyncFromSink()
+    {
+        if (this.modifier == null
+            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            return;
+        }
+
+        this.rebuild();
+    }
+
     public void rebuild()
     {
         this.rows.clear();

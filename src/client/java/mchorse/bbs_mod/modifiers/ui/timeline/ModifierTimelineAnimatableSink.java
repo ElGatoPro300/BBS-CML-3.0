@@ -265,7 +265,8 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         if (useCacheSubmit && (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
-            || paramId.startsWith("replay/")))
+            || paramId.startsWith("replay/")
+            || paramId.startsWith("phase/")))
         {
             this.keyframes.ensureCachedChannels(List.of(channel));
         }
