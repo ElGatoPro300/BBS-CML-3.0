@@ -190,6 +190,12 @@ public class UIModifiersTimelineView extends UIElement
             this.dismissEditPanel();
         }
 
+        /*
+         * Same-identity rebuild (Apply / companion leaves / reorder) wipes sheet
+         * selection. Capture before removeAllSheets so undo UI snapshots keep a
+         * selected key — otherwise a later Ctrl+Z can pickKeyframe(null).
+         */
+        SelectionRestore restore = identityChanged ? null : this.captureSelectionForSheetRebuild();
         boolean resetView = this.lastForm == null || this.lastFingerprint.isEmpty();
 
         this.lastForm = form;
@@ -203,6 +209,11 @@ public class UIModifiersTimelineView extends UIElement
         if (!identityChanged)
         {
             this.dismissEditPanelIfOrphaned();
+
+            if (restore != null)
+            {
+                this.reselectAfterFingerprintRebuild(restore.instanceId, restore.sheetId, restore.tick);
+            }
         }
 
         if (resetView && !this.trackModel.isEmpty())
@@ -303,15 +314,104 @@ public class UIModifiersTimelineView extends UIElement
 
         if (restoreSelection)
         {
-            this.reselectColumnAnchorAfterBankToggle(instanceId, tick);
+            this.reselectColumnAnchor(instanceId, tick);
         }
+    }
+
+    /**
+     * Snapshot selection (or sticky panel tick) before {@link #updateKeyframeSheets}
+     * discards sheet objects.
+     */
+    private SelectionRestore captureSelectionForSheetRebuild()
+    {
+        Keyframe selected = null;
+
+        if (this.keyframeEditor.view.getGraph() != null)
+        {
+            selected = this.keyframeEditor.view.getGraph().getSelected();
+        }
+
+        if (selected == null && this.keyframeEditor.editor != null)
+        {
+            selected = this.keyframeEditor.editor.getKeyframe();
+        }
+
+        if (selected != null)
+        {
+            UIKeyframeSheet sheet = this.keyframeEditor.getSheet(selected);
+            String instanceId = sheet == null
+                ? ""
+                : ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+            if (!instanceId.isEmpty())
+            {
+                return new SelectionRestore(
+                    instanceId,
+                    sheet.id == null ? "" : sheet.id,
+                    selected.getTick()
+                );
+            }
+        }
+
+        /* Package-parent inspector has editor == null; sticky survives wipe. */
+        boolean panelOpen = this.boundTimelineInspector != null
+            && this.boundTimelineInspector.hasParent();
+
+        if (panelOpen
+            && this.stickyAnimatableInstanceId != null
+            && !this.stickyAnimatableInstanceId.isEmpty()
+            && !Double.isNaN(this.stickyAnimatableTick))
+        {
+            return new SelectionRestore(
+                this.stickyAnimatableInstanceId,
+                "",
+                (float) this.stickyAnimatableTick
+            );
+        }
+
+        return null;
+    }
+
+    /**
+     * Prefer the same sheet id + tick when the track still exists (e.g. amount
+     * while Apply toggles). Fall back to column anchor when the sheet vanished
+     * (companion weight removed).
+     */
+    private void reselectAfterFingerprintRebuild(String instanceId, String sheetId, float tick)
+    {
+        if (instanceId == null || instanceId.isEmpty()
+            || this.keyframeEditor.view.getGraph() == null)
+        {
+            return;
+        }
+
+        if (sheetId != null && !sheetId.isEmpty())
+        {
+            UIKeyframeSheet sheet = this.keyframeEditor.view.getDopeSheet().getSheet(sheetId);
+
+            if (sheet != null && sheet.channel != null)
+            {
+                Keyframe keyframe = this.findKeyframeAtTick(sheet.channel, tick);
+
+                if (keyframe != null)
+                {
+                    this.keyframeEditor.view.getGraph().clearSelection();
+                    sheet.selection.add(keyframe);
+                    this.keyframeEditor.view.pickKeyframe(keyframe);
+
+                    return;
+                }
+            }
+        }
+
+        this.reselectColumnAnchor(instanceId, tick);
     }
 
     /**
      * After sheet rebuild, select the package ({@code enabled}) or compact
      * visible dope key at {@code tick} and remount the matching side panel.
      */
-    private void reselectColumnAnchorAfterBankToggle(String instanceId, float tick)
+    private void reselectColumnAnchor(String instanceId, float tick)
     {
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
@@ -1861,5 +1961,23 @@ public class UIModifiersTimelineView extends UIElement
         this.emptyHint.setVisible(empty);
         this.keyframeEditor.setVisible(!empty);
         this.tracks.setVisible(false);
+    }
+
+    /**
+     * Captured before {@link #updateKeyframeSheets} so a same-identity fingerprint
+     * rebuild can re-pick after sheets are recreated.
+     */
+    private static final class SelectionRestore
+    {
+        private final String instanceId;
+        private final String sheetId;
+        private final float tick;
+
+        private SelectionRestore(String instanceId, String sheetId, float tick)
+        {
+            this.instanceId = instanceId;
+            this.sheetId = sheetId;
+            this.tick = tick;
+        }
     }
 }

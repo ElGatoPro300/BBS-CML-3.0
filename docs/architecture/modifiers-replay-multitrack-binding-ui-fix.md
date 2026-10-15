@@ -5,6 +5,9 @@
 > **Follow-up:** Expanded weight-track labels use `· Weight` (not `· Value` / Apply).
 > Binding weight keys use factory-only chrome (slider + label), same as other
 > companion weights; single-binding UISection helpers remain for possible reuse.  
+> **Follow-up (Apply undo):** same-identity fingerprint rebuild in
+> `UIModifiersTimelineView.sync` re-picks sheet/column-anchor so Ctrl+Z does not
+> `pickKeyframe(null)` after a second Apply off→undo cycle.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -122,6 +125,7 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - [ ] amount/speed/phase keys: factory only.
 - [ ] First key on weight track: Shake still applies (weight 1).
 - [ ] Companions OFF: no weight tracks; Phase group still present.
+- [ ] Package key + binding Apply off → Ctrl+Z → off → Ctrl+Z: panel stays, key stays selected.
 
 In-game verify via `./gradlew runClient` after landing.
 
