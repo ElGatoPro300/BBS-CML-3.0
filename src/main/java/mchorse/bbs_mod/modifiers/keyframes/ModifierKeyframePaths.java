@@ -90,6 +90,11 @@ public final class ModifierKeyframePaths
         return scopePath(instanceId, bank, SCOPE_LIMB);
     }
 
+    public static String scopeReplayPath(String instanceId, ModifierKeyframeBank bank)
+    {
+        return scopePath(instanceId, bank, SCOPE_REPLAY);
+    }
+
     public static String targetPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
     {
         if (instanceId == null || instanceId.isEmpty() || bank == null

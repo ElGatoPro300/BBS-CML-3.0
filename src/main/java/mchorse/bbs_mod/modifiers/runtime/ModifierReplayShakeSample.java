@@ -5,11 +5,13 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 
 /**
- * Procedural Shake sample + Replay-scope strength ({@code amount × envelope}).
- * Domain-pure; no Form/Limb MTI (those scopes stay on {@link ModifierPosePlayback}).
+ * Procedural Shake sample + Replay-scope strength
+ * ({@code amount × envelope × scope/replay}). Domain-pure; no Form/Limb MTI
+ * (those scopes stay on {@link ModifierPosePlayback}).
  *
  * <p>{@link #angleBase} is {@code tick×speed + stackPhase + phaseGeneral}. Binding /
  * bone extras use {@link #withPhaseExtra(float)} (re-sample when ≠ 0).
@@ -19,7 +21,7 @@ public final class ModifierReplayShakeSample
     public final float dx;
     public final float dy;
     public final float dz;
-    /** {@code amount × envelope} (≥ 0). */
+    /** {@code amount × envelope × scope/replay} (≥ 0). */
     public final float strength;
     /** Angle without binding/bone phase extras. */
     public final float angleBase;
@@ -119,7 +121,10 @@ public final class ModifierReplayShakeSample
             tick,
             shake.amount.get()
         );
-        float strength = amount * envelope;
+        float scopeReplay = ModifierScopeWeights.resolveReplay(
+            context, maps, instanceId, bank, tick, shake.targetFilter
+        );
+        float strength = amount * envelope * scopeReplay;
 
         if (strength <= ModifierReplayOverlay.APPLY_EPSILON)
         {

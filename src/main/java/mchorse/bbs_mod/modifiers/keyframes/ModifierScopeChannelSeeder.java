@@ -16,7 +16,8 @@ import java.util.Set;
  *
  * <p>When scope channels are empty, pins only the earliest dope tick before
  * {@code activeTick} with instance defaults. When scope is already keyed,
- * siblings are left alone so changing one key does not rewrite the others.</p>
+ * siblings missing a key at the written tick are pinned to {@code 0} so
+ * independent mid-fade edits do not inherit enum defaults.</p>
  */
 public final class ModifierScopeChannelSeeder
 {
@@ -53,8 +54,9 @@ public final class ModifierScopeChannelSeeder
 
         KeyframeChannel<Float> formChannel = formChannel(maps, instanceId);
         KeyframeChannel<Float> limbChannel = limbChannel(maps, instanceId);
+        KeyframeChannel<Float> replayChannel = replayChannel(maps, instanceId);
 
-        if (formChannel == null || limbChannel == null)
+        if (formChannel == null || limbChannel == null || replayChannel == null)
         {
             return;
         }
@@ -62,17 +64,18 @@ public final class ModifierScopeChannelSeeder
         pinTick(
             formChannel,
             limbChannel,
+            replayChannel,
             anchor,
             ModifierScopeWeights.defaultFormWeight(filter),
-            ModifierScopeWeights.defaultLimbWeight(filter)
+            ModifierScopeWeights.defaultLimbWeight(filter),
+            ModifierScopeWeights.defaultReplayWeight(filter)
         );
     }
 
     /**
      * When a dope key is created at {@code tick} (e.g. ctrl+click) and scope is
-     * already keyed elsewhere, write an exclusive Form/Limb pair at that tick
-     * from the resolved dominant weight so the inspector does not show mixed
-     * mid-fade chrome on a brand-new amount/speed key.
+     * already keyed elsewhere, write resolved Form/Limb/Replay weights at that
+     * tick so new amount/speed keys do not inherit enum defaults mid-fade.
      */
     public static void pinExclusiveScopeAtTick(
         ModifierKeyframeMaps maps,
@@ -90,28 +93,41 @@ public final class ModifierScopeChannelSeeder
 
         KeyframeChannel<Float> formChannel = formChannel(maps, instanceId);
         KeyframeChannel<Float> limbChannel = limbChannel(maps, instanceId);
+        KeyframeChannel<Float> replayChannel = replayChannel(maps, instanceId);
 
-        if (formChannel == null || limbChannel == null)
+        if (formChannel == null || limbChannel == null || replayChannel == null)
         {
             return;
         }
 
-        if (hasKeyAt(formChannel, tick) && hasKeyAt(limbChannel, tick))
+        if (hasKeyAt(formChannel, tick) && hasKeyAt(limbChannel, tick) && hasKeyAt(replayChannel, tick))
         {
             return;
         }
 
         float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, tick, filter);
         float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, tick, filter);
-        float[] exclusive = ModifierScopeWeights.exclusivePair(wForm, wLimb);
+        float wReplay = ModifierScopeWeights.resolveReplay(context, maps, instanceId, tick, filter);
 
-        formChannel.insert(tick, exclusive[0], false);
-        limbChannel.insert(tick, exclusive[1], false);
+        if (!hasKeyAt(formChannel, tick))
+        {
+            formChannel.insert(tick, wForm, false);
+        }
+
+        if (!hasKeyAt(limbChannel, tick))
+        {
+            limbChannel.insert(tick, wLimb, false);
+        }
+
+        if (!hasKeyAt(replayChannel, tick))
+        {
+            replayChannel.insert(tick, wReplay, false);
+        }
     }
 
     /**
-     * After writing one scope weight, ensure the sibling has an explicit
-     * complementary key at the same tick (avoids Form default + Limb key mix).
+     * After writing one scope weight, pin missing siblings at the same tick to
+     * {@code 0} so independent multipliers do not inherit enum defaults.
      */
     public static void ensureComplementaryKeyAtTick(
         ModifierKeyframeMaps maps,
@@ -132,28 +148,28 @@ public final class ModifierScopeChannelSeeder
             return;
         }
 
-        float complement = writtenValue >= 0.5F ? 0F : 1F;
         KeyframeChannel<Float> formChannel = formChannel(maps, instanceId);
         KeyframeChannel<Float> limbChannel = limbChannel(maps, instanceId);
+        KeyframeChannel<Float> replayChannel = replayChannel(maps, instanceId);
 
-        if (formChannel == null || limbChannel == null)
+        if (formChannel == null || limbChannel == null || replayChannel == null)
         {
             return;
         }
 
-        if (ModifierKeyframePaths.SCOPE_FORM.equals(writtenScopeId))
+        if (!ModifierKeyframePaths.SCOPE_FORM.equals(writtenScopeId))
         {
-            if (!hasKeyAt(limbChannel, activeTick))
-            {
-                limbChannel.insert(activeTick, complement, false);
-            }
+            pinZeroIfMissing(formChannel, activeTick);
         }
-        else if (ModifierKeyframePaths.SCOPE_LIMB.equals(writtenScopeId))
+
+        if (!ModifierKeyframePaths.SCOPE_LIMB.equals(writtenScopeId))
         {
-            if (!hasKeyAt(formChannel, activeTick))
-            {
-                formChannel.insert(activeTick, complement, false);
-            }
+            pinZeroIfMissing(limbChannel, activeTick);
+        }
+
+        if (!ModifierKeyframePaths.SCOPE_REPLAY.equals(writtenScopeId))
+        {
+            pinZeroIfMissing(replayChannel, activeTick);
         }
     }
 
@@ -184,12 +200,25 @@ public final class ModifierScopeChannelSeeder
         );
     }
 
+    @SuppressWarnings("unchecked")
+    private static KeyframeChannel<Float> replayChannel(ModifierKeyframeMaps maps, String instanceId)
+    {
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        return (KeyframeChannel<Float>) maps.getOrCreate(
+            ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
+            KeyframeFactories.FLOAT
+        );
+    }
+
     private static void pinTick(
         KeyframeChannel<Float> formChannel,
         KeyframeChannel<Float> limbChannel,
+        KeyframeChannel<Float> replayChannel,
         float tick,
         float formDefault,
-        float limbDefault
+        float limbDefault,
+        float replayDefault
     )
     {
         if (!hasKeyAt(formChannel, tick))
@@ -200,6 +229,19 @@ public final class ModifierScopeChannelSeeder
         if (!hasKeyAt(limbChannel, tick))
         {
             limbChannel.insert(tick, limbDefault, false);
+        }
+
+        if (!hasKeyAt(replayChannel, tick))
+        {
+            replayChannel.insert(tick, replayDefault, false);
+        }
+    }
+
+    private static void pinZeroIfMissing(KeyframeChannel<Float> channel, float tick)
+    {
+        if (!hasKeyAt(channel, tick))
+        {
+            channel.insert(tick, 0F, false);
         }
     }
 

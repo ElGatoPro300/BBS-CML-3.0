@@ -14,7 +14,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -237,11 +236,6 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        if (shake.targetFilter.getScope() != ModifierScope.REPLAY)
-        {
-            return;
-        }
-
         String instanceId = shake.instanceId.get();
         ModifierKeyframeBank bank = maps == null
             ? ModifierKeyframeBank.COMPACT
@@ -331,11 +325,6 @@ public final class ModifierReplayOverlay
             int index = stackIndex[0]++;
 
             if (!(modifier instanceof ShakeModifier shake))
-            {
-                continue;
-            }
-
-            if (shake.targetFilter.getScope() != ModifierScope.REPLAY)
             {
                 continue;
             }
@@ -599,11 +588,6 @@ public final class ModifierReplayOverlay
             int index = stackIndex[0]++;
 
             if (!(modifier instanceof ShakeModifier shake))
-            {
-                continue;
-            }
-
-            if (shake.targetFilter.getScope() != ModifierScope.REPLAY)
             {
                 continue;
             }

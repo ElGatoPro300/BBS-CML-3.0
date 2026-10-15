@@ -287,8 +287,18 @@ public final class ModifierOwnershipTransfer
             float wLimb = ModifierScopeWeights.resolveLimb(
                 context, maps, instanceId, tick, modifier.targetFilter
             );
+            float wReplay = ModifierScopeWeights.resolveReplay(
+                context, maps, instanceId, tick, modifier.targetFilter
+            );
 
-            modifier.targetFilter.scope.set(wLimb > wForm ? ModifierScope.LIMB.id : ModifierScope.FORM.id);
+            if (wReplay > wForm && wReplay > wLimb)
+            {
+                modifier.targetFilter.scope.set(ModifierScope.REPLAY.id);
+            }
+            else
+            {
+                modifier.targetFilter.scope.set(wLimb > wForm ? ModifierScope.LIMB.id : ModifierScope.FORM.id);
+            }
 
             HashSet<String> targetSelected = new HashSet<>();
             Set<String> formTargets = modifier.targetFilter.targets.get();

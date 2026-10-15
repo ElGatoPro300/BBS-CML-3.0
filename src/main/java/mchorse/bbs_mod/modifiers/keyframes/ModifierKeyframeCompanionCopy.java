@@ -18,8 +18,8 @@ import java.util.Set;
  * resolved weights at the source tick. Used when dope-track keys are
  * duplicated/pasted.
  *
- * <p>Scope is written as an <em>exclusive</em> Form/Limb pair matching the
- * dominant weight at the source (never a mixed form+limb state on the dest).</p>
+ * <p>Scope copies the resolved Form / Limb / Replay weights at the source tick
+ * (independent multipliers; may be mixed).</p>
  */
 public final class ModifierKeyframeCompanionCopy
 {
@@ -54,21 +54,24 @@ public final class ModifierKeyframeCompanionCopy
 
         if (type != null && type.supportsKeyedScopeWeights())
         {
-            float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, sourceTick, filter);
-            float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, sourceTick, filter);
-            float[] exclusive = ModifierScopeWeights.exclusivePair(wForm, wLimb);
-
             copyFloatPath(
                 maps,
                 ModifierKeyframePaths.scopeFormPath(instanceId, bank),
-                exclusive[0],
+                ModifierScopeWeights.resolveForm(context, maps, instanceId, sourceTick, filter),
                 sourceTick,
                 destTick
             );
             copyFloatPath(
                 maps,
                 ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
-                exclusive[1],
+                ModifierScopeWeights.resolveLimb(context, maps, instanceId, sourceTick, filter),
+                sourceTick,
+                destTick
+            );
+            copyFloatPath(
+                maps,
+                ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
+                ModifierScopeWeights.resolveReplay(context, maps, instanceId, sourceTick, filter),
                 sourceTick,
                 destTick
             );

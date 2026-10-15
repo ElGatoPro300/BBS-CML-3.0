@@ -62,9 +62,16 @@ ephemeral pose copies for pose-track bindings.
 6. Optional weights (companion-gated):
    - Setting **Show companion tracks** + **expanded** bank → **Bindings** subgroup
      under the modifier package (`replay/<bindingId>/channels|mask|bones/…`).
-   - Form/Limb **Masks**, scope Form/Limb weights, and **Limbs** companion groups
-     are **not** shown for Replay (overlay is bindings-only).
-   - Companions **off** → no `replay/…` weight rows (sheet builder skips
+   - Non-empty **Ámbito** weight tracks (`scope/form`, `scope/limb`, `scope/replay`)
+     appear under **Masks** for any chrome scope (edit crossfades without switching
+     the scope button). Form/Limb **mask components** and **Limbs** groups stay
+     Form/Limb chrome only; **Bindings** stay Replay chrome only.
+   - Overlay strength uses `amount × envelope × scope/replay × binding weight`.
+     Form/Limb pose MTI and Replay overlay may both apply when their weights are
+     non-zero (independent 0…1 multipliers).
+   - Cycling the scope button seeds the chosen scope at **1** and the other two at
+     **0** (inspector chrome always follows the button enum, not dominant weight).
+   - Companions **off** → no `replay/…` or scope weight rows (sheet builder skips
      `appendCompanionSubgroups`; Phase is unaffected).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
      (same spirit as compact limb weight).

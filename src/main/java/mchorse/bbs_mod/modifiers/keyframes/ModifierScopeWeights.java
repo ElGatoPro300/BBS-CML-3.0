@@ -5,12 +5,14 @@ import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /**
- * Dual Form/Limb scope weights (0…1) within the active (or explicit) keyframe bank.
+ * Independent Form / Limb / Replay scope weights (0…1) within the active (or
+ * explicit) keyframe bank. Channels may sum above 1 in effect — each path
+ * (pose MTI vs Replay overlay) multiplies its own weight.
  *
- * <p>With no {@code scope/*} keys yet in that bank, missing values use the instance
- * {@link ModifierTargetFilter#getScope()} enum. Once either channel is keyed,
- * a missing/empty sibling falls back to {@code 0} (not the opposite enum
- * default) so a lone Limb key cannot inherit Form=1.</p>
+ * <p>With no {@code scope/*} keys yet in that bank, missing values use the
+ * instance {@link ModifierTargetFilter#getScope()} enum. Once any scope channel
+ * is keyed, a missing/empty sibling falls back to {@code 0} (not the opposite
+ * enum default).</p>
  */
 public final class ModifierScopeWeights
 {
@@ -85,6 +87,36 @@ public final class ModifierScopeWeights
         return resolveScopeChannel(context, maps, path, tick, limbDefault);
     }
 
+    public static float resolveReplay(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        float tick,
+        ModifierTargetFilter filter
+    )
+    {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return resolveReplay(context, maps, instanceId, bank, tick, filter);
+    }
+
+    public static float resolveReplay(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        float tick,
+        ModifierTargetFilter filter
+    )
+    {
+        float replayDefault = fallbackReplayWeight(maps, instanceId, bank, filter);
+        String path = ModifierKeyframePaths.scopeReplayPath(instanceId, bank);
+
+        return resolveScopeChannel(context, maps, path, tick, replayDefault);
+    }
+
     /**
      * Scope channels must not inherit {@link KeyframeChannel}'s hold of the
      * <em>first</em> key backward: a lone Form key later in the clip would
@@ -151,6 +183,16 @@ public final class ModifierScopeWeights
         return 0F;
     }
 
+    public static float defaultReplayWeight(ModifierTargetFilter filter)
+    {
+        if (filter == null)
+        {
+            return 0F;
+        }
+
+        return filter.getScope() == ModifierScope.REPLAY ? 1F : 0F;
+    }
+
     public static float fallbackFormWeight(
         ModifierKeyframeMaps maps,
         String instanceId,
@@ -197,6 +239,29 @@ public final class ModifierScopeWeights
         return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultLimbWeight(filter);
     }
 
+    public static float fallbackReplayWeight(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierTargetFilter filter
+    )
+    {
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        return fallbackReplayWeight(maps, instanceId, bank, filter);
+    }
+
+    public static float fallbackReplayWeight(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        ModifierTargetFilter filter
+    )
+    {
+        return hasAnyScopeKeys(maps, instanceId, bank) ? 0F : defaultReplayWeight(filter);
+    }
+
     public static boolean hasAnyScopeKeys(ModifierKeyframeMaps maps, String instanceId)
     {
         ModifierKeyframeBank bank = maps == null
@@ -217,12 +282,15 @@ public final class ModifierScopeWeights
             return false;
         }
 
-        KeyframeChannel<?> form = maps.get(ModifierKeyframePaths.scopeFormPath(instanceId, bank));
-        KeyframeChannel<?> limb = maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId, bank));
-
-        return (form != null && !form.isEmpty()) || (limb != null && !limb.isEmpty());
+        return isNonEmpty(maps.get(ModifierKeyframePaths.scopeFormPath(instanceId, bank)))
+            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeLimbPath(instanceId, bank)))
+            || isNonEmpty(maps.get(ModifierKeyframePaths.scopeReplayPath(instanceId, bank)));
     }
 
+    /**
+     * Legacy Form/Limb exclusive snap (dominant wins). Prefer sampling real
+     * resolved weights when Replay is in play.
+     */
     public static float[] exclusivePair(float wForm, float wLimb)
     {
         if (wLimb > wForm)
@@ -231,6 +299,11 @@ public final class ModifierScopeWeights
         }
 
         return new float[] {1F, 0F};
+    }
+
+    private static boolean isNonEmpty(KeyframeChannel<?> channel)
+    {
+        return channel != null && !channel.isEmpty();
     }
 
     private static float clamp01(float value)

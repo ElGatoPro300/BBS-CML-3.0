@@ -134,19 +134,25 @@ public final class ModifierKeyframeBankSeeder
         ModifierTargetFilter filter = modifier.targetFilter;
         float wForm = ModifierScopeWeights.resolveForm(context, maps, instanceId, source, tick, filter);
         float wLimb = ModifierScopeWeights.resolveLimb(context, maps, instanceId, source, tick, filter);
-        float[] exclusive = ModifierScopeWeights.exclusivePair(wForm, wLimb);
+        float wReplay = ModifierScopeWeights.resolveReplay(context, maps, instanceId, source, tick, filter);
 
         insertFloatIfEmpty(
             maps,
             ModifierKeyframePaths.scopeFormPath(instanceId, dest),
             tick,
-            exclusive[0]
+            wForm
         );
         insertFloatIfEmpty(
             maps,
             ModifierKeyframePaths.scopeLimbPath(instanceId, dest),
             tick,
-            exclusive[1]
+            wLimb
+        );
+        insertFloatIfEmpty(
+            maps,
+            ModifierKeyframePaths.scopeReplayPath(instanceId, dest),
+            tick,
+            wReplay
         );
     }
 

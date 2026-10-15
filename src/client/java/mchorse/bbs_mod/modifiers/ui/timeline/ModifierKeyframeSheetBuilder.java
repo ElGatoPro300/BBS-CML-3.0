@@ -44,7 +44,8 @@ import java.util.function.Predicate;
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
  * Optional setting nests companion channels under Masks / Limbs / Bindings.
- * Replay scope: Bindings only (no Form/Limb Masks, scope weights, or Limbs).
+ * Non-empty {@code scope/*} weight tracks appear under Masks for any chrome scope;
+ * Form/Limb masks+limbs stay Form/Limb-only; Bindings stay Replay-only.
  * Shake {@code phase} lives in an always-visible Phase subgroup (not companion-gated).
  */
 public final class ModifierKeyframeSheetBuilder
@@ -381,54 +382,23 @@ public final class ModifierKeyframeSheetBuilder
         Form form
     )
     {
-        /* Replay overlay uses bindings only — Form/Limb mask & scope companions
-         * do not apply (matches inspector chrome and the Replay blueprint). */
-        if (modInstance.targetFilter.getScope() == ModifierScope.REPLAY)
+        String instanceId = modInstance.instanceId.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        boolean replayChrome = modInstance.targetFilter.getScope() == ModifierScope.REPLAY;
+        List<UIKeyframeSheet> maskChildren = new ArrayList<>();
+        List<UIKeyframeSheet> limbChildren = new ArrayList<>();
+
+        appendNonEmptyScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
+
+        if (replayChrome)
         {
+            appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout);
             appendBindingsCompanionSubgroup(group, modInstance, maps, color, layout);
 
             return;
         }
 
-        String instanceId = modInstance.instanceId.get();
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
-        List<UIKeyframeSheet> maskChildren = new ArrayList<>();
-        List<UIKeyframeSheet> limbChildren = new ArrayList<>();
-
-        if (type != null && type.supportsKeyedScopeWeights())
-        {
-            /* Independent Form/Limb weight tracks (own interp curves each). */
-            UIKeyframeSheet scopeForm = createFloatSheet(
-                maps,
-                ModifierKeyframePaths.scopeFormPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
-                ),
-                color
-            );
-            UIKeyframeSheet scopeLimb = createFloatSheet(
-                maps,
-                ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
-                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
-                    UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
-                ),
-                color
-            );
-
-            if (scopeForm != null)
-            {
-                maskChildren.add(scopeForm);
-            }
-
-            if (scopeLimb != null)
-            {
-                maskChildren.add(scopeLimb);
-            }
-        }
-
         Set<String> maskIds = collectMaskIds(type, maps, prefix);
 
         for (ModifierTransformComponent component : ModifierTransformComponent.ALL)
@@ -494,25 +464,7 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        if (!maskChildren.isEmpty())
-        {
-            ModifierCompanionTrackGroup masks = new ModifierCompanionTrackGroup(
-                instanceId,
-                ModifierCompanionTrackGroup.Kind.MASKS,
-                UIKeys.FORMS_EDITORS_MODIFIERS_MASKS,
-                color
-            );
-
-            masks.collapsed = layout == null
-                || layout.isModifierTrackFolded(masks.foldKey(), true);
-
-            for (UIKeyframeSheet child : maskChildren)
-            {
-                masks.add(child);
-            }
-
-            group.add(masks);
-        }
+        appendMasksCompanionSubgroup(group, instanceId, maskChildren, color, layout);
 
         if (!limbChildren.isEmpty())
         {
@@ -533,6 +485,106 @@ public final class ModifierKeyframeSheetBuilder
 
             group.add(limbs);
         }
+    }
+
+    private static void appendNonEmptyScopeWeightSheets(
+        List<UIKeyframeSheet> out,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        IModifierType type,
+        int color
+    )
+    {
+        if (out == null || type == null || !type.supportsKeyedScopeWeights())
+        {
+            return;
+        }
+
+        appendIfNonEmpty(
+            out,
+            maps,
+            ModifierKeyframePaths.scopeFormPath(instanceId, bank),
+            UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_FORM
+            ),
+            color
+        );
+        appendIfNonEmpty(
+            out,
+            maps,
+            ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
+            UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_LIMB
+            ),
+            color
+        );
+        appendIfNonEmpty(
+            out,
+            maps,
+            ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
+            UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_WEIGHT.format(
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE,
+                UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_REPLAY
+            ),
+            color
+        );
+    }
+
+    private static void appendIfNonEmpty(
+        List<UIKeyframeSheet> out,
+        ModifierKeyframeMaps maps,
+        String path,
+        IKey title,
+        int color
+    )
+    {
+        if (maps == null || path == null || path.isEmpty())
+        {
+            return;
+        }
+
+        KeyframeChannel channel = maps.get(path);
+
+        if (channel == null || channel.isEmpty())
+        {
+            return;
+        }
+
+        out.add(new UIKeyframeSheet(path, title, color, false, channel, null));
+    }
+
+    private static void appendMasksCompanionSubgroup(
+        ModifierTrackGroup group,
+        String instanceId,
+        List<UIKeyframeSheet> maskChildren,
+        int color,
+        ValueEditorLayout layout
+    )
+    {
+        if (maskChildren == null || maskChildren.isEmpty())
+        {
+            return;
+        }
+
+        ModifierCompanionTrackGroup masks = new ModifierCompanionTrackGroup(
+            instanceId,
+            ModifierCompanionTrackGroup.Kind.MASKS,
+            UIKeys.FORMS_EDITORS_MODIFIERS_MASKS,
+            color
+        );
+
+        masks.collapsed = layout == null
+            || layout.isModifierTrackFolded(masks.foldKey(), true);
+
+        for (UIKeyframeSheet child : maskChildren)
+        {
+            masks.add(child);
+        }
+
+        group.add(masks);
     }
 
     private static void appendBindingsCompanionSubgroup(

@@ -750,12 +750,14 @@ public class UIModifiersTimelineView extends UIElement
             builder.append('S').append(entry.modifier().targetFilter.getScope().id).append('\n');
 
             boolean replayScope = entry.modifier().targetFilter.getScope() == ModifierScope.REPLAY;
+            ModifierKeyframeBank bank = maps.getActiveBank(id);
 
-            /* Form/Limb companions — skipped when scope is Replay. */
+            /* Non-empty scope/* weight tracks (any chrome scope). */
+            appendScopeWeightFingerprint(builder, maps, id, bank);
+
+            /* Form/Limb limb companions — skipped when chrome is Replay. */
             if (!replayScope)
             {
-                ModifierKeyframeBank bank = maps.getActiveBank(id);
-
                 for (String limbPath : ModifierTargetWeights.collectVisibleKeyedLimbPaths(maps, id, bank))
                 {
                     builder.append('T').append(limbPath).append('\n');
@@ -799,6 +801,38 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return builder.toString();
+    }
+
+    private static void appendScopeWeightFingerprint(
+        StringBuilder builder,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank
+    )
+    {
+        if (builder == null || maps == null || instanceId == null || bank == null)
+        {
+            return;
+        }
+
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeFormPath(instanceId, bank), 'F');
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeLimbPath(instanceId, bank), 'L');
+        appendNonEmptyScopeFlag(builder, maps, ModifierKeyframePaths.scopeReplayPath(instanceId, bank), 'R');
+    }
+
+    private static void appendNonEmptyScopeFlag(
+        StringBuilder builder,
+        ModifierKeyframeMaps maps,
+        String path,
+        char flag
+    )
+    {
+        KeyframeChannel<?> channel = maps.get(path);
+
+        if (channel != null && !channel.isEmpty())
+        {
+            builder.append('W').append(flag).append('\n');
+        }
     }
 
     /**

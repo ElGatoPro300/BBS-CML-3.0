@@ -15,7 +15,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -215,20 +214,17 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            if (shake.targetFilter.getScope() == ModifierScope.REPLAY)
+            /* Independent scope weights: Replay overlay and Form/Limb MTI may
+             * both apply when their weights are non-zero (crossfade). */
+            ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
+                shake, context, maps, tick, index
+            );
+
+            if (replaySample != null && pose != null)
             {
-                ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
-                    shake, context, maps, tick, index
+                ModifierReplayOverlay.applyPoseBindings(
+                    pose, shake, replaySample, context, maps, tick
                 );
-
-                if (replaySample != null && pose != null)
-                {
-                    ModifierReplayOverlay.applyPoseBindings(
-                        pose, shake, replaySample, context, maps, tick
-                    );
-                }
-
-                continue;
             }
 
             String instanceId = shake.instanceId.get();
