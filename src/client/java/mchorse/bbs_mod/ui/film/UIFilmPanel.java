@@ -541,7 +541,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         FilmPreviewSizing.applyPreviewSizeToBBS(
             this.recorder.isExporting(),
             this.getPanelIndex() == 0,
-            this.preview.area.w,
+            this.preview.getViewportWidth(),
             this.preview.getViewportHeight());
     }
 

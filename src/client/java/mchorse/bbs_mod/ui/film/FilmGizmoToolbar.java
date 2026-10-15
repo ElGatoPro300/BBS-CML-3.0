@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.film.controller.UIGizmoThicknessContextMenu;
 import mchorse.bbs_mod.ui.film.controller.UIGizmoTranslateSpeedContextMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -22,11 +23,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Film viewport gizmo mode strip — 2.2 {@code UIFilmPreview} gizmo bar peeled into a collaborator.
+ * Film preview gizmo sidebar with scrolling controls outside the camera viewport.
  * Reuses G4 Values/menus and G5 OrderEditor overlay pattern (no TARGET).
  */
 public class FilmGizmoToolbar
 {
+    public static final int SIDEBAR_WIDTH = 24;
+
     private static final int GIZMO_ICON_IDLE = Colors.setA(Colors.WHITE, 0.5F);
     private static final int GIZMO_ICON_HOVER = Colors.WHITE;
 
@@ -92,11 +95,17 @@ public class FilmGizmoToolbar
         this.buttonMap.put(ValueGizmoToolbar.THICKNESS, this.thicknessBtn);
         this.buttonMap.put(ValueGizmoToolbar.TRANSLATE_SPEED, this.translateSpeedBtn);
 
-        this.root = new UIElement()
+        UIScrollView sidebar = new UIScrollView()
         {
             @Override
             public void render(UIContext context)
             {
+                int x = FilmGizmoToolbar.this.preview.area.x;
+                int y = FilmGizmoToolbar.this.preview.area.y;
+                int bottom = y + FilmGizmoToolbar.this.preview.getViewportHeight();
+
+                context.batcher.box(x, y, x + SIDEBAR_WIDTH, bottom, 0xff10151e);
+                context.batcher.box(x + SIDEBAR_WIDTH - 1, y, x + SIDEBAR_WIDTH, bottom, 0xff202731);
                 FilmGizmoToolbar.this.refreshActiveStates();
                 super.render(context);
             }
@@ -115,18 +124,16 @@ public class FilmGizmoToolbar
                 return super.subMouseClicked(context);
             }
         };
-        this.root.relative(this.preview).x(4).y(4);
+        sidebar.scroll.noScrollbar();
+        this.root = sidebar;
+        this.root.column(0).scroll().vertical().stretch().height(20);
+        this.root.relative(this.preview).x(2).y(2).w(20).h(1F, -UIFilmPreview.TRANSPORT_HEIGHT - 4);
 
         this.rebuild();
 
         if (BBSSettings.editorGizmoToolbar != null)
         {
             BBSSettings.editorGizmoToolbar.postCallback((v, f) -> this.rebuild());
-        }
-
-        if (BBSSettings.editorGizmoToolbarHorizontal != null)
-        {
-            BBSSettings.editorGizmoToolbarHorizontal.postCallback((v, f) -> this.rebuild());
         }
     }
 
@@ -157,26 +164,6 @@ public class FilmGizmoToolbar
             this.root.add(button);
         }
 
-        int count = this.root.getChildren().size();
-        boolean horizontal = BBSSettings.editorGizmoToolbarHorizontal == null
-            || BBSSettings.editorGizmoToolbarHorizontal.get();
-
-        this.root.post(null);
-
-        if (horizontal)
-        {
-            this.root.row(0);
-            this.root.w(Math.max(20, count * 20));
-            this.root.h(20);
-        }
-        else
-        {
-            this.root.column(0).vertical().stretch().height(20);
-            this.root.w(20);
-            this.root.h(Math.max(20, count * 20));
-        }
-
-        this.root.relative(this.preview).x(4).y(4);
         this.root.resize();
     }
 

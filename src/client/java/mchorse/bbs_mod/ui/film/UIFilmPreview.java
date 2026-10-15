@@ -61,7 +61,7 @@ import java.util.function.Function;
 
 public class UIFilmPreview extends UIElement
 {
-    private static final int TRANSPORT_HEIGHT = 24;
+    static final int TRANSPORT_HEIGHT = 24;
 
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
@@ -91,7 +91,7 @@ public class UIFilmPreview extends UIElement
         transport.preRender(this::renderTransportHighlights);
         this.icons = transport;
         this.icons.row(0).scroll().height(20);
-        this.icons.relative(this).x(0.5F).y(1F, -2).anchor(0.5F, 1F);
+        this.icons.relative(this).x(0.5F, FilmGizmoToolbar.SIDEBAR_WIDTH / 2).y(1F, -2).anchor(0.5F, 1F);
 
         /* Preview buttons */
         this.onionSkin = new UIIcon(Icons.ONION_SKIN, (b) -> this.openOnionSkin());
@@ -277,6 +277,11 @@ public class UIFilmPreview extends UIElement
         }
     }
 
+    public int getViewportWidth()
+    {
+        return Math.max(1, this.area.w - FilmGizmoToolbar.SIDEBAR_WIDTH);
+    }
+
     public int getViewportHeight()
     {
         return Math.max(1, this.area.h - TRANSPORT_HEIGHT);
@@ -294,7 +299,7 @@ public class UIFilmPreview extends UIElement
             width += button.getFlex().getW();
         }
 
-        this.icons.w(width);
+        this.icons.w(Math.min(width, this.getViewportWidth()));
     }
 
     private void renderTransportHighlights(UIContext context)
@@ -325,7 +330,7 @@ public class UIFilmPreview extends UIElement
     {
         int width = BBSRendering.getVideoWidth();
         int height = BBSRendering.getVideoHeight();
-        int w = this.area.w;
+        int w = this.getViewportWidth();
         int h = this.getViewportHeight();
 
         Camera camera = new Camera();
@@ -337,7 +342,7 @@ public class UIFilmPreview extends UIElement
         Area area = new Area();
 
         area.setSize(size.x, size.y);
-        area.setPos(this.area.mx() - area.w / 2, this.area.y + (h - area.h) / 2);
+        area.setPos(this.area.x + FilmGizmoToolbar.SIDEBAR_WIDTH + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
 
         return area;
     }
@@ -379,7 +384,7 @@ public class UIFilmPreview extends UIElement
             context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
         }
 
-        this.renderCursor(context);
+        this.renderCursor(context, area);
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
@@ -508,7 +513,7 @@ public class UIFilmPreview extends UIElement
         context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
-    private void renderCursor(UIContext context)
+    private void renderCursor(UIContext context, Area area)
     {
         net.minecraft.client.render.Camera mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
         Matrix4fStack stack = RenderSystem.getModelViewStack();
