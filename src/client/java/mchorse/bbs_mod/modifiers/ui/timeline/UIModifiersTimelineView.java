@@ -36,6 +36,7 @@ import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.modifiers.ui.stack.UIModifierList;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -48,7 +49,8 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyfram
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
-import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
@@ -71,8 +73,11 @@ public class UIModifiersTimelineView extends UIElement
 {
     private static final int VISIBLE_ROWS = 8;
     private static final float BANK_TOGGLE_TICK_EPSILON = 1.0E-4F;
+    private static final int EMPTY_HINT_MAX_LINES = 4;
+    /** Extra px between wrapped empty-hint lines (avoids accent clash). */
+    private static final int EMPTY_HINT_LINE_GAP = 4;
+    private static final int EMPTY_HINT_ICON_GAP = 8;
 
-    public final UILabel emptyHint;
     public final UIModifierList tracks;
     public final ModifierTrackListModel trackModel;
     public final UIKeyframeEditor keyframeEditor;
@@ -105,8 +110,6 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange,
             this::openModifierInspectorFromHeader
         );
-
-        this.emptyHint = UI.label(UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY).background();
 
         this.tracks = new UIModifierList((selected) ->
         {
@@ -147,15 +150,13 @@ public class UIModifiersTimelineView extends UIElement
 
         this.context(this::fillContextMenu);
         this.tracks.context(this::fillContextMenu);
-        this.emptyHint.context(this::fillContextMenu);
         this.keyframeEditor.view.context(this::fillContextMenu);
 
         this.keyframeEditor.relative(this).x(0).y(0).w(1F).h(1F);
-        this.emptyHint.relative(this).x(0).y(0).w(1F).h(1F);
         this.tracks.setVisible(false);
 
-        this.add(this.keyframeEditor, this.emptyHint, this.tracks);
-        this.updateEmptyHint();
+        this.add(this.keyframeEditor, this.tracks);
+        this.updateEmptyChrome();
     }
 
     public int getLabelWidth()
@@ -203,7 +204,7 @@ public class UIModifiersTimelineView extends UIElement
         this.lastContextStack = contextStack;
         this.lastFingerprint = fingerprint;
         this.tracks.setStack(this.trackModel.getFormStack());
-        this.updateEmptyHint();
+        this.updateEmptyChrome();
         this.updateKeyframeSheets(maps);
 
         if (!identityChanged)
@@ -500,6 +501,7 @@ public class UIModifiersTimelineView extends UIElement
         this.sync();
         this.syncBoundTimelineInspector();
         super.render(context);
+        this.renderEmptyGraphState(context);
     }
 
     /**
@@ -1982,17 +1984,119 @@ public class UIModifiersTimelineView extends UIElement
         }
         else
         {
-            this.updateEmptyHint();
+            this.updateEmptyChrome();
         }
     }
 
-    private void updateEmptyHint()
+    /**
+     * Keep the keyframe editor (left track-name column) always mounted while
+     * this view is visible. Empty dope state is drawn in {@link #renderEmptyGraphState}.
+     */
+    private void updateEmptyChrome()
     {
-        boolean empty = this.trackModel.isEmpty();
-
-        this.emptyHint.setVisible(empty);
-        this.keyframeEditor.setVisible(!empty);
+        this.keyframeEditor.setVisible(this.isVisible());
         this.tracks.setVisible(false);
+    }
+
+    /**
+     * Inspector-style empty chrome in the graph area only: solid surface (no
+     * dope grid underneath), wrench icon, up to {@link #EMPTY_HINT_MAX_LINES}
+     * centered lines. Label column stays mounted for future categories.
+     */
+    private void renderEmptyGraphState(UIContext context)
+    {
+        if (!this.isVisible() || !this.trackModel.isEmpty() || !this.keyframeEditor.isVisible())
+        {
+            return;
+        }
+
+        Area graph = this.keyframeEditor.view.graphArea;
+
+        if (graph == null || graph.w < 40 || graph.h < 40)
+        {
+            return;
+        }
+
+        /* Cover timeline chrome/grid — same surface language as Inspector empty. */
+        if (BBSSettings.isSurfaceBlur())
+        {
+            UIHomeBackground.renderAuroraSurface(context, graph);
+        }
+        else
+        {
+            graph.render(context.batcher, BBSSettings.surfaceLight());
+        }
+
+        FontRenderer font = context.batcher.getFont();
+        int maxWidth = Math.max(40, graph.w - 24);
+        List<String> lines = wrapEmptyHintLines(
+            font,
+            UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY.get(),
+            maxWidth
+        );
+
+        if (lines.isEmpty())
+        {
+            return;
+        }
+
+        int lineStep = font.getHeight() + EMPTY_HINT_LINE_GAP;
+        int textBlockH = lines.size() * lineStep - EMPTY_HINT_LINE_GAP;
+        int iconHalf = 8;
+        int totalH = iconHalf * 2 + EMPTY_HINT_ICON_GAP + textBlockH;
+        int cx = graph.mx();
+        int top = graph.my() - totalH / 2;
+
+        context.batcher.icon(
+            Icons.WRENCH,
+            Colors.setA(Colors.WHITE, 0.18F),
+            cx,
+            top + iconHalf,
+            0.5F,
+            0.5F
+        );
+
+        int ty = top + iconHalf * 2 + EMPTY_HINT_ICON_GAP;
+
+        for (String line : lines)
+        {
+            int tw = font.getWidth(line);
+
+            context.batcher.textShadow(
+                line,
+                cx - tw / 2,
+                ty,
+                Colors.setA(Colors.WHITE, 0.35F)
+            );
+            ty += lineStep;
+        }
+    }
+
+    private static List<String> wrapEmptyHintLines(FontRenderer font, String text, int maxWidth)
+    {
+        if (font == null || text == null || text.isEmpty())
+        {
+            return List.of();
+        }
+
+        List<String> wrapped = font.wrap(text, maxWidth);
+
+        if (wrapped == null || wrapped.isEmpty())
+        {
+            return List.of();
+        }
+
+        if (wrapped.size() <= EMPTY_HINT_MAX_LINES)
+        {
+            return wrapped;
+        }
+
+        List<String> lines = new ArrayList<>(wrapped.subList(0, EMPTY_HINT_MAX_LINES - 1));
+        String rest = String.join(" ", wrapped.subList(EMPTY_HINT_MAX_LINES - 1, wrapped.size()));
+
+        lines.add(font.limitToWidth(rest, maxWidth));
+
+        return lines;
     }
 
     /**
