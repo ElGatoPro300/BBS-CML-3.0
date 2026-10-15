@@ -21,6 +21,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -460,21 +461,26 @@ public class UIModifiersTimelineView extends UIElement
             }
 
             builder.append(id).append('\n');
+            builder.append('S').append(entry.modifier().targetFilter.getScope().id).append('\n');
 
-            /* Bone tree toggles write targets/* without changing bank identity —
-             * include visible Miembros limbs so sync rebuilds sheets live. */
-            ModifierKeyframeBank bank = maps.getActiveBank(id);
+            boolean replayScope = entry.modifier().targetFilter.getScope() == ModifierScope.REPLAY;
 
-            for (String limbPath : ModifierTargetWeights.collectVisibleKeyedLimbPaths(maps, id, bank))
+            /* Form/Limb companions — skipped when scope is Replay. */
+            if (!replayScope)
             {
-                builder.append('T').append(limbPath).append('\n');
-            }
+                ModifierKeyframeBank bank = maps.getActiveBank(id);
 
-            for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
-                maps, id, entry.modifier().targetFilter.targets.get()
-            ))
-            {
-                builder.append('P').append(limbPath).append('\n');
+                for (String limbPath : ModifierTargetWeights.collectVisibleKeyedLimbPaths(maps, id, bank))
+                {
+                    builder.append('T').append(limbPath).append('\n');
+                }
+
+                for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
+                    maps, id, entry.modifier().targetFilter.targets.get()
+                ))
+                {
+                    builder.append('P').append(limbPath).append('\n');
+                }
             }
 
             /* Sorted set — detects add/remove of phase-visible bindings. */

@@ -13,6 +13,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
@@ -43,6 +44,7 @@ import java.util.function.Predicate;
  * Builds dope-sheet rows for modifier instances: compact package or expanded
  * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
  * Optional setting nests companion channels under Masks / Limbs / Bindings.
+ * Replay scope: Bindings only (no Form/Limb Masks, scope weights, or Limbs).
  * Shake {@code phase} lives in an always-visible Phase subgroup (not companion-gated).
  */
 public final class ModifierKeyframeSheetBuilder
@@ -379,6 +381,15 @@ public final class ModifierKeyframeSheetBuilder
         Form form
     )
     {
+        /* Replay overlay uses bindings only — Form/Limb mask & scope companions
+         * do not apply (matches inspector chrome and the Replay blueprint). */
+        if (modInstance.targetFilter.getScope() == ModifierScope.REPLAY)
+        {
+            appendBindingsCompanionSubgroup(group, modInstance, maps, color, layout);
+
+            return;
+        }
+
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
@@ -522,7 +533,17 @@ public final class ModifierKeyframeSheetBuilder
 
             group.add(limbs);
         }
+    }
 
+    private static void appendBindingsCompanionSubgroup(
+        ModifierTrackGroup group,
+        Modifier modInstance,
+        ModifierKeyframeMaps maps,
+        int color,
+        ValueEditorLayout layout
+    )
+    {
+        String instanceId = modInstance.instanceId.get();
         List<UIKeyframeSheet> bindingChildren = new ArrayList<>();
 
         for (ModifierReplayCompanionWeights.Leaf leaf : ModifierReplayCompanionWeights.collectVisible(
@@ -542,25 +563,27 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        if (!bindingChildren.isEmpty())
+        if (bindingChildren.isEmpty())
         {
-            ModifierCompanionTrackGroup bindings = new ModifierCompanionTrackGroup(
-                instanceId,
-                ModifierCompanionTrackGroup.Kind.BINDINGS,
-                UIKeys.FORMS_EDITORS_MODIFIERS_BINDINGS,
-                color
-            );
-
-            bindings.collapsed = layout == null
-                || layout.isModifierTrackFolded(bindings.foldKey(), true);
-
-            for (UIKeyframeSheet child : bindingChildren)
-            {
-                bindings.add(child);
-            }
-
-            group.add(bindings);
+            return;
         }
+
+        ModifierCompanionTrackGroup bindings = new ModifierCompanionTrackGroup(
+            instanceId,
+            ModifierCompanionTrackGroup.Kind.BINDINGS,
+            UIKeys.FORMS_EDITORS_MODIFIERS_BINDINGS,
+            color
+        );
+
+        bindings.collapsed = layout == null
+            || layout.isModifierTrackFolded(bindings.foldKey(), true);
+
+        for (UIKeyframeSheet child : bindingChildren)
+        {
+            bindings.add(child);
+        }
+
+        group.add(bindings);
     }
 
     private static Set<String> collectMaskIds(IModifierType type, ModifierKeyframeMaps maps, String prefix)

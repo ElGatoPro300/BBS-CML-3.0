@@ -62,6 +62,8 @@ ephemeral pose copies for pose-track bindings.
 6. Optional weights (companion-gated):
    - Setting **Show companion tracks** + **expanded** bank → **Bindings** subgroup
      under the modifier package (`replay/<bindingId>/channels|mask|bones/…`).
+   - Form/Limb **Masks**, scope Form/Limb weights, and **Limbs** companion groups
+     are **not** shown for Replay (overlay is bindings-only).
    - Companions **off** → no `replay/…` weight rows (sheet builder skips
      `appendCompanionSubgroups`; Phase is unaffected).
    - **Compact** bank → single weight trackpad on the binding when a channel is on
