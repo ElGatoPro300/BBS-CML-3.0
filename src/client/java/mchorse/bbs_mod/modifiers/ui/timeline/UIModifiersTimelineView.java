@@ -520,10 +520,8 @@ public class UIModifiersTimelineView extends UIElement
      * <ul>
      *   <li>Expanded package parent: common chrome only (enabled is in chrome).</li>
      *   <li>Expanded dope child: factory only (value field + param label).</li>
-     *   <li>Expanded companion weight (scope/mask/targets): factory only, clamped 0…1.</li>
-     *   <li>Expanded replay binding weight: factory chrome (tick/interp; primary
-     *       hidden) + one binding UISection with the weight slider inside
-     *       (no Add / reorder / delete).</li>
+     *   <li>Expanded companion weight (scope/mask/targets/replay bindings):
+     *       factory only, clamped 0…1 (same chrome as other scopes).</li>
      *   <li>Compact package track: factory (primary hidden) + full modifier inspector.</li>
      * </ul>
      */
@@ -557,24 +555,11 @@ public class UIModifiersTimelineView extends UIElement
         UIKeyframeFactory factory = UIKeyframeFactory.createPanel(keyframe, this.keyframeEditor.view);
         boolean expandedChild = this.isExpandedDopeChildSheet(sheet);
         boolean companionWeight = this.isExpandedCompanionWeightSheet(sheet);
-        boolean replayCompanionWeight = companionWeight
-            && sheet != null
-            && ModifierKeyframePaths.isReplayPath(sheet.id);
         boolean phaseExtra = this.isExpandedPhaseExtraSheet(sheet);
-        /* Replay weight tracks get factory + single binding (not factory-only). */
-        boolean factoryOnly = expandedChild
-            || (companionWeight && !replayCompanionWeight)
-            || phaseExtra;
+        boolean factoryOnly = expandedChild || companionWeight || phaseExtra;
 
         if (factory == null)
         {
-            if (replayCompanionWeight)
-            {
-                return this.asScrollableSidePanel(
-                    this.createSingleReplayBindingInspector(sheet)
-                );
-            }
-
             return this.asScrollableSidePanel(
                 factoryOnly ? null : this.createModifierInspector(keyframe)
             );
@@ -583,24 +568,6 @@ public class UIModifiersTimelineView extends UIElement
         if (factoryOnly)
         {
             this.applyCompanionFactoryChrome(factory, sheet, companionWeight);
-
-            return factory;
-        }
-
-        if (replayCompanionWeight)
-        {
-            /* Weight lives inside the binding UISection — avoid a duplicate primary. */
-            if (factory instanceof UINumericKeyframeFactory numeric)
-            {
-                numeric.hidePrimaryValueField();
-            }
-
-            UIElement bindingRow = this.createSingleReplayBindingInspector(sheet);
-
-            if (bindingRow != null)
-            {
-                factory.scroll.add(bindingRow.marginTop(UIConstants.SECTION_GAP));
-            }
 
             return factory;
         }
@@ -644,10 +611,12 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * One binding UISection for an expanded {@code replay/<bindingId>/…} weight
-     * sheet — weight slider inside the section; no structural actions (package
-     * chrome owns Add / reorder / delete).
+     * Retained for a possible future weight-track inspector that mounts one
+     * binding {@link UIModifierReplayBindingRow} (no ↑↓ / delete). Not used by
+     * {@link #createModifierKeyframeSidePanel} — binding weight keys use
+     * factory-only chrome like other companion weights.
      */
+    @SuppressWarnings("unused")
     private UIElement createSingleReplayBindingInspector(UIKeyframeSheet sheet)
     {
         if (sheet == null || sheet.id == null)
@@ -763,9 +732,8 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Expanded companion weight rows (scope / mask / targets / replay bindings).
-     * Side-panel routing: mask/scope/targets → factory-only 0…1; replay → factory
-     * + single binding UISection (see {@link #createModifierKeyframeSidePanel}).
+     * Expanded companion weight rows (scope / mask / targets / replay bindings):
+     * factory-only numeric weights clamped 0…1 — never the full modifier inspector.
      */
     private boolean isExpandedCompanionWeightSheet(UIKeyframeSheet sheet)
     {

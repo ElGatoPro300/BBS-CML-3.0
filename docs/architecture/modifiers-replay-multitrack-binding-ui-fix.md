@@ -2,8 +2,9 @@
 
 > **Status:** In progress (product answers 2026-10-15).  
 > **Progress:** Phases A–F landed (plan complete).  
-> **Follow-up:** Expanded weight-track labels use `· Weight` (not `· Value`); child
-> inspector hides factory primary and mounts the weight slider inside the binding UISection.  
+> **Follow-up:** Expanded weight-track labels use `· Weight` (not `· Value` / Apply).
+> Binding weight keys use factory-only chrome (slider + label), same as other
+> companion weights; single-binding UISection helpers remain for possible reuse.  
 > **Related:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md)
@@ -60,11 +61,14 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 - **DoD:** First open of package after fresh layout → sections collapsed; reopen after user expands → stays open.
 - **Commit hint:** `fix(modifiers): default-collapse replay binding sections when unset`
 
-### Phase C — Child track: single binding UISection ✅
+### Phase C — Child track inspector ✅ (revised)
 
-- For expanded `replay/<bindingId>/…` sheets: factory + one `UIModifierReplayBindingRow`
-  for that id (hide move/remove; no Add binding).
-- **DoD:** Child key shows only that binding’s dropbox + keyframe factory chrome.
+- Originally: factory + one `UIModifierReplayBindingRow` (no structural actions).
+- **Revised:** factory-only like other companion weights (0…1 slider + track label);
+  avoids repeating package binding chrome. Helpers
+  (`createSingleReplayBindingInspector`, `setStructuralActionsVisible`,
+  `setFocusedCompanionWeight`) kept for possible future reuse.
+- **DoD:** Child key on `bodyYaw · Weight` shows factory chrome only.
 - **Commit hint:** `feat(modifiers): single-binding inspector on replay weight tracks`
 
 ### Phase D — Confirm weight tracks stay companion-gated ✅
@@ -114,7 +118,7 @@ No channel / empty → **1**. After insert, channel is non-empty → uses key va
 
 - [ ] Expanded Replay Shake + companions ON: Bindings weight tracks visible.
 - [ ] Package key: all binding sections; collapsed if no saved state.
-- [ ] Weight-track key: factory + one binding only; no Add / reorder / delete on section.
+- [ ] Weight-track key: factory only (weight slider + label); no binding UISection.
 - [ ] amount/speed/phase keys: factory only.
 - [ ] First key on weight track: Shake still applies (weight 1).
 - [ ] Companions OFF: no weight tracks; Phase group still present.

@@ -153,8 +153,8 @@ public class UIModifierReplayBindingRow extends UISection
     }
 
     /**
-     * Weight-track inspector: hide ↑↓ / delete so the row is display/edit only
-     * (structure stays on the package chrome).
+     * Hide ↑↓ / delete (display/edit only). Retained for a possible future
+     * weight-track inspector; package chrome owns structural actions today.
      */
     public void setStructuralActionsVisible(boolean visible)
     {
@@ -166,9 +166,9 @@ public class UIModifierReplayBindingRow extends UISection
     }
 
     /**
-     * Expanded companion weight track: mount the weight slider inside this
-     * UISection for {@code relativeParam} (and rebuild). Package chrome must
-     * not call this — companions stay on dope tracks only.
+     * Mount an in-section 0…1 weight for {@code relativeParam} even in the
+     * expanded bank. Retained for possible future reuse; binding weight dope
+     * keys currently use factory-only chrome instead.
      */
     public void setFocusedCompanionWeight(String relativeParam)
     {
