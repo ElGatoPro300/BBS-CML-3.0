@@ -389,6 +389,11 @@ public class UIKeys
     public static final IKey DASHBOARD_OPTIFINE_EW_DESCRIPTION = L10n.lang("bbs.ui.dashboard.optifine_ew-description");
     public static final IKey DASHBOARD_OPTIFINE_EW_TITLE = L10n.lang("bbs.ui.dashboard.optifine_ew-title");
     public static final IKey DOCK_HIDE = L10n.lang("bbs.ui.dock.hide");
+    public static final IKey DOCK_ATTACH = L10n.lang("bbs.ui.dock.attach");
+    public static final IKey DOCK_DETACH = L10n.lang("bbs.ui.dock.detach");
+    public static final IKey DOCK_COLLAPSE = L10n.lang("bbs.ui.dock.collapse");
+    public static final IKey FILM_VIDEO_REFERENCE = L10n.lang("bbs.ui.film.video_reference");
+    public static final IKey FILM_VIDEO_REFERENCE_HELP = L10n.lang("bbs.ui.film.video_reference_help");
     public static final IKey DOCK_KEYS_MAXIMIZE = L10n.lang("bbs.ui.dock.keys.maximize");
     public static final IKey DOCK_MAXIMIZE = L10n.lang("bbs.ui.dock.maximize");
     public static final IKey DOCK_RESTORE = L10n.lang("bbs.ui.dock.restore");

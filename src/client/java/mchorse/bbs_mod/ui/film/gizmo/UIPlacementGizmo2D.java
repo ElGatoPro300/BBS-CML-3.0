@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.gizmo;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.misc.IImageOverlayClip;
+import mchorse.bbs_mod.camera.clips.misc.VideoClip;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
@@ -65,7 +66,7 @@ public class UIPlacementGizmo2D
 
         Clip clip = this.panel.cameraEditor.getClip();
 
-        if (clip instanceof IImageOverlayClip overlayClip)
+        if (clip instanceof IImageOverlayClip overlayClip && !VideoClip.isEditorReference(clip))
         {
             return new ImageOverlayPlaceable(overlayClip, this.panel);
         }
@@ -92,7 +93,7 @@ public class UIPlacementGizmo2D
         {
             if (clip != activeSource && clip.isInside(cursor))
             {
-                if (clip instanceof IImageOverlayClip overlayClip)
+                if (clip instanceof IImageOverlayClip overlayClip && !VideoClip.isEditorReference(clip))
                 {
                     others.add(new ImageOverlayPlaceable(overlayClip, this.panel));
                 }
@@ -127,7 +128,7 @@ public class UIPlacementGizmo2D
             }
             else if (clip.isInside(cursor))
             {
-                if (clip instanceof IImageOverlayClip overlayClip)
+                if (clip instanceof IImageOverlayClip overlayClip && !VideoClip.isEditorReference(clip))
                 {
                     placeables.add(new ImageOverlayPlaceable(overlayClip, this.panel));
                 }
