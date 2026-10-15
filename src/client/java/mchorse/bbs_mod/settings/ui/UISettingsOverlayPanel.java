@@ -163,6 +163,23 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         return this.category;
     }
 
+    public void selectCategory(String mod, String categoryId)
+    {
+        int index = new ArrayList<>(BBSMod.getSettings().modules.keySet()).indexOf(mod);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        this.filter = "";
+        this.search.setText("");
+        this.settings = BBSMod.getSettings().modules.get(mod);
+        this.currentButton = this.icons.getChildren(UIIcon.class).get(index);
+        this.category = this.settings.categories.get(categoryId);
+        this.refresh();
+    }
+
     private void setFilter(String filter)
     {
         this.filter = filter == null ? "" : filter.trim().toLowerCase();

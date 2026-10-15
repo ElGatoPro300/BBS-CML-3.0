@@ -497,6 +497,9 @@ public class UIKeys
     public static final IKey FILM_SWAP_SMALL_PANELS = L10n.lang("bbs.ui.film.swap_small_panels");
     public static final IKey FILM_RECORDING = L10n.lang("bbs.ui.film.recording");
     public static final IKey FILM_TOGGLE_SHADERS = L10n.lang("bbs.ui.film.toggle_shaders");
+    public static final IKey FILM_OPEN_SCREENSHOTS = L10n.lang("bbs.ui.film.open_screenshots");
+    public static final IKey GENERAL_BROWSE_FOLDER = L10n.lang("bbs.ui.general.browse_folder");
+    public static final IKey FILM_GIZMO_SCREEN_CLIPS = L10n.lang("bbs.config.gizmos.screen_clip_gizmo-comment");
     public static final IKey FILM_EXPORTING_TITLE = L10n.lang("bbs.ui.film.exporting.title");
     public static final IKey FILM_EXPORTING_SUBTITLE = L10n.lang("bbs.ui.film.exporting.subtitle");
     public static final IKey FILM_EXPORTING_REMAINING = L10n.lang("bbs.ui.film.exporting.remaining");

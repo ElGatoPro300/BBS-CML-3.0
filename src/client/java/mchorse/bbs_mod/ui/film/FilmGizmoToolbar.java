@@ -45,10 +45,19 @@ public class FilmGizmoToolbar
     private final UIIcon sizeBtn;
     private final UIIcon thicknessBtn;
     private final UIIcon translateSpeedBtn;
+    private final UIIcon screenClipsBtn;
 
     public FilmGizmoToolbar(UIFilmPreview preview)
     {
         this.preview = preview;
+
+        this.screenClipsBtn = new UIIcon(Icons.IMAGE, (b) ->
+        {
+            BBSSettings.editorScreenClipGizmo.set(!BBSSettings.editorScreenClipGizmo.get());
+            this.preview.getPlacementGizmo().mouseReleased(this.preview.getContext());
+        });
+        this.screenClipsBtn.tooltip(UIKeys.FILM_GIZMO_SCREEN_CLIPS);
+        this.screenClipsBtn.activeBackground(Colors.A50 | Colors.BLUE);
 
         this.moveBtn = this.createModeButton(Icons.ALL_DIRECTIONS, GizmoDrawMode.TRANSLATE, UIKeys.FILM_GIZMO_MOVE);
         this.scaleBtn = this.createModeButton(Icons.SCALE, GizmoDrawMode.SCALE, UIKeys.FILM_GIZMO_SCALE);
@@ -145,6 +154,7 @@ public class FilmGizmoToolbar
     public void rebuild()
     {
         this.root.removeAll();
+        this.root.add(this.screenClipsBtn);
 
         if (BBSSettings.editorGizmoToolbar == null)
         {
@@ -169,6 +179,7 @@ public class FilmGizmoToolbar
 
     private void refreshActiveStates()
     {
+        this.screenClipsBtn.active(BBSSettings.editorScreenClipGizmo.get());
         GizmoDrawMode mode = Gizmo.INSTANCE.getMode();
 
         this.moveBtn.active(mode == GizmoDrawMode.TRANSLATE);

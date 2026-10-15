@@ -232,7 +232,7 @@ public class UIPlacementGizmo2D
      */
     public boolean mouseClicked(UIContext context, Area viewport)
     {
-        if (this.panel.isFlying())
+        if (this.panel.isFlying() || !BBSSettings.editorScreenClipGizmo.get())
         {
             return false;
         }
@@ -398,7 +398,7 @@ public class UIPlacementGizmo2D
      */
     public void render(UIContext context, Area viewport)
     {
-        if (this.panel.isFlying())
+        if (this.panel.isFlying() || !BBSSettings.editorScreenClipGizmo.get())
         {
             this.mouseReleased(context);
 

@@ -27,7 +27,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Label;
@@ -255,12 +254,7 @@ public class UIValueMap
 
         register(ValueVideoSettings.class, (value, ui) ->
         {
-            UIButton button = new UIButton(UIKeys.VIDEO_SETTINGS_EDIT, (b) ->
-            {
-                UIOverlay.addOverlay(ui.getContext(), new UIVideoSettingsOverlayPanel(value));
-            });
-
-            return Arrays.asList(button);
+            return Arrays.asList(new UIVideoSettingsEditor(value));
         });
     }
 
