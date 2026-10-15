@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Amount",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Bones",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "All",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Enables this channel. Turning it off deletes its existing weight keyframes.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Apply",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Weight",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Channels",

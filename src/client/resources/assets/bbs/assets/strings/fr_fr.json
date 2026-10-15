@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Intensité",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Os",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Tous",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Active ce canal. Le désactiver efface ses keyframes de poids existants.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Appliquer",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Poids",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canaux",

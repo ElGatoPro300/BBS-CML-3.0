@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "강도",
     "bbs.ui.forms.editors.modifiers.binding_bones": "본",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "모두",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "이 채널을 켭니다. 끄면 기존 가중치 키프레임이 삭제됩니다.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "적용",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "가중치",
     "bbs.ui.forms.editors.modifiers.binding_channels": "채널",

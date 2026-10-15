@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Intensidade",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Ativa este canal. Desativar apaga os respetivos keyframes de peso.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Aplicar",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Peso",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Canais",

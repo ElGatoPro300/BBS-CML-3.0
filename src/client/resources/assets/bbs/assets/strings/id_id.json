@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Jumlah",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Tulang",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Semua",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Mengaktifkan saluran ini. Mematikannya menghapus keyframe bobot yang ada.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Terapkan",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Bobot",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Saluran",

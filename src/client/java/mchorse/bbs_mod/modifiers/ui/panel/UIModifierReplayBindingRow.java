@@ -287,6 +287,7 @@ public class UIModifierReplayBindingRow extends UISection
                 (b) -> this.writeChannel(id, b.getValue(), options)
             );
 
+            toggle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_TOGGLE_TOOLTIP, Direction.BOTTOM);
             this.fields.add(toggle);
         }
 
@@ -754,6 +755,7 @@ public class UIModifierReplayBindingRow extends UISection
             String id = componentId;
             UIToggle toggle = new UIToggle(axisLabel, on, (b) -> this.writePoseMask(id, b.getValue()));
 
+            toggle.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_TOGGLE_TOOLTIP, Direction.BOTTOM);
             toggle.color(color, true);
             toggle.w(AXIS_TOGGLE_WIDTH);
             toggle.h(UIConstants.CONTROL_HEIGHT);

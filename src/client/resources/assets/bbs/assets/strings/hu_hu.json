@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Erősség",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Összes",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Bekapcsolja ezt a csatornát. Kikapcsoláskor törli a meglévő súly-kulcskockákat.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Alkalmaz",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Súly",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Csatornák",

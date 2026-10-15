@@ -816,6 +816,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNELS = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channels");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_APPLY = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_apply");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_all");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_TOGGLE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CHANNEL_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.binding_channel_weight");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.binding_bones");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT = L10n.lang("bbs.ui.forms.editors.modifiers.binding_weight");

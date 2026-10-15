@@ -1369,6 +1369,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Siła",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Kości",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Wszystkie",
+    "bbs.ui.forms.editors.modifiers.binding_channel_toggle_tooltip": "Włącza ten kanał. Wyłączenie usuwa istniejące klatki wagi.",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Zastosuj",
     "bbs.ui.forms.editors.modifiers.binding_channel_weight": "Waga",
     "bbs.ui.forms.editors.modifiers.binding_channels": "Kanały",
