@@ -762,14 +762,22 @@ public class UIModifiersTimelineView extends UIElement
                 continue;
             }
 
-            boolean isPackage = !packageSheetId.isEmpty() && sheet.id.equals(packageSheetId);
+            /*
+             * Logical package row = enabled header only. Collapsed amount-as-package
+             * is still the amount channel (first dope child), not enabled — must not
+             * remap to enabled on fold.
+             */
+            String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+            boolean isLogicalPackage = !packageSheetId.isEmpty()
+                && sheet.id.equals(packageSheetId)
+                && ModifierKeyframeColumnSync.isPackageParam(paramId);
 
-            if (isPackage)
+            if (isLogicalPackage)
             {
                 packageRow = true;
             }
 
-            sheets.add(new SheetSelection(sheet.id, ticks, isPackage));
+            sheets.add(new SheetSelection(sheet.id, ticks, isLogicalPackage));
         }
 
         if (sheets.isEmpty())
@@ -1757,13 +1765,36 @@ public class UIModifiersTimelineView extends UIElement
      * Ctrl+click (and other dope inserts): keep parent/child column complete,
      * then pin exclusive scope when scope is already keyed. Replay companion
      * weight inserts seed {@code 1} when the channel was empty (matches
-     * runtime empty-channel fallback).
+     * runtime empty-channel fallback). Companion / phase-extra inserts also
+     * bind a package parent at the tick (same rule as dope children).
      */
     private void onModifierDopeKeyInserted(UIKeyframeSheet sheet, float sourceTick, float destTick)
     {
-        if (sheet != null && sheet.id != null && ModifierKeyframePaths.isReplayPath(sheet.id))
+        if (sheet == null || sheet.id == null)
+        {
+            return;
+        }
+
+        float tick = destTick;
+        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (ModifierKeyframePaths.isReplayPath(sheet.id))
         {
             ModifierReplayCompanionWeights.applyInsertDefaultIfNeeded(sheet.channel, destTick);
+            this.ensureParentForCompanionInsert(maps, modifier, instanceId, tick);
+            this.host.onModified();
+
+            return;
+        }
+
+        if (ModifierKeyframePaths.isMaskPath(sheet.id)
+            || ModifierKeyframePaths.isScopePath(sheet.id)
+            || ModifierKeyframePaths.isTargetPath(sheet.id)
+            || ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
+        {
+            this.ensureParentForCompanionInsert(maps, modifier, instanceId, tick);
             this.host.onModified();
 
             return;
@@ -1774,11 +1805,7 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        float tick = destTick;
-        String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-        Modifier modifier = this.trackModel.findModifier(instanceId);
 
         if (maps == null || modifier == null)
         {
@@ -1808,6 +1835,23 @@ public class UIModifiersTimelineView extends UIElement
             tick
         );
         this.host.onModified();
+    }
+
+    private void ensureParentForCompanionInsert(
+        ModifierKeyframeMaps maps,
+        Modifier modifier,
+        String instanceId,
+        float tick
+    )
+    {
+        if (maps == null || modifier == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        this.stickyAnimatableInstanceId = instanceId;
+        this.stickyAnimatableTick = tick;
+        ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, tick);
     }
 
     private boolean isModifierDopeSheet(UIKeyframeSheet sheet)
