@@ -30,7 +30,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-agy-terminal-phases.md](how-to-agy-terminal-phases.md) | Terminal-primary `agy` / Gemini for one low-reasoning plan phase (rest Cursor Auto) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties scope design + R0–R6 landing checklist |
-| [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md) | Clip modifiers workspace + `CLIP` scope; phases **C0–C5** (**planned**) |
+| [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md) | Clip modifiers workspace + `CLIP` scope; **C0–C1** landed, **C2–C5** planned |
 | [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md) | `IKeyframeFactory` overlay channels for Replay (future factories) |
 | [modifiers-replay-add-binding-pick-plan.md](modifiers-replay-add-binding-pick-plan.md) | Film Add-binding overlay wizard + dock restore (P1–P4) |
 | [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) | Shake **Phase** design; **Ph0–Ph5 landed** |

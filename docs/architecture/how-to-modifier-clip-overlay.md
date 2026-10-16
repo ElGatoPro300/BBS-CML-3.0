@@ -1,7 +1,7 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned — domain **C0** landed (`ModifierScope.CLIP`, Film stacks,
-> binding `clipId`); UI / pick / playback still open (C2–C4).  
+> **Status:** Planned — domain **C0–C1** landed (`ModifierScope.CLIP`, Film stacks,
+> binding `clipId`, shared `ModifierChannelOverlay`); UI / pick / playback still open (C2–C4).  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
@@ -25,8 +25,8 @@ Same overlay contract as Replay: sample base → add procedural contribution →
 **runtime only** (never insert/rewrite user keys).
 
 Domain scope id: **`clip`**. Replay remains **`replay`** (film label Replay /
-form label Properties). Shared implementation should live in one helper used by
-both paths.
+form label Properties). Shared math lives in **`ModifierChannelOverlay`**
+(Replay walker still owns stack traversal; Clip playback hooks in C4).
 
 ---
 

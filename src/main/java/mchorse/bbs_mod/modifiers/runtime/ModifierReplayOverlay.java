@@ -26,7 +26,6 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -39,8 +38,8 @@ import java.util.function.ToDoubleFunction;
  */
 public final class ModifierReplayOverlay
 {
-    public static final float APPLY_EPSILON = 1.0E-5F;
-    public static final float BOOL_THRESHOLD = KeyframeOverlayChannels.BOOL_THRESHOLD;
+    public static final float APPLY_EPSILON = ModifierChannelOverlay.APPLY_EPSILON;
+    public static final float BOOL_THRESHOLD = ModifierChannelOverlay.BOOL_THRESHOLD;
 
     /**
      * Player / replay keyframe channel ids that map onto {@link IEntity}
@@ -412,64 +411,29 @@ public final class ModifierReplayOverlay
         }
 
         boolean allKeys = selected.contains(KeyframeOverlayChannels.SCALAR);
-        List<String> applyIds = new ArrayList<>();
-
-        if (allKeys)
-        {
-            List<String> listed = provider.listOverlayChannels(runtime);
-
-            if (listed.isEmpty() || listed.equals(KeyframeOverlayChannels.SCALAR_IDS))
-            {
-                applyIds.add(KeyframeOverlayChannels.SCALAR);
-            }
-            else
-            {
-                applyIds.addAll(listed);
-            }
-        }
-        else
-        {
-            applyIds.addAll(selected);
-        }
-
-        Object current = runtime;
-        boolean changed = false;
         float phaseExtra = ModifierPhaseExtras.resolveBinding(
             context, maps, instanceId, binding.bindingId.get(), tick
         );
         ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-
-        for (String channelId : applyIds)
-        {
-            if (channelId == null || channelId.isEmpty())
-            {
-                continue;
-            }
-
-            float weight = resolveChannelWeight(
-                binding, context, maps, instanceId, bank, tick,
+        Object next = ModifierChannelOverlay.applyShakeChannels(
+            provider,
+            runtime,
+            selected,
+            local,
+            (channelId) -> resolveChannelWeight(
+                binding,
+                context,
+                maps,
+                instanceId,
+                bank,
+                tick,
                 allKeys ? KeyframeOverlayChannels.SCALAR : channelId
-            );
+            )
+        );
 
-            if (weight <= APPLY_EPSILON)
-            {
-                continue;
-            }
-
-            float delta = local.scalarWave() * local.strength * weight;
-            float base = provider.readOverlayChannel(current, channelId);
-            Object next = provider.writeOverlayChannel(current, channelId, base + delta);
-
-            if (next != null && !Objects.equals(current, next))
-            {
-                current = next;
-                changed = true;
-            }
-        }
-
-        if (changed)
+        if (next != null && !Objects.equals(runtime, next))
         {
-            property.setRuntimeValue(current);
+            property.setRuntimeValue(next);
         }
     }
 
@@ -647,7 +611,9 @@ public final class ModifierReplayOverlay
                 );
                 ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
 
-                total[0] += local.scalarWave() * local.strength * weight;
+                total[0] += ModifierChannelOverlay.scaledDelta(
+                    local.scalarWave(), local.strength, weight
+                );
             }
         }
     }

@@ -52,11 +52,11 @@ ModifierReplayBinding (+ clip fields) or dedicated clip binding Value
   ├─ targetPath              // embed track / channel path
   └─ channels                // same spirit as Replay numeric
 
-Shared: ModifierChannelOverlay (name TBD)
-  ← used by ModifierReplayOverlay path and Clip overlay path
+Shared: ModifierChannelOverlay ✅
+  ← used by ModifierReplayOverlay; Clip playback (C4) calls the same helpers
 ```
 
-`IModifierType` (planned):
+`IModifierType` (C0):
 
 ```java
 default boolean supportsClipModifiers()
@@ -65,9 +65,8 @@ default boolean supportsClipModifiers()
 }
 ```
 
-Types that list `REPLAY` in `getSupportedScopes()` should also list **`CLIP`** when
-`supportsClipModifiers()` is true (or registry/UI derives CLIP from that flag — exact
-wiring in implementation phase).
+CLIP is **not** listed in `getSupportedScopes()` (C0); Clip workspace (C2) forces
+scope CLIP when `supportsClipModifiers()` is true.
 
 ---
 
@@ -91,9 +90,9 @@ On camera / clip evaluation at film tick `T`:
 2. For each binding whose `clipId` resolves and whose clip range contains `T`…
 3. Sample base channel → add procedural contribution (shared helper) → runtime only.
 
-No key writes. Strength uses envelope × amount × (CLIP has no form/limb MTI;
-`scope/replay` weight family may be N/A or a dedicated clip scope weight — decide in C1;
-prefer **not** reusing `scope/replay` path id for CLIP instances).
+No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/limb MTI).
+**C1 decision:** CLIP scope mul = `1` (do **not** reuse `scope/replay` path ids). A dedicated
+`scope/clip` weight channel remains optional / deferred.
 
 ---
 
@@ -102,7 +101,7 @@ prefer **not** reusing `scope/replay` path id for CLIP instances).
 | Phase | Goal | DoD (summary) |
 |-------|------|----------------|
 | **C0** | Domain scaffolding | ✅ `ModifierScope.CLIP` + `isChannelOverlay()`; Film `clipModifiers` / `clipModifierKeyframes`; binding `clip_id` + kind `clip_numeric_track`; `IModifierType.supportsClipModifiers()` (default = supports REPLAY). CLIP is **not** listed in `getSupportedScopes()` (avoids inspector cycle); Clip workspace (C2) forces scope CLIP. |
-| **C1** | Shared overlay helper | Extract Replay numeric overlay apply/sample into shared helper; Replay path still green; CLIP can call helper in unit/smoke path |
+| **C1** | Shared overlay helper | ✅ `ModifierChannelOverlay` (scope mul, channel expand, scaled delta, apply, shake sample); Replay overlay/sample call it; CLIP mul = `1` |
 | **C2** | Workspace category UI | Category bar; switch stacks/maps; Add picker filters by `supportsClipModifiers`; no scope button in Clip |
 | **C3** | Candidates + pick + orphans | Interaction mode: focus camera clips timeline → select eligible clip → `embedView` → click numeric track → write binding (`clipId` + path); ineligible refusal; red orphan; clip name in chrome |
 | **C4** | Playback in range | Camera eval applies CLIP overlays only inside clip range; modifiers timeline keys drive strength |
@@ -113,7 +112,7 @@ Suggested PR slices: **one phase per PR** when possible. Do not start C2 before 
 ### Open in implementation (non-blocking for docs)
 
 - Exact clip **stable id** API on camera clips (create if missing).
-- Whether CLIP instances get a `scope/clip` weight channel or only envelope×amount×binding.
+- Whether CLIP instances later get a `scope/clip` weight channel (C1: mul = `1` only).
 - Pose-like embed tracks: MVP is **numeric only**; pose deferred unless a clip exposes overlayable pose sheets.
 
 ---
