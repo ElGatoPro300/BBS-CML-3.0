@@ -1,0 +1,118 @@
+# How to use Modifier Clip workspace / `CLIP` scope
+
+> **Status:** Planned (not implemented in client yet).  
+> **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
+> **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
+> **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
+
+This guide describes the **Clip modifiers** workspace category and domain scope
+`ModifierScope.CLIP`: additive **runtime overlays** on numeric tracks of camera
+clips that have an embedded keyframe view. It does **not** replace Replay/Properties
+on forms/replays, and it is **not** the same system as CameraClip subclasses
+(e.g. DollyZoom) that live only as clips on the camera timeline.
+
+---
+
+## What it is
+
+| Context | UI label | How you pick targets |
+|---------|----------|----------------------|
+| Film Modifiers timeline → category **Clip modifiers** | **Clips** (no scope button) | Pick an eligible clip’s embedded numeric track |
+| Film Modifiers timeline → category **Replay modifiers** | Form / Limb / Replay (existing) | Unchanged — see Replay how-to |
+
+Same overlay contract as Replay: sample base → add procedural contribution →
+**runtime only** (never insert/rewrite user keys).
+
+Domain scope id: **`clip`**. Replay remains **`replay`** (film label Replay /
+form label Properties). Shared implementation should live in one helper used by
+both paths.
+
+---
+
+## Workspace categories (film Modifiers timeline)
+
+| Category | Persisted stack | Scopes shown |
+|----------|-----------------|--------------|
+| **Replay modifiers** | Selected **Replay** `contextModifiers` + maps | Form / Limb / Replay (as today) |
+| **Clip modifiers** | **Film**-owned clip stack + maps | Implicit **CLIP** only (no scope button) |
+
+UI pattern: icon category bar analogous to replay sheet categories
+(Player / Actions / Model / Pose), with two entries for modifiers MVP.
+
+Deleting a replay must **not** delete clip modifiers (film-owned).
+
+---
+
+## Eligible clips
+
+A clip is a binding candidate when **all** of:
+
+1. It supports an **embedded** keyframe view (`embedView` / equivalent), and  
+2. That view exposes at least one **numeric** track (float / int / bool).
+
+Clips without embed (typical pure CameraClip effects such as DollyZoom) are
+**out of scope** for this feature — they remain ordinary camera clips.
+
+---
+
+## Film workflow (planned)
+
+1. Open film **Modifiers** timeline; select category **Clip modifiers**.
+2. Add a type that supports clip overlays (default: any type that supports Replay,
+   unless it opts out — see [how-to-modifier.md](how-to-modifier.md)).
+3. Add binding → pick clip + numeric track; binding stores **clip id** + path.
+4. Key envelope / amount / binding weights on the **modifiers** timeline; those
+   keys control *when* strength changes.
+5. Scrub/play the film: overlay applies only while the playhead is **inside that
+   clip’s tick range**. Outside → no active target for that binding.
+
+Binding chrome: show clip **display name** when available; missing clip or track
+→ **orphan** (red), same spirit as Replay orphans.
+
+---
+
+## Binding model (planned)
+
+| Field | Role |
+|-------|------|
+| `bindingId` | Stable id |
+| `kind` | e.g. `clip_numeric_track` (final id TBD in C0) |
+| `clipId` | Stable camera-clip identity |
+| `targetPath` | Embedded track path |
+| `channels` | Numeric channel ids (same spirit as Replay) |
+
+Pose-style embed tracks are **deferred** unless a later phase opts them in.
+
+---
+
+## Frontier: CameraClip “modifiers” vs this stack
+
+| System | What it is |
+|--------|------------|
+| **Clip modifiers workspace** | BBS modifier stack on **Film**; overlays channels of embeddable clips |
+| **`mchorse.bbs_mod.camera.clips.modifiers.*`** | CameraClip subclasses on the camera timeline (DollyZoom, etc.) |
+
+Do **not** merge these systems in MVP. If a CameraClip later gains an embed +
+numeric tracks, it may become a **candidate target** for CLIP bindings; it does
+not automatically become a `Modifier` instance.
+
+---
+
+## Author checklist (types)
+
+1. Support channel overlay via `ModifierScope.REPLAY` and/or `CLIP` as designed in C0–C1.
+2. Default: `supportsClipModifiers()` is true when Replay is supported; override
+   **`false`** for exceptions and document why in the type’s feasibility note.
+3. Overlay runtime only; no key writes from evaluate/apply.
+4. Localize any new UI keys in every supported locale.
+
+---
+
+## Related code (orientation — after landing)
+
+| Area | Planned entry |
+|------|----------------|
+| Scope | `ModifierScope.CLIP` |
+| Film persistence | `Film.clipModifiers`, `Film.clipModifierKeyframes` (names TBD) |
+| Shared overlay | Helper extracted from today’s `ModifierReplayOverlay` path |
+| UI category | Modifiers timeline category bar (Replay \| Clips) |

@@ -150,10 +150,16 @@ Missing `targetPath` (or unresolved form property for numeric kinds) → red hea
 
 ---
 
-## Out of scope (v1)
+## Out of scope (this guide)
 
-**Camera clip modifiers** (separate stack keyed to camera clips / embedded views)
-are **not** part of this feature. See blueprint §7 — follow-up after Replay/Properties.
+**Clip modifiers workspace** / domain scope **`CLIP`** (film-owned stack, bindings
+to camera clips with embed + numeric tracks) is a **sibling feature**: same overlay
+idea, shared helper planned, distinct scope id and UI category. See
+[how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) and
+[modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md).
+
+Also out of scope here: merging with CameraClip subclasses (DollyZoom, etc.) that
+are not embeddable track hosts.
 
 World-space replay root XYZ remains on existing replay tracks, not this scope.
 
@@ -165,6 +171,9 @@ World-space replay root XYZ remains on existing replay tracks, not this scope.
 2. Do not overload Form/Limb MTI for Replay — use binding weights / envelope×amount.
 3. Overlay runtime only; no key writes from evaluate/apply.
 4. Localize any new UI keys in every supported locale.
+5. Clip workspace (planned): default opt-in when Replay is supported; override
+   `supportsClipModifiers() == false` only for exceptions — see
+   [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md).
 
 ## Author checklist (new overlayable keyframe factories)
 

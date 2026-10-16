@@ -9,7 +9,10 @@
 > **Core skeleton (packages / PR order):**
 > [modifiers-core-blueprint.md](modifiers-core-blueprint.md)  
 > **Replay / Properties scope (product how-to):**
-> [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)
+> [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
+> **Clip workspace / `CLIP` scope (planned):**
+> [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) ·
+> [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)
 
 This guide is for **core contributors and addon authors** who want to introduce a
 new modifier type: data model, evaluation behavior, editor UI, and (when needed)
@@ -63,7 +66,8 @@ Copy this block into your proposal and fill it in:
 - **Pipeline category:** DATA | RENDER | EXTRA
 - **UI category:** Transform | Deform | Appearance | Timing/Value | Generate | Shaders/Extra
 - **Difficulty tier:** S | M | L | R
-- **Supported scopes:** FORM | LIMB | REPLAY (list which; REPLAY = film Replay / form Properties)
+- **Supported scopes:** FORM | LIMB | REPLAY | CLIP (list which; REPLAY = film Replay / form Properties; CLIP = film Clip-modifiers workspace)
+- **Clip workspace:** default on if REPLAY supported — set `supportsClipModifiers() == false` only for documented exceptions
 - **Compatible form types:** all | list form type ids (empty set = all)
 - **Scopes vs form:** will `S ∩ A` be non-empty (LIMB needs rig/bones, BODY_PART needs parts)?
 - **Limb requirement:** `BONE_TRANSFORM` vs `LIMB_WITH_GEOMETRY` for LIMB scope
@@ -100,14 +104,21 @@ comment in the type class) covering:
 1. **Identity:** `getId()`, display name keys, icon.
 2. **Categories:** `ModifierPipelineCategory` + UI category id.
 3. **Scopes and targets:** `getSupportedScopes()` — public scopes are **FORM**,
-   **LIMB**, and opt-in **REPLAY** (UI label **Replay** on film/state,
-   **Properties** on the form editor; nested body parts / bones are LIMB targets;
-   legacy `body_part` rewrites to LIMB). REPLAY uses ordered
-   `replayBindings` overlays — see
-   [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
-   Engine Form/Limb playback uses StructuralWalk
-   (`ModifierPosePlayback`); addons do not call that API — they register an
-   `IModifierType` and write through evaluate / compose helpers.
+   **LIMB**, opt-in **REPLAY**, and opt-in **CLIP** (planned).
+   - **REPLAY** — UI label **Replay** on film/state, **Properties** on the form
+     editor; ordered channel/value bindings — see
+     [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md).
+   - **CLIP** — film **Clip modifiers** workspace only (no scope button); same
+     overlay contract as Replay via a **shared helper**, bindings reference
+     **camera clip id** + embed track — see
+     [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md).
+   - Nested body parts / bones are LIMB targets; legacy `body_part` → LIMB.
+   - **Clip opt-in default:** if the type supports REPLAY, it is also offered in
+     the Clip workspace unless it overrides `supportsClipModifiers()` to
+     `false` (document the exception in the feasibility note).
+   Engine Form/Limb playback uses StructuralWalk (`ModifierPosePlayback`);
+   addons do not call that API — they register an `IModifierType` and write
+   through evaluate / compose helpers.
 4. **Compatibility:** `getCompatibleFormTypeIds()` + `evaluateCompatibility(FormCapabilities)`; tooltip keys for rig/scope failures.
 5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
 6. **Composition:** sequential local transform compose vs additive numeric
@@ -204,9 +215,18 @@ When wiring tracks, respect the architecture doc:
 * Stack order = track list order (bottom → top evaluation).
 * Reorder: drag handle, context **move track up/down**, form editor list.
 * Per track: hover-only **drag** + **compact/expanded** icons in the title strip.
-* Modifier timeline is per **replay**; form editor holds slots + static defaults.
+* Film Modifiers timeline has **workspace categories** (planned): **Replay
+  modifiers** (per selected replay) vs **Clip modifiers** (film-owned stack).
+  Form editor holds slots + static defaults (Properties = REPLAY scope).
 
 UI-only work does not change domain `evaluate()` semantics.
+
+### Clip workspace note (planned)
+
+* Do not persist clip-modifier stacks on `Replay` — they belong on **Film**.
+* Do not confuse CLIP overlays with `camera.clips.modifiers` CameraClip types
+  (DollyZoom, etc.); those are a separate system unless a clip later exposes
+  embed + numeric tracks as binding **targets** only.
 
 ---
 
