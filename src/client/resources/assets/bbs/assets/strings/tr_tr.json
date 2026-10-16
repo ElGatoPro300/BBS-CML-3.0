@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Taşıma, ölçekleme ve döndürme için tutulabilir eksenleri etkinleştirir.",
     "bbs.config.gizmos.gizmos_world_rendering": "Dünya görselleştirmeli gizmoslar",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Etkinleştirildiğinde, model blok düzenleyicide dünya oluşturma (F7) açıkken form düzenleyici aygıtları ve kemik toplama kullanılabilir durumda kalır",
+    "bbs.config.gizmos.model_picking_color": "Model seçim rengi",
+    "bbs.config.gizmos.model_picking_color-comment": "Model vurgusunun rengi ve opaklığı. Alt, tuş bırakılana kadar üzerine gelinen her aktöre rastgele bir renk atar.",
     "bbs.config.gizmos.pose_pre_keyframes": "Geçici poz anahtar kareleri",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Bir kemik seçildiğinde geçerli karede yanıp sönen bir anahtar kare görünür. Yalnızca poz değiştirildiğinde kaydedilir.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D küre döndürme modu",

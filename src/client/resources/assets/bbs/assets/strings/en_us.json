@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Whether grab-able axes elements for translation, scale and rotation are enabled",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos with world rendering",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "When enabled, form editor gizmos and bone picking stay available while world rendering (F7) is toggled on in the model block editor",
+    "bbs.config.gizmos.model_picking_color": "Model picking color",
+    "bbs.config.gizmos.model_picking_color-comment": "Color and opacity of model picking highlights. Alt assigns a random color to each hovered actor until released.",
     "bbs.config.gizmos.pose_pre_keyframes": "Pose pre-keyframes",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Selecting a bone previews a blinking keyframe at the current frame. The keyframe is saved only when the pose changes.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D sphere rotation mode",

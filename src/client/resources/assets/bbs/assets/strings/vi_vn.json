@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Bật/tắt các phần tử trục có thể kéo để di chuyển, tỷ lệ và xoay",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos với kết xuất thế giới",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Khi được bật, gizmos của trình chỉnh sửa biểu mẫu và chọn xương vẫn khả dụng trong khi hiển thị thế giới (F7) được bật trong trình chỉnh sửa khối mô hình",
+    "bbs.config.gizmos.model_picking_color": "Màu chọn mô hình",
+    "bbs.config.gizmos.model_picking_color-comment": "Màu và độ đục của vùng tô sáng mô hình. Alt gán màu ngẫu nhiên cho mỗi diễn viên được trỏ tới cho đến khi nhả phím.",
     "bbs.config.gizmos.pose_pre_keyframes": "Khung hình khóa tư thế tạm thời",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Chọn một xương sẽ hiển thị khung hình khóa nhấp nháy tại khung hình hiện tại. Chỉ lưu khi tư thế được chỉnh sửa.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Chế độ xoay hình cầu 3D",

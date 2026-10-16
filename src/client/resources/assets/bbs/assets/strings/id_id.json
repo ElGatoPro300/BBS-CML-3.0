@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Menampilkan elemen sumbu yang dapat ditarik untuk translasi, rotasi, dan skala.",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos dengan rendering dunia",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Saat diaktifkan, alat editor formulir dan pengambilan tulang tetap tersedia saat rendering dunia (F7) diaktifkan di editor blok model",
+    "bbs.config.gizmos.model_picking_color": "Warna pemilihan model",
+    "bbs.config.gizmos.model_picking_color-comment": "Warna dan opasitas sorotan model. Alt memberi warna acak pada setiap aktor yang ditunjuk hingga tombol dilepas.",
     "bbs.config.gizmos.pose_pre_keyframes": "Keyframe pose sementara",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Memilih tulang menampilkan keyframe berkedip pada frame saat ini. Keyframe disimpan hanya ketika pose diubah.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Mode rotasi bola 3D",
