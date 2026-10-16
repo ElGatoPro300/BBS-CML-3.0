@@ -9,6 +9,9 @@ package mchorse.bbs_mod.modifiers.model;
  *   <li>{@link #REPLAY} — ordered channel/value bindings (film/state UI label
  *       “Replay”, form editor label “Properties”). Persisted id is always
  *       {@code replay}; display name is a context adapter on the client.</li>
+ *   <li>{@link #CLIP} — film Clip-modifiers workspace: channel overlays on
+ *       camera clips with embed views. Persisted id {@code clip}. Shares the
+ *       Replay overlay helper; not shown on the Form/Limb/Replay scope button.</li>
  * </ul>
  *
  * <p>World-root replay actor pose is not a FORM/LIMB target; pose <em>tracks</em>
@@ -18,7 +21,8 @@ public enum ModifierScope
 {
     FORM("form"),
     LIMB("limb"),
-    REPLAY("replay");
+    REPLAY("replay"),
+    CLIP("clip");
 
     public final String id;
 
@@ -56,6 +60,15 @@ public enum ModifierScope
     public boolean isReplayProperties()
     {
         return this == REPLAY;
+    }
+
+    /**
+     * Channel/value overlay scopes (Replay/Properties and Clip workspace).
+     * Form/Limb transform MTI is excluded.
+     */
+    public boolean isChannelOverlay()
+    {
+        return this == REPLAY || this == CLIP;
     }
 
     ModifierScope(String id)

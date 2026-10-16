@@ -70,8 +70,10 @@ public interface IModifierType
     }
 
     /**
-     * Scopes this type may use in the inspector cycle. Default: Form + Limb.
-     * Types that support channel/value overlays also list {@link ModifierScope#REPLAY}.
+     * Scopes this type may use in the inspector cycle (Replay workspace / form).
+     * Default: Form + Limb. Types that support channel/value overlays also list
+     * {@link ModifierScope#REPLAY}. Do <em>not</em> list {@link ModifierScope#CLIP}
+     * here — Clip workspace forces CLIP via {@link #supportsClipModifiers()}.
      */
     public default List<ModifierScope> getSupportedScopes()
     {
@@ -81,6 +83,16 @@ public interface IModifierType
     public default boolean supportsScope(ModifierScope scope)
     {
         return scope != null && this.getSupportedScopes().contains(scope);
+    }
+
+    /**
+     * Whether this type may be added in the film <em>Clip modifiers</em> workspace.
+     * Default: same as supporting {@link ModifierScope#REPLAY}. Override to
+     * {@code false} for documented exceptions (see how-to-modifier).
+     */
+    public default boolean supportsClipModifiers()
+    {
+        return this.supportsScope(ModifierScope.REPLAY);
     }
 
     /**

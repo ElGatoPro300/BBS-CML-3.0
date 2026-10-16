@@ -81,9 +81,9 @@ public class ModifierTargetFilter extends ValueGroup
             return true;
         }
 
-        if (own == ModifierScope.REPLAY)
+        if (own.isChannelOverlay())
         {
-            /* Limb/Form pose playback does not use REPLAY targets. */
+            /* Limb/Form pose playback does not use Replay/Clip channel overlays. */
             return false;
         }
 

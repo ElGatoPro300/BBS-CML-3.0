@@ -1,13 +1,16 @@
 package mchorse.bbs_mod.modifiers.model;
 
 /**
- * Kind of a {@link ModifierReplayBinding} under scope {@link ModifierScope#REPLAY}.
+ * Kind of a {@link ModifierReplayBinding} under channel-overlay scopes
+ * ({@link ModifierScope#REPLAY} / {@link ModifierScope#CLIP}).
  */
 public enum ModifierReplayBindingKind
 {
     NUMERIC_TRACK("numeric_track"),
     POSE_TRACK("pose_track"),
-    FORM_VALUE("form_value");
+    FORM_VALUE("form_value"),
+    /** Camera-clip embed numeric track; requires {@link ModifierReplayBinding#clipId}. */
+    CLIP_NUMERIC_TRACK("clip_numeric_track");
 
     public final String id;
 

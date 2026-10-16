@@ -1,6 +1,6 @@
 # Modifiers — Clip workspace + `CLIP` scope blueprint
 
-> **Status:** Planned (documentation only; **not implemented**).  
+> **Status:** Planned — **C0 domain scaffolding landed** (no UI / playback yet).  
 > **Signed product lock:** hybrid Film-wide stack + clip-id bindings; shared overlay with Replay; workspace category bar.  
 > **Depends on:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (landed), Film camera clips with `embedView`.  
 > **Operator / author how-to:** [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md)  
@@ -101,7 +101,7 @@ prefer **not** reusing `scope/replay` path id for CLIP instances).
 
 | Phase | Goal | DoD (summary) |
 |-------|------|----------------|
-| **C0** | Domain scaffolding | `ModifierScope.CLIP`; Film `clipModifiers` + keyframe maps; binding fields with `clipId`; serialize round-trip; no UI yet |
+| **C0** | Domain scaffolding | ✅ `ModifierScope.CLIP` + `isChannelOverlay()`; Film `clipModifiers` / `clipModifierKeyframes`; binding `clip_id` + kind `clip_numeric_track`; `IModifierType.supportsClipModifiers()` (default = supports REPLAY). CLIP is **not** listed in `getSupportedScopes()` (avoids inspector cycle); Clip workspace (C2) forces scope CLIP. |
 | **C1** | Shared overlay helper | Extract Replay numeric overlay apply/sample into shared helper; Replay path still green; CLIP can call helper in unit/smoke path |
 | **C2** | Workspace category UI | Category bar; switch stacks/maps; Add picker filters by `supportsClipModifiers`; no scope button in Clip |
 | **C3** | Candidates + pick + orphans | Interaction mode: focus camera clips timeline → select eligible clip → `embedView` → click numeric track → write binding (`clipId` + path); ineligible refusal; red orphan; clip name in chrome |

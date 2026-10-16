@@ -1,6 +1,7 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned (not implemented in client yet).  
+> **Status:** Planned — domain **C0** landed (`ModifierScope.CLIP`, Film stacks,
+> binding `clipId`); UI / pick / playback still open (C2–C4).  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)

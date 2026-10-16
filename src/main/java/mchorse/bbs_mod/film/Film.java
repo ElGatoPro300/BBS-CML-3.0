@@ -4,6 +4,9 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.film.replays.Inventory;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.Replays;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -28,6 +31,14 @@ public class Film extends ValueGroup
      * Union with {@link Replay#category} on each replay defines all categories in the UI.
      */
     public final ValueStringKeys replayCategoryNames = new ValueStringKeys("replay_categories");
+    /**
+     * Film-owned Clip-modifiers workspace stack (not on {@link Replay}). Bindings
+     * reference camera clips by id — see modifiers-clip-workspace-blueprint.
+     */
+    public final ModifierStack clipModifiers = new ModifierStack(ModifiersConstants.CLIP_STACK_ID);
+    public final ModifierKeyframeMaps clipModifierKeyframes = new ModifierKeyframeMaps(
+        ModifiersConstants.CLIP_KEYFRAMES_ID
+    );
 
     public final Inventory inventory = new Inventory("inventory");
     public final ValueFloat hp = new ValueFloat("hp", 20F);
@@ -48,6 +59,8 @@ public class Film extends ValueGroup
         this.add(this.camera);
         this.add(this.replays);
         this.add(this.replayCategoryNames);
+        this.add(this.clipModifiers);
+        this.add(this.clipModifierKeyframes);
 
         this.add(this.inventory);
         this.add(this.hp);

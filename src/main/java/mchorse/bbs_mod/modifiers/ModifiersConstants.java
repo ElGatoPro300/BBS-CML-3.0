@@ -16,6 +16,15 @@ public final class ModifiersConstants
      */
     public static final String CONTEXT_STACK_ID = "context_modifiers";
 
+    /**
+     * Value / NBT id for film-owned Clip-modifiers workspace stack
+     * ({@link mchorse.bbs_mod.film.Film#clipModifiers}). Not on Replay.
+     */
+    public static final String CLIP_STACK_ID = "clip_modifiers";
+
+    /** Value / NBT id for {@link mchorse.bbs_mod.film.Film#clipModifierKeyframes}. */
+    public static final String CLIP_KEYFRAMES_ID = "clip_modifier_keyframes";
+
     /** Settings category id for {@code bbs.config.modifiers.*}. */
     public static final String SETTINGS_CATEGORY = "modifiers";
 

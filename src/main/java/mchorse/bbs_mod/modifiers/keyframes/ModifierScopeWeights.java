@@ -157,7 +157,7 @@ public final class ModifierScopeWeights
 
         ModifierScope scope = filter.getScope();
 
-        if (scope == ModifierScope.LIMB || scope == ModifierScope.REPLAY)
+        if (scope == ModifierScope.LIMB || scope.isChannelOverlay())
         {
             return 0F;
         }
@@ -179,7 +179,7 @@ public final class ModifierScopeWeights
             return 1F;
         }
 
-        /* FORM and REPLAY: limb strength off unless keyed. */
+        /* FORM, REPLAY, CLIP: limb strength off unless keyed. */
         return 0F;
     }
 

@@ -113,9 +113,10 @@ comment in the type class) covering:
      **camera clip id** + embed track — see
      [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md).
    - Nested body parts / bones are LIMB targets; legacy `body_part` → LIMB.
-   - **Clip opt-in default:** if the type supports REPLAY, it is also offered in
-     the Clip workspace unless it overrides `supportsClipModifiers()` to
-     `false` (document the exception in the feasibility note).
+   - **Clip opt-in default:** `supportsClipModifiers()` defaults to
+     `supportsScope(REPLAY)`. Override to `false` for exceptions. Do **not** put
+     `CLIP` in `getSupportedScopes()` (that list drives the Form/Limb/Replay
+     cycle); the Clip workspace host sets scope `CLIP` when adding instances.
    Engine Form/Limb playback uses StructuralWalk (`ModifierPosePlayback`);
    addons do not call that API — they register an `IModifierType` and write
    through evaluate / compose helpers.
