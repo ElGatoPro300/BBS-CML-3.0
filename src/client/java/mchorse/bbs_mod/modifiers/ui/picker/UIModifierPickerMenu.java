@@ -191,7 +191,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             Icons.MORE,
             UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY_CATEGORY,
             () -> {},
-            0x888888
+            Colors.GRAY & Colors.RGB
         );
 
         placeholder.enabled(false);
@@ -206,7 +206,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             ? descriptor.getDisplayName()
             : UIKeys.C_MODIFIER_TYPE.get(type.getId());
         Icon icon = descriptor != null ? descriptor.getIcon() : Icons.MORE;
-        int color = descriptor != null ? descriptor.getMenuAccentColor() : 0x888888;
+        int color = descriptor != null ? descriptor.getMenuAccentColor() : Colors.GRAY & Colors.RGB;
         ModifierCompatibility compatibility = type.evaluateCompatibility(capabilities);
         boolean ok = compatibility.isOk();
         Runnable runnable = () ->
