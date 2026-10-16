@@ -45,7 +45,9 @@ public final class BossBarClip extends HudOverlayClip
     protected void applyClip(ClipContext context, Position position)
     {
         float tick = context.relativeTick + context.transition;
-        this.layout.evaluate(tick, this.envelope.factorEnabled(this.duration.get(), tick));
+        this.layout.evaluate(
+            tick, this.envelope.factorEnabled(this.duration.get(), tick), this, context
+        );
         this.layout.overlay.renderOrder = context.count;
         if (this.layout.overlay.opacity > 0F)
         {

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.camera.clips.modifiers;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
@@ -26,7 +27,9 @@ public class RemapperClip extends CameraClip
     @Override
     public void applyClip(ClipContext context, Position position)
     {
-        double factor = this.channel.interpolate(context.relativeTick + context.transition);
+        double factor = ModifierClipOverlay.sampleDouble(
+            context, this, this.channel, context.relativeTick + context.transition
+        );
         int duration = this.duration.get();
 
         factor *= duration;

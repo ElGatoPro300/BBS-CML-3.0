@@ -1,6 +1,6 @@
 # Modifiers — Clip workspace + `CLIP` scope blueprint
 
-> **Status:** Planned — **C0–C3 landed** (domain + overlay helper + workspace UI + binding pick/orphans; playback still open).  
+> **Status:** Planned — **C0–C4 landed** (domain + overlay helper + workspace UI + binding pick/orphans + in-range playback); **C5** harden/locales open.  
 > **Signed product lock:** hybrid Film-wide stack + clip-id bindings; shared overlay with Replay; workspace category bar.  
 > **Depends on:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (landed), Film camera clips with `embedView`.  
 > **Operator / author how-to:** [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md)  
@@ -53,7 +53,7 @@ ModifierReplayBinding (+ clip fields) or dedicated clip binding Value
   └─ channels                // same spirit as Replay numeric
 
 Shared: ModifierChannelOverlay ✅
-  ← used by ModifierReplayOverlay; Clip playback (C4) calls the same helpers
+  ← used by ModifierReplayOverlay; Clip playback via ModifierClipOverlay ✅
 ```
 
 `IModifierType` (C0):
@@ -82,13 +82,15 @@ scope CLIP when `supportsClipModifiers()` is true.
 
 ---
 
-## 5. Runtime sketch (planned)
+## 5. Runtime sketch (landed C4)
 
-On camera / clip evaluation at film tick `T`:
+On camera / clip evaluation at film tick `T` (`ModifierClipOverlay`):
 
-1. For each enabled CLIP-scope modifier on the film clip stack…
-2. For each binding whose `clipId` resolves and whose clip range contains `T`…
-3. Sample base channel → add procedural contribution (shared helper) → runtime only.
+1. For each CLIP-scope `ShakeModifier` on `Film.clipModifiers`…
+2. For each `CLIP_NUMERIC_TRACK` binding whose `clipId` matches `Clip.uid` and whose
+   clip range contains `floor(T)`…
+3. Sample base channel → add procedural contribution (`ModifierChannelOverlay`) →
+   runtime only (`FILM_CLIP` maps for strength / weights / phase).
 
 No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/limb MTI).
 **C1 decision:** CLIP scope mul = `1` (do **not** reuse `scope/replay` path ids). A dedicated
@@ -104,8 +106,8 @@ No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/l
 | **C1** | Shared overlay helper | ✅ `ModifierChannelOverlay` (scope mul, channel expand, scaled delta, apply, shake sample); Replay overlay/sample call it; CLIP mul = `1` |
 | **C2** | Workspace category UI | ✅ `ModifierFilmWorkspace` + category bar; FilmHost switches `clipModifiers` / maps; Add filters `supportsClipModifiers` and forces CLIP; inspector hides scope cycle in Clip; bindings chrome via `isChannelOverlay()` (Add binding pick = C3) |
 | **C3** | Candidates + pick + orphans | ✅ `Clip.uid` + `ClipIdentity`; `ModifierClipBindingPickSession` (select clip → embed → track); `CLIP_NUMERIC_TRACK` write; ineligible notify; orphan red + clip name chrome |
-| **C4** | Playback in range | Camera eval applies CLIP overlays only inside clip range; modifiers timeline keys drive strength |
-| **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); full l10n; how-tos marked Landed for shipped slices |
+| **C4** | Playback in range | ✅ `ModifierClipOverlay` (film tick `T`, `clip.uid` match, in-range only); wired into Keyframe / Image / Video / Curve / Effects / Remapper apply paths + HUD layout (`HudLayout`); strength via `FILM_CLIP` maps. HUD *content* property overlays deferred to C5. |
+| **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); HUD content-property overlays; full l10n; how-tos marked Landed for shipped slices |
 
 Suggested PR slices: **one phase per PR** when possible. Do not start C2 before C0 lands.
 

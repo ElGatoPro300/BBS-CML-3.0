@@ -2,6 +2,7 @@ package mchorse.bbs_mod.camera.clips.misc;
 
 import mchorse.bbs_mod.camera.clips.CameraClip;
 import mchorse.bbs_mod.camera.data.Position;
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
@@ -126,8 +127,25 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
         this.uniform.invisible();
     }
 
+    /** Active only during {@link #applyClip} for Clip-modifier overlays. */
+    private transient ClipContext<?, ?> overlayContext;
+
     @Override
     protected void applyClip(ClipContext context, Position position)
+    {
+        this.overlayContext = context;
+
+        try
+        {
+            this.applyClipOverlays(context, position);
+        }
+        finally
+        {
+            this.overlayContext = null;
+        }
+    }
+
+    private void applyClipOverlays(ClipContext context, Position position)
     {
         List<ImageOverlay> images = getImages(context);
         float t = context.relativeTick + context.transition;
@@ -417,7 +435,11 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
             return fallback;
         }
 
-        return channel.interpolate(t);
+        double base = channel.interpolate(t);
+
+        return ModifierClipOverlay.overlayDouble(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     private boolean interpBoolean(KeyframeChannel<Boolean> channel, float t, boolean fallback)

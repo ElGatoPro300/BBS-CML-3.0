@@ -1,8 +1,9 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned — domain **C0–C3** landed (`ModifierScope.CLIP`, Film stacks,
+> **Status:** Planned — domain **C0–C4** landed (`ModifierScope.CLIP`, Film stacks,
 > binding `clipId`/`uid`, shared `ModifierChannelOverlay`, workspace category bar,
-> two-step binding pick + orphans); playback still open (C4).  
+> two-step binding pick + orphans, in-range playback via `ModifierClipOverlay`);
+> **C5** harden / locales open.  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
@@ -26,8 +27,8 @@ Same overlay contract as Replay: sample base → add procedural contribution →
 **runtime only** (never insert/rewrite user keys).
 
 Domain scope id: **`clip`**. Replay remains **`replay`** (film label Replay /
-form label Properties). Shared math lives in **`ModifierChannelOverlay`**
-(Replay walker still owns stack traversal; Clip playback hooks in C4).
+form label Properties). Shared math lives in **`ModifierChannelOverlay`**;
+Clip stack walk + in-range apply is **`ModifierClipOverlay`** (film tick `T`).
 
 ---
 
@@ -58,14 +59,14 @@ Clips without embed (typical pure CameraClip effects such as DollyZoom) are
 
 ---
 
-## Film workflow (planned)
+## Film workflow (landed C2–C4)
 
 1. Open film **Modifiers** timeline; select category **Clip modifiers**.
 2. Add a type that supports clip overlays (default: any type that supports Replay,
    unless it opts out — see [how-to-modifier.md](how-to-modifier.md)).
 3. Click **Add binding…** and complete the **two-step pick** (next section).
 4. Key envelope / amount / binding weights on the **modifiers** timeline; those
-   keys control *when* strength changes.
+   keys control *when* strength changes (`FILM_CLIP` maps).
 5. Scrub/play the film: overlay applies only while the playhead is **inside that
    clip’s tick range**. Outside → no active target for that binding.
 
@@ -96,13 +97,13 @@ canonical discoverability path.
 
 ---
 
-## Binding model (planned)
+## Binding model (landed C0/C3)
 
 | Field | Role |
 |-------|------|
 | `bindingId` | Stable id |
-| `kind` | e.g. `clip_numeric_track` (final id TBD in C0) |
-| `clipId` | Stable camera-clip identity |
+| `kind` | `clip_numeric_track` |
+| `clipId` | Stable camera-clip identity (`Clip.uid`) |
 | `targetPath` | Embedded track path |
 | `channels` | Numeric channel ids (same spirit as Replay) |
 
@@ -133,11 +134,12 @@ not automatically become a `Modifier` instance.
 
 ---
 
-## Related code (orientation — after landing)
+## Related code (orientation)
 
-| Area | Planned entry |
-|------|----------------|
+| Area | Entry |
+|------|--------|
 | Scope | `ModifierScope.CLIP` |
-| Film persistence | `Film.clipModifiers`, `Film.clipModifierKeyframes` (names TBD) |
-| Shared overlay | Helper extracted from today’s `ModifierReplayOverlay` path |
+| Film persistence | `Film.clipModifiers`, `Film.clipModifierKeyframes` |
+| Shared overlay math | `ModifierChannelOverlay` |
+| Clip playback | `ModifierClipOverlay` (in-range, `FILM_CLIP`) |
 | UI category | Modifiers timeline category bar (Replay \| Clips) |

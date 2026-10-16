@@ -1,0 +1,259 @@
+package mchorse.bbs_mod.modifiers.runtime;
+
+import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
+
+import java.util.Set;
+
+/**
+ * Additive CLIP-scope Shake overlays on embed numeric tracks. Runtime sample
+ * only — never writes {@link KeyframeChannel} keys. Strength uses film tick
+ * {@code T} ({@link ModifierKeyframeContext#FILM_CLIP} maps); base curves use
+ * clip-relative tick.
+ *
+ * <p>Applies only when the binding’s {@code clipId} matches {@link Clip#uid}
+ * and the film tick is inside that clip’s range.</p>
+ */
+public final class ModifierClipOverlay
+{
+    private ModifierClipOverlay()
+    {
+    }
+
+    public static Film resolveFilm(ClipContext<?, ?> context)
+    {
+        if (context == null || context.clips == null)
+        {
+            return null;
+        }
+
+        return context.clips.getParent() instanceof Film film ? film : null;
+    }
+
+    /** Film / modifiers-timeline tick ({@code floorTicks + transition}). */
+    public static float filmTick(ClipContext<?, ?> context)
+    {
+        if (context == null)
+        {
+            return 0F;
+        }
+
+        return context.ticks + context.transition;
+    }
+
+    public static float overlayFloat(
+        ClipContext<?, ?> context,
+        Clip clip,
+        String trackId,
+        float base
+    )
+    {
+        return base + resolveDelta(resolveFilm(context), clip, trackId, filmTick(context));
+    }
+
+    public static double overlayDouble(
+        ClipContext<?, ?> context,
+        Clip clip,
+        String trackId,
+        double base
+    )
+    {
+        return base + resolveDelta(resolveFilm(context), clip, trackId, filmTick(context));
+    }
+
+    /**
+     * Interpolate a double channel then add CLIP Shake delta (when enabled).
+     */
+    public static double sampleDouble(
+        ClipContext<?, ?> context,
+        Clip clip,
+        KeyframeChannel<Double> channel,
+        float clipRelativeTick
+    )
+    {
+        if (channel == null)
+        {
+            return 0D;
+        }
+
+        double base = channel.interpolate(clipRelativeTick);
+
+        return overlayDouble(context, clip, channel.getId(), base);
+    }
+
+    public static float sampleFloat(
+        ClipContext<?, ?> context,
+        Clip clip,
+        KeyframeChannel<Double> channel,
+        float clipRelativeTick
+    )
+    {
+        return (float) sampleDouble(context, clip, channel, clipRelativeTick);
+    }
+
+    /**
+     * Sum of Clip-workspace Shake deltas for {@code trackId} on {@code clip}.
+     */
+    public static float resolveDelta(Film film, Clip clip, String trackId, float filmTick)
+    {
+        if (!ModifiersFeatures.isEnabled()
+            || film == null
+            || clip == null
+            || trackId == null
+            || trackId.isEmpty())
+        {
+            return 0F;
+        }
+
+        String clipUid = clip.uid.get();
+
+        if (clipUid == null || clipUid.isEmpty())
+        {
+            return 0F;
+        }
+
+        /* Match Clips.getClips(int) inclusion. */
+        if (!clip.isInside((int) Math.floor(filmTick)))
+        {
+            return 0F;
+        }
+
+        ModifierStack stack = film.clipModifiers;
+        ModifierKeyframeMaps maps = film.clipModifierKeyframes;
+
+        if (stack == null || stack.size() == 0)
+        {
+            return 0F;
+        }
+
+        float total = 0F;
+        int stackIndex = 0;
+
+        for (Modifier modifier : stack.getAllTyped())
+        {
+            int index = stackIndex++;
+
+            if (!(modifier instanceof ShakeModifier shake))
+            {
+                continue;
+            }
+
+            if (shake.targetFilter.getScope() != ModifierScope.CLIP)
+            {
+                continue;
+            }
+
+            ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
+                shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick, index
+            );
+
+            if (sample == null)
+            {
+                continue;
+            }
+
+            String instanceId = shake.instanceId.get();
+            ModifierKeyframeBank bank = maps == null
+                ? ModifierKeyframeBank.COMPACT
+                : maps.getActiveBank(instanceId);
+
+            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+            {
+                if (binding.getKind() != ModifierReplayBindingKind.CLIP_NUMERIC_TRACK)
+                {
+                    continue;
+                }
+
+                if (!clipUid.equals(binding.clipId.get()))
+                {
+                    continue;
+                }
+
+                if (!trackId.equals(binding.targetPath.get()))
+                {
+                    continue;
+                }
+
+                Set<String> selected = binding.channels.get();
+
+                if (selected == null || selected.isEmpty())
+                {
+                    continue;
+                }
+
+                if (!selected.contains(KeyframeOverlayChannels.SCALAR)
+                    && !selected.contains(trackId))
+                {
+                    continue;
+                }
+
+                String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
+                    ? KeyframeOverlayChannels.SCALAR
+                    : trackId;
+                float weight = resolveChannelWeight(
+                    binding, maps, instanceId, bank, filmTick, weightChannel
+                );
+
+                if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
+                {
+                    continue;
+                }
+
+                float phaseExtra = ModifierPhaseExtras.resolveBinding(
+                    ModifierKeyframeContext.FILM_CLIP,
+                    maps,
+                    instanceId,
+                    binding.bindingId.get(),
+                    filmTick
+                );
+                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
+
+                total += ModifierChannelOverlay.scaledDelta(
+                    local.scalarWave(), local.strength, weight
+                );
+            }
+        }
+
+        return total;
+    }
+
+    private static float resolveChannelWeight(
+        ModifierReplayBinding binding,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierKeyframeBank bank,
+        float tick,
+        String channelId
+    )
+    {
+        if (!binding.channels.get().contains(channelId)
+            && !binding.channels.get().contains(KeyframeOverlayChannels.SCALAR))
+        {
+            return 0F;
+        }
+
+        String path = ModifierKeyframePaths.replayChannelPath(
+            instanceId, bank, binding.bindingId.get(), channelId
+        );
+
+        return ModifierKeyframeResolver.resolveFloat(
+            ModifierKeyframeContext.FILM_CLIP, maps, path, tick, 1F
+        );
+    }
+}

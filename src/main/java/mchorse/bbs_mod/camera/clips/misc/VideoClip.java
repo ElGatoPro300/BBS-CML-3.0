@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.camera.clips.misc;
 
+import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -349,6 +351,9 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         return this.interpColor(channel, t, fallback);
     }
 
+    /** Active only while a client apply path sets it for Clip-modifier overlays. */
+    protected transient ClipContext<?, ?> overlayContext;
+
     public double interp(KeyframeChannel<Double> channel, float t, double fallback)
     {
         if (channel.isEmpty())
@@ -356,7 +361,11 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
             return fallback;
         }
 
-        return channel.interpolate(t);
+        double base = channel.interpolate(t);
+
+        return ModifierClipOverlay.overlayDouble(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     public boolean interpBoolean(KeyframeChannel<Boolean> channel, float t, boolean fallback)
