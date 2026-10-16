@@ -665,17 +665,12 @@ public class UIModifiersTimelineView extends UIElement
         if (group instanceof ModifierTrackGroup modifierGroup)
         {
             boolean expanding = !group.collapsed;
-            /* Explicit dope selection only — sticky/panel must not invent a key. */
-            SelectionRestore beforeFold = this.captureExplicitKeyframeSelection();
-            boolean packageRow = beforeFold != null
-                && this.isPackageSheetOf(modifierGroup, beforeFold.sheetId);
+            /* Explicit dope selection only — sticky/panel must not invent keys. */
+            SelectionRestore beforeFold = this.captureExplicitKeyframeSelection(modifierGroup);
 
             if (!expanding)
             {
-                this.preferredFoldSelection = beforeFold != null
-                    && modifierGroup.instanceId.equals(beforeFold.instanceId)
-                    ? beforeFold.withPackageRow(packageRow)
-                    : null;
+                this.preferredFoldSelection = beforeFold;
             }
 
             BBSSettings.editorLayoutSettings.setModifierTrackFolded(
@@ -698,9 +693,9 @@ public class UIModifiersTimelineView extends UIElement
                 this.preferredFoldSelection = null;
             }
 
-            if (toRestore != null && modifierGroup.instanceId.equals(toRestore.instanceId))
+            if (toRestore != null)
             {
-                this.reselectAfterFold(toRestore);
+                this.reselectAfterFold(toRestore, modifierGroup.instanceId);
             }
 
             return;
@@ -715,50 +710,68 @@ public class UIModifiersTimelineView extends UIElement
         }
     }
 
-    /** Keyframe graph/editor selection only (no sticky inspector fallback). */
-    private SelectionRestore captureExplicitKeyframeSelection()
+    /**
+     * All explicitly selected keys for this modifier group (multi-sheet /
+     * multi-tick). No sticky inspector fallback.
+     */
+    private SelectionRestore captureExplicitKeyframeSelection(ModifierTrackGroup group)
     {
-        Keyframe selected = null;
-
-        if (this.keyframeEditor.view.getGraph() != null)
-        {
-            selected = this.keyframeEditor.view.getGraph().getSelected();
-        }
-
-        if (selected == null && this.keyframeEditor.editor != null)
-        {
-            selected = this.keyframeEditor.editor.getKeyframe();
-        }
-
-        if (selected == null)
+        if (group == null || group.instanceId == null || group.instanceId.isEmpty()
+            || this.keyframeEditor.view.getGraph() == null)
         {
             return null;
         }
 
-        UIKeyframeSheet sheet = this.keyframeEditor.getSheet(selected);
-        String instanceId = sheet == null
+        String packageSheetId = group.packageSheet == null || group.packageSheet.id == null
             ? ""
-            : ModifierKeyframePaths.extractInstanceId(sheet.id);
+            : group.packageSheet.id;
+        List<SheetSelection> sheets = new ArrayList<>();
+        boolean packageRow = false;
 
-        if (instanceId.isEmpty())
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (sheet == null || sheet.id == null || sheet.channel == null
+                || !sheet.selection.hasAny())
+            {
+                continue;
+            }
+
+            if (!group.instanceId.equals(ModifierKeyframePaths.extractInstanceId(sheet.id)))
+            {
+                continue;
+            }
+
+            List<Float> ticks = new ArrayList<>();
+
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                if (keyframe != null)
+                {
+                    ticks.add(keyframe.getTick());
+                }
+            }
+
+            if (ticks.isEmpty())
+            {
+                continue;
+            }
+
+            boolean isPackage = !packageSheetId.isEmpty() && sheet.id.equals(packageSheetId);
+
+            if (isPackage)
+            {
+                packageRow = true;
+            }
+
+            sheets.add(new SheetSelection(sheet.id, ticks, isPackage));
+        }
+
+        if (sheets.isEmpty())
         {
             return null;
         }
 
-        return new SelectionRestore(
-            instanceId,
-            sheet.id == null ? "" : sheet.id,
-            selected.getTick(),
-            false
-        );
-    }
-
-    private boolean isPackageSheetOf(ModifierTrackGroup group, String sheetId)
-    {
-        return group != null
-            && group.packageSheet != null
-            && sheetId != null
-            && sheetId.equals(group.packageSheet.id);
+        return new SelectionRestore(group.instanceId, sheets, packageRow);
     }
 
     private void clearDopeSelection()
@@ -774,40 +787,90 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Fold restore: exact sheet when still interactive; package-row selections
-     * may remap amount ↔ enabled via column anchor. Never invent a selection.
+     * Fold restore: re-add every captured key that is still on an interactive
+     * sheet; package-row ticks may remap amount ↔ enabled. Never invent keys.
      */
-    private void reselectAfterFold(SelectionRestore restore)
+    private void reselectAfterFold(SelectionRestore restore, String instanceId)
     {
-        if (restore == null || restore.instanceId == null || restore.instanceId.isEmpty()
+        if (restore == null || restore.sheets == null || restore.sheets.isEmpty()
             || this.keyframeEditor.view.getGraph() == null)
         {
             return;
         }
 
-        if (restore.sheetId != null && !restore.sheetId.isEmpty())
+        this.keyframeEditor.view.getGraph().clearSelection();
+
+        Keyframe pick = null;
+        boolean restoredAny = false;
+
+        for (SheetSelection entry : restore.sheets)
         {
-            UIKeyframeSheet sheet = this.keyframeEditor.view.getDopeSheet().getSheet(restore.sheetId);
+            UIKeyframeSheet sheet = this.resolveFoldRestoreSheet(entry, instanceId);
 
-            if (sheet != null && sheet.channel != null)
+            if (sheet == null || sheet.channel == null)
             {
-                Keyframe keyframe = this.findKeyframeAtTick(sheet.channel, restore.tick);
+                continue;
+            }
 
-                if (keyframe != null)
+            for (float tick : entry.ticks)
+            {
+                Keyframe keyframe = this.findKeyframeAtTick(sheet.channel, tick);
+
+                if (keyframe == null)
                 {
-                    this.keyframeEditor.view.getGraph().clearSelection();
-                    sheet.selection.add(keyframe);
-                    this.keyframeEditor.view.pickKeyframe(keyframe);
+                    continue;
+                }
 
-                    return;
+                sheet.selection.add(keyframe);
+                restoredAny = true;
+
+                if (pick == null)
+                {
+                    pick = keyframe;
                 }
             }
         }
 
-        if (restore.packageRow)
+        if (restoredAny && pick != null)
         {
-            this.reselectColumnAnchor(restore.instanceId, restore.tick);
+            this.keyframeEditor.view.pickKeyframe(pick);
         }
+    }
+
+    private UIKeyframeSheet resolveFoldRestoreSheet(SheetSelection entry, String instanceId)
+    {
+        if (entry == null)
+        {
+            return null;
+        }
+
+        if (entry.sheetId != null && !entry.sheetId.isEmpty())
+        {
+            UIKeyframeSheet sheet = this.keyframeEditor.view.getDopeSheet().getSheet(entry.sheetId);
+
+            if (sheet != null)
+            {
+                return sheet;
+            }
+        }
+
+        /* Only the package row remaps amount ↔ enabled when the sheet id moved. */
+        if (!entry.packageSheet)
+        {
+            return null;
+        }
+
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null)
+        {
+            return null;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        return this.findColumnAnchorSheet(instanceId, type, maps);
     }
 
     private String expandFingerprint()
@@ -2234,6 +2297,7 @@ public class UIModifiersTimelineView extends UIElement
         private final String instanceId;
         private final String sheetId;
         private final float tick;
+        private final List<SheetSelection> sheets;
         private final boolean packageRow;
 
         private SelectionRestore(String instanceId, String sheetId, float tick)
@@ -2244,14 +2308,38 @@ public class UIModifiersTimelineView extends UIElement
         private SelectionRestore(String instanceId, String sheetId, float tick, boolean packageRow)
         {
             this.instanceId = instanceId;
-            this.sheetId = sheetId;
+            this.sheetId = sheetId == null ? "" : sheetId;
             this.tick = tick;
             this.packageRow = packageRow;
+            this.sheets = this.sheetId.isEmpty()
+                ? List.of()
+                : List.of(new SheetSelection(this.sheetId, List.of(tick), packageRow));
         }
 
-        private SelectionRestore withPackageRow(boolean packageRow)
+        private SelectionRestore(String instanceId, List<SheetSelection> sheets, boolean packageRow)
         {
-            return new SelectionRestore(this.instanceId, this.sheetId, this.tick, packageRow);
+            this.instanceId = instanceId;
+            this.sheets = sheets == null ? List.of() : List.copyOf(sheets);
+            this.packageRow = packageRow;
+
+            SheetSelection first = this.sheets.isEmpty() ? null : this.sheets.get(0);
+
+            this.sheetId = first == null ? "" : first.sheetId;
+            this.tick = first == null || first.ticks.isEmpty() ? 0F : first.ticks.get(0);
+        }
+    }
+
+    private static final class SheetSelection
+    {
+        private final String sheetId;
+        private final List<Float> ticks;
+        private final boolean packageSheet;
+
+        private SheetSelection(String sheetId, List<Float> ticks, boolean packageSheet)
+        {
+            this.sheetId = sheetId == null ? "" : sheetId;
+            this.ticks = ticks == null ? List.of() : List.copyOf(ticks);
+            this.packageSheet = packageSheet;
         }
     }
 }
