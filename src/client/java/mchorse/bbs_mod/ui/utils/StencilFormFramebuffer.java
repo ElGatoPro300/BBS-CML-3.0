@@ -71,6 +71,12 @@ public class StencilFormFramebuffer
     /** Same, lighting up {@code index} instead of what is under the cursor — a host pointing at a bone from a list. */
     public void renderPreview(UIContext context, Area area, int index)
     {
+        this.renderPreview(context, area, index, BBSSettings.modelPickingColor.get());
+    }
+
+    /** A caller may override the model tint, for example for whole-actor Alt picking. */
+    public void renderPreview(UIContext context, Area area, int index, int color)
+    {
         Texture texture = this.getFramebuffer().getMainTexture();
         ShaderProgram program = BBSShaders.getPickerPreviewProgram();
         GlUniform target = program.getUniform("Target");
@@ -84,9 +90,8 @@ public class StencilFormFramebuffer
 
         if (highlight != null)
         {
-            int color = BBSSettings.stencilHighlightColor.get();
-
-            highlight.set(Colors.getR(color), Colors.getG(color), Colors.getB(color), Colors.getA(color));
+            int tint = index < StencilMap.OBJECT_OFFSET ? BBSSettings.stencilHighlightColor.get() : color;
+            highlight.set(Colors.getR(tint), Colors.getG(tint), Colors.getB(tint), Colors.getA(tint));
         }
 
         RenderSystem.enableBlend();

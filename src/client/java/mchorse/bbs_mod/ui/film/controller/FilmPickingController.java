@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.film.controller;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.FilmControllerContext;
 import mchorse.bbs_mod.film.replays.Replay;
@@ -36,8 +35,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderContext;
 
-import net.minecraft.client.gl.GlUniform;
-import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
@@ -50,8 +47,9 @@ import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
 
+import java.util.IdentityHashMap;
 import java.util.Map;
-import java.util.function.Supplier;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Stencil picking, gizmo arming, alt-pick replay, picker preview, and residual HUD chrome.
@@ -85,6 +83,7 @@ public class FilmPickingController implements GizmoViewport
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private WorldRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
+    private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
 
     public FilmPickingController(Host host)
     {
@@ -287,6 +286,11 @@ public class FilmPickingController implements GizmoViewport
 
         boolean altPressed = Window.isAltPressed();
 
+        if (!altPressed)
+        {
+            this.altPickingColors.clear();
+        }
+
         context.batcher.flush();
         RenderSystem.depthFunc(GL11.GL_LESS);
 
@@ -337,22 +341,21 @@ public class FilmPickingController implements GizmoViewport
         }
 
         int index = this.stencil.getIndex();
-        Texture texture = this.stencil.getFramebuffer().getMainTexture();
         Pair<Form, String> pair = this.stencil.getPicked();
-        int w = texture.width;
-        int h = texture.height;
+        int highlightColor = BBSSettings.modelPickingColor.get();
 
-        ShaderProgram previewProgram = BBSShaders.getPickerPreviewProgram();
-        Supplier<ShaderProgram> getPickerPreviewProgram = BBSShaders::getPickerPreviewProgram;
-        GlUniform target = previewProgram.getUniform("Target");
-
-        if (target != null)
+        if (altPressed)
         {
-            target.set(index);
+            IEntity entity = this.host.entities().get(index - StencilMap.OBJECT_OFFSET);
+            if (entity != null)
+            {
+                int rgb = this.altPickingColors.computeIfAbsent(entity, key ->
+                    Colors.HSVtoRGB(ThreadLocalRandom.current().nextFloat(), 0.75F, 1F).getARGBColor());
+                highlightColor = (highlightColor & 0xff000000) | (rgb & Colors.RGB);
+            }
         }
 
-        RenderSystem.enableBlend();
-        context.batcher.texturedBox(getPickerPreviewProgram, texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, h, w, 0, w, h);
+        this.stencil.renderPreview(context, area, index, highlightColor);
 
         if (altPressed)
         {

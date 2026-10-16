@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Meghatározza, hogy a mozgatható tengelyelemek (eltolás, méretezés, forgatás) engedélyezve legyenek-e.",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos világrendereléssel",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Ha engedélyezve van, az űrlapszerkesztő moduljai és a csontszedés elérhető marad, miközben a világábrázolás (F7) be van kapcsolva a modellblokk-szerkesztőben",
+    "bbs.config.gizmos.model_picking_color": "Modellek kijelölési színe",
+    "bbs.config.gizmos.model_picking_color-comment": "A modellek kiemelésének színe és átlátszatlansága. Az Alt véletlen színt rendel minden rámutatott szereplőhöz a billentyű felengedéséig.",
     "bbs.config.gizmos.pose_pre_keyframes": "Ideiglenes pózkulcsképkockák",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Egy csont kiválasztásakor villogó kulcsképkocka jelenik meg az aktuális képkockán. Csak a póz módosításakor mentődik.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D gömb forgatási mód",
