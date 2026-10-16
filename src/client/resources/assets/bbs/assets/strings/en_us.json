@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "This clip has no numeric embed tracks to bind",
     "bbs.ui.forms.editors.modifiers.disabled": "Enable modifiers in settings.",
     "bbs.ui.forms.editors.modifiers.empty": "No modifiers on this form.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "No modifiers in this category yet.",
     "bbs.ui.forms.editors.modifiers.enabled": "Enabled",
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.incompatible": "This modifier is not compatible with the associated target.",

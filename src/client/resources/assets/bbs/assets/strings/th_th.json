@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "คลิปนี้ไม่มีแทร็กฝังตัวเลขให้ผูก",
     "bbs.ui.forms.editors.modifiers.disabled": "เปิดตัวปรับแต่งในการตั้งค่า",
     "bbs.ui.forms.editors.modifiers.empty": "ฟอร์มนี้ไม่มีตัวปรับแต่ง",
+    "bbs.ui.forms.editors.modifiers.empty_category": "ยังไม่มีตัวปรับแต่งในหมวดหมู่นี้",
     "bbs.ui.forms.editors.modifiers.enabled": "เปิดใช้",
     "bbs.ui.forms.editors.modifiers.envelope": "ซอง",
     "bbs.ui.forms.editors.modifiers.incompatible": "ตัวปรับแต่งนี้ไม่เข้ากันกับเป้าหมายที่เกี่ยวข้อง",

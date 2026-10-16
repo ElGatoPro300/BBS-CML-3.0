@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "Ce clip n’a pas de pistes numériques intégrables à lier",
     "bbs.ui.forms.editors.modifiers.disabled": "Activez les modificateurs dans les réglages.",
     "bbs.ui.forms.editors.modifiers.empty": "Aucun modificateur sur ce form.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "Aucun modificateur dans cette catégorie pour le moment.",
     "bbs.ui.forms.editors.modifiers.enabled": "Activé",
     "bbs.ui.forms.editors.modifiers.envelope": "Enveloppe",
     "bbs.ui.forms.editors.modifiers.incompatible": "Ce modificateur n’est pas compatible avec la cible associée.",

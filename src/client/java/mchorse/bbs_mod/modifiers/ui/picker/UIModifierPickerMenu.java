@@ -72,19 +72,33 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         for (ModifierUiCategory category : ModifierUiCategory.values())
         {
             List<IModifierType> types = buckets.get(category);
+            Tab tab = this.tab(UIKeys.C_MODIFIER_CATEGORY.get(category), this.iconFor(category));
 
             if (types == null || types.isEmpty())
             {
+                this.addEmptyCategoryPlaceholder(tab);
+
                 continue;
             }
-
-            Tab tab = this.tab(UIKeys.C_MODIFIER_CATEGORY.get(category), this.iconFor(category));
 
             for (IModifierType type : types)
             {
                 this.addTypeAction(tab, type, capabilities, addCallback);
             }
         }
+    }
+
+    private void addEmptyCategoryPlaceholder(Tab tab)
+    {
+        ColorfulContextAction placeholder = new ColorfulContextAction(
+            Icons.MORE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_EMPTY_CATEGORY,
+            () -> {},
+            0x888888
+        );
+
+        placeholder.enabled(false);
+        tab.action(placeholder);
     }
 
     private void addTypeAction(Tab tab, IModifierType type, FormCapabilities capabilities, Consumer<Link> addCallback)

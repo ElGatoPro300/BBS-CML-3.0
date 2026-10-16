@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "이 클립에는 바인딩할 숫자 임베드 트랙이 없습니다",
     "bbs.ui.forms.editors.modifiers.disabled": "설정에서 수정자를 켜세요.",
     "bbs.ui.forms.editors.modifiers.empty": "이 폼에 수정자가 없습니다.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "이 카테고리에는 아직 수정자가 없습니다.",
     "bbs.ui.forms.editors.modifiers.enabled": "사용",
     "bbs.ui.forms.editors.modifiers.envelope": "엔벨로프",
     "bbs.ui.forms.editors.modifiers.incompatible": "이 수정자는 연결된 대상과 호환되지 않습니다.",

@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "اس کلپ میں بائنڈ کرنے کے لیے عددی ایمبیڈ ٹریکس نہیں",
     "bbs.ui.forms.editors.modifiers.disabled": "ترتیبات میں موڈيفائرز فعال کریں۔",
     "bbs.ui.forms.editors.modifiers.empty": "اس فارم پر کوئی موڈيفائر نہیں۔",
+    "bbs.ui.forms.editors.modifiers.empty_category": "اس زمرے میں ابھی کوئی موڈيفائر نہیں ہے۔",
     "bbs.ui.forms.editors.modifiers.enabled": "فعال",
     "bbs.ui.forms.editors.modifiers.envelope": "اینویلپ",
     "bbs.ui.forms.editors.modifiers.incompatible": "یہ موڈيفائر منسلک ہدف سے مطابقت نہیں رکھتا۔",

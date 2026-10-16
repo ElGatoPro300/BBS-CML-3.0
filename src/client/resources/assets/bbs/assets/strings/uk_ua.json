@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "У цього кліпу немає числових вбудованих доріжок для привʼязки",
     "bbs.ui.forms.editors.modifiers.disabled": "Увімкніть модифікатори в налаштуваннях.",
     "bbs.ui.forms.editors.modifiers.empty": "На цій формі немає модифікаторів.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "У цій категорії ще немає модифікаторів.",
     "bbs.ui.forms.editors.modifiers.enabled": "Увімкнено",
     "bbs.ui.forms.editors.modifiers.envelope": "Огинаюча",
     "bbs.ui.forms.editors.modifiers.incompatible": "Цей модифікатор несумісний із пов’язаною ціллю.",

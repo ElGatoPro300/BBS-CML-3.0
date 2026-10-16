@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "У этого клипа нет числовых встраиваемых дорожек для привязки",
     "bbs.ui.forms.editors.modifiers.disabled": "Включите модификаторы в настройках.",
     "bbs.ui.forms.editors.modifiers.empty": "На этой форме нет модификаторов.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "В этой категории пока нет модификаторов.",
     "bbs.ui.forms.editors.modifiers.enabled": "Включено",
     "bbs.ui.forms.editors.modifiers.envelope": "Огибающая",
     "bbs.ui.forms.editors.modifiers.incompatible": "Этот модификатор несовместим с выбранной целью.",

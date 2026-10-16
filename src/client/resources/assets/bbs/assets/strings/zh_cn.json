@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "此片段没有可绑定的数值嵌入轨道",
     "bbs.ui.forms.editors.modifiers.disabled": "请在设置中启用修饰器。",
     "bbs.ui.forms.editors.modifiers.empty": "此形态上没有修饰器。",
+    "bbs.ui.forms.editors.modifiers.empty_category": "此分类中暂无修饰器。",
     "bbs.ui.forms.editors.modifiers.enabled": "已启用",
     "bbs.ui.forms.editors.modifiers.envelope": "包络",
     "bbs.ui.forms.editors.modifiers.incompatible": "此修饰器与关联目标不兼容。",

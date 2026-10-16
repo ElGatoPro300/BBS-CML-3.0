@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "هذا المقطع بلا مسارات رقمية مضمّنة للربط",
     "bbs.ui.forms.editors.modifiers.disabled": "فعّل المعدّلات من الإعدادات.",
     "bbs.ui.forms.editors.modifiers.empty": "لا توجد معدّلات على هذا الشكل.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "لا توجد معدّلات في هذه الفئة بعد.",
     "bbs.ui.forms.editors.modifiers.enabled": "مفعّل",
     "bbs.ui.forms.editors.modifiers.envelope": "غلاف",
     "bbs.ui.forms.editors.modifiers.incompatible": "هذا المعدّل غير متوافق مع الهدف المرتبط.",

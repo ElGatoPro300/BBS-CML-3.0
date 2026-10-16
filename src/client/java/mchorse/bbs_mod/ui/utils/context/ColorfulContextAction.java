@@ -22,8 +22,8 @@ public class ColorfulContextAction extends ContextAction
         super.renderBackground(context, x, y, w, h, hover, selected);
 
         int bar = this.enabled ? (Colors.A100 | this.color) : (Colors.A50 | this.color);
-        int soft = this.enabled ? (Colors.A25 | this.color) : (0x10000000 | (this.color & Colors.RGB));
-        int hard = this.enabled ? this.color : (Colors.A25 | this.color);
+        int soft = this.enabled ? (Colors.A25 | this.color) : (0x22000000 | (this.color & Colors.RGB));
+        int hard = this.enabled ? this.color : (this.color & Colors.RGB);
 
         context.batcher.box(x, y, x + 2, y + h, bar);
         context.batcher.gradientHBox(x + 2, y, x + 24, y + h, soft, hard);

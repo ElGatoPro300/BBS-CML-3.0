@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "Este clip não tem faixas numéricas embutidas para ligar",
     "bbs.ui.forms.editors.modifiers.disabled": "Ative os modificadores nas definições.",
     "bbs.ui.forms.editors.modifiers.empty": "Nenhum modificador neste form.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "Ainda não existem modificadores nesta categoria.",
     "bbs.ui.forms.editors.modifiers.enabled": "Ativado",
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador não é compatível com o alvo associado.",

@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "Este clip no tiene pistas numéricas incrustables para enlazar",
     "bbs.ui.forms.editors.modifiers.disabled": "Activa los modificadores en la configuración.",
     "bbs.ui.forms.editors.modifiers.empty": "No hay modificadores en esta forma.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "Aún no hay modificadores en esta categoría.",
     "bbs.ui.forms.editors.modifiers.enabled": "Activado",
     "bbs.ui.forms.editors.modifiers.envelope": "Envolvente",
     "bbs.ui.forms.editors.modifiers.incompatible": "Este modificador no es compatible con el objetivo asociado.",

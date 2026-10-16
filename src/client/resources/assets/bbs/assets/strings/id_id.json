@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "Klip ini tidak punya trek embed numerik untuk diikat",
     "bbs.ui.forms.editors.modifiers.disabled": "Aktifkan modifier di pengaturan.",
     "bbs.ui.forms.editors.modifiers.empty": "Tidak ada modifier pada form ini.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "Belum ada modifier di kategori ini.",
     "bbs.ui.forms.editors.modifiers.enabled": "Aktif",
     "bbs.ui.forms.editors.modifiers.envelope": "Envelope",
     "bbs.ui.forms.editors.modifiers.incompatible": "Modifier ini tidak kompatibel dengan target terkait.",

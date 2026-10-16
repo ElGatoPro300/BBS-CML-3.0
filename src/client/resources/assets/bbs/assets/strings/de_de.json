@@ -1410,6 +1410,7 @@
     "bbs.ui.forms.editors.modifiers.clip_pick_ineligible": "Dieser Clip hat keine numerischen Embed-Spuren zum Binden",
     "bbs.ui.forms.editors.modifiers.disabled": "Modifikatoren in den Einstellungen aktivieren.",
     "bbs.ui.forms.editors.modifiers.empty": "Keine Modifikatoren auf dieser Form.",
+    "bbs.ui.forms.editors.modifiers.empty_category": "In dieser Kategorie gibt es noch keine Modifikatoren.",
     "bbs.ui.forms.editors.modifiers.enabled": "Aktiviert",
     "bbs.ui.forms.editors.modifiers.envelope": "Hüllkurve",
     "bbs.ui.forms.editors.modifiers.incompatible": "Dieser Modifikator ist mit dem zugehörigen Ziel nicht kompatibel.",
