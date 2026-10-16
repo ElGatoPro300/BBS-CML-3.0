@@ -99,6 +99,12 @@ public class UIModifiersTimelineView extends UIElement
      */
     private double stickyAnimatableTick = Double.NaN;
     private String stickyAnimatableInstanceId = "";
+    /**
+     * Session-only: sheet+tick preferred across modifier-group fold. Child sheets
+     * are not interactive while collapsed, so collapse falls back to the package
+     * row; expand re-applies this snapshot (not persisted to film data).
+     */
+    private SelectionRestore preferredFoldSelection;
 
     public UIModifiersTimelineView(ModifierTimelineHost host)
     {
@@ -187,6 +193,7 @@ public class UIModifiersTimelineView extends UIElement
         /* Shared edit target keeps mounted panels across host swaps — drop stale ones. */
         if (identityChanged)
         {
+            this.preferredFoldSelection = null;
             this.dismissEditPanel();
         }
 
@@ -652,13 +659,35 @@ public class UIModifiersTimelineView extends UIElement
 
         if (group instanceof ModifierTrackGroup modifierGroup)
         {
+            boolean expanding = !group.collapsed;
+            SelectionRestore beforeFold = this.captureSelectionForSheetRebuild();
+
+            /* Remember the pre-fold sheet while collapsing (often a dope child). */
+            if (!expanding
+                && beforeFold != null
+                && modifierGroup.instanceId.equals(beforeFold.instanceId))
+            {
+                this.preferredFoldSelection = beforeFold;
+            }
+
             BBSSettings.editorLayoutSettings.setModifierTrackFolded(
                 ModifiersConstants.modifierTrackFoldKey(modifierGroup.instanceId),
                 group.collapsed
             );
-            /* Package sheet swaps amount ↔ enabled; rebuild sheets. */
-            this.dismissEditPanel();
+            /* Package sheet swaps amount ↔ enabled; rebuild sheets (keeps selection capture). */
             this.forceResync();
+
+            if (expanding
+                && this.preferredFoldSelection != null
+                && modifierGroup.instanceId.equals(this.preferredFoldSelection.instanceId))
+            {
+                this.reselectAfterFingerprintRebuild(
+                    this.preferredFoldSelection.instanceId,
+                    this.preferredFoldSelection.sheetId,
+                    this.preferredFoldSelection.tick
+                );
+                this.preferredFoldSelection = null;
+            }
 
             return;
         }
