@@ -50,7 +50,7 @@ or PR descriptions.
 | Tier | Meaning | Typical effort |
 |---|---|---|
 | **S — Simple** | DATA-only, single scope, sequential local transform compose and/or additive numeric deltas, no instance fork, standard keyframes | Small; mirrors Translate / Shake-style modifiers |
-| **M — Moderate** | Multiple scopes or component masks, formulas (Math profile), compact/expanded tracks | Medium; extra UI + parser context |
+| **M — Moderate** | Multiple scopes or component masks, formulas (Math profile), fold package / multi-track | Medium; extra UI + parser context |
 | **L — Large** | RENDER integration, compositing, Iris/Sodium constraints, per-instance evaluation | Large; adapter-heavy, shader/offscreen passes |
 | **R — Research / deferred** | Depends on unfinished pipeline (custom shaders, deep mesh deform) | Spike first; may be blocked |
 
@@ -215,7 +215,8 @@ When wiring tracks, respect the architecture doc:
 
 * Stack order = track list order (bottom → top evaluation).
 * Reorder: drag handle, context **move track up/down**, form editor list.
-* Per track: hover-only **drag** + **compact/expanded** icons in the title strip.
+* Per track: hover-only **drag** handle; **fold chevron** for package vs nested tracks
+  ([modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md)).
 * Film Modifiers timeline has **workspace categories** (planned): **Replay
   modifiers** (per selected replay) vs **Clip modifiers** (film-owned stack).
   Form editor holds slots + static defaults (Properties = REPLAY scope).
@@ -262,7 +263,7 @@ UI-only work does not change domain `evaluate()` semantics.
 
 - [ ] `./gradlew runClient` — form editor defaults + film replay keyframes.
 - [ ] Reorder tracks; confirm visual/behavior change when order matters.
-- [ ] Compact and expanded track modes for animatable params.
+- [ ] Fold package vs unfolded multi-track for animatable params.
 - [ ] Old film/replay without modifier: no behavior change.
 - [ ] Export/preview if modifier affects pixels (RENDER).
 

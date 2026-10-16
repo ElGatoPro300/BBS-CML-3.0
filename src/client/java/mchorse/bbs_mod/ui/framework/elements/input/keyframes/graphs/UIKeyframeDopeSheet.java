@@ -918,23 +918,28 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
     {
         int lx = this.keyframes.area.x;
         int relX = context.mouseX - lx;
-        int chromeW = chrome.hasDragHandle(element) ? 36 : 18;
+        boolean hasDrag = chrome.hasDragHandle(element);
+        boolean hasExpand = chrome.hasExpandToggle(element);
+        int chromeW = (hasDrag ? 18 : 0) + (hasExpand ? 18 : 0);
 
-        if (relX < 0 || relX >= chromeW)
+        if (chromeW <= 0 || relX < 0 || relX >= chromeW)
         {
             return false;
         }
 
-        if (chrome.hasDragHandle(element) && relX < 18)
+        if (hasDrag && relX < 18)
         {
             return chrome.onBeginDrag(element, context.mouseY, this.getDopeSheetY());
         }
 
-        int expandStart = chrome.hasDragHandle(element) ? 18 : 0;
-
-        if (relX >= expandStart && relX < expandStart + 18)
+        if (hasExpand)
         {
-            return chrome.onToggleExpand(element);
+            int expandStart = hasDrag ? 18 : 0;
+
+            if (relX >= expandStart && relX < expandStart + 18)
+            {
+                return chrome.onToggleExpand(element);
+            }
         }
 
         return false;
@@ -1412,17 +1417,29 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             return 0;
         }
 
-        return chrome.hasDragHandle(element) ? 36 : 18;
+        int pad = 0;
+
+        if (chrome.hasDragHandle(element))
+        {
+            pad += 18;
+        }
+
+        if (chrome.hasExpandToggle(element))
+        {
+            pad += 18;
+        }
+
+        return pad;
     }
 
     private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
     {
         boolean hasDrag = chrome.hasDragHandle(element);
-        /* Match handleChromeClick: drag [0,18), expand [18,36) or [0,18). */
+        boolean hasExpand = chrome.hasExpandToggle(element);
         int dragX = lx;
         int expandX = hasDrag ? lx + 18 : lx;
         boolean dragHover = hasDrag && rowHover && context.mouseX >= dragX && context.mouseX < dragX + 18;
-        boolean expandHover = rowHover && context.mouseX >= expandX && context.mouseX < expandX + 18;
+        boolean expandHover = hasExpand && rowHover && context.mouseX >= expandX && context.mouseX < expandX + 18;
         int muted = Colors.setA(Colors.WHITE, 0.5F);
         int dragTint = dragHover ? Colors.WHITE : muted;
         int expandTint = expandHover ? Colors.WHITE : muted;
@@ -1432,7 +1449,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             context.batcher.icon(chrome.dragIcon(), dragTint, dragX, my - 8);
         }
 
-        context.batcher.icon(chrome.expandIcon(chrome.isExpanded(element)), expandTint, expandX, my - 8);
+        if (hasExpand)
+        {
+            context.batcher.icon(chrome.expandIcon(chrome.isExpanded(element)), expandTint, expandX, my - 8);
+        }
     }
 
     private int renderElements(UIContext context, Matrix4f matrix, Area area, List<UIKeyframeElement> elements, int offset, int y)

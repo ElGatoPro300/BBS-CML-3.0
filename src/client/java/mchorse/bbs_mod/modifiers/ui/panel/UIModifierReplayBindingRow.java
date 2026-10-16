@@ -7,8 +7,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
@@ -566,15 +565,20 @@ public class UIModifierReplayBindingRow extends UISection
             return false;
         }
 
-        ModifierKeyframeMaps maps = this.sink.getMaps();
-
-        if (maps == null || this.instanceId.isEmpty())
+        if (this.sink.getMaps() == null || this.instanceId.isEmpty())
         {
             return false;
         }
 
-        /* Compact bank: single weight chrome; expanded package uses companion tracks. */
-        return maps.getActiveBank(this.instanceId) == ModifierKeyframeBank.COMPACT;
+        /* Folded package: in-section weight chrome; unfolded uses companion tracks. */
+        if (BBSSettings.editorLayoutSettings == null)
+        {
+            return true;
+        }
+
+        return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
+            ModifiersConstants.modifierTrackFoldKey(this.instanceId), true
+        );
     }
 
     private List<String> numericChannelOptions()

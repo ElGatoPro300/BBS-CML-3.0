@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
@@ -16,17 +15,15 @@ import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 /**
- * Hover drag + compact/expanded controls for the modifiers timeline label strip.
+ * Hover drag handle for the modifiers timeline label strip. Fold detail is the
+ * group chevron (not a bank mode toggle).
  */
 public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 {
     public static final int HANDLE_W = 18;
-    public static final int EXPAND_W = 18;
-    public static final int CHROME_W = HANDLE_W + EXPAND_W;
+    public static final int CHROME_W = HANDLE_W;
 
     private final Supplier<ModifierTrackListModel> model;
-    /** Receives instance id; host seeds bank + flips active flag + resyncs. */
-    private final Consumer<String> onExpandToggleRequest;
     private final Runnable onReorderCommitted;
     private final Consumer<UIKeyframeElement> onHeaderSelect;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
@@ -34,19 +31,17 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
-        Consumer<String> onExpandToggleRequest,
         Runnable onReorderCommitted,
         Consumer<UIKeyframeElement> onHeaderSelect
     )
     {
         this.model = model;
-        this.onExpandToggleRequest = onExpandToggleRequest;
         this.onReorderCommitted = onReorderCommitted;
         this.onHeaderSelect = onHeaderSelect;
     }
 
     /**
-     * Pixel heights of each concat top-level row (compact sheet or expanded group).
+     * Pixel heights of each concat top-level row (modifier group header).
      */
     public void setTopLevelHeights(Supplier<List<Integer>> topLevelHeights)
     {
@@ -56,20 +51,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean applies(UIKeyframeElement element)
     {
-        /* Top-level package (compact) or expanded group header only — not param children. */
-        if (element instanceof ModifierTrackGroup)
-        {
-            return true;
-        }
-
-        if (element instanceof UIKeyframeSheet sheet)
-        {
-            String id = ModifierKeyframePaths.extractInstanceId(sheet.id);
-
-            return !id.isEmpty() && !this.isExpandedId(id);
-        }
-
-        return false;
+        return element instanceof ModifierTrackGroup;
     }
 
     @Override
@@ -88,18 +70,19 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
-        /* Allow drag when any two tracks exist (form + film can cross). */
         return trackModel.entryCount() > 1;
+    }
+
+    @Override
+    public boolean hasExpandToggle(UIKeyframeElement element)
+    {
+        return false;
     }
 
     @Override
     public boolean isExpanded(UIKeyframeElement element)
     {
-        String id = this.instanceId(element);
-
-        return id != null
-            && BBSSettings.editorLayoutSettings != null
-            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(id);
+        return false;
     }
 
     @Override
@@ -111,22 +94,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public Icon expandIcon(boolean expanded)
     {
-        return expanded ? Icons.VERTICAL_ARROW : Icons.LIST;
+        return Icons.LIST;
     }
 
     @Override
     public boolean onToggleExpand(UIKeyframeElement element)
     {
-        String id = this.instanceId(element);
-
-        if (id == null || this.onExpandToggleRequest == null)
-        {
-            return false;
-        }
-
-        this.onExpandToggleRequest.accept(id);
-
-        return true;
+        return false;
     }
 
     @Override
@@ -215,8 +189,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
         }
 
-        /* Compact sheets already show ownership via sheet.icon(); groups need it here.
-         * Shift left when the dope sheet also draws a fold arrow at lx+w-16. */
+        /* Groups need ownership icon here; shift left for the fold arrow. */
         if (element instanceof ModifierTrackGroup group && group.ownershipIcon != null && th >= 12)
         {
             int iconX = !group.children.isEmpty() ? lx + w - 34 : lx + w - 16;
@@ -245,11 +218,5 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         }
 
         return null;
-    }
-
-    private boolean isExpandedId(String instanceId)
-    {
-        return BBSSettings.editorLayoutSettings != null
-            && BBSSettings.editorLayoutSettings.isModifierTrackExpanded(instanceId);
     }
 }

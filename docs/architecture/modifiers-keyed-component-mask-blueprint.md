@@ -54,26 +54,29 @@
 
 ## 3. Data model
 
-### 3.1 Channel paths (dual banks — approach B)
+### 3.1 Channel paths (expanded bank + fold UI)
 
-Compact and expanded timeline modes use **isolated** keyframe banks so edits in
-one mode cannot contaminate the other (2.2-like separation).
+Timeline always uses a **multi-track sheet tree** (`ModifierTrackGroup` +
+children). The group **fold** chooses package UI vs visible children — not a
+second keyframe bank.
 
 ```text
-instances/<instanceId>/<bank>/<paramId>              # amount, speed, …
-instances/<instanceId>/<bank>/mask/<componentId>     # translate_x, …
-instances/<instanceId>/<bank>/scope/form             # 0…1
-instances/<instanceId>/<bank>/scope/limb             # 0…1
-instances/<instanceId>/<bank>/targets/<limbPath>     # limb/head, …, 0…1
+instances/<instanceId>/expanded/<paramId>              # amount, speed, …
+instances/<instanceId>/expanded/mask/<componentId>     # translate_x, …
+instances/<instanceId>/expanded/scope/form             # 0…1
+instances/<instanceId>/expanded/scope/limb             # 0…1
+instances/<instanceId>/expanded/targets/<limbPath>     # limb/head, …, 0…1
 ```
 
-where `<bank>` is `compact` or `expanded` (`ModifierKeyframeBank`).
+**Active bank:** always forced to `ModifierKeyframeBank.EXPANDED` on sync/sheet
+build (`ensureExpandedBank`). Resolvers still take a bank argument for path
+helpers; in practice they read `expanded/`. The `compact/` path segment and
+`ModifierKeyframeBank.COMPACT` remain in the enum for dormant/legacy reads —
+**no UI writes COMPACT**, no compact↔expanded toggle, no migration.
 
-**Active bank (P1):** playback, sink writes, sheet build, companions, and weight
-resolvers use only the **active** bank for that instance. Flag lives in
-`ModifierKeyframeMaps` under serialized key `__active_banks` (missing →
-`compact`). Layout chrome (`ValueEditorLayout.expanded_modifier_tracks`) is a
-**UI mirror only** — not the source of truth.
+Fold state lives in `ValueEditorLayout.modifier_track_folds` (default
+**collapsed** = package / column-sync UI). See
+[modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md).
 
 API on `ModifierKeyframePaths` (all take `ModifierKeyframeBank`):
 
@@ -84,20 +87,16 @@ Path spelling **`mask/`**, **`scope/`**, and **`targets/`** under the bank
 segment are fixed. **Bone target channels are never shown as dope child rows**
 (inspector-only).
 
-#### Bank switch seed (S2 — locked)
+#### Bank switch seed (S2 — dormant)
 
-On compact↔expanded toggle, if the **destination** bank has no non-empty
-channels for that instance, `ModifierKeyframeBankSeeder.seedOnceIfEmpty`
-inserts **one key per channel at the current tick**, sampling the **source**
-bank (params, scope, mask, targets). Destination already populated → no-op
-(no overwrite, no curve clone). **No migration** of legacy flat paths.
+`ModifierKeyframeBankSeeder` remains for optional follow-up cleanup. The UI no
+longer flips banks, so S2 is not invoked from the timeline. **No migration** of
+legacy flat or `compact/` paths in this landing.
 
 #### Future alternative (S1 — not implemented)
 
-If product later wants full-curve parity on first expand, replace S2 with a
-one-shot **clone** of all source-bank channels into the empty dest bank
-(preserve ticks/interp), still without bidirectional live sync. Document only;
-do not implement unless re-signed.
+If product later wants full-curve parity tooling between dormant banks, replace
+with a one-shot **clone** — document only; do not implement unless re-signed.
 
 ### 3.2 Mask weight semantics
 
@@ -227,29 +226,35 @@ Allow float writes for `mask/*` and `scope/*` **without** instance
 Batch via `UIKeyframes` cache/submit. Same sink rules on **film and
 animation-state** timelines (sign-off).
 
-### 5.4 Dope sheet tracks (expanded)
+### 5.4 Dope sheet tracks (always multi-track + fold)
 
 **Dope child rows are only** `IModifierType.getDopeTrackParams()` (Shake:
 `amount`, `speed`). Mask / scope / targets stay **inspector-only** — no dope
 rows (earlier mask/scope dope rows are **rejected**; leave any legacy channels
-in maps, simply do not show them).
+in maps, simply do not show them). Children are **always built** (even when
+folded) so interpolation stays coherent.
 
-**Package parent row:** expanded group header is backed by the `enabled`
-channel (`UIKeyframeGroup.packageSheet`). Envelope stays in parent chrome only
-(no envelope dope row).
+**Package parent row:**
+
+* **Unfolded:** group header backed by `enabled` (`UIKeyframeGroup.packageSheet`).
+* **Folded (default):** package sheet is the first dope param (usually `amount`)
+  with compact column-sync; children/companions stay hidden in the list.
+
+Envelope stays in parent chrome only (no envelope dope row).
 
 ### 5.5 Multi-track inspector ownership
 
-When a modifier is in **expanded / multiple tracks** mode:
+When the modifier group is **unfolded**:
 
 1. **Parent / package track** (`enabled`) is visible, has keys, and is selectable.
 2. Selecting a parent key (or header) shows **common chrome only**: enabled,
    envelope, **mask**, **scope**, limb tree — **not** amount/speed rows.
 3. Selecting a **dope child** (`amount` / `speed` / …) shows **factory only**:
    param **label above** + primary value field moved **down** (`IKey` titles).
-4. Compact mode: one package track (first dope param) + full inspector as today.
+4. **Folded:** package track (first dope param) + full inspector (ex-compact);
+   scope/limb/binding weights use inspector chrome, not companion rows.
 5. Optional setting `bbs.config.modifiers.show_companion_tracks` (default
-   **off**): when on, expanded multi-track nests companions under foldable
+   **off**): when on, unfolded multi-track nests companions under foldable
    subgroups (empty subgroups omitted):
    - **Masks**: independent **Scope Form** and **Scope Limb** weight tracks
      first (each factory 0…1 with its own interp), then mask weights ordered
@@ -258,22 +263,22 @@ When a modifier is in **expanded / multiple tracks** mode:
    - **Limbs**: per-bone `targets/*` rows (sorted by path), factory 0…1.
    - Mask/target side panels stay factory-only (clamped **0…1**).
    - Fold state persists in `ValueEditorLayout.modifier_track_folds`
-     (main modifier default **expanded**; Masks/Limbs default **collapsed**).
-   - Expanded modifier header also has a fold arrow (children hide/show)
-     separate from the multi-track bank toggle.
+     (main modifier default **collapsed**; Masks/Limbs default **collapsed**).
+   - Group fold chevron is the only package↔detail control (no bank mode button).
 
 #### Column sync (parent ↔ dope children)
 
 | Action | Effect |
 |--------|--------|
 | Move parent T → T' | Move dope children + inspector companions. **S1** coalesce deferred to mouse-up / dirty nudge (not mid-drag — overlapping another key on the same track must not delete it live). Same path for dope drag **and** tick trackpad (`moveSelectedBy`). |
-| Move dope child T → T' (expanded) | Ensure bound parent at T'; orphan cleanup at T; **C1** no companion move (dest chrome stays); param coalesce on submit / dirty |
-| Move compact visible track T → T' | Compact’s single track is the first dope param (usually `amount`) and is a **column anchor**: move sibling dope + inspector companions + bind `enabled` (same undo cache/expander as parent). |
+| Move dope child T → T' (unfolded) | Ensure bound parent at T'; orphan cleanup at T; **C1** no companion move (dest chrome stays); param coalesce on submit / dirty |
+| Move folded package track T → T' | First dope param (usually `amount`) is a **column anchor**: move sibling dope + inspector companions + bind `enabled` (same undo cache/expander as parent). |
 | Delete parent at T | Delete dope-child keys at T (+ inspector companions) |
-| Delete compact visible key at T | Wipe sibling dope + companions + orphan `enabled` at T (mirrored parent delete) |
-| Delete last dope child at T (expanded) | Delete orphan parent `enabled` at T |
-| Insert parent at T | Seed missing dope-child keys at T (sampled values) |
-| Insert dope child at T | Seed missing parent `enabled` at T if absent |
+| Delete folded package key at T | Wipe sibling dope + companions + orphan `enabled` at T (mirrored parent delete) |
+| Delete last dope child at T (unfolded) | Delete orphan parent `enabled` at T |
+| Insert parent at T | Seed missing dope-child keys at T (sampled values) + pin missing companions (scope/mask/targets/replay/phase extras) |
+| Insert folded package at T | Same as parent insert (first dope param is column anchor) |
+| Insert dope child at T (unfolded) | Seed missing parent `enabled` at T if absent; **no** companion seed (C1) |
 | Scale / spread / round / stack / paste / sink write | Same invariant via `ModifierColumnInvariant` (`afterParamWrite` / `afterPaste` / `repairInstance`) — not only `moveSelectedBy` |
 
 Same-tick coalesce (`coalesceKeep`) must remove **silently** (`KeyframeChannel.remove(i, false)`). Notifying mid-merge during `preSubmit` poisons film undo `oldValue` with the temporary dual-key-at-dest state, so Ctrl+Z leaves two keys at the merge tick instead of restoring the pre-drag column.
@@ -395,11 +400,12 @@ Functional reference only — no monolith paste.
       (MTI).
 - [ ] Limb bones = keyed `targets/<limbPath>` × `scope/limb` (no bone dope rows).
 - [ ] Form editor still instance defaults only.
-- [ ] Expanded multi-track: parent track visible; common UI on parent; children
+- [ ] Unfolded multi-track: parent track visible; common UI on parent; children
       factory-only with labeled value; **no** individual bone tracks.
+- [ ] Folded package: first dope param + column sync; children built but hidden.
 - [ ] Film and animation-state share sink rules.
-- [ ] Ownership / cleanup cover `mask/`, `scope/`, and `targets/` under both banks; remove clears `__active_banks` entry.
-- [ ] Compact↔expanded: isolated banks; first visit to empty bank seeds via S2; subsequent toggles keep each bank’s keys.
+- [ ] Ownership / cleanup cover `mask/`, `scope/`, and `targets/` under `expanded/`; remove clears `__active_banks` entry.
+- [ ] Active bank always `expanded/`; fold chevron only (no bank mode button).
 - [ ] Domain free of `net.minecraft.*`; imports organized.
 
 ---
@@ -410,11 +416,11 @@ Functional reference only — no monolith paste.
 |---|----------|
 | 1 | **Keyed scope** via dual floats `scope/form` + `scope/limb`; dual apply; mid-fade coexistence OK. |
 | 1b | **MTI amount×scope:** playback uses `interp(amount×w)` per scope (not `interp(a)×interp(w)`), so Form+amt0 → Limb+amt1 does not shake the form mid-fade. |
-| 2 | Multi-track parent (`enabled`) holds common UI; dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync + undo A (invisible cache); S1 parent merge; C1 expanded child merge; **compact visible track = column anchor** (siblings + companions move/delete with it); tick field = same as drag. |
+| 2 | Multi-track parent holds common UI when unfolded (`enabled`); dope children = `getDopeTrackParams()` only (factory + label). **No** mask/scope/bone dope rows. Column sync + undo A (invisible cache); S1 parent merge; C1 unfolded child merge; **folded package track = column anchor** (siblings + companions move/delete with it); tick field = same as drag. |
 | 3 | Toggle ON when `w ≥ 0.5` — **visual only**. |
 | 4 | **Same rules** on animation-state Modifiers timeline. |
-| 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under dual banks (UI ownership does not rename paths). |
-| 6 | **Dual banks (approach B / P1):** `instances/<id>/{compact\|expanded}/…`; active bank in maps `__active_banks`; playback + edits use active bank only. |
-| 7 | **Bank seed S2:** empty dest ← one-shot sample from source at toggle tick; S1 (full curve clone) deferred as future alt. |
+| 5 | Paths **`mask/`**, **`scope/`**, and **`targets/`** under `expanded/` (UI ownership does not rename paths). |
+| 6 | **Expanded bank + fold UI:** keys under `instances/<id>/expanded/…`; active bank forced EXPANDED; fold = package vs children (see fold-unify blueprint). `compact/` dormant. |
+| 7 | **Bank seed S2:** dormant (no bank flip from UI); S1 (full curve clone) deferred as future alt. |
 | + | All transitions obey **per-keyframe interpolation** on those float channels. |
 | + | Limb bones keyed as per-path floats; edited via inspector tree only. |

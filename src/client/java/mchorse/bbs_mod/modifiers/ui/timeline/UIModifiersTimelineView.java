@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBankSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionMove;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeCompanionRemove;
@@ -107,7 +106,6 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel = new ModifierTrackListModel();
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
-            this::toggleModifierKeyframeBank,
             this::afterStackChange,
             this::openModifierInspectorFromHeader
         );
@@ -252,72 +250,6 @@ public class UIModifiersTimelineView extends UIElement
     {
         this.lastFingerprint = "";
         this.sync();
-    }
-
-    /**
-     * Compact ↔ expanded (approach B / P1): flip active bank on maps, S2-seed
-     * the destination once if empty, mirror UI layout, rebuild sheets.
-     * Drops the side panel (stale across banks), then re-picks the column-anchor
-     * key at the same tick when one was selected (session only).
-     */
-    private void toggleModifierKeyframeBank(String instanceId)
-    {
-        if (instanceId == null || instanceId.isEmpty())
-        {
-            return;
-        }
-
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-        Modifier modifier = this.trackModel.findModifier(instanceId);
-
-        if (maps == null || modifier == null)
-        {
-            return;
-        }
-
-        ModifierKeyframeBank current = maps.getActiveBank(instanceId);
-        ModifierKeyframeBank next = current == ModifierKeyframeBank.EXPANDED
-            ? ModifierKeyframeBank.COMPACT
-            : ModifierKeyframeBank.EXPANDED;
-        Keyframe selected = this.keyframeEditor.view.getGraph() == null
-            ? null
-            : this.keyframeEditor.view.getGraph().getSelected();
-        boolean restoreSelection = selected != null;
-        float tick = selected != null
-            ? selected.getTick()
-            : this.keyframeEditor.view.getTick();
-        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
-
-        /* Always clear — expanded common-chrome vs compact full inspector diverge. */
-        this.dismissEditPanel();
-
-        ModifierKeyframeBankSeeder.seedOnceIfEmpty(
-            this.host.getKeyframeContext(),
-            maps,
-            instanceId,
-            current,
-            next,
-            tick,
-            modifier,
-            type
-        );
-        maps.setActiveBank(instanceId, next);
-
-        if (BBSSettings.editorLayoutSettings != null)
-        {
-            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(
-                instanceId,
-                next == ModifierKeyframeBank.EXPANDED
-            );
-        }
-
-        this.host.onModified();
-        this.forceResync();
-
-        if (restoreSelection)
-        {
-            this.reselectColumnAnchor(instanceId, tick);
-        }
     }
 
     /**
@@ -469,7 +401,9 @@ public class UIModifiersTimelineView extends UIElement
                 continue;
             }
 
-            if (ModifierKeyframeColumnSync.isColumnAnchorParam(maps, instanceId, type, paramId))
+            if (ModifierKeyframeColumnSync.isColumnAnchorParam(
+                type, paramId, this.isTrackGroupCollapsed(instanceId)
+            ))
             {
                 return sheet;
             }
@@ -584,7 +518,7 @@ public class UIModifiersTimelineView extends UIElement
         float tick = (float) this.resolveAnimatableTick(modifier);
         String instanceId = modifier.instanceId.get();
         ModifierKeyframeBank bank = maps == null
-            ? ModifierKeyframeBank.COMPACT
+            ? ModifierKeyframeBank.EXPANDED
             : maps.getActiveBank(instanceId);
         ModifierKeyframeContext context = this.host.getKeyframeContext();
 
@@ -663,24 +597,14 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        /* Mirror maps active-bank flags into layout chrome (UI affordance only). */
-        if (BBSSettings.editorLayoutSettings != null)
+        for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
         {
-            for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
-            {
-                String instanceId = entry.modifier().instanceId.get();
-
-                BBSSettings.editorLayoutSettings.setModifierTrackExpanded(
-                    instanceId,
-                    maps.isExpandedBankActive(instanceId)
-                );
-            }
+            maps.ensureExpandedBank(entry.modifier().instanceId.get());
         }
 
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
             this.trackModel.getEntries(),
             maps,
-            maps::isExpandedBankActive,
             this::ownershipIcon,
             this.host.getForm()
         );
@@ -689,6 +613,24 @@ public class UIModifiersTimelineView extends UIElement
         {
             this.keyframeEditor.view.addElement(element);
         }
+    }
+
+    /** Folded modifier group → compact package UI (default true). */
+    private boolean isTrackGroupCollapsed(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return true;
+        }
+
+        if (BBSSettings.editorLayoutSettings == null)
+        {
+            return true;
+        }
+
+        return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
+            ModifiersConstants.modifierTrackFoldKey(instanceId), true
+        );
     }
 
     private Icon ownershipIcon(ModifierTrackOwnership ownership)
@@ -714,6 +656,9 @@ public class UIModifiersTimelineView extends UIElement
                 ModifiersConstants.modifierTrackFoldKey(modifierGroup.instanceId),
                 group.collapsed
             );
+            /* Package sheet swaps amount ↔ enabled; rebuild sheets. */
+            this.dismissEditPanel();
+            this.forceResync();
 
             return;
         }
@@ -744,12 +689,13 @@ public class UIModifiersTimelineView extends UIElement
         {
             String id = entry.modifier().instanceId.get();
 
-            if (maps == null || !maps.isExpandedBankActive(id))
+            if (maps == null)
             {
                 continue;
             }
 
             builder.append(id).append('\n');
+            builder.append(this.isTrackGroupCollapsed(id) ? 'C' : 'E').append('\n');
             builder.append('S').append(entry.modifier().targetFilter.getScope().id).append('\n');
 
             ModifierKeyframeBank bank = maps.getActiveBank(id);
@@ -1004,10 +950,8 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
-        return maps != null
-            && maps.isExpandedBankActive(instanceId)
+        return !this.isTrackGroupCollapsed(instanceId)
             && ModifierKeyframeColumnSync.isPackageParam(paramId);
     }
 
@@ -1022,19 +966,13 @@ public class UIModifiersTimelineView extends UIElement
         String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
 
         if (instanceId.isEmpty() || paramId.isEmpty()
+            || this.isTrackGroupCollapsed(instanceId)
             || ModifierKeyframeColumnSync.isPackageParam(paramId)
             || ModifierKeyframePaths.isMaskPath(sheet.id)
             || ModifierKeyframePaths.isScopePath(sheet.id)
             || ModifierKeyframePaths.isTargetPath(sheet.id)
             || ModifierKeyframePaths.isReplayPath(sheet.id)
             || ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
-        {
-            return false;
-        }
-
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-
-        if (maps == null || !maps.isExpandedBankActive(instanceId))
         {
             return false;
         }
@@ -1053,7 +991,7 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Expanded companion weight rows (scope / mask / targets / replay bindings):
+     * Unfolded companion weight rows (scope / mask / targets / replay bindings):
      * factory-only numeric weights clamped 0…1 — never the full modifier inspector.
      */
     private boolean isExpandedCompanionWeightSheet(UIKeyframeSheet sheet)
@@ -1065,22 +1003,15 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
 
-        if (instanceId.isEmpty())
+        if (instanceId.isEmpty() || this.isTrackGroupCollapsed(instanceId))
         {
             return false;
         }
 
-        if (!ModifierKeyframePaths.isMaskPath(sheet.id)
-            && !ModifierKeyframePaths.isScopePath(sheet.id)
-            && !ModifierKeyframePaths.isTargetPath(sheet.id)
-            && !ModifierKeyframePaths.isReplayPath(sheet.id))
-        {
-            return false;
-        }
-
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-
-        return maps != null && maps.isExpandedBankActive(instanceId);
+        return ModifierKeyframePaths.isMaskPath(sheet.id)
+            || ModifierKeyframePaths.isScopePath(sheet.id)
+            || ModifierKeyframePaths.isTargetPath(sheet.id)
+            || ModifierKeyframePaths.isReplayPath(sheet.id);
     }
 
     /** Shake Phase extras ({@code phase/limb/…}, later bindings): unbounded factory-only. */
@@ -1093,14 +1024,7 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
 
-        if (instanceId.isEmpty())
-        {
-            return false;
-        }
-
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-
-        return maps != null && maps.isExpandedBankActive(instanceId);
+        return !instanceId.isEmpty() && !this.isTrackGroupCollapsed(instanceId);
     }
 
     private IKey paramLabelForSheet(UIKeyframeSheet sheet)
@@ -1159,10 +1083,7 @@ public class UIModifiersTimelineView extends UIElement
             instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
         }
 
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-        boolean commonOnly = instanceId != null
-            && maps != null
-            && maps.isExpandedBankActive(instanceId);
+        boolean commonOnly = instanceId != null && !this.isTrackGroupCollapsed(instanceId);
         UIElement panel = this.asScrollableSidePanel(
             this.createModifierInspectorForInstance(instanceId, commonOnly)
         );
@@ -1291,7 +1212,8 @@ public class UIModifiersTimelineView extends UIElement
             modifier,
             paramId,
             sourceTick,
-            destTick
+            destTick,
+            this.isTrackGroupCollapsed(instanceId)
         );
         this.host.onModified();
     }
@@ -1365,6 +1287,8 @@ public class UIModifiersTimelineView extends UIElement
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
         float diff = destTick - sourceTick;
 
+        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
+
         if (ModifierKeyframeColumnSync.isPackageParam(paramId))
         {
             ModifierKeyframeColumnSync.moveChildrenWithParent(
@@ -1372,7 +1296,7 @@ public class UIModifiersTimelineView extends UIElement
             );
             ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
         }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
         {
             ModifierKeyframeColumnSync.moveOtherDopeParams(
                 maps, instanceId, type, paramId, sourceTick, diff
@@ -1413,8 +1337,9 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
         boolean columnAnchor = ModifierKeyframeColumnSync.isColumnAnchorParam(
-            maps, instanceId, type, paramId
+            type, paramId, collapsed
         );
 
         if (!columnAnchor)
@@ -1422,7 +1347,7 @@ public class UIModifiersTimelineView extends UIElement
             ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
             ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
         }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
         {
             /* Compact amount move: keep enabled parent bound to the new tick. */
             ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
@@ -1523,7 +1448,9 @@ public class UIModifiersTimelineView extends UIElement
         Keyframe keep
     )
     {
-        if (ModifierKeyframeColumnSync.isColumnAnchorParam(maps, instanceId, type, paramId))
+        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
+
+        if (ModifierKeyframeColumnSync.isColumnAnchorParam(type, paramId, collapsed))
         {
             Keyframe packageKeep = ModifierKeyframeColumnSync.isPackageParam(paramId) ? keep : null;
 
@@ -1531,7 +1458,7 @@ public class UIModifiersTimelineView extends UIElement
                 maps, instanceId, type, destTick, packageKeep
             );
 
-            if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+            if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
             {
                 ModifierKeyframeColumnSync.coalesceKeep(sheet.channel, destTick, keep);
             }
@@ -1592,7 +1519,9 @@ public class UIModifiersTimelineView extends UIElement
             );
             ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
         }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(maps, instanceId, type, paramId))
+        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(
+            type, paramId, this.isTrackGroupCollapsed(instanceId)
+        ))
         {
             ModifierKeyframeColumnSync.removeOtherDopeParams(
                 maps, instanceId, type, paramId, sourceTick
@@ -1652,7 +1581,15 @@ public class UIModifiersTimelineView extends UIElement
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
 
-        ModifierColumnInvariant.afterParamWrite(maps, modifier, type, paramId, tick);
+        ModifierColumnInvariant.afterParamWrite(
+            maps,
+            modifier,
+            type,
+            paramId,
+            tick,
+            this.isTrackGroupCollapsed(instanceId),
+            this.host.getKeyframeContext()
+        );
         ModifierScopeChannelSeeder.pinExclusiveScopeAtTick(
             maps,
             instanceId,

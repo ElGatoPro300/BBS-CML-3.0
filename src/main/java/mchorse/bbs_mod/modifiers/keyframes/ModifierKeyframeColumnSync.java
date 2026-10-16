@@ -39,24 +39,16 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Compact UI backs the single visible track with the first dope param
-     * ({@code amount}). That track is the column anchor: moving/deleting it
-     * must relocate/wipe sibling dope + inspector companions like the expanded
-     * {@code enabled} parent (C1 still applies to expanded dope children).
+     * Folded multi-track package (ex-compact): first dope param backs the
+     * visible parent row and is the column anchor while the group is collapsed.
      */
     public static boolean isCompactVisibleParam(
-        ModifierKeyframeMaps maps,
-        String instanceId,
         IModifierType type,
-        String paramId
+        String paramId,
+        boolean trackGroupCollapsed
     )
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || paramId == null)
-        {
-            return false;
-        }
-
-        if (maps.isExpandedBankActive(instanceId))
+        if (!trackGroupCollapsed || paramId == null)
         {
             return false;
         }
@@ -67,14 +59,13 @@ public final class ModifierKeyframeColumnSync
     }
 
     public static boolean isColumnAnchorParam(
-        ModifierKeyframeMaps maps,
-        String instanceId,
         IModifierType type,
-        String paramId
+        String paramId,
+        boolean trackGroupCollapsed
     )
     {
         return isPackageParam(paramId)
-            || isCompactVisibleParam(maps, instanceId, type, paramId);
+            || isCompactVisibleParam(type, paramId, trackGroupCollapsed);
     }
 
     public static void moveChildrenWithParent(
@@ -291,7 +282,12 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * After insert: parent seeds missing dope children; child seeds missing parent.
+     * After insert: package (or folded compact-visible) seeds missing dope
+     * siblings; a dope child seeds missing {@code enabled} parent.
+     *
+     * @param trackGroupCollapsed when true, the first dope param is the
+     *                            visible package row and acts as a column
+     *                            anchor (same seed as {@code enabled}).
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void ensureColumnOnInsert(
@@ -300,7 +296,8 @@ public final class ModifierKeyframeColumnSync
         Modifier modifier,
         IModifierType type,
         String insertedParamId,
-        float tick
+        float tick,
+        boolean trackGroupCollapsed
     )
     {
         if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null)
@@ -308,42 +305,16 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+        boolean columnAnchor = isPackageParam(insertedParamId)
+            || isCompactVisibleParam(type, insertedParamId, trackGroupCollapsed);
 
-        if (isPackageParam(insertedParamId))
+        if (columnAnchor)
         {
-            for (String paramId : dopeParams(type))
+            seedMissingDopeAt(maps, instanceId, modifier, type, tick);
+
+            if (!isPackageParam(insertedParamId))
             {
-                BaseValue field = modifier.get(paramId);
-
-                if (!(field instanceof BaseKeyframeFactoryValue<?> factoryValue))
-                {
-                    continue;
-                }
-
-                String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
-                KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
-
-                if (channel == null || hasKeyAt(channel, tick))
-                {
-                    continue;
-                }
-
-                Object fallback = factoryValue.get();
-                Object value = fallback;
-                Object interpolated = channel.isEmpty()
-                    ? null
-                    : channel.interpolate(tick, fallback);
-
-                if (interpolated != null)
-                {
-                    value = interpolated;
-                }
-
-                if (value != null)
-                {
-                    channel.insert(tick, value, false);
-                }
+                ensureParentAt(maps, instanceId, modifier, tick);
             }
 
             return;
@@ -355,6 +326,52 @@ public final class ModifierKeyframeColumnSync
         }
 
         ensureParentAt(maps, instanceId, modifier, tick);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static void seedMissingDopeAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        Modifier modifier,
+        IModifierType type,
+        float tick
+    )
+    {
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            BaseValue field = modifier.get(paramId);
+
+            if (!(field instanceof BaseKeyframeFactoryValue<?> factoryValue))
+            {
+                continue;
+            }
+
+            String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
+            KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
+
+            if (channel == null || hasKeyAt(channel, tick))
+            {
+                continue;
+            }
+
+            Object fallback = factoryValue.get();
+            Object value = fallback;
+            Object interpolated = channel.isEmpty()
+                ? null
+                : channel.interpolate(tick, fallback);
+
+            if (interpolated != null)
+            {
+                value = interpolated;
+            }
+
+            if (value != null)
+            {
+                channel.insert(tick, value, false);
+            }
+        }
     }
 
     private static boolean hasDopeKeyAt(

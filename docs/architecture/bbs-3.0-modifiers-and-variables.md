@@ -143,7 +143,7 @@ flowchart TD
 | Surface | When it is used | What it allows |
 |---|---|---|
 | **Form Editor → Modifiers** | Editing a form directly (no replay required) | Add/remove modifiers, configure scope, set static defaults, reorder stack |
-| **Film → Modifiers timeline** | Film open, replay selected | Animate modifier parameters on the **replay**; reorder stack; compact/expanded tracks |
+| **Film → Modifiers timeline** | Film open, replay selected | Animate modifier parameters on the **replay**; reorder stack; fold package vs multi-track |
 | **Animation state editor → Modifiers timeline** (planned) | Form or model block, animation states open | Animate modifier parameters on the **selected animation state**; same track UX as film modifiers timeline |
 
 ### Animation state editor — dual timeline UI (planned)
@@ -574,57 +574,43 @@ remain on the same menu as implemented for other timelines.
 
 ### Track header controls (hover icons)
 
-The left **track title** strip for each modifier row has two optional icons,
-shown only while the pointer hovers that track's title area (not the keyframe
-lane on the right):
+The left **track title** strip for each modifier row shows an optional drag
+handle while the pointer hovers that track's title area (not the keyframe lane
+on the right). Detail (package vs multi-track) is controlled by the **group fold
+chevron**, not a bank-mode button.
 
 ```
 ┌─ Modifiers timeline — track title strip (hover) ─────────────┐
-│  [::] [≡]  ☑ Shake · Limb · …                    (keyframes) │
+│  [::]  ▶ ☑ Shake · Limb · …                      (keyframes) │
 │   ^    ^                                                     │
-│ drag  compact/expanded                                       │
+│ drag  fold (package ↔ children)                              │
 └──────────────────────────────────────────────────────────────┘
 ```
 
 | Control | Placement | Interaction |
 |---|---|---|
 | **Drag handle** | Leftmost in the title strip | Reorder stack (see above). |
-| **Compact / expanded mode** | Immediately to the right of the drag handle, still left-aligned before the track title | **Icon button** (not a toggle switch). Clicks cycle or flip between compact and expanded display for that modifier only. |
+| **Fold chevron** | Group header (standard keyframe group arrow) | Collapse = package / column-sync UI (ex-compact); unfold = children + companions. |
 
 **Visibility and color**
 
-* Both icons are **hidden by default**.
-* They appear when the cursor hovers the **individual track row** in the
-  left-hand title/name region.
+* The drag handle is **hidden by default** and appears on hover over the
+  left-hand title/name region (when the stack has more than one modifier).
 * Default icon tint: **muted white-gray** (timeline chrome secondary color).
 * On hover over the icon itself: **full white** (primary interactive affordance).
 
-**Compact vs expanded modes**
+**Folded vs unfolded (always multi-track model)**
 
-| Mode | Behavior |
+| Fold | Behavior |
 |---|---|
-| **Compact** (default) | One track / keyframe package holding all animatable parameters of that modifier together |
-| **Expanded** | Parent track with nested child tracks, one per animatable parameter |
+| **Collapsed** (default) | Package sheet uses the first dope param (usually `amount`) with compact column-sync; children and companions stay in the model but are hidden in the list |
+| **Unfolded** | Parent package is `enabled`; nested child tracks per animatable param + Phase / companions when enabled |
 
-The mode icon should reflect the current state (two distinct glyphs or one icon
-with a subtle expanded-state variant — exact art TBD). Behavior matches the
-Image camera clip pattern: single bundled keyframe package vs per-property
-channels.
-
-Expanded-mode parent track:
-
-* Remains the modifier header (enable, reorder, scope summary).
-* Child tracks indent under the parent in the track list.
-* Parent may still expose shared controls (`enabled`, `envelope`) when useful;
-  animatable parameters live on child tracks.
-
-Persistence: compact vs expanded is **per modifier instance** on the **film
-replay** modifiers timeline **and** on the **animation state** Modifiers view
-(same UX). **Approach B:** each mode owns an isolated keyframe bank under
-`instances/<id>/{compact|expanded}/…`; the active bank is stored in maps
-`__active_banks` (layout chrome mirrors it). First switch into an empty bank
-seeds one sample at the playhead (**S2**). Playback evaluates only the active
-bank. Implementation phase: **4e** (+ keyed-mask dual-bank landing).
+Keys always live under the **`expanded/`** bank path. The legacy `compact/`
+bank enum remains dormant (no UI toggle, no migration). Fold state persists per
+instance in `ValueEditorLayout.modifier_track_folds` (default folded). Same UX
+on **film replay**, **clip**, and **animation state** Modifiers views. See
+[modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md).
 
 ### Modifier parameter keyframes (numeric and boolean)
 
@@ -1492,7 +1478,7 @@ Icon-only timeline tab redesign remains a separate 3.0 UI task.
 * Per-instance evaluation API on `ModifierContext` (Array + procedural).
 * Exact **serialization** package for replay vs `AnimationState` modifier key maps (reuse `FormProperties` pattern vs new `ModifierKeyframeMaps` type).
 * Scale modifier semantics (add / multiply / offset-from-identity).
-* Compact/expanded track iconography and click behavior.
+* Track fold default / companion fold policy polish (see fold-unify blueprint).
 * `FORM_DEFAULTS` optional scrub preview in form-only Modifiers UI.
 * Illusions migration priority; Custom Shaders deferred.
 * Variable rename propagation; add-modifier picker tabs vs scroll-only categories.
@@ -1520,8 +1506,7 @@ Summary:
 * Per-instance evaluation API on `ModifierContext` (index, count, seed) for
   Array + procedural modifiers.
 * Exact scale overlay semantics (add / multiply / offset-from-identity).
-* Compact/expanded icon glyphs and whether click toggles vs cycles modes.
-* Whether expanded parent track always binds to `envelope` or `enabled`.
+* Whether unfolded parent track always binds to `envelope` or `enabled`.
 * Keybind shortcuts for move track up/down (optional; context menu + drag are v1).
 * Whether add-modifier picker uses tabs like camera clips or scrollable category
   sections only.

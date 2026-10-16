@@ -60,10 +60,10 @@ ephemeral pose copies for pose-track bindings.
    - **Pose:** shared T/R/S mask toggles + bone tree (no body parts) + Phase per
      selected bone (summed with binding Phase + general Phase).
 6. Optional weights (companion-gated):
-   - Setting **Show companion tracks** + **expanded** bank → **Masks**, **Limbs**,
-     and **Bindings** subgroups for **every** chrome scope (empty channels included).
-     **Ámbito** weights (`scope/form|limb|replay`) live under Masks; binding leaves
-     under Bindings (`replay/<bindingId>/…`).
+   - Setting **Show companion tracks** + **unfolded** modifier group → **Masks**,
+     **Limbs**, and **Bindings** subgroups for **every** chrome scope (empty
+     channels included). **Ámbito** weights (`scope/form|limb|replay`) live under
+     Masks; binding leaves under Bindings (`replay/<bindingId>/…`).
    - Setting **Auto-fold companion groups by scope** (default on): cycling the
      parent scope button auto-folds those subgroups (overwrites prior fold
      state): Form → Masks↑ Limbs↓ Bindings↓ · Limb → Masks↑ Limbs↑ Bindings↓ ·
@@ -76,11 +76,11 @@ ephemeral pose copies for pose-track bindings.
      two at **0**.
    - Companions **off** → no companion subgroups (sheet builder skips
      `appendCompanionSubgroups`; Phase is unaffected).
-   - **Compact** bank → single weight trackpad on the binding when a channel is on
-     (same spirit as compact limb weight).
+   - **Folded** group → single weight trackpad on the binding when a channel is on
+     (same spirit as folded limb weight).
    - First dope key on an empty weight channel seeds **1** (same as empty-channel
      overlay fallback); drag can still go to **0**.
-7. Expanded dope **Phase** subgroup (always built, independent of companions)
+7. Dope **Phase** subgroup (always built when unfolded, independent of companions)
    lists general `phase`, `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 
 Undo: structural binding list edits and scope changes go through the Value

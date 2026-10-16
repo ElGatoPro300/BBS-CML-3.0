@@ -6,8 +6,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -905,8 +904,8 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
-     * Compact bank + companion-tracks setting: playhead weight for the focused
-     * checked limb. Expanded mode uses Miembros companion tracks instead.
+     * Folded package + companion-tracks setting: playhead weight for the focused
+     * checked limb. Unfolded groups use Miembros companion tracks instead.
      */
     private boolean shouldOfferCompactLimbWeight()
     {
@@ -921,14 +920,19 @@ public abstract class UIModifierPanel extends UIElement
             return false;
         }
 
-        ModifierKeyframeMaps maps = this.animatableSink.getMaps();
-
-        if (maps == null)
+        if (this.animatableSink.getMaps() == null)
         {
             return false;
         }
 
-        return maps.getActiveBank(this.modifier.instanceId.get()) == ModifierKeyframeBank.COMPACT;
+        if (BBSSettings.editorLayoutSettings == null)
+        {
+            return true;
+        }
+
+        return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
+            ModifiersConstants.modifierTrackFoldKey(this.modifier.instanceId.get()), true
+        );
     }
 
     private void refreshLimbWeightChrome()

@@ -13,6 +13,15 @@ public interface IKeyframeTrackHeaderChrome
 
     public boolean hasDragHandle(UIKeyframeElement element);
 
+    /**
+     * When false, the dope label strip omits the compact/expanded mode icon
+     * (fold is owned by the group chevron instead).
+     */
+    public default boolean hasExpandToggle(UIKeyframeElement element)
+    {
+        return true;
+    }
+
     public boolean isExpanded(UIKeyframeElement element);
 
     public Icon dragIcon();

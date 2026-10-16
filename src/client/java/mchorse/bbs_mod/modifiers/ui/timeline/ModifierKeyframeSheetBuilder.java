@@ -38,16 +38,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Function;
-import java.util.function.Predicate;
 
 /**
- * Builds dope-sheet rows for modifier instances: compact package or expanded
- * parent ({@code enabled}) + {@link IModifierType#getDopeTrackParams()} children.
- * Optional setting nests companion channels under Masks / Limbs / Bindings for
- * every chrome scope (empty channels included). Scope-button changes auto-fold
- * those subgroups ({@link ModifierCompanionFoldPolicy}); missing fold keys use
- * the same matrix as defaults. Shake {@code phase} stays always-visible and
- * not companion-gated.
+ * Builds dope-sheet rows for modifier instances as a multi-track
+ * {@link ModifierTrackGroup}: package parent + dope children (+ optional
+ * companions). Folded group uses compact package UI (first dope param);
+ * expanded uses {@code enabled} package + visible children. Always builds
+ * children so keys stay coherent while collapsed.
  */
 public final class ModifierKeyframeSheetBuilder
 {
@@ -60,17 +57,15 @@ public final class ModifierKeyframeSheetBuilder
     public static List<UIKeyframeElement> buildElements(
         List<ModifierTrackListModel.Entry> entries,
         ModifierKeyframeMaps maps,
-        Predicate<String> expanded,
         Function<ModifierTrackOwnership, Icon> ownershipIcon
     )
     {
-        return buildElements(entries, maps, expanded, ownershipIcon, null);
+        return buildElements(entries, maps, ownershipIcon, null);
     }
 
     public static List<UIKeyframeElement> buildElements(
         List<ModifierTrackListModel.Entry> entries,
         ModifierKeyframeMaps maps,
-        Predicate<String> expanded,
         Function<ModifierTrackOwnership, Icon> ownershipIcon,
         Form form
     )
@@ -92,94 +87,67 @@ public final class ModifierKeyframeSheetBuilder
             IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(modInstance.getType());
             List<String> dopeParams = dopeTrackParams(type);
             String instanceId = modInstance.instanceId.get();
-            boolean isExpanded = expanded != null && expanded.test(instanceId);
+
+            maps.ensureExpandedBank(instanceId);
+
             IKey title = descriptor != null ? descriptor.getDisplayName() : IKey.constant(modInstance.getType().toString());
             int color = descriptor != null ? descriptor.getMenuAccentColor() : 0xa9b5cf;
             Icon badge = ownershipIcon == null ? null : ownershipIcon.apply(entry.ownership());
+            ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);
 
-            if (isExpanded)
-            {
-                ModifierTrackGroup group = new ModifierTrackGroup(instanceId, title, color, badge);
-
-                group.collapsed = layout != null
-                    && layout.isModifierTrackFolded(ModifiersConstants.modifierTrackFoldKey(instanceId), false);
-
-                UIKeyframeSheet packageSheet = createParamSheet(
-                    modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
+            /* Default collapsed = compact package UI until the user unfolds. */
+            group.collapsed = layout == null
+                || layout.isModifierTrackFolded(
+                    ModifiersConstants.modifierTrackFoldKey(instanceId), true
                 );
 
-                if (packageSheet != null)
+            String packageParam = group.collapsed && !dopeParams.isEmpty()
+                ? dopeParams.get(0)
+                : ModifierKeyframeColumnSync.PACKAGE_PARAM;
+            UIKeyframeSheet packageSheet = createParamSheet(
+                modInstance, maps, packageParam, descriptor, color, false, badge
+            );
+
+            if (packageSheet != null)
+            {
+                packageSheet.title = title;
+                group.packageSheet = packageSheet;
+            }
+
+            for (String paramId : dopeParams)
+            {
+                /* General phase sheet nests under the Phase subgroup. */
+                if (PHASE_PARAM.equals(paramId))
                 {
-                    packageSheet.title = title;
-                    group.packageSheet = packageSheet;
+                    continue;
                 }
 
-                for (String paramId : dopeParams)
+                /* Folded package already shows the first dope param — skip duplicate. */
+                if (group.collapsed && paramId.equals(packageParam))
                 {
-                    /* General phase sheet nests under the Phase subgroup. */
-                    if (PHASE_PARAM.equals(paramId))
-                    {
-                        continue;
-                    }
-
-                    UIKeyframeSheet child = createParamSheet(
-                        modInstance, maps, paramId, descriptor, color, true, null
-                    );
-
-                    if (child != null)
-                    {
-                        group.add(child);
-                    }
+                    continue;
                 }
 
-                appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout);
+                UIKeyframeSheet child = createParamSheet(
+                    modInstance, maps, paramId, descriptor, color, true, null
+                );
 
-                if (showCompanionTracks)
+                if (child != null)
                 {
-                    appendCompanionSubgroups(group, modInstance, maps, type, color, layout, form);
-                }
-
-                if (group.packageSheet != null || !group.children.isEmpty())
-                {
-                    elements.add(group);
+                    group.add(child);
                 }
             }
-            else if (!dopeParams.isEmpty())
+
+            appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout);
+
+            if (showCompanionTracks)
             {
-                /* Compact package: first dope param backs the single track. */
-                UIKeyframeSheet sheet = createParamSheet(
-                    modInstance, maps, dopeParams.get(0), descriptor, color, false, badge
-                );
-
-                if (sheet != null)
-                {
-                    sheet.title = title;
-                    elements.add(sheet);
-                }
-                else
-                {
-                    UIKeyframeSheet header = createParamSheet(
-                        modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
-                    );
-
-                    if (header != null)
-                    {
-                        header.title = title;
-                        elements.add(header);
-                    }
-                }
+                appendCompanionSubgroups(group, modInstance, maps, type, color, layout, form);
             }
-            else
-            {
-                UIKeyframeSheet header = createParamSheet(
-                    modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
-                );
 
-                if (header != null)
-                {
-                    header.title = title;
-                    elements.add(header);
-                }
+            if (group.packageSheet != null || !group.children.isEmpty())
+            {
+                elements.add(group);
             }
         }
 

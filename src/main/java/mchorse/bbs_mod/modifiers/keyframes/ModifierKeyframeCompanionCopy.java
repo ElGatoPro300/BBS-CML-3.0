@@ -13,10 +13,13 @@ import java.util.List;
 import java.util.Set;
 
 /**
- * Copies inspector-only companion channels ({@code scope/*}, {@code mask/*},
- * {@code targets/*}, {@code replay/*}) from one tick to another by sampling
- * resolved weights at the source tick. Used when dope-track keys are
- * duplicated/pasted.
+ * Copies / seeds inspector-only companion channels ({@code scope/*},
+ * {@code mask/*}, {@code targets/*}, {@code replay/*}, phase extras) by
+ * sampling resolved weights at a source tick.
+ *
+ * <p>Used when dope-track keys are duplicated/pasted ({@link #copyTick}) or
+ * when a column-anchor insert must pin companions at the new tick
+ * ({@link #seedMissingAtTick}).</p>
  *
  * <p>Scope copies the resolved Form / Limb / Replay weights at the source tick
  * (independent multipliers; may be mixed).</p>
@@ -40,12 +43,51 @@ public final class ModifierKeyframeCompanionCopy
         float destTick
     )
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty())
+        if (Math.abs(sourceTick - destTick) <= TICK_EPSILON)
         {
             return;
         }
 
-        if (Math.abs(sourceTick - destTick) <= TICK_EPSILON)
+        transferAt(
+            context, maps, instanceId, type, filter, componentMask,
+            sourceTick, destTick, false
+        );
+    }
+
+    /**
+     * Pin missing companion keys at {@code tick} (column-anchor insert).
+     * Samples resolved weights at that tick; skips paths that already have a
+     * key there.
+     */
+    public static void seedMissingAtTick(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        ModifierTargetFilter filter,
+        ModifierComponentMask componentMask,
+        float tick
+    )
+    {
+        transferAt(
+            context, maps, instanceId, type, filter, componentMask,
+            tick, tick, true
+        );
+    }
+
+    private static void transferAt(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        ModifierTargetFilter filter,
+        ModifierComponentMask componentMask,
+        float sourceTick,
+        float destTick,
+        boolean seedOnlyMissing
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
         {
             return;
         }
@@ -59,28 +101,40 @@ public final class ModifierKeyframeCompanionCopy
                 ModifierKeyframePaths.scopeFormPath(instanceId, bank),
                 ModifierScopeWeights.resolveForm(context, maps, instanceId, sourceTick, filter),
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
             copyFloatPath(
                 maps,
                 ModifierKeyframePaths.scopeLimbPath(instanceId, bank),
                 ModifierScopeWeights.resolveLimb(context, maps, instanceId, sourceTick, filter),
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
             copyFloatPath(
                 maps,
                 ModifierKeyframePaths.scopeReplayPath(instanceId, bank),
                 ModifierScopeWeights.resolveReplay(context, maps, instanceId, sourceTick, filter),
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
         }
 
-        copyMaskCompanions(context, maps, instanceId, type, filter, componentMask, sourceTick, destTick);
-        copyTargetCompanions(context, maps, instanceId, filter, sourceTick, destTick);
-        copyReplayCompanions(context, maps, instanceId, sourceTick, destTick);
-        copyPhaseExtras(context, maps, instanceId, filter, sourceTick, destTick);
+        copyMaskCompanions(
+            context, maps, instanceId, type, filter, componentMask,
+            sourceTick, destTick, seedOnlyMissing
+        );
+        copyTargetCompanions(
+            context, maps, instanceId, filter, sourceTick, destTick, seedOnlyMissing
+        );
+        copyReplayCompanions(
+            context, maps, instanceId, sourceTick, destTick, seedOnlyMissing
+        );
+        copyPhaseExtras(
+            context, maps, instanceId, filter, sourceTick, destTick, seedOnlyMissing
+        );
     }
 
     private static void copyPhaseExtras(
@@ -89,7 +143,8 @@ public final class ModifierKeyframeCompanionCopy
         String instanceId,
         ModifierTargetFilter filter,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         Set<String> formTargets = filter == null ? Set.of() : filter.targets.get();
@@ -102,7 +157,8 @@ public final class ModifierKeyframeCompanionCopy
                 ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
                 ModifierPhaseExtras.resolveLimb(context, maps, instanceId, limbPath, sourceTick),
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
         }
 
@@ -118,7 +174,7 @@ public final class ModifierKeyframeCompanionCopy
 
             float value = ModifierKeyframeResolver.resolveFloat(context, maps, path, sourceTick, 0F);
 
-            copySparsePhasePath(maps, path, value, sourceTick, destTick);
+            copySparsePhasePath(maps, path, value, sourceTick, destTick, seedOnlyMissing);
         });
     }
 
@@ -127,7 +183,8 @@ public final class ModifierKeyframeCompanionCopy
         String path,
         float value,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         KeyframeChannel<?> existing = maps.get(path);
@@ -137,7 +194,7 @@ public final class ModifierKeyframeCompanionCopy
             return;
         }
 
-        copyFloatPath(maps, path, value, sourceTick, destTick);
+        copyFloatPath(maps, path, value, sourceTick, destTick, seedOnlyMissing);
     }
 
     private static void copyReplayCompanions(
@@ -145,7 +202,8 @@ public final class ModifierKeyframeCompanionCopy
         ModifierKeyframeMaps maps,
         String instanceId,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
@@ -162,7 +220,7 @@ public final class ModifierKeyframeCompanionCopy
                 context, maps, path, sourceTick, 1F
             );
 
-            copyFloatPath(maps, path, value, sourceTick, destTick);
+            copyFloatPath(maps, path, value, sourceTick, destTick, seedOnlyMissing);
         });
     }
 
@@ -174,7 +232,8 @@ public final class ModifierKeyframeCompanionCopy
         ModifierTargetFilter filter,
         ModifierComponentMask componentMask,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         Set<String> componentIds = new HashSet<>();
@@ -244,7 +303,8 @@ public final class ModifierKeyframeCompanionCopy
                 ModifierKeyframePaths.maskPath(instanceId, bank, componentId),
                 value,
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
         }
     }
@@ -255,7 +315,8 @@ public final class ModifierKeyframeCompanionCopy
         String instanceId,
         ModifierTargetFilter filter,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         Set<String> limbPaths = new HashSet<>();
@@ -302,7 +363,8 @@ public final class ModifierKeyframeCompanionCopy
                 ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
                 value,
                 sourceTick,
-                destTick
+                destTick,
+                seedOnlyMissing
             );
         }
     }
@@ -313,7 +375,8 @@ public final class ModifierKeyframeCompanionCopy
         String path,
         float value,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean seedOnlyMissing
     )
     {
         if (path == null || path.isEmpty())
@@ -328,11 +391,16 @@ public final class ModifierKeyframeCompanionCopy
             return;
         }
 
+        if (seedOnlyMissing && findKeyAt(channel, destTick) != null)
+        {
+            return;
+        }
+
         Keyframe<Float> sourceKey = findKeyAt(channel, sourceTick);
         int index = channel.insert(destTick, value, false);
         Keyframe<Float> inserted = channel.get(index);
 
-        if (inserted != null && sourceKey != null)
+        if (inserted != null && sourceKey != null && Math.abs(sourceTick - destTick) > TICK_EPSILON)
         {
             inserted.copyOverExtra(sourceKey);
         }

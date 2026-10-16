@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -286,7 +288,15 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         channel.insert(tick, value, !useCacheSubmit);
-        ModifierColumnInvariant.afterParamWrite(this.maps, this.modifier, type, paramId, tick);
+        ModifierColumnInvariant.afterParamWrite(
+            this.maps,
+            this.modifier,
+            type,
+            paramId,
+            tick,
+            this.isTrackGroupCollapsed(),
+            this.context
+        );
 
         if (paramId.startsWith("scope/") && value instanceof Float scopeValue)
         {
@@ -378,5 +388,25 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         }
 
         return null;
+    }
+
+    /** Folded package → compact column seed on amount (and siblings). */
+    private boolean isTrackGroupCollapsed()
+    {
+        String instanceId = this.modifier.instanceId.get();
+
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return true;
+        }
+
+        if (BBSSettings.editorLayoutSettings == null)
+        {
+            return true;
+        }
+
+        return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
+            ModifiersConstants.modifierTrackFoldKey(instanceId), true
+        );
     }
 }

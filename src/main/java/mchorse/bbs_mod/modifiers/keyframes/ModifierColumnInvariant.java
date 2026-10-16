@@ -29,13 +29,18 @@ public final class ModifierColumnInvariant
     /**
      * After a visible dope/package key is inserted or written at {@code tick}
      * (ctrl+click, sink, stack clone, …).
+     *
+     * @param trackGroupCollapsed folded package uses the first dope param as
+     *                            column anchor (seeds sibling dope + companions).
      */
     public static void afterParamWrite(
         ModifierKeyframeMaps maps,
         Modifier modifier,
         IModifierType type,
         String paramId,
-        float tick
+        float tick,
+        boolean trackGroupCollapsed,
+        ModifierKeyframeContext context
     )
     {
         if (maps == null || modifier == null || paramId == null || paramId.isEmpty())
@@ -51,9 +56,25 @@ public final class ModifierColumnInvariant
             return;
         }
 
+        String instanceId = modifier.instanceId.get();
+
         ModifierKeyframeColumnSync.ensureColumnOnInsert(
-            maps, modifier.instanceId.get(), modifier, type, paramId, tick
+            maps, instanceId, modifier, type, paramId, tick, trackGroupCollapsed
         );
+
+        if (context != null
+            && ModifierKeyframeColumnSync.isColumnAnchorParam(type, paramId, trackGroupCollapsed))
+        {
+            ModifierKeyframeCompanionCopy.seedMissingAtTick(
+                context,
+                maps,
+                instanceId,
+                type,
+                modifier.targetFilter,
+                modifier.componentMask,
+                tick
+            );
+        }
     }
 
     /**
@@ -69,7 +90,8 @@ public final class ModifierColumnInvariant
         Modifier modifier,
         String pastedParamId,
         float sourceTick,
-        float destTick
+        float destTick,
+        boolean trackGroupCollapsed
     )
     {
         if (maps == null || instanceId == null || instanceId.isEmpty())
@@ -83,7 +105,9 @@ public final class ModifierColumnInvariant
 
         if (modifier != null && pastedParamId != null && !pastedParamId.isEmpty())
         {
-            afterParamWrite(maps, modifier, type, pastedParamId, destTick);
+            afterParamWrite(
+                maps, modifier, type, pastedParamId, destTick, trackGroupCollapsed, context
+            );
         }
 
         repairInstance(maps, modifier, type);

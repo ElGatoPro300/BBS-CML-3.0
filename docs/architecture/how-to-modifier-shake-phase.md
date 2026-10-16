@@ -48,12 +48,12 @@ and/or different Phase values.
 
 ## Timeline (dope)
 
-Expanded bank: always-visible **Phase** subgroup under the modifier package
-(independent of **Show companion tracks**).
+Unfolded group: always-visible **Phase** subgroup under the modifier package
+(independent of **Show companion tracks**). Keys live under `expanded/`.
 
 | Sheet | When |
 |-------|------|
-| General `phase` | Always (also in compact dope siblings with amount/speed for column sync) |
+| General `phase` | Always (also a dope sibling with amount/speed for column sync) |
 | `phase/limb/…` | Limb targets in the filter (and keyed extras) |
 | `phase/bindings/<id>` | Replay binding exists |
 | `phase/bindings/<id>/bones/<bone>` | Pose binding + bone in binding |
@@ -62,8 +62,8 @@ Selecting a key on **amount / speed / general `phase` / `phase/…` extras** ope
 the keyframe factory only (no Replay binding list). Binding weight tracks under
 **Show companion tracks** are separate (`replay/<bindingId>/…`).
 
-Compact bank: package track still keys amount/speed/phase together; open expanded
-(or use the inspector) for extras.
+Folded package: parent track still keys amount/speed/phase together via column
+sync; unfold (or use the inspector) for Phase extras.
 
 ---
 

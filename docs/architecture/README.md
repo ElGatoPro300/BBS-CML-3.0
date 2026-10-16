@@ -37,6 +37,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [modifiers-replay-multitrack-binding-ui-fix.md](modifiers-replay-multitrack-binding-ui-fix.md) | Replay + multi-track binding side panel / weight keys; phases A–F |
 | [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
 | [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) | Keyed mask + dual scope weights + multi-track common chrome; **signed off** |
+| [modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md) | Fold = package UI; always multi-track / `expanded/` bank |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
 | [master_color_masks_plan.md](master_color_masks_plan.md) | Color Masks / Color Transforms redesign (Paint, Glow, grade) |
 | [cml2-to-cml3-feature-gap-study.md](cml2-to-cml3-feature-gap-study.md) | **Historical** gap catalog (superseded by the port roadmap for tracking) |

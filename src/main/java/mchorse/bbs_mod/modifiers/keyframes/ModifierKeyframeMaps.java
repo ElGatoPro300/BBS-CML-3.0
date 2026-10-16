@@ -32,7 +32,10 @@ public class ModifierKeyframeMaps extends ValueGroup
 
     /* Raw channel map for O(1) lookup; mirrors ValueGroup children for I/O */
     private final Map<String, KeyframeChannel<?>> channels = new HashMap<>();
-    /** Per-instance active bank; missing = {@link ModifierKeyframeBank#COMPACT}. */
+    /**
+     * Per-instance active bank; missing = {@link ModifierKeyframeBank#EXPANDED}
+     * (fold UI replaces compact bank; compact paths stay dormant).
+     */
     private final Map<String, ModifierKeyframeBank> activeBanks = new HashMap<>();
 
     public ModifierKeyframeMaps(String id)
@@ -44,12 +47,12 @@ public class ModifierKeyframeMaps extends ValueGroup
     {
         if (instanceId == null || instanceId.isEmpty())
         {
-            return ModifierKeyframeBank.COMPACT;
+            return ModifierKeyframeBank.EXPANDED;
         }
 
         ModifierKeyframeBank bank = this.activeBanks.get(instanceId);
 
-        return bank == null ? ModifierKeyframeBank.COMPACT : bank;
+        return bank == null ? ModifierKeyframeBank.EXPANDED : bank;
     }
 
     public void setActiveBank(String instanceId, ModifierKeyframeBank bank)
@@ -62,6 +65,24 @@ public class ModifierKeyframeMaps extends ValueGroup
         this.activeBanks.put(instanceId, bank);
         this.preNotify(0);
         this.postNotify(0);
+    }
+
+    /** Ensures playback/UI use the expanded bank (compact bank is unused). */
+    public void ensureExpandedBank(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        if (this.getActiveBank(instanceId) != ModifierKeyframeBank.EXPANDED)
+        {
+            this.setActiveBank(instanceId, ModifierKeyframeBank.EXPANDED);
+        }
+        else if (!this.activeBanks.containsKey(instanceId))
+        {
+            this.activeBanks.put(instanceId, ModifierKeyframeBank.EXPANDED);
+        }
     }
 
     public boolean isExpandedBankActive(String instanceId)
