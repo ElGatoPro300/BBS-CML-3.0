@@ -18,8 +18,6 @@ public class KeyframeSelection
     private KeyframeChannel channel;
     private Set<Integer> selected = new LinkedHashSet<>();
 
-    private List<Keyframe> tmp = new ArrayList<>();
-
     public KeyframeSelection(KeyframeChannel channel)
     {
         this.channel = channel;
@@ -149,9 +147,14 @@ public class KeyframeSelection
         return null;
     }
 
+    /**
+     * Snapshot of selected keyframes. Must return a fresh list: callers (and
+     * nested listeners during move notify) may call {@code getSelected()} again
+     * while iterating — a shared mutable buffer caused ConcurrentModificationException.
+     */
     public List<Keyframe> getSelected()
     {
-        this.tmp.clear();
+        List<Keyframe> out = new ArrayList<>(this.selected.size());
 
         for (Integer index : this.selected)
         {
@@ -159,11 +162,11 @@ public class KeyframeSelection
 
             if (keyframe != null)
             {
-                this.tmp.add(keyframe);
+                out.add(keyframe);
             }
         }
 
-        return this.tmp;
+        return out;
     }
 
     public Collection<Integer> getIndices()

@@ -1608,16 +1608,19 @@ public class UIModifiersTimelineView extends UIElement
         float diff = destTick - sourceTick;
 
         boolean collapsed = this.isTrackGroupCollapsed(instanceId);
+
         /*
          * Multi-select parent+children: setTickBy already moves selected sheets.
          * Column sync must skip those or children jump by 2×diff (undo would
-         * snapshot the wrong ticks).
+         * snapshot the wrong ticks). Gather excludes only for column anchors.
          */
-        Set<String> selectedDopeParams = this.selectedDopeParamIdsAt(instanceId, sourceTick);
-        Set<String> selectedChannelPaths = this.selectedModifierChannelPathsAt(instanceId, sourceTick);
-
         if (ModifierKeyframeColumnSync.isPackageParam(paramId))
         {
+            Set<String> selectedDopeParams = this.selectedDopeParamIdsAt(instanceId, sourceTick);
+            Set<String> selectedChannelPaths = this.selectedModifierChannelPathsAt(
+                instanceId, sourceTick
+            );
+
             ModifierKeyframeColumnSync.moveDopeParamsExcept(
                 maps, instanceId, type, sourceTick, diff, selectedDopeParams
             );
@@ -1627,6 +1630,11 @@ public class UIModifiersTimelineView extends UIElement
         }
         else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
         {
+            Set<String> selectedDopeParams = this.selectedDopeParamIdsAt(instanceId, sourceTick);
+            Set<String> selectedChannelPaths = this.selectedModifierChannelPathsAt(
+                instanceId, sourceTick
+            );
+
             selectedDopeParams.add(paramId);
             ModifierKeyframeColumnSync.moveDopeParamsExcept(
                 maps, instanceId, type, sourceTick, diff, selectedDopeParams
