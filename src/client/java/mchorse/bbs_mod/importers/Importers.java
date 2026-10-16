@@ -4,6 +4,7 @@ import mchorse.bbs_mod.importers.types.GIFImporter;
 import mchorse.bbs_mod.importers.types.IImporter;
 import mchorse.bbs_mod.importers.types.OldSkinImporter;
 import mchorse.bbs_mod.importers.types.PNGImporter;
+import mchorse.bbs_mod.importers.types.SceneImporter;
 import mchorse.bbs_mod.importers.types.ToPNGImporter;
 import mchorse.bbs_mod.importers.types.ToWAVImporter;
 import mchorse.bbs_mod.importers.types.WAVImporter;
@@ -32,6 +33,7 @@ public class Importers
 
     static
     {
+        importers.add(new SceneImporter());
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_JPEG, ".jpg", ".jpeg"));
         importers.add(new ToPNGImporter(UIKeys.IMPORTER_WEBP, ".webp"));
         importers.add(new ToWAVImporter(UIKeys.IMPORTER_MPEG, ".mp3", ".mp4"));

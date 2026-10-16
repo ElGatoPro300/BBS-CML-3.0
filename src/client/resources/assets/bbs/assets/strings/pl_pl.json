@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Czy łapanie elementów osi dla przesuwania, skalowania i rotacji jest włączone",
     "bbs.config.gizmos.gizmos_world_rendering": "Gadżety z renderowaniem świata",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Po włączeniu, gadżety edytora formularzy i wybieranie kości pozostają dostępne, gdy w edytorze bloków modelu jest włączone renderowanie świata (F7)",
+    "bbs.config.gizmos.model_picking_color": "Kolor zaznaczenia modeli",
+    "bbs.config.gizmos.model_picking_color-comment": "Kolor i krycie podświetlenia modeli. Alt przypisuje losowy kolor każdemu aktorowi pod kursorem do zwolnienia klawisza.",
     "bbs.config.gizmos.pose_pre_keyframes": "Tymczasowe klatki kluczowe pozy",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Wybranie kości wyświetla migającą klatkę kluczową w bieżącej klatce. Jest zapisywana dopiero po zmianie pozy.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Tryb obrotu kuli 3D",

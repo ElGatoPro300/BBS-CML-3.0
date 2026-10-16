@@ -88,7 +88,8 @@ public class BOBJArmature
     {
         for (BOBJBone bone : this.orderedBones)
         {
-            this.matrices[bone.index] = bone.compute();
+            Matrix4f destination = this.matrices[bone.index];
+            this.matrices[bone.index] = bone.compute(destination == null ? new Matrix4f() : destination);
         }
     }
 

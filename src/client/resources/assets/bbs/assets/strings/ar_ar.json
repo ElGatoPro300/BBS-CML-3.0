@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "تفعيل محاور التحريك والتدوير والتحجيم القابلة للسحب.",
     "bbs.config.gizmos.gizmos_world_rendering": "الأدوات مع تقديم العالم",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "عند التمكين، تظل أدوات محرر النماذج وانتقاء العظام متاحة أثناء تشغيل العرض العالمي (F7) في محرر قالب النموذج",
+    "bbs.config.gizmos.model_picking_color": "لون تحديد النماذج",
+    "bbs.config.gizmos.model_picking_color-comment": "لون تمييز النماذج وعتامته. يعيّن Alt لونًا عشوائيًا لكل ممثل يمر فوقه المؤشر حتى تحرير المفتاح.",
     "bbs.config.gizmos.pose_pre_keyframes": "الإطارات الرئيسية المؤقتة للوضعية",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "يُظهر تحديد عظمة إطارًا رئيسيًا وامضًا عند الإطار الحالي. يُحفظ فقط عند تعديل الوضعية.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "وضع تدوير الكرة 3D",
