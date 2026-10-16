@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Удалить привязку",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Привязки",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Все",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Внешний вид",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Деформация",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Генерация",

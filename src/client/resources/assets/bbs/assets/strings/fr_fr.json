@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Supprimer la liaison",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Liaisons",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Tous",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Apparence",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Déformation",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Générer",

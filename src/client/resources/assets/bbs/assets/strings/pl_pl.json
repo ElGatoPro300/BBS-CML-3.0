@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Usuń powiązanie",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Powiązania",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Wszystkie",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Wygląd",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformacja",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Generuj",

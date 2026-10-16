@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Bağlamanı sil",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Bağlamalar",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Hamısı",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Görünüş",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformasiya",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Yarat",

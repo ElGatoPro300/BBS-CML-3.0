@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "הסר קישור",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "קישורים",
+    "bbs.ui.forms.editors.modifiers.categories.all": "הכול",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "מראה",
     "bbs.ui.forms.editors.modifiers.categories.deform": "עיוות",
     "bbs.ui.forms.editors.modifiers.categories.generate": "יצירה",

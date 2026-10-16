@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "移除绑定",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "绑定",
+    "bbs.ui.forms.editors.modifiers.categories.all": "全部",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "外观",
     "bbs.ui.forms.editors.modifiers.categories.deform": "变形",
     "bbs.ui.forms.editors.modifiers.categories.generate": "生成",

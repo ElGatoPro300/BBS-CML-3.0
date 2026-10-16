@@ -10,8 +10,10 @@ import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
 import mchorse.bbs_mod.ui.utils.context.ColorfulContextAction;
+import mchorse.bbs_mod.ui.utils.context.ContextAction;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -29,6 +31,10 @@ import java.util.function.Predicate;
  */
 public class UIModifierPickerMenu extends UITabbedContextMenu
 {
+    private Tab allTab;
+    private UIModifierAllCategoriesView allView;
+    private ContextAction pending;
+
     public UIModifierPickerMenu(FormCapabilities capabilities, Consumer<Link> addCallback, Runnable onClose)
     {
         this(capabilities, null, addCallback, onClose);
@@ -49,6 +55,9 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             addCallback
         );
         this.setupTabs();
+
+        this.allView.relative(this).xy(0, 21).w(1F).h(1F, -21);
+        this.add(this.allView);
     }
 
     private void buildGroups(
@@ -69,6 +78,10 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             buckets.computeIfAbsent(type.getUiCategory(), (c) -> new ArrayList<>()).add(type);
         }
 
+        this.allTab = this.tab(UIKeys.MODIFIER_CATEGORY_ALL, Icons.LIST);
+
+        List<UIModifierAllCategoriesView.Column> columns = new ArrayList<>();
+
         for (ModifierUiCategory category : ModifierUiCategory.values())
         {
             List<IModifierType> types = buckets.get(category);
@@ -77,14 +90,98 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             if (types == null || types.isEmpty())
             {
                 this.addEmptyCategoryPlaceholder(tab);
-
-                continue;
             }
-
-            for (IModifierType type : types)
+            else
             {
-                this.addTypeAction(tab, type, capabilities, addCallback);
+                for (IModifierType type : types)
+                {
+                    this.addTypeAction(tab, type, capabilities, addCallback);
+                }
             }
+
+            columns.add(new UIModifierAllCategoriesView.Column(tab.actions));
+            this.allTab.actions.addAll(tab.actions);
+        }
+
+        this.allView = new UIModifierAllCategoriesView(this.actions.scroll.scrollItemSize, columns, this::pickFromAllView);
+    }
+
+    @Override
+    public void setTab(Tab targetTab)
+    {
+        super.setTab(targetTab);
+
+        boolean all = targetTab == this.allTab;
+
+        this.actions.setVisible(!all);
+        this.allView.setVisible(all);
+    }
+
+    @Override
+    protected int calculateWidth(UIContext context)
+    {
+        if (this.activeTab == this.allTab)
+        {
+            this.allView.layout();
+
+            return this.allView.getContentWidth();
+        }
+
+        return super.calculateWidth(context);
+    }
+
+    @Override
+    protected int calculateHeight()
+    {
+        if (this.activeTab == this.allTab)
+        {
+            return 21 + this.allView.getContentHeight();
+        }
+
+        return super.calculateHeight();
+    }
+
+    @Override
+    public boolean subMouseReleased(UIContext context)
+    {
+        if (this.pending != null)
+        {
+            ContextAction action = this.pending;
+
+            this.pending = null;
+
+            if (action.isEnabled() && action.runnable != null)
+            {
+                action.runnable.run();
+
+                if (action.closesMenu())
+                {
+                    this.removeFromParent();
+                }
+            }
+
+            return true;
+        }
+
+        return super.subMouseReleased(context);
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        super.render(context);
+
+        if (this.activeTab == this.allTab)
+        {
+            this.allView.renderOverflow(context);
+        }
+    }
+
+    private void pickFromAllView(List<ContextAction> selected)
+    {
+        if (!selected.isEmpty())
+        {
+            this.pending = selected.get(0);
         }
     }
 
@@ -98,6 +195,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         );
 
         placeholder.enabled(false);
+        placeholder.ellipsize();
         tab.action(placeholder);
     }
 
@@ -121,6 +219,7 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
         ColorfulContextAction action = new ColorfulContextAction(icon, label, runnable, color);
 
         action.enabled(ok);
+        action.ellipsize();
 
         if (!ok)
         {

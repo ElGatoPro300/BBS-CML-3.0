@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "바인딩 제거",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "바인딩",
+    "bbs.ui.forms.editors.modifiers.categories.all": "전체",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "외형",
     "bbs.ui.forms.editors.modifiers.categories.deform": "변형",
     "bbs.ui.forms.editors.modifiers.categories.generate": "생성",

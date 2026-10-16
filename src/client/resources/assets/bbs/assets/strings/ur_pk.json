@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "بائنڈنگ ہٹائیں",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "بائنڈنگز",
+    "bbs.ui.forms.editors.modifiers.categories.all": "تمام",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "ظاہری شکل",
     "bbs.ui.forms.editors.modifiers.categories.deform": "تبدیلیِ شکل",
     "bbs.ui.forms.editors.modifiers.categories.generate": "تخلیق",

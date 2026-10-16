@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Remover vínculo",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Vínculos",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Todos",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Aparência",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Deformação",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Gerar",

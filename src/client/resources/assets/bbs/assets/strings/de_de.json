@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Bindung entfernen",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Bindungen",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Alle",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Erscheinung",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Verformung",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Erzeugen",

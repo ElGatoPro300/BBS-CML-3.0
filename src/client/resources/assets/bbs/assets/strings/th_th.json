@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "ลบการผูก",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "การผูก",
+    "bbs.ui.forms.editors.modifiers.categories.all": "ทั้งหมด",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "ลักษณะ",
     "bbs.ui.forms.editors.modifiers.categories.deform": "เปลี่ยนรูป",
     "bbs.ui.forms.editors.modifiers.categories.generate": "สร้าง",

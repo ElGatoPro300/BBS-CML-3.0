@@ -1643,6 +1643,7 @@ public class UIKeys
         .load(BBSMod.getFactoryCameraClips().getStringKeys())
         .load(BBSMod.getFactoryActionClips().getStringKeys());
 
+    public static final IKey MODIFIER_CATEGORY_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.categories.all");
     public static final KeyCollection C_MODIFIER_CATEGORY = new KeyCollection("bbs.ui.forms.editors.modifiers.categories.^");
     public static final KeyCollection C_MODIFIER_TYPE = new KeyCollection("bbs.ui.forms.editors.modifiers.types.^");
 

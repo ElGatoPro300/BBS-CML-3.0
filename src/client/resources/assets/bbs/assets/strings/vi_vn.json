@@ -1398,6 +1398,7 @@
     "bbs.ui.forms.editors.modifiers.binding_remove": "Xóa liên kết",
     "bbs.ui.forms.editors.modifiers.binding_weight": "%s · %s",
     "bbs.ui.forms.editors.modifiers.bindings": "Liên kết",
+    "bbs.ui.forms.editors.modifiers.categories.all": "Tất cả",
     "bbs.ui.forms.editors.modifiers.categories.appearance": "Ngoại hình",
     "bbs.ui.forms.editors.modifiers.categories.deform": "Biến dạng",
     "bbs.ui.forms.editors.modifiers.categories.generate": "Tạo",

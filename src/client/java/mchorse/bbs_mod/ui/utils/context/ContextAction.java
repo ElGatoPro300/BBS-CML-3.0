@@ -17,6 +17,7 @@ public class ContextAction
     public int[] keys;
     public int order = -1;
     public boolean enabled = true;
+    public boolean ellipsize;
     public IKey tooltip;
     public int tooltipColor = Colors.WHITE;
 
@@ -37,6 +38,13 @@ public class ContextAction
     public boolean isEnabled()
     {
         return this.enabled;
+    }
+
+    public ContextAction ellipsize()
+    {
+        this.ellipsize = true;
+
+        return this;
     }
 
     public ContextAction tooltip(IKey tooltip)
@@ -97,8 +105,10 @@ public class ContextAction
         int iconColor = this.enabled ? Colors.WHITE : 0x80ffffff;
         int textColor = this.enabled ? Colors.WHITE : 0x80ffffff;
 
+        String label = this.ellipsize ? font.limitToWidth(this.label.get(), w - 22) : this.label.get();
+
         context.batcher.icon(this.icon, iconColor, x + 2, y + h / 2, 0, 0.5F);
-        context.batcher.text(this.label.get(), x + 22, y + (h - font.getHeight()) / 2 + 1, textColor, false);
+        context.batcher.text(label, x + 22, y + (h - font.getHeight()) / 2 + 1, textColor, false);
     }
 
     protected void renderBackground(UIContext context, int x, int y, int w, int h, boolean hover, boolean selected)
