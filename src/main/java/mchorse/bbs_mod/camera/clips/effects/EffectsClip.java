@@ -265,9 +265,11 @@ public class EffectsClip extends CameraClip
             if (!channel.isEmpty() && this.isGroupEnabled(getChannelCategory(channel.getId())))
             {
                 String id = channel.getId();
-                double sampled = this.animated.get()
-                    ? ModifierClipOverlay.sampleDouble(context, this, channel, tick)
+                double base = this.animated.get()
+                    ? channel.interpolate(tick)
                     : channel.interpolate(0F);
+                /* Static mode still gets CLIP overlays; in-range gate lives in resolveDelta. */
+                double sampled = ModifierClipOverlay.overlayDouble(context, this, id, base);
                 double target = EffectsParameters.finite(id, sampled);
                 double previous = values.getOrDefault(id, EffectsParameters.neutral(id));
                 values.put(id, previous + (target - previous) * factor);
