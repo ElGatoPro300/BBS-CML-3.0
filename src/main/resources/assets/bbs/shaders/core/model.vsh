@@ -1,7 +1,7 @@
 #version 150
 
 #moj_import <light.glsl>
-#moj_import <fog.glsl>
+#moj_import <bbs:bbs_model_fog.glsl>
 
 in vec3 Position;
 in vec4 Color;
@@ -16,7 +16,6 @@ uniform sampler2D Sampler2;
 uniform mat4 ModelViewMat;
 uniform mat3 NormalMat;
 uniform mat4 ProjMat;
-uniform mat3 IViewRotMat;
 uniform int FogShape;
 
 uniform vec3 Light0_Direction;
@@ -35,7 +34,7 @@ void main()
     bbsColorViewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
 
-    vertexDistance = fog_distance(Position, FogShape);
+    vertexDistance = bbsModelFogDistance(bbsColorViewPosition, FogShape);
     vec3 fixNormal = normalize(NormalMat * Normal);
     vertexColor = minecraft_mix_light(Light0_Direction, Light1_Direction, fixNormal, Color);
     lightMapColor = texelFetch(Sampler2, UV2 / 16, 0);
