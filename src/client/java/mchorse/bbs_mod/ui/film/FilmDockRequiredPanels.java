@@ -123,7 +123,7 @@ final class FilmDockRequiredPanels
 
         for (String id : present)
         {
-            if (!KNOWN_PANELS.contains(id))
+            if (!KNOWN_PANELS.contains(id) && !id.startsWith(FilmVideoWindows.PREFIX))
             {
                 out = EditorLayoutNode.copyWithRemovedPanel(out, id);
             }

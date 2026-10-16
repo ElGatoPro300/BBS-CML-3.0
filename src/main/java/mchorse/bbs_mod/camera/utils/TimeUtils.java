@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.camera.utils;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.utils.StringUtils;
+
+import java.util.Locale;
 
 public class TimeUtils
 {
@@ -49,10 +50,7 @@ public class TimeUtils
 
         if (mode == TimeMode.SECONDS)
         {
-            long seconds = (long) (ticks / 20D);
-            int milliseconds = (int) (ticks % 20 == 0 ? 0 : (ticks % 20) * 5D);
-
-            return seconds + "." + StringUtils.leftPad(String.valueOf(milliseconds), 2, "0");
+            return String.format(Locale.ROOT, "%.2f", ticks / 20D);
         }
         else if (mode == TimeMode.FRAMES)
         {

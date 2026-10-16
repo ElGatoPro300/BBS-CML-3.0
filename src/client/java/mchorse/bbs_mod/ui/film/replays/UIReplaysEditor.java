@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.film.Film;
+import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -439,6 +440,8 @@ public class UIReplaysEditor extends UIElement {
             );
             this.keyframeEditor.view.trackPickCancel(this.filmPanel.modifierTrackPick::cancel);
             this.keyframeEditor.view.context(menu -> {
+                UIKeyframeSheet clicked = this.keyframeEditor.view.getGraph().getSheet(this.getContext().mouseY);
+                PoseTrackMenus.add(menu, this.keyframeEditor.view.getDopeSheet(), clicked, this::updateChannelsList);
                 if (this.replay.form.get() instanceof ModelForm modelForm) {
                     int mouseY = this.getContext().mouseY;
                     UIKeyframeSheet sheet = this.keyframeEditor.view.getGraph().getSheet(mouseY);
@@ -482,9 +485,7 @@ public class UIReplaysEditor extends UIElement {
                     boolean isPoseTrack
                             = sheet != null
                             && sheet.channel.getFactory() == KeyframeFactories.POSE
-                            && (sheet.id.equals("pose")
-                            || sheet.id.endsWith(FormUtils.PATH_SEPARATOR + "pose"))
-                            && !sheet.id.contains("pose_overlay");
+                            && PerLimbService.isPoseName(StringUtils.fileName(sheet.id));
 
                     Form sheetForm = sheet != null && sheet.property != null ? FormUtils.getForm(sheet.property) : null;
                     boolean limbTracksOn = sheetForm instanceof ModelForm m && m.boneTracks.get();
@@ -506,7 +507,7 @@ public class UIReplaysEditor extends UIElement {
                         Map<String, Integer> keyToColor = new HashMap<>();
                         for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets()) {
                             String k = sheet.isBoneTrack
-                                    ? sheet.title.get()
+                                    ? sheet.id
                                     : StringUtils.fileName(sheet.id);
                             keyToColor.put(k, sheet.color);
                         }
@@ -549,6 +550,7 @@ public class UIReplaysEditor extends UIElement {
                 Collections.emptySet()
             );
             this.keyframeEditor.view.getDopeSheet().configurePoseTabs(poseTabs, poseTabMetas, expandedPoseIds);
+            this.keyframeEditor.view.getDopeSheet().poseTree.restore(this.collapsedTrackGroupsByReplay.getOrDefault(this.replay.getId(), Collections.emptyMap()));
 
             this.add(this.keyframeEditor);
             /* Icon bar on top so it overlays the track names column (left labelWidth pixels) */
@@ -580,6 +582,7 @@ public class UIReplaysEditor extends UIElement {
         Map<String, Boolean> collapsed = this.collapsedTrackGroupsByReplay.computeIfAbsent(replay.getId(), id -> new HashMap<>());
 
         UIKeyframeTrackLayout.remember(this.trackElements, collapsed);
+        this.keyframeEditor.view.getDopeSheet().poseTree.remember(collapsed);
 
         for (UIKeyframeElement element : this.trackElements)
         {
@@ -879,8 +882,14 @@ public class UIReplaysEditor extends UIElement {
     }
 
     @Override
-    public void applyUndoData(MapType data) {
+    public void applyUndoData(MapType data)
+    {
         super.applyUndoData(data);
+
+        if (this.film == null)
+        {
+            return;
+        }
 
         List<Integer> selection = DataStorageUtils.intListFromData(data.getList("selection"));
         List<Integer> currentIndices = this.replaysList.replays.getCurrentIndices();
@@ -897,8 +906,14 @@ public class UIReplaysEditor extends UIElement {
     }
 
     @Override
-    public void collectUndoData(MapType data) {
+    public void collectUndoData(MapType data)
+    {
         super.collectUndoData(data);
+
+        if (this.film == null)
+        {
+            return;
+        }
 
         int index = this.film.replays.getList().indexOf(this.getReplay());
 

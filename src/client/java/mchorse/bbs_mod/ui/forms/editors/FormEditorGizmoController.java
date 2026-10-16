@@ -3,7 +3,6 @@ package mchorse.bbs_mod.ui.forms.editors;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditorUtils;
-import mchorse.bbs_mod.ui.forms.editors.forms.UIModelForm;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
@@ -91,9 +90,9 @@ public class FormEditorGizmoController
             return this.editor.editor.getEditableTransform();
         }
 
-        if (this.editor.editor instanceof UIModelForm modelForm)
+        if (this.supportsPoseGizmoTarget())
         {
-            return modelForm.getPoseGizmoTransform();
+            return this.editor.editor.getPoseGizmoTransform();
         }
 
         if (this.editor.editor == null || this.editor.editor.generalPanel == null)
@@ -124,7 +123,7 @@ public class FormEditorGizmoController
 
     public boolean supportsPoseGizmoTarget()
     {
-        return this.editor.editor instanceof UIModelForm;
+        return this.editor.editor != null && this.editor.editor.getPoseGizmoTransform() != null;
     }
 
     public void cycleGizmoTarget()
@@ -154,10 +153,7 @@ public class FormEditorGizmoController
         }
         else if (previous == GizmoTarget.FORM)
         {
-            if (this.editor.editor instanceof UIModelForm modelForm)
-            {
-                modelForm.showPosePanel();
-            }
+            this.editor.editor.showPosePanel();
         }
     }
 
@@ -181,7 +177,7 @@ public class FormEditorGizmoController
         }
     }
 
-    /** Clamp TARGET after the active form editor changes (non-model forms cannot stay on POSE). */
+    /** Clamp TARGET after the active form editor changes (forms without a pose editor cannot stay on POSE). */
     public void syncTargetToEditor()
     {
         if (this.gizmoTarget == GizmoTarget.POSE && !this.supportsPoseGizmoTarget())
@@ -274,12 +270,12 @@ public class FormEditorGizmoController
 
         if (!bone.isEmpty())
         {
-            this.editor.editor.pickBone(bone);
-
             if (this.supportsPoseGizmoTarget())
             {
                 this.setGizmoTarget(GizmoTarget.POSE);
             }
+
+            this.editor.editor.pickBone(bone);
         }
     }
 

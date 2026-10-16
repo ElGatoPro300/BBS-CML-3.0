@@ -5,7 +5,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.audio.AudioRenderer;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.camera.clips.misc.AudioClip;
-import mchorse.bbs_mod.camera.controller.RunnerCameraController;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.data.Position;
@@ -14,7 +13,6 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.film.Films;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.settings.ui.UIVideoSettingsOverlayPanel;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanels;
@@ -39,7 +37,6 @@ import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.StringUtils;
-import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
@@ -61,11 +58,10 @@ import java.util.function.Function;
 
 public class UIFilmPreview extends UIElement
 {
-    private static final int TRANSPORT_HEIGHT = 24;
+    static final int TRANSPORT_HEIGHT = 24;
 
     private static final List<Function<UIFilmPreview, UIElement>> OVERLAYS = new ArrayList<>();
 
-    private List<AudioClip> clips = new ArrayList<>();
     private UIFilmPanel panel;
     private UIPlacementGizmo2D placementGizmo;
 
@@ -80,6 +76,7 @@ public class UIFilmPreview extends UIElement
     public UIIcon perspective;
     public UIIcon recordReplay;
     public UIIcon recordVideo;
+    public UIIcon shaders;
 
     public UIFilmPreview(UIFilmPanel filmPanel)
     {
@@ -91,7 +88,7 @@ public class UIFilmPreview extends UIElement
         transport.preRender(this::renderTransportHighlights);
         this.icons = transport;
         this.icons.row(0).scroll().height(20);
-        this.icons.relative(this).x(0.5F).y(1F, -2).anchor(0.5F, 1F);
+        this.icons.relative(this).x(0.5F, FilmGizmoToolbar.SIDEBAR_WIDTH / 2).y(1F, -2).anchor(0.5F, 1F);
 
         /* Preview buttons */
         this.onionSkin = new UIIcon(Icons.ONION_SKIN, (b) -> this.openOnionSkin());
@@ -225,7 +222,8 @@ public class UIFilmPreview extends UIElement
             });
 
             menu.action(Icons.FILM, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEOS, () -> this.panel.recorder.openMovies());
-            menu.action(Icons.GEAR, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEO_SETTINGS, () -> UIOverlay.addOverlay(this.getContext(), new UIVideoSettingsOverlayPanel(BBSSettings.videoSettings)));
+            menu.action(Icons.FOLDER, UIKeys.FILM_OPEN_SCREENSHOTS, () -> UIUtils.openFolder(BBSModClient.getScreenshotRecorder().getScreenshots()));
+            menu.action(Icons.GEAR, UIKeys.CAMERA_TOOLTIPS_OPEN_VIDEO_SETTINGS, () -> this.panel.dashboard.openSettings("video"));
 
             menu.action(Icons.SOUND, UIKeys.FILM_RENDER_AUDIO, this::renderAudio);
             menu.action(Icons.REFRESH, UIKeys.FILM_RESET_REPLAYS, this.panel.recorder.resetReplays, () ->
@@ -235,6 +233,14 @@ public class UIFilmPreview extends UIElement
         });
 
         this.icons.add(this.onionSkin, this.plause, this.teleport, this.flight, this.control, this.perspective, this.recordReplay, this.recordVideo);
+
+        this.shaders = new UIIcon(Icons.SUN, (b) -> BBSRendering.toggleIrisShaders());
+        this.shaders.tooltip(UIKeys.FILM_TOGGLE_SHADERS);
+
+        if (BBSRendering.isIrisPresent())
+        {
+            this.icons.add(this.shaders);
+        }
 
         this.gizmoToolbar = new FilmGizmoToolbar(this);
 
@@ -277,6 +283,11 @@ public class UIFilmPreview extends UIElement
         }
     }
 
+    public int getViewportWidth()
+    {
+        return Math.max(1, this.area.w - FilmGizmoToolbar.SIDEBAR_WIDTH);
+    }
+
     public int getViewportHeight()
     {
         return Math.max(1, this.area.h - TRANSPORT_HEIGHT);
@@ -294,11 +305,16 @@ public class UIFilmPreview extends UIElement
             width += button.getFlex().getW();
         }
 
-        this.icons.w(BBSSettings.responsiveInterfaceLayout.get() ? Math.max(1, Math.min(width, this.area.w - 4)) : width);
+        this.icons.w(Math.min(width, this.getViewportWidth()));
     }
 
     private void renderTransportHighlights(UIContext context)
     {
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            UIDashboardPanels.renderHighlight(context.batcher, this.shaders.area);
+        }
+
         if (this.panel.isFlying())
         {
             UIDashboardPanels.renderHighlight(context.batcher, this.flight.area);
@@ -325,7 +341,7 @@ public class UIFilmPreview extends UIElement
     {
         int width = BBSRendering.getVideoWidth();
         int height = BBSRendering.getVideoHeight();
-        int w = this.area.w;
+        int w = this.getViewportWidth();
         int h = this.getViewportHeight();
 
         Camera camera = new Camera();
@@ -337,7 +353,7 @@ public class UIFilmPreview extends UIElement
         Area area = new Area();
 
         area.setSize(size.x, size.y);
-        area.setPos(this.area.mx() - area.w / 2, this.area.y + (h - area.h) / 2);
+        area.setPos(this.area.x + FilmGizmoToolbar.SIDEBAR_WIDTH + (w - area.w) / 2, this.area.y + (h - area.h) / 2);
 
         return area;
     }
@@ -379,7 +395,7 @@ public class UIFilmPreview extends UIElement
             context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
         }
 
-        this.renderCursor(context);
+        this.renderCursor(context, area);
 
         boolean needGuides = BBSSettings.editorRuleOfThirds.get()
             || BBSSettings.editorCenterLines.get()
@@ -430,35 +446,6 @@ public class UIFilmPreview extends UIElement
         this.panel.getController().renderHUD(context, area);
         this.placementGizmo.render(context, area);
 
-        if (this.panel.replayEditor.isVisible() && BBSSettings.audioWaveformVisibleInPreview.get())
-        {
-            RunnerCameraController runner = this.panel.getRunner();
-            int w = (int) (area.w * BBSSettings.audioWaveformWidth.get());
-            int x = area.x(0.5F, w);
-            float tick = this.panel.getCursor() + (runner.isRunning() ? context.getTransition() : 0);
-
-            this.clips.clear();
-
-            for (Clip clip : this.panel.getData().camera.get())
-            {
-                if (clip instanceof AudioClip)
-                {
-                    this.clips.add((AudioClip) clip);
-                }
-            }
-
-            int h = BBSSettings.audioWaveformHeight.get();
-
-            if (BBSSettings.audioWaveformPreviewCombined.get())
-            {
-                AudioRenderer.renderPreviewCombined(context.batcher, this.clips, tick, x, area.y + 10, w, h, context.menu.width, context.menu.height);
-            }
-            else
-            {
-                AudioRenderer.renderAll(context.batcher, this.clips, tick, x, area.y + 10, w, h, context.menu.width, context.menu.height);
-            }
-        }
-
         context.batcher.unclip(context);
 
         Area a = this.icons.area;
@@ -508,7 +495,7 @@ public class UIFilmPreview extends UIElement
         context.batcher.texturedBox(texture.id, Colors.WHITE, area.x, area.y, area.w, area.h, 0, texture.height, texture.width, 0, texture.width, texture.height);
     }
 
-    private void renderCursor(UIContext context)
+    private void renderCursor(UIContext context, Area area)
     {
         net.minecraft.client.render.Camera mcCamera = MinecraftClient.getInstance().gameRenderer.getCamera();
         Matrix4fStack stack = RenderSystem.getModelViewStack();

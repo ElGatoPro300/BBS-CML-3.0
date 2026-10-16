@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render;
 
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.data.model.ModelRenderOrder;
 import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.minecraft.client.render.BufferBuilder;
@@ -28,6 +29,11 @@ public class CubicRenderer
      */
     public static boolean processRenderModel(ICubicRenderer renderProcessor, BufferBuilder builder, MatrixStack stack, Model model)
     {
+        if (model instanceof ModelRenderOrder order && renderProcessor instanceof CubicCubeRenderer)
+        {
+            return OrderedCubicRenderer.render(renderProcessor,builder,stack,model,order);
+        }
+
         for (ModelGroup group : model.topGroups)
         {
             if (processRenderRecursively(renderProcessor, builder, stack, model, group))

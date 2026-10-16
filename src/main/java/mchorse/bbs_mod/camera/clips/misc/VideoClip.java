@@ -29,6 +29,10 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
     public final ValueBoolean uniformSize = new ValueBoolean("uniform_size", true);
     public final ValueBoolean loop = new ValueBoolean("loop", false);
     public final ValueBoolean global = new ValueBoolean("global", false);
+    public final ValueVector4f referenceBounds = new ValueVector4f("reference_bounds", new Vector4f(24F, 24F, 360F, 224F));
+    public final ValueBoolean referenceCollapsed = new ValueBoolean("reference_collapsed", false);
+    public final ValueBoolean referenceHidden = new ValueBoolean("reference_hidden", false);
+    public final ValueBoolean referenceDocked = new ValueBoolean("reference_docked", false);
 
     public final KeyframeChannel<Link> videoTrack = new KeyframeChannel<>("video_track", KeyframeFactories.LINK);
     public final KeyframeChannel<Boolean> linear = new KeyframeChannel<>("linear", KeyframeFactories.BOOLEAN);
@@ -57,6 +61,11 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
     public final KeyframeChannel[] channels;
 
     protected final VideoOverlay overlay = new VideoOverlay();
+
+    public static boolean isEditorReference(Clip clip)
+    {
+        return clip instanceof VideoClip video && video.global.get();
+    }
 
     @Override
     public ValueString getOverlayId()
@@ -192,6 +201,10 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
         this.add(this.uniformSize);
         this.add(this.loop);
         this.add(this.global);
+        this.add(this.referenceBounds);
+        this.add(this.referenceCollapsed);
+        this.add(this.referenceHidden);
+        this.add(this.referenceDocked);
         this.add(this.videoTrack);
         this.add(this.linear);
         this.add(this.mipmap);

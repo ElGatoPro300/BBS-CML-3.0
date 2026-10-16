@@ -160,6 +160,13 @@ public class UIClips extends UIElement
         {
             if (this.copyPasteController.copy()) UIUtils.playClick();
         }).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
+        this.keys().register(Keys.CUT, () ->
+        {
+            if (this.copyPasteController.cut(this.actions::removeSelected))
+            {
+                UIUtils.playClick();
+            }
+        }).category(KEYS_CATEGORY).active(canUseKeybindsSelected);
         this.keys().register(Keys.PASTE, () ->
         {
             UIContext context = this.getContext();

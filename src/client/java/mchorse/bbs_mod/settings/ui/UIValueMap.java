@@ -27,10 +27,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.IKeyframeShapeRenderer;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.shapes.KeyframeShapeRenderers;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Label;
+import mchorse.bbs_mod.ui.utils.NativeFolderPicker;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.FFMpegUtils;
@@ -239,6 +239,28 @@ public class UIValueMap
                 });
             }
 
+            if (value == BBSSettings.videoEncoderPath)
+            {
+                UIIcon browse = new UIIcon(Icons.FOLDER, (button) ->
+                {
+                    button.setEnabled(false);
+                    NativeFolderPicker.selectFile(UIKeys.GENERAL_FFMPEG_FIND, new File(value.get()), (selected) ->
+                    {
+                        button.setEnabled(true);
+
+                        if (selected != null)
+                        {
+                            value.set(selected.getAbsolutePath());
+                            textbox.setText(value.get());
+                        }
+                    });
+                });
+                browse.tooltip(UIKeys.GENERAL_FFMPEG_FIND);
+
+                return Arrays.asList(UI.labelRow(UIValueFactory.label(value), 20, browse),
+                    UIValueFactory.commetTooltip(textbox.w(0), value));
+            }
+
             return Arrays.asList(UIValueFactory.column(textbox, value));
         });
 
@@ -255,12 +277,7 @@ public class UIValueMap
 
         register(ValueVideoSettings.class, (value, ui) ->
         {
-            UIButton button = new UIButton(UIKeys.VIDEO_SETTINGS_EDIT, (b) ->
-            {
-                UIOverlay.addOverlay(ui.getContext(), new UIVideoSettingsOverlayPanel(value));
-            });
-
-            return Arrays.asList(button);
+            return Arrays.asList(new UIVideoSettingsEditor(value));
         });
     }
 

@@ -16,6 +16,8 @@ public class FormRenderingContext
     public int light;
     public int overlay;
     public float transition;
+    public float animationTick = Float.NaN;
+    public float previewTick = Float.NaN;
     public final Camera camera = new Camera();
     public StencilMap stencilMap;
     public boolean ui;
@@ -38,11 +40,27 @@ public class FormRenderingContext
         this.light = light;
         this.overlay = overlay;
         this.transition = transition;
+        this.animationTick = Float.NaN;
+        this.previewTick = Float.NaN;
         this.stencilMap = null;
         this.ui = false;
         this.color = 0xffffffff;
         this.modelRenderer = false;
         this.matchWorldLookAt = false;
+
+        return this;
+    }
+
+    public FormRenderingContext animationTick(float tick)
+    {
+        this.animationTick = tick;
+
+        return this;
+    }
+
+    public FormRenderingContext previewTick(float tick)
+    {
+        this.previewTick = tick;
 
         return this;
     }

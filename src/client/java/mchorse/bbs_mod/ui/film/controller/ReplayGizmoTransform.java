@@ -23,6 +23,7 @@ final class ReplayGizmoTransform extends UIPropTransform
 
     ReplayGizmoTransform(FilmPickingController.Host host)
     {
+        /* Gesture input needs the editor context, but this adapter is not a panel child. */
         this.host = host;
 
         Replay replay = host.panel().replayEditor.getReplay();

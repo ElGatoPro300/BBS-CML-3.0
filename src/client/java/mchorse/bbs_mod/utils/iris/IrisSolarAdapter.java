@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.utils.iris;
 
-import net.irisshaders.iris.Iris;
 import net.irisshaders.iris.pipeline.transform.PatchShaderType;
 
 import org.slf4j.LoggerFactory;
@@ -13,8 +12,10 @@ public final class IrisSolarAdapter
 {
     public static Map<PatchShaderType, String> patch(String name, Map<PatchShaderType, String> sources)
     {
-        String pack = Iris.getCurrentPackName();
-        if (sources == null || !(pack.startsWith("BSL_v10.") || pack.startsWith("ComplementaryReimagined_r5.8.1"))) return sources;
+        if (sources == null)
+        {
+            return null;
+        }
         try
         {
             Map<PatchShaderType, String> result = new EnumMap<>(PatchShaderType.class);

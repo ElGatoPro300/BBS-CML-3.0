@@ -16,7 +16,7 @@ import java.util.EnumSet;
 public final class ReplayGizmoRenderer
 {
     private static final Gizmo.HandleMask MASK = Gizmo.HandleMask.of(
-        EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN, Gizmo.Op.ROTATE, Gizmo.Op.TRACKBALL), EnumSet.of(Axis.X, Axis.Y));
+        EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN, Gizmo.Op.ROTATE, Gizmo.Op.TRACKBALL), EnumSet.of(Axis.Y));
 
     private ReplayGizmoRenderer()
     {}

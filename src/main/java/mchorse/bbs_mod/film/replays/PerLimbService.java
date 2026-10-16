@@ -6,12 +6,33 @@ public class PerLimbService
 {
     public static final String POSE_BONES = "pose.bones.";
 
-    public static record PoseBonePath(String formPath, String bone)
-    {}
+    public static record PoseBonePath(String formPath, String pose, String bone)
+    {
+        public PoseBonePath(String formPath, String bone)
+        {
+            this(formPath, "pose", bone);
+        }
+
+        public String propertyKey()
+        {
+            return this.formPath.isEmpty() ? this.pose : this.formPath + FormUtils.PATH_SEPARATOR + this.pose;
+        }
+    }
+
+    public static boolean isPoseName(String name)
+    {
+        if (name == null)
+        {
+            return false;
+        }
+        return name.equals("pose") || name.equals("pose_overlay")
+            || name.startsWith("pose_overlay") && name.length() > 12
+                && name.substring(12).chars().allMatch(character -> character >= '0' && character <= '9');
+    }
 
     public static boolean isPoseBoneChannel(String id)
     {
-        return id != null && id.contains(POSE_BONES);
+        return parsePoseBonePath(id) != null;
     }
 
     public static PoseBonePath parsePoseBonePath(String id)
@@ -20,32 +41,32 @@ public class PerLimbService
         {
             return null;
         }
-
-        int index = id.indexOf(POSE_BONES);
-
-        if (index < 0)
+        int marker = id.indexOf(".bones.");
+        if (marker < 0 || marker + 7 >= id.length())
         {
             return null;
         }
-
-        String bone = id.substring(index + POSE_BONES.length());
-        String formPath = id.substring(0, index);
-
-        if (formPath.endsWith(FormUtils.PATH_SEPARATOR))
+        int slash = id.lastIndexOf(FormUtils.PATH_SEPARATOR, marker);
+        String pose = id.substring(slash + 1, marker);
+        if (!isPoseName(pose))
         {
-            formPath = formPath.substring(0, formPath.length() - 1);
+            return null;
         }
-
-        return new PoseBonePath(formPath, bone);
+        return new PoseBonePath(slash < 0 ? "" : id.substring(0, slash), pose, id.substring(marker + 7));
     }
 
     public static String toPoseBoneKey(String formPath, String bone)
     {
-        if (formPath == null || formPath.isEmpty())
-        {
-            return POSE_BONES + bone;
-        }
+        return toPoseBoneKey(formPath, "pose", bone);
+    }
 
-        return formPath + FormUtils.PATH_SEPARATOR + POSE_BONES + bone;
+    public static String toPoseBoneKey(String formPath, String pose, String bone)
+    {
+        if (!isPoseName(pose))
+        {
+            throw new IllegalArgumentException(pose);
+        }
+        String key = pose + ".bones." + bone;
+        return formPath == null || formPath.isEmpty() ? key : formPath + FormUtils.PATH_SEPARATOR + key;
     }
 }
