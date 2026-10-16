@@ -686,11 +686,17 @@ public class UIModifiersTimelineView extends UIElement
              */
             this.clearDopeSelection();
 
-            SelectionRestore toRestore = expanding ? this.preferredFoldSelection : beforeFold;
+            SelectionRestore toRestore;
 
             if (expanding)
             {
+                /* Live collapsed selection (e.g. package) wins over remembered children. */
+                toRestore = beforeFold != null ? beforeFold : this.preferredFoldSelection;
                 this.preferredFoldSelection = null;
+            }
+            else
+            {
+                toRestore = beforeFold;
             }
 
             if (toRestore != null)
@@ -787,8 +793,10 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Fold restore: re-add every captured key that is still on an interactive
-     * sheet; package-row ticks may remap amount ↔ enabled. Never invent keys.
+     * Fold restore: re-add every captured key that is still interactive.
+     * Package-row selections are shared across fold states via the current
+     * column-anchor sheet ({@code amount} collapsed ↔ {@code enabled} unfolded).
+     * Never invent keys.
      */
     private void reselectAfterFold(SelectionRestore restore, String instanceId)
     {
@@ -844,22 +852,22 @@ public class UIModifiersTimelineView extends UIElement
             return null;
         }
 
-        if (entry.sheetId != null && !entry.sheetId.isEmpty())
+        /* Parent row is one logical selection: always the live column anchor. */
+        if (entry.packageSheet)
         {
-            UIKeyframeSheet sheet = this.keyframeEditor.view.getDopeSheet().getSheet(entry.sheetId);
-
-            if (sheet != null)
-            {
-                return sheet;
-            }
+            return this.findColumnAnchorSheetForInstance(instanceId);
         }
 
-        /* Only the package row remaps amount ↔ enabled when the sheet id moved. */
-        if (!entry.packageSheet)
+        if (entry.sheetId == null || entry.sheetId.isEmpty())
         {
             return null;
         }
 
+        return this.keyframeEditor.view.getDopeSheet().getSheet(entry.sheetId);
+    }
+
+    private UIKeyframeSheet findColumnAnchorSheetForInstance(String instanceId)
+    {
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
         Modifier modifier = this.trackModel.findModifier(instanceId);
 
