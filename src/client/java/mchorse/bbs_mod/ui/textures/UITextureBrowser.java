@@ -1167,7 +1167,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     {
         String clip = Window.getClipboard();
 
-        return clip != null && clip.startsWith("assets:") && clip.endsWith(".png");
+        return clip != null && clip.startsWith("assets:") && TextureFiles.isTexture(Link.create(clip));
     }
 
     public void paste()

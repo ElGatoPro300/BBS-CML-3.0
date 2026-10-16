@@ -2,17 +2,13 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJLoader;
+import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
-import mchorse.bbs_mod.utils.joml.Matrices;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
-
-import org.joml.Matrix4f;
-import org.joml.Vector3f;
-import org.joml.Vector4f;
 
 import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -34,17 +30,22 @@ public class BOBJModelVAO
     public int lightBuffer;
     public int texCoordBuffer;
     public int tangentBuffer;
-    public int midTextureBuffer;
 
     private float[] tmpVertices;
     private float[] tmpNormals;
-    private int[] tmpLight;
+    private final BOBJSkinning skinning;
+    private boolean tangentsValid;
     private float[] tmpTangents;
+    private BOBJGpuSkinning gpuSkinning;
+    private boolean gpuAttempted;
+    private boolean geometryOnGPU;
+    private boolean geometryDirty = true;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
         this.data = data;
         this.armature = this.data.mesh.armature;
+        this.skinning = new BOBJSkinning(data.posData, data.normData, data.boneIndexData, data.weightData);
 
         this.initBuffers();
     }
@@ -56,6 +57,8 @@ public class BOBJModelVAO
      */
     private void initBuffers()
     {
+        int previousVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
+        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
         this.vao = GL30.glGenVertexArrays();
 
         GL30.glBindVertexArray(this.vao);
@@ -65,13 +68,10 @@ public class BOBJModelVAO
         this.lightBuffer = GL30.glGenBuffers();
         this.texCoordBuffer = GL30.glGenBuffers();
         this.tangentBuffer = GL30.glGenBuffers();
-        this.midTextureBuffer = GL30.glGenBuffers();
 
         this.count = this.data.normData.length / 3;
         this.tmpVertices = new float[this.data.posData.length];
         this.tmpNormals = new float[this.data.normData.length];
-        this.tmpLight = new int[this.data.posData.length];
-        this.tmpTangents = new float[this.count * 4];
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.vertexBuffer);
         GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.posData, GL30.GL_DYNAMIC_DRAW);
@@ -82,7 +82,7 @@ public class BOBJModelVAO
         GL30.glVertexAttribPointer(Attributes.NORMAL, 3, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.lightBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.tmpLight, GL30.GL_DYNAMIC_DRAW);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.skinning.createPickingData(), GL30.GL_STATIC_DRAW);
         GL30.glVertexAttribIPointer(Attributes.LIGHTMAP_UV, 2, GL30.GL_INT, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.texCoordBuffer);
@@ -90,12 +90,14 @@ public class BOBJModelVAO
         GL30.glVertexAttribPointer(Attributes.TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.tangentBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.tmpTangents, GL30.GL_STATIC_DRAW);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, (long) this.count * 4 * Float.BYTES, GL30.GL_DYNAMIC_DRAW);
         GL30.glVertexAttribPointer(IrisVertexAttributes.TANGENTS, 4, GL30.GL_FLOAT, false, 0, 0);
 
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.texCoordBuffer);
-        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, this.data.texData, GL30.GL_STATIC_DRAW);
         GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
+
+        GL30.glBindVertexArray(previousVAO);
+        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
     }
 
     /**
@@ -103,6 +105,11 @@ public class BOBJModelVAO
      */
     public void delete()
     {
+        if (this.gpuSkinning != null)
+        {
+            this.gpuSkinning.delete();
+        }
+
         GL30.glDeleteVertexArrays(this.vao);
 
         GL15.glDeleteBuffers(this.vertexBuffer);
@@ -110,7 +117,6 @@ public class BOBJModelVAO
         GL15.glDeleteBuffers(this.lightBuffer);
         GL15.glDeleteBuffers(this.texCoordBuffer);
         GL15.glDeleteBuffers(this.tangentBuffer);
-        GL15.glDeleteBuffers(this.midTextureBuffer);
     }
 
     /**
@@ -120,99 +126,84 @@ public class BOBJModelVAO
      */
     public void updateMesh(StencilMap stencilMap)
     {
-        Vector4f sum = new Vector4f();
-        Vector4f result = new Vector4f(0F, 0F, 0F, 0F);
-        Vector3f sumNormal = new Vector3f();
-        Vector3f resultNormal = new Vector3f();
+        boolean poseChanged = this.skinning.updatePose(this.armature.matrices);
+        boolean needsTangents = BBSRendering.isIrisShadersEnabled();
+        boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || (needsTangents && this.geometryOnGPU);
 
-        float[] oldVertices = this.data.posData;
-        float[] newVertices = this.tmpVertices;
-        float[] oldNormals = this.data.normData;
-        float[] newNormals = this.tmpNormals;
-
-        Matrix4f[] matrices = this.armature.matrices;
-
-        for (int i = 0, c = this.count; i < c; i++)
+        /* Small meshes and custom deformation hooks remain cheaper/safer on the CPU. */
+        if (!needsTangents && this.supportsGpuSkinning() && this.count >= 2048 && !this.gpuAttempted)
         {
-            int count = 0;
-            float maxWeight = -1;
-            int lightBone = -1;
+            this.gpuAttempted = true;
+            this.gpuSkinning = BOBJGpuSkinning.create(this.data, this.armature.matrices.length);
+        }
 
-            for (int w = 0; w < 4; w++)
+        if (updateGeometry && !needsTangents && this.gpuSkinning != null)
+        {
+            this.gpuSkinning.deform(this.armature.matrices, this.vertexBuffer, this.normalBuffer);
+            this.geometryOnGPU = true;
+            this.geometryDirty = false;
+            this.tangentsValid = false;
+
+            return;
+        }
+
+        if (!updateGeometry && (!needsTangents || this.tangentsValid))
+        {
+            return;
+        }
+
+        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+
+        try
+        {
+            if (updateGeometry)
             {
-                float weight = this.data.weightData[i * 4 + w];
+                this.skinning.deform(this.tmpVertices, this.tmpNormals);
+                this.processData(this.tmpVertices, this.tmpNormals);
+                this.geometryOnGPU = false;
+                this.tangentsValid = false;
 
-                if (weight > 0)
+                /* Orphan storage for new poses to avoid waiting on earlier actors' draws. */
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertexBuffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpVertices, GL15.GL_DYNAMIC_DRAW);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpNormals, GL15.GL_DYNAMIC_DRAW);
+                this.geometryDirty = false;
+            }
+
+            if (needsTangents && !this.tangentsValid)
+            {
+                if (this.tmpTangents == null)
                 {
-                    int index = this.data.boneIndexData[i * 4 + w];
-
-                    sum.set(oldVertices[i * 3], oldVertices[i * 3 + 1], oldVertices[i * 3 + 2], 1F);
-                    matrices[index].transform(sum);
-                    result.add(sum.mul(weight));
-
-                    sumNormal.set(oldNormals[i * 3], oldNormals[i * 3 + 1], oldNormals[i * 3 + 2]);
-                    Matrices.TEMP_3F.set(matrices[index]).transform(sumNormal);
-                    resultNormal.add(sumNormal.mul(weight));
-
-                    count++;
-
-                    if (weight > maxWeight)
-                    {
-                        lightBone = index;
-                        maxWeight = weight;
-                    }
+                    this.tmpTangents = new float[this.count * 4];
                 }
-            }
 
-            if (count == 0)
-            {
-                result.set(oldVertices[i * 3], oldVertices[i * 3 + 1], oldVertices[i * 3 + 2], 1F);
-                resultNormal.set(oldNormals[i * 3], oldNormals[i * 3 + 1], oldNormals[i * 3 + 2]);
-            }
-
-            result.x /= result.w;
-            result.y /= result.w;
-            result.z /= result.w;
-
-            newVertices[i * 3] = result.x;
-            newVertices[i * 3 + 1] = result.y;
-            newVertices[i * 3 + 2] = result.z;
-
-            newNormals[i * 3] = resultNormal.x;
-            newNormals[i * 3 + 1] = resultNormal.y;
-            newNormals[i * 3 + 2] = resultNormal.z;
-
-            result.set(0F, 0F, 0F, 0F);
-            resultNormal.set(0F, 0F, 0F);
-
-            if (stencilMap != null)
-            {
-                this.tmpLight[i * 2] = Math.max(0, stencilMap.increment ? lightBone : 0);
-                this.tmpLight[i * 2 + 1] = 0;
+                BBSRendering.calculateTangents(this.tmpTangents, this.tmpVertices, this.tmpNormals, this.data.texData);
+                GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.tangentBuffer);
+                GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpTangents, GL15.GL_DYNAMIC_DRAW);
+                this.tangentsValid = true;
             }
         }
-
-        this.processData(newVertices, newNormals);
-
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertexBuffer);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, newVertices, GL15.GL_DYNAMIC_DRAW);
-
-        GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
-        GL15.glBufferData(GL15.GL_ARRAY_BUFFER, newNormals, GL15.GL_DYNAMIC_DRAW);
-
-        if (BBSRendering.isIrisShadersEnabled())
+        finally
         {
-            BBSRendering.calculateTangents(this.tmpTangents, newVertices, newNormals, this.data.texData);
-
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.tangentBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpTangents, GL15.GL_DYNAMIC_DRAW);
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
         }
+    }
 
-        if (stencilMap != null)
-        {
-            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.lightBuffer);
-            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpLight, GL15.GL_DYNAMIC_DRAW);
-        }
+    /** Extra deformation hooks may depend on state outside the armature matrices. */
+    protected boolean supportsPoseReuse()
+    {
+        return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected boolean supportsGpuSkinning()
+    {
+        return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected void invalidateGeometry()
+    {
+        this.geometryDirty = true;
     }
 
     protected void processData(float[] newVertices, float[] newNormals)
@@ -221,10 +212,11 @@ public class BOBJModelVAO
     public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay)
     {
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
+        boolean bonePicking = stencilMap != null && stencilMap.increment;
 
         GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
         GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
-        GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, light & '\uffff', light >> 16 & '\uffff');
+        GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, stencilMap == null ? light & '\uffff' : 0, stencilMap == null ? light >> 16 & '\uffff' : 0);
 
         int currentVAO = GL30.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
         int currentElementArrayBuffer = GL30.glGetInteger(GL30.GL_ELEMENT_ARRAY_BUFFER_BINDING);
@@ -242,7 +234,7 @@ public class BOBJModelVAO
         GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glEnableVertexAttribArray(Attributes.NORMAL);
 
-        if (stencilMap != null) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
+        if (bonePicking) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
@@ -252,7 +244,7 @@ public class BOBJModelVAO
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glDisableVertexAttribArray(Attributes.NORMAL);
 
-        if (stencilMap != null) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
+        if (bonePicking) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 

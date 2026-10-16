@@ -90,7 +90,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.endsWith(".png") && !string.contains(":textures/banners/"))
+            if (TextureFiles.isTexture(link) && !string.contains(":textures/banners/"))
             {
                 list.add(string);
             }
@@ -100,7 +100,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }
@@ -110,7 +110,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }

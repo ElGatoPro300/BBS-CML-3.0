@@ -15,6 +15,7 @@
         }
     ],
     "uniforms": [
+        { "name": "ViewRotationMat", "type": "matrix3x3", "count": 9, "values": [ 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0 ] },
         {
             "name": "ModelViewMat",
             "type": "matrix4x4",
