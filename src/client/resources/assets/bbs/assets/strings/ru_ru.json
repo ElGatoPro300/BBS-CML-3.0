@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Определяет если хватабельные оси для перемещния, масштабирования и вращения включены",
     "bbs.config.gizmos.gizmos_world_rendering": "Гизмо при отрисовке мира",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "При включении гизмо редактора форм и выбор костей остаются доступны, пока в редакторе блоков модели включена отрисовка мира (F7)",
+    "bbs.config.gizmos.model_picking_color": "Цвет выделения моделей",
+    "bbs.config.gizmos.model_picking_color-comment": "Цвет и непрозрачность выделения моделей. Alt задаёт случайный цвет каждому актёру под указателем до отпускания клавиши.",
     "bbs.config.gizmos.pose_pre_keyframes": "Предварительные ключевые кадры позы",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "При выборе кости на текущем кадре появляется мигающий ключевой кадр. Он сохраняется только после изменения позы.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Режим вращения 3D-сферы",

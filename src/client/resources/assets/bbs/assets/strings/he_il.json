@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "האם מופעלים רכיבי צירים הניתנים לאחיזה לתרגום, קנה מידה וסיבוב",
     "bbs.config.gizmos.gizmos_world_rendering": "גיזמו עם רינדור עולם",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "כאשר מופעל, גיזמו של עורך הצורות ובחירת עצמות נשארים זמינים בזמן שרינדור העולם (F7) פעיל בעורך בלוק המודל",
+    "bbs.config.gizmos.model_picking_color": "צבע בחירת מודלים",
+    "bbs.config.gizmos.model_picking_color-comment": "הצבע והאטימות של הדגשת המודלים. Alt מקצה צבע אקראי לכל דמות שהסמן מצביע עליה עד לשחרור המקש.",
     "bbs.config.gizmos.pose_pre_keyframes": "פריימים מרכזיים זמניים לתנוחה",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "בחירת עצם מציגה פריים מרכזי מהבהב בפריים הנוכחי. הוא נשמר רק לאחר שינוי התנוחה.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "מצב סיבוב כדור תלת מימד",

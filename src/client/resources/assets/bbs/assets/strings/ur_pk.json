@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "کیا حرکت، پیمائش اور گردش کے لیے پکڑنے کے قابل محور فعال ہیں",
     "bbs.config.gizmos.gizmos_world_rendering": "ورلڈ رینڈرنگ کے ساتھ Gizmos",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "فعال ہونے پر، ماڈل بلاک ایڈیٹر میں ورلڈ رینڈرنگ (F7) ٹوگل ہونے کے دوران فارم ایڈیٹر گیزموس اور بون پکنگ دستیاب رہتے ہیں۔",
+    "bbs.config.gizmos.model_picking_color": "ماڈل کے انتخاب کا رنگ",
+    "bbs.config.gizmos.model_picking_color-comment": "ماڈل کی نمایاں کاری کا رنگ اور دھندلاپن۔ Alt چھوڑنے تک پوائنٹر کے نیچے آنے والے ہر اداکار کو بے ترتیب رنگ دیتا ہے۔",
     "bbs.config.gizmos.pose_pre_keyframes": "پوز کے عارضی کلیدی فریم",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "ہڈی منتخب کرنے پر موجودہ فریم میں ایک چمکتا ہوا کلیدی فریم نظر آتا ہے۔ یہ صرف پوز میں تبدیلی کے بعد محفوظ ہوتا ہے۔",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D دائرہ گردش موڈ",

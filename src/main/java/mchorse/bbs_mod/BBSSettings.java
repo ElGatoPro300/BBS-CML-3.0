@@ -25,6 +25,8 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeShape;
 import java.util.HashSet;
 
 public class BBSSettings {
+	public static final int DEFAULT_STENCIL_HIGHLIGHT_COLOR = 0x800080ff;
+
 
 	public static ValueIKDebug ikDebug;
 	public static ValuePhysicsDebug physicsDebug;
@@ -90,6 +92,7 @@ public class BBSSettings {
 	public static ValueFormEditorGizmoToolbar editorFormGizmoToolbar;
 	public static ValueBoolean hideInactiveHandles;
 	public static ValueInt stencilHighlightColor;
+	public static ValueInt modelPickingColor;
 	public static ValueInt rotate3dSphereMode;
 	public static ValueInt transformSpace;
 	public static ValueFloat snapTranslate;
@@ -211,6 +214,16 @@ public class BBSSettings {
 	/** How far an outline steps from its surface, and the brightness it turns around at. */
 	private static final int OUTLINE_STEP = 22;
 	private static final int OUTLINE_PIVOT = 128;
+
+	public static void migrateLegacyStencilColor()
+	{
+		/* The previous default had zero alpha and was never used by the shader. */
+		if (stencilHighlightColor.get() == 0x00ddddff)
+		{
+			stencilHighlightColor.set(DEFAULT_STENCIL_HIGHLIGHT_COLOR);
+		}
+	}
+
 
 	public static int primaryColor() {
 		return primaryColor(Colors.A50);
@@ -439,7 +452,8 @@ public class BBSSettings {
 		hideInactiveHandles = builder.getBoolean("gizmo_hide_inactive_handles", true);
 		rotate3dSphereMode = builder.getInt("rotate_3d_sphere_mode", 0, 0, 1);
 		trackballSensitivity = builder.getFloat("trackball_sensitivity", 1F, 0.05F, 5F);
-		stencilHighlightColor = builder.getInt("stencil_highlight_color", 0xddddff).colorAlpha();
+		stencilHighlightColor = builder.getInt("stencil_highlight_color", DEFAULT_STENCIL_HIGHLIGHT_COLOR).colorAlpha();
+		modelPickingColor = builder.getInt("model_picking_color", 0x800080ff).colorAlpha();
 		snapTranslate = builder.getFloat("snap_translate", 1F, 0.001F, 100F);
 		snapRotate = builder.getFloat("snap_rotate", 5F, 0.001F, 90F);
 		snapScale = builder.getFloat("snap_scale", 0.1F, 0.001F, 10F);

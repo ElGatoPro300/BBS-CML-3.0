@@ -139,6 +139,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         Vector3f light0 = RenderSystem.shaderLightDirections[0];
         Vector3f light1 = RenderSystem.shaderLightDirections[1];
         Matrix4f projectionMatrix = new Matrix4f(RenderSystem.getProjectionMatrix());
+        Matrix4f modelViewMatrix = new Matrix4f(RenderSystem.getModelViewMatrix());
         VertexSorter vertexSorter = RenderSystem.getVertexSorting();
         int cullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
 
@@ -148,6 +149,7 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         RenderSystem.getModelViewStack().push();
         RenderSystem.getModelViewStack().peek().getPositionMatrix().identity();
         RenderSystem.getModelViewStack().peek().getNormalMatrix().identity();
+        RenderSystem.applyModelViewMatrix();
 
         framebuffer.apply();
         RenderSystem.disableScissor();
@@ -195,8 +197,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         }
 
         RenderSystem.setShaderLights(light0, light1);
-        RenderSystem.getModelViewStack().pop();
+        /* UI previews can apply a matrix without leaving it on the global stack. */
+        RenderSystem.getModelViewStack().peek().getPositionMatrix().set(modelViewMatrix);
         RenderSystem.applyModelViewMatrix();
+        RenderSystem.getModelViewStack().pop();
 
         RenderSystem.setProjectionMatrix(projectionMatrix, vertexSorter);
         GL11.glCullFace(cullFace);
