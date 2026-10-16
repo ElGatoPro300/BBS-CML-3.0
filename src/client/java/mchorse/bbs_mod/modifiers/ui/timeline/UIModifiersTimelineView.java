@@ -665,33 +665,42 @@ public class UIModifiersTimelineView extends UIElement
         if (group instanceof ModifierTrackGroup modifierGroup)
         {
             boolean expanding = !group.collapsed;
-            SelectionRestore beforeFold = this.captureSelectionForSheetRebuild();
+            /* Explicit dope selection only — sticky/panel must not invent a key. */
+            SelectionRestore beforeFold = this.captureExplicitKeyframeSelection();
+            boolean packageRow = beforeFold != null
+                && this.isPackageSheetOf(modifierGroup, beforeFold.sheetId);
 
-            /* Remember the pre-fold sheet while collapsing (often a dope child). */
-            if (!expanding
-                && beforeFold != null
-                && modifierGroup.instanceId.equals(beforeFold.instanceId))
+            if (!expanding)
             {
-                this.preferredFoldSelection = beforeFold;
+                this.preferredFoldSelection = beforeFold != null
+                    && modifierGroup.instanceId.equals(beforeFold.instanceId)
+                    ? beforeFold.withPackageRow(packageRow)
+                    : null;
             }
 
             BBSSettings.editorLayoutSettings.setModifierTrackFolded(
                 ModifiersConstants.modifierTrackFoldKey(modifierGroup.instanceId),
                 group.collapsed
             );
-            /* Package sheet swaps amount ↔ enabled; rebuild sheets (keeps selection capture). */
+            /* Package sheet swaps amount ↔ enabled; rebuild sheets. */
             this.forceResync();
 
-            if (expanding
-                && this.preferredFoldSelection != null
-                && modifierGroup.instanceId.equals(this.preferredFoldSelection.instanceId))
+            /*
+             * Sync may have re-picked via sticky/column fallback — wipe that, then
+             * restore only what was actually selected before the fold click.
+             */
+            this.clearDopeSelection();
+
+            SelectionRestore toRestore = expanding ? this.preferredFoldSelection : beforeFold;
+
+            if (expanding)
             {
-                this.reselectAfterFingerprintRebuild(
-                    this.preferredFoldSelection.instanceId,
-                    this.preferredFoldSelection.sheetId,
-                    this.preferredFoldSelection.tick
-                );
                 this.preferredFoldSelection = null;
+            }
+
+            if (toRestore != null && modifierGroup.instanceId.equals(toRestore.instanceId))
+            {
+                this.reselectAfterFold(toRestore);
             }
 
             return;
@@ -703,6 +712,101 @@ public class UIModifiersTimelineView extends UIElement
                 companion.foldKey(),
                 group.collapsed
             );
+        }
+    }
+
+    /** Keyframe graph/editor selection only (no sticky inspector fallback). */
+    private SelectionRestore captureExplicitKeyframeSelection()
+    {
+        Keyframe selected = null;
+
+        if (this.keyframeEditor.view.getGraph() != null)
+        {
+            selected = this.keyframeEditor.view.getGraph().getSelected();
+        }
+
+        if (selected == null && this.keyframeEditor.editor != null)
+        {
+            selected = this.keyframeEditor.editor.getKeyframe();
+        }
+
+        if (selected == null)
+        {
+            return null;
+        }
+
+        UIKeyframeSheet sheet = this.keyframeEditor.getSheet(selected);
+        String instanceId = sheet == null
+            ? ""
+            : ModifierKeyframePaths.extractInstanceId(sheet.id);
+
+        if (instanceId.isEmpty())
+        {
+            return null;
+        }
+
+        return new SelectionRestore(
+            instanceId,
+            sheet.id == null ? "" : sheet.id,
+            selected.getTick(),
+            false
+        );
+    }
+
+    private boolean isPackageSheetOf(ModifierTrackGroup group, String sheetId)
+    {
+        return group != null
+            && group.packageSheet != null
+            && sheetId != null
+            && sheetId.equals(group.packageSheet.id);
+    }
+
+    private void clearDopeSelection()
+    {
+        if (this.keyframeEditor.view.getGraph() != null)
+        {
+            this.keyframeEditor.view.getGraph().clearSelection();
+        }
+        else
+        {
+            this.dismissEditPanel();
+        }
+    }
+
+    /**
+     * Fold restore: exact sheet when still interactive; package-row selections
+     * may remap amount ↔ enabled via column anchor. Never invent a selection.
+     */
+    private void reselectAfterFold(SelectionRestore restore)
+    {
+        if (restore == null || restore.instanceId == null || restore.instanceId.isEmpty()
+            || this.keyframeEditor.view.getGraph() == null)
+        {
+            return;
+        }
+
+        if (restore.sheetId != null && !restore.sheetId.isEmpty())
+        {
+            UIKeyframeSheet sheet = this.keyframeEditor.view.getDopeSheet().getSheet(restore.sheetId);
+
+            if (sheet != null && sheet.channel != null)
+            {
+                Keyframe keyframe = this.findKeyframeAtTick(sheet.channel, restore.tick);
+
+                if (keyframe != null)
+                {
+                    this.keyframeEditor.view.getGraph().clearSelection();
+                    sheet.selection.add(keyframe);
+                    this.keyframeEditor.view.pickKeyframe(keyframe);
+
+                    return;
+                }
+            }
+        }
+
+        if (restore.packageRow)
+        {
+            this.reselectColumnAnchor(restore.instanceId, restore.tick);
         }
     }
 
@@ -2130,12 +2234,24 @@ public class UIModifiersTimelineView extends UIElement
         private final String instanceId;
         private final String sheetId;
         private final float tick;
+        private final boolean packageRow;
 
         private SelectionRestore(String instanceId, String sheetId, float tick)
+        {
+            this(instanceId, sheetId, tick, false);
+        }
+
+        private SelectionRestore(String instanceId, String sheetId, float tick, boolean packageRow)
         {
             this.instanceId = instanceId;
             this.sheetId = sheetId;
             this.tick = tick;
+            this.packageRow = packageRow;
+        }
+
+        private SelectionRestore withPackageRow(boolean packageRow)
+        {
+            return new SelectionRestore(this.instanceId, this.sheetId, this.tick, packageRow);
         }
     }
 }
