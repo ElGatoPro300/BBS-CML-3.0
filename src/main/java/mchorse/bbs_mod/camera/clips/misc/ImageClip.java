@@ -385,32 +385,47 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
 
     private double valueDouble(KeyframeChannel<Double> channel, ValueDouble uniform, float t, double fallback)
     {
+        double base;
+
         if (!this.useKeyframes.get())
         {
-            return uniform.get();
+            base = uniform.get();
         }
-
-        if (channel.isEmpty())
+        else if (channel.isEmpty())
         {
-            return this.uniformSeeded.get() ? uniform.get() : fallback;
+            base = this.uniformSeeded.get() ? uniform.get() : fallback;
+        }
+        else
+        {
+            base = channel.interpolate(t);
         }
 
-        return this.interp(channel, t, fallback);
+        /* CLIP overlays must apply on uniform OR keyframed bases (not only keyed). */
+        return ModifierClipOverlay.overlayDouble(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     private boolean valueBoolean(KeyframeChannel<Boolean> channel, ValueBoolean uniform, float t, boolean fallback)
     {
+        boolean base;
+
         if (!this.useKeyframes.get())
         {
-            return uniform.get();
+            base = uniform.get();
         }
-
-        if (channel.isEmpty())
+        else if (channel.isEmpty())
         {
-            return this.uniformSeeded.get() ? uniform.get() : fallback;
+            base = this.uniformSeeded.get() ? uniform.get() : fallback;
+        }
+        else
+        {
+            base = channel.interpolate(t, fallback);
         }
 
-        return this.interpBoolean(channel, t, fallback);
+        return ModifierClipOverlay.overlayBoolean(
+            this.overlayContext, this, channel.getId(), base
+        );
     }
 
     private Color valueColor(KeyframeChannel<Color> channel, ValueColor uniform, float t, Color fallback)
@@ -435,11 +450,7 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
             return fallback;
         }
 
-        double base = channel.interpolate(t);
-
-        return ModifierClipOverlay.overlayDouble(
-            this.overlayContext, this, channel.getId(), base
-        );
+        return channel.interpolate(t);
     }
 
     private boolean interpBoolean(KeyframeChannel<Boolean> channel, float t, boolean fallback)
@@ -449,9 +460,7 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
             return fallback;
         }
 
-        return ModifierClipOverlay.overlayBoolean(
-            this.overlayContext, this, channel.getId(), channel.interpolate(t, fallback)
-        );
+        return channel.interpolate(t, fallback);
     }
 
     private Color interpColor(KeyframeChannel<Color> channel, float t, Color fallback)
