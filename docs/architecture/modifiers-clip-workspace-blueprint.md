@@ -26,6 +26,7 @@ that data on a Replay (deleting a replay must not wipe camera-global clip overla
 | Scope id | New domain enum **`ModifierScope.CLIP`** (`id = "clip"`). Same overlay semantics as Replay via a **shared helper**; not a copy-paste of Replay code. |
 | UI in Clip workspace | **No scope button** (only CLIP applies). Labels say **Clips**, never **Replay**. |
 | Binding model | Reuse binding list chrome; new kind(s) e.g. `clip_numeric_track` with `clipId` + `targetPath` + channels. Show **clip display name** when known; **orphan red** if clip/track missing (Replay spirit). |
+| Add binding UX | **Two-step:** (1) open/focus **camera clips** timeline → pick eligible clip; (2) open that clip’s **embed view** → click numeric track. Not a flat all-tracks list (unless product revisits later). |
 | Eligible clips | Any camera clip with embedded keyframe view **and** ≥1 numeric track (float / int / bool). |
 | Time | Overlay evaluates only when film tick is **inside the target clip’s range**. Outside range → no active targets / no eval for that binding. |
 | Modifiers timeline time | Keys/weights on the **modifiers** maps drive *when* overlay strength changes; clip-local embed tick does not own that envelope. |
@@ -74,8 +75,9 @@ wiring in implementation phase).
 
 1. Category bar on modifiers timeline (2 entries MVP): Replay workspace | Clip workspace.
 2. Replay workspace: current behavior (replay stack + maps; Form/Limb/Replay scopes).
-3. Clip workspace: film stack + maps; inspector without scope cycle; Add binding picks
-   embed tracks from eligible clips; orphans red; binding title can show clip name.
+3. Clip workspace: film stack + maps; inspector without scope cycle; **Add binding**
+   runs the two-step camera-timeline → embed-view pick; orphans red; binding title
+   can show clip name.
 4. Empty chrome / companions: same patterns as Replay workspace where applicable;
    no Form/Limb companion groups required for CLIP-only instances.
 
@@ -102,7 +104,7 @@ prefer **not** reusing `scope/replay` path id for CLIP instances).
 | **C0** | Domain scaffolding | `ModifierScope.CLIP`; Film `clipModifiers` + keyframe maps; binding fields with `clipId`; serialize round-trip; no UI yet |
 | **C1** | Shared overlay helper | Extract Replay numeric overlay apply/sample into shared helper; Replay path still green; CLIP can call helper in unit/smoke path |
 | **C2** | Workspace category UI | Category bar; switch stacks/maps; Add picker filters by `supportsClipModifiers`; no scope button in Clip |
-| **C3** | Candidates + pick + orphans | Enumerate embed+numeric tracks; pick writes clip binding; red orphan; clip name in chrome |
+| **C3** | Candidates + pick + orphans | Interaction mode: focus camera clips timeline → select eligible clip → `embedView` → click numeric track → write binding (`clipId` + path); ineligible refusal; red orphan; clip name in chrome |
 | **C4** | Playback in range | Camera eval applies CLIP overlays only inside clip range; modifiers timeline keys drive strength |
 | **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); full l10n; how-tos marked Landed for shipped slices |
 

@@ -17,7 +17,7 @@ on forms/replays, and it is **not** the same system as CameraClip subclasses
 
 | Context | UI label | How you pick targets |
 |---------|----------|----------------------|
-| Film Modifiers timeline → category **Clip modifiers** | **Clips** (no scope button) | Pick an eligible clip’s embedded numeric track |
+| Film Modifiers timeline → category **Clip modifiers** | **Clips** (no scope button) | Two-step pick (below) |
 | Film Modifiers timeline → category **Replay modifiers** | Form / Limb / Replay (existing) | Unchanged — see Replay how-to |
 
 Same overlay contract as Replay: sample base → add procedural contribution →
@@ -60,7 +60,7 @@ Clips without embed (typical pure CameraClip effects such as DollyZoom) are
 1. Open film **Modifiers** timeline; select category **Clip modifiers**.
 2. Add a type that supports clip overlays (default: any type that supports Replay,
    unless it opts out — see [how-to-modifier.md](how-to-modifier.md)).
-3. Add binding → pick clip + numeric track; binding stores **clip id** + path.
+3. Click **Add binding…** and complete the **two-step pick** (next section).
 4. Key envelope / amount / binding weights on the **modifiers** timeline; those
    keys control *when* strength changes.
 5. Scrub/play the film: overlay applies only while the playhead is **inside that
@@ -68,6 +68,28 @@ Clips without embed (typical pure CameraClip effects such as DollyZoom) are
 
 Binding chrome: show clip **display name** when available; missing clip or track
 → **orphan** (red), same spirit as Replay orphans.
+
+---
+
+## Add binding pick UX (locked)
+
+Same spirit as Replay “click a sheet to bind”, but the host is the **camera clips**
+timeline + embed view — not a floating list of all tracks.
+
+1. User clicks **Add binding…** on a Clip-workspace modifier.
+2. Film focuses / opens the **camera clips** timeline (interaction mode / banner
+   + Esc / Cancel, analogous to Replay track-pick).
+3. User selects a clip that is **eligible** (embed + ≥1 numeric track). Ineligible
+   clips stay non-pickable or show a clear refusal (no silent no-op).
+4. That clip’s **embedded keyframe view** opens (`embedView`).
+5. User clicks a **numeric** sheet/track in the embed → binding is appended with
+   **clip id** + `targetPath` (+ default channels as for Replay scalar/named).
+6. Interaction ends; Modifiers inspector / timeline stays the authoring home for
+   weights and keys.
+
+Do **not** replace this with a flat overlay list of every clip track unless a
+later product decision explicitly says so. The camera timeline + embed is the
+canonical discoverability path.
 
 ---
 
