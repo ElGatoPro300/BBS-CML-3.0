@@ -28,7 +28,8 @@ public final class ModifierClipBindingEligibility
 
     /**
      * {@code true} when {@code trackId} resolves to an overlayable numeric
-     * channel under {@code clip}.
+     * channel under {@code clip}. Accepts bare channel ids and legacy HUD sheet
+     * paths ({@code hud/layout/x} → {@code x}).
      */
     public static boolean hasTrack(Clip clip, String trackId)
     {
@@ -37,7 +38,46 @@ public final class ModifierClipBindingEligibility
             return false;
         }
 
-        return findChannel(clip, trackId) != null;
+        if (findChannel(clip, trackId) != null)
+        {
+            return true;
+        }
+
+        String bare = bareTrackId(trackId);
+
+        return !bare.equals(trackId) && findChannel(clip, bare) != null;
+    }
+
+    /**
+     * {@code true} when a binding {@code targetPath} refers to {@code channelId}
+     * (exact or legacy {@code …/channelId} sheet path).
+     */
+    public static boolean matchesTrack(String bindingPath, String channelId)
+    {
+        if (bindingPath == null || bindingPath.isEmpty() || channelId == null || channelId.isEmpty())
+        {
+            return false;
+        }
+
+        return channelId.equals(bindingPath) || channelId.equals(bareTrackId(bindingPath));
+    }
+
+    /** Last path segment; HUD embeds historically used {@code prefix/channelId}. */
+    public static String bareTrackId(String trackId)
+    {
+        if (trackId == null || trackId.isEmpty())
+        {
+            return "";
+        }
+
+        int slash = trackId.lastIndexOf('/');
+
+        if (slash < 0 || slash >= trackId.length() - 1)
+        {
+            return trackId;
+        }
+
+        return trackId.substring(slash + 1);
     }
 
     public static boolean isNumericOverlayChannel(KeyframeChannel<?> channel)

@@ -9,6 +9,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -227,7 +228,7 @@ public final class ModifierClipOverlay
                     continue;
                 }
 
-                if (!trackId.equals(binding.targetPath.get()))
+                if (!ModifierClipBindingEligibility.matchesTrack(binding.targetPath.get(), trackId))
                 {
                     continue;
                 }

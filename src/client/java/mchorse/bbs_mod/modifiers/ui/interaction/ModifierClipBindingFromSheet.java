@@ -51,7 +51,10 @@ public final class ModifierClipBindingFromSheet
 
         binding.setKind(ModifierReplayBindingKind.CLIP_NUMERIC_TRACK);
         binding.clipId.set(clipId);
-        binding.targetPath.set(sheet.id == null ? "" : sheet.id);
+        /* Runtime matches KeyframeChannel.getId(); HUD UI sheets use prefixed sheet.id. */
+        String trackId = sheet.channel.getId();
+
+        binding.targetPath.set(trackId == null ? "" : trackId);
         binding.timelineFamily.set("clip");
         binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sample)));
 
