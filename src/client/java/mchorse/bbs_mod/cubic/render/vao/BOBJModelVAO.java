@@ -33,6 +33,10 @@ public class BOBJModelVAO
     private final BOBJSkinning skinning;
     private boolean tangentsValid;
     private float[] tmpTangents;
+    private BOBJGpuSkinning gpuSkinning;
+    private boolean gpuAttempted;
+    private boolean geometryOnGPU;
+    private boolean geometryDirty = true;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -98,6 +102,11 @@ public class BOBJModelVAO
      */
     public void delete()
     {
+        if (this.gpuSkinning != null)
+        {
+            this.gpuSkinning.delete();
+        }
+
         GL30.glDeleteVertexArrays(this.vao);
 
         GL15.glDeleteBuffers(this.vertexBuffer);
@@ -115,8 +124,25 @@ public class BOBJModelVAO
     public void updateMesh(StencilMap stencilMap)
     {
         boolean poseChanged = this.skinning.updatePose(this.armature.matrices);
-        boolean updateGeometry = poseChanged || !this.supportsPoseReuse();
         boolean needsTangents = BBSRendering.isIrisShadersEnabled();
+        boolean updateGeometry = poseChanged || this.geometryDirty || !this.supportsPoseReuse() || (needsTangents && this.geometryOnGPU);
+
+        /* Small meshes and custom deformation hooks remain cheaper/safer on the CPU. */
+        if (!needsTangents && this.supportsGpuSkinning() && this.count >= 2048 && !this.gpuAttempted)
+        {
+            this.gpuAttempted = true;
+            this.gpuSkinning = BOBJGpuSkinning.create(this.data, this.armature.matrices.length);
+        }
+
+        if (updateGeometry && !needsTangents && this.gpuSkinning != null)
+        {
+            this.gpuSkinning.deform(this.armature.matrices, this.vertexBuffer, this.normalBuffer);
+            this.geometryOnGPU = true;
+            this.geometryDirty = false;
+            this.tangentsValid = false;
+
+            return;
+        }
 
         if (!updateGeometry && (!needsTangents || this.tangentsValid))
         {
@@ -131,6 +157,7 @@ public class BOBJModelVAO
             {
                 this.skinning.deform(this.tmpVertices, this.tmpNormals);
                 this.processData(this.tmpVertices, this.tmpNormals);
+                this.geometryOnGPU = false;
                 this.tangentsValid = false;
 
                 /* Orphan storage for new poses to avoid waiting on earlier actors' draws. */
@@ -138,6 +165,7 @@ public class BOBJModelVAO
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpVertices, GL15.GL_DYNAMIC_DRAW);
                 GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.normalBuffer);
                 GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.tmpNormals, GL15.GL_DYNAMIC_DRAW);
+                this.geometryDirty = false;
             }
 
             if (needsTangents && !this.tangentsValid)
@@ -163,6 +191,16 @@ public class BOBJModelVAO
     protected boolean supportsPoseReuse()
     {
         return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected boolean supportsGpuSkinning()
+    {
+        return this.getClass() == BOBJModelVAO.class;
+    }
+
+    protected void invalidateGeometry()
+    {
+        this.geometryDirty = true;
     }
 
     protected void processData(float[] newVertices, float[] newNormals)
