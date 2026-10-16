@@ -89,6 +89,8 @@ public class UIModifiersTimelineView extends UIElement
     private ModifierKeyframeMaps lastMaps;
     private ModifierStack lastContextStack;
     private String lastFingerprint = "";
+    /** Rebuild sheets without clearing {@link #lastFingerprint} (avoids {@code resetView} zoom). */
+    private boolean forceSheetRebuild;
     private UIModifierPanel boundTimelineInspector;
     private double lastInspectorSyncTick = Double.NaN;
     private String lastInspectorSyncToken = "";
@@ -185,10 +187,12 @@ public class UIModifiersTimelineView extends UIElement
             || maps != this.lastMaps
             || contextStack != this.lastContextStack;
 
-        if (!identityChanged && fingerprint.equals(this.lastFingerprint))
+        if (!identityChanged && !this.forceSheetRebuild && fingerprint.equals(this.lastFingerprint))
         {
             return;
         }
+
+        this.forceSheetRebuild = false;
 
         /* Shared edit target keeps mounted panels across host swaps — drop stale ones. */
         if (identityChanged)
@@ -203,6 +207,7 @@ public class UIModifiersTimelineView extends UIElement
          * selected key — otherwise a later Ctrl+Z can pickKeyframe(null).
          */
         SelectionRestore restore = identityChanged ? null : this.captureSelectionForSheetRebuild();
+        /* First mount only — do not use an emptied fingerprint (fold used to). */
         boolean resetView = this.lastForm == null || this.lastFingerprint.isEmpty();
 
         this.lastForm = form;
@@ -255,7 +260,7 @@ public class UIModifiersTimelineView extends UIElement
 
     public void forceResync()
     {
-        this.lastFingerprint = "";
+        this.forceSheetRebuild = true;
         this.sync();
     }
 
