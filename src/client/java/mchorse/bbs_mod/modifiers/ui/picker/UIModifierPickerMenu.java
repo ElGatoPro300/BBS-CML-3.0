@@ -103,7 +103,19 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
             this.allTab.actions.addAll(tab.actions);
         }
 
-        this.allView = new UIModifierAllCategoriesView(this.actions.scroll.scrollItemSize, columns, this::pickFromAllView);
+        int available = 0;
+
+        for (List<IModifierType> types : buckets.values())
+        {
+            available += types.size();
+        }
+
+        this.allView = new UIModifierAllCategoriesView(
+            this.actions.scroll.scrollItemSize,
+            columns,
+            available,
+            this::pickFromAllView
+        );
     }
 
     @Override
