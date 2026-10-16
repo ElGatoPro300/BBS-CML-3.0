@@ -1,8 +1,8 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned — domain **C0–C2** landed (`ModifierScope.CLIP`, Film stacks,
-> binding `clipId`, shared `ModifierChannelOverlay`, workspace category bar); pick /
-> playback still open (C3–C4).  
+> **Status:** Planned — domain **C0–C3** landed (`ModifierScope.CLIP`, Film stacks,
+> binding `clipId`/`uid`, shared `ModifierChannelOverlay`, workspace category bar,
+> two-step binding pick + orphans); playback still open (C4).  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
@@ -38,9 +38,9 @@ form label Properties). Shared math lives in **`ModifierChannelOverlay`**
 | **Replay modifiers** | Selected **Replay** `contextModifiers` + maps | Form / Limb / Replay (as today) |
 | **Clip modifiers** | **Film**-owned clip stack + maps | Implicit **CLIP** only (no scope button) |
 
-**Landed (C2):** icon category bar on `modifiersTimeline` (`ModifierFilmWorkspace` /
-`UIModifierWorkspaceCategoryBar`). Clip Add forces scope CLIP and filters types by
-`supportsClipModifiers()`. Binding pick remains C3.
+**Landed (C2–C3):** icon category bar on `modifiersTimeline`; Clip Add forces CLIP and
+filters `supportsClipModifiers()`. **Add binding…** runs two-step pick (camera
+timeline → embed numeric track); orphans resolve via `Clip.uid`.
 
 Deleting a replay must **not** delete clip modifiers (film-owned).
 

@@ -16,6 +16,8 @@ import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.Recorder;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickHost;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierClipBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickHost;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickSession;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
@@ -44,6 +46,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -95,10 +98,12 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIReplaysEditor replayEditor;
     public UIClipsPanel actionEditor;
 
-    /** Shared Replay-scope track pick (Block K–ready); undo via Value preNotify. */
+    /** Shared Replay/Clip track pick; undo via Value preNotify. */
     public final ModifierTrackPickInteraction modifierTrackPick = new ModifierTrackPickInteraction();
     /** Film Add-binding wizard → Channels pick → restore Modifiers. */
     public final ModifierReplayBindingPickSession modifierBindingPick;
+    /** Clip workspace Add-binding: camera clip → embed track → restore Modifiers. */
+    public final ModifierClipBindingPickSession modifierClipBindingPick;
 
     private FilmLayoutController layoutController;
 
@@ -213,6 +218,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.replayEditor = new UIReplaysEditor(this);
         this.replayEditor.setVisible(false);
         this.modifierBindingPick = new ModifierReplayBindingPickSession(this.createBindingPickHost());
+        this.modifierClipBindingPick = new ModifierClipBindingPickSession(this.createClipBindingPickHost());
         this.actionEditor = new UIClipsPanel(this, BBSMod.getFactoryActionClips()).target(this.editArea);
         this.actionEditor.setVisible(false);
 
@@ -516,6 +522,125 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             public ModifierTrackPickInteraction getTrackPickInteraction()
             {
                 return UIFilmPanel.this.modifierTrackPick;
+            }
+        };
+    }
+
+    private ModifierClipBindingPickHost createClipBindingPickHost()
+    {
+        return new ModifierClipBindingPickHost()
+        {
+            @Override
+            public UIContext uiContext()
+            {
+                return UIFilmPanel.this.getContext();
+            }
+
+            @Override
+            public Clips getCameraClips()
+            {
+                Film film = UIFilmPanel.this.getData();
+
+                return film == null ? null : film.camera;
+            }
+
+            @Override
+            public UIClipsPanel getCameraEditor()
+            {
+                return UIFilmPanel.this.cameraEditor;
+            }
+
+            @Override
+            public String resolveActiveTimelineTabId()
+            {
+                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MODIFIERS_TIMELINE_ID))
+                {
+                    return PANEL_MODIFIERS_TIMELINE_ID;
+                }
+
+                if (UIFilmPanel.this.dock.isDockPanelActive(PANEL_MAIN_ID))
+                {
+                    return PANEL_MAIN_ID;
+                }
+
+                return PANEL_MODIFIERS_TIMELINE_ID;
+            }
+
+            @Override
+            public void focusCameraTimeline()
+            {
+                if (UIFilmPanel.this.editorModes != null)
+                {
+                    UIFilmPanel.this.editorModes.showPanel(UIFilmPanel.this.cameraEditor);
+                }
+            }
+
+            @Override
+            public void focusModifiersTimeline()
+            {
+                if (UIFilmPanel.this.editorModes != null)
+                {
+                    UIFilmPanel.this.editorModes.focusPanel(PANEL_MODIFIERS_TIMELINE_ID);
+                }
+
+                UIFilmPanel.this.dock.activateDockStackTab(
+                    PANEL_MODIFIERS_TIMELINE_ID, PANEL_MODIFIERS_TIMELINE_ID
+                );
+            }
+
+            @Override
+            public void pickCameraClip(Clip clip)
+            {
+                UIFilmPanel.this.cameraEditor.pickClip(clip);
+            }
+
+            @Override
+            public void embedKeyframeEditor(UIKeyframeEditor editor)
+            {
+                if (editor != null)
+                {
+                    UIFilmPanel.this.cameraEditor.embedView(editor);
+                }
+            }
+
+            @Override
+            public void clearEmbedView()
+            {
+                UIFilmPanel.this.cameraEditor.embedView(null);
+            }
+
+            @Override
+            public ModifierTrackPickInteraction getTrackPickInteraction()
+            {
+                return UIFilmPanel.this.modifierTrackPick;
+            }
+
+            @Override
+            public void wireEmbedTrackPick(UIKeyframeEditor editor, boolean enable)
+            {
+                if (editor == null || editor.view == null)
+                {
+                    return;
+                }
+
+                if (enable)
+                {
+                    editor.view.trackPickHandler(sheet ->
+                        UIFilmPanel.this.modifierTrackPick.tryPick(sheet)
+                    );
+                    editor.view.trackPickHighlight(sheet ->
+                        UIFilmPanel.this.modifierTrackPick.shouldHighlight(sheet)
+                    );
+                    editor.view.trackPickActive(UIFilmPanel.this.modifierTrackPick::isActive);
+                    editor.view.trackPickCancel(UIFilmPanel.this.modifierTrackPick::cancel);
+                }
+                else
+                {
+                    editor.view.trackPickHandler(null);
+                    editor.view.trackPickHighlight(null);
+                    editor.view.trackPickActive(null);
+                    editor.view.trackPickCancel(null);
+                }
             }
         };
     }
@@ -949,11 +1074,21 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     protected boolean subKeyPressed(UIContext context)
     {
         /* Consume Esc before UIBaseMenu closes the dashboard (2.2 interaction mode). */
-        if (this.modifierTrackPick.isActive() && context.isPressed(Keys.CLOSE))
+        if (context.isPressed(Keys.CLOSE))
         {
-            this.modifierTrackPick.cancel();
+            if (this.modifierClipBindingPick != null && this.modifierClipBindingPick.isActive())
+            {
+                this.modifierClipBindingPick.cancel();
 
-            return true;
+                return true;
+            }
+
+            if (this.modifierTrackPick.isActive())
+            {
+                this.modifierTrackPick.cancel();
+
+                return true;
+            }
         }
 
         return super.subKeyPressed(context);

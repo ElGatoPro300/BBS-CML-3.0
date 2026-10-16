@@ -74,6 +74,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeEditor;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -246,6 +247,40 @@ public abstract class UIClip <T extends Clip> extends UIElement
 
     protected void updateDuration(int duration)
     {}
+
+    /**
+     * Embeddable numeric keyframe editor for Clip-modifier binding pick (C3).
+     * Subclasses with a keyframe embed override this.
+     */
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return null;
+    }
+
+    /**
+     * Opens {@link #getKeyframeEmbedEditor()} via {@link IUIClipsDelegate#embedView}.
+     *
+     * @return {@code false} when this clip UI cannot embed keyframes
+     */
+    public boolean openKeyframeEmbed()
+    {
+        UIKeyframeEditor editor = this.getKeyframeEmbedEditor();
+
+        if (editor == null)
+        {
+            return false;
+        }
+
+        this.editor.embedView(editor);
+        editor.view.resetView();
+
+        if (editor.view.getGraph() != null)
+        {
+            editor.view.getGraph().clearSelection();
+        }
+
+        return true;
+    }
 
     public void editClip(Position position)
     {

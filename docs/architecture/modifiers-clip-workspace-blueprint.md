@@ -1,6 +1,6 @@
 # Modifiers — Clip workspace + `CLIP` scope blueprint
 
-> **Status:** Planned — **C0–C2 landed** (domain + shared overlay + workspace category UI; pick / playback still open).  
+> **Status:** Planned — **C0–C3 landed** (domain + overlay helper + workspace UI + binding pick/orphans; playback still open).  
 > **Signed product lock:** hybrid Film-wide stack + clip-id bindings; shared overlay with Replay; workspace category bar.  
 > **Depends on:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (landed), Film camera clips with `embedView`.  
 > **Operator / author how-to:** [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md)  
@@ -103,7 +103,7 @@ No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/l
 | **C0** | Domain scaffolding | ✅ `ModifierScope.CLIP` + `isChannelOverlay()`; Film `clipModifiers` / `clipModifierKeyframes`; binding `clip_id` + kind `clip_numeric_track`; `IModifierType.supportsClipModifiers()` (default = supports REPLAY). CLIP is **not** listed in `getSupportedScopes()` (avoids inspector cycle); Clip workspace (C2) forces scope CLIP. |
 | **C1** | Shared overlay helper | ✅ `ModifierChannelOverlay` (scope mul, channel expand, scaled delta, apply, shake sample); Replay overlay/sample call it; CLIP mul = `1` |
 | **C2** | Workspace category UI | ✅ `ModifierFilmWorkspace` + category bar; FilmHost switches `clipModifiers` / maps; Add filters `supportsClipModifiers` and forces CLIP; inspector hides scope cycle in Clip; bindings chrome via `isChannelOverlay()` (Add binding pick = C3) |
-| **C3** | Candidates + pick + orphans | Interaction mode: focus camera clips timeline → select eligible clip → `embedView` → click numeric track → write binding (`clipId` + path); ineligible refusal; red orphan; clip name in chrome |
+| **C3** | Candidates + pick + orphans | ✅ `Clip.uid` + `ClipIdentity`; `ModifierClipBindingPickSession` (select clip → embed → track); `CLIP_NUMERIC_TRACK` write; ineligible notify; orphan red + clip name chrome |
 | **C4** | Playback in range | Camera eval applies CLIP overlays only inside clip range; modifiers timeline keys drive strength |
 | **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); full l10n; how-tos marked Landed for shipped slices |
 
@@ -111,9 +111,9 @@ Suggested PR slices: **one phase per PR** when possible. Do not start C2 before 
 
 ### Open in implementation (non-blocking for docs)
 
-- Exact clip **stable id** API on camera clips (create if missing).
 - Whether CLIP instances later get a `scope/clip` weight channel (C1: mul = `1` only).
 - Pose-like embed tracks: MVP is **numeric only**; pose deferred unless a clip exposes overlayable pose sheets.
+- **C3 landed:** `Clip.uid` (UUID) via `ClipIdentity.ensure` / `find`; copies clear uid.
 
 ---
 

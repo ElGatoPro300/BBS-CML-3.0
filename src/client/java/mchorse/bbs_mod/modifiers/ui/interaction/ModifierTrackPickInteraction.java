@@ -20,6 +20,7 @@ public final class ModifierTrackPickInteraction
     private Consumer<ModifierReplayBinding> afterBound;
     private Runnable beforeBind;
     private Runnable onEnded;
+    private String clipId;
     private boolean active;
 
     public boolean isActive()
@@ -37,7 +38,17 @@ public final class ModifierTrackPickInteraction
      */
     public boolean shouldHighlight(UIKeyframeSheet sheet)
     {
-        return this.active && ModifierReplayBindingFromSheet.isEligible(sheet);
+        if (!this.active || this.modifier == null)
+        {
+            return false;
+        }
+
+        if (this.modifier.targetFilter.getScope() == ModifierScope.CLIP)
+        {
+            return ModifierClipBindingFromSheet.isEligible(sheet);
+        }
+
+        return ModifierReplayBindingFromSheet.isEligible(sheet);
     }
 
     /**
@@ -58,7 +69,24 @@ public final class ModifierTrackPickInteraction
         this.afterBound = afterBound;
         this.beforeBind = beforeBind;
         this.onEnded = onEnded;
+        this.clipId = null;
         this.active = true;
+    }
+
+    /**
+     * Clip workspace track pick (phase 2). Binding writes {@code CLIP_NUMERIC_TRACK}
+     * with {@code clipId}.
+     */
+    public void beginClip(
+        Modifier modifier,
+        String clipId,
+        Consumer<ModifierReplayBinding> afterBound,
+        Runnable beforeBind,
+        Runnable onEnded
+    )
+    {
+        this.begin(modifier, afterBound, beforeBind, onEnded);
+        this.clipId = clipId == null ? "" : clipId;
     }
 
     public void cancel()
@@ -82,14 +110,23 @@ public final class ModifierTrackPickInteraction
             return false;
         }
 
-        if (this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        ModifierScope scope = this.modifier.targetFilter.getScope();
+        ModifierReplayBinding binding;
+
+        if (scope == ModifierScope.CLIP)
+        {
+            binding = ModifierClipBindingFromSheet.create(sheet, this.clipId);
+        }
+        else if (scope == ModifierScope.REPLAY)
+        {
+            binding = ModifierReplayBindingFromSheet.create(sheet);
+        }
+        else
         {
             this.cancel();
 
             return true;
         }
-
-        ModifierReplayBinding binding = ModifierReplayBindingFromSheet.create(sheet);
 
         if (binding == null)
         {
@@ -125,6 +162,7 @@ public final class ModifierTrackPickInteraction
         this.modifier = null;
         this.afterBound = null;
         this.beforeBind = null;
+        this.clipId = null;
     }
 
     private void fireEnded()

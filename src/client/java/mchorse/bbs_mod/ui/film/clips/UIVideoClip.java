@@ -687,4 +687,10 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             data.putString("embed", "video_keyframes");
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

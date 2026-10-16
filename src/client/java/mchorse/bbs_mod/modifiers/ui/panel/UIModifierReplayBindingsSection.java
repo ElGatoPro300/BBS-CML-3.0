@@ -7,9 +7,11 @@ import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.clips.Clips;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Supplier;
 
 /**
  * Ordered Replay/Properties binding list for the modifier inspector.
@@ -21,6 +23,7 @@ public class UIModifierReplayBindingsSection extends UIElement
 {
     private Modifier modifier;
     private Form form;
+    private Supplier<Clips> cameraClips;
     private ModifierAnimatableSink animatableSink;
     private Runnable markUndoUnmergeable;
     /**
@@ -38,6 +41,11 @@ public class UIModifierReplayBindingsSection extends UIElement
     public void setMarkUndoUnmergeable(Runnable markUndoUnmergeable)
     {
         this.markUndoUnmergeable = markUndoUnmergeable;
+    }
+
+    public void setCameraClips(Supplier<Clips> cameraClips)
+    {
+        this.cameraClips = cameraClips;
     }
 
     public void bind(Modifier modifier, Form form)
@@ -114,6 +122,7 @@ public class UIModifierReplayBindingsSection extends UIElement
             UIModifierReplayBindingRow row = new UIModifierReplayBindingRow(
                 binding,
                 this.form,
+                this.cameraClips,
                 this.modifier.instanceId.get(),
                 this.animatableSink,
                 () -> this.markUndo(),

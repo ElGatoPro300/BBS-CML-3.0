@@ -682,4 +682,10 @@ public class UIEffectsClip extends UIClip<EffectsClip>
 
         super.collectUndoData(data);
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

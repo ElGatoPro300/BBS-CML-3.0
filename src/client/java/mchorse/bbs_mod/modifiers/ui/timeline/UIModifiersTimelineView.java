@@ -1246,6 +1246,7 @@ public class UIModifiersTimelineView extends UIElement
             this.host::onModified,
             this.host.getBindingPickLauncher()
         );
+        panel.setCameraClips(this.host::getCameraClips);
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setForm(form);
         panel.fill(modifier);

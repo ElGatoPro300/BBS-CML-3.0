@@ -9,6 +9,11 @@ public abstract class Clip extends ValueGroup
 {
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
     public final ValueString title = new ValueString("title", "");
+    /**
+     * Stable identity for Clip-modifier bindings ({@code clip_id}). Survives
+     * reorder / {@link Clips#sync()} index renames. Empty until first ensure.
+     */
+    public final ValueString uid = new ValueString("uid", "");
     public final ValueInt layer = new ValueInt("layer", 0, 0, Integer.MAX_VALUE);
     public final ValueInt tick = new ValueInt("tick", 0, 0, Integer.MAX_VALUE);
     public final ValueInt duration = new ValueInt("duration", 1, 1, Integer.MAX_VALUE);
@@ -20,6 +25,7 @@ public abstract class Clip extends ValueGroup
 
         this.add(this.enabled);
         this.add(this.title);
+        this.add(this.uid);
         this.add(this.layer);
         this.add(this.tick);
         this.add(this.duration);
@@ -49,6 +55,8 @@ public abstract class Clip extends ValueGroup
         Clip clip = this.create();
 
         clip.copy(this);
+        /* Copies must not share binding identity with the source clip. */
+        clip.uid.set("");
 
         return clip;
     }

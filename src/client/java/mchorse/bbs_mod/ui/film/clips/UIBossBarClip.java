@@ -193,4 +193,10 @@ public final class UIBossBarClip extends UIClip<BossBarClip>
             data.putString("embed", "boss_bar_keyframes");
         }
     }
+
+    @Override
+    public UIKeyframeEditor getKeyframeEmbedEditor()
+    {
+        return this.keyframes;
+    }
 }

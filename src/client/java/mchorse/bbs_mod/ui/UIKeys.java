@@ -808,6 +808,11 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.phase_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.speed");
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CLIP = L10n.lang("bbs.ui.forms.editors.modifiers.binding.clip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CLIP_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.binding.clip_missing");
+    public static final IKey FORMS_EDITORS_MODIFIERS_CLIP_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.clip_pick");
+    public static final IKey FORMS_EDITORS_MODIFIERS_CLIP_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.clip_pick_hint");
+    public static final IKey FORMS_EDITORS_MODIFIERS_CLIP_PICK_INELIGIBLE = L10n.lang("bbs.ui.forms.editors.modifiers.clip_pick_ineligible");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRACK_PICK_FAMILY_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.track_pick_family_title");

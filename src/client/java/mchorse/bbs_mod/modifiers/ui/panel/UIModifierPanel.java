@@ -37,12 +37,14 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
+import mchorse.bbs_mod.utils.clips.Clips;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * Shared inspector chrome for a modifier instance (enabled, envelope, scope,
@@ -279,16 +281,21 @@ public abstract class UIModifierPanel extends UIElement
 
         if (channelOverlay)
         {
-            /* Replay/Properties: Add binding. Clip: bindings list only until C3 pick. */
-            if (!clipScope)
+            boolean canAddBinding = this.bindingPickLauncher != null
+                || this.trackPickInteraction != null
+                || (!clipScope && this.form != null);
+
+            if (canAddBinding)
             {
                 this.addAfter(after, this.addReplayBinding);
                 this.addReplayBinding.setVisible(true);
                 this.addReplayBinding.setEnabled(true);
-                /* Film: wizard + click-pick. Form PROPERTIES: value list. */
-                this.addReplayBinding.label = this.bindingPickLauncher != null || this.trackPickInteraction != null
-                    ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
-                    : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
+                /* Film: wizard / clip pick. Form PROPERTIES: value list. */
+                this.addReplayBinding.label = clipScope
+                    ? UIKeys.FORMS_EDITORS_MODIFIERS_CLIP_PICK
+                    : (this.bindingPickLauncher != null || this.trackPickInteraction != null
+                        ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
+                        : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK);
                 after = this.addReplayBinding;
             }
             else
@@ -379,7 +386,11 @@ public abstract class UIModifierPanel extends UIElement
         boolean hasReplayAdd = this.addReplayBinding.getParent() == this;
         boolean hasBindings = this.replayBindings.getParent() == this;
         boolean hasScopeRow = this.scopeRow != null && this.scopeRow.getParent() == this;
-        boolean wantReplayAdd = channelOverlay && !clipScope;
+        boolean wantReplayAdd = channelOverlay && (
+            this.bindingPickLauncher != null
+                || this.trackPickInteraction != null
+                || (!clipScope && this.form != null)
+        );
         boolean wantScopeRow = !clipScope;
 
         this.scopeButton.label = this.scopeLabel(scope);
@@ -466,6 +477,14 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.form = form;
         this.limbNavPath = null;
+    }
+
+    /**
+     * Film camera clips for Clip-binding orphan / display-name chrome.
+     */
+    public void setCameraClips(Supplier<Clips> cameraClips)
+    {
+        this.replayBindings.setCameraClips(cameraClips);
     }
 
     /**
@@ -639,8 +658,14 @@ public abstract class UIModifierPanel extends UIElement
 
     private void beginAddBinding()
     {
-        if (this.modifier == null
-            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+        if (this.modifier == null)
+        {
+            return;
+        }
+
+        ModifierScope scope = this.modifier.targetFilter.getScope();
+
+        if (!scope.isChannelOverlay())
         {
             return;
         }
@@ -653,6 +678,11 @@ public abstract class UIModifierPanel extends UIElement
                 this.markUndoUnmergeable
             );
 
+            return;
+        }
+
+        if (scope == ModifierScope.CLIP)
+        {
             return;
         }
 

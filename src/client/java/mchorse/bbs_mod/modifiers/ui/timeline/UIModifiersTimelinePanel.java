@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
@@ -105,6 +106,14 @@ public class UIModifiersTimelinePanel extends UIElement
         public boolean isClipModifiersWorkspace()
         {
             return UIModifiersTimelinePanel.this.workspace == ModifierFilmWorkspace.CLIP;
+        }
+
+        @Override
+        public Clips getCameraClips()
+        {
+            Film currentFilm = UIModifiersTimelinePanel.this.film.getData();
+
+            return currentFilm == null ? null : currentFilm.camera;
         }
 
         @Override
@@ -215,17 +224,14 @@ public class UIModifiersTimelinePanel extends UIElement
         @Override
         public ModifierTrackPickInteraction getTrackPickInteraction()
         {
-            /* Clip binding pick lands in C3. */
-            return this.isClipModifiersWorkspace()
-                ? null
-                : UIModifiersTimelinePanel.this.film.modifierTrackPick;
+            return UIModifiersTimelinePanel.this.film.modifierTrackPick;
         }
 
         @Override
         public ModifierReplayBindingPickLauncher getBindingPickLauncher()
         {
             return this.isClipModifiersWorkspace()
-                ? null
+                ? UIModifiersTimelinePanel.this.film.modifierClipBindingPick
                 : UIModifiersTimelinePanel.this.film.modifierBindingPick;
         }
 

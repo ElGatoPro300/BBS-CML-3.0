@@ -10,6 +10,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskGroup;
 import mchorse.bbs_mod.modifiers.model.ModifierComponentMaskLayout;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
@@ -37,6 +38,9 @@ import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipIdentity;
+import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -47,6 +51,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.function.Supplier;
 
 /**
  * One foldable Replay binding as {@link UISection}: header actions + numeric/pose body.
@@ -61,6 +66,7 @@ public class UIModifierReplayBindingRow extends UISection
 
     private final ModifierReplayBinding binding;
     private final Form form;
+    private final Supplier<Clips> cameraClips;
     private final String instanceId;
     private final ModifierAnimatableSink sink;
     private final Runnable markUndo;
@@ -93,10 +99,26 @@ public class UIModifierReplayBindingRow extends UISection
         Runnable onMoveDown
     )
     {
+        this(binding, form, null, instanceId, sink, markUndo, onRemove, onMoveUp, onMoveDown);
+    }
+
+    public UIModifierReplayBindingRow(
+        ModifierReplayBinding binding,
+        Form form,
+        Supplier<Clips> cameraClips,
+        String instanceId,
+        ModifierAnimatableSink sink,
+        Runnable markUndo,
+        Runnable onRemove,
+        Runnable onMoveUp,
+        Runnable onMoveDown
+    )
+    {
         super(IKey.EMPTY);
 
         this.binding = binding;
         this.form = form;
+        this.cameraClips = cameraClips;
         this.instanceId = instanceId == null ? "" : instanceId;
         this.sink = sink;
         this.markUndo = markUndo;
@@ -184,6 +206,14 @@ public class UIModifierReplayBindingRow extends UISection
 
         this.orphan = this.isOrphan(path);
 
+        if (this.binding.isClipNumericTrack())
+        {
+            this.title.label = this.clipBindingTitle(path);
+            this.title.tooltip(this.orphan ? UIKeys.FORMS_EDITORS_MODIFIERS_NOT_FOUND : IKey.EMPTY);
+
+            return;
+        }
+
         IKey label = path == null || path.isEmpty()
             ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_MISSING
             : IKey.constant(path);
@@ -200,6 +230,30 @@ public class UIModifierReplayBindingRow extends UISection
         this.title.tooltip(this.orphan ? UIKeys.FORMS_EDITORS_MODIFIERS_NOT_FOUND : IKey.EMPTY);
     }
 
+    private IKey clipBindingTitle(String path)
+    {
+        Clip clip = this.resolveClip();
+        IKey track = path == null || path.isEmpty()
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_MISSING
+            : IKey.constant(path);
+
+        if (clip == null)
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CLIP.format(
+                UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CLIP_MISSING, track
+            );
+        }
+
+        String name = clip.title.get();
+
+        if (name == null || name.isEmpty())
+        {
+            name = clip.getClass().getSimpleName();
+        }
+
+        return UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CLIP.format(IKey.constant(name), track);
+    }
+
     private boolean isOrphan(String path)
     {
         if (path == null || path.isEmpty())
@@ -208,6 +262,13 @@ public class UIModifierReplayBindingRow extends UISection
         }
 
         ModifierReplayBindingKind kind = this.binding.getKind();
+
+        if (kind == ModifierReplayBindingKind.CLIP_NUMERIC_TRACK)
+        {
+            Clip clip = this.resolveClip();
+
+            return clip == null || !ModifierClipBindingEligibility.hasTrack(clip, path);
+        }
 
         /* Pose tracks bind by sheet id / bones — not form Values. */
         if (kind == ModifierReplayBindingKind.POSE_TRACK)
@@ -232,6 +293,18 @@ public class UIModifierReplayBindingRow extends UISection
         }
 
         return this.resolveProperty() == null;
+    }
+
+    private Clip resolveClip()
+    {
+        if (this.cameraClips == null)
+        {
+            return null;
+        }
+
+        Clips clips = this.cameraClips.get();
+
+        return ClipIdentity.find(clips, this.binding.clipId.get());
     }
 
     private BaseValueBasic resolveProperty()

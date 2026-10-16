@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.clips.Clips;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 
 import java.util.function.Consumer;
@@ -38,6 +39,15 @@ public interface ModifierTimelineHost
     default boolean isClipModifiersWorkspace()
     {
         return false;
+    }
+
+    /**
+     * Camera clips for Clip-binding orphan / display-name chrome. {@code null}
+     * outside film.
+     */
+    default Clips getCameraClips()
+    {
+        return null;
     }
 
     /**
