@@ -60,7 +60,12 @@ public class BOBJBone implements RigBone
 
     public Matrix4f compute()
     {
-        Matrix4f mat = this.computeMatrix(new Matrix4f());
+        return this.compute(new Matrix4f());
+    }
+
+    public Matrix4f compute(Matrix4f destination)
+    {
+        Matrix4f mat = this.computeMatrix(destination.identity());
 
         this.mat.set(mat);
         mat.mul(this.invBoneMat);

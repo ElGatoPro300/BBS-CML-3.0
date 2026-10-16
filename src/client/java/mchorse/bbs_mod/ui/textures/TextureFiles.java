@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.PNGEncoder;
+import mchorse.bbs_mod.utils.resources.ImageFormats;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.io.File;
@@ -49,7 +50,7 @@ public class TextureFiles
 
     public static boolean isTexture(Link link)
     {
-        return link != null && link.path.toLowerCase().endsWith(".png");
+        return link != null && ImageFormats.isImage(link.path);
     }
 
     public static Link rename(Link link, String newName)

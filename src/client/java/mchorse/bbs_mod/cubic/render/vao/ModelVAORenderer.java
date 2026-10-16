@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 
 import net.minecraft.client.gl.ShaderProgram;
@@ -46,16 +45,6 @@ public class ModelVAORenderer
 
             stack.peek().getNormalMatrix().get(buffer);
             GL30.glUniformMatrix3fv(normalLoc, false, buffer);
-        }
-
-        int viewRotLoc = GL20.glGetUniformLocation(glRef, "ViewRotationMat");
-
-        if (viewRotLoc >= 0)
-        {
-            float[] buffer = new float[9];
-
-            InverseView.get().get(buffer);
-            GL30.glUniformMatrix3fv(viewRotLoc, false, buffer);
         }
 
         int modelViewLoc = GL20.glGetUniformLocation(glRef, "ModelViewMat");

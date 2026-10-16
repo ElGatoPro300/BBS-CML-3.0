@@ -101,6 +101,11 @@ public final class ShaderDrawScope implements AutoCloseable
             this.bindTexture(2, client.gameRenderer.getLightmapTextureManager().getGlTextureView());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int viewRotation = GL20.glGetUniformLocation(shader.getGlRef(), "ViewRotationMat");
+        if (viewRotation >= 0)
+        {
+            GL20.glUniformMatrix3fv(viewRotation, false, InverseView.get().get(new float[9]));
+        }
         this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
     }
 
