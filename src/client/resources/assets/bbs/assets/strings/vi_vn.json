@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Cường độ",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Thiếu clip",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Thiếu clip hoặc track — hãy liên kết lại thủ công",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Xương",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Tất cả",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Áp dụng",

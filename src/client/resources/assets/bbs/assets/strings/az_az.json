@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Güc",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Klip yoxdur",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Klip və ya trek yoxdur — əl ilə yenidən bağlayın",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Sümüklər",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Hamısı",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Tətbiq et",

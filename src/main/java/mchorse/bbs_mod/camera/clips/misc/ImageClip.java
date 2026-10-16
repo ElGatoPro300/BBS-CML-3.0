@@ -449,7 +449,9 @@ public class ImageClip extends CameraClip implements IImageOverlayClip
             return fallback;
         }
 
-        return channel.interpolate(t, fallback);
+        return ModifierClipOverlay.overlayBoolean(
+            this.overlayContext, this, channel.getId(), channel.interpolate(t, fallback)
+        );
     }
 
     private Color interpColor(KeyframeChannel<Color> channel, float t, Color fallback)

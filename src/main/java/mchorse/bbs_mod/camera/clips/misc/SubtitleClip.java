@@ -51,9 +51,6 @@ public class SubtitleClip extends HudOverlayClip
 
     private Subtitle subtitle = new Subtitle();
 
-    /** Kept from {@link #applyClip} until {@link #evaluate} (same film frame). */
-    private transient ClipContext<?, ?> overlayContext;
-
     public static List<Subtitle> getSubtitles(ClipContext context)
     {
         return context.clipData.get("subtitles", ArrayList::new);
@@ -105,7 +102,9 @@ public class SubtitleClip extends HudOverlayClip
     public void evaluate(Subtitle target)
     {
         float factor = this.envelope.factorEnabled(this.duration.get(), target.tick);
-        this.content.sample(target, target.tick, this.animateContent.get());
+        this.content.sample(
+            target, target.tick, this.animateContent.get(), this, this.overlayContext
+        );
         target.image = this.image.get();
         target.updateTransform(this.transform.get(), factor);
         this.layout.evaluate(target.tick, factor, this, this.overlayContext);

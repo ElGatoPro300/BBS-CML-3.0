@@ -1,6 +1,6 @@
 # Modifiers — Clip workspace + `CLIP` scope blueprint
 
-> **Status:** Planned — **C0–C4 landed** (domain + overlay helper + workspace UI + binding pick/orphans + in-range playback); **C5** harden/locales open.  
+> **Status:** Landed — **C0–C5** (domain + overlay helper + workspace UI + binding pick/orphans + in-range playback + harden/locales).  
 > **Signed product lock:** hybrid Film-wide stack + clip-id bindings; shared overlay with Replay; workspace category bar.  
 > **Depends on:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (landed), Film camera clips with `embedView`.  
 > **Operator / author how-to:** [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md)  
@@ -106,16 +106,16 @@ No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/l
 | **C1** | Shared overlay helper | ✅ `ModifierChannelOverlay` (scope mul, channel expand, scaled delta, apply, shake sample); Replay overlay/sample call it; CLIP mul = `1` |
 | **C2** | Workspace category UI | ✅ `ModifierFilmWorkspace` + category bar; FilmHost switches `clipModifiers` / maps; Add filters `supportsClipModifiers` and forces CLIP; inspector hides scope cycle in Clip; bindings chrome via `isChannelOverlay()` (Add binding pick = C3) |
 | **C3** | Candidates + pick + orphans | ✅ `Clip.uid` + `ClipIdentity`; `ModifierClipBindingPickSession` (select clip → embed → track); `CLIP_NUMERIC_TRACK` write; ineligible notify; orphan red + clip name chrome |
-| **C4** | Playback in range | ✅ `ModifierClipOverlay` (film tick `T`, `clip.uid` match, in-range only); wired into Keyframe / Image / Video / Curve / Effects / Remapper apply paths + HUD layout (`HudLayout`); strength via `FILM_CLIP` maps. HUD *content* property overlays deferred to C5. |
-| **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); HUD content-property overlays; full l10n; how-tos marked Landed for shipped slices |
+| **C4** | Playback in range | ✅ `ModifierClipOverlay` (film tick `T`, `clip.uid` match, in-range only); wired into Keyframe / Image / Video / Curve / Effects / Remapper apply paths + HUD layout (`HudLayout`); strength via `FILM_CLIP` maps. |
+| **C5** | Harden + locales | ✅ Delete clip → orphan red (no scrub; rebind manually); copy/breakdown clears `uid`; HUD *content* Double/Int/Bool via `HudProperty` + Image/Video/Curve bool; `binding.clip_orphan` l10n; how-to Landed |
 
 Suggested PR slices: **one phase per PR** when possible. Do not start C2 before C0 lands.
 
-### Open in implementation (non-blocking for docs)
+### Open / deferred (non-blocking)
 
 - Whether CLIP instances later get a `scope/clip` weight channel (C1: mul = `1` only).
 - Pose-like embed tracks: MVP is **numeric only**; pose deferred unless a clip exposes overlayable pose sheets.
-- **C3 landed:** `Clip.uid` (UUID) via `ClipIdentity.ensure` / `find`; copies clear uid.
+- Color / string / link embed tracks stay non-overlay (eligibility already excludes them).
 
 ---
 
@@ -134,7 +134,7 @@ Suggested PR slices: **one phase per PR** when possible. Do not start C2 before 
 
 | Doc | Role |
 |-----|------|
-| [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) | Operator + author guide (planned) |
+| [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) | Operator + author guide (Landed C0–C5) |
 | [how-to-modifier.md](how-to-modifier.md) | Type author checklist + opt-out |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay/Properties (landed); shared overlay sibling |
 | [modifiers-replay-overlay-factory-contract.md](modifiers-replay-overlay-factory-contract.md) | Overlay channel factory contract |

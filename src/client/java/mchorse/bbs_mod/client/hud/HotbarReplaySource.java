@@ -44,7 +44,13 @@ public final class HotbarReplaySource
                 }
             }
         }
-        MapType sampled = clip.content.sample(frame.localTick(), clip.animateContent.get(), source);
+        MapType sampled = clip.content.sample(
+            frame.localTick(),
+            clip.animateContent.get(),
+            source,
+            clip,
+            clip.getOverlayContext()
+        );
         if (source != null)
         {
             for (String key : source.keys())

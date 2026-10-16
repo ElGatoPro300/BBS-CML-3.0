@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Erősség",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Hiányzó klip",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Klip vagy sáv hiányzik — kösd újra kézzel",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Csontok",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Összes",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Alkalmaz",

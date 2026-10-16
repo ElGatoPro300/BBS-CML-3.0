@@ -21,7 +21,12 @@ public final class BossBarClip extends HudOverlayClip
     {
         public BossBarContent.State state()
         {
-            return this.clip.content.sample(this.tick, this.clip.animateContent.get());
+            return this.clip.content.sample(
+                this.tick,
+                this.clip.animateContent.get(),
+                this.clip,
+                this.clip.getOverlayContext()
+            );
         }
     }
 
@@ -44,6 +49,7 @@ public final class BossBarClip extends HudOverlayClip
     @Override
     protected void applyClip(ClipContext context, Position position)
     {
+        this.overlayContext = context;
         float tick = context.relativeTick + context.transition;
         this.layout.evaluate(
             tick, this.envelope.factorEnabled(this.duration.get(), tick), this, context

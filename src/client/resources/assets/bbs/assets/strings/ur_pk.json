@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "مقدار",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "کلپ غائب",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "کلپ یا ٹریک غائب ہے — دستی طور پر دوبارہ باندھیں",
     "bbs.ui.forms.editors.modifiers.binding_bones": "ہڈیاں",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "سب",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "لاگو کریں",

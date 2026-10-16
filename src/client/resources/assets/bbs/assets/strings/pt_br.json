@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Intensidade",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Clip ausente",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Clip ou trilha ausente — vincule novamente manualmente",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Ossos",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Aplicar",

@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "强度",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "缺少片段",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "片段或轨道缺失 — 请手动重新绑定",
     "bbs.ui.forms.editors.modifiers.binding_bones": "骨骼",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "全部",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "应用",

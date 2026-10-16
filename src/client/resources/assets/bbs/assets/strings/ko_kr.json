@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "강도",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "클립 없음",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "클립 또는 트랙 없음 — 수동으로 다시 바인딩하세요",
     "bbs.ui.forms.editors.modifiers.binding_bones": "본",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "모두",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "적용",

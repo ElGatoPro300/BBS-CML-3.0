@@ -209,7 +209,11 @@ public class UIModifierReplayBindingRow extends UISection
         if (this.binding.isClipNumericTrack())
         {
             this.title.label = this.clipBindingTitle(path);
-            this.title.tooltip(this.orphan ? UIKeys.FORMS_EDITORS_MODIFIERS_NOT_FOUND : IKey.EMPTY);
+            this.title.tooltip(
+                this.orphan
+                    ? UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_CLIP_ORPHAN
+                    : IKey.EMPTY
+            );
 
             return;
         }

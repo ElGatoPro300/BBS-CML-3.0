@@ -73,7 +73,15 @@ public class CurveClip extends CameraClip
         {
             if (!channel.isEmpty())
             {
-                values.put(channel.getId(), channel.interpolate(context.relativeTick + context.transition, false) ? 1D : 0D);
+                boolean flag = ModifierClipOverlay.sampleBoolean(
+                    context,
+                    this,
+                    channel,
+                    context.relativeTick + context.transition,
+                    false
+                );
+
+                values.put(channel.getId(), flag ? 1D : 0D);
             }
         }
 

@@ -6,6 +6,8 @@ import mchorse.bbs_mod.settings.values.core.ValueColor;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
+import mchorse.bbs_mod.utils.clips.Clip;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -56,19 +58,30 @@ public final class SubtitleContent extends HudContent
 
     public void sample(Subtitle target, float tick, boolean animated)
     {
-        target.label = this.text.sample(tick, animated);
-        target.size = (float) bounded(this.size.sample(tick, animated), 0.1D, 100D);
-        target.color = this.color.sample(tick, animated).getARGBColor();
-        target.textShadow = this.textShadow.sample(tick, animated);
-        target.backgroundColor = this.background.sample(tick, animated).getARGBColor();
-        target.backgroundOffset = (float) bounded(this.padding.sample(tick, animated), 0D, 100D);
-        target.lineHeight = (int) bounded(this.lineHeight.sample(tick, animated), 1D, 200D);
-        target.maxWidth = (int) bounded(this.maxWidth.sample(tick, animated), 0D, 2000D);
-        target.alignment = (float) bounded(this.alignment.sample(tick, animated), 0D, 1D);
-        target.shadow = (float) bounded(this.shadow.sample(tick, animated), 0D, 32D);
-        target.shadowOpaque = this.opaque.sample(tick, animated);
-        target.imageRight = this.imageRight.sample(tick, animated);
-        target.imageScale = (float) bounded(this.imageScale.sample(tick, animated), 0D, 100D);
+        this.sample(target, tick, animated, null, null);
+    }
+
+    public void sample(
+        Subtitle target,
+        float tick,
+        boolean animated,
+        Clip clip,
+        ClipContext<?, ?> context
+    )
+    {
+        target.label = this.text.sample(tick, animated, clip, context);
+        target.size = (float) bounded(this.size.sample(tick, animated, clip, context), 0.1D, 100D);
+        target.color = this.color.sample(tick, animated, clip, context).getARGBColor();
+        target.textShadow = this.textShadow.sample(tick, animated, clip, context);
+        target.backgroundColor = this.background.sample(tick, animated, clip, context).getARGBColor();
+        target.backgroundOffset = (float) bounded(this.padding.sample(tick, animated, clip, context), 0D, 100D);
+        target.lineHeight = (int) bounded(this.lineHeight.sample(tick, animated, clip, context), 1D, 200D);
+        target.maxWidth = (int) bounded(this.maxWidth.sample(tick, animated, clip, context), 0D, 2000D);
+        target.alignment = (float) bounded(this.alignment.sample(tick, animated, clip, context), 0D, 1D);
+        target.shadow = (float) bounded(this.shadow.sample(tick, animated, clip, context), 0D, 32D);
+        target.shadowOpaque = this.opaque.sample(tick, animated, clip, context);
+        target.imageRight = this.imageRight.sample(tick, animated, clip, context);
+        target.imageScale = (float) bounded(this.imageScale.sample(tick, animated, clip, context), 0D, 100D);
     }
 
     private static double bounded(double value, double min, double max)

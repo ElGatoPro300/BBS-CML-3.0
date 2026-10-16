@@ -375,7 +375,9 @@ public class VideoClip extends AudioClip implements IImageOverlayClip
             return fallback;
         }
 
-        return channel.interpolate(t, fallback);
+        return ModifierClipOverlay.overlayBoolean(
+            this.overlayContext, this, channel.getId(), channel.interpolate(t, fallback)
+        );
     }
 
     public Color interpColor(KeyframeChannel<Color> channel, float t, Color fallback)

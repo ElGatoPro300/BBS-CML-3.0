@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Cantidad",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Clip ausente",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Clip o pista ausente — vuelve a enlazar manualmente",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Huesos",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Todos",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Aplicar",

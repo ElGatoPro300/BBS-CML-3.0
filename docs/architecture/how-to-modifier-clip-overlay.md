@@ -1,9 +1,9 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned — domain **C0–C4** landed (`ModifierScope.CLIP`, Film stacks,
+> **Status:** Landed — **C0–C5** (`ModifierScope.CLIP`, Film stacks,
 > binding `clipId`/`uid`, shared `ModifierChannelOverlay`, workspace category bar,
-> two-step binding pick + orphans, in-range playback via `ModifierClipOverlay`);
-> **C5** harden / locales open.  
+> two-step binding pick + orphans, in-range playback via `ModifierClipOverlay`,
+> HUD content numeric overlays, copy-uid / orphan-delete policy, l10n).  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
@@ -30,6 +30,9 @@ Domain scope id: **`clip`**. Replay remains **`replay`** (film label Replay /
 form label Properties). Shared math lives in **`ModifierChannelOverlay`**;
 Clip stack walk + in-range apply is **`ModifierClipOverlay`** (film tick `T`).
 
+Eligible numeric factories: **double / float / int / long / bool** (via
+`IOverlayChannelProvider`). Pose / color / string / link are out of MVP.
+
 ---
 
 ## Workspace categories (film Modifiers timeline)
@@ -39,7 +42,7 @@ Clip stack walk + in-range apply is **`ModifierClipOverlay`** (film tick `T`).
 | **Replay modifiers** | Selected **Replay** `contextModifiers` + maps | Form / Limb / Replay (as today) |
 | **Clip modifiers** | **Film**-owned clip stack + maps | Implicit **CLIP** only (no scope button) |
 
-**Landed (C2–C3):** icon category bar on `modifiersTimeline`; Clip Add forces CLIP and
+**Landed:** icon category bar on `modifiersTimeline`; Clip Add forces CLIP and
 filters `supportsClipModifiers()`. **Add binding…** runs two-step pick (camera
 timeline → embed numeric track); orphans resolve via `Clip.uid`.
 
@@ -59,7 +62,7 @@ Clips without embed (typical pure CameraClip effects such as DollyZoom) are
 
 ---
 
-## Film workflow (landed C2–C4)
+## Film workflow
 
 1. Open film **Modifiers** timeline; select category **Clip modifiers**.
 2. Add a type that supports clip overlays (default: any type that supports Replay,
@@ -71,11 +74,18 @@ Clips without embed (typical pure CameraClip effects such as DollyZoom) are
    clip’s tick range**. Outside → no active target for that binding.
 
 Binding chrome: show clip **display name** when available; missing clip or track
-→ **orphan** (red), same spirit as Replay orphans.
+→ **orphan** (red) with tooltip inviting a manual rebind. Bindings are **not**
+auto-deleted when the clip is removed (same spirit as Replay orphans).
+
+### Copy / split policy
+
+`Clip.copy()` / breakdown **clears** `uid`. The copy is a new identity; existing
+CLIP bindings keep pointing at the source clip (or become orphan if that source
+is gone). Rebind manually if the copy should be targeted.
 
 ---
 
-## Add binding pick UX (locked)
+## Add binding pick UX
 
 Same spirit as Replay “click a sheet to bind”, but the host is the **camera clips**
 timeline + embed view — not a floating list of all tracks.
@@ -97,7 +107,7 @@ canonical discoverability path.
 
 ---
 
-## Binding model (landed C0/C3)
+## Binding model
 
 | Field | Role |
 |-------|------|
@@ -106,8 +116,6 @@ canonical discoverability path.
 | `clipId` | Stable camera-clip identity (`Clip.uid`) |
 | `targetPath` | Embedded track path |
 | `channels` | Numeric channel ids (same spirit as Replay) |
-
-Pose-style embed tracks are **deferred** unless a later phase opts them in.
 
 ---
 
@@ -134,7 +142,7 @@ not automatically become a `Modifier` instance.
 
 ---
 
-## Related code (orientation)
+## Related code
 
 | Area | Entry |
 |------|--------|
@@ -142,4 +150,5 @@ not automatically become a `Modifier` instance.
 | Film persistence | `Film.clipModifiers`, `Film.clipModifierKeyframes` |
 | Shared overlay math | `ModifierChannelOverlay` |
 | Clip playback | `ModifierClipOverlay` (in-range, `FILM_CLIP`) |
+| Eligibility | `ModifierClipBindingEligibility` + `IOverlayChannelProvider` |
 | UI category | Modifiers timeline category bar (Replay \| Clips) |

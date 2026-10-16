@@ -10,7 +10,7 @@
 > [modifiers-core-blueprint.md](modifiers-core-blueprint.md)  
 > **Replay / Properties scope (product how-to):**
 > [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
-> **Clip workspace / `CLIP` scope (planned):**
+> **Clip workspace / `CLIP` scope (Landed C0–C5):**
 > [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) ·
 > [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)
 
@@ -222,12 +222,13 @@ When wiring tracks, respect the architecture doc:
 
 UI-only work does not change domain `evaluate()` semantics.
 
-### Clip workspace note (planned)
+### Clip workspace note (Landed)
 
 * Do not persist clip-modifier stacks on `Replay` — they belong on **Film**.
 * Do not confuse CLIP overlays with `camera.clips.modifiers` CameraClip types
   (DollyZoom, etc.); those are a separate system unless a clip later exposes
   embed + numeric tracks as binding **targets** only.
+* Delete clip → orphan red (no auto-scrub); copy/breakdown clears `Clip.uid`.
 
 ---
 

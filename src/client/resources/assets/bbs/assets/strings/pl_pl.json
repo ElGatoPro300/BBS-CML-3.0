@@ -1374,6 +1374,7 @@
     "bbs.ui.forms.editors.modifiers.amount": "Siła",
     "bbs.ui.forms.editors.modifiers.binding.clip": "%s · %s",
     "bbs.ui.forms.editors.modifiers.binding.clip_missing": "Brak klipu",
+    "bbs.ui.forms.editors.modifiers.binding.clip_orphan": "Brak klipu lub ścieżki — powiąż ponownie ręcznie",
     "bbs.ui.forms.editors.modifiers.binding_bones": "Kości",
     "bbs.ui.forms.editors.modifiers.binding_channel_all": "Wszystkie",
     "bbs.ui.forms.editors.modifiers.binding_channel_apply": "Zastosuj",

@@ -107,6 +107,48 @@ public final class ModifierClipOverlay
         return (float) sampleDouble(context, clip, channel, clipRelativeTick);
     }
 
+    public static boolean overlayBoolean(
+        ClipContext<?, ?> context,
+        Clip clip,
+        String trackId,
+        boolean base
+    )
+    {
+        double overlaid = overlayDouble(context, clip, trackId, base ? 1D : 0D);
+
+        return overlaid >= KeyframeOverlayChannels.BOOL_THRESHOLD;
+    }
+
+    public static int overlayInt(
+        ClipContext<?, ?> context,
+        Clip clip,
+        String trackId,
+        int base
+    )
+    {
+        return Math.round((float) overlayDouble(context, clip, trackId, base));
+    }
+
+    public static boolean sampleBoolean(
+        ClipContext<?, ?> context,
+        Clip clip,
+        KeyframeChannel<Boolean> channel,
+        float clipRelativeTick,
+        boolean fallback
+    )
+    {
+        if (channel == null)
+        {
+            return fallback;
+        }
+
+        boolean base = channel.isEmpty()
+            ? fallback
+            : channel.interpolate(clipRelativeTick, fallback);
+
+        return overlayBoolean(context, clip, channel.getId(), base);
+    }
+
     /**
      * Sum of Clip-workspace Shake deltas for {@code trackId} on {@code clip}.
      */

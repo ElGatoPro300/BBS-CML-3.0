@@ -6,12 +6,23 @@ import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.ImageUniform;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 /** Common screen placement adapter contract for authored HUD clips. */
 public abstract class HudOverlayClip extends CameraClip implements IImageOverlayClip
 {
     public final ValueString id = new ValueString("id", "");
+
+    /**
+     * Last {@link #applyClip} context for deferred content sample (same film frame).
+     */
+    protected transient ClipContext<?, ?> overlayContext;
+
+    public ClipContext<?, ?> getOverlayContext()
+    {
+        return this.overlayContext;
+    }
 
     public abstract HudLayout getHudLayout();
 
