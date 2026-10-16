@@ -21,6 +21,7 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 /**
  * Shared Add-modifier menu (camera-style tabs + colorful rows). Used by the form
@@ -30,18 +31,41 @@ public class UIModifierPickerMenu extends UITabbedContextMenu
 {
     public UIModifierPickerMenu(FormCapabilities capabilities, Consumer<Link> addCallback, Runnable onClose)
     {
+        this(capabilities, null, addCallback, onClose);
+    }
+
+    public UIModifierPickerMenu(
+        FormCapabilities capabilities,
+        Predicate<IModifierType> typeFilter,
+        Consumer<Link> addCallback,
+        Runnable onClose
+    )
+    {
         super(onClose);
 
-        this.buildGroups(capabilities == null ? FormCapabilities.EMPTY : capabilities, addCallback);
+        this.buildGroups(
+            capabilities == null ? FormCapabilities.EMPTY : capabilities,
+            typeFilter,
+            addCallback
+        );
         this.setupTabs();
     }
 
-    private void buildGroups(FormCapabilities capabilities, Consumer<Link> addCallback)
+    private void buildGroups(
+        FormCapabilities capabilities,
+        Predicate<IModifierType> typeFilter,
+        Consumer<Link> addCallback
+    )
     {
         Map<ModifierUiCategory, List<IModifierType>> buckets = new EnumMap<>(ModifierUiCategory.class);
 
         for (IModifierType type : ModifierRegistry.INSTANCE.all())
         {
+            if (typeFilter != null && !typeFilter.test(type))
+            {
+                continue;
+            }
+
             buckets.computeIfAbsent(type.getUiCategory(), (c) -> new ArrayList<>()).add(type);
         }
 

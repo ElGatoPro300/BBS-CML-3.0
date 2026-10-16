@@ -18,7 +18,8 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Host contract for {@link UIModifiersTimelineView}: film replay or animation state.
+ * Host contract for {@link UIModifiersTimelineView}: film replay, film clip, or
+ * animation state.
  */
 public interface ModifierTimelineHost
 {
@@ -30,6 +31,14 @@ public interface ModifierTimelineHost
      * Film/state-only stack for timeline Add. Never the form stack.
      */
     ModifierStack getContextModifierStack();
+
+    /**
+     * Film Modifiers timeline Clip workspace (film-owned stack, no form mirror).
+     */
+    default boolean isClipModifiersWorkspace()
+    {
+        return false;
+    }
 
     /**
      * Icon distinguishing context-owned tracks (film vs animation state).
@@ -59,7 +68,9 @@ public interface ModifierTimelineHost
      */
     default ModifierKeyframeContext getKeyframeContext()
     {
-        return ModifierKeyframeContext.FILM_REPLAY;
+        return this.isClipModifiersWorkspace()
+            ? ModifierKeyframeContext.FILM_CLIP
+            : ModifierKeyframeContext.FILM_REPLAY;
     }
 
     default Runnable getPickListener()

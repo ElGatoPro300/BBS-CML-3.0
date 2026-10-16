@@ -559,7 +559,12 @@ public class UIKeys
     public static final IKey FILM_WORKSPACE_CHANNELS = L10n.lang("bbs.ui.film.workspace.channels");
     public static final IKey FILM_WORKSPACE_ACTIONS = L10n.lang("bbs.ui.film.workspace.actions");
     public static final IKey FILM_WORKSPACE_MODIFIERS = L10n.lang("bbs.ui.film.workspace.modifiers");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_CLIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.clip");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_CLIP_TOOLTIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.clip.tooltip");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_REPLAY = L10n.lang("bbs.ui.film.workspace.modifiers.category.replay");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_CATEGORY_REPLAY_TOOLTIP = L10n.lang("bbs.ui.film.workspace.modifiers.category.replay.tooltip");
     public static final IKey FILM_WORKSPACE_MODIFIERS_EMPTY = L10n.lang("bbs.ui.film.workspace.modifiers_empty");
+    public static final IKey FILM_WORKSPACE_MODIFIERS_EMPTY_CLIP = L10n.lang("bbs.ui.film.workspace.modifiers_empty_clip");
     public static final IKey FILM_MODIFIERS_TRACK_PARAM = L10n.lang("bbs.ui.film.modifiers.track_param");
     public static final IKey FILM_WORKSPACE_PREVIEW = L10n.lang("bbs.ui.film.workspace.preview");
     public static final IKey FILM_WORKSPACE_INSPECTOR = L10n.lang("bbs.ui.film.workspace.inspector");
@@ -790,6 +795,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_REORDER_HINT = L10n.lang("bbs.ui.forms.editors.modifiers.reorder_hint");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE = L10n.lang("bbs.ui.forms.editors.modifiers.scope");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.scope.body_part");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_CLIP = L10n.lang("bbs.ui.forms.editors.modifiers.scope.clip");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.scope.form");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_LIMB = L10n.lang("bbs.ui.forms.editors.modifiers.scope.limb");
     public static final IKey FORMS_EDITORS_MODIFIERS_SCOPE_MIXED = L10n.lang("bbs.ui.forms.editors.modifiers.scope.mixed");

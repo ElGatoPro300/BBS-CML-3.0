@@ -20,6 +20,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
+import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -574,7 +575,7 @@ public class UIModifiersTimelineView extends UIElement
     private void appendReplayBindingSyncToken(StringBuilder token, Modifier modifier)
     {
         if (token == null || modifier == null
-            || modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+            || !modifier.targetFilter.getScope().isChannelOverlay())
         {
             return;
         }
@@ -1199,8 +1200,14 @@ public class UIModifiersTimelineView extends UIElement
     {
         Form form = this.host.getForm();
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
 
-        if (form == null || maps == null || instanceId == null || instanceId.isEmpty())
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return null;
+        }
+
+        if (!clipWorkspace && form == null)
         {
             return null;
         }
@@ -1750,8 +1757,14 @@ public class UIModifiersTimelineView extends UIElement
     private void fillContextMenu(ContextMenuManager menu)
     {
         Form form = this.host.getForm();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
 
-        if (form == null)
+        if (!clipWorkspace && form == null)
+        {
+            return;
+        }
+
+        if (clipWorkspace && this.host.getContextModifierStack() == null)
         {
             return;
         }
@@ -1854,6 +1867,16 @@ public class UIModifiersTimelineView extends UIElement
             || context == ModifierKeyframeContext.ANIMATION_STATE;
     }
 
+    private boolean canOpenAddPicker(Form form)
+    {
+        if (this.host.isClipModifiersWorkspace())
+        {
+            return this.host.getContextModifierStack() != null;
+        }
+
+        return form != null && this.host.getContextModifierStack() != null;
+    }
+
     private void removeModifier(
         UIContext context,
         Form form,
@@ -1930,13 +1953,19 @@ public class UIModifiersTimelineView extends UIElement
     {
         UIContext context = this.getContext();
 
-        if (context == null || form == null)
+        if (context == null || !this.canOpenAddPicker(form))
         {
             return;
         }
 
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
+        FormCapabilities capabilities = clipWorkspace || form == null
+            ? FormCapabilities.EMPTY
+            : FormCapabilitiesBuilder.from(form);
+
         context.replaceContextMenu(new UIModifierPickerMenu(
-            FormCapabilitiesBuilder.from(form),
+            capabilities,
+            clipWorkspace ? IModifierType::supportsClipModifiers : null,
             this::addModifierType,
             null
         ));
@@ -1946,17 +1975,35 @@ public class UIModifiersTimelineView extends UIElement
     {
         Form form = this.host.getForm();
         ModifierStack contextStack = this.host.getContextModifierStack();
+        boolean clipWorkspace = this.host.isClipModifiersWorkspace();
 
-        if (form == null || contextStack == null || type == null)
+        if (contextStack == null || type == null)
         {
             return;
         }
 
-        this.trackModel.bind(form.modifiers, contextStack);
+        if (!clipWorkspace && form == null)
+        {
+            return;
+        }
+
+        this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
 
         Modifier modifier = ModifierRegistry.INSTANCE.create(type);
 
+        if (modifier == null)
+        {
+            return;
+        }
+
         this.trackModel.ensureUniqueInstanceId(modifier);
+
+        if (clipWorkspace)
+        {
+            modifier.targetFilter.scope.set(ModifierScope.CLIP.id);
+            ModifierCompanionFoldPolicy.applyForScope(modifier.instanceId.get(), ModifierScope.CLIP);
+        }
+
         contextStack.addModifier(modifier);
         this.afterStackChange();
     }
@@ -2029,9 +2076,12 @@ public class UIModifiersTimelineView extends UIElement
 
         FontRenderer font = context.batcher.getFont();
         int maxWidth = Math.max(40, graph.w - 24);
+        IKey emptyHint = this.host.isClipModifiersWorkspace()
+            ? UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY_CLIP
+            : UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY;
         List<String> lines = wrapEmptyHintLines(
             font,
-            UIKeys.FILM_WORKSPACE_MODIFIERS_EMPTY.get(),
+            emptyHint.get(),
             maxWidth
         );
 

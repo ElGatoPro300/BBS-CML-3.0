@@ -212,28 +212,28 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.commonChromeOnly = commonChromeOnly;
 
-        boolean replay = this.modifier != null
-            && this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
-        boolean wantLimb = this.modifier != null
-            && this.modifier.targetFilter.getScope() == ModifierScope.LIMB;
+        ModifierScope scope = this.modifier == null ? null : this.modifier.targetFilter.getScope();
+        boolean channelOverlay = scope != null && scope.isChannelOverlay();
+        boolean wantLimb = scope == ModifierScope.LIMB;
 
-        this.remountFilterChrome(wantLimb, replay);
+        this.remountFilterChrome(wantLimb, channelOverlay);
         this.relayoutInspector();
     }
 
     /**
      * Canonical column order (always remounted — never leave limbs above T/R/S/P):
-     * enabled → envelope → scope → [mask | add-binding] → type rows → limbs.
+     * enabled → envelope → [scope] → [mask | add-binding | bindings] → type rows → limbs.
+     * Clip scope hides the scope cycle row (workspace forces CLIP).
      */
     private void remountFilterChrome(boolean wantLimb)
     {
-        boolean replay = this.modifier != null
-            && this.modifier.targetFilter.getScope() == ModifierScope.REPLAY;
+        ModifierScope scope = this.modifier == null ? null : this.modifier.targetFilter.getScope();
+        boolean channelOverlay = scope != null && scope.isChannelOverlay();
 
-        this.remountFilterChrome(wantLimb && !replay, replay);
+        this.remountFilterChrome(wantLimb && !channelOverlay, channelOverlay);
     }
 
-    private void remountFilterChrome(boolean wantLimb, boolean replay)
+    private void remountFilterChrome(boolean wantLimb, boolean channelOverlay)
     {
         this.componentMask.removeFromParent();
         this.addReplayBinding.removeFromParent();
@@ -246,23 +246,56 @@ public abstract class UIModifierPanel extends UIElement
 
         this.removeLimbChrome();
 
-        if (this.scopeRow == null || this.scopeRow.getParent() != this)
+        if (this.envelopeRow == null || this.envelopeRow.getParent() != this)
         {
             return;
         }
 
-        UIElement after = this.scopeRow;
+        boolean clipScope = this.modifier != null
+            && this.modifier.targetFilter.getScope() == ModifierScope.CLIP;
+        UIElement after = this.envelopeRow;
 
-        if (replay)
+        if (clipScope)
         {
-            this.addAfter(after, this.addReplayBinding);
-            this.addReplayBinding.setVisible(true);
-            this.addReplayBinding.setEnabled(true);
-            /* Film: wizard + click-pick. Form PROPERTIES: value list. */
-            this.addReplayBinding.label = this.bindingPickLauncher != null || this.trackPickInteraction != null
-                ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
-                : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
-            after = this.addReplayBinding;
+            if (this.scopeRow != null)
+            {
+                this.scopeRow.removeFromParent();
+            }
+        }
+        else if (this.scopeRow != null)
+        {
+            if (this.scopeRow.getParent() != this)
+            {
+                this.addAfter(this.envelopeRow, this.scopeRow);
+            }
+
+            this.scopeRow.setVisible(true);
+            after = this.scopeRow;
+        }
+        else
+        {
+            return;
+        }
+
+        if (channelOverlay)
+        {
+            /* Replay/Properties: Add binding. Clip: bindings list only until C3 pick. */
+            if (!clipScope)
+            {
+                this.addAfter(after, this.addReplayBinding);
+                this.addReplayBinding.setVisible(true);
+                this.addReplayBinding.setEnabled(true);
+                /* Film: wizard + click-pick. Form PROPERTIES: value list. */
+                this.addReplayBinding.label = this.bindingPickLauncher != null || this.trackPickInteraction != null
+                    ? UIKeys.FORMS_EDITORS_MODIFIERS_TRACK_PICK
+                    : UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK;
+                after = this.addReplayBinding;
+            }
+            else
+            {
+                this.addReplayBinding.setVisible(false);
+            }
+
             /* Package multi-track chrome: collapse binding sections until the user
              * expands them (or a saved editorLayout state exists). */
             this.replayBindings.bind(
@@ -339,14 +372,22 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         ModifierScope scope = this.modifier.targetFilter.getScope();
-        boolean replay = scope == ModifierScope.REPLAY;
+        boolean channelOverlay = scope.isChannelOverlay();
+        boolean clipScope = scope == ModifierScope.CLIP;
         boolean wantLimb = scope == ModifierScope.LIMB;
         boolean hasLimb = this.limbsLabel.getParent() == this;
         boolean hasReplayAdd = this.addReplayBinding.getParent() == this;
+        boolean hasBindings = this.replayBindings.getParent() == this;
+        boolean hasScopeRow = this.scopeRow != null && this.scopeRow.getParent() == this;
+        boolean wantReplayAdd = channelOverlay && !clipScope;
+        boolean wantScopeRow = !clipScope;
 
         this.scopeButton.label = this.scopeLabel(scope);
 
-        if (wantLimb != hasLimb || replay != hasReplayAdd)
+        if (wantLimb != hasLimb
+            || wantReplayAdd != hasReplayAdd
+            || channelOverlay != hasBindings
+            || wantScopeRow != hasScopeRow)
         {
             this.suppressTargetSync = true;
 
@@ -363,7 +404,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             /* Value-only sync while dragging keys — remount/relayout every tick
              * re-wraps ChildResizers and opens vertical gaps between rows. */
-            if (!replay)
+            if (!channelOverlay)
             {
                 this.componentMask.refreshToggleStates();
             }
@@ -519,6 +560,12 @@ public abstract class UIModifierPanel extends UIElement
     private void cycleScope()
     {
         if (this.modifier == null)
+        {
+            return;
+        }
+
+        /* Clip workspace forces CLIP — never cycle into Form/Limb/Replay. */
+        if (this.modifier.targetFilter.getScope() == ModifierScope.CLIP)
         {
             return;
         }
@@ -771,7 +818,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         ModifierScope scope = this.modifier.targetFilter.getScope();
-        boolean replay = scope == ModifierScope.REPLAY;
+        boolean channelOverlay = scope.isChannelOverlay();
         /* Chrome follows the scope button enum, not resolved weights. */
         boolean wantLimb = scope == ModifierScope.LIMB;
 
@@ -784,9 +831,9 @@ public abstract class UIModifierPanel extends UIElement
             this.bones.clearNavChrome();
         }
 
-        this.remountFilterChrome(wantLimb, replay);
+        this.remountFilterChrome(wantLimb, channelOverlay);
 
-        if (replay)
+        if (channelOverlay)
         {
             this.componentMask.setVisible(false);
         }
@@ -1145,6 +1192,11 @@ public abstract class UIModifierPanel extends UIElement
      */
     private IKey scopeLabel(ModifierScope scope)
     {
+        if (scope == ModifierScope.CLIP)
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE_CLIP;
+        }
+
         if (scope == ModifierScope.REPLAY)
         {
             return this.animatableSink != null

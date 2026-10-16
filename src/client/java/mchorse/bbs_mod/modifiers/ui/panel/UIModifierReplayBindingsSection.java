@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
-import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -83,7 +82,7 @@ public class UIModifierReplayBindingsSection extends UIElement
     public void resyncFromSink()
     {
         if (this.modifier == null
-            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+            || !this.modifier.targetFilter.getScope().isChannelOverlay())
         {
             return;
         }
@@ -97,7 +96,7 @@ public class UIModifierReplayBindingsSection extends UIElement
         this.removeAll();
 
         if (this.modifier == null
-            || this.modifier.targetFilter.getScope() != ModifierScope.REPLAY)
+            || !this.modifier.targetFilter.getScope().isChannelOverlay())
         {
             this.relayoutAncestors();
 

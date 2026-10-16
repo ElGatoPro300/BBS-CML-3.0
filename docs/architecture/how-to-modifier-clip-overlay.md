@@ -1,7 +1,8 @@
 # How to use Modifier Clip workspace / `CLIP` scope
 
-> **Status:** Planned — domain **C0–C1** landed (`ModifierScope.CLIP`, Film stacks,
-> binding `clipId`, shared `ModifierChannelOverlay`); UI / pick / playback still open (C2–C4).  
+> **Status:** Planned — domain **C0–C2** landed (`ModifierScope.CLIP`, Film stacks,
+> binding `clipId`, shared `ModifierChannelOverlay`, workspace category bar); pick /
+> playback still open (C3–C4).  
 > **Design:** [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)  
 > **Shared overlay idea:** [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
 > **Authoring types:** [how-to-modifier.md](how-to-modifier.md)
@@ -37,8 +38,9 @@ form label Properties). Shared math lives in **`ModifierChannelOverlay`**
 | **Replay modifiers** | Selected **Replay** `contextModifiers` + maps | Form / Limb / Replay (as today) |
 | **Clip modifiers** | **Film**-owned clip stack + maps | Implicit **CLIP** only (no scope button) |
 
-UI pattern: icon category bar analogous to replay sheet categories
-(Player / Actions / Model / Pose), with two entries for modifiers MVP.
+**Landed (C2):** icon category bar on `modifiersTimeline` (`ModifierFilmWorkspace` /
+`UIModifierWorkspaceCategoryBar`). Clip Add forces scope CLIP and filters types by
+`supportsClipModifiers()`. Binding pick remains C3.
 
 Deleting a replay must **not** delete clip modifiers (film-owned).
 

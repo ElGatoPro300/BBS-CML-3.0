@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
@@ -23,25 +24,46 @@ import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
- * Film dock Modifiers timeline: thin host around {@link UIModifiersTimelineView}.
+ * Film dock Modifiers timeline: workspace category bar + {@link UIModifiersTimelineView}.
  */
 public class UIModifiersTimelinePanel extends UIElement
 {
     public final UIModifiersTimelineView view;
 
     private final UIFilmPanel film;
+    private final UIModifierWorkspaceCategoryBar categoryBar;
+    private ModifierFilmWorkspace workspace = ModifierFilmWorkspace.REPLAY;
 
     public UIModifiersTimelinePanel(UIFilmPanel film)
     {
         this.film = film;
         this.view = new UIModifiersTimelineView(new FilmHost());
         this.view.relative(this).full(this);
+        this.categoryBar = new UIModifierWorkspaceCategoryBar(this::getWorkspace, this::setWorkspace);
+        this.categoryBar.relative(this).x(0).y(0).w(UIKeyframes.LABEL_WIDTH_DEFAULT).h(20);
         this.add(this.view);
+        this.add(this.categoryBar);
     }
 
     public UIFilmPanel getFilm()
     {
         return this.film;
+    }
+
+    public ModifierFilmWorkspace getWorkspace()
+    {
+        return this.workspace;
+    }
+
+    public void setWorkspace(ModifierFilmWorkspace workspace)
+    {
+        if (workspace == null || workspace == this.workspace)
+        {
+            return;
+        }
+
+        this.workspace = workspace;
+        this.view.forceResync();
     }
 
     public void syncFromFilm()
@@ -60,13 +82,39 @@ public class UIModifiersTimelinePanel extends UIElement
         super.setVisible(visible);
         /* Edit panels mount on shared film editArea — sync when the dock tab toggles. */
         this.view.setVisible(visible);
+        this.categoryBar.setVisible(visible);
+    }
+
+    @Override
+    public void resize()
+    {
+        if (this.categoryBar.isVisible())
+        {
+            int labelWidth = this.view.getLabelWidth();
+
+            this.categoryBar.relative(this).x(0).y(0).w(labelWidth).h(20);
+            this.categoryBar.resize();
+        }
+
+        super.resize();
     }
 
     private class FilmHost implements ModifierTimelineHost
     {
         @Override
+        public boolean isClipModifiersWorkspace()
+        {
+            return UIModifiersTimelinePanel.this.workspace == ModifierFilmWorkspace.CLIP;
+        }
+
+        @Override
         public Form getForm()
         {
+            if (this.isClipModifiersWorkspace())
+            {
+                return null;
+            }
+
             Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
 
             return replay == null ? null : replay.form.get();
@@ -75,6 +123,13 @@ public class UIModifiersTimelinePanel extends UIElement
         @Override
         public ModifierKeyframeMaps getModifierKeyframes()
         {
+            if (this.isClipModifiersWorkspace())
+            {
+                Film currentFilm = UIModifiersTimelinePanel.this.film.getData();
+
+                return currentFilm == null ? null : currentFilm.clipModifierKeyframes;
+            }
+
             Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
 
             return replay == null ? null : replay.modifierKeyframes;
@@ -83,15 +138,30 @@ public class UIModifiersTimelinePanel extends UIElement
         @Override
         public ModifierStack getContextModifierStack()
         {
+            if (this.isClipModifiersWorkspace())
+            {
+                Film currentFilm = UIModifiersTimelinePanel.this.film.getData();
+
+                return currentFilm == null ? null : currentFilm.clipModifiers;
+            }
+
             Replay replay = UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
 
             return replay == null ? null : replay.contextModifiers;
         }
 
         @Override
+        public ModifierKeyframeContext getKeyframeContext()
+        {
+            return this.isClipModifiersWorkspace()
+                ? ModifierKeyframeContext.FILM_CLIP
+                : ModifierKeyframeContext.FILM_REPLAY;
+        }
+
+        @Override
         public Icon getContextOwnershipIcon()
         {
-            return Icons.FILM;
+            return this.isClipModifiersWorkspace() ? Icons.CAMERA : Icons.FILM;
         }
 
         @Override
@@ -126,7 +196,9 @@ public class UIModifiersTimelinePanel extends UIElement
         @Override
         public String getUndoId()
         {
-            return "modifiers_keyframe_editor";
+            return this.isClipModifiersWorkspace()
+                ? "modifiers_clip_keyframe_editor"
+                : "modifiers_keyframe_editor";
         }
 
         @Override
@@ -143,13 +215,18 @@ public class UIModifiersTimelinePanel extends UIElement
         @Override
         public ModifierTrackPickInteraction getTrackPickInteraction()
         {
-            return UIModifiersTimelinePanel.this.film.modifierTrackPick;
+            /* Clip binding pick lands in C3. */
+            return this.isClipModifiersWorkspace()
+                ? null
+                : UIModifiersTimelinePanel.this.film.modifierTrackPick;
         }
 
         @Override
         public ModifierReplayBindingPickLauncher getBindingPickLauncher()
         {
-            return UIModifiersTimelinePanel.this.film.modifierBindingPick;
+            return this.isClipModifiersWorkspace()
+                ? null
+                : UIModifiersTimelinePanel.this.film.modifierBindingPick;
         }
 
         @Override

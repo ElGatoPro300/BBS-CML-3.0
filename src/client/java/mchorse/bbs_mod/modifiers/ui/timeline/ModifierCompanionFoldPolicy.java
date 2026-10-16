@@ -11,7 +11,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueEditorLayout;
  * {@link BBSSettings#modifiersAutoFoldCompanionGroups} is on (default).
  *
  * <p>Matrix: Form → Masks↑ Limbs↓ Bindings↓ · Limb → Masks↑ Limbs↑ Bindings↓ ·
- * Replay → Masks↓ Limbs↓ Bindings↑.</p>
+ * Replay/Clip → Masks↓ Limbs↓ Bindings↑.</p>
  */
 public final class ModifierCompanionFoldPolicy
 {
@@ -82,7 +82,7 @@ public final class ModifierCompanionFoldPolicy
 
         if (kind == ModifierCompanionTrackGroup.Kind.MASKS)
         {
-            return scope == ModifierScope.REPLAY;
+            return scope.isChannelOverlay();
         }
 
         if (kind == ModifierCompanionTrackGroup.Kind.LIMBS)
@@ -92,7 +92,7 @@ public final class ModifierCompanionFoldPolicy
 
         if (kind == ModifierCompanionTrackGroup.Kind.BINDINGS)
         {
-            return scope != ModifierScope.REPLAY;
+            return !scope.isChannelOverlay();
         }
 
         return true;

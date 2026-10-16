@@ -1,6 +1,6 @@
 # Modifiers — Clip workspace + `CLIP` scope blueprint
 
-> **Status:** Planned — **C0 domain scaffolding landed** (no UI / playback yet).  
+> **Status:** Planned — **C0–C2 landed** (domain + shared overlay + workspace category UI; pick / playback still open).  
 > **Signed product lock:** hybrid Film-wide stack + clip-id bindings; shared overlay with Replay; workspace category bar.  
 > **Depends on:** [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) (landed), Film camera clips with `embedView`.  
 > **Operator / author how-to:** [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md)  
@@ -102,7 +102,7 @@ No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/l
 |-------|------|----------------|
 | **C0** | Domain scaffolding | ✅ `ModifierScope.CLIP` + `isChannelOverlay()`; Film `clipModifiers` / `clipModifierKeyframes`; binding `clip_id` + kind `clip_numeric_track`; `IModifierType.supportsClipModifiers()` (default = supports REPLAY). CLIP is **not** listed in `getSupportedScopes()` (avoids inspector cycle); Clip workspace (C2) forces scope CLIP. |
 | **C1** | Shared overlay helper | ✅ `ModifierChannelOverlay` (scope mul, channel expand, scaled delta, apply, shake sample); Replay overlay/sample call it; CLIP mul = `1` |
-| **C2** | Workspace category UI | Category bar; switch stacks/maps; Add picker filters by `supportsClipModifiers`; no scope button in Clip |
+| **C2** | Workspace category UI | ✅ `ModifierFilmWorkspace` + category bar; FilmHost switches `clipModifiers` / maps; Add filters `supportsClipModifiers` and forces CLIP; inspector hides scope cycle in Clip; bindings chrome via `isChannelOverlay()` (Add binding pick = C3) |
 | **C3** | Candidates + pick + orphans | Interaction mode: focus camera clips timeline → select eligible clip → `embedView` → click numeric track → write binding (`clipId` + path); ineligible refusal; red orphan; clip name in chrome |
 | **C4** | Playback in range | Camera eval applies CLIP overlays only inside clip range; modifiers timeline keys drive strength |
 | **C5** | Harden + locales | Edge cases (delete clip, copy clip id policy); full l10n; how-tos marked Landed for shipped slices |

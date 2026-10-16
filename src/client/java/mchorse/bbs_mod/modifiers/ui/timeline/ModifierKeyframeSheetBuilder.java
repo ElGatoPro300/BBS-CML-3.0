@@ -389,7 +389,10 @@ public final class ModifierKeyframeSheetBuilder
         List<UIKeyframeSheet> maskChildren = new ArrayList<>();
         List<UIKeyframeSheet> limbChildren = new ArrayList<>();
 
-        appendScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
+        if (scope != ModifierScope.CLIP)
+        {
+            appendScopeWeightSheets(maskChildren, maps, instanceId, bank, type, color);
+        }
 
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
         Set<String> maskIds = collectMaskIds(type, maps, prefix);
