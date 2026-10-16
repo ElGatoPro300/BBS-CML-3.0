@@ -686,22 +686,11 @@ public class UIModifiersTimelineView extends UIElement
              */
             this.clearDopeSelection();
 
-            SelectionRestore toRestore;
-
-            if (expanding)
-            {
-                /* Live collapsed selection (e.g. package) wins over remembered children. */
-                toRestore = beforeFold != null ? beforeFold : this.preferredFoldSelection;
-                this.preferredFoldSelection = null;
-            }
-            else
-            {
-                toRestore = beforeFold;
-            }
+            SelectionRestore toRestore = this.resolveFoldSelectionToRestore(expanding, beforeFold);
 
             if (toRestore != null)
             {
-                this.reselectAfterFold(toRestore, modifierGroup.instanceId);
+                this.reselectAfterFold(toRestore, modifierGroup.instanceId, !expanding);
             }
 
             return;
@@ -714,6 +703,86 @@ public class UIModifiersTimelineView extends UIElement
                 group.collapsed
             );
         }
+    }
+
+    /**
+     * Blender-like fold selection memory (session only — not film data / undo):
+     * <ul>
+     *   <li>Collapse: restore only a true package-row pick; child picks stay in
+     *       {@link #preferredFoldSelection} and do not paint the header.</li>
+     *   <li>Expand: remembered dope children are kept; a live package-row pick
+     *       while collapsed updates only the parent part (does not wipe children).</li>
+     * </ul>
+     */
+    private SelectionRestore resolveFoldSelectionToRestore(boolean expanding, SelectionRestore beforeFold)
+    {
+        if (!expanding)
+        {
+            return beforeFold;
+        }
+
+        SelectionRestore preferred = this.preferredFoldSelection;
+
+        this.preferredFoldSelection = null;
+
+        if (preferred == null)
+        {
+            return beforeFold;
+        }
+
+        if (beforeFold == null)
+        {
+            return preferred;
+        }
+
+        /* Parent+children were selected: merge live package with remembered children. */
+        return this.mergeFoldSelections(preferred, beforeFold);
+    }
+
+    /**
+     * Keep non-package sheets from {@code preferred}; take package-row sheets from
+     * {@code liveCollapsed} when present so parent ticks follow the collapsed pick.
+     */
+    private SelectionRestore mergeFoldSelections(SelectionRestore preferred, SelectionRestore liveCollapsed)
+    {
+        if (preferred == null)
+        {
+            return liveCollapsed;
+        }
+
+        if (liveCollapsed == null)
+        {
+            return preferred;
+        }
+
+        List<SheetSelection> sheets = new ArrayList<>();
+        boolean packageRow = false;
+
+        for (SheetSelection entry : preferred.sheets)
+        {
+            if (entry != null && !entry.packageSheet)
+            {
+                sheets.add(entry);
+            }
+        }
+
+        SelectionRestore packageSource = liveCollapsed.packageRow ? liveCollapsed : preferred;
+
+        for (SheetSelection entry : packageSource.sheets)
+        {
+            if (entry != null && entry.packageSheet)
+            {
+                sheets.add(entry);
+                packageRow = true;
+            }
+        }
+
+        if (sheets.isEmpty())
+        {
+            return liveCollapsed;
+        }
+
+        return new SelectionRestore(preferred.instanceId, sheets, packageRow);
     }
 
     /**
@@ -763,21 +832,19 @@ public class UIModifiersTimelineView extends UIElement
             }
 
             /*
-             * Logical package row = enabled header only. Collapsed amount-as-package
-             * is still the amount channel (first dope child), not enabled — must not
-             * remap to enabled on fold.
+             * Package header row (collapsed amount-as-package or expanded enabled)
+             * is one logical parent selection — remap via column anchor on fold.
+             * Amount selected as a child while unfolded is a different sheet id
+             * than the package header, so it stays amount.
              */
-            String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
-            boolean isLogicalPackage = !packageSheetId.isEmpty()
-                && sheet.id.equals(packageSheetId)
-                && ModifierKeyframeColumnSync.isPackageParam(paramId);
+            boolean isPackageRow = !packageSheetId.isEmpty() && sheet.id.equals(packageSheetId);
 
-            if (isLogicalPackage)
+            if (isPackageRow)
             {
                 packageRow = true;
             }
 
-            sheets.add(new SheetSelection(sheet.id, ticks, isLogicalPackage));
+            sheets.add(new SheetSelection(sheet.id, ticks, isPackageRow));
         }
 
         if (sheets.isEmpty())
@@ -805,8 +872,13 @@ public class UIModifiersTimelineView extends UIElement
      * Package-row selections are shared across fold states via the current
      * column-anchor sheet ({@code amount} collapsed ↔ {@code enabled} unfolded).
      * Never invent keys.
+     *
+     * @param collapsing when true, a dope-child selection that would land on the
+     *                   collapsed package header (first dope / amount) is skipped
+     *                   so the parent row does not look selected; memory stays in
+     *                   {@link #preferredFoldSelection} for expand.
      */
-    private void reselectAfterFold(SelectionRestore restore, String instanceId)
+    private void reselectAfterFold(SelectionRestore restore, String instanceId, boolean collapsing)
     {
         if (restore == null || restore.sheets == null || restore.sheets.isEmpty()
             || this.keyframeEditor.view.getGraph() == null)
@@ -818,12 +890,23 @@ public class UIModifiersTimelineView extends UIElement
 
         Keyframe pick = null;
         boolean restoredAny = false;
+        UIKeyframeSheet packageSheet = this.findPackageSheetForInstance(instanceId);
 
         for (SheetSelection entry : restore.sheets)
         {
             UIKeyframeSheet sheet = this.resolveFoldRestoreSheet(entry, instanceId);
 
             if (sheet == null || sheet.channel == null)
+            {
+                continue;
+            }
+
+            /*
+             * First dope child (amount) becomes the package sheet when folded —
+             * same path as speed/phase staying hidden: do not paint selection on
+             * the parent row.
+             */
+            if (collapsing && !entry.packageSheet && sheet == packageSheet)
             {
                 continue;
             }
@@ -872,6 +955,26 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return this.keyframeEditor.view.getDopeSheet().getSheet(entry.sheetId);
+    }
+
+    private UIKeyframeSheet findPackageSheetForInstance(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty()
+            || this.keyframeEditor.view.getDopeSheet() == null)
+        {
+            return null;
+        }
+
+        for (UIKeyframeElement element : this.keyframeEditor.view.getDopeSheet().getElements())
+        {
+            if (element instanceof ModifierTrackGroup group
+                && instanceId.equals(group.instanceId))
+            {
+                return group.packageSheet;
+            }
+        }
+
+        return null;
     }
 
     private UIKeyframeSheet findColumnAnchorSheetForInstance(String instanceId)
@@ -1505,24 +1608,121 @@ public class UIModifiersTimelineView extends UIElement
         float diff = destTick - sourceTick;
 
         boolean collapsed = this.isTrackGroupCollapsed(instanceId);
+        /*
+         * Multi-select parent+children: setTickBy already moves selected sheets.
+         * Column sync must skip those or children jump by 2×diff (undo would
+         * snapshot the wrong ticks).
+         */
+        Set<String> selectedDopeParams = this.selectedDopeParamIdsAt(instanceId, sourceTick);
+        Set<String> selectedChannelPaths = this.selectedModifierChannelPathsAt(instanceId, sourceTick);
 
         if (ModifierKeyframeColumnSync.isPackageParam(paramId))
         {
-            ModifierKeyframeColumnSync.moveChildrenWithParent(
-                maps, instanceId, type, sourceTick, diff
+            ModifierKeyframeColumnSync.moveDopeParamsExcept(
+                maps, instanceId, type, sourceTick, diff, selectedDopeParams
             );
-            ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
+            ModifierKeyframeCompanionMove.moveByExcept(
+                maps, instanceId, sourceTick, diff, selectedChannelPaths
+            );
         }
         else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
         {
-            ModifierKeyframeColumnSync.moveOtherDopeParams(
-                maps, instanceId, type, paramId, sourceTick, diff
+            selectedDopeParams.add(paramId);
+            ModifierKeyframeColumnSync.moveDopeParamsExcept(
+                maps, instanceId, type, sourceTick, diff, selectedDopeParams
             );
-            ModifierKeyframeCompanionMove.moveBy(maps, instanceId, sourceTick, diff);
+            ModifierKeyframeCompanionMove.moveByExcept(
+                maps, instanceId, sourceTick, diff, selectedChannelPaths
+            );
         }
 
         this.stickyAnimatableInstanceId = instanceId;
         this.stickyAnimatableTick = destTick;
+    }
+
+    /** Dope param ids with a selected key at {@code tick} for this instance. */
+    private Set<String> selectedDopeParamIdsAt(String instanceId, float tick)
+    {
+        Set<String> out = new HashSet<>();
+
+        if (instanceId == null || instanceId.isEmpty()
+            || this.keyframeEditor.view.getGraph() == null)
+        {
+            return out;
+        }
+
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (sheet == null || sheet.id == null || !sheet.selection.hasAny())
+            {
+                continue;
+            }
+
+            if (!instanceId.equals(ModifierKeyframePaths.extractInstanceId(sheet.id)))
+            {
+                continue;
+            }
+
+            if (!this.isModifierDopeSheet(sheet))
+            {
+                continue;
+            }
+
+            String paramId = ModifierKeyframePaths.extractParamId(sheet.id);
+
+            if (paramId.isEmpty() || ModifierKeyframeColumnSync.isPackageParam(paramId))
+            {
+                continue;
+            }
+
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= 1.0E-4F)
+                {
+                    out.add(paramId);
+                    break;
+                }
+            }
+        }
+
+        return out;
+    }
+
+    /** Full channel paths with a selected key at {@code tick} (dope + companions). */
+    private Set<String> selectedModifierChannelPathsAt(String instanceId, float tick)
+    {
+        Set<String> out = new HashSet<>();
+
+        if (instanceId == null || instanceId.isEmpty()
+            || this.keyframeEditor.view.getGraph() == null)
+        {
+            return out;
+        }
+
+        for (UIKeyframeSheet sheet : this.keyframeEditor.view.getGraph().getSheets())
+        {
+            if (sheet == null || sheet.id == null || sheet.channel == null
+                || !sheet.selection.hasAny())
+            {
+                continue;
+            }
+
+            if (!instanceId.equals(ModifierKeyframePaths.extractInstanceId(sheet.id)))
+            {
+                continue;
+            }
+
+            for (Keyframe keyframe : sheet.selection.getSelected())
+            {
+                if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= 1.0E-4F)
+                {
+                    out.add(sheet.id);
+                    break;
+                }
+            }
+        }
+
+        return out;
     }
 
     /**

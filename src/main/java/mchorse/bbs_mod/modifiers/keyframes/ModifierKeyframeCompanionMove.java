@@ -3,6 +3,8 @@ package mchorse.bbs_mod.modifiers.keyframes;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
+import java.util.Set;
+
 /**
  * Relocates explicit inspector-only companion keys ({@code scope/*},
  * {@code mask/*}, {@code targets/*}, {@code replay/*}) when a visible dope key moves.
@@ -29,6 +31,21 @@ public final class ModifierKeyframeCompanionMove
         float diff
     )
     {
+        moveByExcept(maps, instanceId, fromTick, diff, Set.of());
+    }
+
+    /**
+     * Like {@link #moveBy}, but skips channel paths already shifted by the
+     * multi-selection {@code setTickBy} (avoids double-applying {@code diff}).
+     */
+    public static void moveByExcept(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        float fromTick,
+        float diff,
+        Set<String> excludePaths
+    )
+    {
         if (maps == null || instanceId == null || instanceId.isEmpty())
         {
             return;
@@ -40,10 +57,11 @@ public final class ModifierKeyframeCompanionMove
         }
 
         String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
+        Set<String> skip = excludePaths == null ? Set.of() : excludePaths;
 
         maps.forEachPath(path ->
         {
-            if (path == null || !path.startsWith(prefix))
+            if (path == null || !path.startsWith(prefix) || skip.contains(path))
             {
                 return;
             }

@@ -8,6 +8,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.List;
+import java.util.Set;
 
 /**
  * Keeps expanded multi-track <em>columns</em> coherent: the package
@@ -76,18 +77,7 @@ public final class ModifierKeyframeColumnSync
         float diff
     )
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || Math.abs(diff) <= TICK_EPSILON)
-        {
-            return;
-        }
-
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        float toTick = fromTick + diff;
-
-        for (String paramId : dopeParams(type))
-        {
-            moveKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), fromTick, toTick);
-        }
+        moveDopeParamsExcept(maps, instanceId, type, fromTick, diff, Set.of());
     }
 
     /**
@@ -103,6 +93,28 @@ public final class ModifierKeyframeColumnSync
         float diff
     )
     {
+        moveDopeParamsExcept(
+            maps, instanceId, type, fromTick, diff,
+            excludeParamId == null || excludeParamId.isEmpty()
+                ? Set.of()
+                : Set.of(excludeParamId)
+        );
+    }
+
+    /**
+     * Move dope column keys at {@code fromTick} by {@code diff}, skipping params
+     * already in the multi-selection (those are shifted by {@code setTickBy} —
+     * moving them here would double-apply the delta).
+     */
+    public static void moveDopeParamsExcept(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float fromTick,
+        float diff,
+        Set<String> excludeParamIds
+    )
+    {
         if (maps == null || instanceId == null || instanceId.isEmpty() || Math.abs(diff) <= TICK_EPSILON)
         {
             return;
@@ -110,10 +122,11 @@ public final class ModifierKeyframeColumnSync
 
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         float toTick = fromTick + diff;
+        Set<String> skip = excludeParamIds == null ? Set.of() : excludeParamIds;
 
         for (String paramId : dopeParams(type))
         {
-            if (paramId.equals(excludeParamId))
+            if (skip.contains(paramId))
             {
                 continue;
             }
