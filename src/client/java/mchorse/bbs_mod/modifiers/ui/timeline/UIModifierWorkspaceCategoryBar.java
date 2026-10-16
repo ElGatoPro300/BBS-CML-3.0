@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
-import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.TimelineChrome;
 import mchorse.bbs_mod.ui.framework.elements.utils.UITabStrip;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
@@ -13,7 +12,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Compact Replay / Clips workspace tabs; mirrors {@code UIReplayCategoryBar}. */
+/**
+ * Compact Replay / Clips workspace tabs. Always icon-only (tooltips on hover);
+ * unlike replay’s denser category strip, two wide slots would otherwise flip to
+ * labeled chrome once the label column finishes laying out.
+ */
 public class UIModifierWorkspaceCategoryBar extends UITabStrip
 {
     public UIModifierWorkspaceCategoryBar(
@@ -48,25 +51,9 @@ public class UIModifierWorkspaceCategoryBar extends UITabStrip
                     context.batcher.box(
                         this.area.ex() - 1, this.area.y + 4, this.area.ex(), this.area.ey() - 4, Colors.A12
                     );
-
-                    if (this.area.w < 62)
-                    {
-                        context.batcher.icon(
-                            workspace.icon, color, this.area.mx(), this.area.my(), 0.5F, 0.5F
-                        );
-                    }
-                    else
-                    {
-                        FontRenderer font = context.batcher.getFont();
-                        String label = font.limitToWidth(workspace.label.get(), this.area.w - 26);
-
-                        context.batcher.icon(
-                            workspace.icon, color, this.area.x + 3, this.area.my(), 0F, 0.5F
-                        );
-                        context.batcher.textShadow(
-                            label, this.area.x + 22, this.area.my() - font.getHeight() / 2, color
-                        );
-                    }
+                    context.batcher.icon(
+                        workspace.icon, color, this.area.mx(), this.area.my(), 0.5F, 0.5F
+                    );
                 }
             };
 
