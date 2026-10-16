@@ -88,6 +88,104 @@ public final class ModifierReplayCompanionWeights
         return true;
     }
 
+    /**
+     * Relative sink params ({@code replay/<id>/channels|mask|bones/…}) for the
+     * weight leaves a binding would show under Bindings companions.
+     */
+    public static List<String> relativeWeightParams(ModifierReplayBinding binding)
+    {
+        if (binding == null)
+        {
+            return List.of();
+        }
+
+        String bindingId = binding.bindingId.get();
+
+        if (bindingId == null || bindingId.isEmpty())
+        {
+            return List.of();
+        }
+
+        List<String> out = new ArrayList<>();
+
+        if (binding.getKind() == ModifierReplayBindingKind.POSE_TRACK)
+        {
+            for (String componentId : selectedMaskIds(binding))
+            {
+                String param = ModifierKeyframePaths.replayMaskParam(bindingId, componentId);
+
+                if (!param.isEmpty())
+                {
+                    out.add(param);
+                }
+            }
+
+            for (String bone : binding.bones.get())
+            {
+                if (bone == null || bone.isEmpty())
+                {
+                    continue;
+                }
+
+                String param = ModifierKeyframePaths.replayBoneParam(bindingId, bone);
+
+                if (!param.isEmpty())
+                {
+                    out.add(param);
+                }
+            }
+        }
+        else
+        {
+            for (String channelId : selectedChannelIds(binding))
+            {
+                String param = ModifierKeyframePaths.replayChannelParam(bindingId, channelId);
+
+                if (!param.isEmpty())
+                {
+                    out.add(param);
+                }
+            }
+        }
+
+        return out;
+    }
+
+    /**
+     * Insert weight {@link #EMPTY_CHANNEL_FALLBACK} at {@code tick} for each
+     * leaf of a newly created binding (skip paths that already have a key).
+     */
+    @SuppressWarnings("unchecked")
+    public static void seedBindingWeightsAtTick(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        ModifierReplayBinding binding,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || binding == null)
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String relative : relativeWeightParams(binding))
+        {
+            String path = ModifierKeyframePaths.path(instanceId, bank, relative);
+            KeyframeChannel<Float> channel = (KeyframeChannel<Float>) maps.getOrCreate(
+                path, KeyframeFactories.FLOAT
+            );
+
+            if (channel == null || hasKeyAt(channel, tick))
+            {
+                continue;
+            }
+
+            channel.insert(tick, EMPTY_CHANNEL_FALLBACK, false);
+        }
+    }
+
     public static List<Leaf> collectVisible(Modifier modifier, ModifierKeyframeMaps maps)
     {
         if (modifier == null || maps == null)
@@ -260,5 +358,23 @@ public final class ModifierReplayCompanionWeights
         int slash = path.lastIndexOf('/');
 
         return slash == -1 ? path : path.substring(slash + 1);
+    }
+
+    private static boolean hasKeyAt(KeyframeChannel<?> channel, float tick)
+    {
+        if (channel == null || channel.isEmpty())
+        {
+            return false;
+        }
+
+        for (Keyframe<?> keyframe : channel.getKeyframes())
+        {
+            if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

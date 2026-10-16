@@ -80,6 +80,8 @@ ephemeral pose copies for pose-track bindings.
      (same spirit as folded limb weight).
    - First dope key on an empty weight channel seeds **1** (same as empty-channel
      overlay fallback); drag can still go to **0**.
+   - Creating a binding (Replay pick or Clip pick / form Value) inserts weight
+     key(s) at **1** on its companion leaves at the playhead.
 7. Dope **Phase** subgroup (always built when unfolded, independent of companions)
    lists general `phase`, `phase/bindings/<id>`, and pose `…/bones/<bone>` sheets.
 

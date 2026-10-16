@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
@@ -673,7 +674,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.bindingPickLauncher.launch(
                 this.modifier,
-                (binding) -> this.refreshScopeChrome(),
+                this::onBindingAdded,
                 this.markUndoUnmergeable
             );
 
@@ -689,7 +690,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.trackPickInteraction.begin(
                 this.modifier,
-                (binding) -> this.refreshScopeChrome(),
+                this::onBindingAdded,
                 this.markUndoUnmergeable,
                 null
             );
@@ -699,6 +700,48 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.openFormValuePicker();
+    }
+
+    /** After Replay/Clip binding append: seed weight keys at the playhead. */
+    private void onBindingAdded(ModifierReplayBinding binding)
+    {
+        this.seedNewBindingWeights(binding);
+        this.refreshScopeChrome();
+    }
+
+    /**
+     * Insert companion weight {@code 1} for each leaf of a new binding so
+     * Bindings tracks show a key when the group is unfolded.
+     */
+    private void seedNewBindingWeights(ModifierReplayBinding binding)
+    {
+        if (binding == null || this.animatableSink == null)
+        {
+            return;
+        }
+
+        List<String> params = ModifierReplayCompanionWeights.relativeWeightParams(binding);
+
+        if (params.isEmpty())
+        {
+            return;
+        }
+
+        this.animatableSink.beginEdit();
+
+        try
+        {
+            for (String param : params)
+            {
+                this.animatableSink.writeFloat(
+                    param, ModifierReplayCompanionWeights.EMPTY_CHANNEL_FALLBACK
+                );
+            }
+        }
+        finally
+        {
+            this.animatableSink.endEdit();
+        }
     }
 
     /**
@@ -756,7 +799,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.modifier.replayBindings.addBinding(binding);
-        this.refreshScopeChrome();
+        this.onBindingAdded(binding);
     }
 
     private void writeTargets(List<String> selected)
