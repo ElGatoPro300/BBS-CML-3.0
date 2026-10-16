@@ -107,15 +107,15 @@ No key writes. Strength uses envelope × amount × scope mul (CLIP has no form/l
 | **C2** | Workspace category UI | ✅ `ModifierFilmWorkspace` + category bar; FilmHost switches `clipModifiers` / maps; Add filters `supportsClipModifiers` and forces CLIP; inspector hides scope cycle in Clip; bindings chrome via `isChannelOverlay()` (Add binding pick = C3) |
 | **C3** | Candidates + pick + orphans | ✅ `Clip.uid` + `ClipIdentity`; `ModifierClipBindingPickSession` (select clip → embed → track); `CLIP_NUMERIC_TRACK` write; ineligible notify; orphan red + clip name chrome |
 | **C4** | Playback in range | ✅ `ModifierClipOverlay` (film tick `T`, `clip.uid` match, in-range only); wired into Keyframe / Image / Video / Curve / Effects / Remapper apply paths + HUD layout (`HudLayout`); strength via `FILM_CLIP` maps. |
-| **C5** | Harden + locales | ✅ Delete clip → orphan red (no scrub; rebind manually); copy/breakdown clears `uid`; HUD *content* Double/Int/Bool via `HudProperty` + Image/Video/Curve bool; `binding.clip_orphan` l10n; how-to Landed |
+| **C5** | Harden + locales | ✅ Delete clip → orphan red (no scrub); copy/breakdown/`pasteClips` clear `uid`; HUD content scalars via `HudProperty`; Image/Video overlay on uniform+keyed; Effects static overlay; HUD binding uses `channel.getId()` (+ legacy prefix match); scalar allowlist; `binding.clip_orphan` l10n; how-to Landed |
 
 Suggested PR slices: **one phase per PR** when possible. Do not start C2 before C0 lands.
 
 ### Open / deferred (non-blocking)
 
 - Whether CLIP instances later get a `scope/clip` weight channel (C1: mul = `1` only).
-- Pose-like embed tracks: MVP is **numeric only**; pose deferred unless a clip exposes overlayable pose sheets.
-- Color / string / link embed tracks stay non-overlay (eligibility already excludes them).
+- **Pose / shape-keys** embed overlays: deferred (Replay may still use them; CLIP pick uses scalar allowlist only).
+- **Color / string / link:** no `IOverlayChannelProvider` — not bindable; runtime never overlays them.
 
 ---
 

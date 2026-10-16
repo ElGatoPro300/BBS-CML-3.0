@@ -30,8 +30,9 @@ Domain scope id: **`clip`**. Replay remains **`replay`** (film label Replay /
 form label Properties). Shared math lives in **`ModifierChannelOverlay`**;
 Clip stack walk + in-range apply is **`ModifierClipOverlay`** (film tick `T`).
 
-Eligible numeric factories: **double / float / int / long / bool** (via
-`IOverlayChannelProvider`). Pose / color / string / link are out of MVP.
+Eligible numeric factories (enforced allowlist): **double / float / int / long / bool**.
+Pose and shape-keys are deferred for CLIP (Replay may still overlay them).
+Color / string / link have no overlay provider and are not bindable.
 
 ---
 
@@ -55,7 +56,7 @@ Deleting a replay must **not** delete clip modifiers (film-owned).
 A clip is a binding candidate when **all** of:
 
 1. It supports an **embedded** keyframe view (`embedView` / equivalent), and  
-2. That view exposes at least one **numeric** track (float / int / bool).
+2. That view exposes at least one **numeric** track (double / float / int / long / bool).
 
 Clips without embed (typical pure CameraClip effects such as DollyZoom) are
 **out of scope** for this feature — they remain ordinary camera clips.

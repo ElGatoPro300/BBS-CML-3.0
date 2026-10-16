@@ -1,11 +1,11 @@
 package mchorse.bbs_mod.modifiers.ui.interaction;
 
+import mchorse.bbs_mod.modifiers.model.ModifierClipBindingEligibility;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
-import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 
 import java.util.HashSet;
@@ -13,7 +13,8 @@ import java.util.Set;
 
 /**
  * Infers a {@link ModifierReplayBindingKind#CLIP_NUMERIC_TRACK} binding from an
- * embedded clip keyframe sheet. Pose / bone sheets are not eligible (MVP).
+ * embedded clip keyframe sheet. Scalar MVP only — see
+ * {@link ModifierClipBindingEligibility}.
  */
 public final class ModifierClipBindingFromSheet
 {
@@ -28,14 +29,7 @@ public final class ModifierClipBindingFromSheet
             return false;
         }
 
-        IOverlayChannelProvider provider = IOverlayChannelProvider.of(sheet.channel.getFactory());
-
-        if (provider == null || !provider.supportsKeyframeOverlay())
-        {
-            return false;
-        }
-
-        return provider != KeyframeFactories.POSE;
+        return ModifierClipBindingEligibility.isNumericOverlayChannel(sheet.channel);
     }
 
     public static ModifierReplayBinding create(UIKeyframeSheet sheet, String clipId)

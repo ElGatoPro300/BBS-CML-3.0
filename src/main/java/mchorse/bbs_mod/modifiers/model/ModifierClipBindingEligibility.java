@@ -8,8 +8,10 @@ import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 /**
- * Domain eligibility for Clip-modifier numeric track bindings (C3). Pose /
- * bone overlay tracks stay deferred.
+ * Domain eligibility for Clip-modifier numeric track bindings (C3–C5).
+ * MVP scalars only: double / float / int / long / bool. Pose, shape-keys,
+ * color, string, and link stay out (pose deferred; others have no overlay
+ * provider or are non-scalar).
  */
 public final class ModifierClipBindingEligibility
 {
@@ -94,7 +96,14 @@ public final class ModifierClipBindingEligibility
             return false;
         }
 
-        return provider != KeyframeFactories.POSE;
+        Object factory = channel.getFactory();
+
+        /* Explicit CLIP MVP allowlist — not “any IOverlayChannelProvider”. */
+        return factory == KeyframeFactories.DOUBLE
+            || factory == KeyframeFactories.FLOAT
+            || factory == KeyframeFactories.INTEGER
+            || factory == KeyframeFactories.LONG
+            || factory == KeyframeFactories.BOOLEAN;
     }
 
     private static boolean scan(BaseValue value)
