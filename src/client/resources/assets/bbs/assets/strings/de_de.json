@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Ob greifbare Achsen für Position, Größe und Rotation aktiviert sein sollen",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos mit Weltdarstellung",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Wenn diese Option aktiviert ist, bleiben Formulareditor-Gizmos und Knochenauswahl verfügbar, während das Welt-Rendering (F7) im Modellblock-Editor aktiviert ist",
+    "bbs.config.gizmos.model_picking_color": "Modellauswahlfarbe",
+    "bbs.config.gizmos.model_picking_color-comment": "Farbe und Deckkraft der Modellhervorhebung. Alt weist jedem Akteur unter dem Mauszeiger bis zum Loslassen eine zufällige Farbe zu.",
     "bbs.config.gizmos.pose_pre_keyframes": "Vorläufige Pose-Keyframes",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Beim Auswählen eines Knochens erscheint am aktuellen Frame ein blinkender Keyframe. Er wird erst bei einer Änderung der Pose gespeichert.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D-Kugel-Rotationsmodus",

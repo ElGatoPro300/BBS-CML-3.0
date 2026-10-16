@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Se os elementos de eixos para, movimentar, escalar e rotacionar estão habilitados",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos com renderização mundial",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Quando ativado, os gizmos do editor de formulário e a seleção de ossos permanecem disponíveis enquanto a renderização mundial (F7) é ativada no editor de bloco de modelo",
+    "bbs.config.gizmos.model_picking_color": "Cor de seleção dos modelos",
+    "bbs.config.gizmos.model_picking_color-comment": "Cor e opacidade do realce dos modelos. Alt atribui uma cor aleatória a cada ator sob o cursor até largar a tecla.",
     "bbs.config.gizmos.pose_pre_keyframes": "Fotogramas-chave provisórios de pose",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Selecionar um osso apresenta um fotograma-chave intermitente no fotograma atual. Só é guardado quando a pose é modificada.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Modo de rotação da esfera 3D",

@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "آیا عناصر محور قابل گرفتن برای ترجمه، مقیاس و چرخش فعال هستند",
     "bbs.config.gizmos.gizmos_world_rendering": "گیزمو با رندر جهان",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "وقتی فعال باشد، گیزمو و انتخاب استخوان ویرایشگر فرم هنگام روشن بودن رندر جهان (F7) در دسترس می‌مانند",
+    "bbs.config.gizmos.model_picking_color": "رنگ انتخاب مدل‌ها",
+    "bbs.config.gizmos.model_picking_color-comment": "رنگ و میزان کدری برجسته‌سازی مدل‌ها. Alt تا زمان رها شدن کلید، به هر بازیگر زیر نشانگر رنگی تصادفی می‌دهد.",
     "bbs.config.gizmos.pose_pre_keyframes": "فریم‌های کلیدی موقت ژست",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "با انتخاب یک استخوان، فریم کلیدی چشمک‌زن در فریم فعلی نمایش داده می‌شود. فقط پس از تغییر ژست ذخیره می‌شود.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "حالت چرخش کره سه بعدی",

@@ -21,5 +21,5 @@ void main()
         discard;
     }
 
-    fragColor = vec4(vertexColor.rgb, vertexColor.a * 0.5) * ColorModulator;
+    fragColor = vertexColor * ColorModulator;
 }

@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "是否啟用可拖拽的軸操控器用於平移、縮放和旋轉",
     "bbs.config.gizmos.gizmos_world_rendering": "具有世界渲染功能的小玩意",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "启用后，在模型块编辑器中打开世界渲染 (F7) 时，表单编辑器小工具和骨骼拾取保持可用",
+    "bbs.config.gizmos.model_picking_color": "模型拾取顏色",
+    "bbs.config.gizmos.model_picking_color-comment": "模型拾取醒目提示的顏色與不透明度。按住 Alt 時，為滑鼠指向的每個演員指定隨機顏色，放開後恢復。",
     "bbs.config.gizmos.pose_pre_keyframes": "姿勢預備關鍵影格",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "選取骨骼後，目前影格會顯示閃爍的關鍵影格預覽。僅在修改姿勢後儲存關鍵影格。",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D球體旋轉模式",

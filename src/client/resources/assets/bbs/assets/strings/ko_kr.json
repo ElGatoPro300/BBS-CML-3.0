@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "이동, 크기 조절 및 회전을 위한 기즈모 좌표축 요소를 활성화합니다.",
     "bbs.config.gizmos.gizmos_world_rendering": "월드 렌더링이 포함된 기즈모",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "활성화되면 모델 블록 편집기에서 월드 렌더링(F7)이 켜져 있는 동안 양식 편집기 기즈모 및 뼈 선택을 계속 사용할 수 있습니다.",
+    "bbs.config.gizmos.model_picking_color": "모델 선택 색상",
+    "bbs.config.gizmos.model_picking_color-comment": "모델 강조 색상과 불투명도입니다. Alt 키를 놓을 때까지 커서가 가리키는 각 액터에 임의의 색상을 지정합니다.",
     "bbs.config.gizmos.pose_pre_keyframes": "임시 포즈 키프레임",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "뼈를 선택하면 현재 프레임에 깜박이는 키프레임이 표시됩니다. 포즈를 수정할 때만 저장됩니다.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "3D 구체 회전 모드",

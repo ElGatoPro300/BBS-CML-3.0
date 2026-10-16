@@ -816,11 +816,6 @@ public class Batcher2D
 
         TextureSetup setup = TextureSetup.of(texture, RenderSystem.getSamplerCache().get(
             AddressMode.CLAMP_TO_EDGE, AddressMode.CLAMP_TO_EDGE, FilterMode.NEAREST, FilterMode.NEAREST, false));
-        /* The old shader ignored this RGB-only default and displayed blue. */
-        if (highlightColor == 0xddddff)
-        {
-            highlightColor = 0xff0080ff;
-        }
         PickerPreviewRenderState state = new PickerPreviewRenderState(setup, this.context.getMatrices(),
             x, y, w, h, index, highlightColor, this.context.scissorStack.peekLast());
 

@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "เปิดให้จับแกนเพื่อย้าย ขยาย หรือหมุนได้หรือไม่",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos พร้อมการเรนเดอร์โลก",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "เมื่อเปิดใช้งาน Gizmos ของตัวแก้ไขแบบฟอร์มและการเลือกกระดูกจะยังคงใช้งานได้ในขณะที่การเรนเดอร์โลก (F7) ถูกเปิดใช้งานในตัวแก้ไขบล็อกโมเดล",
+    "bbs.config.gizmos.model_picking_color": "สีเลือกโมเดล",
+    "bbs.config.gizmos.model_picking_color-comment": "สีและความทึบของการเน้นโมเดล เมื่อกด Alt จะสุ่มสีให้ตัวแสดงแต่ละตัวที่ชี้อยู่จนกว่าจะปล่อยปุ่ม",
     "bbs.config.gizmos.pose_pre_keyframes": "คีย์เฟรมท่าทางชั่วคราว",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "เมื่อเลือกกระดูกจะแสดงคีย์เฟรมกะพริบที่เฟรมปัจจุบัน และจะบันทึกเฉพาะเมื่อแก้ไขท่าทางเท่านั้น",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "โหมดการหมุนทรงกลม 3 มิติ",

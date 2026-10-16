@@ -49,7 +49,9 @@ import org.lwjgl.opengl.GL11;
 
 import io.netty.util.collection.IntObjectMap;
 
+import java.util.IdentityHashMap;
 import java.util.Map;
+import java.util.concurrent.ThreadLocalRandom;
 
 /**
  * Stencil picking, gizmo arming, alt-pick replay, picker preview, and residual HUD chrome.
@@ -83,6 +85,7 @@ public class FilmPickingController implements GizmoViewport
     private final GizmoInteraction gizmo = new GizmoInteraction(this);
     private WorldRenderContext worldRenderContext;
     private ReplayGizmoTransform replayTransform;
+    private final Map<IEntity, Integer> altPickingColors = new IdentityHashMap<>();
 
     public FilmPickingController(Host host)
     {
@@ -285,6 +288,11 @@ public class FilmPickingController implements GizmoViewport
 
         boolean altPressed = Window.isAltPressed();
 
+        if (!altPressed)
+        {
+            this.altPickingColors.clear();
+        }
+
         GlStateManager._depthFunc(GL11.GL_LESS);
 
         /* Cache the global stuff */
@@ -334,10 +342,21 @@ public class FilmPickingController implements GizmoViewport
         }
 
         int index = this.stencil.getIndex();
-        Texture texture = this.stencil.getFramebuffer().getMainTexture();
         Pair<Form, String> pair = this.stencil.getPicked();
+        int highlightColor = BBSSettings.modelPickingColor.get();
 
-        context.batcher.drawPickerPreview(texture, index, Colors.WHITE, area.x, area.y, area.w, area.h);
+        if (altPressed)
+        {
+            IEntity entity = this.host.entities().get(index - StencilMap.OBJECT_OFFSET);
+            if (entity != null)
+            {
+                int rgb = this.altPickingColors.computeIfAbsent(entity, key ->
+                    Colors.HSVtoRGB(ThreadLocalRandom.current().nextFloat(), 0.75F, 1F).getARGBColor());
+                highlightColor = (highlightColor & 0xff000000) | (rgb & Colors.RGB);
+            }
+        }
+
+        this.stencil.renderPreview(context, area, index, highlightColor);
 
         if (altPressed)
         {

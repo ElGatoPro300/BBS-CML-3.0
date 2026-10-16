@@ -12,7 +12,6 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -86,13 +85,19 @@ public class StencilFormFramebuffer
     /** Same, lighting up {@code index} instead of what is under the cursor — a host pointing at a bone from a list. */
     public void renderPreview(UIContext context, Area area, int index)
     {
+        this.renderPreview(context, area, index, BBSSettings.modelPickingColor.get());
+    }
+
+    /** A caller may override the model tint, for example for whole-actor Alt picking. */
+    public void renderPreview(UIContext context, Area area, int index, int color)
+    {
         Texture texture = this.getFramebuffer().getMainTexture();
 
         if (texture != null && texture.isValid())
         {
-            int color = BBSSettings.stencilHighlightColor != null ? BBSSettings.stencilHighlightColor.get() : Colors.ACTIVE;
+            int tint = index < StencilMap.OBJECT_OFFSET ? BBSSettings.stencilHighlightColor.get() : color;
 
-            context.batcher.drawPickerPreview(texture, index, color, area.x, area.y, area.w, area.h);
+            context.batcher.drawPickerPreview(texture, index, tint, area.x, area.y, area.w, area.h);
         }
     }
 

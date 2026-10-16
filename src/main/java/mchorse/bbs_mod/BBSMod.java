@@ -528,6 +528,7 @@ public class BBSMod implements ModInitializer
         events.post(new RegisterActionClipsEvent(factoryActionClips));
 
         setupConfig(Icons.PROCESSOR, "bbs", new File(settingsFolder, "bbs.json"), BBSSettings::register);
+        BBSSettings.migrateLegacyStencilColor();
 
         events.post(new RegisterSettingsEvent());
 

@@ -218,6 +218,8 @@
     "bbs.config.gizmos.gizmos-comment": "Que les éléments d'axes de position, de mise à l'échelle et de rotation soient activés",
     "bbs.config.gizmos.gizmos_world_rendering": "Gizmos avec rendu mondial",
     "bbs.config.gizmos.gizmos_world_rendering-comment": "Lorsqu'ils sont activés, les gadgets de l'éditeur de formulaire et la sélection d'os restent disponibles tandis que le rendu mondial (F7) est activé dans l'éditeur de blocs de modèle.",
+    "bbs.config.gizmos.model_picking_color": "Couleur de sélection des modèles",
+    "bbs.config.gizmos.model_picking_color-comment": "Couleur et opacité du surlignage des modèles. Alt attribue une couleur aléatoire à chaque acteur survolé jusqu’au relâchement de la touche.",
     "bbs.config.gizmos.pose_pre_keyframes": "Images clés provisoires de pose",
     "bbs.config.gizmos.pose_pre_keyframes-comment": "Sélectionner un os affiche une image clé clignotante à l’image actuelle. Elle est enregistrée uniquement lorsque la pose est modifiée.",
     "bbs.config.gizmos.rotate_3d_sphere_mode": "Mode de rotation sphère 3D",
