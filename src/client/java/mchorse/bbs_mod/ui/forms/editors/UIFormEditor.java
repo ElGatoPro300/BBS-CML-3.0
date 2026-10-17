@@ -807,13 +807,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         if (this.statesEditor.isVisible())
         {
-            if (form != null)
-            {
-                for (BodyPart part : form.parts.getAllTyped())
-                {
-                    FilmModifierPlayback.clearTree(part.getForm());
-                }
-            }
+            /* Like StatePlayer: only the root is re-armed below; without a picked state nothing stays armed. */
+            FilmModifierPlayback.clearTree(form);
 
             AnimationState state = this.statesKeyframes.getState();
 
@@ -867,7 +862,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     /**
      * Arms the preview clock tick on the form and every nested body-part form, so
-     * child modifiers do not fall back to the world clock. Property overlays run
+     * child modifiers do not fall back to the world clock in the offline preview
+     * (the states editor re-arms only the root, like {@code StatePlayer}). Property overlays run
      * once on the root, since they already walk the nested body parts.
      */
     private void armPreviewTree(Form form, float formTick)
