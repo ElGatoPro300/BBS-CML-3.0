@@ -1,273 +1,318 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
-import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.textures.PixelOperations;
+import mchorse.bbs_mod.textures.PixelRegion;
+import mchorse.bbs_mod.textures.TextureBrush;
+import mchorse.bbs_mod.textures.TextureClipboard;
+import mchorse.bbs_mod.textures.TexturePixelActions;
+import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.dashboard.textures.undo.PixelsUndo;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.UICanvasEditor;
 import mchorse.bbs_mod.ui.utils.Area;
-import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.interps.Lerps;
-import mchorse.bbs_mod.utils.interps.rasterizers.LineRasterizer;
 import mchorse.bbs_mod.utils.resources.Pixels;
-import mchorse.bbs_mod.utils.undo.IUndo;
-import mchorse.bbs_mod.utils.undo.UndoManager;
 
-import org.joml.Vector2d;
 import org.joml.Vector2i;
 
-import org.lwjgl.opengl.GL11;
-
-import java.util.HashSet;
-import java.util.Set;
+import java.util.Arrays;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
+/** Canvas adapter. Document operations and history live outside the widget tree. */
 public class UIPixelsEditor extends UICanvasEditor
 {
-    public UIElement toolbar;
-
-    private int brushSize = 1;
-
-    private Texture temporary;
-    private Pixels pixels;
-
-    private boolean editing;
-    private Color drawColor;
-    private Vector2i lastPixel;
-
-    protected UndoManager<Pixels> undoManager;
-    private PixelsUndo pixelsUndo;
-
-    private Supplier<Float> backgroundSupplier = () -> 0.7F;
-    private Supplier<Color> colorSupplier = Color::white;
+    private TextureEditSession session;
+    private TextureBrush brush = new TextureBrush();
+    private TextureClipboard clipboard = new TextureClipboard();
+    private final TextureCanvasGesture gesture = new TextureCanvasGesture(this);
+    private Supplier<Color> primary = Color::white;
+    private Supplier<Color> secondary = Color::white;
+    private Supplier<Float> background = () -> 0.7F;
+    private Consumer<Integer> pick = (color) -> {};
+    private long frameStartedAt;
 
     public UIPixelsEditor()
     {
-        super();
+        this.keys().register(Keys.COPY, this::copySelection).inside().active(() -> this.session != null).category(UIKeys.TEXTURES_KEYS_CATEGORY);
+        this.keys().register(Keys.CUT, () ->
+        {
+            this.copySelection();
+            this.clearSelectionPixels();
+        }).inside().active(() -> this.session != null);
+        this.keys().register(Keys.PASTE, this::pasteSelection).inside().active(() -> this.clipboard.hasImage());
+        this.keys().register(Keys.DELETE, this::clearSelectionPixels).inside().active(() -> this.session != null);
+        this.keys().register(Keys.UNDO, this::undo).inside().active(this::canUndo);
+        this.keys().register(Keys.REDO, this::redo).inside().active(this::canRedo);
+    }
 
-        this.toolbar = new UIElement();
-        this.toolbar.relative(this).w(1F).h(30).row(0).resize().padding(5);
+    public TextureEditSession session()
+    {
+        return this.session;
+    }
 
-        this.add(this.toolbar);
+    public TextureBrush brush()
+    {
+        return this.brush;
+    }
 
-        IKey category = UIKeys.TEXTURES_KEYS_CATEGORY;
-        Supplier<Boolean> texture = () -> this.pixels != null;
-        Supplier<Boolean> editing = () -> this.editing;
-
-        this.keys().register(Keys.COPY, this::copyPixel).label(UIKeys.TEXTURES_VIEWER_CONTEXT_COPY_HEX).inside().active(texture).category(category);
-        this.keys().register(Keys.UNDO, this::undo).inside().active(editing).category(category);
-        this.keys().register(Keys.REDO, this::redo).inside().active(editing).category(category);
-
-        this.setEditing(false);
+    public void configure(TextureBrush brush, TextureClipboard clipboard, Consumer<Integer> pick)
+    {
+        this.brush = brush;
+        this.clipboard = clipboard;
+        this.pick = pick;
     }
 
     public UIPixelsEditor colorSupplier(Supplier<Color> supplier)
     {
-        this.colorSupplier = supplier;
-
+        this.primary = supplier;
         return this;
+    }
+
+    public void secondaryColorSupplier(Supplier<Color> supplier)
+    {
+        this.secondary = supplier;
     }
 
     public UIPixelsEditor backgroundSupplier(Supplier<Float> supplier)
     {
-        this.backgroundSupplier = supplier;
-
+        this.background = supplier;
         return this;
+    }
+
+    public int primaryColor()
+    {
+        return this.primary.get().getARGBColor();
+    }
+
+    public int secondaryColor()
+    {
+        return this.secondary.get().getARGBColor();
     }
 
     public Pixels getPixels()
     {
-        return this.pixels;
+        return this.session == null ? null : this.session.pixels();
     }
 
     public int getBrushSize()
     {
-        return this.brushSize;
+        return this.brush.size;
     }
 
     public UIPixelsEditor setBrushSize(int size)
     {
-        this.brushSize = MathUtils.clamp(size, 1, 256);
-
+        this.brush.size = Math.max(1, Math.min(256, size));
         return this;
     }
 
-    private void paint(int x, int y)
+    protected void setSession(TextureEditSession session)
     {
-        int left = (this.brushSize - 1) / 2;
-        int right = this.brushSize / 2;
-
-        for (int dx = -left; dx <= right; dx++)
+        this.gesture.finish();
+        if (this.session != null)
         {
-            for (int dy = -left; dy <= right; dy++)
-            {
-                this.pixelsUndo.setColor(this.pixels, x + dx, y + dy, this.drawColor);
-            }
+            this.session.close();
         }
+        this.session = session;
+        this.syncSize();
     }
-
-    protected void wasChanged()
-    {}
 
     public boolean isEditing()
     {
-        return this.editing;
+        return this.session != null;
     }
 
-    public void toggleEditor()
+    public void finishStroke()
     {
-        this.setEditing(!this.editing);
-    }
-
-    public void setEditing(boolean editing)
-    {
-        if (this.editing == editing && (!editing || this.undoManager != null))
-        {
-            return;
-        }
-
-        this.editing = editing;
-
-        this.toolbar.setVisible(editing);
-
-        if (editing)
-        {
-            this.undoManager = new UndoManager<>();
-            this.undoManager.setCallback(this::handleUndo);
-        }
-        else
-        {
-            this.undoManager = null;
-        }
-
-        this.pixelsUndo = null;
-    }
-
-    private void handleUndo(IUndo<Pixels> pixelsIUndo, boolean redo)
-    {
-        this.updateTexture();
-        this.historyChanged();
-    }
-
-    protected void historyChanged()
-    {
-        this.wasChanged();
-    }
-
-    private void copyPixel()
-    {
-        UIContext context = this.getContext();
-        int pixelX = (int) Math.floor(this.scaleX.from(context.mouseX)) + this.w / 2;
-        int pixelY = (int) Math.floor(this.scaleY.from(context.mouseY)) + this.h / 2;
-        Color color = this.pixels.getColor(pixelX, pixelY);
-
-        if (color != null)
-        {
-            Window.setClipboard(color.stringify());
-
-            UIUtils.playClick();
-        }
-    }
-
-    protected void updateTexture()
-    {
-        this.pixels.rewindBuffer();
-        this.temporary.bind();
-        this.temporary.updateTexture(this.pixels);
+        this.gesture.finish();
+        this.dragging = false;
     }
 
     public void undo()
     {
         this.finishStroke();
-        if (this.undoManager != null && this.undoManager.undo(this.pixels))
+        if (this.session != null && this.session.history.undo())
         {
-            UIUtils.playClick();
+            this.session.selection = null;
+            this.session.invalidate();
+            this.syncSize();
         }
     }
 
     public void redo()
     {
         this.finishStroke();
-        if (this.undoManager != null && this.undoManager.redo(this.pixels))
+        if (this.session != null && this.session.history.redo())
         {
-            UIUtils.playClick();
+            this.session.selection = null;
+            this.session.invalidate();
+            this.syncSize();
         }
     }
 
-    public void finishStroke()
+    public boolean canUndo()
     {
-        if (this.pixelsUndo != null && this.undoManager != null)
-        {
-            if (!this.pixelsUndo.pixels.isEmpty())
-            {
-                this.undoManager.pushUndo(this.pixelsUndo);
-            }
-
-            this.pixelsUndo = null;
-            this.historyChanged();
-        }
-
-        this.dragging = false;
+        return this.session != null && this.session.history.canUndo();
     }
 
-    public void deleteTexture()
+    public boolean canRedo()
     {
-        if (this.temporary != null)
-        {
-            this.temporary.delete();
-            this.temporary = null;
-        }
-    }
-
-    public void fillPixels(Pixels pixels)
-    {
-        this.lastPixel = null;
-
-        this.deleteTexture();
-        this.setEditing(false);
-
-        this.replacePixels(pixels);
-    }
-
-    /** Replaces the image without resetting its edit history. The editor owns the buffer. */
-    public void replacePixels(Pixels pixels)
-    {
-        this.lastPixel = null;
-        this.pixelsUndo = null;
-        this.dragging = false;
-        this.deleteTexture();
-
-        if (this.pixels != null && this.pixels != pixels)
-        {
-            this.pixels.delete();
-        }
-
-        this.pixels = pixels;
-
-        if (pixels != null)
-        {
-            this.temporary = new Texture();
-            this.temporary.setFilter(GL11.GL_NEAREST);
-
-            this.updateTexture();
-            if (pixels.width != this.w || pixels.height != this.h)
-            {
-                this.setSize(pixels.width, pixels.height);
-            }
-        }
+        return this.session != null && this.session.history.canRedo();
     }
 
     public void closeDocument()
     {
-        this.fillPixels(null);
+        this.gesture.finish();
+        if (this.session != null)
+        {
+            this.session.close();
+            this.session = null;
+        }
+    }
+
+    public void deleteTexture()
+    {
+        this.closeDocument();
+    }
+
+    public PixelRegion visibleRegion()
+    {
+        TextureProject project = this.session.project;
+        int width = project.width.get();
+        int height = project.height.get();
+        if (!project.animated.get())
+        {
+            return new PixelRegion(0, 0, width, height);
+        }
+        int fw = Math.min(width, project.frameWidth.get());
+        int fh = Math.min(height, project.frameHeight.get());
+        int columns = Math.max(1, width / fw);
+        int[] order = project.frameOrder.get();
+        int index = order.length == 0 ? 0 : order[Math.floorMod(this.session.frame, order.length)];
+        return new PixelRegion(index % columns * fw, index / columns * fh, fw, fh);
+    }
+
+    public Vector2i documentPixel(int x, int y)
+    {
+        Vector2i pixel = super.getHoverPixel(x, y);
+        if (this.session != null)
+        {
+            PixelRegion visible = this.visibleRegion();
+            pixel.add(visible.x(), visible.y());
+        }
+        return pixel;
+    }
+
+    @Override
+    public Vector2i getHoverPixel(int x, int y)
+    {
+        return this.documentPixel(x, y);
+    }
+
+    public void pickColor(Vector2i pixel)
+    {
+        if (this.session != null && this.visibleRegion().contains(pixel.x, pixel.y))
+        {
+            this.pick.accept(this.session.project.composite(pixel.x + pixel.y * this.session.project.width.get()));
+        }
+    }
+
+    public void fillAt(Vector2i pixel, int color, boolean replace)
+    {
+        this.finishStroke();
+        if (this.session != null)
+        {
+            PixelRegion region = this.session.selection == null ? this.visibleRegion() : this.session.selection;
+            this.session.edit(() -> TexturePixelActions.fill(this.session.project, region, pixel.x, pixel.y, color, replace, this.brush));
+        }
+    }
+
+    public void selectAll()
+    {
+        if (this.session != null)
+        {
+            this.session.selection = this.visibleRegion();
+        }
+    }
+
+    public void deselect()
+    {
+        if (this.session != null)
+        {
+            this.session.selection = null;
+        }
+    }
+
+    public void clearPixels(PixelRegion region)
+    {
+        TextureProject project = this.session.project;
+        if (project.layer().locked.get()) return;
+        int[] pixels = project.layer().pixels.get();
+        for (int y = region.y(); y < region.y() + region.height(); y++)
+        {
+            Arrays.fill(pixels, region.x() + y * project.width.get(), region.x() + region.width() + y * project.width.get(), 0);
+        }
+    }
+
+    public void clearSelectionPixels()
+    {
+        this.finishStroke();
+        if (this.session != null)
+        {
+            PixelRegion region = this.session.selection == null ? this.visibleRegion() : this.session.selection;
+            this.session.edit(() -> this.clearPixels(region));
+        }
+    }
+
+    public void copySelection()
+    {
+        this.finishStroke();
+        if (this.session != null)
+        {
+            PixelRegion region = this.session.selection == null ? this.visibleRegion() : this.session.selection;
+            this.clipboard.set(region.width(), region.height(), PixelOperations.crop(this.session.project.flatten(), this.session.project.width.get(), region));
+        }
+    }
+
+    public void pasteSelection()
+    {
+        this.finishStroke();
+        if (this.session != null && this.clipboard.hasImage())
+        {
+            PixelRegion clip = this.visibleRegion();
+            int x = this.session.selection == null ? clip.x() : this.session.selection.x();
+            int y = this.session.selection == null ? clip.y() : this.session.selection.y();
+            this.session.edit(() -> TexturePixelActions.paste(this.session.project, this.clipboard.pixels(), this.clipboard.width(), this.clipboard.height(), x, y, clip));
+        }
+    }
+
+    public void transform(int operation)
+    {
+        this.finishStroke();
+        if (this.session != null && !this.session.project.layer().locked.get())
+        {
+            PixelRegion region = this.session.selection == null ? this.visibleRegion() : this.session.selection;
+            this.session.edit(() -> PixelOperations.transform(this.session.project.layer().pixels.get(), this.session.project.width.get(), region, operation));
+        }
+    }
+
+    protected void syncSize()
+    {
+        if (this.session != null)
+        {
+            PixelRegion visible = this.visibleRegion();
+            if (visible.width() != this.w || visible.height() != this.h) this.setSize(visible.width(), visible.height());
+        }
+    }
+
+    @Override
+    protected boolean shouldDrawCanvas(UIContext context)
+    {
+        return this.session != null;
     }
 
     @Override
@@ -280,127 +325,109 @@ public class UIPixelsEditor extends UICanvasEditor
     protected void startDragging(UIContext context)
     {
         super.startDragging(context);
-
-        if (this.editing && (this.mouse == 0 || this.mouse == 1) && this.pixelsUndo == null)
-        {
-            this.pixelsUndo = new PixelsUndo();
-            this.drawColor = this.mouse == 1 ? new Color(0, 0, 0, 0) : this.colorSupplier.get().copy();
-
-            Vector2i pixel = this.getHoverPixel(context.mouseX, context.mouseY);
-
-            this.paint(pixel.x, pixel.y);
-            this.updateTexture();
-
-            this.wasChanged();
-        }
+        if (this.brush.tool == TextureBrush.Tool.MOVE && this.session == null) this.mouse = 2;
+        this.session.playing = false;
+        this.gesture.begin(context);
     }
 
     @Override
     public boolean subMouseReleased(UIContext context)
     {
-        if (this.dragging && this.pixelsUndo != null)
-        {
-            Vector2i hoverPixel = this.getHoverPixel(context.mouseX, context.mouseY);
-
-            if (Window.isShiftPressed() && this.lastPixel != null && !this.lastPixel.equals(hoverPixel))
-            {
-                LineRasterizer rasterizer = new LineRasterizer(
-                    new Vector2d(this.lastPixel.x, this.lastPixel.y),
-                    new Vector2d(hoverPixel.x, hoverPixel.y)
-                );
-                Set<Vector2i> pixels = new HashSet<>();
-
-                rasterizer.setupRange(0F, 1F, 1F / (float) this.lastPixel.distance(hoverPixel));
-                rasterizer.solve(pixels);
-
-                for (Vector2i pixel : pixels)
-                {
-                    this.paint(pixel.x, pixel.y);
-                }
-
-                this.updateTexture();
-            }
-
-            this.finishStroke();
-            this.lastPixel = hoverPixel;
-        }
-
+        this.gesture.update(context);
+        this.finishStroke();
         return super.subMouseReleased(context);
     }
 
     @Override
-    protected void renderBackground(UIContext context)
-    {}
+    public void render(UIContext context)
+    {
+        if (this.session != null && this.session.playing && this.session.project.animated.get())
+        {
+            int[] times = this.session.project.frameTimes.get();
+            long now = System.currentTimeMillis();
+            int duration = times.length == 0 ? 100 : times[Math.floorMod(this.session.frame, times.length)] * 50;
+            if (now - this.frameStartedAt >= duration)
+            {
+                this.session.frame = Math.floorMod(this.session.frame + 1, this.session.project.frameOrder.get().length);
+                this.frameStartedAt = now;
+            }
+        }
+        if (this.dragging && this.mouse != 2) this.gesture.update(context);
+        this.syncSize();
+        super.render(context);
+    }
 
     @Override
     protected void renderCanvasFrame(UIContext context)
     {
-        int x = -this.w / 2;
-        int y = -this.h / 2;
-        Area area = this.calculate(x, y, x + this.w, y + this.h);
         Texture texture = this.getRenderTexture(context);
-
-        context.batcher.fullTexturedBox(texture, area.x, area.y, area.w, area.h);
-
-        /* Draw current pixel */
-        int pixelX = (int) Math.floor(this.scaleX.from(context.mouseX));
-        int pixelY = (int) Math.floor(this.scaleY.from(context.mouseY));
-
-        int left = (this.brushSize - 1) / 2;
-        int right = this.brushSize / 2;
-
-        context.batcher.outline(
-            (int) Math.round(this.scaleX.to(pixelX - left)), (int) Math.round(this.scaleY.to(pixelY - left)),
-            (int) Math.round(this.scaleX.to(pixelX + right + 1)), (int) Math.round(this.scaleY.to(pixelY + right + 1)),
-            Colors.A50
-        );
-
-        if (this.editing && this.dragging && (this.lastX != context.mouseX || this.lastY != context.mouseY) && (this.mouse == 0 || this.mouse == 1))
+        Area area = this.calculate(-this.w / 2, -this.h / 2, -this.w / 2 + this.w, -this.h / 2 + this.h);
+        PixelRegion visible = this.visibleRegion();
+        if (this.brush.onion && this.session.project.animated.get())
         {
-            Vector2i last = this.getHoverPixel(this.lastX, this.lastY);
-            Vector2i current = this.getHoverPixel(context.mouseX, context.mouseY);
-
-            double distance = Math.max(new Vector2d(current.x, current.y).distance(last.x, last.y), 1);
-
-            for (int i = 0; i <= distance; i++)
+            int[] order = this.session.project.frameOrder.get();
+            int columns = texture.width / visible.width();
+            for (int offset : new int[] {-1, 1})
             {
-                int xx = (int) Lerps.lerp(last.x, current.x, i / distance);
-                int yy = (int) Lerps.lerp(last.y, current.y, i / distance);
-
-                this.paint(xx, yy);
+                int frame = this.session.frame + offset;
+                if (frame >= 0 && frame < order.length)
+                {
+                    int index = order[frame];
+                    int x = index % columns * visible.width();
+                    int y = index / columns * visible.height();
+                    context.batcher.texturedBox(texture, offset < 0 ? 0x4060a0ff : 0x40ff9060, area.x, area.y, area.w, area.h,
+                        x, y, x + visible.width(), y + visible.height(), texture.width, texture.height);
+                }
             }
-
-            this.wasChanged();
-            this.updateTexture();
-
-            this.lastX = context.mouseX;
-            this.lastY = context.mouseY;
         }
-    }
-
-    protected Texture getRenderTexture(UIContext context)
-    {
-        return this.temporary;
-    }
-
-    @Override
-    protected void renderCheckboard(UIContext context, Area area)
-    {
-        int brightness = (int) (this.backgroundSupplier.get() * 255);
-        int color = Colors.setA(brightness << 16 | brightness << 8 | brightness, 1F);
-
-        context.batcher.iconArea(Icons.CHECKBOARD, color, area.x, area.y, area.w, area.h);
+        context.batcher.texturedBox(texture, Colors.WHITE, area.x, area.y, area.w, area.h,
+            visible.x(), visible.y(), visible.x() + visible.width(), visible.y() + visible.height(), texture.width, texture.height);
+        if (this.brush.grid && this.scaleX.getZoom() >= 6D)
+        {
+            for (int x = 0; x <= this.w; x++)
+            {
+                int screen = this.toX(x - this.w / 2);
+                if (screen >= this.area.x && screen <= this.area.ex()) context.batcher.box(screen, area.y, screen + 1, area.ey(), 0x44808080);
+            }
+            for (int y = 0; y <= this.h; y++)
+            {
+                int screen = this.toY(y - this.h / 2);
+                if (screen >= this.area.y && screen <= this.area.ey()) context.batcher.box(area.x, screen, area.ex(), screen + 1, 0x44808080);
+            }
+        }
+        if (this.session.selection != null)
+        {
+            PixelRegion region = this.session.selection;
+            Area selected = this.calculate(region.x() - visible.x() - this.w / 2, region.y() - visible.y() - this.h / 2,
+                region.x() + region.width() - visible.x() - this.w / 2, region.y() + region.height() - visible.y() - this.h / 2);
+            context.batcher.outline(selected.x, selected.y, selected.ex(), selected.ey(), Colors.WHITE);
+        }
     }
 
     @Override
     protected void renderForeground(UIContext context)
     {
-        super.renderForeground(context);
-
-        if (this.editing)
+        if (this.session != null && this.area.isInside(context)
+            && (this.brush.tool == TextureBrush.Tool.BRUSH || this.brush.tool == TextureBrush.Tool.ERASER))
         {
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + 10, Colors.A50);
-            context.batcher.gradientVBox(this.area.x, this.area.y + 10, this.area.ex(), this.area.y + 30, Colors.A50, 0);
+            Vector2i pixel = super.getHoverPixel(context.mouseX, context.mouseY);
+            int left = (this.brush.size - 1) / 2;
+            Area cursor = this.calculate(pixel.x - left - this.w / 2, pixel.y - left - this.h / 2,
+                pixel.x - left + this.brush.size - this.w / 2, pixel.y - left + this.brush.size - this.h / 2);
+            context.batcher.outline(cursor.x, cursor.y, cursor.ex(), cursor.ey(), Colors.WHITE);
         }
+    }
+
+    protected Texture getRenderTexture(UIContext context)
+    {
+        this.session.pixels();
+        return this.session.surface.texture();
+    }
+
+    @Override
+    protected void renderCheckboard(UIContext context, Area area)
+    {
+        int level = Math.round(this.background.get() * 255F);
+        context.batcher.iconArea(Icons.CHECKBOARD, 0xff000000 | level << 16 | level << 8 | level, area.x, area.y, area.w, area.h);
     }
 }

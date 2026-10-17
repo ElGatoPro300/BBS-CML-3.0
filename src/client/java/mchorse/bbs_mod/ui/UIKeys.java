@@ -1723,4 +1723,37 @@ public class UIKeys
     public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
 
     public static final KeyCollection HOTBAR = new KeyCollection("bbs.ui.hotbar.^");
+    public static final IKey TEX_BRUSH = L10n.lang("bbs.ui.textures.editor.brush");
+    public static final IKey TEX_ERASER = L10n.lang("bbs.ui.textures.editor.eraser");
+    public static final IKey TEX_PICK = L10n.lang("bbs.ui.textures.editor.pick");
+    public static final IKey TEX_FILL = L10n.lang("bbs.ui.textures.editor.fill");
+    public static final IKey TEX_SELECT = L10n.lang("bbs.ui.textures.editor.select");
+    public static final IKey TEX_MOVE = L10n.lang("bbs.ui.textures.editor.move");
+    public static final IKey TEX_LINE = L10n.lang("bbs.ui.textures.editor.line");
+    public static final IKey TEX_RECTANGLE = L10n.lang("bbs.ui.textures.editor.rectangle");
+    public static final IKey TEX_ELLIPSE = L10n.lang("bbs.ui.textures.editor.ellipse");
+    public static final IKey TEX_GRADIENT = L10n.lang("bbs.ui.textures.editor.gradient");
+    public static final IKey TEX_ALPHA_LOCK = L10n.lang("bbs.ui.textures.editor.alpha_lock");
+    public static final IKey TEX_MIRROR_X = L10n.lang("bbs.ui.textures.editor.mirror_x");
+    public static final IKey TEX_MIRROR_Y = L10n.lang("bbs.ui.textures.editor.mirror_y");
+    public static final IKey TEX_GRID = L10n.lang("bbs.ui.textures.editor.grid");
+    public static final IKey TEX_SAVE_AS = L10n.lang("bbs.ui.textures.editor.save_as");
+    public static final IKey TEX_RESCALE = L10n.lang("bbs.ui.textures.editor.rescale");
+    public static final IKey TEX_KEEP_RATIO = L10n.lang("bbs.ui.textures.editor.keep_ratio");
+    public static final IKey TEX_LAYERS = L10n.lang("bbs.ui.textures.editor.layers");
+    public static final IKey TEX_LAYER_DEFAULT = L10n.lang("bbs.ui.textures.editor.layer_default");
+    public static final IKey TEX_MERGE = L10n.lang("bbs.ui.textures.editor.merge");
+    public static final IKey TEX_ANIMATION = L10n.lang("bbs.ui.textures.editor.animation");
+    public static final IKey TEX_FRAME = L10n.lang("bbs.ui.textures.editor.frame");
+    public static final IKey TEX_FRAME_TIME = L10n.lang("bbs.ui.textures.editor.frame_time");
+    public static final IKey TEX_ONION = L10n.lang("bbs.ui.textures.editor.onion");
+    public static final IKey TEX_PALETTE = L10n.lang("bbs.ui.textures.editor.palette");
+    public static final IKey TEX_FLIP_H = L10n.lang("bbs.ui.textures.editor.flip_h");
+    public static final IKey TEX_FLIP_V = L10n.lang("bbs.ui.textures.editor.flip_v");
+    public static final IKey TEX_CROP = L10n.lang("bbs.ui.textures.editor.crop");
+    public static final IKey TEX_INVERT = L10n.lang("bbs.ui.textures.editor.invert");
+    public static final IKey TEX_GRAYSCALE = L10n.lang("bbs.ui.textures.editor.grayscale");
+    public static final IKey TEX_MODEL_PREVIEW = L10n.lang("bbs.ui.textures.editor.model_preview");
+    public static final IKey TEX_PROJECT_ERROR = L10n.lang("bbs.ui.textures.editor.project_error");
+    public static final IKey TEX_RECOVER_PROJECT = L10n.lang("bbs.ui.textures.editor.recover_project");
 }

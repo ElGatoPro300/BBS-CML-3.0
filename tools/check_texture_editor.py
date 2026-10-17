@@ -8,6 +8,7 @@ import platform
 import shutil
 import subprocess
 import tempfile
+import sys
 
 
 def main():
@@ -21,13 +22,13 @@ def main():
     classpath = [root / "build/classes/java/main", root / "build/classes/java/client", *entries]
     for entry in entries:
         jar = Path(entry)
-        if jar.name.startswith("lwjgl-3."):
+        if jar.name.startswith("lwjgl") and "natives-" not in jar.name:
             classpath.extend(jar.parents[1].glob("**/*-" + classifier + ".jar"))
     with tempfile.TemporaryDirectory(prefix="bbs-texture-check-") as directory:
         args = Path(directory) / "java.args"
         args.write_text('--enable-native-access=ALL-UNNAMED\n-cp\n"'
                         + os.pathsep.join(map(str, classpath)).replace("\\", "/")
-                        + '"\n"tools/checks/TextureEditingCheck.java"\n', encoding="utf-8")
+                        + '"\n"tools/checks/' + ("TextureSurfaceCheck.java" if "--gpu" in sys.argv else "TextureEditingCheck.java") + '"\n', encoding="utf-8")
         subprocess.run([java, "@" + str(args)], cwd=root, check=True)
 
 

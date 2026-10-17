@@ -13,7 +13,11 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * File operations for the texture browser (rename, duplicate, delete, move, copy, create).
@@ -21,7 +25,7 @@ import java.util.List;
 public class TextureFiles
 {
     public static final String COPY_SUFFIX = "_copy";
-    private static final String[] SIDECARS = {".mcmeta", ".dat"};
+    private static final String[] SIDECARS = {".mcmeta", ".dat", ".bbs-texture.dat"};
 
     public static File file(Link link)
     {
@@ -375,6 +379,106 @@ public class TextureFiles
         catch (IOException e)
         {
             return false;
+        }
+    }
+
+    /** Stage every member first and restore previous files if publishing a bundle fails. */
+    public static void writeBundle(Map<File, byte[]> files) throws IOException
+    {
+        Map<Path, Path> staged = new LinkedHashMap<>();
+        Map<Path, Path> backups = new LinkedHashMap<>();
+        List<Path> published = new ArrayList<>();
+        Set<Path> retained = new HashSet<>();
+
+        try
+        {
+            for (Map.Entry<File, byte[]> entry : files.entrySet())
+            {
+                if (!isInsideAssets(entry.getKey()))
+                {
+                    throw new IOException("Texture destination is outside assets");
+                }
+
+                Path target = entry.getKey().toPath().toAbsolutePath().normalize();
+                Files.createDirectories(target.getParent());
+                Path stage = Files.createTempFile(target.getParent(), ".bbs-stage-", ".tmp");
+                staged.put(target, stage);
+                Files.write(stage, entry.getValue());
+
+                if (Files.exists(target))
+                {
+                    Path backup = Files.createTempFile(target.getParent(), ".bbs-backup-", ".tmp");
+                    backups.put(target, backup);
+                    Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+
+            for (Map.Entry<Path, Path> entry : staged.entrySet())
+            {
+                Files.move(entry.getValue(), entry.getKey(), StandardCopyOption.REPLACE_EXISTING);
+                published.add(entry.getKey());
+            }
+        }
+        catch (IOException failure)
+        {
+            for (Path target : published)
+            {
+                try
+                {
+                    Path backup = backups.get(target);
+
+                    if (backup == null)
+                    {
+                        Files.deleteIfExists(target);
+                    }
+                    else
+                    {
+                        Files.move(backup, target, StandardCopyOption.REPLACE_EXISTING);
+                    }
+                }
+                catch (IOException rollback)
+                {
+                    failure.addSuppressed(rollback);
+                    if (backups.containsKey(target))
+                    {
+                        retained.add(backups.get(target));
+                    }
+                }
+            }
+
+            throw failure;
+        }
+        finally
+        {
+            for (Path temporary : staged.values())
+            {
+                if (!retained.contains(temporary))
+                {
+                    try
+                    {
+                        Files.deleteIfExists(temporary);
+                    }
+                    catch (IOException cleanup)
+                    {
+                        cleanup.printStackTrace();
+                    }
+                }
+            }
+
+            for (Path temporary : backups.values())
+            {
+                if (!retained.contains(temporary))
+                {
+                    try
+                    {
+                        Files.deleteIfExists(temporary);
+                    }
+                    catch (IOException cleanup)
+                    {
+                        cleanup.printStackTrace();
+                    }
+                }
+            }
         }
     }
 

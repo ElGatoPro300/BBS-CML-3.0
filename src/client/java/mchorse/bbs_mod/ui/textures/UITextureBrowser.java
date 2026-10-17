@@ -8,7 +8,6 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
@@ -23,6 +22,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Windows Explorer style texture browser orchestrator.
@@ -71,7 +71,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     private final List<TextureEntry> entries = new ArrayList<>();
     private TextureSort sort = TextureSort.NAME;
     private String query = "";
-
 
     public UITextureBrowser(UITexturePicker picker)
     {
@@ -122,7 +121,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.search = new UITextbox(this::onSearch);
         this.search.placeholder(UIKeys.GENERAL_SEARCH);
 
-        this.sortBtn = new UIIcon(Icons.FILTER, (b) -> this.toggleSort());
+        this.sortBtn = new UIIcon(Icons.FILTER, (b) -> this.openSortMenu());
         this.sortBtn.tooltip(UIKeys.TEXTURES_BROWSER_SORT, Direction.BOTTOM);
         this.sortBtn.wh(TOP_BAR_H, TOP_BAR_H);
 
@@ -158,6 +157,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         this.add(this.tabs, this.topBar, this.editorContainer);
         this.layout = new TextureBrowserLayout(this);
 
+        this.keys().register(Keys.CUT, this.actions::cutSelected).active(() -> !this.isCurrentTabEditor() && !this.grid.getSelected().isEmpty());
         this.keys().register(Keys.COPY, this::copySelected).active(() -> !this.isCurrentTabEditor() && !this.grid.getSelected().isEmpty());
         this.keys().register(Keys.PASTE, this::paste).active(() -> !this.isCurrentTabEditor() && this.canPaste());
         this.keys().register(Keys.DELETE, this::deleteSelected).active(() -> !this.isCurrentTabEditor() && !this.grid.getSelected().isEmpty());
@@ -314,23 +314,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
         if (isEditor)
         {
-            UITextureEditor editor = active.getEditor();
-            List<IUIElement> children = this.editorContainer.getChildren();
-
-            if (!children.isEmpty() && children.get(0) instanceof UITextureEditor currentInContent)
-            {
-                this.editorContainer.remove(currentInContent);
-            }
-
-            if (editor != null)
-            {
-                editor.removeFromParent();
-                this.editorContainer.prepend(editor);
-                editor.full(this.editorContainer);
-                editor.setBrushSize((int) this.tools.brushSize.getValue());
-            }
-
-            this.editorContainer.resize();
+            this.tools.showEditor(active.getEditor());
         }
         else if (active != null)
         {
@@ -609,8 +593,23 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
 
     private void onSearch(String text)
     {
-        this.query = text == null ? "" : text.trim().toLowerCase();
+        this.query = text == null ? "" : text.trim().toLowerCase(Locale.ROOT);
         this.refreshEntries();
+    }
+
+    private void openSortMenu()
+    {
+        ContextMenuManager menu = new ContextMenuManager();
+        for (TextureSort order : TextureSort.values())
+        {
+            menu.action(order.icon, order.label, () ->
+            {
+                this.sort = order;
+                this.sortBtn.tooltip(order.label, Direction.BOTTOM);
+                this.refreshEntries();
+            });
+        }
+        this.getContext().replaceContextMenu(menu.create());
     }
 
     public void toggleSort()
@@ -630,7 +629,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
         {
             for (String source : BBSMod.getProvider().getSourceKeys())
             {
-                if (this.query.isEmpty() || source.toLowerCase().contains(this.query))
+                if (this.query.isEmpty() || source.toLowerCase(Locale.ROOT).contains(this.query))
                 {
                     this.entries.add(TextureEntry.source(source));
                 }
@@ -644,7 +643,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
                 {
                     TextureEntry entry = TextureEntry.of(link);
 
-                    if (this.query.isEmpty() || entry.name().toLowerCase().contains(this.query))
+                    if (this.query.isEmpty() || entry.name().toLowerCase(Locale.ROOT).contains(this.query))
                     {
                         this.entries.add(entry);
                     }
@@ -692,6 +691,11 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     public void deleteSelected()
     {
         this.actions.deleteSelected();
+    }
+
+    public void cutSelected()
+    {
+        this.actions.cutSelected();
     }
 
     public void copySelected()

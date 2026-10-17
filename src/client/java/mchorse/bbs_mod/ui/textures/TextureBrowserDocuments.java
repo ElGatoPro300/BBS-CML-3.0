@@ -1,14 +1,18 @@
 package mchorse.bbs_mod.ui.textures;
 
-import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.resources.LinkPaths;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.dashboard.textures.TextureProjectIO;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureCloseOverlayPanel;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
+import java.io.File;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -136,7 +140,7 @@ public final class TextureBrowserDocuments
         }
     }
 
-    private UITextureEditor createEditor(Link link, Pixels pixels)
+    private UITextureEditor createEditor(Link link, Pixels pixels, boolean ignoreNative)
     {
         UITextureEditor editor = new UITextureEditor().saveCallback((savedLink) ->
         {
@@ -166,13 +170,19 @@ public final class TextureBrowserDocuments
         editor.colorSupplier(() -> this.browser.tools.primary.picker.color);
         editor.backgroundSupplier(() -> (float) this.browser.tools.brightness.getValue());
         editor.setBrushSize((int) this.browser.tools.brushSize.getValue());
-        editor.setDocument(link, pixels);
-        editor.full(this.browser.editorContainer);
+        editor.setDocument(link, pixels, ignoreNative);
+        this.browser.tools.bind(editor);
+        editor.full(this.browser.tools.canvasHost);
 
         return editor;
     }
 
     public void openInEditor(Link link)
+    {
+        this.openInEditor(link, false);
+    }
+
+    private void openInEditor(Link link, boolean ignoreNative)
     {
         if (link == null)
         {
@@ -190,15 +200,36 @@ public final class TextureBrowserDocuments
             }
         }
 
-        Texture t = BBSModClient.getTextures().getTexture(link);
-        Pixels pixels = Texture.pixelsFromTexture(t);
+        UITextureEditor editor;
 
-        if (pixels == null)
+        try (InputStream stream = BBSMod.getProvider().getAsset(link))
         {
+            Pixels pixels = Pixels.fromPNGStream(stream);
+            editor = this.createEditor(link, pixels, ignoreNative);
+        }
+        catch (Exception e)
+        {
+            e.printStackTrace();
+            File file = TextureFiles.file(link);
+            if (!ignoreNative && file != null && new File(file.getPath() + TextureProjectIO.EXTENSION).isFile())
+            {
+                UIOverlay.addOverlay(this.browser.getContext(), new UIConfirmOverlayPanel(
+                    UIKeys.GENERAL_ERROR, UIKeys.TEX_RECOVER_PROJECT.format(link.toString()),
+                    (yes) ->
+                    {
+                        if (yes)
+                        {
+                            this.openInEditor(link, true);
+                        }
+                    }));
+            }
+            else
+            {
+                this.browser.getContext().notifyError(UIKeys.TEX_PROJECT_ERROR.format(link.toString()));
+            }
             return;
         }
 
-        UITextureEditor editor = this.createEditor(link, pixels);
         TextureTab currentTab = this.browser.getCurrentTab();
 
         if (currentTab != null && !currentTab.isEditor())

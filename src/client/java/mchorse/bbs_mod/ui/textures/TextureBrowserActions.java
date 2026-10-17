@@ -14,11 +14,13 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 
 import java.io.File;
 import java.util.List;
+import java.util.stream.Collectors;
 
 /** File prompts and commands; refreshes the browser only after completed operations. */
 public final class TextureBrowserActions
 {
     private final UITextureBrowser browser;
+    private List<Link> cut = List.of();
 
     public TextureBrowserActions(UITextureBrowser browser)
     {
@@ -81,28 +83,18 @@ public final class TextureBrowserActions
 
     public void createTexture()
     {
-        UIPromptOverlayPanel prompt = new UIPromptOverlayPanel(
-            UIKeys.TEXTURES_BROWSER_NEW_TEXTURE,
-            UIKeys.TEXTURES_BROWSER_ENTER_TEXTURE_NAME,
-            (name) ->
+        Link folder = this.browser.getPath();
+        UIOverlay.addOverlay(this.browser.getContext(), new UINewTextureOverlayPanel((request) ->
+        {
+            Link created = TextureFiles.createTexture(folder, request.name(), request.width(), request.height());
+            this.check(created != null);
+            if (created != null)
             {
-                if (name != null && !name.trim().isEmpty())
-                {
-                    Link created = TextureFiles.createTexture(this.browser.getPath(), name.trim(), 64, 64);
-
-                    this.check(created != null);
-
-                    this.browser.refreshEntries();
-
-                    if (created != null)
-                    {
-                        this.browser.openInEditor(created);
-                    }
-                }
+                this.browser.refreshEntries();
+                this.browser.openInEditor(created);
             }
-        );
-
-        UIOverlay.addOverlay(this.browser.getContext(), prompt);
+            return created != null;
+        }), 380, 220);
     }
 
     public void renameSelected()
@@ -187,32 +179,62 @@ public final class TextureBrowserActions
 
     public void copySelected()
     {
-        List<TextureEntry> selected = this.browser.grid.getSelected();
+        this.cut = List.of();
+        this.copyLinks();
+    }
 
-        if (!selected.isEmpty())
+    public void cutSelected()
+    {
+        this.cut = this.browser.grid.getSelected().stream().filter(TextureEntry::isFile).map(TextureEntry::link).filter(TextureFiles::canModify).toList();
+        this.copyLinks();
+    }
+
+    private void copyLinks()
+    {
+        String links = this.browser.grid.getSelected().stream().filter(TextureEntry::isFile)
+            .map((entry) -> entry.link().toString()).collect(Collectors.joining("\n"));
+        if (!links.isEmpty())
         {
-            Window.setClipboard(selected.get(0).link().toString());
+            Window.setClipboard(links);
         }
+    }
+
+    private List<Link> clipboardLinks()
+    {
+        String text = Window.getClipboard();
+        if (text == null || text.length() > 1048576)
+        {
+            return List.of();
+        }
+        return text.lines().limit(1024).filter((line) -> line.startsWith("assets:"))
+            .map(Link::create).filter(TextureFiles::isTexture).distinct().toList();
     }
 
     public boolean canPaste()
     {
-        String clip = Window.getClipboard();
-
-        return clip != null && clip.startsWith("assets:") && TextureFiles.isTexture(Link.create(clip));
+        return !this.clipboardLinks().isEmpty() && !TextureFiles.isReadOnly(this.browser.getPath());
     }
 
     public void paste()
     {
-        String clip = Window.getClipboard();
-
-        if (clip != null && !clip.isEmpty())
+        List<Link> links = this.clipboardLinks();
+        for (Link from : links)
         {
-            Link from = Link.create(clip);
-
-            this.check(TextureFiles.copy(from, this.browser.getPath()) != null);
-            this.browser.refreshEntries();
+            boolean move = this.cut.contains(from);
+            if (move && from.parent().equals(this.browser.getPath()))
+            {
+                continue;
+            }
+            Link result = move ? TextureFiles.move(from, this.browser.getPath()) : TextureFiles.copy(from, this.browser.getPath());
+            this.check(result != null);
+            if (move && result != null)
+            {
+                this.browser.relocateDocuments(from, result);
+                this.cut = this.cut.stream().filter((link) -> !link.equals(from)).toList();
+            }
         }
+        this.browser.refreshEntries();
+        this.browser.tree.refresh();
     }
 
     private void check(boolean success)
