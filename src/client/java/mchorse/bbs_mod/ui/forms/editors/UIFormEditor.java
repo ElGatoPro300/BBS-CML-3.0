@@ -90,6 +90,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     }
 
     private static final float NANOS_PER_TICK = 50_000_000F;
+    private static final float MAX_PREVIEW_FRAME_TICKS = 5F;
 
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
@@ -851,7 +852,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             /* Offline form editor: animate from form defaults on the render pose copy. */
             float delta = this.previousPreviewNanos == 0L ? 0F : (now - this.previousPreviewNanos) / NANOS_PER_TICK;
 
-            this.previewClock.advance(delta);
+            /* A long gap means the preview was hidden (or a stall): resume without a jump. */
+            this.previewClock.advance(delta > MAX_PREVIEW_FRAME_TICKS ? 0F : delta);
 
             this.armPreviewTree(form, this.previewClock.getTime());
         }
