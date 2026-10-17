@@ -1658,6 +1658,16 @@ public class UIKeys
     public static final IKey UI_CREATOR_IMAGE_STRETCH = L10n.lang("bbs.ui.creator.image_stretch");
     public static final IKey UI_CREATOR_NO_IMAGE = L10n.lang("bbs.ui.creator.no_image");
     public static final IKey UI_CREATOR_TEXT_FIELD = L10n.lang("bbs.ui.creator.text_field");
+    public static final IKey UI_CREATOR_ORDER = L10n.lang("bbs.ui.creator.order");
+    public static final IKey UI_CREATOR_BRING_TO_FRONT = L10n.lang("bbs.ui.creator.bring_to_front");
+    public static final IKey UI_CREATOR_BRING_FORWARD = L10n.lang("bbs.ui.creator.bring_forward");
+    public static final IKey UI_CREATOR_SEND_BACKWARD = L10n.lang("bbs.ui.creator.send_backward");
+    public static final IKey UI_CREATOR_SEND_TO_BACK = L10n.lang("bbs.ui.creator.send_to_back");
+    public static final IKey UI_CREATOR_SELECT_ALL = L10n.lang("bbs.ui.creator.select_all");
+    public static final IKey UI_CREATOR_UNGROUP = L10n.lang("bbs.ui.creator.ungroup");
+    public static final IKey UI_CREATOR_PACK_CONTAINER = L10n.lang("bbs.ui.creator.pack_container");
+    public static final IKey UI_CREATOR_SNAP_TO_GRID = L10n.lang("bbs.ui.creator.snap_to_grid");
+    public static final IKey UI_CREATOR_ADD_ELEMENT = L10n.lang("bbs.ui.creator.add_element");
     public static final KeyCollection BOSS_BAR = new KeyCollection("bbs.ui.boss_bar.^");
     public static final KeyCollection EFFECT_PROPERTIES = new KeyCollection("bbs.ui.camera.panels.effects.^");
     public static final KeyCollection SUBTITLE = new KeyCollection("bbs.ui.camera.panels.subtitle.^");
