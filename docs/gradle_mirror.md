@@ -1,5 +1,15 @@
 # Gradle / Fabric Maven mirror (ISP blocks)
 
+## Preferred: init script (no edits to Gradle files)
+
+When `maven.fabricmc.net` is blocked, run Gradle with the opt-in init script in `tools/gradle/isp-fabric-mirror.gradle`. It redirects the Fabric Maven repositories to `maven3.fabricmc.net` for that invocation only; nothing in `build.gradle`, `settings.gradle`, `gradle.properties` or `gradle/` changes:
+
+```bash
+./gradlew --init-script tools/gradle/isp-fabric-mirror.gradle runClient
+```
+
+The steps below edit Gradle files directly. That is an older approach and conflicts with the project rule against changing Gradle configuration, so use the init script first and only fall back to the manual edits if the script is not enough.
+
 Some ISPs (notably in Spain on weekends) block or stall `https://maven.fabricmc.net/`. Gradle then hangs for **~2+ minutes** per failed connect while resolving Loom / yarn / Fabric Loader / Fabric API, which looks like “the game takes forever to start” when running `./gradlew runClient`.
 
 **Canonical origin of this guide:** BBS CML Edition 2.2 `docs/gradle_mirror.md` (copied into 3.0 and applied here).
