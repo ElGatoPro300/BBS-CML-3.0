@@ -74,7 +74,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._bindTexture(this.visible.buffer.getMainTexture().id);
                 BBSShaders.uniform(blur, "Direction", radius / width, 0F);
                 FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
-                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 state.restoreViewport();
                 GlStateManager._enableBlend();
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);

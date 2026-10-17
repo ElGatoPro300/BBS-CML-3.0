@@ -131,7 +131,7 @@ final class OutlineView implements AutoCloseable
             }
             FullscreenPass.draw(BBSShaders.getOutlineHorizontalLayer());
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
