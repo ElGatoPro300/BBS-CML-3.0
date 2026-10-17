@@ -867,15 +867,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
     /**
      * Arms the preview clock tick on the form and every nested body-part form, so
-     * child modifiers do not fall back to the world clock.
+     * child modifiers do not fall back to the world clock. Property overlays run
+     * once on the root, since they already walk the nested body parts.
      */
     private void armPreviewTree(Form form, float formTick)
     {
-        form.modifierPlayback.set(
-            ModifierKeyframeContext.FORM_DEFAULTS,
-            null,
-            formTick
-        );
+        this.armPreviewFrames(form, formTick);
         ModifierReplayOverlay.applyPropertyOverlays(
             form,
             ModifierKeyframeContext.FORM_DEFAULTS,
@@ -883,12 +880,21 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             formTick,
             null
         );
+    }
+
+    private void armPreviewFrames(Form form, float formTick)
+    {
+        form.modifierPlayback.set(
+            ModifierKeyframeContext.FORM_DEFAULTS,
+            null,
+            formTick
+        );
 
         for (BodyPart part : form.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                this.armPreviewTree(part.getForm(), formTick);
+                this.armPreviewFrames(part.getForm(), formTick);
             }
         }
     }
