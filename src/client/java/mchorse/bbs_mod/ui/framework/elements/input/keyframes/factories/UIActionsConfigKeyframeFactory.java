@@ -2,9 +2,7 @@ package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.cubic.animation.ActionsConfig;
 import mchorse.bbs_mod.forms.FormUtils;
-import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
@@ -23,20 +21,7 @@ public class UIActionsConfigKeyframeFactory extends UIKeyframeFactory<ActionsCon
 
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         ModelForm form = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof ModelForm modelForm ? modelForm : null;
-        ModelFormRenderer renderer = form != null && FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer r ? r : null;
-
-        this.actionsEditor = new UIActionsConfigEditor(() ->
-        {
-            this.keyframe.preNotify();
-        }, () ->
-        {
-            if (renderer != null)
-            {
-                renderer.resetAnimator();
-            }
-
-            this.keyframe.postNotify();
-        });
+        this.actionsEditor = new UIActionsConfigEditor(this.keyframe::preNotify, this.keyframe::postNotify);
         this.actionsEditor.setConfigs(keyframe.getValue(), form);
 
         this.scroll.add(this.actionsEditor);

@@ -81,6 +81,20 @@ public class UndoManager<T>
         return this.undos.size();
     }
 
+    /** Drop the oldest applied operation when a consumer enforces a memory budget. */
+    public boolean discardOldestUndo()
+    {
+        if (this.position < 0)
+        {
+            return false;
+        }
+
+        this.undos.remove(0);
+        this.position--;
+
+        return true;
+    }
+
     public void markLastUndoNoMerging()
     {
         IUndo<T> undo = this.getCurrentUndo();
