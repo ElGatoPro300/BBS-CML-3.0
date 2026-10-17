@@ -1426,7 +1426,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Additive offset of the shake wave (added to the wave angle; stack-index phase is kept).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier moved to film/state contexts that still have keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Remove",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder (top = applied first). Order changes compose and Shake phase (slot index). Dragging between form and film transfers ownership without baking; use Add to form base to bake playhead values.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Drag rows to reorder (top = applied first). Order changes how modifiers compose (it matters for rotation and scale, not for translate-only Shakes). Dragging between form and film transfers ownership without baking; use Add to form base to bake playhead values.",
     "bbs.ui.forms.editors.modifiers.scope": "Scope",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Body part",
     "bbs.ui.forms.editors.modifiers.scope.clip": "Clips",

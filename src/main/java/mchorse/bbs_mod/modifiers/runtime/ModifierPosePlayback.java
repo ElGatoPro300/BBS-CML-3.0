@@ -39,10 +39,10 @@ import java.util.function.ToDoubleFunction;
  * {@link ModifierScope} to whichever targets are non-null — Form and Limb stay
  * independent matrices; this unifies the walk for future Array/RENDER types.
  *
- * <p>Shake procedural phase uses the concat stack index (form then context),
- * so timeline drag and form-editor reorder both change the sampled waveform
- * mix (including translate-only stacks). Keyframes stay keyed by
- * {@code instanceId}.
+ * <p>Shake angle is {@code tick×speed + phase}; stack order does not offset the
+ * wave, so identical Shakes add up. Reordering matters where composition is
+ * non-commutative (rotation, scale, translate after rotation); translate-only
+ * Shakes commute. Keyframes stay keyed by {@code instanceId}.
  *
  * <p>Addon authors should implement {@link IModifierType} (scope + evaluate);
  * renderers keep calling the {@code applyTo*} facades. A future single-site
@@ -174,11 +174,8 @@ public final class ModifierPosePlayback
             return;
         }
 
-        /* Concat visual index (form then context); drives Shake phase. */
-        int[] stackIndex = new int[] {0};
-
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick, stackIndex);
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick, stackIndex);
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick);
+        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick);
     }
 
     private static void walkStack(
@@ -190,8 +187,7 @@ public final class ModifierPosePlayback
         ModifierStack skipIfAlsoIn,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        int[] stackIndex
+        float tick
     )
     {
         if (!hasModifiers(stack))
@@ -206,9 +202,6 @@ public final class ModifierPosePlayback
                 continue;
             }
 
-            /* Every visible stack slot consumes an index (matches timeline / form list). */
-            int index = stackIndex[0]++;
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;
@@ -217,7 +210,7 @@ public final class ModifierPosePlayback
             /* Independent scope weights: Replay overlay and Form/Limb MTI may
              * both apply when their weights are non-zero (crossfade). */
             ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick, index
+                shake, context, maps, tick
             );
 
             if (replaySample != null && pose != null)
@@ -245,7 +238,7 @@ public final class ModifierPosePlayback
             }
 
             ShakeContribution contribution = resolveShakeContribution(
-                shake, context, maps, tick, index
+                shake, context, maps, tick
             );
 
             if (contribution == null)
@@ -401,8 +394,7 @@ public final class ModifierPosePlayback
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        int stackIndex
+        float tick
     )
     {
         String instanceId = shake.instanceId.get();
@@ -457,23 +449,12 @@ public final class ModifierPosePlayback
         );
 
         /*
-         * Angle base = tick×speed + stackIndex golden phase + general phase.
+         * Angle base = tick×speed + general phase.
          * Per-limb extras are applied in {@link #dispatchShake} (re-sample when ≠ 0).
          */
-        float angleBase = tick * speed + phaseForStackIndex(stackIndex) + phaseGeneral;
+        float angleBase = tick * speed + phaseGeneral;
 
         return new ShakeContribution(sampleAngle(angleBase), formStrength, limbStrength, angleBase);
-    }
-
-    /** Stable per-slot phase in radians (golden-angle steps). */
-    private static float phaseForStackIndex(int stackIndex)
-    {
-        if (stackIndex < 0)
-        {
-            stackIndex = 0;
-        }
-
-        return stackIndex * 2.3999632F;
     }
 
     private static ShakeSample sampleAngle(float angle)
@@ -490,7 +471,7 @@ public final class ModifierPosePlayback
         private final ShakeSample sample;
         private final float formStrength;
         private final float limbStrength;
-        /** {@code tick×speed + stackPhase + phaseGeneral} (no limb extra). */
+        /** {@code tick×speed + phaseGeneral} (no limb extra). */
         private final float angleBase;
 
         private ShakeContribution(

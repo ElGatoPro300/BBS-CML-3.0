@@ -186,12 +186,9 @@ public final class ModifierClipOverlay
         }
 
         float total = 0F;
-        int stackIndex = 0;
 
         for (Modifier modifier : stack.getAllTyped())
         {
-            int index = stackIndex++;
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;
@@ -203,7 +200,7 @@ public final class ModifierClipOverlay
             }
 
             ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick, index
+                shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick
             );
 
             if (sample == null)

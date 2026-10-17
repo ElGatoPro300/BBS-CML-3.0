@@ -98,13 +98,12 @@ public final class ModifierReplayOverlay
         }
 
         float[] total = new float[] {0F};
-        int[] stackIndex = new int[] {0};
 
         walkNumericTrackDeltas(
-            trackId, formModifiers, null, context, maps, tick, stackIndex, total
+            trackId, formModifiers, null, context, maps, tick, total
         );
         walkNumericTrackDeltas(
-            trackId, contextModifiers, formModifiers, context, maps, tick, stackIndex, total
+            trackId, contextModifiers, formModifiers, context, maps, tick, total
         );
 
         return total[0];
@@ -206,10 +205,8 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        int[] stackIndex = new int[] {0};
-
-        walkPropertyStack(form, form.modifiers, null, context, maps, tick, stackIndex);
-        walkPropertyStack(form, contextModifiers, form.modifiers, context, maps, tick, stackIndex);
+        walkPropertyStack(form, form.modifiers, null, context, maps, tick);
+        walkPropertyStack(form, contextModifiers, form.modifiers, context, maps, tick);
 
         for (BodyPart part : form.parts.getAllTyped())
         {
@@ -305,8 +302,7 @@ public final class ModifierReplayOverlay
         ModifierStack skipIfAlsoIn,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        int[] stackIndex
+        float tick
     )
     {
         if (stack == null || stack.size() == 0)
@@ -321,15 +317,13 @@ public final class ModifierReplayOverlay
                 continue;
             }
 
-            int index = stackIndex[0]++;
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;
             }
 
             ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick, index
+                shake, context, maps, tick
             );
 
             if (sample == null)
@@ -533,7 +527,6 @@ public final class ModifierReplayOverlay
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick,
-        int[] stackIndex,
         float[] total
     )
     {
@@ -549,15 +542,13 @@ public final class ModifierReplayOverlay
                 continue;
             }
 
-            int index = stackIndex[0]++;
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;
             }
 
             ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick, index
+                shake, context, maps, tick
             );
 
             if (sample == null)

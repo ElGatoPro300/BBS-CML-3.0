@@ -87,12 +87,11 @@ Output: mutated running transform
 
 Pure translate + **identity** running rotation still **commute as compose math**
 (`T(a)+T(b)=T(b)+T(a)`). That was never “broken” and must not be faked inside
-`composeLocal`. Order still matters for Shake (including translate-only) via
-**stack-index procedural phase**: phase is `f(concatIndex)` in
-`ModifierPosePlayback` (form list / timeline order), not `instanceId`. Reordering
-slots moves amount/speed with the instance but leaves phase with the slot —
-same class of visual change as swapping amount/speed between tracks by hand.
-Rotate/scale compose remains the non-commutative path for true TRS chaining.
+`composeLocal`. > **Update (limb form-tree selector blueprint, Ph0):** the stack-index
+> (golden-angle) procedural phase was removed. Translate-only Shakes now
+> commute, so reordering them does not change the result; identical Shakes add
+> up and users desync them with the explicit Phase. Rotate/scale compose remains
+> the non-commutative path for true TRS chaining, so order still matters there.
 
 ### 3.2 Stack walks (4i unchanged unless decided otherwise)
 

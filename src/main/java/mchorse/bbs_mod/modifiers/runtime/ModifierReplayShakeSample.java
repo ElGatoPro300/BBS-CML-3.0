@@ -12,7 +12,7 @@ import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
  * <p>Scope mul: Replay uses {@code scope/replay}; Clip uses {@code 1} until a
  * dedicated clip scope weight exists — see {@link ModifierChannelOverlay}.
  *
- * <p>{@link #angleBase} is {@code tick×speed + stackPhase + phaseGeneral}. Binding /
+ * <p>{@link #angleBase} is {@code tick×speed + phaseGeneral}. Binding /
  * bone extras use {@link #withPhaseExtra(float)} (re-sample when ≠ 0).
  */
 public final class ModifierReplayShakeSample
@@ -69,11 +69,10 @@ public final class ModifierReplayShakeSample
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        int stackIndex
+        float tick
     )
     {
-        return ModifierChannelOverlay.resolveShakeSample(shake, context, maps, tick, stackIndex);
+        return ModifierChannelOverlay.resolveShakeSample(shake, context, maps, tick);
     }
 
     static ModifierReplayShakeSample atAngle(float angle, float strength, float angleBase)

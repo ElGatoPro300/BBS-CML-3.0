@@ -217,8 +217,7 @@ public final class ModifierChannelOverlay
         ShakeModifier shake,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick,
-        int stackIndex
+        float tick
     )
     {
         if (shake == null)
@@ -292,8 +291,7 @@ public final class ModifierChannelOverlay
             tick,
             shake.phase.get()
         );
-        float stackPhase = stackIndex < 0 ? 0F : stackIndex * 2.3999632F;
-        float angleBase = tick * speed + stackPhase + phaseGeneral;
+        float angleBase = tick * speed + phaseGeneral;
 
         return ModifierReplayShakeSample.atAngle(angleBase, strength, angleBase);
     }

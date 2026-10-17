@@ -16,7 +16,6 @@ Shake samples:
 
 ```text
 angle = tick × speed
-      + stackPhase(stackIndex)   // automatic golden-angle by stack order
       + phaseGeneral             // keyed / instance Phase (default 0)
       + phaseExtra               // 0, or limb path, or binding (+ bone)
 ```
@@ -25,7 +24,6 @@ Then `dx/dy/dz` (and Replay numeric `scalarWave = 2·dy`) are unchanged.
 
 | Term | Meaning |
 |------|---------|
-| **stackPhase** | Automatic desync when you reorder modifiers in the concat stack. Kept and **summed**. |
 | **Phase (general)** | Author control on the Shake instance (inspector + dope). Default `0` = same look as before Phase existed. |
 | **Phase extras** | Optional offsets per limb path or per Replay binding (pose: + per bone). Empty key → `0` (does **not** fall back to general). |
 
@@ -41,8 +39,11 @@ Range: unbounded float (`−∞ … +∞`). Semantics: **additive on `angle`**, 
 | **Limb** | Yes | Per limb path (bones **and** body parts), summed with general |
 | **Replay / Properties** | Yes | Per binding; pose bindings also per bone (binding + bone + general) |
 
-Two Shake instances with the same amount/speed can still desync via stack order
-and/or different Phase values.
+Two Shake instances with the same amount/speed move in lockstep and their
+movement adds up; use different Phase values to desync them. Stack order does
+not offset the wave. It changes the result only where composition is
+non-commutative (rotation, scale, translate after rotation); translate-only
+Shakes commute, so swapping them looks the same.
 
 ---
 
@@ -106,7 +107,6 @@ Helpers: `ModifierKeyframePaths.phasePath` / `phaseLimbPath` /
 ## Non-goals (v1)
 
 - Per-channel Replay phase (`*` / shape-key ids).
-- Removing or renaming stack-index phase.
 - Random phase on create.
 - Delay-in-ticks UI mode (possible later alias).
 

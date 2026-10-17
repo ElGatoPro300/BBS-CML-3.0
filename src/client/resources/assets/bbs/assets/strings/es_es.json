@@ -1426,7 +1426,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Desfase aditivo de la onda de shake (se suma al ángulo de la onda; se mantiene la fase por índice del stack).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "El modificador se movió a los contextos de film/state que aún tienen keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Quitar",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra filas para reordenar (arriba = primero). El orden cambia compose y la fase del Shake (índice). Arrastrar entre form y film transfiere propiedad sin hornear; usa Añadir al form base para hornear el cabezal.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Arrastra filas para reordenar (arriba = primero). El orden cambia cómo se componen los modificadores (importa con rotación y escala, no con Shakes solo de traslación). Arrastrar entre form y film transfiere propiedad sin hornear; usa Añadir al form base para hornear el cabezal.",
     "bbs.ui.forms.editors.modifiers.scope": "Ámbito",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Parte del cuerpo",
     "bbs.ui.forms.editors.modifiers.scope.clip": "Clips",

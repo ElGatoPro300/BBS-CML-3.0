@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — nothing implemented yet.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0 implemented** (compiles; in-game check pending), Ph1–Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  

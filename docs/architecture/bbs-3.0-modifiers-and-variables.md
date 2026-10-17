@@ -1208,10 +1208,10 @@ pipeline + UI categories.
 * Applies via sequential local-frame compose onto the running Form/Limb/
   BodyPart transform (order-dependent when composition is non-commutative).
   Replay/Properties uses binding overlays (`ModifierReplayOverlay`).
-* **Angle** = `tick×speed` + **stackPhase**(concat index, golden-angle) +
-  **phaseGeneral** (instance / keyed, default `0`) + **phaseExtra** (Limb path
-  or Replay binding [+ pose bone], default `0`). Stack phase is kept and
-  summed with author Phase — reordering still desyncs stacked instances.
+* **Angle** = `tick×speed` + **phaseGeneral** (instance / keyed, default `0`) +
+  **phaseExtra** (Limb path or Replay binding [+ pose bone], default `0`).
+  There is no automatic per-slot phase: identical Shakes add up, and
+  reordering matters only for non-commutative composition.
 * Phase dope group is always visible (not gated by companion tracks). Extras
   live under `phase/limb/…` and `phase/bindings/…` (keys only).
 

@@ -10,7 +10,7 @@ import java.util.List;
  * Timeline read model: form stack then context stack (4i asymmetric ownership).
  * Cross-region drag transfers ownership between stacks (4l-b). Context entries
  * whose {@code instanceId} already exists on the form stack are omitted (same
- * skip as {@code ModifierPosePlayback}) so visual indices match phase indices.
+ * skip as {@code ModifierPosePlayback}) so visual order matches evaluation order.
  */
 public class ModifierTrackListModel
 {
