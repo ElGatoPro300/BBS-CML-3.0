@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.textures.PixelOperations;
@@ -13,12 +12,14 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
+import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
@@ -31,7 +32,11 @@ import java.util.function.Supplier;
 public final class UITextureLayersPanel extends UIElement
 {
     private final Supplier<UITextureEditor> current;
-    private final UIElement rows = new UIElement();
+    private final UIScrollView rows = UI.scrollView(3, 4);
+    private final UIScrollView toolbar = new UIScrollView(ScrollDirection.HORIZONTAL);
+    private final UITrackpad opacity;
+    private final UIButton blend;
+    private final TextureLayerThumbnails thumbnails = new TextureLayerThumbnails();
     private UITextureEditor seen;
     private long revision = -1L;
     private int active = -1;
@@ -39,8 +44,8 @@ public final class UITextureLayersPanel extends UIElement
     public UITextureLayersPanel(Supplier<UITextureEditor> current)
     {
         this.current = current;
-        this.column(4).vertical().stretch();
-        this.rows.column(3).vertical().stretch();
+        this.toolbar.relative(this).xy(4, 4).w(1F, -8).h(20).row(3).scroll().height(20);
+        this.rows.relative(this).y(28).w(1F).h(1F, -28);
         UIIcon add = new UIIcon(Icons.ADD, (button) -> this.edit(() ->
         {
             TextureProject project = this.current.get().session().project;
@@ -68,15 +73,32 @@ public final class UITextureLayersPanel extends UIElement
         UIIcon duplicate = new UIIcon(Icons.DUPE, (button) -> this.edit(() ->
             TextureLayerOperations.duplicate(this.current.get().session().project, this.current.get().session().project.layer().name.get() + " 2")));
         duplicate.tooltip(UIKeys.GENERAL_DUPE);
-        UIIcon remove = new UIIcon(Icons.REMOVE, (button) -> this.edit(() -> TextureLayerOperations.remove(this.current.get().session().project)));
-        remove.tooltip(UIKeys.GENERAL_REMOVE);
-        UIIcon down = new UIIcon(Icons.MOVE_DOWN, (button) -> this.edit(() -> TextureLayerOperations.move(this.current.get().session().project, -1)));
-        down.tooltip(UIKeys.TEX_MOVE);
-        UIIcon up = new UIIcon(Icons.MOVE_UP, (button) -> this.edit(() -> TextureLayerOperations.move(this.current.get().session().project, 1)));
-        up.tooltip(UIKeys.TEX_MOVE);
-        UIButton flatten = new UIButton(UIKeys.TEX_MERGE, (button) -> this.edit(() ->
-            TextureLayerOperations.flatten(this.current.get().session().project, UIKeys.TEX_LAYER_DEFAULT.format(1).get())));
-        this.add(UI.label(UIKeys.TEX_LAYERS), this.rows, UI.row(3, add, duplicate, remove, down, up).h(20), flatten.h(20));
+        this.opacity = TextureEditorStyle.number((value) -> this.edit(() -> this.current.get().session().project.layer().opacity.set(value.floatValue() / 100F)));
+        this.opacity.integer().limit(0, 100, true).delayedInput();
+        this.opacity.tooltip(UIKeys.CAMERA_PANELS_IMAGE_OPACITY);
+        this.opacity.w(42);
+        this.blend = TextureEditorStyle.button(UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL,
+            (button) -> this.getContext().replaceContextMenu(button.createContextMenu(this.getContext())));
+        this.blend.w(84);
+        this.blend.context((menu) ->
+        {
+            menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(0)));
+            menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(1)));
+            menu.action(Icons.IMAGE, UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN, () -> this.edit(() -> this.current.get().session().project.layer().blend.set(2)));
+        });
+        UIIcon more = TextureEditorStyle.icon(Icons.MORE, UIKeys.TEX_LAYERS,
+            (button) -> this.getContext().replaceContextMenu(button.createContextMenu(this.getContext())));
+        more.context((menu) ->
+        {
+            menu.action(Icons.MOVE_UP, UIKeys.TEX_MOVE, () -> this.edit(() -> TextureLayerOperations.move(this.current.get().session().project, 1)));
+            menu.action(Icons.MOVE_DOWN, UIKeys.TEX_MOVE, () -> this.edit(() -> TextureLayerOperations.move(this.current.get().session().project, -1)));
+            menu.action(Icons.REMOVE, UIKeys.GENERAL_REMOVE, () -> this.edit(() -> TextureLayerOperations.remove(this.current.get().session().project)));
+            menu.action(Icons.IMAGE, UIKeys.TEX_MERGE, () -> this.edit(() -> TextureLayerOperations.flatten(this.current.get().session().project, UIKeys.TEX_LAYER_DEFAULT.format(1).get())));
+        });
+        add.iconColor(TextureEditorStyle.TEXT).hoverColor(0xffffffff);
+        duplicate.iconColor(TextureEditorStyle.TEXT).hoverColor(0xffffffff);
+        this.toolbar.add(add, duplicate, this.opacity, this.blend, more);
+        this.add(this.toolbar, this.rows);
     }
 
     private void importLayer()
@@ -145,7 +167,17 @@ public final class UITextureLayersPanel extends UIElement
             {
                 editor.finishStroke();
                 project.active.set(index);
-            });
+            })
+            {
+                @Override
+                protected void renderSkin(UIContext context)
+                {
+                    String text = context.batcher.getFont().limitToWidth(this.label.get(), Math.max(1, this.area.w - 4));
+                    context.batcher.text(text, this.area.x + 2, this.area.my() - context.batcher.getFont().getHeight() / 2,
+                        TextureEditorStyle.TEXT);
+                }
+            };
+            name.background(false);
             name.context((menu) ->
             {
                 menu.action(Icons.EDIT, UIKeys.GENERAL_RENAME, () ->
@@ -164,24 +196,39 @@ public final class UITextureLayersPanel extends UIElement
             UIIcon eye = new UIIcon(() -> layer.visible.get() ? Icons.VISIBLE : Icons.INVISIBLE,
                 (button) -> this.edit(() -> layer.visible.set(!layer.visible.get())));
             eye.tooltip(UIKeys.FORMS_EDITORS_GENERAL_VISIBLE);
-            if (project.active.get() == index)
+            UIElement row = new UIElement()
             {
-                name.color(BBSSettings.primaryColor.get());
-            }
-            name.w(125);
-            UIElement row = new UIElement();
-            row.row(3).preferred(1).height(20);
-            row.add(eye, name);
-            this.rows.add(row.h(20));
+                @Override
+                public void render(UIContext context)
+                {
+                    this.area.render(context.batcher, project.active.get() == index ? TextureEditorStyle.HOVER : TextureEditorStyle.PANEL);
+                    UITextureLayersPanel.this.thumbnails.render(context, index, this.area.x + 3, this.area.y + 3);
+                    super.render(context);
+                }
+            };
+            row.h(26);
+            name.relative(row).xy(27, 3).w(1F, -73).h(20);
+            eye.iconColor(TextureEditorStyle.TEXT).hoverColor(0xffffffff);
+            eye.relative(row).x(1F, -22).y(3);
+            UIIcon lock = new UIIcon(() -> layer.locked.get() ? Icons.LOCKED : Icons.UNLOCKED,
+                (button) -> this.edit(() -> layer.locked.set(!layer.locked.get())));
+            lock.iconColor(TextureEditorStyle.TEXT).hoverColor(0xffffffff);
+            lock.tooltip(UIKeys.FORMS_EDITORS_MODEL_IK_JOINT_LOCK);
+            lock.relative(row).x(1F, -44).y(3);
+            row.add(name, lock, eye);
+            this.rows.add(row);
         }
         TextureLayer selected = project.layer();
-        UITrackpad opacity = new UITrackpad((value) ->
+        if (!this.opacity.isFocused() && !this.opacity.isDraggingTime())
         {
-            editor.finishStroke();
-            editor.session().edit(() -> selected.opacity.set(value.floatValue() / 100F));
-        });
-        opacity.integer().limit(0, 100, true).delayedInput().setValue(selected.opacity.get() * 100F);
-        this.rows.add(UI.labelRow(UIKeys.CAMERA_PANELS_IMAGE_OPACITY, 65, opacity));
+            this.opacity.setValue(selected.opacity.get() * 100F);
+        }
+        this.blend.label = switch (selected.blend.get())
+        {
+            case 1 -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_MULTIPLY;
+            case 2 -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_SCREEN;
+            default -> UIKeys.CAMERA_PANELS_IMAGE_BLEND_MODE_NORMAL;
+        };
         this.seen = editor;
         this.active = project.active.get();
         this.revision = editor.session().history.revision();
@@ -196,6 +243,26 @@ public final class UITextureLayersPanel extends UIElement
         {
             this.rebuild(editor);
         }
+        this.area.render(context.batcher, TextureEditorStyle.PANEL);
+        if (editor != null)
+        {
+            this.thumbnails.update(editor);
+        }
         super.render(context);
+    }
+
+    public void release()
+    {
+        this.thumbnails.close();
+    }
+
+    @Override
+    public void setVisible(boolean visible)
+    {
+        super.setVisible(visible);
+        if (!visible)
+        {
+            this.release();
+        }
     }
 }

@@ -1756,4 +1756,8 @@ public class UIKeys
     public static final IKey TEX_MODEL_PREVIEW = L10n.lang("bbs.ui.textures.editor.model_preview");
     public static final IKey TEX_PROJECT_ERROR = L10n.lang("bbs.ui.textures.editor.project_error");
     public static final IKey TEX_RECOVER_PROJECT = L10n.lang("bbs.ui.textures.editor.recover_project");
+    public static final IKey TEX_PALETTE_TITLE = L10n.lang("bbs.ui.textures.editor.palette_title");
+    public static final IKey TEX_CANVAS_BACKGROUND = L10n.lang("bbs.ui.textures.editor.canvas_background");
+    public static final IKey TEX_COLOR_TITLE = L10n.lang("bbs.ui.textures.editor.color_title");
+    public static final IKey TEX_FIT_VIEW = L10n.lang("bbs.ui.textures.editor.fit_view");
 }

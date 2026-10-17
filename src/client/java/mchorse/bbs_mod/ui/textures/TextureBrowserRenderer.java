@@ -3,13 +3,9 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
-import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
-import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.joml.Vector2i;
 
 import java.util.List;
 
@@ -30,8 +26,6 @@ public final class TextureBrowserRenderer
         {
             browser.area.render(context.batcher, BBSSettings.surfaceDark());
         }
-
-
 
         if (!browser.isCurrentTabEditor())
         {
@@ -77,47 +71,4 @@ public final class TextureBrowserRenderer
 
     }
 
-    public static void renderForeground(UITextureBrowser browser, UIContext context)
-    {
-
-
-        if (browser.isCurrentTabEditor())
-        {
-            UITextureEditor editor = browser.getCurrentEditor();
-
-            if (editor != null && editor.area.isInside(context) && editor.getPixels() != null)
-            {
-                Vector2i pixel = editor.getHoverPixel(context.mouseX, context.mouseY);
-                Color color = editor.getPixels().getColor(pixel.x, pixel.y);
-
-                int r = 0;
-                int g = 0;
-                int b = 0;
-                int a = 0;
-
-                if (color != null)
-                {
-                    r = (int) Math.floor(color.r * 255);
-                    g = (int) Math.floor(color.g * 255);
-                    b = (int) Math.floor(color.b * 255);
-                    a = (int) Math.floor(color.a * 255);
-                }
-
-                String[] information = {
-                    editor.getPixels().width + "x" + editor.getPixels().height + " (" + pixel.x + ", " + pixel.y + ")",
-                    "\u00A7cR\u00A7aG\u00A79B\u00A7rA (" + r + ", " + g + ", " + b + ", " + a + ")",
-                };
-
-                int x = browser.area.x + 10;
-                int y = browser.area.ey() - context.batcher.getFont().getHeight() - 10 - (information.length - 1) * 14;
-
-                for (String line : information)
-                {
-                    context.batcher.textCard(line, x, y);
-
-                    y += 14;
-                }
-            }
-        }
-    }
 }

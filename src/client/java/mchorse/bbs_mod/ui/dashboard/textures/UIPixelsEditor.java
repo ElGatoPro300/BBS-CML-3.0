@@ -11,6 +11,7 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UICanvasEditor;
+import mchorse.bbs_mod.ui.textures.TextureEditorStyle;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -35,6 +36,7 @@ public class UIPixelsEditor extends UICanvasEditor
     private Supplier<Float> background = () -> 0.7F;
     private Consumer<Integer> pick = (color) -> {};
     private long frameStartedAt;
+    private boolean fitOnResize;
 
     public UIPixelsEditor()
     {
@@ -118,7 +120,28 @@ public class UIPixelsEditor extends UICanvasEditor
             this.session.close();
         }
         this.session = session;
+        this.fitOnResize = true;
         this.syncSize();
+    }
+
+    public void fitCanvas()
+    {
+        if (this.session != null)
+        {
+            PixelRegion visible = this.visibleRegion();
+            this.setSize(visible.width(), visible.height());
+            this.fitOnResize = false;
+        }
+    }
+
+    @Override
+    public void resize()
+    {
+        super.resize();
+        if (this.fitOnResize && this.area.w > 60 && this.area.h > 60)
+        {
+            this.fitCanvas();
+        }
     }
 
     public boolean isEditing()
@@ -422,6 +445,12 @@ public class UIPixelsEditor extends UICanvasEditor
     {
         this.session.pixels();
         return this.session.surface.texture();
+    }
+
+    @Override
+    protected void renderBackground(UIContext context)
+    {
+        this.area.render(context.batcher, TextureEditorStyle.CANVAS);
     }
 
     @Override

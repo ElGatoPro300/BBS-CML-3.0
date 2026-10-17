@@ -1,13 +1,21 @@
 package mchorse.bbs_mod.ui.textures;
 
-import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
-import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.input.color.UIColorPalette;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Color;
 
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -16,42 +24,76 @@ import java.util.function.Supplier;
 public final class UITexturePalette extends UIElement
 {
     private final Supplier<UITextureEditor> current;
-    private final Consumer<Integer> select;
-    private final UIElement swatches = new UIElement();
+    private final UIScrollView scroll = UI.scrollView(6, 6);
+    private final UIColorPalette swatches;
+    private final UIColorPalette favorites;
+    private final Supplier<Color> primary;
 
-    public UITexturePalette(Supplier<UITextureEditor> current, Consumer<Integer> select)
+    public UITexturePalette(Supplier<UITextureEditor> current, Consumer<Integer> select, Supplier<Color> primary)
     {
         this.current = current;
-        this.select = select;
-        this.column(4).vertical().stretch();
-        UIButton extract = new UIButton(UIKeys.TEX_PALETTE, (button) -> this.extract());
-        this.add(extract, this.swatches);
+        this.primary = primary;
+        this.scroll.relative(this).y(28).w(1F).h(1F, -28);
+        this.swatches = new UIColorPalette((color) -> select.accept(color.getARGBColor())).cellSize(16);
+        this.favorites = new UIColorPalette((color) -> select.accept(color.getARGBColor()))
+            .colors(BBSSettings.favoriteColors.getCurrentColors()).cellSize(16);
+        this.favorites.context((menu) ->
+        {
+            int index = this.favorites.getIndex(this.getContext());
+            if (this.favorites.hasColor(index))
+            {
+                menu.action(Icons.REMOVE, UIKeys.COLOR_CONTEXT_FAVORITES_REMOVE, () ->
+                {
+                    BBSSettings.favoriteColors.remove(index);
+                    this.resize();
+                });
+            }
+        });
+        UIIcon extract = TextureEditorStyle.icon(Icons.EYEDROPPER,
+            UIKeys.TEX_PALETTE, (button) -> this.extract());
+        UIIcon add = TextureEditorStyle.icon(Icons.ADD,
+            UIKeys.COLOR_CONTEXT_FAVORITES_ADD, (button) ->
+            {
+                BBSSettings.favoriteColors.addColor(this.primary.get());
+                this.resize();
+            });
+        UIElement toolbar = UI.row(4, extract, add);
+        toolbar.relative(this).xy(4, 4).h(20);
+        this.scroll.add(this.swatches, UI.label(UIKeys.COLOR_FAVORITE), this.favorites);
+        this.add(toolbar, this.scroll);
         this.fill(new int[] {0xff000000, 0xffffffff, 0xff808080, 0xffff0000, 0xffff8000, 0xffffff00,
             0xff00ff00, 0xff00ffff, 0xff0080ff, 0xff0000ff, 0xff8000ff, 0xffff00ff});
     }
 
     private void fill(int[] colors)
     {
-        this.swatches.removeAll();
-        this.swatches.column(3).vertical().stretch();
-        for (int i = 0; i < colors.length; i += 6)
+        List<Color> values = new ArrayList<>();
+        for (int color : colors)
         {
-            UIElement row = new UIElement();
-            row.row(3).resize().height(18);
-            for (int j = i; j < Math.min(colors.length, i + 6); j++)
-            {
-                int color = colors[j];
-                UIButton swatch = new UIButton(IKey.EMPTY, (button) -> this.select.accept(color)).color(color);
-                swatch.tooltip(IKey.raw(String.format("#%08X", color)));
-                swatch.wh(22, 18);
-                row.add(swatch);
-            }
-            this.swatches.add(row.h(18));
+            values.add(new Color().set(color, true));
         }
+        this.swatches.colors(values);
         if (this.getParent() != null)
         {
-            this.getParent().resize();
+            this.resize();
         }
+    }
+
+    @Override
+    public void resize()
+    {
+        super.resize();
+        int width = Math.max(16, this.area.w - 12);
+        this.swatches.h(this.swatches.getHeight(width));
+        this.favorites.h(this.favorites.getHeight(width));
+        this.scroll.resize();
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        this.area.render(context.batcher, TextureEditorStyle.PANEL);
+        super.render(context);
     }
 
     private void extract()

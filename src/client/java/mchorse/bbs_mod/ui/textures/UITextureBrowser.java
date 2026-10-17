@@ -718,7 +718,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
     {
         TextureBrowserRenderer.renderBackground(this, context);
         super.render(context);
-        TextureBrowserRenderer.renderForeground(this, context);
     }
 
     public UIHomeBackground getHomeBackground()
