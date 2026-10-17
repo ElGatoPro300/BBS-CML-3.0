@@ -21,6 +21,7 @@ import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -137,10 +138,12 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public FormEditorGizmoController gizmo;
     public FormEditorGizmoToolbar gizmoToolbar;
     private UIFormUndoHandler undoHandler;
+    private final ModifierPreviewClock previewClock = new ModifierPreviewClock();
 
     private int lastTick;
     private int cursor;
     private boolean playing;
+    private float previousPreviewUiTick = Float.NaN;
 
     static
     {
@@ -795,6 +798,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public void preFormRender(UIContext context, Form form)
     {
         int tick = (int) context.getTick();
+        float uiTick = context.getTick() + context.getTransition();
 
         if (this.statesEditor.isVisible())
         {
@@ -837,7 +841,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         else if (form != null)
         {
             /* Offline form editor: animate from form defaults on the render pose copy. */
-            float formTick = tick + context.getTransition();
+            float delta = Float.isNaN(this.previousPreviewUiTick) ? 0F : uiTick - this.previousPreviewUiTick;
+
+            this.previewClock.advance(delta);
+
+            float formTick = this.previewClock.getTime();
 
             form.modifierPlayback.set(
                 ModifierKeyframeContext.FORM_DEFAULTS,
@@ -853,6 +861,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             );
         }
 
+        this.previousPreviewUiTick = uiTick;
         this.lastTick = tick;
     }
 
