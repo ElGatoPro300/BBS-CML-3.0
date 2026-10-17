@@ -4,16 +4,20 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.BlockRenderLayer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.FrameGraphBuilder;
 import net.minecraft.client.render.Frustum;
 import net.minecraft.client.render.SectionRenderState;
 import net.minecraft.client.render.WorldRenderer;
+import net.minecraft.client.texture.SpriteAtlasTexture;
 import net.minecraft.util.math.Vec3d;
 
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
@@ -23,14 +27,33 @@ import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.blaze3d.systems.RenderPass;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.EnumMap;
+import java.util.List;
 
 @Mixin(WorldRenderer.class)
 public class WorldRendererMixin
 {
     @Shadow
     public Framebuffer entityOutlineFramebuffer;
+
+    @Unique
+    private static SectionRenderState bbs$emptyTerrainState()
+    {
+        EnumMap<BlockRenderLayer, List<RenderPass.RenderObject<GpuBufferSlice[]>>> layers = new EnumMap<>(BlockRenderLayer.class);
+
+        for (BlockRenderLayer layer : BlockRenderLayer.values())
+        {
+            layers.put(layer, List.of());
+        }
+
+        /* The frame graph and Iris still consume this state when terrain is hidden. */
+        return new SectionRenderState(MinecraftClient.getInstance().getTextureManager()
+            .getTexture(SpriteAtlasTexture.BLOCK_ATLAS_TEXTURE).getGlTextureView(), layers, 0, new GpuBufferSlice[0]);
+    }
 
     @Inject(method = "render", at = @At("HEAD"))
     private void bbs$resizePersistentOutlineTarget(CallbackInfo info)
@@ -72,7 +95,7 @@ public class WorldRendererMixin
             Matrix4f pos = new Matrix4f(positionMatrix);
             BBSRendering.onRenderChunkLayer(pos);
 
-            info.cancel();
+            info.setReturnValue(bbs$emptyTerrainState());
         }
     }
 
