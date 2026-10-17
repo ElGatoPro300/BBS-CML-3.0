@@ -1,5 +1,5 @@
 #version 150
-#moj_import <fog.glsl>
+#moj_import <bbs:bbs_model_fog.glsl>
 
 in vec3 Position;
 in vec4 Color;
@@ -16,7 +16,7 @@ void main()
 {
     bbsColorViewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    vertexDistance = fog_distance(Position, FogShape);
+    vertexDistance = bbsModelFogDistance(bbsColorViewPosition, FogShape);
     vertexColor = Color;
     texCoord0 = UV0;
 }

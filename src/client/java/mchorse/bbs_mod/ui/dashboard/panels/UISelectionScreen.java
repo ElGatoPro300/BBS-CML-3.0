@@ -299,13 +299,6 @@ public class UISelectionScreen<T extends ValueGroup> extends UIElement
     public void onDuplicateData(T data)
     {}
 
-    @Override
-    protected void afterResizeApplied()
-    {
-        super.afterResizeApplied();
-        SelectionLayout.apply(this.card, this.banner, this.actions, this.recent, this.area);
-    }
-
     /* ------------------------------------------------------------------ */
     /* CRUD facade — public API preserved for Open Asset / menu bar.       */
     /* ------------------------------------------------------------------ */

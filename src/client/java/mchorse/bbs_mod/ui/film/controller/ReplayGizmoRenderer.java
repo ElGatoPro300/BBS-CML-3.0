@@ -10,15 +10,13 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import java.util.EnumSet;
 
 /** Places replay handles at the entity origin, independent of model bones and pose offsets. */
 public final class ReplayGizmoRenderer
 {
     private static final Gizmo.HandleMask MASK = Gizmo.HandleMask.of(
-        EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN, Gizmo.Op.ROTATE), EnumSet.of(Axis.X, Axis.Y));
+        EnumSet.of(Gizmo.Op.MOVE, Gizmo.Op.SCREEN, Gizmo.Op.ROTATE, Gizmo.Op.TRACKBALL), EnumSet.of(Axis.Y));
 
     private ReplayGizmoRenderer()
     {}
@@ -29,9 +27,7 @@ public final class ReplayGizmoRenderer
 
         if (stencil == null)
         {
-            Matrix4f placement = stack.peek().getPositionMatrix();
-
-            RenderSystem.getModelViewMatrix().mul(placement, placement);
+            Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
         }
 
         Gizmo.INSTANCE.reorientForSpace(stack, TransformSpace.GLOBAL, view, Matrices.EMPTY_3F);

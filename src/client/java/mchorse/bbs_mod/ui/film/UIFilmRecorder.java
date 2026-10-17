@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -133,7 +134,7 @@ public class UIFilmRecorder extends UIElement
         VideoRecorder recorder = this.getRecorder();
         UIContext context = this.getUIContext();
 
-        if (this.isRunning() || this.preparing || recorder.isRecording() || duration <= 0)
+        if (this.isRunning() || this.preparing || recorder.isRecording() || recorder.isFinalizing() || duration <= 0)
         {
             return;
         }
@@ -228,6 +229,12 @@ public class UIFilmRecorder extends UIElement
             return;
         }
 
+        if (!recorder.isRecording())
+        {
+            this.stop();
+            return;
+        }
+
         this.recordingStartTimeMs = System.currentTimeMillis();
         this.editor.getController().setPaused(false);
 
@@ -290,7 +297,7 @@ public class UIFilmRecorder extends UIElement
                 int x = previewArea.x + 5;
                 int y = previewArea.y + 5;
 
-                BBSRendering.renderRecordingTimerOverlay(context.batcher, String.valueOf(TimeUtils.toSeconds(countdown)), x, y);
+                BBSRendering.renderRecordingTimerOverlay(context.batcher, TimeUtilsClient.formatTime(countdown), x, y);
             }
 
             if (System.currentTimeMillis() >= this.startRecordingAtMs)
@@ -306,6 +313,11 @@ public class UIFilmRecorder extends UIElement
 
         if (!this.isRecording())
         {
+            if (this.recordingStartTimeMs > 0L)
+            {
+                this.stop();
+            }
+
             return;
         }
 

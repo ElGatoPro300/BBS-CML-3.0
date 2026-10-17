@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.resources.LinkPaths;
 import mchorse.bbs_mod.ui.dashboard.textures.UITextureEditor;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -21,8 +22,6 @@ public class TextureTab
     private int historyIndex = -1;
     private Link selected;
 
-    private Link editorLink;
-    private Pixels pixels;
     private UITextureEditor editor;
 
     public TextureTab(Link path)
@@ -37,12 +36,15 @@ public class TextureTab
 
     public Link getEditorLink()
     {
-        return this.editorLink;
+        return this.editor == null ? null : this.editor.getTexture();
     }
 
     public void setEditorLink(Link link)
     {
-        this.editorLink = link;
+        if (this.editor != null)
+        {
+            this.editor.setTextureLink(link);
+        }
     }
 
     public UITextureEditor getEditor()
@@ -52,15 +54,13 @@ public class TextureTab
 
     public Pixels getPixels()
     {
-        return this.pixels;
+        return this.editor == null ? null : this.editor.getPixels();
     }
 
-    public void setEditor(Link link, Pixels pixels, UITextureEditor editor)
+    public void setEditor(UITextureEditor editor)
     {
         this.closeEditor();
 
-        this.editorLink = link;
-        this.pixels = pixels;
         this.editor = editor;
     }
 
@@ -69,17 +69,22 @@ public class TextureTab
         if (this.editor != null)
         {
             this.editor.removeFromParent();
-            this.editor.deleteTexture();
+            this.editor.closeDocument();
             this.editor = null;
         }
 
-        if (this.pixels != null)
-        {
-            this.pixels.delete();
-            this.pixels = null;
-        }
+    }
 
-        this.editorLink = null;
+    public void relocate(Link from, Link to)
+    {
+        this.path = LinkPaths.relocate(this.path, from, to);
+        this.selected = LinkPaths.relocate(this.selected, from, to);
+        this.history.replaceAll((link) -> LinkPaths.relocate(link, from, to));
+
+        if (this.editor != null)
+        {
+            this.setEditorLink(LinkPaths.relocate(this.getEditorLink(), from, to));
+        }
     }
 
     public Link getPath()
@@ -137,7 +142,7 @@ public class TextureTab
     {
         if (this.isEditor())
         {
-            String name = this.editorLink != null ? StringUtils.fileName(this.editorLink.path) : "Untitled";
+            String name = StringUtils.fileName(this.getEditorLink().path);
 
             if (this.editor != null && this.editor.isDirty())
             {

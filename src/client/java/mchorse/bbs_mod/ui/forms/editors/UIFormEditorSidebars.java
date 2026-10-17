@@ -4,7 +4,6 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.resizers.layout.EditorSidebarSizing;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -268,18 +267,23 @@ public class UIFormEditorSidebars
         {
             this.editor.openStateEditor.active(this.editor.statesEditor.isVisible());
         }
+
+        if (this.editor.gizmoToolbar != null)
+        {
+            this.editor.gizmoToolbar.onStatesLayoutChanged();
+        }
     }
 
     public void applySidebarSizing()
     {
         if (this.editor.forms != null)
         {
-            EditorSidebarSizing.apply(this.editor, this.editor.forms, 160);
+            this.editor.forms.minW(160);
         }
 
         if (this.editor.rightSidebar != null)
         {
-            EditorSidebarSizing.apply(this.editor, this.editor.rightSidebar, 180);
+            this.editor.rightSidebar.minW(180);
         }
 
         this.updateStatesEditorLayout();

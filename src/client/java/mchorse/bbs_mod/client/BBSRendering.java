@@ -12,6 +12,7 @@ import mchorse.bbs_mod.client.hud.HotbarRenderer;
 import mchorse.bbs_mod.client.hud.ScreenOverlayRenderer;
 import mchorse.bbs_mod.client.world.WorldControlHelper;
 import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -27,6 +28,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -42,14 +44,18 @@ import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.WindowFramebuffer;
 import net.minecraft.client.gui.DrawContext;
+import net.minecraft.client.render.DiffuseLighting;
 import net.minecraft.client.render.VertexConsumer;
+import net.minecraft.client.render.WorldRenderer;
 import net.minecraft.client.util.Window;
 import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.util.math.BlockPos;
 
 import net.irisshaders.iris.uniforms.custom.cached.CachedUniform;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.logging.LogUtils;
@@ -75,6 +81,10 @@ public class BBSRendering
      * Cached rendered model blocks
      */
     public static final Set<ModelBlockEntity> capturedModelBlocks = new HashSet<>();
+
+    /** Vanilla level diffuse basis (same as UIModelRenderer / DiffuseLighting world pass). */
+    private static final Vector3f WORLD_LEVEL_LIGHT_0 = new Vector3f(0.2F, 1.0F, -0.7F).normalize();
+    private static final Vector3f WORLD_LEVEL_LIGHT_1 = new Vector3f(-0.2F, 1.0F, 0.7F).normalize();
 
     public static boolean canRender;
 
@@ -476,13 +486,13 @@ public class BBSRendering
             {
                 int countdown = Math.max(0, (int) Math.ceil(BBSModClient.getVideoExportDelayRemainingMs() / 50D));
 
-                renderRecordingTimerOverlay(batcher2D, String.valueOf(countdown / 20F));
+                renderRecordingTimerOverlay(batcher2D, TimeUtilsClient.formatTime(countdown));
             }
             else if (videoRecorder.isRecording())
             {
                 int count = videoRecorder.getCounter();
                 String label = UIKeys.FILM_VIDEO_RECORDING.format(
-                    count,
+                    TimeUtilsClient.formatTime(count * 20D / getVideoFrameRate()),
                     BBSModClient.getKeyRecordVideo().getBoundKeyLocalizedText().getString()
                 ).get();
 
@@ -529,6 +539,19 @@ public class BBSRendering
         return optifine;
     }
 
+    public static boolean isIrisPresent()
+    {
+        return iris;
+    }
+
+    public static void toggleIrisShaders()
+    {
+        if (iris)
+        {
+            IrisUtils.toggleShaders();
+        }
+    }
+
     public static boolean isRenderingWorld()
     {
         return renderingWorld;
@@ -571,6 +594,48 @@ public class BBSRendering
     public static boolean shouldSkipFormInShadowPass(boolean shaderShadowEnabled)
     {
         return !shaderShadowEnabled && isIrisShadowPass();
+    }
+
+    /** Vanilla level diffuse basis shared by morphs and editor previews. */
+    public static void setupWorldLevelDiffuseLighting()
+    {
+        RenderSystem.setupLevelDiffuseLighting(WORLD_LEVEL_LIGHT_0, WORLD_LEVEL_LIGHT_1);
+    }
+
+    /**
+     * Same diffuse choice {@link WorldRenderer} uses before entities:
+     * {@link DiffuseLighting#enableForLevel()} in darkened dimensions, otherwise the shared
+     * {@link #setupWorldLevelDiffuseLighting()} basis (matches {@link DiffuseLighting#disableForLevel()}).
+     * Keeps model-block F7 world draws and editor UI previews on one lighting basis.
+     */
+    public static void setupMatchingWorldDiffuseLighting()
+    {
+        MinecraftClient client = MinecraftClient.getInstance();
+
+        if (client != null && client.world != null && client.world.getDimensionEffects().isDarkened())
+        {
+            DiffuseLighting.enableForLevel();
+
+            return;
+        }
+
+        setupWorldLevelDiffuseLighting();
+    }
+
+    /**
+     * Block/sky lightmap at an entity position, or {@code fallback} when the entity has no world
+     * (pure UI stubs). Used so form editor / model-block previews match F7 world shading.
+     */
+    public static int resolveEntityBlockLight(IEntity entity, int fallback)
+    {
+        if (entity == null || entity.getWorld() == null)
+        {
+            return fallback;
+        }
+
+        BlockPos pos = BlockPos.ofFloored(entity.getX(), entity.getY(), entity.getZ());
+
+        return WorldRenderer.getLightmapCoordinates(entity.getWorld(), pos);
     }
 
     /**

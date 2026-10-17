@@ -15,7 +15,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGestureHud;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformOp;
 import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformSpace;
+import mchorse.bbs_mod.ui.utils.Gizmo;
 import mchorse.bbs_mod.ui.utils.GizmoDrag;
+import mchorse.bbs_mod.ui.utils.GizmoDrawMode;
+import mchorse.bbs_mod.ui.utils.GizmoTranslateSpeed;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.UIUtils;
@@ -348,8 +351,14 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
     public float additiveFactor(TransformOp op)
     {
         UITrackpad reference = op == TransformOp.TRANSLATE ? this.tx : (op == TransformOp.SCALE ? this.sx : this.rx);
+        float factor = (float) reference.getValueModifier();
 
-        return (float) reference.getValueModifier();
+        if (op == TransformOp.TRANSLATE)
+        {
+            factor *= GizmoTranslateSpeed.multiplier();
+        }
+
+        return factor;
     }
 
     public UIPropTransform enableHotkeys()
@@ -373,6 +382,7 @@ public class UIPropTransform extends UITransform implements TransformGesture.Hos
         this.keys().register(Keys.TRANSFORMATIONS_TRANSLATE, () -> this.gesture.enableMode(TransformOp.TRANSLATE)).active(translate).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_SCALE, () -> this.gesture.enableMode(TransformOp.SCALE)).active(scale).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_ROTATE, () -> this.gesture.enableMode(TransformOp.ROTATE)).active(rotate).category(category);
+        this.keys().register(Keys.TRANSFORMATIONS_COMBINED, () -> Gizmo.INSTANCE.setMode(GizmoDrawMode.COMBINED)).active(enabled).category(category);
         this.keys().register(Keys.TRANSFORMATIONS_RESET, () ->
         {
             if (this.gesture.isEditing())

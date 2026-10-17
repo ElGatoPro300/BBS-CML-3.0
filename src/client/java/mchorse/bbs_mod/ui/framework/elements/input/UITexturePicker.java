@@ -90,7 +90,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.endsWith(".png") && !string.contains(":textures/banners/"))
+            if (TextureFiles.isTexture(link) && !string.contains(":textures/banners/"))
             {
                 list.add(string);
             }
@@ -100,7 +100,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }
@@ -110,7 +110,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }
@@ -139,7 +139,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         this.browser = new UITextureBrowser(this);
         this.browser.full(this);
 
-        this.browser.topBar.add(this.multi, this.close);
+        this.browser.topBar.add(this.multi);
         this.browser.layoutTopBar();
 
         /* MultiSkin UI Sidebar */
@@ -208,7 +208,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             });
         });
 
-        this.keys().register(Keys.CLOSE, this::close);
+        this.keys().register(Keys.CLOSE, this::close).active(() -> this.canBeClosed);
 
         this.markContainer().eventPropagataion(EventPropagation.BLOCK);
     }
@@ -443,6 +443,11 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             return;
         }
 
+        this.browser.closeDocuments(this::finishClose);
+    }
+
+    private void finishClose()
+    {
         boolean wasVisible = this.hasParent();
 
         if (this.editor != null)

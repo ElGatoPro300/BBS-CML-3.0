@@ -498,6 +498,20 @@ public class BBSModClient implements ClientModInitializer
             UIKeys.ENGINE_ROTATE_3D_SPHERE_MODE_ARCBALL
         );
 
+        BBSSettings.gizmoDefaultMode.modes(
+            UIKeys.FILM_GIZMO_MOVE,
+            UIKeys.FILM_GIZMO_SCALE,
+            UIKeys.FILM_GIZMO_ROTATE,
+            UIKeys.FILM_GIZMO_COMBINED,
+            UIKeys.FILM_GIZMO_TOP
+        );
+
+        BBSSettings.gizmoStyle.modes(
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_1,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_2,
+            UIKeys.CONFIG_GIZMOS_GIZMO_STYLE_3
+        );
+
         UIKeys.C_KEYBIND_CATGORIES.load(KeyCombo.getCategoryKeys());
         UIKeys.C_KEYBIND_CATGORIES_TOOLTIP.load(KeyCombo.getCategoryKeys());
 
@@ -554,7 +568,8 @@ public class BBSModClient implements ClientModInitializer
             ChromaSkyRenderer.renderBillboard();
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) ->
+        /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
+        ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
             dashboard = null;
             films = new Films();
@@ -569,7 +584,7 @@ public class BBSModClient implements ClientModInitializer
             ClientNetwork.resetHandshake();
             films.reset();
             cameraController.reset();
-        });
+        }));
 
         ClientTickEvents.START_CLIENT_TICK.register((client) ->
         {
@@ -677,6 +692,11 @@ public class BBSModClient implements ClientModInitializer
 
         ClientLifecycleEvents.CLIENT_STOPPING.register((e) ->
         {
+            if (videoRecorder != null)
+            {
+                videoRecorder.close();
+            }
+
             BBSMod.events.post(new AddonShutdownEvent());
             BBSResources.stopWatchdog();
             BBSRendering.deleteEffects();

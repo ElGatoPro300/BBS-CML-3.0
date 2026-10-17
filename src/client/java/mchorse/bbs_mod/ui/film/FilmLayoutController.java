@@ -51,7 +51,7 @@ final class FilmLayoutController
         {
             boolean visible = present.contains(id);
 
-            menu.action(visible ? Icons.CHECKMARK : Icons.NONE, FilmWorkspace.label(id), () -> this.setVisible(id, !visible));
+            menu.action(visible ? Icons.CHECKMARK : Icons.NONE, this.panel.getDockPanelLabel(id), () -> this.setVisible(id, !visible));
         }
     }
 
@@ -70,6 +70,11 @@ final class FilmLayoutController
 
     private void setVisible(String id, boolean visible)
     {
+        if (id.startsWith(FilmVideoWindows.PREFIX))
+        {
+            this.panel.hideVideoReference(id);
+            return;
+        }
         EditorLayoutNode root = this.settings.getFilmLayoutRoot();
         Set<String> present = DockStackCollector.panelIds(root);
         Set<String> hidden = this.settings.getHiddenPanels(ValueEditorLayout.FILM);

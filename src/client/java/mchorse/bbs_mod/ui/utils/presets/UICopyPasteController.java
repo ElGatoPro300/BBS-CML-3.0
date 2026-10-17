@@ -74,6 +74,18 @@ public class UICopyPasteController
         return type != null;
     }
 
+    public boolean cut(Runnable remove)
+    {
+        if (!this.canCopy() || !this.copy())
+        {
+            return false;
+        }
+
+        remove.run();
+
+        return true;
+    }
+
     public boolean paste(int mouseX, int mouseY)
     {
         MapType type = Window.getClipboardMap(this.copyPrefix);

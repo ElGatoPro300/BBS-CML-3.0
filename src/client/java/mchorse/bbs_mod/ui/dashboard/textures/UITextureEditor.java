@@ -1,99 +1,114 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.ui.UIKeys;
-import mchorse.bbs_mod.ui.dashboard.textures.undo.PixelsUndo;
-import mchorse.bbs_mod.ui.framework.UIContext;
-import mchorse.bbs_mod.ui.framework.elements.overlay.UIMessageFolderOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIConfirmOverlayPanel;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIPromptOverlayPanel;
-import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.MathUtils;
-import mchorse.bbs_mod.utils.PNGEncoder;
+import mchorse.bbs_mod.ui.textures.TextureFiles;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.joml.Vector2i;
 
 import java.io.File;
-import java.util.HashSet;
-import java.util.Set;
+import java.io.IOException;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
+/** Document commands and IO orchestration; the canvas owns no file-system policy. */
 public class UITextureEditor extends UIPixelsEditor
 {
     private Link texture;
-    private boolean dirty;
-
     private Consumer<Link> saveCallback;
     private Consumer<Link> renameCallback;
+    private Predicate<Link> saveTargetAllowed = (link) -> true;
 
-    public UITextureEditor()
-    {
-        super();
-    }
-
-    /** Called from UITexturePainter save icon. Opens the save path prompt. */
     public void openSaveOverlay()
     {
-        this.saveTexture();
+        this.openSaveOverlay(() -> {});
     }
 
-    /** Called from UITexturePainter resize icon. Opens the resize overlay. */
+    public void openSaveOverlay(Runnable onSaved)
+    {
+        this.finishStroke();
+        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(UIKeys.TEX_SAVE_AS, UIKeys.TEXTURES_SAVE,
+            (path) -> this.saveTexture(path, onSaved));
+        UIOverlay.addOverlay(this.getContext(), panel);
+        String path = Link.isAssets(this.texture) && this.texture.path.endsWith(".png") ? this.texture.toString()
+            : Link.assets("textures/" + StringUtils.removeExtension(StringUtils.fileName(this.texture.path)) + ".png").toString();
+        panel.text.setText(path);
+        panel.text.textbox.selectFilename();
+    }
+
+    public void saveCurrentTexture()
+    {
+        this.saveCurrentTexture(() -> {});
+    }
+
+    public void saveCurrentTexture(Runnable onSaved)
+    {
+        this.finishStroke();
+        if (this.texture != null && Link.isAssets(this.texture) && this.texture.path.endsWith(".png"))
+        {
+            this.saveTexture(this.texture.toString(), onSaved);
+        }
+        else
+        {
+            this.openSaveOverlay(onSaved);
+        }
+    }
+
     public void openResizeOverlay()
     {
-        Pixels pixels = this.getPixels();
-        if (pixels == null)
+        if (this.session() == null) return;
+        TextureProject project = this.session().project;
+        UIOverlay.addOverlay(this.getContext(), new UIResizeTextureOverlayPanel(project.width.get(), project.height.get(), (request) ->
         {
-            return;
-        }
-        UIResizeTextureOverlayPanel overlayPanel = new UIResizeTextureOverlayPanel(pixels.width, pixels.height, (size) ->
-        {
-            boolean editing = this.isEditing();
-            Pixels newPixels = Pixels.fromSize(
-                MathUtils.clamp(size.x, 1, 4096),
-                MathUtils.clamp(size.y, 1, 4096)
-            );
-
-            newPixels.draw(pixels, 0, 0, newPixels.width, newPixels.height);
-            pixels.delete();
-
-            this.fillPixels(newPixels);
-            this.setDirty(false);
-            this.setEditing(editing);
-        });
-
-        UIOverlay.addOverlay(this.getContext(), overlayPanel);
+            this.finishStroke();
+            try
+            {
+                this.session().edit(() ->
+                {
+                    project.resize(request.width(), request.height(), request.scale(), request.anchorX(), request.anchorY());
+                    project.animated.set(false);
+                });
+                this.session().selection = null;
+                this.syncSize();
+            }
+            catch (RuntimeException e)
+            {
+                this.getContext().notifyError(UIKeys.GENERAL_ERROR);
+            }
+        }), 400, 255);
     }
 
-    /** Called from UITexturePainter extract icon. Opens the extract frames overlay. */
     public void openExtractOverlay()
     {
-        if (this.getTexture() == null || this.getPixels() == null)
+        if (this.session() != null)
         {
-            return;
+            UIOverlay.addOverlay(this.getContext(), new UITextureExtractOverlayPanel(this.texture, this.getPixels()), 250, 260);
         }
-        UIOverlay.addOverlay(this.getContext(), new UITextureExtractOverlayPanel(this.getTexture(), this.getPixels()), 200, 231);
     }
 
-    public UITextureEditor saveCallback(Consumer<Link> saveCallback)
+    public UITextureEditor saveCallback(Consumer<Link> callback)
     {
-        this.saveCallback = saveCallback;
-
+        this.saveCallback = callback;
         return this;
     }
 
-    /**
-     * Invoked when a successful save changes the active document's path (Save As),
-     * so the owning tab container can update its link and drop any duplicate tab.
-     */
-    public UITextureEditor renameCallback(Consumer<Link> renameCallback)
+    public UITextureEditor renameCallback(Consumer<Link> callback)
     {
-        this.renameCallback = renameCallback;
-
+        this.renameCallback = callback;
         return this;
+    }
+
+    public void saveTargetAllowed(Predicate<Link> predicate)
+    {
+        this.saveTargetAllowed = predicate;
     }
 
     public Link getTexture()
@@ -101,183 +116,94 @@ public class UITextureEditor extends UIPixelsEditor
         return this.texture;
     }
 
+    public void setTextureLink(Link texture)
+    {
+        this.texture = texture;
+    }
+
     public boolean isDirty()
     {
-        return this.dirty;
+        return this.session() != null && this.session().history.isDirty();
     }
 
-    public void dirty()
+    public void fillColor(Vector2i pixel, Color color, boolean replace)
     {
-        this.setDirty(true);
+        this.fillAt(pixel, color.getARGBColor(), replace);
     }
 
-    public void setDirty(boolean dirty)
+    private void saveTexture(String path, Runnable onSaved)
     {
-        this.dirty = dirty;
-    }
-
-    @Override
-    protected void wasChanged()
-    {
-        this.dirty();
-    }
-
-    public void fillColor(Vector2i pixel, Color color, boolean colorReplace)
-    {
-        PixelsUndo pixelsUndo = new PixelsUndo();
-        Pixels pixels = this.getPixels();
-        Color target = pixels.getColor(pixel.x, pixel.y);
-
-        if (target == null)
+        Link link = Link.create(path == null ? "" : path.trim());
+        File file = BBSMod.getAssetsPath(link.path);
+        if (!Link.isAssets(link) || !link.path.endsWith(".png") || !TextureFiles.isInsideAssets(file))
         {
+            this.getContext().notifyError(UIKeys.TEXTURES_SAVE_WRONG_PATH);
             return;
         }
-
-        target = target.copy();
-
-        if (colorReplace)
+        if (!this.saveTargetAllowed.test(link))
         {
-            for (int x = 0; x < pixels.width; x++)
-            {
-                for (int y = 0; y < pixels.height; y++)
+            this.getContext().notifyError(UIKeys.GENERAL_ERROR);
+            return;
+        }
+        if (!link.equals(this.texture) && file.exists())
+        {
+            UIOverlay.addOverlay(this.getContext(), new UIConfirmOverlayPanel(UIKeys.GENERAL_SAVE,
+                UIKeys.TEXTURES_OVERWRITE.format(link.toString()), (confirmed) ->
                 {
-                    Color current = pixels.getColor(x, y);
-
-                    if (current.getARGBColor() == target.getARGBColor())
-                    {
-                        pixelsUndo.setColor(pixels, x, y, color);
-                    }
-                }
-            }
+                    if (confirmed) this.writeTexture(link, onSaved);
+                }));
         }
         else
         {
-            this.floodFill(new HashSet<>(), pixelsUndo, pixels, pixel.x, pixel.y, target.getARGBColor(), color.getARGBColor());
+            this.writeTexture(link, onSaved);
         }
-
-        this.undoManager.pushUndo(pixelsUndo);
-        this.updateTexture();
     }
 
-    private void floodFill(Set<Vector2i> set, PixelsUndo undo, Pixels pixels, int x, int y, int targetColor, int replacementColor)
+    private void writeTexture(Link link, Runnable onSaved)
     {
-        if (x < 0 || y < 0 || x >= pixels.width || y >= pixels.height)
-        {
-            return;
-        }
-
-        int current = pixels.getColor(x, y).getARGBColor();
-
-        if (current != targetColor)
-        {
-            return;
-        }
-
-        Vector2i v = new Vector2i(x, y);
-
-        if (set.contains(v))
-        {
-            return;
-        }
-
-        set.add(v);
-        undo.setColor(pixels, x, y, new Color().set(replacementColor, true));
-
-        this.floodFill(set, undo, pixels, x + 1, y, targetColor, replacementColor);
-        this.floodFill(set, undo, pixels, x - 1, y, targetColor, replacementColor);
-        this.floodFill(set, undo, pixels, x, y + 1, targetColor, replacementColor);
-        this.floodFill(set, undo, pixels, x, y - 1, targetColor, replacementColor);
-    }
-
-    private void saveTexture()
-    {
-        UIPromptOverlayPanel panel = new UIPromptOverlayPanel(
-            UIKeys.GENERAL_EXPORT,
-            UIKeys.TEXTURES_SAVE,
-            this::saveTexture
-        );
-
-        UIOverlay.addOverlay(this.getContext(), panel);
-
-        String text = this.texture.toString();
-
-        panel.text.setText(text);
-        panel.text.textbox.selectFilename();
-    }
-
-    private void saveTexture(String path)
-    {
-        Link link = Link.create(path);
-
-        if (!Link.isAssets(link) || !link.path.endsWith(".png"))
-        {
-            this.getContext().notifyError(UIKeys.TEXTURES_SAVE_WRONG_PATH);
-
-            return;
-        }
-
-        File file = BBSMod.getAssetsPath(link.path);
-
-        if (path.contains("/"))
-        {
-            file.getParentFile().mkdirs();
-        }
-
-        Pixels pixels = this.getPixels();
-
         try
         {
-            PNGEncoder.writeToFile(pixels, file);
-            UIMessageFolderOverlayPanel panel = new UIMessageFolderOverlayPanel(
-                UIKeys.TEXTURES_EXPORT_OVERLAY_TITLE,
-                UIKeys.TEXTURES_EXPORT_OVERLAY_SUCCESS.format(file.getName()),
-                file.getParentFile()
-            );
-
-            panel.folder.tooltip(UIKeys.TEXTURES_EXPORT_OVERLAY_OPEN_FOLDER, Direction.LEFT);
-
-            UIOverlay.addOverlay(this.getContext(), panel);
-
-            this.setDirty(false);
-
+            TextureProjectIO.save(this.session(), this.texture, link);
+            this.session().history.markSaved();
             if (!link.equals(this.texture))
             {
                 this.texture = link;
-
-                if (this.renameCallback != null)
-                {
-                    this.renameCallback.accept(link);
-                }
+                if (this.renameCallback != null) this.renameCallback.accept(link);
             }
-
-            if (this.saveCallback != null)
-            {
-                this.saveCallback.accept(link);
-            }
+            if (this.saveCallback != null) this.saveCallback.accept(link);
+            this.getContext().notifySuccess(UIKeys.TEXTURES_EXPORT_OVERLAY_SUCCESS.format(StringUtils.fileName(link.path)));
+            onSaved.run();
         }
-        catch (Exception e)
+        catch (IOException | RuntimeException e)
         {
             e.printStackTrace();
-
-            this.getContext().notifyError(UIKeys.TEXTURES_EXPORT_OVERLAY_ERROR.format(file.getName()));
+            this.getContext().notifyError(UIKeys.TEXTURES_EXPORT_OVERLAY_ERROR.format(link.toString()));
         }
     }
 
-    /**
-     * Set the document from existing link and pixels. Caller keeps ownership of pixels (no delete).
-     */
-    public void setDocument(Link link, Pixels pixels)
+    /** Transfers the decoded native image to the document and releases it immediately. */
+    public void setDocument(Link texture, Pixels pixels, boolean ignoreNative)
     {
-        this.texture = link;
-
-        this.fillPixels(pixels);
-        this.setDirty(false);
-        this.setEditing(true);
+        this.texture = texture;
+        try
+        {
+            this.setSession(new TextureEditSession(TextureProjectIO.open(texture, pixels, UIKeys.TEX_LAYER_DEFAULT.format(1).get(), ignoreNative)));
+        }
+        catch (IOException e)
+        {
+            throw new IllegalArgumentException("Unable to open the texture project", e);
+        }
+        finally
+        {
+            pixels.delete();
+        }
     }
 
     @Override
-    protected Texture getRenderTexture(UIContext context)
+    public void closeDocument()
     {
-        return this.isEditing() ? super.getRenderTexture(context) : context.render.getTextures().getTexture(this.texture);
+        super.closeDocument();
+        this.saveCallback = null;
+        this.renameCallback = null;
     }
 }

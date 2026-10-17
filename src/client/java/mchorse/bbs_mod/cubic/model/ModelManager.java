@@ -7,10 +7,13 @@ import mchorse.bbs_mod.cubic.model.loaders.BOBJModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.CubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.GeoCubicModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.IModelLoader;
+import mchorse.bbs_mod.cubic.model.loaders.MineimatorModelLoader;
+import mchorse.bbs_mod.cubic.model.loaders.SceneModelLoader;
 import mchorse.bbs_mod.cubic.model.loaders.VoxModelLoader;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.math.molang.MolangParser;
+import mchorse.bbs_mod.models.ModelFormats;
 import mchorse.bbs_mod.resources.AssetProvider;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.IOUtils;
@@ -29,6 +32,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Supplier;
 
 public class ModelManager implements IWatchDogListener
@@ -43,6 +47,7 @@ public class ModelManager implements IWatchDogListener
     public final MolangParser parser;
 
     private ModelLoader loader = new ModelLoader(this);
+    private final Map<Link, Set<String>> dependencies = new ConcurrentHashMap<>();
 
     public static void registerLoader(Supplier<IModelLoader> factory)
     {
@@ -66,9 +71,13 @@ public class ModelManager implements IWatchDogListener
     {
         this.loaders.clear();
         this.loaders.add(new BOBJModelLoader());
+        this.loaders.add(new SceneModelLoader(SceneModelLoader.Format.FBX));
+        this.loaders.add(new SceneModelLoader(SceneModelLoader.Format.SNB));
         this.loaders.add(new CubicModelLoader());
         this.loaders.add(new GeoCubicModelLoader());
         this.loaders.add(new VoxModelLoader());
+        this.loaders.add(new SceneModelLoader(SceneModelLoader.Format.GLTF));
+        this.loaders.add(new MineimatorModelLoader());
 
         for (Supplier<IModelLoader> factory : EXTRA_LOADERS)
         {
@@ -199,6 +208,7 @@ public class ModelManager implements IWatchDogListener
         }
 
         this.models.clear();
+        this.dependencies.clear();
         PoseManager.INSTANCE.clear();
         ShapeKeysManager.INSTANCE.clear();
         this.setupLoaders();
@@ -216,16 +226,17 @@ public class ModelManager implements IWatchDogListener
             return false;
         }
 
-        return link.path.endsWith(".bbs.json")
-            || link.path.endsWith(".geo.json")
-            || link.path.endsWith(".bobj")
-            || link.path.endsWith(".obj")
-            || link.path.endsWith(".vox");
+        return ModelFormats.matches(link.path);
+    }
+
+    public void registerDependency(String model, Link resource)
+    {
+        this.dependencies.computeIfAbsent(resource, key -> ConcurrentHashMap.newKeySet()).add(model);
     }
 
     public boolean isRelodable(Link link)
     {
-        return this.isModel(link)
+        return this.dependencies.containsKey(link) || this.isModel(link)
             || (link.path.startsWith(MODELS_PREFIX) && (link.path.endsWith(".animation.json") || link.path.endsWith("/config.json")));
     }
 
@@ -245,12 +256,18 @@ public class ModelManager implements IWatchDogListener
 
         if (this.isRelodable(link))
         {
-            String key = StringUtils.parentPath(link.path.substring(MODELS_PREFIX.length()));
-            ModelInstance model = this.models.remove(key);
-
-            if (model != null)
+            Set<String> affected = new HashSet<>(this.dependencies.getOrDefault(link, Set.of()));
+            if (link.path.startsWith(MODELS_PREFIX))
             {
-                model.delete();
+                String key = StringUtils.parentPath(link.path.substring(MODELS_PREFIX.length()));
+                affected.add(link.source.equals(Link.ASSETS) ? key : link.parent().toString());
+            }
+
+            for (String key : affected)
+            {
+                ModelInstance model = this.models.remove(key);
+                if (model != null) model.delete();
+                for (Set<String> dependents : this.dependencies.values()) dependents.remove(key);
             }
         }
     }

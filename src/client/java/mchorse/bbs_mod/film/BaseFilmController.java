@@ -146,6 +146,7 @@ public abstract class BaseFilmController
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, transition)
             .camera(camera)
+            .animationTick(context.animationTick)
             .stencilMap(context.map)
             .color(context.color);
 
@@ -200,7 +201,8 @@ public abstract class BaseFilmController
 
     private static void renderAxes(String bone, boolean local, TransformSpace space, StencilMap stencilMap, Form form, IEntity entity, float transition, MatrixStack stack, Matrix4f cameraView)
     {
-        String mapKey = bone != null && bone.contains(PerLimbService.POSE_BONES) ? bone.replace(PerLimbService.POSE_BONES, "") : bone;
+        PerLimbService.PoseBonePath poseBone = PerLimbService.parsePoseBonePath(bone);
+        String mapKey = poseBone == null ? bone : poseBone.formPath().isEmpty() ? poseBone.bone() : poseBone.formPath() + "/" + poseBone.bone();
         Form root = FormUtils.getRoot(form);
         MatrixCache map = FormUtilsClient.getRenderer(root).collectMatrices(entity, transition);
         MatrixCacheEntry entry = map.get(mapKey);
@@ -212,10 +214,9 @@ public abstract class BaseFilmController
 
             if (stencilMap == null)
             {
-                /* Vanilla keeps the camera view outside this stack. Capture the full view before orienting the gizmo. */
-                Matrix4f placement = stack.peek().getPositionMatrix();
-
-                RenderSystem.getModelViewMatrix().mul(placement, placement);
+                /* Vanilla keeps the camera view outside this stack; Iris may already bake it.
+                 * Safe compose avoids double-MV (halves keep-screen-size distance). */
+                Gizmo.bakeModelViewForCapture(stack.peek().getPositionMatrix());
             }
 
             MatrixStackUtils.multiply(stack, MatrixStackUtils.stripScale(matrix));
@@ -733,6 +734,7 @@ public abstract class BaseFilmController
     {
         return FilmControllerContext.instance
             .setup(this.entities, entity, replay, context)
+            .animationTick(replay.getTick(this.getTick()))
             .shadow(replay.shadow.get(), replay.shadowSize.get())
             .nameTag(replay.nameTag.get())
             .relative(replay.relative.get());

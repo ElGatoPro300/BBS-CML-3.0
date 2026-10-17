@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.forms.editors.utils;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
@@ -22,9 +23,13 @@ public class UIFormRenderer extends UIModelRenderer
             return;
         }
 
+        int previewLight = BBSRendering.resolveEntityBlockLight(
+            this.entity, LightmapTextureManager.pack(15, 15));
+
         FormRenderingContext formContext = new FormRenderingContext()
-            .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), LightmapTextureManager.pack(15, 15), OverlayTexture.DEFAULT_UV, context.getTransition())
+            .set(FormRenderType.PREVIEW, this.entity, context.batcher.getContext().getMatrices(), previewLight, OverlayTexture.DEFAULT_UV, context.getTransition())
             .camera(this.camera)
+            .previewTick(context.getTick() + context.getTransition())
             .modelRenderer();
 
         FormUtilsClient.render(this.form, formContext);

@@ -3,12 +3,21 @@ package mchorse.bbs_mod.ui.textures;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.PNGEncoder;
+import mchorse.bbs_mod.utils.resources.ImageFormats;
 import mchorse.bbs_mod.utils.resources.Pixels;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 /**
  * File operations for the texture browser (rename, duplicate, delete, move, copy, create).
@@ -16,7 +25,7 @@ import java.nio.file.StandardCopyOption;
 public class TextureFiles
 {
     public static final String COPY_SUFFIX = "_copy";
-    private static final String[] SIDECARS = {".mcmeta", ".dat"};
+    private static final String[] SIDECARS = {".mcmeta", ".dat", ".bbs-texture.dat"};
 
     public static File file(Link link)
     {
@@ -27,17 +36,18 @@ public class TextureFiles
     {
         File file = file(link);
 
-        return file != null && file.exists();
+        return link != null && Link.isAssets(link) && file != null && file.exists() && isInsideAssets(file);
     }
 
     public static boolean canDelete(Link link)
     {
-        return canModify(link);
+        return canModify(link) && !file(link).toPath().toAbsolutePath().normalize()
+            .equals(BBSMod.getAssetsFolder().toPath().toAbsolutePath().normalize());
     }
 
     public static boolean isReadOnly(Link folder)
     {
-        return folder != null && !folder.source.isEmpty() && !isFolder(folder);
+        return folder == null || !canModify(folder) || !isFolder(folder);
     }
 
     public static boolean isFolder(Link link)
@@ -49,14 +59,14 @@ public class TextureFiles
 
     public static boolean isTexture(Link link)
     {
-        return link != null && link.path.toLowerCase().endsWith(".png");
+        return link != null && ImageFormats.isImage(link.path);
     }
 
     public static Link rename(Link link, String newName)
     {
         File file = file(link);
 
-        if (file == null || !file.exists() || newName.isEmpty())
+        if (!canModify(link) || !validName(newName))
         {
             return null;
         }
@@ -75,8 +85,7 @@ public class TextureFiles
     {
         try
         {
-            Files.move(file.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
-            moveSidecars(file, target);
+            transfer(file, target, true);
         }
         catch (IOException e)
         {
@@ -91,7 +100,7 @@ public class TextureFiles
     {
         File file = file(link);
 
-        if (file == null || !file.isFile())
+        if (!canModify(link) || !file.isFile())
         {
             return null;
         }
@@ -100,8 +109,7 @@ public class TextureFiles
 
         try
         {
-            Files.copy(file.toPath(), target.toPath());
-            copySidecars(file, target);
+            transfer(file, target, false);
         }
         catch (IOException e)
         {
@@ -116,23 +124,25 @@ public class TextureFiles
     {
         File file = file(link);
 
-        if (file == null || !file.exists())
+        if (!canDelete(link))
         {
             return false;
         }
 
-        deleteSidecars(file);
-
-        if (file.isDirectory())
+        if (file.isDirectory() && !Files.isSymbolicLink(file.toPath()))
         {
-            deleteRecursive(file);
-            return true;
+            return deleteRecursive(file);
         }
 
-        return file.delete();
+        if (!file.delete())
+        {
+            return false;
+        }
+
+        return deleteSidecars(file);
     }
 
-    private static void deleteRecursive(File folder)
+    private static boolean deleteRecursive(File folder)
     {
         File[] files = folder.listFiles();
 
@@ -140,18 +150,24 @@ public class TextureFiles
         {
             for (File child : files)
             {
-                if (child.isDirectory())
+                if (child.isDirectory() && !Files.isSymbolicLink(child.toPath()))
                 {
-                    deleteRecursive(child);
+                    if (!deleteRecursive(child))
+                    {
+                        return false;
+                    }
                 }
                 else
                 {
-                    child.delete();
+                    if (!child.delete())
+                    {
+                        return false;
+                    }
                 }
             }
         }
 
-        folder.delete();
+        return folder.delete();
     }
 
     public static Link move(Link link, Link targetFolder)
@@ -159,12 +175,17 @@ public class TextureFiles
         File file = file(link);
         File destFolder = file(targetFolder);
 
-        if (file == null || !file.exists() || destFolder == null || !destFolder.isDirectory())
+        if (!canDelete(link) || isReadOnly(targetFolder))
         {
             return null;
         }
 
         File target = new File(destFolder, file.getName());
+
+        if (target.toPath().toAbsolutePath().normalize().startsWith(file.toPath().toAbsolutePath().normalize()))
+        {
+            return null;
+        }
 
         if (target.exists())
         {
@@ -179,7 +200,7 @@ public class TextureFiles
         File file = file(link);
         File destFolder = file(targetFolder);
 
-        if (file == null || !file.isFile() || destFolder == null || !destFolder.isDirectory())
+        if (file == null || !file.isFile() || isReadOnly(targetFolder))
         {
             return null;
         }
@@ -193,8 +214,7 @@ public class TextureFiles
 
         try
         {
-            Files.copy(file.toPath(), target.toPath());
-            copySidecars(file, target);
+            transfer(file, target, false);
         }
         catch (IOException e)
         {
@@ -209,7 +229,7 @@ public class TextureFiles
     {
         File parent = file(parentFolder);
 
-        if (parent == null || !parent.isDirectory())
+        if (isReadOnly(parentFolder) || !validName(name))
         {
             return null;
         }
@@ -228,7 +248,7 @@ public class TextureFiles
     {
         File parent = file(parentFolder);
 
-        if (parent == null || !parent.isDirectory())
+        if (isReadOnly(parentFolder) || !validName(name) || width < 1 || height < 1 || width > 4096 || height > 4096)
         {
             return null;
         }
@@ -249,7 +269,14 @@ public class TextureFiles
         {
             Pixels pixels = Pixels.fromSize(Math.max(1, width), Math.max(1, height));
 
-            PNGEncoder.writeToFile(pixels, target);
+            try
+            {
+                writePixels(pixels, target, false);
+            }
+            finally
+            {
+                pixels.delete();
+            }
         }
         catch (Exception e)
         {
@@ -285,20 +312,52 @@ public class TextureFiles
         return target;
     }
 
+    /** Publish a complete PNG only after encoding succeeds; never truncate the original on failure. */
+    public static void writePixels(Pixels pixels, File target, boolean overwrite) throws IOException
+    {
+        if (!isInsideAssets(target))
+        {
+            throw new IOException("Texture destination is outside assets");
+        }
+
+        Path destination = target.toPath();
+        Files.createDirectories(destination.toAbsolutePath().getParent());
+        Path temporary = Files.createTempFile(destination.toAbsolutePath().getParent(), ".bbs-texture-", ".tmp");
+
+        try
+        {
+            PNGEncoder.writeToFile(pixels, temporary.toFile());
+
+            if (!overwrite)
+            {
+                Files.move(temporary, destination);
+            }
+            else
+            {
+                try
+                {
+                    Files.move(temporary, destination, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+                }
+                catch (AtomicMoveNotSupportedException e)
+                {
+                    Files.move(temporary, destination, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+        }
+        finally
+        {
+            Files.deleteIfExists(temporary);
+        }
+    }
+
     private static Link done(File target, Link baseLink)
     {
         File assetsFolder = BBSMod.getAssetsFolder();
 
-        if (assetsFolder != null && target.getAbsolutePath().startsWith(assetsFolder.getAbsolutePath()))
+        if (assetsFolder != null && isInsideAssets(target))
         {
-            String relative = target.getAbsolutePath().substring(assetsFolder.getAbsolutePath().length());
-
-            relative = relative.replace('\\', '/');
-
-            if (relative.startsWith("/"))
-            {
-                relative = relative.substring(1);
-            }
+            String relative = assetsFolder.toPath().toAbsolutePath().normalize()
+                .relativize(target.toPath().toAbsolutePath().normalize()).toString().replace('\\', '/');
 
             if (target.isDirectory() && !relative.endsWith("/"))
             {
@@ -311,52 +370,207 @@ public class TextureFiles
         return baseLink;
     }
 
-    private static void moveSidecars(File file, File target)
+    public static boolean isInsideAssets(File file)
     {
-        for (String ext : SIDECARS)
+        try
         {
-            File side = new File(file.getParentFile(), file.getName() + ext);
+            return file.getCanonicalFile().toPath().startsWith(BBSMod.getAssetsFolder().getCanonicalFile().toPath());
+        }
+        catch (IOException e)
+        {
+            return false;
+        }
+    }
 
-            if (side.exists())
+    /** Stage every member first and restore previous files if publishing a bundle fails. */
+    public static void writeBundle(Map<File, byte[]> files) throws IOException
+    {
+        Map<Path, Path> staged = new LinkedHashMap<>();
+        Map<Path, Path> backups = new LinkedHashMap<>();
+        List<Path> published = new ArrayList<>();
+        Set<Path> retained = new HashSet<>();
+
+        try
+        {
+            for (Map.Entry<File, byte[]> entry : files.entrySet())
+            {
+                if (!isInsideAssets(entry.getKey()))
+                {
+                    throw new IOException("Texture destination is outside assets");
+                }
+
+                Path target = entry.getKey().toPath().toAbsolutePath().normalize();
+                Files.createDirectories(target.getParent());
+                Path stage = Files.createTempFile(target.getParent(), ".bbs-stage-", ".tmp");
+                staged.put(target, stage);
+                Files.write(stage, entry.getValue());
+
+                if (Files.exists(target))
+                {
+                    Path backup = Files.createTempFile(target.getParent(), ".bbs-backup-", ".tmp");
+                    backups.put(target, backup);
+                    Files.copy(target, backup, StandardCopyOption.REPLACE_EXISTING);
+                }
+            }
+
+            for (Map.Entry<Path, Path> entry : staged.entrySet())
+            {
+                Files.move(entry.getValue(), entry.getKey(), StandardCopyOption.REPLACE_EXISTING);
+                published.add(entry.getKey());
+            }
+        }
+        catch (IOException failure)
+        {
+            for (Path target : published)
             {
                 try
                 {
-                    Files.move(side.toPath(), new File(target.getParentFile(), target.getName() + ext).toPath(), StandardCopyOption.REPLACE_EXISTING);
+                    Path backup = backups.get(target);
+
+                    if (backup == null)
+                    {
+                        Files.deleteIfExists(target);
+                    }
+                    else
+                    {
+                        Files.move(backup, target, StandardCopyOption.REPLACE_EXISTING);
+                    }
                 }
-                catch (IOException ignored)
-                {}
+                catch (IOException rollback)
+                {
+                    failure.addSuppressed(rollback);
+                    if (backups.containsKey(target))
+                    {
+                        retained.add(backups.get(target));
+                    }
+                }
+            }
+
+            throw failure;
+        }
+        finally
+        {
+            for (Path temporary : staged.values())
+            {
+                if (!retained.contains(temporary))
+                {
+                    try
+                    {
+                        Files.deleteIfExists(temporary);
+                    }
+                    catch (IOException cleanup)
+                    {
+                        cleanup.printStackTrace();
+                    }
+                }
+            }
+
+            for (Path temporary : backups.values())
+            {
+                if (!retained.contains(temporary))
+                {
+                    try
+                    {
+                        Files.deleteIfExists(temporary);
+                    }
+                    catch (IOException cleanup)
+                    {
+                        cleanup.printStackTrace();
+                    }
+                }
             }
         }
     }
 
-    private static void copySidecars(File file, File target)
+    private static boolean validName(String name)
     {
-        for (String ext : SIDECARS)
-        {
-            File side = new File(file.getParentFile(), file.getName() + ext);
+        return name != null && !name.isBlank() && !name.equals(".") && !name.equals("..")
+            && name.chars().noneMatch((c) -> c < 32 || "<>:\"/\\|?*".indexOf(c) >= 0)
+            && !name.endsWith(".") && !name.endsWith(" ");
+    }
 
-            if (side.exists())
+    private static void transfer(File file, File target, boolean move) throws IOException
+    {
+        List<Path> sources = new ArrayList<>();
+        List<Path> targets = new ArrayList<>();
+
+        sources.add(file.toPath());
+        targets.add(target.toPath());
+
+        for (String extension : SIDECARS)
+        {
+            File sidecar = new File(file.getParentFile(), file.getName() + extension);
+
+            if (sidecar.exists())
+            {
+                sources.add(sidecar.toPath());
+                targets.add(new File(target.getParentFile(), target.getName() + extension).toPath());
+            }
+        }
+
+        for (Path destination : targets)
+        {
+            if (Files.exists(destination))
+            {
+                throw new IOException("Texture destination already exists: " + destination);
+            }
+        }
+
+        int completed = 0;
+
+        try
+        {
+            for (; completed < sources.size(); completed++)
+            {
+                if (move)
+                {
+                    Files.move(sources.get(completed), targets.get(completed));
+                }
+                else
+                {
+                    Files.copy(sources.get(completed), targets.get(completed));
+                }
+            }
+        }
+        catch (IOException error)
+        {
+            for (int i = completed - 1; i >= 0; i--)
             {
                 try
                 {
-                    Files.copy(side.toPath(), new File(target.getParentFile(), target.getName() + ext).toPath());
+                    if (move)
+                    {
+                        Files.move(targets.get(i), sources.get(i));
+                    }
+                    else
+                    {
+                        Files.delete(targets.get(i));
+                    }
                 }
-                catch (IOException ignored)
-                {}
+                catch (IOException rollback)
+                {
+                    error.addSuppressed(rollback);
+                }
             }
+
+            throw error;
         }
     }
 
-    private static void deleteSidecars(File file)
+    private static boolean deleteSidecars(File file)
     {
-        for (String ext : SIDECARS)
-        {
-            File side = new File(file.getParentFile(), file.getName() + ext);
+        boolean success = true;
 
-            if (side.exists())
+        for (String extension : SIDECARS)
+        {
+            File sidecar = new File(file.getParentFile(), file.getName() + extension);
+
+            if (sidecar.exists() && !sidecar.delete())
             {
-                side.delete();
+                success = false;
             }
         }
+
+        return success;
     }
 }

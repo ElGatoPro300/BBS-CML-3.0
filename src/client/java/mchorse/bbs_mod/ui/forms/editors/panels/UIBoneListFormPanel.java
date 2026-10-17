@@ -135,10 +135,10 @@ public abstract class UIBoneListFormPanel extends UIFormPanel<ModelForm>
         else
         {
             List<String> bones = new ArrayList<>(model.model.getGroupKeysInHierarchyOrder());
-            bones.removeIf(model.disabledBones::contains);
+            bones.removeIf(model.getEffectiveDisabledBones()::contains);
             this.availableBones = bones;
 
-            this.bones.fillBones(model.model, model.disabledBones);
+            this.bones.fillBones(model.model, model.getEffectiveDisabledBones());
             this.bones.filter(this.bonesSearch.search.getText());
             this.setElementsEnabled(true);
 

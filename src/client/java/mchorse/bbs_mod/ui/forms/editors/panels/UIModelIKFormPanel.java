@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors.panels;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.IModel;
+import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.ik.BoneIKIO;
 import mchorse.bbs_mod.cubic.ik.IKControl;
 import mchorse.bbs_mod.cubic.ik.JointDoF;
@@ -422,7 +423,7 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
             return;
         }
 
-        picker.bones(this.modelInstance.model, this.modelInstance.disabledBones).none().disabled(disabled).set(current);
+        picker.bones(this.modelInstance.model, this.modelInstance.getEffectiveDisabledBones()).none().disabled(disabled).set(current);
     }
 
     private IKControl currentControl()
@@ -723,6 +724,14 @@ public class UIModelIKFormPanel extends UIBoneListFormPanel
         int chainLength = this.readBone((b) -> b.ikChainLength.get(), 0);
 
         return ModelIKRuntime.isCyclicTarget(this.modelInstance.model, this.selectedBone, chainLength, bone);
+    }
+
+    @Override
+    protected String resolvePresetGroup(ModelForm form, ModelInstance model)
+    {
+        return model != null && model.poseGroup != null && !model.poseGroup.isEmpty()
+            ? model.poseGroup
+            : super.resolvePresetGroup(form, model);
     }
 
     @Override

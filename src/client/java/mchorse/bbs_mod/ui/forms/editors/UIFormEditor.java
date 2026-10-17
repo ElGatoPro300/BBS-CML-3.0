@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.forms.ParticleForm;
 import mchorse.bbs_mod.forms.forms.StructureForm;
 import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
+import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.forms.states.AnimationState;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -40,6 +41,7 @@ import mchorse.bbs_mod.ui.forms.editors.forms.UIParticleForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIStructureForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UITrailForm;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIVanillaParticleForm;
+import mchorse.bbs_mod.ui.forms.editors.forms.UIVideoForm;
 import mchorse.bbs_mod.ui.forms.editors.states.UIAnimationStatesOverlayPanel;
 import mchorse.bbs_mod.ui.forms.editors.states.keyframes.UIAnimationStateEditor;
 import mchorse.bbs_mod.ui.forms.editors.utils.UIPickableFormRenderer;
@@ -131,6 +133,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     private Consumer<Form> callback;
     public FormEditorBodyPartActions bodyPartActions;
     public FormEditorGizmoController gizmo;
+    public FormEditorGizmoToolbar gizmoToolbar;
     private UIFormUndoHandler undoHandler;
 
     private int lastTick;
@@ -140,6 +143,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     static
     {
         register(BillboardForm.class, UIBillboardForm::new);
+        register(VideoForm.class, UIVideoForm::new);
         register(ExtrudedForm.class, UIExtrudedForm::new);
         register(LabelForm.class, UILabelForm::new);
         register(ModelForm.class, UIModelForm::new);
@@ -352,9 +356,11 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.treeResizer = this.sidebars.createTreeResizer();
         this.inspectorResizer = this.sidebars.createInspectorResizer();
 
+        this.gizmoToolbar = new FormEditorGizmoToolbar(this);
+
         this.forms.add(this.treeResizer);
         this.rightSidebar.add(this.formEditor, this.keyframeEditorContainer, this.inspectorResizer);
-        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.icons);
+        this.add(this.renderer, sidebarsBackground, this.forms, this.rightSidebar, this.statesEditor, this.gizmoToolbar.getRoot(), this.icons);
         this.add(new UIFormEditorUndoKeys(this).full(this));
 
         this.sidebars.applyInitialVisibility();
@@ -394,6 +400,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public boolean isBodyPartGizmoMode()
     {
         return this.gizmo.isBodyPartGizmoMode();
+    }
+
+    public void enableFormTransformGizmoFromGeneralPanel()
+    {
+        this.gizmo.enableFormTransformGizmoFromGeneralPanel();
+    }
+
+    public void disableFormTransformGizmo()
+    {
+        this.gizmo.disableFormTransformGizmo();
     }
 
     public GizmoDrag buildHotkeyDrag(UIPropTransform transform)
@@ -661,6 +677,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.setEditor(this);
         this.editor.startEdit(form);
         this.editor.full(this.formEditor).resize();
+        this.gizmo.syncTargetToEditor();
         this.refillState();
 
         return true;
@@ -793,6 +810,16 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         }
 
         this.lastTick = tick;
+    }
+
+    public float getPreviewTick(UIContext context)
+    {
+        if (this.statesEditor.isVisible() && this.statesKeyframes.getState() != null)
+        {
+            return this.getCursor(context.getTransition());
+        }
+
+        return context.getTick() + context.getTransition();
     }
 
     @Override

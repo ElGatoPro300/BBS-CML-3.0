@@ -79,6 +79,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public UIFilmSelectionPanel selectionPanel;
 
     private FilmWorkspace workspace;
+    private FilmVideoWindows videoWindows;
     public UIElement main;
     public UIElement editArea;
     public UIFilmRecorder recorder;
@@ -216,6 +217,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         this.workspace = new FilmWorkspace(this);
         this.workspace.full(this.editor);
         this.workspace.mount();
+        this.videoWindows = new FilmVideoWindows(this);
         this.editor.add(this.workspace, new UIRenderable(this.dock::renderDropZoneHighlight));
         this.dock.installDragHandles();
         this.add(this.controller);
@@ -374,7 +376,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
             case PANEL_EDIT_AREA_ID: return Icons.EDITOR;
             case PANEL_REPLAYS_LIST_ID: return Icons.LIST;
             case PANEL_REPLAY_PROPS_ID: return Icons.PROPERTIES;
-            case PANEL_MAIN_ID: return Icons.FILM;
+            case PANEL_MAIN_ID: return Icons.FRUSTUM;
             case "replayTimeline": return Icons.SCENE;
             case "actionTimeline": return Icons.ACTION;
             default: return Icons.FILE;
@@ -384,7 +386,28 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public IKey getDockPanelLabel(String panelId)
     {
+        if (this.videoWindows != null && this.videoWindows.contains(panelId))
+        {
+            return this.videoWindows.label(panelId);
+        }
         return FilmWorkspace.label(panelId);
+    }
+
+    @Override
+    public boolean canFloatDockPanel(String panelId)
+    {
+        return this.videoWindows != null && this.videoWindows.contains(panelId);
+    }
+
+    @Override
+    public void floatDockPanel(String panelId)
+    {
+        this.videoWindows.detach(panelId);
+    }
+
+    void hideVideoReference(String panelId)
+    {
+        this.videoWindows.hide(panelId);
     }
 
     @Override
@@ -541,7 +564,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         FilmPreviewSizing.applyPreviewSizeToBBS(
             this.recorder.isExporting(),
             this.getPanelIndex() == 0,
-            this.preview.area.w,
+            this.preview.getViewportWidth(),
             this.preview.getViewportHeight());
     }
 
@@ -642,6 +665,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     public void disappear()
     {
         super.disappear();
+        this.videoWindows.releasePlayers();
         this.lifecycle.disappear();
     }
 
@@ -847,6 +871,7 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
     @Override
     public void render(UIContext context)
     {
+        this.videoWindows.sync();
         this.filmUserActivity.updateActiveTime(MinecraftClient.getInstance(), context, this.getData());
 
         if (this.controller.isControlling())

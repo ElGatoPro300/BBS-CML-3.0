@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.dock;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.settings.values.ui.EditorLayoutNode;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -24,6 +25,27 @@ public interface DockLayoutHost
 
     boolean isLayoutLocked();
 
+    default int getDockTabBackground()
+    {
+        return BBSSettings.surfaceDark();
+    }
+
+    default int getDockTabActiveBackground()
+    {
+        return BBSSettings.surfaceLight();
+    }
+
+    default int getDockTabAccent()
+    {
+        return BBSSettings.primaryColor(0xff000000);
+    }
+
+    /** Browsers can resize columns without showing editor panel headers. */
+    default boolean showStandalonePanelHeaders()
+    {
+        return true;
+    }
+
     EditorLayoutNode getLayoutRoot();
 
     void setLayoutRoot(EditorLayoutNode root);
@@ -43,6 +65,14 @@ public interface DockLayoutHost
     }
 
     default void onDockPanelActivated(String panelId)
+    {}
+
+    default boolean canFloatDockPanel(String panelId)
+    {
+        return false;
+    }
+
+    default void floatDockPanel(String panelId)
     {}
 
     Set<String> getHiddenDockPanels();

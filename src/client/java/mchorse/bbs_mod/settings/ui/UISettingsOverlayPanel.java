@@ -151,8 +151,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     {
         super.afterResizeApplied();
 
-        int sidebar = BBSSettings.responsiveInterfaceLayout.get()
-            ? Math.min(SIDEBAR_W, Math.max(80, this.area.w / 3)) : SIDEBAR_W;
+        int sidebar = SIDEBAR_W;
 
         this.search.w(Math.max(1, sidebar - PADDING - SEARCH_ICON_W));
         this.categories.w(Math.max(1, sidebar - PADDING));
@@ -162,6 +161,23 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
     public ValueGroup getCategory()
     {
         return this.category;
+    }
+
+    public void selectCategory(String mod, String categoryId)
+    {
+        int index = new ArrayList<>(BBSMod.getSettings().modules.keySet()).indexOf(mod);
+
+        if (index < 0)
+        {
+            return;
+        }
+
+        this.filter = "";
+        this.search.setText("");
+        this.settings = BBSMod.getSettings().modules.get(mod);
+        this.currentButton = this.icons.getChildren(UIIcon.class).get(index);
+        this.category = this.settings.categories.get(categoryId);
+        this.refresh();
     }
 
     private void setFilter(String filter)

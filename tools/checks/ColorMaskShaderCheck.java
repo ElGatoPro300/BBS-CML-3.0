@@ -81,11 +81,13 @@ public final class ColorMaskShaderCheck
             .replace("vec4 color = texture(tex, texCoord); fragColor = color;",
                 "vec4 albedo = texture(gtexture, texCoord) * vec4(1.0); fragColor = albedo;");
         ColorMaskShaderTransformer.Sources bsl = ColorMaskShaderTransformer.transform(VERTEX, bslFragment, true);
+        require(bsl.equals(ColorMaskShaderTransformer.transform(VERTEX, bslFragment)), "Albedo layout was not detected automatically");
         require(bsl.fragment().contains("bbsApplyColorMask(texture(gtexture"), "BSL albedo was not patched");
         require(bsl.fragment().contains("texture(normals"), "BSL normal-map sample changed");
         String bslParallax = bslFragment.replace("fragColor = albedo;",
             "albedo = textureGrad(gtexture, texCoord, vec2(0.0), vec2(0.0)) * vec4(1.0); fragColor = albedo;");
         ColorMaskShaderTransformer.Sources parallax = ColorMaskShaderTransformer.transform(VERTEX, bslParallax, true);
+        require(parallax.equals(ColorMaskShaderTransformer.transform(VERTEX, bslParallax)), "Parallax layout was not detected automatically");
         require(parallax.fragment().contains("bbsApplyColorMask(textureGrad(gtexture"), "BSL parallax albedo was not patched");
         require(sources.fragment().contains("texture(normals"), "Normal-map sample changed");
 

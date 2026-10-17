@@ -55,6 +55,13 @@ public class UIFormOutliner extends UIElement
                 this.updateBodyPartListButtons();
             }
         }).inside().label(UIKeys.FORMS_EDITOR_CONTEXT_COPY).active(this.copyPasteController::canCopy);
+        this.formsList.keys().register(Keys.CUT, () ->
+        {
+            if (this.copyPasteController.cut(this.editor::removeBodyPart))
+            {
+                this.updateBodyPartListButtons();
+            }
+        }).inside().active(this.copyPasteController::canCopy);
         this.formsList.keys().register(Keys.PASTE, () ->
         {
             if (this.copyPasteController.paste(0, 0))
@@ -111,11 +118,7 @@ public class UIFormOutliner extends UIElement
         });
         this.removeBodyPartBtn.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_REMOVE, Direction.BOTTOM);
 
-        this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) ->
-        {
-            this.bodyPartGizmo = !this.bodyPartGizmo;
-            b.active(this.bodyPartGizmo);
-        });
+        this.bodyPartGizmoIcon = new UIIcon(Icons.ALL_DIRECTIONS, (b) -> this.toggleBodyPartGizmo());
         this.bodyPartGizmoIcon.activeBackground(Colors.A50 | Colors.A100 | Colors.BLUE);
         this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
         this.bodyPartGizmoIcon.tooltip(UIKeys.FORMS_EDITOR_BODY_PART_GIZMO, Direction.BOTTOM);
@@ -171,6 +174,19 @@ public class UIFormOutliner extends UIElement
     public boolean isBodyPartGizmo()
     {
         return this.bodyPartGizmo;
+    }
+
+    /** Outliner-only body-part gizmo toggle (independent of toolbar FORM↔POSE TARGET). */
+    public void toggleBodyPartGizmo()
+    {
+        this.bodyPartGizmo = !this.bodyPartGizmo;
+        this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
+    }
+
+    public void setBodyPartGizmo(boolean enabled)
+    {
+        this.bodyPartGizmo = enabled;
+        this.bodyPartGizmoIcon.active(this.bodyPartGizmo);
     }
 
     public void syncSelectionChrome()
