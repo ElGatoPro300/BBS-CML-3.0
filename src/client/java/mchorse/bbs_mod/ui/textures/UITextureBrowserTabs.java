@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -57,7 +57,7 @@ public class UITextureBrowserTabs extends UIElement
                 super.renderSkin(context);
             }
         };
-        this.add.tooltip(L10n.lang("bbs.ui.textures.browser.new_tab"), Direction.BOTTOM);
+        this.add.tooltip(UIKeys.TEXTURES_BROWSER_NEW_TAB, Direction.BOTTOM);
         this.add.iconColor = UITextureBrowserTabElement.ICON_IDLE;
         this.add.hoverColor = Colors.WHITE;
         this.add.wh(TABS_HEIGHT, TABS_HEIGHT);

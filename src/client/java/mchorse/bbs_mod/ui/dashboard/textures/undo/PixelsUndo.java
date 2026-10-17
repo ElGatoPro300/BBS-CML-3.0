@@ -21,6 +21,11 @@ public class PixelsUndo implements IUndo<Pixels>
             return;
         }
 
+        if (pixels.getColor(x, y).getARGBColor() == color.getARGBColor())
+        {
+            return;
+        }
+
         Vector2i key = new Vector2i(x, y);
         Pair<Color, Color> pair = this.pixels.computeIfAbsent(key, (k) -> new Pair<>(pixels.getColor(x, y).copy(), null));
 

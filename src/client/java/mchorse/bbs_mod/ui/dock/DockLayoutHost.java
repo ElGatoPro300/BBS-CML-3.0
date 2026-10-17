@@ -24,6 +24,12 @@ public interface DockLayoutHost
 
     boolean isLayoutLocked();
 
+    /** Browsers can resize columns without showing editor panel headers. */
+    default boolean showStandalonePanelHeaders()
+    {
+        return true;
+    }
+
     EditorLayoutNode getLayoutRoot();
 
     void setLayoutRoot(EditorLayoutNode root);

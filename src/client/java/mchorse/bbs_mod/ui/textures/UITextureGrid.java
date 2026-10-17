@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
@@ -255,11 +254,11 @@ public class UITextureGrid extends UIScrollView
 
             if (entry.folder())
             {
-                menu.action(Icons.ADD, L10n.lang("bbs.ui.textures.browser.open_in_new_tab"), () -> this.browser.openTab(entry.link()));
+                menu.action(Icons.ADD, UIKeys.TEXTURES_BROWSER_OPEN_IN_NEW_TAB, () -> this.browser.openTab(entry.link()));
 
                 boolean pinned = TexturePins.isPinned(entry.link());
 
-                menu.action(Icons.BOOKMARK, pinned ? L10n.lang("bbs.ui.textures.browser.unpin") : L10n.lang("bbs.ui.textures.browser.pin"), () ->
+                menu.action(Icons.BOOKMARK, pinned ? UIKeys.TEXTURES_BROWSER_UNPIN : UIKeys.TEXTURES_BROWSER_PIN, () ->
                 {
                     TexturePins.toggle(entry.link());
                     this.browser.tree.rebuild();

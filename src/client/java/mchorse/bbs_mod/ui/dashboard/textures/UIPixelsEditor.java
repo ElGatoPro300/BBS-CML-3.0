@@ -129,6 +129,11 @@ public class UIPixelsEditor extends UICanvasEditor
 
     public void setEditing(boolean editing)
     {
+        if (this.editing == editing && (!editing || this.undoManager != null))
+        {
+            return;
+        }
+
         this.editing = editing;
 
         this.toolbar.setVisible(editing);
@@ -149,6 +154,12 @@ public class UIPixelsEditor extends UICanvasEditor
     private void handleUndo(IUndo<Pixels> pixelsIUndo, boolean redo)
     {
         this.updateTexture();
+        this.historyChanged();
+    }
+
+    protected void historyChanged()
+    {
+        this.wasChanged();
     }
 
     private void copyPixel()
@@ -175,6 +186,7 @@ public class UIPixelsEditor extends UICanvasEditor
 
     public void undo()
     {
+        this.finishStroke();
         if (this.undoManager != null && this.undoManager.undo(this.pixels))
         {
             UIUtils.playClick();
@@ -183,10 +195,27 @@ public class UIPixelsEditor extends UICanvasEditor
 
     public void redo()
     {
+        this.finishStroke();
         if (this.undoManager != null && this.undoManager.redo(this.pixels))
         {
             UIUtils.playClick();
         }
+    }
+
+    public void finishStroke()
+    {
+        if (this.pixelsUndo != null && this.undoManager != null)
+        {
+            if (!this.pixelsUndo.pixels.isEmpty())
+            {
+                this.undoManager.pushUndo(this.pixelsUndo);
+            }
+
+            this.pixelsUndo = null;
+            this.historyChanged();
+        }
+
+        this.dragging = false;
     }
 
     public void deleteTexture()
@@ -205,6 +234,22 @@ public class UIPixelsEditor extends UICanvasEditor
         this.deleteTexture();
         this.setEditing(false);
 
+        this.replacePixels(pixels);
+    }
+
+    /** Replaces the image without resetting its edit history. The editor owns the buffer. */
+    public void replacePixels(Pixels pixels)
+    {
+        this.lastPixel = null;
+        this.pixelsUndo = null;
+        this.dragging = false;
+        this.deleteTexture();
+
+        if (this.pixels != null && this.pixels != pixels)
+        {
+            this.pixels.delete();
+        }
+
         this.pixels = pixels;
 
         if (pixels != null)
@@ -213,8 +258,16 @@ public class UIPixelsEditor extends UICanvasEditor
             this.temporary.setFilter(GL11.GL_NEAREST);
 
             this.updateTexture();
-            this.setSize(pixels.width, pixels.height);
+            if (pixels.width != this.w || pixels.height != this.h)
+            {
+                this.setSize(pixels.width, pixels.height);
+            }
         }
+    }
+
+    public void closeDocument()
+    {
+        this.fillPixels(null);
     }
 
     @Override
@@ -231,7 +284,7 @@ public class UIPixelsEditor extends UICanvasEditor
         if (this.editing && (this.mouse == 0 || this.mouse == 1) && this.pixelsUndo == null)
         {
             this.pixelsUndo = new PixelsUndo();
-            this.drawColor = this.mouse == 1 ? new Color(0, 0, 0, 0) : this.colorSupplier.get();
+            this.drawColor = this.mouse == 1 ? new Color(0, 0, 0, 0) : this.colorSupplier.get().copy();
 
             Vector2i pixel = this.getHoverPixel(context.mouseX, context.mouseY);
 
@@ -249,7 +302,7 @@ public class UIPixelsEditor extends UICanvasEditor
         {
             Vector2i hoverPixel = this.getHoverPixel(context.mouseX, context.mouseY);
 
-            if (Window.isShiftPressed() && this.lastPixel != null)
+            if (Window.isShiftPressed() && this.lastPixel != null && !this.lastPixel.equals(hoverPixel))
             {
                 LineRasterizer rasterizer = new LineRasterizer(
                     new Vector2d(this.lastPixel.x, this.lastPixel.y),
@@ -268,9 +321,7 @@ public class UIPixelsEditor extends UICanvasEditor
                 this.updateTexture();
             }
 
-            this.undoManager.pushUndo(this.pixelsUndo);
-
-            this.pixelsUndo = null;
+            this.finishStroke();
             this.lastPixel = hoverPixel;
         }
 
