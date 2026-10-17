@@ -39,6 +39,7 @@ public class UIModifierStackPanel extends UIElement
     public final UIModifierList list;
     public final UILabel emptyHint;
     public final UIModifierPreviewControls previewControls;
+    public final UIModifierPreviewTimeline previewTimeline;
 
     private Form form;
     private UIModifierPanel inspector;
@@ -82,14 +83,16 @@ public class UIModifierStackPanel extends UIElement
         this.listZone.add(this.list, this.emptyHint);
 
         this.previewControls = new UIModifierPreviewControls();
+        this.previewTimeline = new UIModifierPreviewTimeline();
 
         this.column(4).vertical().stretch();
-        this.add(UI.row(this.addButton, this.removeButton), this.listZone, this.previewControls);
+        this.add(UI.row(this.addButton, this.removeButton), this.listZone, this.previewControls, this.previewTimeline);
     }
 
     public void setPreviewClock(ModifierPreviewClock clock)
     {
         this.previewControls.setClock(clock);
+        this.previewTimeline.setClock(clock);
         this.updateEmptyHint();
     }
 
@@ -266,6 +269,7 @@ public class UIModifierStackPanel extends UIElement
         this.removeButton.setEnabled(hasForm && hasSelection);
         this.listZone.setVisible(hasForm);
         this.previewControls.setVisible(hasForm && this.previewControls.hasClock());
+        this.previewTimeline.setVisible(hasForm && this.previewTimeline.hasClock());
         this.emptyHint.setVisible(hasForm && empty);
         this.list.setVisible(hasForm && !empty);
     }

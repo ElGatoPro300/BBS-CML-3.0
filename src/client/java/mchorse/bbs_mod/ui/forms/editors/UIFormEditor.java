@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.forms.editors;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.film.FilmModifierPlayback;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
@@ -804,6 +805,14 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
         if (this.statesEditor.isVisible())
         {
+            if (form != null)
+            {
+                for (BodyPart part : form.parts.getAllTyped())
+                {
+                    FilmModifierPlayback.clearTree(part.getForm());
+                }
+            }
+
             AnimationState state = this.statesKeyframes.getState();
 
             if (state != null)
@@ -847,24 +856,39 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
 
             this.previewClock.advance(delta);
 
-            float formTick = this.previewClock.getTime();
-
-            form.modifierPlayback.set(
-                ModifierKeyframeContext.FORM_DEFAULTS,
-                null,
-                formTick
-            );
-            ModifierReplayOverlay.applyPropertyOverlays(
-                form,
-                ModifierKeyframeContext.FORM_DEFAULTS,
-                null,
-                formTick,
-                null
-            );
+            this.armPreviewTree(form, this.previewClock.getTime());
         }
 
         this.previousPreviewNanos = now;
         this.lastTick = tick;
+    }
+
+    /**
+     * Arms the preview clock tick on the form and every nested body-part form, so
+     * child modifiers do not fall back to the world clock.
+     */
+    private void armPreviewTree(Form form, float formTick)
+    {
+        form.modifierPlayback.set(
+            ModifierKeyframeContext.FORM_DEFAULTS,
+            null,
+            formTick
+        );
+        ModifierReplayOverlay.applyPropertyOverlays(
+            form,
+            ModifierKeyframeContext.FORM_DEFAULTS,
+            null,
+            formTick,
+            null
+        );
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                this.armPreviewTree(part.getForm(), formTick);
+            }
+        }
     }
 
     public ModifierPreviewClock getPreviewClock()

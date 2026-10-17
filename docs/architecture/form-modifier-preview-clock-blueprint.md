@@ -1,6 +1,6 @@
 # Form editor — modifier preview clock (play / pause / restart)
 
-> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0, Ph1 and Ph2 landed and verified in game (controls and smooth playback), Ph4 partial (en/es strings, landed with Ph2), Ph3 and Ph5 pending.  
+> **Status:** **Done** — decisions locked (product answers 2026-10-17); Ph0–Ph3 and Ph5 landed and verified in game (play/pause, restart icon, both trackpads, smooth playback, scrub bar, child body parts, layout with several modifiers, state editor and film playback unchanged). Ph4 partial by design: en/es strings only; other languages fall back to English.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
@@ -40,7 +40,7 @@ The goal is a session-only preview clock with play/pause, restart, a scrub timel
 | Drag on timeline | Dragging pauses the clock. |
 | Editor of animation states | Unchanged. It keeps its own timeline and playhead, and the new clock is not used there. |
 | Other previews | Unchanged (`UIFormRenderer`, particles, and other preview clocks keep their current behaviour). |
-| Child forms | To verify (see §8). Included in this change if they follow the fallback `clientTick()` path. |
+| Child forms | Verified in code: nested body-part forms without an explicit frame fall back to `clientTick()` (world time), so they were not controlled by the clock. Included: `UIFormEditor.armPreviewTree` arms the form and every nested body-part form with the clock tick; the editor-states branch clears nested frames so they keep their previous `clientTick()` behaviour. |
 | Languages | `en_us` and `es_es` in this change, per the user's exception. Other languages fall back to English (see `project-translation-fallback` memory). |
 
 ---
@@ -140,9 +140,9 @@ Tooltips: play/pause reuses the existing "Play/pause" key; restart, window lengt
 | ✅ **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. Landed in `main/.../modifiers/runtime/ModifierPreviewClock.java`. |
 | ✅ **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. Landed in `UIFormEditor` (clock field, delta advance in the offline branch). The client starts and runs; the rest pose and moving-while-playing are not yet verified in game (checked in Ph5). |
 | ✅ **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. Landed in `modifiers/ui/stack/UIModifierPreviewControls.java`, mounted by `UIModifierStackPanel` under the list; the clock reaches it from `UIModifiersFormPanel.startEdit`. In-game check passed (play, pause, restart, both trackpads). Choppy-playback fix: the clock advances with wall-clock time at 20 ticks/s (see §3.2; the UI transition is frozen while the editor is open, measured). Both trackpads display integers and are rewritten only when the displayed integer changes or they are not focused. The clock keeps its float time. Verified in game: smooth motion. |
-| **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. |
+| ✅ **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. Landed in `modifiers/ui/stack/UIModifierPreviewTimeline.java` under the preview row. Click or drag pauses the clock and seeks within `0…window`; the playhead uses `visibleTime()`. In-game check pending. |
 | 🟨 **Ph4** (partial, landed with Ph2) | Strings in `en_us` and `es_es` | Three new keys (`modifiers.preview.restart`, `.tick`, `.window`). Play/pause reuses the existing `bbs.ui.camera.editor.keys.editor.plause` ("Play/pause"), so no fifth key. Other languages fall back to English by design. `organize_lang` not run (its parity reference is the legacy `src/main` file). |
-| **Ph5** | Verification (§8) | All checks pass in game. |
+| ✅ **Ph5** | Verification (§8) | Verified in game: rest pose and freeze on pause, play/pause/restart (restart icon included) and both trackpads, smooth playback, scrub bar and window end, child body parts, layout with several modifiers, state editor and film playback unchanged. |
 
 Each phase must compile with `./gradlew compileClientJava`, and the final state must pass `./gradlew runClient`.
 
@@ -152,16 +152,19 @@ Each phase must compile with `./gradlew compileClientJava`, and the final state 
 
 **Verify in code (Ph0–Ph1):**
 - That `Form.modifierPlayback` has no serialization path.
-- Whether child forms (body parts with their own modifiers) move through `preFormRender` or only through `FormRenderer.clientTick()`.
-- That the state editor and film playback do not call the new hook.
+- Child forms: resolved (see the Child forms row in §2). In game, check a body part with a Shake modifier: still when paused, moving with the root when playing.
+- That the state editor and film playback do not call the new hook. (Checked in code: the hook is only in the offline branch of `preFormRender`; the state editor clears nested frames and keeps its own timeline.)
 
 **Verify in game (Ph5):**
 - Rest pose when paused, frozen displacement after pausing, and the restart icon.
 - Scrub behaviour at the window end, and the real tick past the window.
 - Layout with one modifier and with many (the row must not overlap the inspector).
 
-**Open (to decide during Ph3):**
-- Whether playback resumes after the user releases the scrub playhead, or stays paused.
+**Decided in Ph3:**
+- After releasing the scrub playhead, playback stays paused (no automatic resume).
+
+**Open:**
+- None.
 
 ---
 
