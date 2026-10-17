@@ -1,6 +1,6 @@
 # Form editor — modifier preview clock (play / pause / restart)
 
-> **Status:** **Planned** — decisions locked (product answers 2026-10-17); not implemented yet.  
+> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0 landed, Ph1–Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
@@ -134,7 +134,7 @@ Tooltips (new keys, `en_us` and `es_es`): play, pause, restart, window length, r
 
 | Phase | Scope | Done when |
 |-------|-------|-----------|
-| **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. |
+| ✅ **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. Landed in `main/.../modifiers/runtime/ModifierPreviewClock.java`. |
 | **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. |
 | **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. |
 | **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. |
