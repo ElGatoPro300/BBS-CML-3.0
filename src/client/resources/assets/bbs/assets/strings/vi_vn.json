@@ -1425,7 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Độ lệch cộng của sóng rung (cộng vào góc sóng; giữ pha theo chỉ số stack).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier đã chuyển sang các ngữ cảnh film/state vẫn còn key.",
     "bbs.ui.forms.editors.modifiers.remove": "Xóa",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo để sắp xếp lại (trên = trước). Thứ tự đổi compose và pha Shake (slot). Kéo form/film chuyển ownership không bake; Thêm vào form gốc bake playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Kéo để sắp xếp lại (trên = trước). Thứ tự đổi cách compose (ảnh hưởng với xoay và co giãn, không ảnh hưởng với Shake chỉ dịch chuyển). Kéo form/film chuyển ownership không bake; Thêm vào form gốc bake playhead.",
     "bbs.ui.forms.editors.modifiers.scope": "Phạm vi",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Bộ phận cơ thể",
     "bbs.ui.forms.editors.modifiers.scope.clip": "Clip",

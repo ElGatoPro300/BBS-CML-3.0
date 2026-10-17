@@ -17,6 +17,11 @@ import java.util.Set;
  * </ul>
  *
  * Legacy bare bone names ({@code head}) still match via {@link #matchesLimbBone}.
+ *
+ * <p><b>Transitional:</b> {@link LimbTarget} is the unified grammar
+ * ({@code [bp/<partId>/]* limb/<bone>} or {@code ... self}). This class keeps the
+ * legacy formats only until the consumers migrate (Ph2 of the limb form-tree
+ * selector blueprint), then it is deleted.
  */
 public final class ModifierLimbPaths
 {

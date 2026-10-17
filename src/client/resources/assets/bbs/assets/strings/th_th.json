@@ -1425,7 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "การชดเชยแบบบวกของคลื่นสั่น (บวกเข้ามุมคลื่น; คงเฟสตามลำดับสแต็กไว้)",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "ย้ายม็อดดิฟายเออร์ไปยังบริบท film/state ที่ยังมีคีย์อยู่",
     "bbs.ui.forms.editors.modifiers.remove": "ลบ",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากเพื่อเรียงใหม่ (บน = ก่อน) ลำดับเปลี่ยน compose และเฟส Shake (สล็อต) ลาก form/film โอนเจ้าของโดยไม่เบก ใช้เพิ่มไปยังฟอร์มฐานเพื่อเบก playhead",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากเพื่อเรียงใหม่ (บน = ก่อน) ลำดับเปลี่ยนวิธี compose (มีผลกับการหมุนและสเกล แต่ไม่มีผลกับ Shake ที่เลื่อนตำแหน่งอย่างเดียว) ลาก form/film โอนเจ้าของโดยไม่เบก ใช้เพิ่มไปยังฟอร์มฐานเพื่อเบก playhead",
     "bbs.ui.forms.editors.modifiers.scope": "ขอบเขต",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "ส่วนร่างกาย",
     "bbs.ui.forms.editors.modifiers.scope.clip": "คลิป",

@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0 implemented** (compiles; in-game check pending), Ph1–Ph5 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0 and Ph1 implemented** (compile; in-game check pending), Ph2–Ph5 pending. Ph1 adds `LimbTarget`; the legacy `ModifierLimbPaths` helpers stay until Ph2 migrates their consumers.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  

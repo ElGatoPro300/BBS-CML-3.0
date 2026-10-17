@@ -1425,7 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "Additiver Versatz der Shake-Welle (zum Wellenwinkel addiert; die Stapelindex-Phase bleibt erhalten).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modifier wurde in Film-/State-Kontexte mit vorhandenen Keys verschoben.",
     "bbs.ui.forms.editors.modifiers.remove": "Entfernen",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "Zeilen ziehen zum Neuordnen (oben = zuerst). Reihenfolge ändert Komposition und Shake-Phase (Slot). Ziehen zwischen Form/Film überträgt Eigentum ohne Einbrennen; „Zur Form-Basis“ brennt Playhead-Werte ein.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "Zeilen ziehen zum Neuordnen (oben = zuerst). Reihenfolge ändert die Komposition (wichtig bei Rotation und Skalierung, nicht bei reinen Translations-Shakes). Ziehen zwischen Form/Film überträgt Eigentum ohne Einbrennen; „Zur Form-Basis“ brennt Playhead-Werte ein.",
     "bbs.ui.forms.editors.modifiers.scope": "Bereich",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "Körperteil",
     "bbs.ui.forms.editors.modifiers.scope.clip": "Clips",

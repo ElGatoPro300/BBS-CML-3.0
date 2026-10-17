@@ -1425,7 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "إزاحة إضافية لموجة الاهتزاز (تُضاف إلى زاوية الموجة؛ يُبقى طور ترتيب المكدس).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "نُقل المعدّل إلى سياقات الفيلم/الحالة التي ما زالت تحتوي على مفاتيح.",
     "bbs.ui.forms.editors.modifiers.remove": "إزالة",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب لإعادة الترتيب (الأعلى = أولاً). الترتيب يغيّر التركيب وطور Shake (الفتحة). السحب بين form/film ينقل الملكية دون خبز؛ «إضافة إلى الأساس» يخبز رأس التشغيل.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "اسحب لإعادة الترتيب (الأعلى = أولاً). الترتيب يغيّر طريقة التركيب (يؤثر في الدوران والتحجيم، لا في Shake الإزاحة فقط). السحب بين form/film ينقل الملكية دون خبز؛ «إضافة إلى الأساس» يخبز رأس التشغيل.",
     "bbs.ui.forms.editors.modifiers.scope": "النطاق",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "جزء من الجسم",
     "bbs.ui.forms.editors.modifiers.scope.clip": "مقاطع",

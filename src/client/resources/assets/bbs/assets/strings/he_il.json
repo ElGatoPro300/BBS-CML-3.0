@@ -1425,7 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.phase_tooltip": "היסט חיבורי של גל הרעד (נוסף לזווית הגל; פאזת אינדקס הערימה נשמרת).",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "המשנה הועבר להקשרי film/state שעדיין יש בהם מפתחות.",
     "bbs.ui.forms.editors.modifiers.remove": "הסר",
-    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו לסידור מחדש (למעלה = ראשון). הסדר משנה compose ופאזת Shake (משבצת). גרירת form/film מעבירה בעלות בלי bake; «הוסף לבסיס» אופה את ה-playhead.",
+    "bbs.ui.forms.editors.modifiers.reorder_hint": "גררו לסידור מחדש (למעלה = ראשון). הסדר משנה את אופן ה-compose (חשוב בסיבוב ובקנה מידה, לא ב-Shake של הזזה בלבד). גרירת form/film מעבירה בעלות בלי bake; «הוסף לבסיס» אופה את ה-playhead.",
     "bbs.ui.forms.editors.modifiers.scope": "היקף",
     "bbs.ui.forms.editors.modifiers.scope.body_part": "חלק גוף",
     "bbs.ui.forms.editors.modifiers.scope.clip": "קליפים",
