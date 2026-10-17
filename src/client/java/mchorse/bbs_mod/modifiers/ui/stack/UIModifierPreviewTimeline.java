@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.stack;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -13,26 +14,16 @@ import mchorse.bbs_mod.utils.colors.Colors;
  */
 public class UIModifierPreviewTimeline extends UIElement
 {
-    private static final int HEIGHT = 12;
+    private static final int BAR_HEIGHT = 12;
     private static final int PLAYHEAD_HALF_WIDTH = 1;
 
     private ModifierPreviewClock clock;
     private boolean scrubbing;
 
-    public UIModifierPreviewTimeline()
-    {
-        this.h(HEIGHT);
-    }
-
     public void setClock(ModifierPreviewClock clock)
     {
         this.clock = clock;
         this.scrubbing = false;
-    }
-
-    public boolean hasClock()
-    {
-        return this.clock != null;
     }
 
     @Override
@@ -47,10 +38,12 @@ public class UIModifierPreviewTimeline extends UIElement
 
             float progress = this.clock.visibleTime() / this.clock.getWindow();
             int playhead = this.area.x + (int) (this.area.w * progress);
+            int barTop = this.area.y + (this.area.h - BAR_HEIGHT) / 2;
+            int barBottom = barTop + BAR_HEIGHT;
 
-            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), Colors.A25);
-            context.batcher.box(this.area.x, this.area.y, playhead, this.area.ey(), Colors.ACTIVE);
-            context.batcher.box(playhead - PLAYHEAD_HALF_WIDTH, this.area.y, playhead + PLAYHEAD_HALF_WIDTH, this.area.ey(), Colors.WHITE);
+            context.batcher.box(this.area.x, barTop, this.area.ex(), barBottom, Colors.A50 | BBSSettings.primaryColor.get());
+            context.batcher.box(this.area.x, barTop, playhead, barBottom, Colors.A100 | BBSSettings.primaryColor.get());
+            context.batcher.box(playhead - PLAYHEAD_HALF_WIDTH, barTop, playhead + PLAYHEAD_HALF_WIDTH, barBottom, Colors.WHITE);
         }
 
         super.render(context);

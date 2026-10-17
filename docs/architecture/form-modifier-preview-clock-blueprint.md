@@ -28,7 +28,7 @@ The goal is a session-only preview clock with play/pause, restart, a scrub timel
 |-------|----------|
 | Scope | Offline form editor preview only (`UIFormEditor`, offline branch). Film and animation-state playback are unchanged. |
 | Persistence | **Session only.** Never serialized to `Form`, `Replay`, `AnimationState` or any file. |
-| Lifetime | Reset each time the form editor is opened and closed. |
+| Lifetime | Reset each time the form editor is opened (`UIFormEditor.edit`) and closed (`UIFormEditor.finish`), through `resetPreviewClock()`. Body-part switches inside one session keep the clock. |
 | Unit | **Ticks.** |
 | Default state | **Paused**, at tick `0`. Shake is at its rest pose until play is pressed. |
 | Shake while paused | Frozen at the current tick. The displacement reached at pause time is kept (no snap back to the stored form transform). |
@@ -123,13 +123,14 @@ Order inside the modifiers panel, top to bottom:
 
 1. Add / Remove row (existing).
 2. Modifier list (`listZone`, existing).
-3. **Preview row (new):** play/pause, restart, real-tick trackpad, window trackpad.
-4. **Scrub timeline (new):** `0…window`, playhead at `visibleTime()`.
-5. Selected modifier inspector (existing).
+3. **Preview controls (new), two rows:**
+   - Row 1: play/pause, restart, scrub bar (`0…window`, playhead at `visibleTime()`, primary UI colour), then the window length trackpad with a "Limit:" / "Límite:" label in front.
+   - Row 2: "Real tick:" / "Tick real:" label, then the real-tick trackpad across the full width.
+4. Selected modifier inspector (existing).
 
 Icons: `Icons.PLAY`, `Icons.PAUSE`, `Icons.REFRESH` for restart. `REFRESH` is provisional and must be checked in game.
 
-Tooltips: play/pause reuses the existing "Play/pause" key; restart, window length and real tick are new keys in `en_us` and `es_es`.
+Tooltips: play/pause reuses the existing "Play/pause" key; restart and window length have tooltips (window length says it is in ticks). The real-tick trackpad has no tooltip: its visible label replaces it. New label keys `preview.tick_label` and `preview.window_label` in `en_us` and `es_es`.
 
 ---
 

@@ -819,8 +819,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.phase");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.phase_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_RESTART = L10n.lang("bbs.ui.forms.editors.modifiers.preview.restart");
-    public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_TICK = L10n.lang("bbs.ui.forms.editors.modifiers.preview.tick");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_TICK_LABEL = L10n.lang("bbs.ui.forms.editors.modifiers.preview.tick_label");
     public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_WINDOW = L10n.lang("bbs.ui.forms.editors.modifiers.preview.window");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_WINDOW_LABEL = L10n.lang("bbs.ui.forms.editors.modifiers.preview.window_label");
     public static final IKey FORMS_EDITORS_MODIFIERS_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.speed");
     public static final IKey FORMS_EDITORS_MODIFIERS_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_BINDING_CLIP = L10n.lang("bbs.ui.forms.editors.modifiers.binding.clip");

@@ -141,7 +141,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public FormEditorGizmoController gizmo;
     public FormEditorGizmoToolbar gizmoToolbar;
     private UIFormUndoHandler undoHandler;
-    private final ModifierPreviewClock previewClock = new ModifierPreviewClock();
+    private ModifierPreviewClock previewClock = new ModifierPreviewClock();
 
     private int lastTick;
     private int cursor;
@@ -588,6 +588,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         form = FormUtils.copy(form);
 
         this.setInspectorMode(InspectorMode.FORM);
+        this.resetPreviewClock();
 
         if (this.switchEditor(form))
         {
@@ -713,6 +714,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         this.editor.removeFromParent();
         this.editor = null;
         this.form = null;
+        this.resetPreviewClock();
 
         return form;
     }
@@ -889,6 +891,13 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
                 this.armPreviewTree(part.getForm(), formTick);
             }
         }
+    }
+
+    /** Session-only clock: a fresh one for every opened and closed form editor session. */
+    private void resetPreviewClock()
+    {
+        this.previewClock = new ModifierPreviewClock();
+        this.previousPreviewNanos = 0L;
     }
 
     public ModifierPreviewClock getPreviewClock()
