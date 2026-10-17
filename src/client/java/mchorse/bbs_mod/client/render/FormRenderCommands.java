@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.Minecraft;
@@ -75,8 +76,10 @@ public final class FormRenderCommands implements AutoCloseable
             PoseStack stack = new PoseStack();
             stack.last().pose().set(entry.pose());
             stack.last().normal().set(entry.normal());
-            try (WorldRenderScope scope = new WorldRenderScope())
+            try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
             {
+                /* Custom callbacks run before their layer applies its pipeline state. */
+                depth.prepare();
                 Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
                     .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
                     .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));

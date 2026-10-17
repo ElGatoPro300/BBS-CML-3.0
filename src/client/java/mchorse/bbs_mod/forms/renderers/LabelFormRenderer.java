@@ -78,7 +78,6 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         Font renderer = Minecraft.getInstance().font;
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         float scale = 1F / 16F;
-        int light = context.light;
 
         MatrixStackUtils.scaleStack(context.stack, scale, -scale, scale);
 
@@ -86,24 +85,27 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
 
         try
         {
-            if (context.isPicking())
+            consumers.drawDoubleSided(() ->
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                int light = context.isPicking() ? 0 : context.light;
+
+                if (context.isPicking())
                 {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                });
+                    CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                    {
+                        this.setupTarget(context, BBSShaders.getPickerModelsProgram());
+                    });
+                }
 
-                light = 0;
-            }
-
-            if (this.form.max.get() <= 10)
-            {
-                this.renderString(context, consumers, renderer, light);
-            }
-            else
-            {
-                this.renderLimitedString(context, consumers, renderer, light);
-            }
+                if (this.form.max.get() <= 10)
+                {
+                    this.renderString(context, consumers, renderer, light);
+                }
+                else
+                {
+                    this.renderLimitedString(context, consumers, renderer, light);
+                }
+            });
         }
         finally
         {

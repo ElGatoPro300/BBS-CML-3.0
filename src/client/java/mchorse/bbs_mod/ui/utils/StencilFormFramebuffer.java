@@ -185,6 +185,9 @@ public class StencilFormFramebuffer
         GlStateManager._disableScissorTest();
         RenderSystem.disableScissorForRenderTypeDraws();
         BBSRendering.colorMask(true, true, true, true);
+        /* Picking must resolve the nearest surface even when entered from the GUI. */
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthFunc(GL11.GL_LEQUAL);
         GlStateManager._depthMask(true);
         this.framebuffer.apply();
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});

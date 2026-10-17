@@ -35,6 +35,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
 
     private Function<VertexConsumer, VertexConsumer> substitute;
     private boolean ui;
+    private boolean doubleSided;
     private RenderPassState drawState;
 
     public void restoreDrawTarget()
@@ -93,6 +94,26 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
     public boolean isUI()
     {
         return this.ui;
+    }
+
+    public boolean isDrawingDoubleSided()
+    {
+        return this.drawState != null && this.doubleSided;
+    }
+
+    public void drawDoubleSided(Runnable render)
+    {
+        boolean previous = this.doubleSided;
+        this.doubleSided = true;
+
+        try
+        {
+            render.run();
+        }
+        finally
+        {
+            this.doubleSided = previous;
+        }
     }
 
     @Override

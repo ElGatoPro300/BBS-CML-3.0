@@ -34,7 +34,7 @@ public final class OffscreenTextures
 
     public static void copyDepth(Texture target, int framebuffer, int x, int y)
     {
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, framebuffer);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(target.id);
         /* Copying avoids the identical-format restriction of depth blits in Iris / UI. */

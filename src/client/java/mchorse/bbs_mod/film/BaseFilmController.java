@@ -587,6 +587,11 @@ public abstract class BaseFilmController
 
     public ActorReplayPresentation.Sample getActorSample(ActorEntity actor, float transition)
     {
+        if (this.film == null)
+        {
+            return null;
+        }
+
         Map<String, Integer> actors = this.getActors();
 
         if (actors == null)

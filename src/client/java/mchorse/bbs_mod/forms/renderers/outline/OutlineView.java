@@ -44,6 +44,9 @@ final class OutlineView implements AutoCloseable
         {
             try (RenderPassState state = new RenderPassState())
             {
+                GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+                int sourceTexture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+
                 if (state.viewport[2] <= 0 || state.viewport[3] <= 0)
                 {
                     return;
@@ -65,7 +68,8 @@ final class OutlineView implements AutoCloseable
                 this.targets.mask.bind();
                 state.prepareMask(this.targets.width, this.targets.height);
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-                GlStateManager._bindTexture(GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D));
+                /* Target allocation binds its own textures; the mask needs the source alpha. */
+                GlStateManager._bindTexture(sourceTexture);
                 geometry.run();
             }
         });
@@ -130,7 +134,7 @@ final class OutlineView implements AutoCloseable
             }
             FullscreenPass.draw(BBSShaders.getOutlineHorizontalLayer());
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
             GlStateManager._enableBlend();
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);

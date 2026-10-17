@@ -15,6 +15,7 @@
         "GlGpuBufferAccessor",
         "GlCommandEncoderAccessor",
         "GpuDeviceAccessor",
+        "GlCommandEncoderMixin",
         "GameRendererAccessor",
         "GuiRendererMixin",
         "SoundManagerAccessor",
