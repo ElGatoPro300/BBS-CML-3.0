@@ -88,6 +88,8 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         KEYFRAME
     }
 
+    private static final float NANOS_PER_TICK = 50_000_000F;
+
     private static Map<Class, Supplier<UIForm>> panels = new HashMap<>();
 
     /* Palette for picking a form for body parts */
@@ -143,7 +145,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     private int lastTick;
     private int cursor;
     private boolean playing;
-    private float previousPreviewUiTick = Float.NaN;
+    private long previousPreviewNanos;
 
     static
     {
@@ -798,7 +800,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
     public void preFormRender(UIContext context, Form form)
     {
         int tick = (int) context.getTick();
-        float uiTick = context.getTick() + context.getTransition();
+        long now = System.nanoTime();
 
         if (this.statesEditor.isVisible())
         {
@@ -841,7 +843,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
         else if (form != null)
         {
             /* Offline form editor: animate from form defaults on the render pose copy. */
-            float delta = Float.isNaN(this.previousPreviewUiTick) ? 0F : uiTick - this.previousPreviewUiTick;
+            float delta = this.previousPreviewNanos == 0L ? 0F : (now - this.previousPreviewNanos) / NANOS_PER_TICK;
 
             this.previewClock.advance(delta);
 
@@ -861,7 +863,7 @@ public class UIFormEditor extends UIElement implements IUIFormList, ICursor
             );
         }
 
-        this.previousPreviewUiTick = uiTick;
+        this.previousPreviewNanos = now;
         this.lastTick = tick;
     }
 

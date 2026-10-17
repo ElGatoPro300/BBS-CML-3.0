@@ -1,6 +1,6 @@
 # Form editor — modifier preview clock (play / pause / restart)
 
-> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0, Ph1 and Ph2 landed (Ph2 in-game check pending), Ph4 partial (en/es strings, landed with Ph2), Ph3 and Ph5 pending.  
+> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0, Ph1 and Ph2 landed and verified in game (controls and smooth playback), Ph4 partial (en/es strings, landed with Ph2), Ph3 and Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
@@ -55,7 +55,7 @@ ModifierPreviewClock (domain, pure Java)
   time    : float          ticks, default 0
   window  : float          default 1200
 
-  advance(delta)          if playing: time += clamp(delta, 0, MAX_DELTA)
+  advance(delta)          if playing: time = max(0, time + clamp(delta, -MAX_DELTA, MAX_DELTA))
   play() / pause() / toggle()
   restart()               time = 0, playing unchanged
   setTime(value)          time = max(0, value)
@@ -63,20 +63,23 @@ ModifierPreviewClock (domain, pure Java)
   visibleTime()           min(time, window)   // what the scrub playhead shows
 ```
 
-`MAX_DELTA` bounds the frame delta so a long lag or a window drop does not jump the animation.
+`MAX_DELTA` (100 ticks, about 5 s) bounds a single step so a stalled window cannot jump the animation by minutes. Deltas may be negative. Clamping negative deltas to 0 and capping every step at 5 ticks were both tried and both lost time during render hitches. The delta now comes from wall-clock time (see §3.2).
 
 ### 3.2 Frame hook
 
 In the offline branch of `UIFormEditor.preFormRender` (currently around line 840):
 
 ```text
-delta = (context.getTick() + context.getTransition()) - previousUiTick
-previousUiTick = context.getTick() + context.getTransition()
+now = System.nanoTime()
+delta = (now - previousNanos) / NANOS_PER_TICK     // 50 ms per tick, i.e. 20 ticks/s
+previousNanos = now
 clock.advance(delta)
 formTick = clock.getTime()
 ```
 
-When the clock is paused, `advance` changes nothing, so the shake holds its pose. The previous UI tick is still updated, so resuming does not produce a jump.
+When the clock is paused, `advance` changes nothing, so the shake holds its pose. The previous timestamp is still updated every call, so resuming does not produce a jump.
+
+The delta comes from wall-clock time, not from `context.getTick() + context.getTransition()`. Measured in game: while the form editor is open, `context.getTransition()` stayed at a constant value (0.94 over 524 playing frames), so the UI tick only advanced in whole ticks about every 53 ms, and the shake stepped at 20 Hz on a 60 fps render. The same frozen transition affected the previous absolute `tick + transition` formula, which is why the motion looked choppy before the clock too. The wall-clock delta gives continuous motion at render rate and the 20 ticks/s Minecraft speed (measured: about 0.27 ticks per 13 ms frame).
 
 ### 3.3 What each control changes
 
@@ -136,7 +139,7 @@ Tooltips: play/pause reuses the existing "Play/pause" key; restart, window lengt
 |-------|-------|-----------|
 | ✅ **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. Landed in `main/.../modifiers/runtime/ModifierPreviewClock.java`. |
 | ✅ **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. Landed in `UIFormEditor` (clock field, delta advance in the offline branch). The client starts and runs; the rest pose and moving-while-playing are not yet verified in game (checked in Ph5). |
-| ✅ **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. Landed in `modifiers/ui/stack/UIModifierPreviewControls.java`, mounted by `UIModifierStackPanel` under the list; the clock reaches it from `UIModifiersFormPanel.startEdit`. In-game check pending (Ph5). |
+| ✅ **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. Landed in `modifiers/ui/stack/UIModifierPreviewControls.java`, mounted by `UIModifierStackPanel` under the list; the clock reaches it from `UIModifiersFormPanel.startEdit`. In-game check passed (play, pause, restart, both trackpads). Choppy-playback fix: the clock advances with wall-clock time at 20 ticks/s (see §3.2; the UI transition is frozen while the editor is open, measured). Both trackpads display integers and are rewritten only when the displayed integer changes or they are not focused. The clock keeps its float time. Verified in game: smooth motion. |
 | **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. |
 | 🟨 **Ph4** (partial, landed with Ph2) | Strings in `en_us` and `es_es` | Three new keys (`modifiers.preview.restart`, `.tick`, `.window`). Play/pause reuses the existing `bbs.ui.camera.editor.keys.editor.plause` ("Play/pause"), so no fifth key. Other languages fall back to English by design. `organize_lang` not run (its parity reference is the legacy `src/main` file). |
 | **Ph5** | Verification (§8) | All checks pass in game. |

@@ -10,7 +10,7 @@ public class ModifierPreviewClock
 {
     public static final float DEFAULT_WINDOW = 1200F;
 
-    private static final float MAX_DELTA = 5F;
+    private static final float MAX_DELTA = 100F;
 
     private boolean playing;
     private float time;
@@ -44,7 +44,7 @@ public class ModifierPreviewClock
     {
         if (this.playing)
         {
-            this.time += MathUtils.clamp(delta, 0F, MAX_DELTA);
+            this.time = Math.max(0F, this.time + MathUtils.clamp(delta, -MAX_DELTA, MAX_DELTA));
         }
     }
 

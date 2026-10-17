@@ -36,11 +36,11 @@ public class UIModifierPreviewControls extends UIElement
         this.restart.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PREVIEW_RESTART, Direction.LEFT);
 
         this.tickTrackpad = new UITrackpad((value) -> this.clock.setTime(value.floatValue()));
-        this.tickTrackpad.limit(0D);
+        this.tickTrackpad.limit(0D).integer();
         this.tickTrackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PREVIEW_TICK, Direction.LEFT);
 
         this.windowTrackpad = new UITrackpad((value) -> this.clock.setWindow(value.floatValue()));
-        this.windowTrackpad.limit(1D);
+        this.windowTrackpad.limit(1D).integer();
         this.windowTrackpad.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_PREVIEW_WINDOW, Direction.LEFT);
 
         this.playPause.relative(this).xy(0, 0).w(BUTTON_SIZE).h(BUTTON_SIZE);
@@ -73,17 +73,19 @@ public class UIModifierPreviewControls extends UIElement
     {
         if (this.clock != null)
         {
-            if (!this.tickTrackpad.isFocused())
-            {
-                this.tickTrackpad.setValue(this.clock.getTime());
-            }
-
-            if (!this.windowTrackpad.isFocused())
-            {
-                this.windowTrackpad.setValue(this.clock.getWindow());
-            }
+            this.syncTrackpad(this.tickTrackpad, this.clock.getTime());
+            this.syncTrackpad(this.windowTrackpad, this.clock.getWindow());
         }
 
         super.render(context);
+    }
+
+    /** Rewrites the field only when the displayed tick changes, and never while the user types. */
+    private void syncTrackpad(UITrackpad trackpad, float value)
+    {
+        if (!trackpad.isFocused() && (int) trackpad.getValue() != (int) value)
+        {
+            trackpad.setValue(value);
+        }
     }
 }
