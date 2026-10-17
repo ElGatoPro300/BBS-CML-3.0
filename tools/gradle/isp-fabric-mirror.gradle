@@ -27,17 +27,3 @@ gradle.beforeProject { project ->
 	rewriteRepositories(project.repositories)
 	rewriteRepositories(project.buildscript.repositories)
 }
-
-gradle.rootProject { project ->
-	project.tasks.register('runClientMaven3') {
-		group = 'application'
-		description = 'runClient through the Fabric Maven mirror (ISP block)'
-		dependsOn 'runClient'
-	}
-
-	project.tasks.register('buildMaven3') {
-		group = 'build'
-		description = 'build through the Fabric Maven mirror (ISP block)'
-		dependsOn 'build'
-	}
-}

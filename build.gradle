@@ -93,6 +93,19 @@ jar {
 	}
 }
 
+// Aliases for ISP-blocked networks: run with tools/gradle/isp-fabric-mirror.gradle as --init-script
+tasks.register('runClientMaven3') {
+	group = 'application'
+	description = 'runClient through the Fabric Maven mirror (ISP block)'
+	dependsOn 'runClient'
+}
+
+tasks.register('buildMaven3') {
+	group = 'build'
+	description = 'build through the Fabric Maven mirror (ISP block)'
+	dependsOn 'build'
+}
+
 // configure the maven publication
 publishing {
 	publications {
