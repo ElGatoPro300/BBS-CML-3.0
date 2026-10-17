@@ -14,6 +14,7 @@
         "CameraMixin",
         "GlGpuBufferAccessor",
         "GlCommandEncoderAccessor",
+        "GlCommandEncoderMixin",
         "GameRendererAccessor",
         "GuiRendererMixin",
         "SoundManagerAccessor",
