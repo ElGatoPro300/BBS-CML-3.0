@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -126,7 +125,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         /* 1. Quick Access (Pinned folders) */
         List<Link> pinned = TexturePins.getPins();
 
-        this.add(Node.header(L10n.lang("bbs.ui.textures.browser.quick_access").get(), this.pinsExpanded));
+        this.add(Node.header(UIKeys.TEXTURES_BROWSER_QUICK_ACCESS.get(), this.pinsExpanded));
 
         if (this.pinsExpanded)
         {
@@ -139,7 +138,7 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
         /* 2. BBS primary resources */
         if (BBSMod.getProvider().getSourceKeys().contains("assets"))
         {
-            this.addBranch(new Link("assets", ""), 0, L10n.lang("bbs.ui.textures.browser.bbs_assets").get());
+            this.addBranch(new Link("assets", ""), 0, UIKeys.TEXTURES_BROWSER_BBS_ASSETS.get());
         }
 
         /* 3. Minecraft vanilla resources */
@@ -285,8 +284,8 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
 
             if (this.contextNode.pin())
             {
-                menu.action(Icons.ADD, L10n.lang("bbs.ui.textures.browser.open_in_new_tab"), () -> this.browser.openTab(this.contextNode.link));
-                menu.action(Icons.CLOSE, L10n.lang("bbs.ui.textures.browser.unpin"), () ->
+                menu.action(Icons.ADD, UIKeys.TEXTURES_BROWSER_OPEN_IN_NEW_TAB, () -> this.browser.openTab(this.contextNode.link));
+                menu.action(Icons.CLOSE, UIKeys.TEXTURES_BROWSER_UNPIN, () ->
                 {
                     TexturePins.unpin(this.contextNode.link);
                     this.rebuild();
@@ -301,11 +300,11 @@ public class UIFolderTree extends UIList<UIFolderTree.Node>
             }
             else if (!this.contextNode.header())
             {
-                menu.action(Icons.ADD, L10n.lang("bbs.ui.textures.browser.open_in_new_tab"), () -> this.browser.openTab(this.contextNode.link));
+                menu.action(Icons.ADD, UIKeys.TEXTURES_BROWSER_OPEN_IN_NEW_TAB, () -> this.browser.openTab(this.contextNode.link));
 
                 boolean pinned = TexturePins.isPinned(this.contextNode.link);
 
-                menu.action(Icons.BOOKMARK, pinned ? L10n.lang("bbs.ui.textures.browser.unpin") : L10n.lang("bbs.ui.textures.browser.pin"), () ->
+                menu.action(Icons.BOOKMARK, pinned ? UIKeys.TEXTURES_BROWSER_UNPIN : UIKeys.TEXTURES_BROWSER_PIN, () ->
                 {
                     TexturePins.toggle(this.contextNode.link);
                     this.rebuild();

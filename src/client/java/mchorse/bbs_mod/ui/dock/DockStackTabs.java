@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.ui.dock;
 
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -171,7 +170,7 @@ public class DockStackTabs extends UIElement
         FontRenderer font = context.batcher.getFont();
         int[] widths = this.calculateTabWidths(font);
 
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), BBSSettings.surfaceDark());
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), this.dockLayout.getHost().getDockTabBackground());
         context.batcher.clip(this.area.x, this.area.y, Math.max(0, this.area.w - DRAG_HANDLE_INSET), this.area.h, context);
 
         int x = this.area.x - this.scrollOffset;
@@ -194,12 +193,12 @@ public class DockStackTabs extends UIElement
 
             if (active || hover)
             {
-                context.batcher.box(x, y, ex, ey, BBSSettings.surfaceLight());
+                context.batcher.box(x, y, ex, ey, this.dockLayout.getHost().getDockTabActiveBackground());
             }
 
             if (active)
             {
-                context.batcher.box(x, ey - 2, ex, ey, BBSSettings.primaryColor(Colors.A100));
+                context.batcher.box(x, ey - 2, ex, ey, this.dockLayout.getHost().getDockTabAccent());
             }
 
             IKey label = this.labelForPanel.apply(panelId);

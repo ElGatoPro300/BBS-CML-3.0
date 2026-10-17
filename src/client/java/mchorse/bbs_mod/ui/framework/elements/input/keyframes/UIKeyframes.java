@@ -58,6 +58,7 @@ public class UIKeyframes extends UIElement
     /* Editing states */
 
     public final UIPosePendingKeyframe posePending = new UIPosePendingKeyframe(this);
+    public boolean anchorKeepWorld = true;
 
     private boolean selecting;
     private boolean navigating;
