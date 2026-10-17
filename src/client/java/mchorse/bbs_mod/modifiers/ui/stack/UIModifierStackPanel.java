@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierPreviewClock;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -37,6 +38,7 @@ public class UIModifierStackPanel extends UIElement
     public final UIElement listZone;
     public final UIModifierList list;
     public final UILabel emptyHint;
+    public final UIModifierPreviewControls previewControls;
 
     private Form form;
     private UIModifierPanel inspector;
@@ -79,8 +81,16 @@ public class UIModifierStackPanel extends UIElement
         this.emptyHint.relative(this.listZone).xy(LIST_INSET, LIST_INSET).w(1F, -LIST_INSET * 2).h(1F, -LIST_INSET * 2);
         this.listZone.add(this.list, this.emptyHint);
 
+        this.previewControls = new UIModifierPreviewControls();
+
         this.column(4).vertical().stretch();
-        this.add(UI.row(this.addButton, this.removeButton), this.listZone);
+        this.add(UI.row(this.addButton, this.removeButton), this.listZone, this.previewControls);
+    }
+
+    public void setPreviewClock(ModifierPreviewClock clock)
+    {
+        this.previewControls.setClock(clock);
+        this.updateEmptyHint();
     }
 
     public void setForm(Form form)
@@ -255,6 +265,7 @@ public class UIModifierStackPanel extends UIElement
         this.removeButton.setVisible(hasForm);
         this.removeButton.setEnabled(hasForm && hasSelection);
         this.listZone.setVisible(hasForm);
+        this.previewControls.setVisible(hasForm && this.previewControls.hasClock());
         this.emptyHint.setVisible(hasForm && empty);
         this.list.setVisible(hasForm && !empty);
     }

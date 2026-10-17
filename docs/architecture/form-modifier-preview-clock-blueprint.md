@@ -1,6 +1,6 @@
 # Form editor — modifier preview clock (play / pause / restart)
 
-> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0 landed, Ph1–Ph5 pending.  
+> **Status:** **In progress** — decisions locked (product answers 2026-10-17); Ph0, Ph1 and Ph2 landed (Ph2 in-game check pending), Ph4 partial (en/es strings, landed with Ph2), Ph3 and Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
@@ -126,7 +126,7 @@ Order inside the modifiers panel, top to bottom:
 
 Icons: `Icons.PLAY`, `Icons.PAUSE`, `Icons.REFRESH` for restart. `REFRESH` is provisional and must be checked in game.
 
-Tooltips (new keys, `en_us` and `es_es`): play, pause, restart, window length, real tick.
+Tooltips: play/pause reuses the existing "Play/pause" key; restart, window length and real tick are new keys in `en_us` and `es_es`.
 
 ---
 
@@ -135,10 +135,10 @@ Tooltips (new keys, `en_us` and `es_es`): play, pause, restart, window length, r
 | Phase | Scope | Done when |
 |-------|-------|-----------|
 | ✅ **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. Landed in `main/.../modifiers/runtime/ModifierPreviewClock.java`. |
-| **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. |
-| **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. |
+| ✅ **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. Landed in `UIFormEditor` (clock field, delta advance in the offline branch). The client starts and runs; the rest pose and moving-while-playing are not yet verified in game (checked in Ph5). |
+| ✅ **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. Landed in `modifiers/ui/stack/UIModifierPreviewControls.java`, mounted by `UIModifierStackPanel` under the list; the clock reaches it from `UIModifiersFormPanel.startEdit`. In-game check pending (Ph5). |
 | **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. |
-| **Ph4** | Strings: five keys in `en_us` and `es_es`; `organize_lang` | Keys resolve in both languages. Other languages show English. |
+| 🟨 **Ph4** (partial, landed with Ph2) | Strings in `en_us` and `es_es` | Three new keys (`modifiers.preview.restart`, `.tick`, `.window`). Play/pause reuses the existing `bbs.ui.camera.editor.keys.editor.plause` ("Play/pause"), so no fifth key. Other languages fall back to English by design. `organize_lang` not run (its parity reference is the legacy `src/main` file). |
 | **Ph5** | Verification (§8) | All checks pass in game. |
 
 Each phase must compile with `./gradlew compileClientJava`, and the final state must pass `./gradlew runClient`.

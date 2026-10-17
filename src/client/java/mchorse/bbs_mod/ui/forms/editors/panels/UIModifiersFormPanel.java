@@ -31,5 +31,6 @@ public class UIModifiersFormPanel extends UIFormPanel
     {
         super.startEdit(form);
         this.stack.setForm(form);
+        this.stack.setPreviewClock(this.editor != null && this.editor.editor != null ? this.editor.editor.getPreviewClock() : null);
     }
 }
