@@ -34,6 +34,19 @@ public class ActionPlayback
         this.priority = priority;
     }
 
+    /** Refreshes configuration without sharing keyframe data or restarting the animation. */
+    public void configure(ActionConfig config)
+    {
+        float remaining = this.config.fade > 0F ? this.fade / this.config.fade : 0F;
+        boolean fading = this.isFading();
+        this.config = config.copy();
+        this.setSpeed(1D);
+        if (fading)
+        {
+            this.fade = Math.max(0, Math.round(this.config.fade * Math.min(1F, remaining)));
+        }
+    }
+
     /* Action playback control methods */
 
     /**
