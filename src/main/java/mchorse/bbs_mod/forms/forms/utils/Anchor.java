@@ -1,7 +1,10 @@
 package mchorse.bbs_mod.forms.forms.utils;
 
 import mchorse.bbs_mod.data.IMapSerializable;
+import mchorse.bbs_mod.data.MatrixData;
 import mchorse.bbs_mod.data.types.MapType;
+
+import org.joml.Matrix4f;
 
 public class Anchor implements IMapSerializable
 {
@@ -11,6 +14,10 @@ public class Anchor implements IMapSerializable
     public String attachment = "";
     public boolean translate = false;
     public boolean scale = false;
+    public boolean world = false;
+    public boolean instant = false;
+
+    public final Matrix4f offset = new Matrix4f();
 
     /* Interpolation data */
     public Anchor previous;
@@ -39,7 +46,11 @@ public class Anchor implements IMapSerializable
 
     public Anchor copy()
     {
-        return new Anchor(this.replay, this.attachment, this.translate, this.scale);
+        Anchor copy = new Anchor(this.replay, this.attachment, this.translate, this.scale);
+        copy.offset.set(this.offset);
+        copy.world = this.world;
+        copy.instant = this.instant;
+        return copy;
     }
 
     @Override
@@ -55,7 +66,10 @@ public class Anchor implements IMapSerializable
             return this.replay == anchor.replay
                 && this.attachment.equals(anchor.attachment)
                 && this.translate == anchor.translate
-                && this.scale == anchor.scale;
+                && this.scale == anchor.scale
+                && this.offset.equals(anchor.offset)
+                && this.world == anchor.world
+                && this.instant == anchor.instant;
         }
 
         return false;
@@ -64,10 +78,20 @@ public class Anchor implements IMapSerializable
     @Override
     public void fromData(MapType data)
     {
-        this.replay = data.getInt("actor");
+        this.replay = data.getInt("actor", NO_ATTACHMENT);
         this.attachment = data.getString("attachment");
         this.translate = data.getBool("translate", false);
         this.scale = data.getBool("scale", false);
+        this.offset.set(MatrixData.fromData(data.getList("offset")));
+        this.world = data.getBool("world", false);
+        this.instant = data.getBool("instant", false);
+        if (this.world)
+        {
+            this.replay = NO_ATTACHMENT;
+            this.attachment = "";
+        }
+        this.previous = null;
+        this.x = 0F;
     }
 
     @Override
@@ -77,5 +101,17 @@ public class Anchor implements IMapSerializable
         data.putString("attachment", this.attachment);
         data.putBool("translate", this.translate);
         data.putBool("scale", this.scale);
+        if (this.world)
+        {
+            data.putBool("world", true);
+        }
+        if (this.instant)
+        {
+            data.putBool("instant", true);
+        }
+        if (!this.offset.equals(new Matrix4f()))
+        {
+            data.put("offset", MatrixData.toData(this.offset));
+        }
     }
 }

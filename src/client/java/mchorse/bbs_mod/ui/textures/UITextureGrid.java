@@ -1,15 +1,17 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.graphics.window.Window;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IFocusedUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.utils.ScrollFade;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
+
+import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -18,7 +20,7 @@ import java.util.List;
 /**
  * Center mosaic grid of folder and texture cards with zoom, selection, and navigation.
  */
-public class UITextureGrid extends UIScrollView
+public class UITextureGrid extends UIScrollView implements IFocusedUIElement
 {
     public static final int GAP = 6;
     public static final int PADDING = 6;
@@ -27,6 +29,7 @@ public class UITextureGrid extends UIScrollView
     public static final int DEFAULT_CELL = 76;
 
     private final UITextureBrowser browser;
+    private boolean focused;
     private int cellSize = DEFAULT_CELL;
     private final List<TextureEntry> selected = new ArrayList<>();
     private final ScrollFade fade = new ScrollFade();
@@ -39,6 +42,37 @@ public class UITextureGrid extends UIScrollView
         this.scroll.scrollItemSize = 1;
         this.scroll.scrollSpeed = 40;
         this.context(this::buildContextMenu);
+    }
+
+    @Override
+    public boolean isFocused()
+    {
+        return this.focused;
+    }
+
+    @Override
+    public void focus(UIContext context)
+    {
+        this.focused = true;
+    }
+
+    @Override
+    public void unfocus(UIContext context)
+    {
+        this.focused = false;
+    }
+
+    @Override
+    public void selectAll(UIContext context)
+    {
+        this.selected.clear();
+        this.selected.addAll(this.browser.getEntries());
+    }
+
+    @Override
+    public void unselect(UIContext context)
+    {
+        this.clearSelection();
     }
 
     public int getCellSize()
@@ -136,6 +170,7 @@ public class UITextureGrid extends UIScrollView
             long now = System.currentTimeMillis();
             boolean doubleClick = clicked != null && clicked == this.lastClickedEntry && (now - this.lastClickTime < 400L);
 
+            context.focus(this);
             this.lastClickTime = now;
             this.lastClickedEntry = clicked;
 
@@ -166,6 +201,47 @@ public class UITextureGrid extends UIScrollView
         }
 
         return super.subMouseClicked(context);
+    }
+
+    @Override
+    public boolean subKeyPressed(UIContext context)
+    {
+        if (!this.isFocused() || this.browser.isCurrentTabEditor())
+        {
+            return super.subKeyPressed(context);
+        }
+        List<TextureEntry> entries = this.browser.getEntries();
+        if (entries.isEmpty())
+        {
+            return super.subKeyPressed(context);
+        }
+        int columns = Math.max(1, (this.area.w - PADDING * 2 - this.scroll.getScrollbarWidth() + GAP) / (this.cellSize + GAP));
+        int current = this.selected.isEmpty() ? 0 : Math.max(0, entries.indexOf(this.selected.get(this.selected.size() - 1)));
+        int delta = 0;
+        if (context.isPressed(GLFW.GLFW_KEY_LEFT)) delta = -1;
+        else if (context.isPressed(GLFW.GLFW_KEY_RIGHT)) delta = 1;
+        else if (context.isPressed(GLFW.GLFW_KEY_UP)) delta = -columns;
+        else if (context.isPressed(GLFW.GLFW_KEY_DOWN)) delta = columns;
+        else if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+        {
+            this.openEntry(entries.get(current));
+            return true;
+        }
+        else if (context.isPressed(GLFW.GLFW_KEY_F2))
+        {
+            this.browser.renameSelected();
+            return true;
+        }
+        if (delta != 0)
+        {
+            int index = Math.max(0, Math.min(entries.size() - 1, current + delta));
+            this.select(entries.get(index), Window.isShiftPressed());
+            int top = PADDING + index / columns * (this.cellSize + GAP);
+            if (top < this.scroll.getScroll()) this.scroll.setScroll(top);
+            else if (top + this.cellSize > this.scroll.getScroll() + this.area.h) this.scroll.setScroll(top + this.cellSize - this.area.h);
+            return true;
+        }
+        return super.subKeyPressed(context);
     }
 
     @Override
@@ -255,11 +331,11 @@ public class UITextureGrid extends UIScrollView
 
             if (entry.folder())
             {
-                menu.action(Icons.ADD, L10n.lang("bbs.ui.textures.browser.open_in_new_tab"), () -> this.browser.openTab(entry.link()));
+                menu.action(Icons.ADD, UIKeys.TEXTURES_BROWSER_OPEN_IN_NEW_TAB, () -> this.browser.openTab(entry.link()));
 
                 boolean pinned = TexturePins.isPinned(entry.link());
 
-                menu.action(Icons.BOOKMARK, pinned ? L10n.lang("bbs.ui.textures.browser.unpin") : L10n.lang("bbs.ui.textures.browser.pin"), () ->
+                menu.action(Icons.BOOKMARK, pinned ? UIKeys.TEXTURES_BROWSER_UNPIN : UIKeys.TEXTURES_BROWSER_PIN, () ->
                 {
                     TexturePins.toggle(entry.link());
                     this.browser.tree.rebuild();
@@ -267,7 +343,8 @@ public class UITextureGrid extends UIScrollView
             }
             else
             {
-                menu.action(Icons.COPY, UIKeys.GENERAL_COPY, () -> Window.setClipboard(entry.link().toString()));
+                menu.action(Icons.COPY, UIKeys.GENERAL_COPY, this.browser::copySelected);
+                menu.action(Icons.CUT, UIKeys.GENERAL_CUT, this.browser::cutSelected);
                 menu.action(Icons.DUPE, UIKeys.GENERAL_DUPE, () -> this.browser.duplicateSelected());
                 menu.action(Icons.EDIT, UIKeys.GENERAL_EDIT, () -> this.browser.openInEditor(entry.link()));
             }

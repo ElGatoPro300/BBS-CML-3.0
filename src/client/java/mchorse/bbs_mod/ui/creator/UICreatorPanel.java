@@ -23,20 +23,23 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 import java.util.Set;
 
 /**
  * UICreatorPanel — Main visual UI builder and playground dashboard panel.
  *
- * <p>Acts as an orchestrator wiring the canvas viewport, component palette,
- * hierarchy inspector, properties sidebar, code exporter, and live screen capture.</p>
+ * <p>Acts as an orchestrator wiring the canvas viewport, horizontal toolbar,
+ * hierarchy inspector, resizable splitter, flexible properties sidebar, and code exporter.</p>
  */
 public class UICreatorPanel extends UIDashboardPanel
 {
     public UIElement topBar;
-    public UICreatorPalette palette;
+    public UICreatorToolbar toolbar;
     public UICreatorCanvas canvas;
     public UICreatorHierarchyPanel hierarchy;
+    public UICreatorSplitter splitter;
     public UICreatorPropertiesPanel properties;
     public final UICreatorHistory history = new UICreatorHistory();
 
@@ -48,6 +51,7 @@ public class UICreatorPanel extends UIDashboardPanel
     public String projectTitle = UIKeys.UI_CREATOR_CUSTOM_UI.get();
     private IKey projectTitleKey = UIKeys.UI_CREATOR_CUSTOM_UI;
     private String originalProjectTitle = this.projectTitle;
+    private float splitRatio = 0.40F;
 
     public UICreatorPanel(UIDashboard dashboard)
     {
@@ -195,17 +199,17 @@ public class UICreatorPanel extends UIDashboardPanel
             resetView
         );
 
-        /* Left: Palette */
-        this.palette = new UICreatorPalette(this::spawnElement);
-        this.palette.relative(this).y(26).w(140).h(1F, -26);
+        /* Horizontal Toolbar Strip */
+        this.toolbar = new UICreatorToolbar(this);
+        this.toolbar.relative(this).y(26).w(1F).h(26);
 
-        /* Center: Canvas Viewport */
+        /* Center: Canvas Viewport (expanded to x=0, gaining 140px width) */
         this.canvas = new UICreatorCanvas();
-        this.canvas.relative(this).x(140).y(26).w(1F, -340).h(1F, -26);
+        this.canvas.relative(this).x(0).y(52).w(1F, -220).h(1F, -52);
 
-        /* Right: Hierarchy & Properties */
+        /* Right: Hierarchy, Splitter & Flexible Properties */
         UIElement rightSide = new UIElement();
-        rightSide.relative(this).x(1F, -200).y(26).w(200).h(1F, -26);
+        rightSide.relative(this).x(1F, -220).y(26).w(220).h(1F, -26);
 
         this.hierarchy = new UICreatorHierarchyPanel(
             (elem) ->
@@ -215,7 +219,18 @@ public class UICreatorPanel extends UIDashboardPanel
             },
             this::deleteSelected
         );
-        this.hierarchy.relative(rightSide).w(1F).h(0.42F);
+        this.hierarchy.relative(rightSide).w(1F).h(this.splitRatio);
+
+        this.splitter = new UICreatorSplitter((ratioVal) ->
+        {
+            this.splitRatio = ratioVal;
+            this.hierarchy.h(this.splitRatio);
+            this.splitter.y(this.splitRatio);
+            this.properties.y(this.splitRatio, 6).h(1F - this.splitRatio, -6);
+            rightSide.resize();
+        });
+        this.splitter.setSplit(this.splitRatio);
+        this.splitter.relative(rightSide).y(this.splitRatio).w(1F).h(6);
 
         this.properties = new UICreatorPropertiesPanel(
             this.canvas.content,
@@ -224,16 +239,24 @@ public class UICreatorPanel extends UIDashboardPanel
                 this.hierarchy.rebuild(this.canvas.content);
             }
         );
-        this.properties.relative(rightSide).y(0.42F).w(1F).h(0.58F);
+        this.properties.relative(rightSide).y(this.splitRatio, 6).w(1F).h(1F - this.splitRatio, -6);
 
-        rightSide.add(this.hierarchy, this.properties);
+        rightSide.add(this.hierarchy, this.splitter, this.properties);
 
-        /* Connect canvas selection sync */
+        /* Connect canvas selection sync and event hooks */
         this.canvas.setOnSelectionChanged((elem) ->
         {
             this.hierarchy.select(elem);
             this.properties.setTarget(elem);
         });
+
+        this.canvas.setOnElementSpawned((elem) ->
+        {
+            this.hierarchy.rebuild(this.canvas.content);
+            this.properties.setTarget(elem);
+        });
+
+        this.canvas.setOnSceneModified(this::saveHistoryState);
 
         this.canvas.gizmo.setOnChange(() ->
         {
@@ -241,7 +264,7 @@ public class UICreatorPanel extends UIDashboardPanel
             this.properties.syncFromTarget();
         });
 
-        this.add(this.topBar, this.palette, this.canvas, rightSide);
+        this.add(this.topBar, this.toolbar, this.canvas, rightSide);
     }
 
     public void clearCanvas()
@@ -288,10 +311,24 @@ public class UICreatorPanel extends UIDashboardPanel
     public void refreshHierarchy()
     {
         this.hierarchy.rebuild(this.canvas.content);
+        if (this.canvas.getSelectedElement() != null)
+        {
+            this.hierarchy.select(this.canvas.getSelectedElement());
+        }
     }
 
-    private void spawnElement(UIElement element)
+    public void spawnElement(UIElement element)
     {
+        this.spawnElementAt(element, -1, -1);
+    }
+
+    public void spawnElementAt(UIElement element, int localX, int localY)
+    {
+        if (element == null)
+        {
+            return;
+        }
+
         this.saveHistoryState();
 
         UIElement selected = this.canvas.getSelectedElement();
@@ -302,14 +339,17 @@ public class UICreatorPanel extends UIDashboardPanel
         int ew = element.getFlex().w.offset > 0 ? element.getFlex().w.offset : (element.area.w > 0 ? element.area.w : 80);
         int eh = element.getFlex().h.offset > 0 ? element.getFlex().h.offset : (element.area.h > 0 ? element.area.h : 20);
 
-        int spawnX = Math.max(10, (targetW - ew) / 2 + (int) (Math.random() * 40 - 20));
-        int spawnY = Math.max(10, (targetH - eh) / 2 + (int) (Math.random() * 40 - 20));
+        int targetOriginX = targetContainer.area.x;
+        int targetOriginY = targetContainer.area.y;
+
+        int spawnX = localX >= 0 ? (localX - targetOriginX) : Math.max(10, (targetW - ew) / 2 + (int) (Math.random() * 40 - 20));
+        int spawnY = localY >= 0 ? (localY - targetOriginY) : Math.max(10, (targetH - eh) / 2 + (int) (Math.random() * 40 - 20));
 
         element.relative(targetContainer).xy(spawnX, spawnY);
         targetContainer.add(element);
 
         this.canvas.select(element);
-        this.hierarchy.rebuild(this.canvas.content);
+        this.refreshHierarchy();
         this.properties.setTarget(element);
         this.canvas.resize();
     }
@@ -393,26 +433,34 @@ public class UICreatorPanel extends UIDashboardPanel
 
     public void duplicateSelected()
     {
-        UIElement selected = this.canvas.getSelectedElement();
+        Set<UIElement> multi = this.canvas.getMultiSelection();
 
-        if (selected != null)
+        if (!multi.isEmpty())
         {
             this.saveHistoryState();
-            MapType data = UICreatorExporter.elementToData(selected);
-            UIElement copy = UICreatorImporter.elementFromData(data);
-
-            if (copy != null)
+            List<UIElement> dupes = UICreatorOperations.duplicateElements(multi, this.canvas.content);
+            if (!dupes.isEmpty())
             {
-                UIElement parent = selected.hasParent() ? selected.getParent() : this.canvas.content;
-                int ox = selected.getFlex().x.offset + 10;
-                int oy = selected.getFlex().y.offset + 10;
+                this.canvas.select(dupes.get(0));
+            }
+            this.refreshHierarchy();
+            this.properties.setTarget(this.canvas.getSelectedElement());
+            this.canvas.resize();
+        }
+        else
+        {
+            UIElement selected = this.canvas.getSelectedElement();
 
-                copy.relative(parent).xy(ox, oy);
-                parent.add(copy);
-
-                this.canvas.select(copy);
-                this.hierarchy.rebuild(this.canvas.content);
-                this.properties.setTarget(copy);
+            if (selected != null)
+            {
+                this.saveHistoryState();
+                List<UIElement> dupes = UICreatorOperations.duplicateElements(Collections.singleton(selected), this.canvas.content);
+                if (!dupes.isEmpty())
+                {
+                    this.canvas.select(dupes.get(0));
+                }
+                this.refreshHierarchy();
+                this.properties.setTarget(this.canvas.getSelectedElement());
                 this.canvas.resize();
             }
         }
@@ -428,7 +476,7 @@ public class UICreatorPanel extends UIDashboardPanel
             if (c != null)
             {
                 this.canvas.select(c);
-                this.hierarchy.rebuild(this.canvas.content);
+                this.refreshHierarchy();
                 this.canvas.resize();
             }
         }
@@ -516,6 +564,67 @@ public class UICreatorPanel extends UIDashboardPanel
             if (context.isPressed(GLFW.GLFW_KEY_G))
             {
                 this.groupSelected();
+
+                return true;
+            }
+
+            if (context.isPressed(GLFW.GLFW_KEY_C))
+            {
+                Set<UIElement> multi = this.canvas.getMultiSelection();
+
+                if (!multi.isEmpty())
+                {
+                    UICreatorOperations.copyElements(multi);
+                }
+                else if (this.canvas.getSelectedElement() != null)
+                {
+                    UICreatorOperations.copyElement(this.canvas.getSelectedElement());
+                }
+
+                return true;
+            }
+
+            if (context.isPressed(GLFW.GLFW_KEY_V))
+            {
+                if (UICreatorOperations.hasClipboard())
+                {
+                    this.saveHistoryState();
+                    List<UIElement> pasted = UICreatorOperations.pasteElements(this.canvas.content, -1, -1);
+
+                    if (!pasted.isEmpty())
+                    {
+                        this.canvas.select(pasted.get(0));
+                        this.refreshHierarchy();
+                        this.properties.setTarget(pasted.get(0));
+                    }
+                }
+
+                return true;
+            }
+
+            if (context.isPressed(GLFW.GLFW_KEY_X))
+            {
+                Set<UIElement> multi = this.canvas.getMultiSelection();
+
+                if (!multi.isEmpty())
+                {
+                    this.saveHistoryState();
+                    UICreatorOperations.copyElements(multi);
+                    this.deleteSelected();
+                }
+                else if (this.canvas.getSelectedElement() != null)
+                {
+                    this.saveHistoryState();
+                    UICreatorOperations.copyElement(this.canvas.getSelectedElement());
+                    this.deleteSelected();
+                }
+
+                return true;
+            }
+
+            if (context.isPressed(GLFW.GLFW_KEY_A))
+            {
+                this.canvas.selectAll();
 
                 return true;
             }
