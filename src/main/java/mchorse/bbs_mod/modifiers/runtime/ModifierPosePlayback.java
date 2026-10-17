@@ -182,7 +182,7 @@ public final class ModifierPosePlayback
             return;
         }
 
-        ModifierHostChain chain = ModifierHostChain.of(form);
+        ModifierHostChain chain = form.modifierPlayback.hostChain(form);
 
         for (int i = 0; i < chain.depth(); i++)
         {

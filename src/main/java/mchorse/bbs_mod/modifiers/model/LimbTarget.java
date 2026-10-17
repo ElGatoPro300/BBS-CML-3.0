@@ -102,6 +102,16 @@ public final class LimbTarget
     }
 
     /**
+     * Chain prefix of the body part {@code partId} below {@code parentPrefix}
+     * (e.g. {@code "" + 3 -> "bp/3/"}); a target id is a prefix plus
+     * {@code limb/<bone>} or {@code self}.
+     */
+    public static String childPrefix(String parentPrefix, String partId)
+    {
+        return parentPrefix + BODY_PART_SEGMENT + SEPARATOR + partId + SEPARATOR;
+    }
+
+    /**
      * Canonical id of a bone of the owner form: the text of
      * {@code ofBone(List.of(), bone).format()} without the allocation, for
      * per-frame playback.

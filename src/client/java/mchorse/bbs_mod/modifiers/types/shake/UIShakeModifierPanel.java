@@ -173,14 +173,14 @@ public class UIShakeModifierPanel extends UIModifierPanel
 
         this.limbPhaseRow.removeFromParent();
 
-        if (this.animatableSink == null || this.bones.getParent() != this)
+        if (this.animatableSink == null || this.limbSelector.getParent() != this)
         {
             this.limbPhaseRow.setVisible(false);
 
             return;
         }
 
-        this.addAfter(this.bones, this.limbPhaseRow);
+        this.addAfter(this.limbSelector, this.limbPhaseRow);
         this.refreshLimbPhaseChrome();
     }
 
@@ -193,13 +193,13 @@ public class UIShakeModifierPanel extends UIModifierPanel
 
         boolean offer = this.animatableSink != null
             && this.shake != null
-            && this.bones.getParent() == this;
+            && this.limbSelector.getParent() == this;
         String focus = this.bones.getFocusedId();
         boolean show = offer && !focus.isEmpty() && this.isLimbChecked(focus);
 
-        if (offer && this.limbPhaseRow.getParent() != this && this.bones.getParent() == this)
+        if (offer && this.limbPhaseRow.getParent() != this && this.limbSelector.getParent() == this)
         {
-            this.addAfter(this.bones, this.limbPhaseRow);
+            this.addAfter(this.limbSelector, this.limbPhaseRow);
         }
 
         if (!offer && this.limbPhaseRow.getParent() == this)

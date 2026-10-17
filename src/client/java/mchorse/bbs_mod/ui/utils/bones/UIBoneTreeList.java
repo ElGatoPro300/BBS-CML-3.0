@@ -14,7 +14,6 @@ import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
 import mchorse.bbs_mod.ui.framework.tooltips.ITooltip;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -41,7 +40,6 @@ public class UIBoneTreeList extends UIStringList
     private static final int CHECK_COL = 14;
     private static final int CHECK_SIZE = 8;
     private static final int CHECK_PAD = 3;
-    private static final int DRILL_W = 14;
     /** Soft primary fill for checked boxes (membership). */
     private static final float CHECK_FILL_ALPHA = 0.55F;
     /** Stronger primary row wash for the focused limb. */
@@ -49,9 +47,6 @@ public class UIBoneTreeList extends UIStringList
 
     private static final int MARKER = 4;
     private static final int MARKER_GAP = 2;
-
-    /** Navigation row id for modifier limb subtrees (not a selectable target). */
-    public static final String BACK_ID = "..";
 
     public record Marker(int color, boolean small)
     {
@@ -71,9 +66,6 @@ public class UIBoneTreeList extends UIStringList
     private String focusedId = "";
     private Consumer<String> focusCallback;
     private final Set<String> orphans = new HashSet<>();
-    private final Set<String> drillable = new HashSet<>();
-    private Consumer<String> onDrill;
-    private Runnable onBack;
     private Function<String, IKey> orphanSuffix;
 
     public UIBoneTreeList(Consumer<List<String>> callback)
@@ -153,7 +145,7 @@ public class UIBoneTreeList extends UIStringList
 
     public void setFocusedId(String id)
     {
-        if (id == null || BACK_ID.equals(id))
+        if (id == null)
         {
             id = "";
         }
@@ -195,33 +187,9 @@ public class UIBoneTreeList extends UIStringList
         return this;
     }
 
-    public UIBoneTreeList drillable(Collection<String> ids, Consumer<String> onDrill)
-    {
-        this.drillable.clear();
-
-        if (ids != null)
-        {
-            this.drillable.addAll(ids);
-        }
-
-        this.onDrill = onDrill;
-
-        return this;
-    }
-
-    public UIBoneTreeList onBack(Runnable onBack)
-    {
-        this.onBack = onBack;
-
-        return this;
-    }
-
     public void clearNavChrome()
     {
         this.orphans.clear();
-        this.drillable.clear();
-        this.onDrill = null;
-        this.onBack = null;
         this.orphanSuffix = null;
     }
 
@@ -266,23 +234,6 @@ public class UIBoneTreeList extends UIStringList
             {
                 String element = this.list.get(index);
 
-                if (BACK_ID.equals(element))
-                {
-                    if (this.onBack != null)
-                    {
-                        this.onBack.run();
-                    }
-
-                    return true;
-                }
-
-                if (this.onDrill != null && this.drillable.contains(element) && this.isDrillHit(context, element, index))
-                {
-                    this.onDrill.accept(element);
-
-                    return true;
-                }
-
                 if (this.checks && this.rowFocus)
                 {
                     if (this.isCheckHit(context, index))
@@ -311,11 +262,6 @@ public class UIBoneTreeList extends UIStringList
     @Override
     protected void applySelectionOnClick(int index)
     {
-        if (this.exists(index) && BACK_ID.equals(this.list.get(index)))
-        {
-            return;
-        }
-
         if (!this.checks)
         {
             super.applySelectionOnClick(index);
@@ -330,10 +276,7 @@ public class UIBoneTreeList extends UIStringList
 
             for (int i = first + increment; i != index + increment; i += increment)
             {
-                if (!BACK_ID.equals(this.list.get(i)))
-                {
-                    this.addIndex(i);
-                }
+                this.addIndex(i);
             }
 
             this.addIndex(index);
@@ -567,11 +510,10 @@ public class UIBoneTreeList extends UIStringList
         int depth = meta == null ? 0 : meta.depth;
         int h = this.scroll.scrollItemSize;
         int guideX = x + this.checkColumnWidth();
-        boolean back = BACK_ID.equals(element);
         boolean orphan = this.orphans.contains(element);
         boolean focused = this.rowFocus && this.isFocused(element);
 
-        if (focused && !back && !orphan)
+        if (focused && !orphan)
         {
             int wash = BBSSettings.primaryColor != null
                 ? Colors.setA(BBSSettings.primaryColor.get(), FOCUS_ROW_ALPHA)
@@ -585,12 +527,12 @@ public class UIBoneTreeList extends UIStringList
             context.batcher.box(x, y, x + this.area.w, y + h, Colors.setA(Colors.RED, 0.35F));
         }
 
-        if (this.checks && !back)
+        if (this.checks)
         {
             this.renderCheckbox(context, x, y, h, selected);
         }
 
-        if (meta != null && !back)
+        if (meta != null)
         {
             TreeGuides.render(context.batcher, guideX, y, h, depth, meta.lines, meta.last, x + this.rowContentX(element), ROW_PADDING, INDENT, GUIDE_COLOR);
         }
@@ -612,16 +554,6 @@ public class UIBoneTreeList extends UIStringList
         boolean lit = hover || focused || (!this.rowFocus && selected);
         int color = orphan ? Colors.RED : (this.isDisabled(element) ? Colors.GRAY : (lit ? Colors.WHITE : Colors.LIGHTEST_GRAY));
         int textX = x + this.rowContentX(element);
-        boolean canDrill = !back && this.drillable.contains(element);
-
-        if (canDrill)
-        {
-            int iconTint = hover ? Colors.WHITE : Colors.setA(Colors.WHITE, 0.55F);
-
-            context.batcher.icon(Icons.ADD, iconTint, textX, y + (h - 16) / 2);
-            textX += DRILL_W;
-        }
-
         int right = this.renderMarkers(context, element, x, y, h);
 
         if (right < x + this.area.w)
@@ -630,19 +562,6 @@ public class UIBoneTreeList extends UIStringList
         }
 
         context.batcher.textShadow(label, textX, y + (h - context.batcher.getFont().getHeight()) / 2, color);
-    }
-
-    private boolean isDrillHit(UIContext context, String element, int listIndex)
-    {
-        int h = this.scroll.scrollItemSize;
-        int row = this.getHoveredIndex(context);
-        int y = this.area.y + row * h - (int) this.scroll.getScroll();
-        int textX = this.area.x + this.rowContentX(element);
-
-        return this.exists(listIndex)
-            && row >= 0
-            && context.mouseX >= textX && context.mouseX < textX + DRILL_W
-            && context.mouseY >= y && context.mouseY < y + h;
     }
 
     private boolean isCheckHit(UIContext context, int listIndex)

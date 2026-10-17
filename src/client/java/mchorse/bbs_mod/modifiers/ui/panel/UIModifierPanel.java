@@ -1,16 +1,12 @@
 package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.forms.forms.ModelForm;
-import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
-import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -20,6 +16,8 @@ import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingFromFormValue;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
+import mchorse.bbs_mod.modifiers.ui.limb.UIFormTreeSelector;
+import mchorse.bbs_mod.modifiers.ui.limb.UIModifierLimbSelector;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierCompanionFoldPolicy;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -60,6 +58,7 @@ public abstract class UIModifierPanel extends UIElement
     public final UIModifierComponentMaskSection componentMask;
     public final UILabel limbsLabel;
     public final UIBoneTreeList bones;
+    public final UIModifierLimbSelector limbSelector;
     public final UITrackpad limbWeight;
     public final UIButton addReplayBinding;
     public final UIModifierReplayBindingsSection replayBindings;
@@ -87,8 +86,8 @@ public abstract class UIModifierPanel extends UIElement
     private UIElement scopeRow;
     /** Compact-only limb weight row under the bone tree. */
     private UIElement limbWeightRow;
-    /** {@code null} at root; otherwise {@code limb/&lt;bone&gt;} for the drilled view. */
-    private String limbNavPath;
+    /** Body-part chain of the form picked in the limb tree ({@code ""} = owner form). */
+    private String limbNodePrefix = "";
     /** Last bound modifier instance — focus resets when this changes. */
     private String boundInstanceId = "";
 
@@ -165,7 +164,9 @@ public abstract class UIModifierPanel extends UIElement
             this.onLimbSelectionChanged();
         });
         this.bones.background();
-        this.bones.h(UIStringList.DEFAULT_HEIGHT * BONE_ROWS);
+        this.limbSelector = new UIModifierLimbSelector(
+            this.bones, UIStringList.DEFAULT_HEIGHT * BONE_ROWS, this::onLimbNodeSelected
+        );
 
         this.limbWeight = new UITrackpad((v) -> this.writeFocusedLimbWeight(v.floatValue()));
         this.limbWeight.limit(0D, 1D);
@@ -339,9 +340,9 @@ public abstract class UIModifierPanel extends UIElement
         if (wantLimb)
         {
             this.addAfter(after, this.limbsLabel);
-            this.addAfter(this.limbsLabel, this.bones);
+            this.addAfter(this.limbsLabel, this.limbSelector);
             this.limbsLabel.setVisible(true);
-            this.bones.setVisible(true);
+            this.limbSelector.setVisible(true);
             this.mountLimbWeightRow();
             this.onLimbTreeMounted();
         }
@@ -476,7 +477,7 @@ public abstract class UIModifierPanel extends UIElement
     public void setForm(Form form)
     {
         this.form = form;
-        this.limbNavPath = null;
+        this.limbNodePrefix = "";
     }
 
     /**
@@ -558,7 +559,7 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.modifier = modifier;
-        this.limbNavPath = null;
+        this.limbNodePrefix = "";
         this.suppressTargetSync = true;
 
         try
@@ -610,7 +611,7 @@ public abstract class UIModifierPanel extends UIElement
         ModifierScope next = supported.get((index + 1) % supported.size());
 
         this.applyScope(next);
-        this.limbNavPath = null;
+        this.limbNodePrefix = "";
         this.refreshScopeChrome();
     }
 
@@ -844,7 +845,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             for (String id : visible)
             {
-                if (id == null || id.isEmpty() || UIBoneTreeList.BACK_ID.equals(id))
+                if (id == null || id.isEmpty())
                 {
                     continue;
                 }
@@ -898,7 +899,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (!wantLimb)
         {
-            this.limbNavPath = null;
+            this.limbNodePrefix = "";
             this.bones.clear();
             this.bones.clearNavChrome();
         }
@@ -927,7 +928,7 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.onLimbTreeRemoved();
         this.limbsLabel.removeFromParent();
-        this.bones.removeFromParent();
+        this.limbSelector.removeFromParent();
         this.limbWeightRow.removeFromParent();
     }
 
@@ -935,14 +936,14 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.limbWeightRow.removeFromParent();
 
-        if (!this.shouldOfferCompactLimbWeight() || this.bones.getParent() != this)
+        if (!this.shouldOfferCompactLimbWeight() || this.limbSelector.getParent() != this)
         {
             this.limbWeightRow.setVisible(false);
 
             return;
         }
 
-        this.addAfter(this.bones, this.limbWeightRow);
+        this.addAfter(this.limbSelector, this.limbWeightRow);
         this.refreshLimbWeightChrome();
     }
 
@@ -986,13 +987,13 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         boolean offer = this.shouldOfferCompactLimbWeight()
-            && this.bones.getParent() == this;
+            && this.limbSelector.getParent() == this;
         String focus = this.bones.getFocusedId();
         boolean checked = offer && !focus.isEmpty() && this.isLimbChecked(focus);
 
-        if (offer && this.limbWeightRow.getParent() != this && this.bones.getParent() == this)
+        if (offer && this.limbWeightRow.getParent() != this && this.limbSelector.getParent() == this)
         {
-            this.addAfter(this.bones, this.limbWeightRow);
+            this.addAfter(this.limbSelector, this.limbWeightRow);
         }
 
         if (!offer && this.limbWeightRow.getParent() == this)
@@ -1112,22 +1113,9 @@ public abstract class UIModifierPanel extends UIElement
 
     private void fillBoneTree()
     {
-        if (LimbTarget.isOwnerBone(this.limbNavPath))
-        {
-            this.fillLimbSubtree(this.limbNavPath);
-        }
-        else
-        {
-            this.fillLimbRoot();
-        }
-    }
-
-    private void fillLimbRoot()
-    {
         boolean previous = this.suppressTargetSync;
 
         this.suppressTargetSync = true;
-        this.limbNavPath = null;
 
         try
         {
@@ -1135,32 +1123,18 @@ public abstract class UIModifierPanel extends UIElement
                 ? Collections.emptySet()
                 : this.modifier.targetFilter.targets.get();
 
-            if (this.form instanceof ModelForm modelForm)
-            {
-                ModelInstance instance = ModelFormRenderer.getModel(modelForm);
+            this.limbSelector.tree.setForm(this.form, this.limbNodePrefix);
 
-                if (instance != null && instance.model != null)
-                {
-                    ModifierLimbTreeFiller.fillRoot(
-                        this.bones,
-                        this.form,
-                        instance.model,
-                        instance.getEffectiveDisabledBones(),
-                        targets,
-                        this::drillIntoLimb
-                    );
-                    this.applySinkBoneChecks();
+            UIFormTreeSelector.Node node = this.limbSelector.tree.getSelected();
 
-                    return;
-                }
-            }
+            this.limbNodePrefix = node == null ? "" : node.prefix();
 
-            ModifierLimbTreeFiller.fillRoot(
+            ModifierLimbTreeFiller.fillNode(
                 this.bones,
-                this.form,
-                null,
+                node == null ? null : node.form(),
+                this.limbNodePrefix,
                 targets,
-                this::drillIntoLimb
+                ModifierLimbTreeFiller.resolveTree(this.form)
             );
             this.applySinkBoneChecks();
         }
@@ -1170,32 +1144,11 @@ public abstract class UIModifierPanel extends UIElement
         }
     }
 
-    private void fillLimbSubtree(String limbPath)
+    private void onLimbNodeSelected(UIFormTreeSelector.Node node)
     {
-        boolean previous = this.suppressTargetSync;
-
-        this.suppressTargetSync = true;
-        this.limbNavPath = limbPath;
-
-        try
-        {
-            Set<String> targets = this.modifier == null
-                ? Collections.emptySet()
-                : this.modifier.targetFilter.targets.get();
-
-            ModifierLimbTreeFiller.fillSubtree(
-                this.bones,
-                this.form,
-                limbPath,
-                targets,
-                this::navigateBack
-            );
-            this.applySinkBoneChecks();
-        }
-        finally
-        {
-            this.suppressTargetSync = previous;
-        }
+        this.limbNodePrefix = node.prefix();
+        this.bones.clearFocus();
+        this.fillBoneTree();
     }
 
     /**
@@ -1247,21 +1200,6 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         return this.animatableSink.readFloat("targets/" + limbPath, formDefault);
-    }
-
-    private void drillIntoLimb(String limbPath)
-    {
-        if (!LimbTarget.isOwnerBone(limbPath))
-        {
-            return;
-        }
-
-        this.fillLimbSubtree(limbPath);
-    }
-
-    private void navigateBack()
-    {
-        this.fillLimbRoot();
     }
 
     /**

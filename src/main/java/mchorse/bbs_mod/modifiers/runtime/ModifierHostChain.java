@@ -16,19 +16,33 @@ import java.util.List;
  * <p>A modifier owned by ancestor {@code k} reaches the host through targets
  * that start with {@link #prefixFrom(int) prefixFrom(k)}, e.g. {@code bp/3/limb/head}.
  * Hosts that are not nested share one empty instance (no allocation per frame).
+ * A host keeps its chain between calls; {@link #matches(Form)} tells whether the
+ * tree still has the same shape and body part ids.
  */
 public final class ModifierHostChain
 {
-    private static final ModifierHostChain EMPTY = new ModifierHostChain(Collections.emptyList(), new String[] {""});
+    private static final ModifierHostChain EMPTY = new ModifierHostChain(
+        Collections.emptyList(), Collections.emptyList(), new String[] {""}
+    );
 
     private final List<Form> ancestors;
+    /* parts.get(k) is the body part of ancestors.get(k) that leads towards the host. */
+    private final List<BodyPart> parts;
     /* prefixes[k] leads from ancestors[k] to the host; the last entry is "". */
     private final String[] prefixes;
+    private final String[] ids;
 
-    private ModifierHostChain(List<Form> ancestors, String[] prefixes)
+    private ModifierHostChain(List<Form> ancestors, List<BodyPart> parts, String[] prefixes)
     {
         this.ancestors = ancestors;
+        this.parts = parts;
         this.prefixes = prefixes;
+        this.ids = new String[parts.size()];
+
+        for (int i = 0; i < this.ids.length; i++)
+        {
+            this.ids[i] = parts.get(i).getId();
+        }
     }
 
     public static ModifierHostChain of(Form host)
@@ -39,7 +53,7 @@ public final class ModifierHostChain
         }
 
         List<Form> reversedOwners = new ArrayList<>();
-        List<String> reversedIds = new ArrayList<>();
+        List<BodyPart> reversedParts = new ArrayList<>();
         Form current = host;
 
         while (current.getParent() instanceof BodyPart part)
@@ -53,7 +67,7 @@ public final class ModifierHostChain
             }
 
             reversedOwners.add(owner);
-            reversedIds.add(part.getId());
+            reversedParts.add(part);
             current = owner;
         }
 
@@ -63,9 +77,16 @@ public final class ModifierHostChain
         }
 
         Collections.reverse(reversedOwners);
-        Collections.reverse(reversedIds);
+        Collections.reverse(reversedParts);
 
-        return new ModifierHostChain(reversedOwners, buildPrefixes(reversedIds));
+        List<String> ids = new ArrayList<>(reversedParts.size());
+
+        for (BodyPart part : reversedParts)
+        {
+            ids.add(part.getId());
+        }
+
+        return new ModifierHostChain(reversedOwners, reversedParts, buildPrefixes(ids));
     }
 
     /**
@@ -113,6 +134,36 @@ public final class ModifierHostChain
         }
 
         return false;
+    }
+
+    /**
+     * Whether this chain still describes {@code host}: same ancestors, same body
+     * parts with the same ids, and the root is still a root (allocation-free).
+     */
+    public boolean matches(Form host)
+    {
+        Form current = host;
+
+        for (int k = this.parts.size() - 1; k >= 0; k--)
+        {
+            BodyPart part = this.parts.get(k);
+
+            if (current == null || current.getParent() != part || !part.getId().equals(this.ids[k]))
+            {
+                return false;
+            }
+
+            BodyPartManager manager = part.getManager();
+
+            if (manager == null || manager.getOwner() != this.ancestors.get(k))
+            {
+                return false;
+            }
+
+            current = this.ancestors.get(k);
+        }
+
+        return current != null && !(current.getParent() instanceof BodyPart);
     }
 
     public int depth()

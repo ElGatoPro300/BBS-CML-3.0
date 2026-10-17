@@ -20,6 +20,8 @@ public final class ModifierPlaybackFrame
     private ModifierStack contextModifiers;
     private float tick;
     private boolean explicit;
+    /* Cached between calls; revalidated against the tree shape, never serialized. */
+    private ModifierHostChain hostChain;
 
     public void set(ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
@@ -47,6 +49,22 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = null;
         this.tick = 0F;
         this.explicit = false;
+    }
+
+    /**
+     * Ancestor chain of {@code host}, reused while the tree keeps its shape.
+     */
+    public ModifierHostChain hostChain(Form host)
+    {
+        ModifierHostChain chain = this.hostChain;
+
+        if (chain == null || !chain.matches(host))
+        {
+            chain = ModifierHostChain.of(host);
+            this.hostChain = chain;
+        }
+
+        return chain;
     }
 
     public boolean isExplicit()

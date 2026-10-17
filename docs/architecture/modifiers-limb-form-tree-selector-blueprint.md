@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph3 implemented ✅** (compile; in-game check pending), Ph4–Ph5 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph4 implemented ✅** (compile; in-game check pending), Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
@@ -72,6 +72,16 @@ Notes:
 - Film: `FilmModifierPlayback.applyTree` already arms every nested form with the replay context; relative paths are computed from the replay's root form (the owner of context modifiers). Bare names no longer match across forms (decision confirmed).
 - Offline form editor: `UIFormEditor#armPreviewTree` already arms nested forms with the preview clock; ancestors are resolved by the renderer, nothing to arm extra.
 
+### Ph4 implementation notes
+
+- `UIFormTreeSelector` (new, `modifiers/ui/limb`) is a small custom element, not `UIForms`: `UIList` has no horizontal scroll and `UIForms` draws a 3D thumbnail per row. It shows the owner form and its body-part forms with indentation, has a vertical scroll and a horizontal one (Shift + wheel or the bottom bar), selects with a click and never edits forms. Body parts without a form are skipped.
+- `UIModifierLimbSelector` (new) is the 50/50 container: tree on the left, the existing `UIBoneTreeList` (`UIModifierPanel#bones`) on the right. `UIModifierPanel#limbSelector` replaces `bones` as the mounted element (Shake's phase row hangs off it too). The panel only wires it: `fillBoneTree` rebuilds the tree and fills the list for the selected node; `limbNodePrefix` replaces the old `limbNavPath`.
+- `ModifierLimbTreeFiller` was rewritten around `fillNode` (a `self` row, the node's model bones, then red "not found" rows for targets that no longer resolve anywhere in the owner tree) and `resolveTree`. Bone ids are `prefix + limb/<bone>`, `self` is `prefix + self`. Target merging across views is unchanged (visible ids are replaced, the rest is kept), so selections on other forms survive switching nodes.
+- Orphans are listed in every node view; unchecking one removes it from the targets.
+- The `[+]` drill and back-row chrome was removed from `UIBoneTreeList` (nothing else used it).
+- New string: `limb_self` (en/es only, per D13). The panel shrank from 1291 to ~1230 lines.
+- Not done yet (Ph5): readable labels for long ids in the timeline tracks (D14), and any extra edge-case handling found in game.
+
 ### Ph3 implementation notes
 
 - `ModifierHostChain` (domain) resolves a host's ancestors (root first) and the `bp/<id>/…/` prefix from each ancestor down to the host; non-nested hosts share one empty instance. Renderers needed no change: they already pass `this.form`, whose parent links give the chain.
@@ -80,7 +90,7 @@ Notes:
 - `ModifierPlaybackFrame.shouldApply` also returns true when an ancestor owns modifiers, so a nested form with no modifiers of its own still gets moved.
 - Without keyed weights (`maps == null`) a prefixed stack is skipped when none of its targets starts with the prefix.
 - Behaviour changes: context-stack modifiers no longer apply their Form scope (or bare `limb/<bone>`) on nested forms in film; body parts without a bone are targetable; owner-level `self` works for Limb scope.
-- Possible follow-up: the chain is rebuilt on every `applyOrdered` call of a nested host (form transform, pose, each body part); cache it per frame if profiling shows it.
+- Ph4 cached the chain per host: `ModifierPlaybackFrame#hostChain` reuses it while `ModifierHostChain#matches` (allocation-free walk: same ancestors, same body parts and ids, root still a root) holds, so a nested host no longer allocates lists and prefix strings on each `applyOrdered` call.
 
 ### Why removing `stackPhase` also removes the sync problem
 
@@ -123,7 +133,7 @@ Each phase compiles with `./gradlew compileClientJava` and is tested in game bef
 | **Ph1** ✅ | Unified grammar: `LimbTarget` (legacy `ModifierLimbPaths` helpers removed in Ph2 once their consumers migrated). | Compiles; unit-style manual round-trips of paths. |
 | **Ph2** ✅ | Migrate consumers (weights, filter, keyframe paths, playback ids, limb tree filler/panel) and delete `ModifierLimbPaths`. | Film `targets/*` and `phase/limb/*` tracks still read/write; remove/promote cleans keys. |
 | **Ph3** ✅ | Ancestor playback in `ModifierPosePlayback` + renderer context. | Parent Shake on `bp/x/limb/arm_right` and `limb/arm_right` moves both arms with one wave; ordering of stacked modifiers respected; film and offline editor. |
-| **Ph4** | `UIFormTreeSelector`, `UIModifierLimbSelector`, filler refactor, `self` rows, scrolling. | Select bones across 5–6 nested forms in a few clicks; billboard shows `self`. |
+| **Ph4** ✅ | `UIFormTreeSelector`, `UIModifierLimbSelector`, filler refactor, `self` rows, scrolling. | Select bones across 5–6 nested forms in a few clicks; billboard shows `self`. |
 | **Ph5** | Red orphans, edge cases, docs, strings (en/es). | Delete a body part → target stays, shows "Not found". |
 
 ---
