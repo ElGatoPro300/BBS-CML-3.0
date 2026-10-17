@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.dashboard.textures;
 
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.texture.TextureUploadState;
 import mchorse.bbs_mod.textures.PixelRegion;
 import mchorse.bbs_mod.textures.TextureProject;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -79,13 +80,7 @@ public final class TextureCanvasSurface
             }
         }
 
-        int bound = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
-        int alignment = GL11.glGetInteger(GL11.GL_UNPACK_ALIGNMENT);
-        int rowLength = GL11.glGetInteger(GL11.GL_UNPACK_ROW_LENGTH);
-        int skipRows = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_ROWS);
-        int skipPixels = GL11.glGetInteger(GL11.GL_UNPACK_SKIP_PIXELS);
-
-        try
+        try (TextureUploadState state = new TextureUploadState())
         {
             GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, 1);
             GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, 0);
@@ -109,14 +104,6 @@ public final class TextureCanvasSurface
                 GL11.glTexSubImage2D(GL11.GL_TEXTURE_2D, 0, region.x(), region.y(), region.width(), region.height(),
                     GL11.GL_RGBA, GL11.GL_UNSIGNED_BYTE, bytes);
             }
-        }
-        finally
-        {
-            GL11.glPixelStorei(GL11.GL_UNPACK_ALIGNMENT, alignment);
-            GL11.glPixelStorei(GL11.GL_UNPACK_ROW_LENGTH, rowLength);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_ROWS, skipRows);
-            GL11.glPixelStorei(GL11.GL_UNPACK_SKIP_PIXELS, skipPixels);
-            GL11.glBindTexture(GL11.GL_TEXTURE_2D, bound);
         }
 
         this.dirty = null;
