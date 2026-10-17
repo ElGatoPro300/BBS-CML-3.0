@@ -44,6 +44,12 @@ public final class ModifiersConstants
      */
     public static final String SETTINGS_AUTO_FOLD_COMPANION_GROUPS_KEY = "auto_fold_companion_groups";
 
+    /**
+     * When true (default), the form tree of the Limbs scope selector draws a
+     * thumbnail of each form, like the form editor tree.
+     */
+    public static final String SETTINGS_SHOW_FORM_TREE_THUMBNAILS_KEY = "show_form_tree_thumbnails";
+
     /** Fold-key suffix for the Masks companion subgroup ({@code instanceId/masks}). */
     public static final String TRACK_FOLD_MASKS = "masks";
 

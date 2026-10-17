@@ -250,6 +250,8 @@
     "bbs.config.modifiers.enabled-comment": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
     "bbs.config.modifiers.show_companion_tracks": "Show companion tracks",
     "bbs.config.modifiers.show_companion_tracks-comment": "In multiple-tracks mode, also show secondary companion channels (scope, mask, and limb targets) on the timeline. Off by default.",
+    "bbs.config.modifiers.show_form_tree_thumbnails": "Show form thumbnails in the Limbs scope tree",
+    "bbs.config.modifiers.show_form_tree_thumbnails-comment": "Draws a small preview of each form in the form tree used to pick Limbs targets, like the form editor tree. Turn off if the tree feels heavy with many nested forms.",
     "bbs.config.modifiers.title": "Modifiers",
     "bbs.config.modifiers.tooltip": "WIP Blender-like modifier stack on forms. Reopen the form editor after changing this setting.",
     "bbs.config.multiskin.multithreaded": "Multi-threaded processing",

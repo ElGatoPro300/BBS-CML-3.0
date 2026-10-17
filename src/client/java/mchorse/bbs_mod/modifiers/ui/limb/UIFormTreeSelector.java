@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.limb;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.window.Window;
@@ -28,6 +29,7 @@ public class UIFormTreeSelector extends UIElement
     private static final int ROW_HEIGHT = UIStringList.DEFAULT_HEIGHT;
     private static final int INDENT = 8;
     private static final int PADDING = 4;
+    private static final int THUMBNAIL_WIDTH = 40;
 
     /**
      * @param prefix body-part chain from the owner form ({@code ""} for the owner)
@@ -168,7 +170,7 @@ public class UIFormTreeSelector extends UIElement
         this.hArea.copy(this.area);
         this.scroll.setSize(this.nodes.size());
         this.scroll.clamp();
-        this.hScroll.setSize(this.contentWidth);
+        this.hScroll.setSize(this.contentWidth + (this.showThumbnails() ? THUMBNAIL_WIDTH : 0));
         this.hScroll.clamp();
         this.scroll.drag(context);
         this.hScroll.drag(context);
@@ -183,10 +185,27 @@ public class UIFormTreeSelector extends UIElement
         super.render(context);
     }
 
+    private boolean showThumbnails()
+    {
+        return BBSSettings.modifiersShowFormTreeThumbnails != null
+            && BBSSettings.modifiersShowFormTreeThumbnails.get();
+    }
+
+    /** Same crop as the form editor tree: a 40 px wide preview pinned to the right edge. */
+    private void renderThumbnail(UIContext context, Form form, int y)
+    {
+        int x = this.area.ex() - THUMBNAIL_WIDTH;
+
+        context.batcher.clip(x, y, THUMBNAIL_WIDTH, ROW_HEIGHT, context);
+        FormUtilsClient.renderUI(form, context, x, y - 10, x + THUMBNAIL_WIDTH, y + 30);
+        context.batcher.unclip(context);
+    }
+
     private void renderRows(UIContext context)
     {
         int offsetX = this.area.x - (int) this.hScroll.getScroll();
         int textHeight = context.batcher.getFont().getHeight();
+        boolean thumbnails = this.showThumbnails();
 
         for (int i = 0; i < this.nodes.size(); i++)
         {
@@ -214,6 +233,11 @@ public class UIFormTreeSelector extends UIElement
                 y + (ROW_HEIGHT - textHeight) / 2,
                 hover ? Colors.HIGHLIGHT : Colors.WHITE
             );
+
+            if (thumbnails)
+            {
+                this.renderThumbnail(context, node.form(), y);
+            }
         }
     }
 }

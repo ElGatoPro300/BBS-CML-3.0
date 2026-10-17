@@ -250,6 +250,8 @@
     "bbs.config.modifiers.enabled-comment": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
     "bbs.config.modifiers.show_companion_tracks": "Mostrar tracks compañeros",
     "bbs.config.modifiers.show_companion_tracks-comment": "En el modo de múltiples tracks, muestra también en la timeline los canales compañeros secundarios (scope, máscara y objetivos de limbs). Desactivado por defecto.",
+    "bbs.config.modifiers.show_form_tree_thumbnails": "Mostrar miniatura de las formas en el árbol del scope «Miembros»",
+    "bbs.config.modifiers.show_form_tree_thumbnails-comment": "Dibuja una pequeña vista previa de cada forma en el árbol de formas con el que se eligen los objetivos de Miembros, como en el árbol del editor de formas. Desactívalo si el árbol va pesado con muchas formas anidadas.",
     "bbs.config.modifiers.title": "Modificadores",
     "bbs.config.modifiers.tooltip": "Pila de modificadores estilo Blender (WIP) en formas. Vuelve a abrir el editor de formas después de cambiar esta opción.",
     "bbs.config.multiskin.multithreaded": "Procesamiento multihilo",
