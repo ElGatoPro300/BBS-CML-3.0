@@ -15,15 +15,34 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 import org.joml.Vector3d;
+
+import com.mojang.blaze3d.platform.Window;
 
 @Mixin(Camera.class)
 public abstract class CameraMixin
 {
     @Shadow protected abstract void setRotation(float yaw, float pitch);
     @Shadow protected abstract void setPosition(double x, double y, double z);
+
+    /* Camera extraction precedes renderLevel, where the virtual window becomes active.
+     * Both the draw projection and culling frustum must use the preview aspect already. */
+    @WrapOperation(method = {"update", "createProjectionMatrixForCulling"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getWidth()I"))
+    private int bbs$projectionWidth(Window window, Operation<Integer> original)
+    {
+        return BBSRendering.isCustomSize() ? BBSRendering.getVideoWidth() : original.call(window);
+    }
+
+    @WrapOperation(method = {"update", "createProjectionMatrixForCulling"}, at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;getHeight()I"))
+    private int bbs$projectionHeight(Window window, Operation<Integer> original)
+    {
+        return BBSRendering.isCustomSize() ? BBSRendering.getVideoHeight() : original.call(window);
+    }
 
     @Inject(method = "alignWithEntity", at = @At("RETURN"))
     public void onUpdate(float tickDelta, CallbackInfo ci)
