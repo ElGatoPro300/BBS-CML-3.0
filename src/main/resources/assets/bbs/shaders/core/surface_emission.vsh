@@ -1,5 +1,5 @@
 #version 330
-#moj_import <minecraft:fog.glsl>
+#moj_import <bbs:bbs_model_fog.glsl>
 #moj_import <minecraft:dynamictransforms.glsl>
 #moj_import <minecraft:projection.glsl>
 
@@ -16,8 +16,8 @@ void main()
 {
     bbsColorViewPosition = (ModelViewMat * vec4(Position, 1.0)).xyz;
     gl_Position = ProjMat * ModelViewMat * vec4(Position, 1.0);
-    sphericalVertexDistance = fog_spherical_distance(Position);
-    cylindricalVertexDistance = fog_cylindrical_distance(Position);
+    sphericalVertexDistance = fog_spherical_distance(bbsModelFogPosition(bbsColorViewPosition));
+    cylindricalVertexDistance = fog_cylindrical_distance(bbsModelFogPosition(bbsColorViewPosition));
     vertexColor = Color;
     texCoord0 = UV0;
 }

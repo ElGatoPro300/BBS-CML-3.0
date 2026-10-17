@@ -1,23 +1,21 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
-import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueLink;
 
 import java.io.File;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 
-/**
- * Pinned favorite folders and texture links.
- */
-public class TexturePins
+/** Favorites use the settings Value system; the legacy file is read once and retained. */
+public final class TexturePins
 {
-    private static final List<Link> PINS = new ArrayList<>();
-    private static boolean loaded = false;
+    private TexturePins()
+    {}
 
     public static boolean canPin(Link link)
     {
@@ -26,57 +24,22 @@ public class TexturePins
 
     public static List<Link> getPins()
     {
-        load();
-        return Collections.unmodifiableList(PINS);
+        List<Link> pins = new ArrayList<>();
+
+        for (ValueLink value : BBSSettings.texturePins.getList())
+        {
+            if (value.get() != null)
+            {
+                pins.add(value.get());
+            }
+        }
+
+        return List.copyOf(pins);
     }
 
     public static boolean isPinned(Link link)
     {
-        if (link == null)
-        {
-            return false;
-        }
-
-        load();
-
-        Link normalized = TextureEntry.folderLink(link);
-
-        return PINS.contains(normalized) || PINS.contains(link);
-    }
-
-    public static void pin(Link link)
-    {
-        if (link == null)
-        {
-            return;
-        }
-
-        Link normalized = TextureEntry.folderLink(link);
-
-        if (!canPin(normalized) || isPinned(normalized))
-        {
-            return;
-        }
-
-        PINS.add(normalized);
-        save();
-    }
-
-    public static void unpin(Link link)
-    {
-        load();
-
-        if (link == null)
-        {
-            return;
-        }
-
-        Link normalized = TextureEntry.folderLink(link);
-
-        if (PINS.remove(normalized) || PINS.remove(link))
-        {
-            save();
-        }
+        return canPin(link) && getPins().contains(normalize(link));
     }
 
     public static void toggle(Link link)
@@ -91,77 +54,101 @@ public class TexturePins
         }
     }
 
-    private static File getPinsFile()
+    public static void pin(Link link)
     {
-        return BBSMod.getSettingsPath("textures/pins.json");
-    }
-
-    private static void load()
-    {
-        if (loaded)
+        if (!canPin(link))
         {
             return;
         }
 
-        loaded = true;
-        PINS.clear();
+        List<Link> pins = new ArrayList<>(getPins());
+        Link normalized = normalize(link);
 
-        File file = getPinsFile();
+        if (!pins.contains(normalized))
+        {
+            pins.add(normalized);
+            store(pins);
+        }
+    }
+
+    public static void unpin(Link link)
+    {
+        if (!canPin(link))
+        {
+            return;
+        }
+
+        List<Link> pins = new ArrayList<>(getPins());
+
+        if (pins.remove(normalize(link)))
+        {
+            store(pins);
+        }
+    }
+
+    public static void store(List<Link> pins)
+    {
+        BBSSettings.texturePins.preNotify();
+        BBSSettings.texturePins.getAllTyped().clear();
+
+        for (Link link : pins.stream().distinct().toList())
+        {
+            BBSSettings.texturePins.add(new ValueLink("", link));
+        }
+
+        BBSSettings.texturePins.sync();
+        BBSSettings.texturePins.postNotify();
+        BBSSettings.texturePinsMigrated.set(true);
+    }
+
+    private static Link normalize(Link link)
+    {
+        return TextureFiles.isTexture(link) ? link : TextureEntry.folderLink(link);
+    }
+
+    public static void migrate()
+    {
+        if (BBSSettings.texturePinsMigrated.get())
+        {
+            return;
+        }
+
+        File file = BBSMod.getSettingsPath("textures/pins.json");
+        List<Link> pins = new ArrayList<>();
 
         if (file.exists())
         {
             try
             {
-                BaseType base = DataToString.read(file);
+                BaseType data = DataToString.read(file);
 
-                if (base != null && base.isList())
+                if (data == null || !data.isList())
                 {
-                    ListType list = base.asList();
+                    return;
+                }
 
-                    for (int i = 0; i < list.size(); i++)
+                for (BaseType value : data.asList())
+                {
+                    if (value.isString() && !value.asString().isBlank())
                     {
-                        String str = list.getString(i);
-
-                        if (str != null && !str.isEmpty())
-                        {
-                            PINS.add(Link.create(str));
-                        }
+                        pins.add(Link.create(value.asString()));
                     }
                 }
             }
-            catch (Exception ignored)
-            {}
+            catch (Exception e)
+            {
+                e.printStackTrace();
+                return;
+            }
         }
         else
         {
-            PINS.add(Link.assets("textures/"));
-            PINS.add(Link.assets("models/"));
-            PINS.add(new Link("minecraft", "textures/"));
-            save();
+            pins.add(Link.assets("textures/"));
+            pins.add(Link.assets("models/"));
+            pins.add(new Link("minecraft", "textures/"));
         }
-    }
 
-    private static void save()
-    {
-        File file = getPinsFile();
-
-        try
-        {
-            if (file.getParentFile() != null)
-            {
-                file.getParentFile().mkdirs();
-            }
-
-            ListType list = new ListType();
-
-            for (Link link : PINS)
-            {
-                list.addString(link.toString());
-            }
-
-            DataToString.writeSilently(file, list, true);
-        }
-        catch (Exception ignored)
-        {}
+        store(pins);
+        BBSSettings.texturePinsMigrated.set(true);
     }
 }

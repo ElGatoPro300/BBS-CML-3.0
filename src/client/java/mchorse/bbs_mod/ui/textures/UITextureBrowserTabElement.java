@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.ui.textures;
 
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIClickable;
@@ -45,7 +44,7 @@ public class UITextureBrowserTabElement extends UIClickable<UITextureBrowserTabE
 
         this.context((menu) ->
         {
-            menu.action(Icons.COPY, L10n.lang("bbs.ui.textures.browser.duplicate_tab"), () -> this.browser.duplicateTab(this.index));
+            menu.action(Icons.COPY, UIKeys.TEXTURES_BROWSER_DUPLICATE_TAB, () -> this.browser.duplicateTab(this.index));
 
             if (this.browser.canCloseTab())
             {

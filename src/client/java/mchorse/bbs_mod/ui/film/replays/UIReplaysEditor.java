@@ -394,6 +394,7 @@ public class UIReplaysEditor extends UIElement {
             /* Reset */
             if (lastEditor != null) {
                 this.keyframeEditor.view.copyViewport(lastEditor);
+                this.keyframeEditor.view.anchorKeepWorld = lastEditor.anchorKeepWorld;
             }
 
             this.keyframeEditor.view.backgroundRenderer(context ->

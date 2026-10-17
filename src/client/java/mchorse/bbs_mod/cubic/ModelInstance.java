@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.View;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
@@ -303,6 +304,11 @@ public class ModelInstance implements IModelInstance
 
     public void delete()
     {
+        if (this.model instanceof BOBJModel model)
+        {
+            model.delete();
+        }
+
         for (ModelVAO value : this.vaos.values())
         {
             value.delete();
@@ -403,7 +409,11 @@ public class ModelInstance implements IModelInstance
         boolean surfacePass = program == BBSShaders.getGlowCapture()
             || program == BBSShaders.getSurfaceEmission(false) || program == BBSShaders.getSurfaceEmission(true);
 
-        if (this.model instanceof Model model)
+        if (this.model instanceof SceneModel scene)
+        {
+            scene.render(stack, program, color, light, overlay, stencilMap, keys);
+        }
+        else if (this.model instanceof Model model)
         {
             boolean isVao = this.isVAORendered();
             CubicCubeRenderer renderProcessor = isVao

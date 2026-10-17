@@ -90,7 +90,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.endsWith(".png") && !string.contains(":textures/banners/"))
+            if (TextureFiles.isTexture(link) && !string.contains(":textures/banners/"))
             {
                 list.add(string);
             }
@@ -100,7 +100,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }
@@ -110,7 +110,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         {
             String string = link.toString();
 
-            if (string.contains(".png"))
+            if (TextureFiles.isTexture(link))
             {
                 list.add(string);
             }
@@ -139,7 +139,7 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
         this.browser = new UITextureBrowser(this);
         this.browser.full(this);
 
-        this.browser.topBar.add(this.multi, this.close);
+        this.browser.topBar.add(this.multi);
         this.browser.layoutTopBar();
 
         /* MultiSkin UI Sidebar */
@@ -208,7 +208,10 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             });
         });
 
-        this.keys().register(Keys.CLOSE, this::close);
+        this.keys().register(Keys.CLOSE, this::close)
+            .active(() -> this.canBeClosed || this.editor.isVisible() || this.browser.isCurrentTabEditor());
+        /* Focused children handle their own Escape first; the picker owns the remaining close action. */
+        this.keys().ignoreFocus();
 
         this.markContainer().eventPropagataion(EventPropagation.BLOCK);
     }
@@ -443,6 +446,11 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             return;
         }
 
+        this.browser.closeDocuments(this::finishClose);
+    }
+
+    private void finishClose()
+    {
         boolean wasVisible = this.hasParent();
 
         if (this.editor != null)
@@ -461,6 +469,24 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
 
             this.callback.accept(this.multiLink != null ? this.multiLink : this.current);
         }
+    }
+
+    @Override
+    protected void onRemove(UIElement parent)
+    {
+        UIContext context = parent.getContext();
+        if (context != null && context.activeElement instanceof UIElement focused)
+        {
+            for (UIElement element = focused; element != null; element = element.getParent())
+            {
+                if (element == this)
+                {
+                    context.unfocus();
+                    break;
+                }
+            }
+        }
+        super.onRemove(parent);
     }
 
     @Override

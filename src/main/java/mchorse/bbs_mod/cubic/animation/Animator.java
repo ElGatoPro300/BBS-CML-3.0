@@ -2,7 +2,6 @@ package mchorse.bbs_mod.cubic.animation;
 
 import mchorse.bbs_mod.cubic.IModelInstance;
 import mchorse.bbs_mod.cubic.data.animation.Animation;
-import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 
@@ -63,6 +62,9 @@ public class Animator implements IAnimator
 
     private IModelInstance model;
     private final Map<String, ActionPlayback> extraActions = new HashMap<>();
+    private final Map<String, ActionPlayback> configuredActions = new HashMap<>();
+    private String activeRole = "idle";
+    private String itemRole;
     private ActionPlayback itemAction;
     private int previousHurt;
 
@@ -84,28 +86,28 @@ public class Animator implements IAnimator
     {
         this.model = model;
 
-        this.idle = this.createAction(this.idle, actions.getConfig("idle"), true);
-        this.running = this.createAction(this.running, actions.getConfig("running"), true);
-        this.sprinting = this.createAction(this.sprinting, actions.getConfig("sprinting"), true);
-        this.crouching = this.createAction(this.crouching, actions.getConfig("crouching"), true);
-        this.crouchingIdle = this.createAction(this.crouchingIdle, actions.getConfig("crouching_idle"), true);
-        this.dying = this.createAction(this.dying, actions.getConfig("dying"), false);
-        this.falling = this.createAction(this.falling, actions.getConfig("falling"), true);
+        this.idle = this.configureAction("idle", actions, true, 1);
+        this.running = this.configureAction("running", actions, true, 1);
+        this.sprinting = this.configureAction("sprinting", actions, true, 1);
+        this.crouching = this.configureAction("crouching", actions, true, 1);
+        this.crouchingIdle = this.configureAction("crouching_idle", actions, true, 1);
+        this.dying = this.configureAction("dying", actions, false, 1);
+        this.falling = this.configureAction("falling", actions, true, 1);
 
-        this.swipe = this.createAction(this.swipe, actions.getConfig("swipe"), false);
-        this.jump1 = this.createAction(this.jump1, actions.getConfig("jump"), false, 2);
-        this.jump2 = this.createAction(this.jump2, actions.getConfig("jump_alt"), false, 2);
-        this.hurt = this.createAction(this.hurt, actions.getConfig("hurt"), false, 3);
-        this.land = this.createAction(this.land, actions.getConfig("land"), false);
-        this.shoot = this.createAction(this.shoot, actions.getConfig("shoot"), true);
-        this.consume = this.createAction(this.consume, actions.getConfig("consume"), true);
+        this.swipe = this.configureAction("swipe", actions, false, 1);
+        this.jump1 = this.configureAction("jump", actions, false, 2);
+        this.jump2 = this.configureAction("jump_alt", actions, false, 2);
+        this.hurt = this.configureAction("hurt", actions, false, 3);
+        this.land = this.configureAction("land", actions, false, 1);
+        this.shoot = this.configureAction("shoot", actions, true, 1);
+        this.consume = this.configureAction("consume", actions, true, 1);
 
-        this.basePre = this.createAction(this.basePre, actions.getConfig("base_pre"), true);
-        this.basePost = this.createAction(this.basePost, actions.getConfig("base_post"), true);
+        this.basePre = this.configureAction("base_pre", actions, true, 1);
+        this.basePost = this.configureAction("base_post", actions, true, 1);
 
         for (String name : PlayerActionSelector.EXTRA_ACTIONS)
         {
-            this.extraActions.put(name, this.createAction(this.extraActions.get(name), actions.getConfig(name), true));
+            this.extraActions.put(name, this.configureAction(name, actions, true, 1));
         }
 
         if (!fade)
@@ -135,31 +137,56 @@ public class Animator implements IAnimator
      */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping, int priority)
     {
-        Animations animations = this.model == null ? null : this.model.getAnimations();
+        return ActionPlaybackFactory.create(this.model, old, config, looping, priority);
+    }
 
-        if (animations == null)
+    private ActionPlayback configureAction(String role, ActionsConfig config, boolean looping, int priority)
+    {
+        ActionPlayback previous = this.configuredActions.get(role);
+        ActionPlayback next = this.createAction(previous, config.getConfig(role), looping, priority);
+        this.configuredActions.put(role, next);
+
+        if (role.equals(this.activeRole))
         {
-            return null;
+            this.active = next;
+            if (previous != next)
+            {
+                /* A render-only refresh must not wait for a game tick or fade clock. */
+                this.lastActive = null;
+            }
         }
-
-        Animation action = animations.get(config.name);
-
-        /* If given action is missing, then omit creation of ActionPlayback */
-        if (action == null)
+        if (role.equals(this.itemRole))
         {
-            return null;
+            this.itemAction = next;
         }
-
-        /* If old is the same, then there is no point creating a new one */
-        if (old != null && old.action == action)
+        if (previous != null && previous != next)
         {
-            old.config = config;
-            old.setSpeed(1);
-
-            return old;
+            int index = this.actions.indexOf(previous);
+            if (index >= 0)
+            {
+                if (next == null)
+                {
+                    this.actions.remove(index);
+                }
+                else
+                {
+                    this.actions.set(index, next);
+                }
+            }
         }
+        return next;
+    }
 
-        return new ActionPlayback(action, config, looping, priority);
+    private String getConfiguredRole(ActionPlayback action)
+    {
+        for (Map.Entry<String, ActionPlayback> entry : this.configuredActions.entrySet())
+        {
+            if (entry.getValue() == action)
+            {
+                return entry.getKey();
+            }
+        }
+        return null;
     }
 
     /**
@@ -343,6 +370,7 @@ public class Animator implements IAnimator
         if (next != this.itemAction)
         {
             this.itemAction = next;
+            this.itemRole = next == null ? null : this.getConfiguredRole(next);
 
             if (next != null)
             {
@@ -373,6 +401,7 @@ public class Animator implements IAnimator
         }
 
         this.active = action;
+        this.activeRole = this.getConfiguredRole(action);
         this.active.rewind();
         this.active.fadeIn();
     }
@@ -418,7 +447,7 @@ public class Animator implements IAnimator
             this.basePre.apply(target, armature.getModel(), transition, 1F, false);
         }
 
-        if (this.lastActive != null && this.active.isFading())
+        if (this.lastActive != null && this.active != null && this.active.isFading())
         {
             this.lastActive.apply(target, armature.getModel(), transition, 1F, false);
         }
