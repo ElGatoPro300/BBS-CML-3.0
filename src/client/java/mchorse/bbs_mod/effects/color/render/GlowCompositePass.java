@@ -10,6 +10,7 @@ import mchorse.bbs_mod.graphics.texture.TextureFormat;
 
 import net.minecraft.client.gl.ShaderProgram;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -69,7 +70,7 @@ final class GlowCompositePass implements AutoCloseable
                 RenderSystem.setShaderTexture(0, this.visible.buffer.getMainTexture().id);
                 blur.getUniform("Direction").set(radius / width, 0F);
                 FullscreenPass.draw(blur);
-                GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+                GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 state.restoreViewport();
                 RenderSystem.enableBlend();
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);

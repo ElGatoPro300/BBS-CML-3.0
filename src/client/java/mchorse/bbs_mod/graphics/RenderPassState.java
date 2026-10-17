@@ -105,8 +105,8 @@ public final class RenderPassState implements AutoCloseable
 
     public void restore()
     {
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
         this.restoreViewport();
         this.depth.close();
         if (this.blend)

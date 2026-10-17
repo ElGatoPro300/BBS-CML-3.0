@@ -7,6 +7,7 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -73,8 +74,8 @@ public final class HudRenderScope implements AutoCloseable
     public void restoreTarget()
     {
         this.restoreSurface();
-        GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
-        GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.state.draw);
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.state.read);
         this.state.restoreViewport();
         RenderSystem.setProjectionMatrix(this.projection, this.projectionType);
     }

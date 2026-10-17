@@ -7,6 +7,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 
 import net.minecraft.client.gl.ShaderProgram;
 
+import com.mojang.blaze3d.platform.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import org.lwjgl.opengl.GL11;
@@ -112,7 +113,7 @@ final class OutlineView implements AutoCloseable
             horizontal.getUniform("SceneSampleRadius").set(this.sceneSampleRadius);
             FullscreenPass.draw(horizontal);
 
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
             RenderSystem.enableBlend();
             RenderSystem.defaultBlendFunc();
