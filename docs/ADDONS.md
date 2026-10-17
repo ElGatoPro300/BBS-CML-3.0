@@ -192,6 +192,16 @@ The resulting **named development JAR** is `build/addon-example/bbs-example-veri
 
 The checks cover registry regressions, event behavior, property migration, bodyparts, opaque data, capture/application, replay persistence, JAR resources/models and UI registrations. Run a dedicated-server launch with the same fixture to verify common-side separation. Render compatibility additionally needs testing with and without the supported shader configuration when changing rendering.
 
+## NeoForge through Connector on Minecraft 1.21.1
+
+The primary host build remains Fabric. The declared runtime minimum is Fabric Loader 0.16.0; the development loader pin may be newer. The host uses public loader APIs available at that minimum so Connector's Forgified Fabric Loader can resolve its metadata.
+
+Sound hooks in `ServerWorldMixin` use complete method descriptors: Yarn's `playSound` and `playSoundFromEntity` become overloads with the same Mojang name under Connector. A bare method name incorrectly targets both signatures. Interception of block interactions, audio initialization and mob features uses `WrapOperation`, with calls forwarded through `Operation.call`. This also avoids Connector's conversion of a Redirect's single `at` annotation into a list rejected by MixinExtras' factory redirect transformer.
+
+Keep these descriptor and operation contracts intact when changing the hooks. Compile-time validation does not replace in-game checks of action recording, loopback audio capture, mob features and shaders.
+
+Validation on 2026-10-13: the host and Photon addon builds passed. NeoForge 21.1.248 with Connector beta.12 loaded Photon's COMMON and CLIENT API-2 entrypoints and reached the client title screen. Nine runtime registration/resource/persistence checks passed. A dedicated server loaded only the COMMON entrypoint, generated its development world and reached `Done`. Both launches shut down cleanly. Shader-enabled FX playback, recording, loopback audio and mob-feature visual behavior remain pending manual review.
+
 ## Validation snapshot (2026-10-04)
 
 The BBS build passed. The independent development addon passed 29 common checks in the classic client, 13 client UI/resource/model checks, and 29 common checks in a fresh dedicated-server process without BBS client output. Imports and translation parity passed. The dedicated server stopped at the EULA gate before opening a world; this verifies initialization, not an end-to-end multiplayer session. Shader-enabled visual verification was not performed for this API change.
