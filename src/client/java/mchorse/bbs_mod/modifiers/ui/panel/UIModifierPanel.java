@@ -10,8 +10,8 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -844,7 +844,7 @@ public abstract class UIModifierPanel extends UIElement
         {
             for (String id : visible)
             {
-                if (id == null || id.isEmpty() || ModifierLimbPaths.isBack(id))
+                if (id == null || id.isEmpty() || UIBoneTreeList.BACK_ID.equals(id))
                 {
                     continue;
                 }
@@ -1112,7 +1112,7 @@ public abstract class UIModifierPanel extends UIElement
 
     private void fillBoneTree()
     {
-        if (this.limbNavPath != null && ModifierLimbPaths.isLimbPath(this.limbNavPath))
+        if (LimbTarget.isOwnerBone(this.limbNavPath))
         {
             this.fillLimbSubtree(this.limbNavPath);
         }
@@ -1251,7 +1251,7 @@ public abstract class UIModifierPanel extends UIElement
 
     private void drillIntoLimb(String limbPath)
     {
-        if (limbPath == null || !ModifierLimbPaths.isLimbPath(limbPath))
+        if (!LimbTarget.isOwnerBone(limbPath))
         {
             return;
         }

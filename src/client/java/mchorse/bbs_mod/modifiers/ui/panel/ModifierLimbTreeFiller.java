@@ -3,7 +3,7 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
-import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
@@ -63,28 +63,15 @@ public final class ModifierLimbTreeFiller
             emitBones(list, form, model, model.getRootGroupKeys(), 0, 0, boneNames, drillable, hide);
         }
 
-        Set<String> resolved = ModifierLimbPaths.resolveAll(form, boneNames);
+        Set<String> resolved = resolveOwnerTargets(form, boneNames);
         Set<String> orphans = new HashSet<>();
 
         for (String target : targets)
         {
-            if (ModifierLimbPaths.isBack(target))
+            if (!resolved.contains(target))
             {
-                continue;
+                orphans.add(target);
             }
-
-            if (resolved.contains(target))
-            {
-                continue;
-            }
-
-            /* Legacy bare bone that still exists is not an orphan. */
-            if (!target.contains("/") && boneNames.contains(target))
-            {
-                continue;
-            }
-
-            orphans.add(target);
         }
 
         List<String> orphanRows = new ArrayList<>(orphans);
@@ -102,25 +89,7 @@ public final class ModifierLimbTreeFiller
         list.drillable(drillable, onDrill);
         list.finishCustomFill();
 
-        List<String> checked = new ArrayList<>();
-
-        for (String target : targets)
-        {
-            if (orphans.contains(target))
-            {
-                checked.add(target);
-            }
-            else if (!target.contains("/") && boneNames.contains(target))
-            {
-                checked.add(ModifierLimbPaths.limb(target));
-            }
-            else if (resolved.contains(target))
-            {
-                checked.add(target);
-            }
-        }
-
-        list.setCurrent(checked);
+        list.setCurrent(new ArrayList<>(targets));
     }
 
     public static void fillSubtree(
@@ -133,20 +102,24 @@ public final class ModifierLimbTreeFiller
     {
         list.beginCustomFill();
 
-        String bone = ModifierLimbPaths.boneFromLimbPath(limbPath);
+        LimbTarget parsed = LimbTarget.parse(limbPath);
+        String bone = parsed == null ? "" : parsed.getBone();
+        Set<String> shown = new HashSet<>();
 
         list.addCustomRow(UIBoneTreeList.BACK_ID, UIBoneTreeList.BACK_ID, 0, 0, false);
         list.addCustomRow(limbPath, bone, 0, 0, false);
+        shown.add(limbPath);
 
         List<BodyPart> parts = partsOnBone(form, bone);
 
         for (int i = 0; i < parts.size(); i++)
         {
             BodyPart part = parts.get(i);
-            String path = ModifierLimbPaths.bodyPart(bone, part.getId());
+            String path = LimbTarget.bodyPartSelfId(part.getId());
             String label = bodyPartLabel(part);
 
             list.addCustomRow(path, label, 1, 0, i == parts.size() - 1);
+            shown.add(path);
         }
 
         list.onBack(onBack);
@@ -156,13 +129,9 @@ public final class ModifierLimbTreeFiller
 
         for (String target : targets)
         {
-            if (limbPath.equals(target) || target.startsWith(limbPath + ModifierLimbPaths.BP_SEGMENT))
+            if (shown.contains(target))
             {
                 checked.add(target);
-            }
-            else if (!target.contains("/") && bone.equals(target))
-            {
-                checked.add(limbPath);
             }
         }
 
@@ -175,7 +144,7 @@ public final class ModifierLimbTreeFiller
 
         for (String id : list.getList())
         {
-            if (!ModifierLimbPaths.isBack(id))
+            if (!UIBoneTreeList.BACK_ID.equals(id))
             {
                 ids.add(id);
             }
@@ -186,7 +155,7 @@ public final class ModifierLimbTreeFiller
 
     /**
      * Replaces targets that belong to the current view; keeps selections from
-     * other views. Also drops legacy bare bone names that map to a visible limb path.
+     * other views.
      */
     public static Set<String> mergeTargets(Set<String> existing, Set<String> visible, List<String> selected)
     {
@@ -199,22 +168,14 @@ public final class ModifierLimbTreeFiller
 
         if (visible != null)
         {
-            for (String id : visible)
-            {
-                next.remove(id);
-
-                if (ModifierLimbPaths.isLimbPath(id))
-                {
-                    next.remove(ModifierLimbPaths.boneFromLimbPath(id));
-                }
-            }
+            next.removeAll(visible);
         }
 
         if (selected != null)
         {
             for (String id : selected)
             {
-                if (id == null || id.isEmpty() || ModifierLimbPaths.isBack(id))
+                if (id == null || id.isEmpty() || UIBoneTreeList.BACK_ID.equals(id))
                 {
                     continue;
                 }
@@ -224,6 +185,30 @@ public final class ModifierLimbTreeFiller
         }
 
         return next;
+    }
+
+    /**
+     * Every target id of the owner form that currently resolves: its model bones
+     * plus the base transform of each of its body parts.
+     */
+    private static Set<String> resolveOwnerTargets(Form form, Set<String> boneNames)
+    {
+        Set<String> resolved = new HashSet<>();
+
+        for (String bone : boneNames)
+        {
+            resolved.add(LimbTarget.boneId(bone));
+        }
+
+        if (form != null)
+        {
+            for (BodyPart part : form.parts.getAllTyped())
+            {
+                resolved.add(LimbTarget.bodyPartSelfId(part.getId()));
+            }
+        }
+
+        return resolved;
     }
 
     private static void emitBones(
@@ -246,7 +231,7 @@ public final class ModifierLimbTreeFiller
         {
             String bone = visible.get(i);
             boolean last = i == visible.size() - 1;
-            String path = ModifierLimbPaths.limb(bone);
+            String path = LimbTarget.boneId(bone);
 
             list.addCustomRow(path, bone, depth, lines, last);
 

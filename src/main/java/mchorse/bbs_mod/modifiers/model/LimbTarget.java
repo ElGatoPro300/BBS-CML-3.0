@@ -101,6 +101,45 @@ public final class LimbTarget
         return null;
     }
 
+    /**
+     * Canonical id of a bone of the owner form: the text of
+     * {@code ofBone(List.of(), bone).format()} without the allocation, for
+     * per-frame playback.
+     *
+     * @return an empty string when {@code bone} is empty
+     */
+    public static String boneId(String bone)
+    {
+        return bone == null || bone.isEmpty() ? "" : LIMB_SEGMENT + SEPARATOR + bone;
+    }
+
+    /**
+     * Canonical id of the base transform of the body part {@code partId} of the
+     * owner form (allocation-free, for per-frame playback).
+     *
+     * @return an empty string when {@code partId} is empty
+     */
+    public static String bodyPartSelfId(String partId)
+    {
+        if (partId == null || partId.isEmpty())
+        {
+            return "";
+        }
+
+        return BODY_PART_SEGMENT + SEPARATOR + partId + SEPARATOR + SELF_SEGMENT;
+    }
+
+    /**
+     * Whether {@code path} names a bone of the owner form (no body-part chain,
+     * not {@code self}).
+     */
+    public static boolean isOwnerBone(String path)
+    {
+        LimbTarget target = parse(path);
+
+        return target != null && target.isOwnerLevel() && !target.isSelf();
+    }
+
     public List<String> getChain()
     {
         return this.chain;

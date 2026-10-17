@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0 and Ph1 implemented** (compile; in-game check pending), Ph2–Ph5 pending. Ph1 adds `LimbTarget`; the legacy `ModifierLimbPaths` helpers stay until Ph2 migrates their consumers.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph2 implemented ✅** (compile; in-game check pending), Ph3–Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
@@ -51,6 +51,7 @@
 - Removed: bare bone names (`head`), `limb/<bone>/bp/<id>`, `isBodyPartPath`, `boneFromBodyPartPath`, `partIdFromBodyPartPath`, `BACK_ID` handling.
 - Introduce a small value object in the domain (`LimbTarget`: `parse`, `format`, `chain()`, `terminal()`) so callers stop slicing strings.
 - Keyframe channels keep the same shape: `instances/<id>/<bank>/targets/<path>` and `phase/limb/<path>`; paths now contain more `/` segments (`extractTargetLimbPath` already takes everything after `targets/`).
+- **Ph2 decision:** `phase/limb/` now carries the full canonical id (`phase/limb/limb/head`, `phase/limb/bp/3/self`) instead of the old prefix-stripped form, which would have been ambiguous with `self`/`bp/…` ids. No migration (unused version).
 
 ---
 
@@ -108,9 +109,9 @@ Each phase compiles with `./gradlew compileClientJava` and is tested in game bef
 
 | Phase | Content | Check in game |
 |-------|---------|---------------|
-| **Ph0** | Remove `stackPhase` and the `stackIndex` plumbing; update Shake docs and the reorder tooltip wording. | Two identical Shakes add up; reorder of rotate/scale Shakes still changes the result; translate-only reorder is a no-op. |
-| **Ph1** | Unified grammar: `LimbTarget` + rewritten `ModifierLimbPaths`; delete legacy helpers. | Compiles; unit-style manual round-trips of paths. |
-| **Ph2** | Migrate consumers (weights, filter, keyframe paths, cleanup, ownership, labels, timeline). | Film `targets/*` and `phase/limb/*` tracks still read/write; remove/promote cleans keys. |
+| **Ph0** ✅ | Remove `stackPhase` and the `stackIndex` plumbing; update Shake docs and the reorder tooltip wording. | Two identical Shakes add up; reorder of rotate/scale Shakes still changes the result; translate-only reorder is a no-op. |
+| **Ph1** ✅ | Unified grammar: `LimbTarget` (legacy `ModifierLimbPaths` helpers removed in Ph2 once their consumers migrated). | Compiles; unit-style manual round-trips of paths. |
+| **Ph2** ✅ | Migrate consumers (weights, filter, keyframe paths, playback ids, limb tree filler/panel) and delete `ModifierLimbPaths`. | Film `targets/*` and `phase/limb/*` tracks still read/write; remove/promote cleans keys. |
 | **Ph3** | Ancestor playback in `ModifierPosePlayback` + renderer context. | Parent Shake on `bp/x/limb/arm_right` and `limb/arm_right` moves both arms with one wave; ordering of stacked modifiers respected; film and offline editor. |
 | **Ph4** | `UIFormTreeSelector`, `UIModifierLimbSelector`, filler refactor, `self` rows, scrolling. | Select bones across 5–6 nested forms in a few clicks; billboard shows `self`. |
 | **Ph5** | Red orphans, edge cases, docs, strings (en/es). | Delete a body part → target stays, shows "Not found". |

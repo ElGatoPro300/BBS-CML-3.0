@@ -13,8 +13,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -296,7 +296,7 @@ public final class ModifierPosePlayback
         {
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
-                String limbPath = ModifierLimbPaths.limb(entry.getKey());
+                String limbPath = LimbTarget.boneId(entry.getKey());
                 float boneW = ModifierTargetWeights.resolve(
                     context, maps, instanceId, limbPath, tick, formTargets
                 );
@@ -323,10 +323,7 @@ public final class ModifierPosePlayback
 
         if (bodyPartTransform != null && bodyPart != null)
         {
-            String bone = bodyPart.bone.get();
-            String limbPath = bone.isEmpty()
-                ? ""
-                : ModifierLimbPaths.bodyPart(bone, bodyPart.getId());
+            String limbPath = LimbTarget.bodyPartSelfId(bodyPart.getId());
             float boneW = ModifierTargetWeights.resolve(
                 context, maps, instanceId, limbPath, tick, formTargets
             );

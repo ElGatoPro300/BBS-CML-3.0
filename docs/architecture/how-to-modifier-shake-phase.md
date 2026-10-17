@@ -94,7 +94,7 @@ animatable sink.
 
 ```text
 instances/<id>/<bank>/phase
-instances/<id>/<bank>/phase/limb/<limbRelative>          # e.g. head, rightArm/bp/0
+instances/<id>/<bank>/phase/limb/<targetId>              # canonical LimbTarget id, e.g. limb/head, bp/0/self
 instances/<id>/<bank>/phase/bindings/<bindingId>
 instances/<id>/<bank>/phase/bindings/<bindingId>/bones/<bone>
 ```

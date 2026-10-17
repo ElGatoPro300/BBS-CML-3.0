@@ -36,7 +36,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) | Shake **Phase** design; **Ph0–Ph5 landed** |
 | [modifiers-replay-multitrack-binding-ui-fix.md](modifiers-replay-multitrack-binding-ui-fix.md) | Replay + multi-track binding side panel / weight keys; phases A–F |
 | [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
-| [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) | Limb scope: form-tree selector, unified target paths, ancestor playback, golden-angle removal; **signed off, Ph0–Ph5 pending** |
+| [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) | Limb scope: form-tree selector, unified target paths, ancestor playback, golden-angle removal; **signed off; Ph0–Ph2 ✅, Ph3–Ph5 pending** |
 | [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) | Keyed mask + dual scope weights + multi-track common chrome; **signed off** |
 | [modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md) | Fold = package UI; always multi-track / `expanded/` bank |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |

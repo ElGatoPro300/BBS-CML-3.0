@@ -450,9 +450,9 @@ whitelist/blacklist mode). Multi-select is required.
   keep it listed as a selected orphan: red background + “not found” label (IKey).
 * User may clear the checkbox manually, or leave it so the effect returns if the
   same path/id is reintroduced later.
-* **ID strategy (v1):** prefer stable paths such as
-  `limb/<bonePath>/bp/<bodyPartValueId>/…` (and plain `limb/<bonePath>` for
-  bones). Body-part **list index** alone is not enough (reorder). Exact path
+* **ID strategy (v1):** prefer stable `LimbTarget` ids: `limb/<bone>` for bones,
+  `bp/<bodyPartValueId>/self` for a body part's base transform, and deeper
+  `bp/<id>/…/limb/<bone>` (see the limb form-tree selector blueprint). Body-part **list index** alone is not enough (reorder). Exact path
   grammar is an implementation detail of phase **4g**; collisions of bare bone
   names across nested forms are solved by path depth, not blacklist mode.
 

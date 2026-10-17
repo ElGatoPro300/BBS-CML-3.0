@@ -11,7 +11,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/targets/<limbPath>}</li>
  *   <li>{@code instances/<instanceId>/<bank>/replay/<bindingId>/mask|channels|bones/…}</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase} — Shake general phase</li>
- *   <li>{@code instances/<instanceId>/<bank>/phase/limb/&lt;limbRelative&gt;} — Limb extra</li>
+ *   <li>{@code instances/<instanceId>/<bank>/phase/limb/&lt;targetId&gt;} — Limb extra ({@code targetId} is a canonical {@code LimbTarget} id)</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/bindings/&lt;id&gt;[/bones/&lt;bone&gt;]} — Replay extra</li>
  * </ul>
  * where {@code bank} is {@code compact} or {@code expanded}.
@@ -31,7 +31,6 @@ public final class ModifierKeyframePaths
     private static final String BONES_SEGMENT = "bones";
     private static final String PHASE_SEGMENT = "phase";
     private static final String BINDINGS_SEGMENT = "bindings";
-    private static final String LIMB_PATH_PREFIX = "limb/";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
     public static final String SCOPE_REPLAY = "replay";
@@ -379,21 +378,19 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Limb extra phase: {@code …/phase/limb/&lt;relative&gt;} where
-     * {@code limbPath} is a canonical {@code limb/…} id or the relative segment
-     * after {@code limb/} (e.g. {@code head}, {@code rightArm/bp/0}).
+     * Limb extra phase: {@code …/phase/limb/&lt;targetId&gt;} where
+     * {@code limbPath} is a canonical {@code LimbTarget} id (e.g.
+     * {@code limb/head}, {@code bp/0/self}).
      */
     public static String phaseLimbPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
     {
-        String relative = limbPathRelative(limbPath);
-
-        if (instanceId == null || instanceId.isEmpty() || bank == null || relative.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null || limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
-            + SEPARATOR + PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + relative;
+            + SEPARATOR + PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
     }
 
     /**
@@ -439,17 +436,15 @@ public final class ModifierKeyframePaths
         return PHASE_SEGMENT;
     }
 
-    /** Relative param: {@code phase/limb/&lt;relative&gt;}. */
+    /** Relative param: {@code phase/limb/&lt;targetId&gt;}. */
     public static String phaseLimbParam(String limbPath)
     {
-        String relative = limbPathRelative(limbPath);
-
-        if (relative.isEmpty())
+        if (limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
-        return PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + relative;
+        return PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
     }
 
     /** Relative param: {@code phase/bindings/&lt;bindingId&gt;}. */
@@ -520,7 +515,7 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Canonical limb id ({@code limb/head}, {@code limb/rightArm/bp/0}) for a
+     * Canonical target id ({@code limb/head}, {@code bp/0/self}) for a
      * {@code phase/limb/…} channel, or empty when not a limb phase path.
      */
     public static String extractPhaseLimbPath(String path)
@@ -533,14 +528,7 @@ public final class ModifierKeyframePaths
             return "";
         }
 
-        String relative = param.substring(prefix.length());
-
-        if (relative.isEmpty())
-        {
-            return "";
-        }
-
-        return LIMB_PATH_PREFIX + relative;
+        return param.substring(prefix.length());
     }
 
     public static String extractPhaseBindingId(String path)
@@ -589,21 +577,6 @@ public final class ModifierKeyframePaths
         }
 
         return afterBinding.substring(bonesPrefix.length());
-    }
-
-    private static String limbPathRelative(String limbPath)
-    {
-        if (limbPath == null || limbPath.isEmpty())
-        {
-            return "";
-        }
-
-        if (limbPath.startsWith(LIMB_PATH_PREFIX))
-        {
-            return limbPath.substring(LIMB_PATH_PREFIX.length());
-        }
-
-        return limbPath;
     }
 
     private static String replayLeafPath(

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
-import mchorse.bbs_mod.modifiers.model.ModifierLimbPaths;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -108,26 +108,14 @@ public final class ModifierTargetWeights
     }
 
     /**
-     * Form-tab default: {@code 1} when the limb path (or legacy bare bone) is in
-     * the instance target set.
+     * Form-tab default: {@code 1} when the canonical target id is in the
+     * instance target set.
      */
     public static float formDefaultWeight(Set<String> targets, String limbPath)
     {
         if (targets == null || limbPath == null || limbPath.isEmpty())
         {
             return 0F;
-        }
-
-        if (ModifierLimbPaths.isLimbPath(limbPath))
-        {
-            return ModifierLimbPaths.matchesLimbBone(targets, ModifierLimbPaths.boneFromLimbPath(limbPath))
-                ? 1F
-                : 0F;
-        }
-
-        if (ModifierLimbPaths.isBodyPartPath(limbPath))
-        {
-            return targets.contains(limbPath) ? 1F : 0F;
         }
 
         return targets.contains(limbPath) ? 1F : 0F;
@@ -195,24 +183,12 @@ public final class ModifierTargetWeights
         return out.isEmpty() ? Collections.emptySet() : out;
     }
 
+    /**
+     * @return {@code raw} when it is a valid {@link LimbTarget} id, else an empty string
+     */
     public static String normalizeTargetId(String raw)
     {
-        if (raw == null || raw.isEmpty() || ModifierLimbPaths.isBack(raw))
-        {
-            return "";
-        }
-
-        if (ModifierLimbPaths.isLimbPath(raw) || ModifierLimbPaths.isBodyPartPath(raw))
-        {
-            return raw;
-        }
-
-        if (!raw.contains("/"))
-        {
-            return ModifierLimbPaths.limb(raw);
-        }
-
-        return raw;
+        return LimbTarget.parse(raw) == null ? "" : raw;
     }
 
     private static float clamp01(float value)
