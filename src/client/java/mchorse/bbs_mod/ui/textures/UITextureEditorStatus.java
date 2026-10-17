@@ -22,7 +22,7 @@ public final class UITextureEditorStatus extends UIElement
     @Override
     public void render(UIContext context)
     {
-        this.area.render(context.batcher, TextureEditorStyle.BAR);
+        this.area.render(context.batcher, TextureEditorStyle.bar());
         UITextureEditor editor = this.current.get();
         if (editor != null)
         {

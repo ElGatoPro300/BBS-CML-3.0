@@ -201,7 +201,7 @@ public final class UITextureLayersPanel extends UIElement
                 @Override
                 public void render(UIContext context)
                 {
-                    this.area.render(context.batcher, project.active.get() == index ? TextureEditorStyle.HOVER : TextureEditorStyle.PANEL);
+                    this.area.render(context.batcher, project.active.get() == index ? TextureEditorStyle.hover() : TextureEditorStyle.panel());
                     UITextureLayersPanel.this.thumbnails.render(context, index, this.area.x + 3, this.area.y + 3);
                     super.render(context);
                 }
@@ -243,7 +243,7 @@ public final class UITextureLayersPanel extends UIElement
         {
             this.rebuild(editor);
         }
-        this.area.render(context.batcher, TextureEditorStyle.PANEL);
+        this.area.render(context.batcher, TextureEditorStyle.panel());
         if (editor != null)
         {
             this.thumbnails.update(editor);

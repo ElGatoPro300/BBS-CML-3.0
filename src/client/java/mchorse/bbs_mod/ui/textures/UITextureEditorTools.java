@@ -392,7 +392,7 @@ public final class UITextureEditorTools extends UIElement
     @Override
     public void render(UIContext context)
     {
-        this.area.render(context.batcher, TextureEditorStyle.BAR);
+        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.y + (this.area.w < 720 ? 54 : 30), TextureEditorStyle.bar());
         UITextureEditor editor = this.browser.getCurrentEditor();
         if (editor != null && editor.session().project.animated.get() != this.animationVisible)
         {

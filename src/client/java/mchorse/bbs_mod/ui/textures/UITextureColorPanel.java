@@ -74,7 +74,7 @@ public final class UITextureColorPanel extends UIElement
     public void render(UIContext context)
     {
         context.batcher.clip(this.area, context);
-        this.area.render(context.batcher, TextureEditorStyle.PANEL);
+        this.area.render(context.batcher, TextureEditorStyle.panel());
         int color = this.selected().picker.color.getARGBColor();
         if (color != this.seen)
         {
@@ -85,7 +85,7 @@ public final class UITextureColorPanel extends UIElement
         this.second.color(this.secondary.picker.color.getARGBColor(), this.secondary.picker.color.getARGBColor());
         super.render(context);
         UIButton active = this.secondarySelected ? this.second : this.first;
-        context.batcher.outline(active.area.x - 1, active.area.y - 1, active.area.ex() + 1, active.area.ey() + 1, TextureEditorStyle.ACCENT);
+        context.batcher.outline(active.area.x - 1, active.area.y - 1, active.area.ex() + 1, active.area.ey() + 1, TextureEditorStyle.accent());
         context.batcher.unclip(context);
     }
 }

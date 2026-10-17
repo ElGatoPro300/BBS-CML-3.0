@@ -512,7 +512,10 @@ public class UIColorPicker extends UIElement
     {
         this.handleDragging(context);
 
-        this.area.render(context.batcher, this.embedded ? 0xff191c20 : Colors.LIGHTEST_GRAY);
+        if (!this.embedded)
+        {
+            this.area.render(context.batcher, Colors.LIGHTEST_GRAY);
+        }
         this.renderRect(context.batcher, this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey());
         context.batcher.outline(this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey(), Colors.A25);
 

@@ -11,7 +11,6 @@ import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.UICanvasEditor;
-import mchorse.bbs_mod.ui.textures.TextureEditorStyle;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -450,7 +449,7 @@ public class UIPixelsEditor extends UICanvasEditor
     @Override
     protected void renderBackground(UIContext context)
     {
-        this.area.render(context.batcher, TextureEditorStyle.CANVAS);
+        this.area.render(context.batcher, 0x10000000);
     }
 
     @Override

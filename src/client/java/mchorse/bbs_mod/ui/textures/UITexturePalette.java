@@ -92,7 +92,7 @@ public final class UITexturePalette extends UIElement
     @Override
     public void render(UIContext context)
     {
-        this.area.render(context.batcher, TextureEditorStyle.PANEL);
+        this.area.render(context.batcher, TextureEditorStyle.panel());
         super.render(context);
     }
 

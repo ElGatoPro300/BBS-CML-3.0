@@ -140,24 +140,6 @@ public final class TexturePainterLayout implements DockLayoutHost
     }
 
     @Override
-    public int getDockTabBackground()
-    {
-        return TextureEditorStyle.PANEL;
-    }
-
-    @Override
-    public int getDockTabActiveBackground()
-    {
-        return TextureEditorStyle.BAR;
-    }
-
-    @Override
-    public int getDockTabAccent()
-    {
-        return TextureEditorStyle.ACCENT;
-    }
-
-    @Override
     public Set<String> getHiddenDockPanels()
     {
         return Set.of();
