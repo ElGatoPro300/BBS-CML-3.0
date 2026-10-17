@@ -27,6 +27,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Operator guide: Replay / Properties scope (bindings, pickers, companions) |
 | [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) | Operator / author guide: Clip modifiers workspace + `CLIP` scope (**Landed** C0–C5) |
 | [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md) | Operator guide: Shake **Phase** (Form / Limb / Replay extras) |
+| [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md) | Operator guide: Limb scope (form-tree selector, target ids, playback order) |
 | [how-to-agy-terminal-phases.md](how-to-agy-terminal-phases.md) | Terminal-primary `agy` / Gemini for one low-reasoning plan phase (rest Cursor Auto) |
 | [modifiers-core-blueprint.md](modifiers-core-blueprint.md) | Core skeleton: packages, classes, persistence, M1–M6 PR slices |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties scope design + R0–R6 landing checklist |
@@ -36,7 +37,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) | Shake **Phase** design; **Ph0–Ph5 landed** |
 | [modifiers-replay-multitrack-binding-ui-fix.md](modifiers-replay-multitrack-binding-ui-fix.md) | Replay + multi-track binding side panel / weight keys; phases A–F |
 | [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
-| [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) | Limb scope: form-tree selector, unified target paths, ancestor playback, golden-angle removal; **signed off; Ph0–Ph4 ✅, Ph5 pending** |
+| [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) | Limb scope: form-tree selector, unified target paths, ancestor playback, golden-angle removal; **Done, Ph0–Ph5 ✅** |
 | [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) | Keyed mask + dual scope weights + multi-track common chrome; **signed off** |
 | [modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md) | Fold = package UI; always multi-track / `expanded/` bank |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |

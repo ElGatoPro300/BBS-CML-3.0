@@ -1,0 +1,89 @@
+# How to use the Limb scope (Limbs / Miembros)
+
+> **Status:** Landed (blueprint phases **Ph0–Ph5**).  
+> **Design:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md)  
+> **Related:** [how-to-modifier.md](how-to-modifier.md) ·
+> [how-to-modifier-shake-phase.md](how-to-modifier-shake-phase.md) ·
+> [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md)
+
+Operator and author guide for the `LIMB` scope of any modifier that supports it
+(today: Shake). The scope picks *which transforms* of a form tree the modifier
+moves.
+
+---
+
+## Who sees the scope
+
+The Limb scope is offered by the **modifier type** (`IModifierType#supportsScope`),
+never by the form. Every form and replay can use it, including forms without a
+pose (billboard, label, …): those expose their base transform as a single
+pseudo-bone named `self` (UI label "Base transform").
+
+---
+
+## Picking targets
+
+The Limbs section is split in two halves:
+
+| Half | Content |
+|------|---------|
+| Left | Read-only tree of the **owner form** and its nested body-part forms (same shape as the form editor tree, optional thumbnails). Click a form to choose it. Scroll vertically, or horizontally with Shift + wheel / the bottom bar. |
+| Right | The rows of the selected form: its `self` transform, then its model bones. Check the ones to move. |
+
+- Checks on other forms are kept while you browse; only the rows on screen change.
+- Adding, removing or reordering forms is done in the form editor, never here.
+- A target whose bone, body part or form no longer exists stays stored and shows as a
+  red row labelled "Not found" (in the right list of every form). Uncheck it to remove it.
+- Setting: **Settings → Modifiers → Show form thumbnails in the Limbs scope tree**
+  (default on).
+- The owner is the form that holds the modifier (for film context modifiers, the
+  replay's root form). Ancestors of the owner are never selectable.
+
+---
+
+## Target ids (`LimbTarget`)
+
+```text
+[bp/<partId>/]* limb/<bone>     bone of the form at the end of the chain
+[bp/<partId>/]* self            base transform of the form at the end of the chain
+```
+
+- The chain lists `BodyPart#getId()` values from the owner down; an empty chain is
+  the owner form itself (`limb/head`, `self`).
+- `self` of the owner moves its root transform; `self` of a nested form moves the
+  transform of its body part.
+- Body-part ids are positions in the parts list: **reordering or removing parts
+  can make a stored id point at another part**. This is a known limitation.
+- Keyframe channels carry the same id: `targets/<id>` (weights) and
+  `phase/limb/<id>` (per-target phase extra, works for `self` too).
+- Text shown on the film timeline uses names: `Sword › head`, `Sword › Base transform`.
+
+---
+
+## How it plays
+
+For the form being drawn, the modifiers apply in this order:
+
+1. the stacks of its ancestors, outermost first;
+2. its own stack;
+3. the film/state context stack (owned by the root form).
+
+Each modifier composes on top of the previous result in the local frame, so the
+**stack order matters** wherever composition is not commutative (rotation, scale,
+translation after a rotation). Translation-only Shakes add up, so swapping them
+looks the same.
+
+- A modifier moves a nested form's bones only through targets that include the chain
+  (`bp/3/limb/head`). A bare `limb/head` addresses the owner's own bones.
+- Form scope and the owner's `self` belong to the owner form only.
+- The same modifier gives the same wave on every bone it reaches (the angle depends
+  only on time, speed, phase and the per-target extra).
+
+---
+
+## Known limits
+
+- Stored ids use body-part positions (see above).
+- Text for old or unresolved ids falls back to the raw id.
+- Only English and Spanish strings exist for the selector and the setting; other
+  languages fall back to English.

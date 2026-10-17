@@ -10,6 +10,8 @@
 > [modifiers-core-blueprint.md](modifiers-core-blueprint.md)  
 > **Replay / Properties scope (product how-to):**
 > [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md)  
+> **Limb scope (form tree, target ids, ancestors):**
+> [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md)  
 > **Clip workspace / `CLIP` scope (Landed C0–C5):**
 > [how-to-modifier-clip-overlay.md](how-to-modifier-clip-overlay.md) ·
 > [modifiers-clip-workspace-blueprint.md](modifiers-clip-workspace-blueprint.md)

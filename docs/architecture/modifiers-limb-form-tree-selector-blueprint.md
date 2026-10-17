@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph4 implemented ✅** (compile; in-game check pending), Ph5 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Done — Ph0–Ph5 implemented ✅** (compile; in-game check pending). Operator guide: [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md).  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
@@ -81,7 +81,7 @@ Notes:
 - Orphans are listed in every node view; unchecking one removes it from the targets.
 - The `[+]` drill and back-row chrome was removed from `UIBoneTreeList` (nothing else used it).
 - New string: `limb_self` (en/es only, per D13). The panel shrank from 1291 to ~1230 lines.
-- Not done yet (Ph5): readable labels for long ids in the timeline tracks (D14), and any extra edge-case handling found in game.
+- Ph5 added `ModifierLimbTargetLabels`: timeline track titles for Limbs and Phase extras read `Sword › head` / `Sword › Base transform` (names from the owner tree, raw id as fallback), and the operator guide `how-to-modifier-limb-scope.md`.
 
 ### Ph3 implementation notes
 
@@ -135,7 +135,7 @@ Each phase compiles with `./gradlew compileClientJava` and is tested in game bef
 | **Ph2** ✅ | Migrate consumers (weights, filter, keyframe paths, playback ids, limb tree filler/panel) and delete `ModifierLimbPaths`. | Film `targets/*` and `phase/limb/*` tracks still read/write; remove/promote cleans keys. |
 | **Ph3** ✅ | Ancestor playback in `ModifierPosePlayback` + renderer context. | Parent Shake on `bp/x/limb/arm_right` and `limb/arm_right` moves both arms with one wave; ordering of stacked modifiers respected; film and offline editor. |
 | **Ph4** ✅ | `UIFormTreeSelector`, `UIModifierLimbSelector`, filler refactor, `self` rows, scrolling. | Select bones across 5–6 nested forms in a few clicks; billboard shows `self`. |
-| **Ph5** | Red orphans, edge cases, docs, strings (en/es). | Delete a body part → target stays, shows "Not found". |
+| **Ph5** ✅ | Red orphans, edge cases, docs, strings (en/es). | Delete a body part → target stays, shows "Not found". |
 
 ---
 

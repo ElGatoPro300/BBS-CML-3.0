@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbTargetLabels;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -138,7 +139,7 @@ public final class ModifierKeyframeSheetBuilder
                 }
             }
 
-            appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout);
+            appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout, form);
 
             if (showCompanionTracks)
             {
@@ -165,7 +166,8 @@ public final class ModifierKeyframeSheetBuilder
         List<String> dopeParams,
         IModifierClientDescriptor descriptor,
         int color,
-        ValueEditorLayout layout
+        ValueEditorLayout layout,
+        Form form
     )
     {
         if (dopeParams == null || !dopeParams.contains(PHASE_PARAM))
@@ -189,7 +191,7 @@ public final class ModifierKeyframeSheetBuilder
                 ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
-                    IKey.constant(limbPath)
+                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
                 ),
                 color
             );
@@ -418,7 +420,7 @@ public final class ModifierKeyframeSheetBuilder
                 ModifierKeyframePaths.targetPath(instanceId, bank, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     UIKeys.FORMS_EDITORS_MODIFIERS_LIMBS,
-                    IKey.constant(limbPath)
+                    IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
                 ),
                 color
             );
