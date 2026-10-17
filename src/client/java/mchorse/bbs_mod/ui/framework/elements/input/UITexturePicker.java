@@ -208,7 +208,10 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
             });
         });
 
-        this.keys().register(Keys.CLOSE, this::close).active(() -> this.canBeClosed);
+        this.keys().register(Keys.CLOSE, this::close)
+            .active(() -> this.canBeClosed || this.editor.isVisible() || this.browser.isCurrentTabEditor());
+        /* Focused children handle their own Escape first; the picker owns the remaining close action. */
+        this.keys().ignoreFocus();
 
         this.markContainer().eventPropagataion(EventPropagation.BLOCK);
     }
@@ -466,6 +469,24 @@ public class UITexturePicker extends UIElement implements IImportPathProvider
 
             this.callback.accept(this.multiLink != null ? this.multiLink : this.current);
         }
+    }
+
+    @Override
+    protected void onRemove(UIElement parent)
+    {
+        UIContext context = parent.getContext();
+        if (context != null && context.activeElement instanceof UIElement focused)
+        {
+            for (UIElement element = focused; element != null; element = element.getParent())
+            {
+                if (element == this)
+                {
+                    context.unfocus();
+                    break;
+                }
+            }
+        }
+        super.onRemove(parent);
     }
 
     @Override

@@ -165,18 +165,6 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             this.switchTab(MathUtils.cycler(this.currentTabIndex + (Window.isShiftPressed() ? -1 : 1), this.tabList)))
             .inside().category(UIKeys.TEXTURES_KEYS_CATEGORY);
 
-        this.keys().register(Keys.CLOSE, () ->
-        {
-            if (this.isCurrentTabEditor())
-            {
-                this.closeTab(this.currentTabIndex);
-            }
-            else if (this.picker != null && this.picker.isCanBeClosed())
-            {
-                this.picker.close();
-            }
-        }).active(() -> this.isCurrentTabEditor() || this.picker == null || this.picker.isCanBeClosed());
-
         this.updateLayout();
     }
 
