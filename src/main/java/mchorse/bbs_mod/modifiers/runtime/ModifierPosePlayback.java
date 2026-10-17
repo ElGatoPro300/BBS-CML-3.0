@@ -33,8 +33,9 @@ import java.util.function.ToDoubleFunction;
  * Applies ephemeral Shake offsets onto form-root / limb / body-part transform
  * copies (never mutates persisted form data).
  *
- * <p>Evaluate order (4i): {@code form.modifiers} then optional context stack,
- * each bottom→top. Composition within a target uses sequential local-frame
+ * <p>Evaluate order (4i): ancestors' {@code form.modifiers} (outermost first),
+ * the form's own {@code form.modifiers}, then the optional context stack, each
+ * bottom→top. Composition within a target uses sequential local-frame
  * compose (4l). StructuralWalk (4l-d): one ordered pass dispatches by
  * {@link ModifierScope} to whichever targets are non-null — Form and Limb stay
  * independent matrices; this unifies the walk for future Array/RENDER types.
@@ -143,9 +144,15 @@ public final class ModifierPosePlayback
     }
 
     /**
-     * StructuralWalk entry: form-then-context, dispatch by scope to non-null
+     * StructuralWalk entry: the stacks of the host's ancestors (outermost first),
+     * the host's own stack, then the context stack; dispatch by scope to non-null
      * targets. Facades pass a single target; a future Array/RENDER pre-pass may
      * supply form + pose in one call.
+     *
+     * <p>Only the owner form receives Form scope and its own {@code self}. An
+     * ancestor's modifiers (and the context stack, owned by the root form) reach
+     * a nested host through Limb targets prefixed with the body-part chain
+     * ({@link LimbTarget}, e.g. {@code bp/3/limb/head}).
      */
     public static void applyOrdered(
         Transform formTransform,
@@ -169,15 +176,40 @@ public final class ModifierPosePlayback
             return;
         }
 
-        if (!hasModifiers(form.modifiers) && !hasModifiers(contextModifiers))
+        if (!hasModifiers(form.modifiers) && !hasModifiers(contextModifiers)
+            && !ModifierHostChain.anyAncestorHasModifiers(form))
         {
             return;
         }
 
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, form.modifiers, null, context, maps, tick);
-        walkStack(formTransform, pose, bodyPartTransform, bodyPart, contextModifiers, form.modifiers, context, maps, tick);
+        ModifierHostChain chain = ModifierHostChain.of(form);
+
+        for (int i = 0; i < chain.depth(); i++)
+        {
+            walkStack(
+                formTransform, pose, bodyPartTransform, bodyPart,
+                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), false, context, maps, tick
+            );
+        }
+
+        walkStack(
+            formTransform, pose, bodyPartTransform, bodyPart,
+            form.modifiers, null, "", true, context, maps, tick
+        );
+
+        /* The context stack is owned by the root form of the tree. */
+        Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
+
+        walkStack(
+            formTransform, pose, bodyPartTransform, bodyPart,
+            contextModifiers, owner.modifiers, chain.prefixFrom(0), true, context, maps, tick
+        );
     }
 
+    /**
+     * @param prefix        body-part chain from the stack owner to the host ({@code ""} for the owner)
+     * @param replayBindings whether Replay pose bindings of this stack apply (not for ancestor stacks)
+     */
     private static void walkStack(
         Transform formTransform,
         Pose pose,
@@ -185,6 +217,8 @@ public final class ModifierPosePlayback
         BodyPart bodyPart,
         ModifierStack stack,
         ModifierStack skipIfAlsoIn,
+        String prefix,
+        boolean replayBindings,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
@@ -209,15 +243,24 @@ public final class ModifierPosePlayback
 
             /* Independent scope weights: Replay overlay and Form/Limb MTI may
              * both apply when their weights are non-zero (crossfade). */
-            ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick
-            );
-
-            if (replaySample != null && pose != null)
+            if (replayBindings && pose != null)
             {
-                ModifierReplayOverlay.applyPoseBindings(
-                    pose, shake, replaySample, context, maps, tick
+                ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
+                    shake, context, maps, tick
                 );
+
+                if (replaySample != null)
+                {
+                    ModifierReplayOverlay.applyPoseBindings(
+                        pose, shake, replaySample, context, maps, tick
+                    );
+                }
+            }
+
+            /* Without keyed weights, no target below this host means nothing to apply. */
+            if (!prefix.isEmpty() && maps == null && !anyTargetUnder(shake.targetFilter.targets.get(), prefix))
+            {
+                continue;
             }
 
             String instanceId = shake.instanceId.get();
@@ -247,9 +290,22 @@ public final class ModifierPosePlayback
             }
 
             dispatchShake(
-                formTransform, pose, bodyPartTransform, bodyPart, shake, contribution, context, maps, tick
+                formTransform, pose, bodyPartTransform, bodyPart, shake, contribution, prefix, context, maps, tick
             );
         }
+    }
+
+    private static boolean anyTargetUnder(Set<String> targets, String prefix)
+    {
+        for (String target : targets)
+        {
+            if (target.startsWith(prefix))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void dispatchShake(
@@ -259,6 +315,7 @@ public final class ModifierPosePlayback
         BodyPart bodyPart,
         ShakeModifier shake,
         ShakeContribution contribution,
+        String prefix,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
@@ -273,8 +330,10 @@ public final class ModifierPosePlayback
         ShakeSample sharedSample = contribution.sample;
         float formStrength = contribution.formStrength;
         float limbStrength = contribution.limbStrength;
+        boolean ownerLevel = prefix.isEmpty();
 
-        if (formStrength > epsilon && formTransform != null)
+        /* Form scope belongs to the owner form only. */
+        if (ownerLevel && formStrength > epsilon && formTransform != null)
         {
             ModifierTransformShakeApply.apply(
                 formTransform,
@@ -290,59 +349,25 @@ public final class ModifierPosePlayback
             return;
         }
 
-        Set<String> formTargets = shake.targetFilter.targets.get();
+        LimbPass pass = new LimbPass(shake, contribution, maskWeights, context, maps, tick, epsilon);
+
+        /* The owner's base transform is the "self" pseudo-bone. */
+        if (ownerLevel && formTransform != null)
+        {
+            pass.apply(formTransform, LimbTarget.SELF_SEGMENT);
+        }
 
         if (pose != null)
         {
             for (Map.Entry<String, PoseTransform> entry : pose.transforms.entrySet())
             {
-                String limbPath = LimbTarget.boneId(entry.getKey());
-                float boneW = ModifierTargetWeights.resolve(
-                    context, maps, instanceId, limbPath, tick, formTargets
-                );
-                float scale = limbStrength * boneW;
-
-                if (scale <= epsilon)
-                {
-                    continue;
-                }
-
-                ShakeSample sample = sampleForLimb(
-                    contribution, context, maps, instanceId, limbPath, tick, sharedSample
-                );
-
-                ModifierTransformShakeApply.apply(
-                    entry.getValue(),
-                    maskWeights,
-                    sample.dx * scale,
-                    sample.dy * scale,
-                    sample.dz * scale
-                );
+                pass.apply(entry.getValue(), prefix + LimbTarget.boneId(entry.getKey()));
             }
         }
 
         if (bodyPartTransform != null && bodyPart != null)
         {
-            String limbPath = LimbTarget.bodyPartSelfId(bodyPart.getId());
-            float boneW = ModifierTargetWeights.resolve(
-                context, maps, instanceId, limbPath, tick, formTargets
-            );
-            float scale = limbStrength * boneW;
-
-            if (scale > epsilon)
-            {
-                ShakeSample sample = sampleForLimb(
-                    contribution, context, maps, instanceId, limbPath, tick, sharedSample
-                );
-
-                ModifierTransformShakeApply.apply(
-                    bodyPartTransform,
-                    maskWeights,
-                    sample.dx * scale,
-                    sample.dy * scale,
-                    sample.dz * scale
-                );
-            }
+            pass.apply(bodyPartTransform, prefix + LimbTarget.bodyPartSelfId(bodyPart.getId()));
         }
     }
 
@@ -461,6 +486,67 @@ public final class ModifierPosePlayback
         float dz = (float) (Math.sin(angle * 0.5F) * 0.5F);
 
         return new ShakeSample(dx, dy, dz);
+    }
+
+    /**
+     * One Shake instance applied to several Limb targets of a host: weight,
+     * optional per-target phase extra, then the sequential compose.
+     */
+    private static final class LimbPass
+    {
+        private final String instanceId;
+        private final Set<String> formTargets;
+        private final ShakeContribution contribution;
+        private final ToDoubleFunction<String> maskWeights;
+        private final ModifierKeyframeContext context;
+        private final ModifierKeyframeMaps maps;
+        private final float tick;
+        private final float epsilon;
+
+        private LimbPass(
+            ShakeModifier shake,
+            ShakeContribution contribution,
+            ToDoubleFunction<String> maskWeights,
+            ModifierKeyframeContext context,
+            ModifierKeyframeMaps maps,
+            float tick,
+            float epsilon
+        )
+        {
+            this.instanceId = shake.instanceId.get();
+            this.formTargets = shake.targetFilter.targets.get();
+            this.contribution = contribution;
+            this.maskWeights = maskWeights;
+            this.context = context;
+            this.maps = maps;
+            this.tick = tick;
+            this.epsilon = epsilon;
+        }
+
+        private void apply(Transform target, String limbPath)
+        {
+            float weight = ModifierTargetWeights.resolve(
+                this.context, this.maps, this.instanceId, limbPath, this.tick, this.formTargets
+            );
+            float scale = this.contribution.limbStrength * weight;
+
+            if (scale <= this.epsilon)
+            {
+                return;
+            }
+
+            ShakeSample sample = sampleForLimb(
+                this.contribution, this.context, this.maps, this.instanceId, limbPath, this.tick, this.contribution.sample
+            );
+
+            ModifierTransformShakeApply.apply(
+                target,
+                this.maskWeights,
+                sample.dx * scale,
+                sample.dy * scale,
+                sample.dz * scale
+            );
+        }
     }
 
     private static final class ShakeContribution

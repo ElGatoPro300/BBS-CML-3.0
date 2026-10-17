@@ -1,6 +1,6 @@
 # Modifiers — Limb scope: form-tree selector, unified target paths, ancestor playback
 
-> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph2 implemented ✅** (compile; in-game check pending), Ph3–Ph5 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-17)** — **Ph0–Ph3 implemented ✅** (compile; in-game check pending), Ph4–Ph5 pending.  
 > **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
 > [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
@@ -72,6 +72,16 @@ Notes:
 - Film: `FilmModifierPlayback.applyTree` already arms every nested form with the replay context; relative paths are computed from the replay's root form (the owner of context modifiers). Bare names no longer match across forms (decision confirmed).
 - Offline form editor: `UIFormEditor#armPreviewTree` already arms nested forms with the preview clock; ancestors are resolved by the renderer, nothing to arm extra.
 
+### Ph3 implementation notes
+
+- `ModifierHostChain` (domain) resolves a host's ancestors (root first) and the `bp/<id>/…/` prefix from each ancestor down to the host; non-nested hosts share one empty instance. Renderers needed no change: they already pass `this.form`, whose parent links give the chain.
+- `ModifierPosePlayback.applyOrdered` walks ancestors' stacks (outermost first), the host's own stack, then the context stack (owned by the root form; deduplicated against the root's `form.modifiers`). Ancestor stacks skip Replay pose bindings.
+- A target id is `prefix + limb/<bone>` for pose bones, `prefix + bp/<id>/self` for a body part's base transform, and `self` for the owner's own base transform (`formTransform`). Form scope applies to the owner form only.
+- `ModifierPlaybackFrame.shouldApply` also returns true when an ancestor owns modifiers, so a nested form with no modifiers of its own still gets moved.
+- Without keyed weights (`maps == null`) a prefixed stack is skipped when none of its targets starts with the prefix.
+- Behaviour changes: context-stack modifiers no longer apply their Form scope (or bare `limb/<bone>`) on nested forms in film; body parts without a bone are targetable; owner-level `self` works for Limb scope.
+- Possible follow-up: the chain is rebuilt on every `applyOrdered` call of a nested host (form transform, pose, each body part); cache it per frame if profiling shows it.
+
 ### Why removing `stackPhase` also removes the sync problem
 
 With the golden angle, a modifier's angle depended on the walk that evaluated it (own-stack index vs. context index offset by the host's stack size), so the same Shake could get different phases on parent and child. Without it, the angle depends only on the modifier instance (time, speed, general phase) and the per-target extra, so equal targets move identically wherever they are evaluated. No owner-based index rule is needed, and the `stackIndex` plumbing can be deleted.
@@ -112,7 +122,7 @@ Each phase compiles with `./gradlew compileClientJava` and is tested in game bef
 | **Ph0** ✅ | Remove `stackPhase` and the `stackIndex` plumbing; update Shake docs and the reorder tooltip wording. | Two identical Shakes add up; reorder of rotate/scale Shakes still changes the result; translate-only reorder is a no-op. |
 | **Ph1** ✅ | Unified grammar: `LimbTarget` (legacy `ModifierLimbPaths` helpers removed in Ph2 once their consumers migrated). | Compiles; unit-style manual round-trips of paths. |
 | **Ph2** ✅ | Migrate consumers (weights, filter, keyframe paths, playback ids, limb tree filler/panel) and delete `ModifierLimbPaths`. | Film `targets/*` and `phase/limb/*` tracks still read/write; remove/promote cleans keys. |
-| **Ph3** | Ancestor playback in `ModifierPosePlayback` + renderer context. | Parent Shake on `bp/x/limb/arm_right` and `limb/arm_right` moves both arms with one wave; ordering of stacked modifiers respected; film and offline editor. |
+| **Ph3** ✅ | Ancestor playback in `ModifierPosePlayback` + renderer context. | Parent Shake on `bp/x/limb/arm_right` and `limb/arm_right` moves both arms with one wave; ordering of stacked modifiers respected; film and offline editor. |
 | **Ph4** | `UIFormTreeSelector`, `UIModifierLimbSelector`, filler refactor, `self` rows, scrolling. | Select bones across 5–6 nested forms in a few clicks; billboard shows `self`. |
 | **Ph5** | Red orphans, edge cases, docs, strings (en/es). | Delete a body part → target stays, shows "Not found". |
 

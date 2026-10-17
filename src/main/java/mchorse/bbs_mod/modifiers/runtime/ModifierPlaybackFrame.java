@@ -75,13 +75,19 @@ public final class ModifierPlaybackFrame
     }
 
     /**
-     * Whether render paths should run modifier apply (form stack and/or armed
-     * context stack). Context-only film/state modifiers must not be skipped
+     * Whether render paths should run modifier apply (form stack, an ancestor's
+     * stack and/or armed context stack). Context-only film/state modifiers must not be skipped
      * when {@code form.modifiers} is empty after a promote.
      */
     public boolean shouldApply(Form form)
     {
         if (form != null && form.modifiers.size() > 0)
+        {
+            return true;
+        }
+
+        /* A nested form is also moved by Limb targets of its ancestors' modifiers. */
+        if (ModifierHostChain.anyAncestorHasModifiers(form))
         {
             return true;
         }
