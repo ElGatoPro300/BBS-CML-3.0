@@ -91,7 +91,7 @@ public class ModelBlockItemRenderer implements SpecialModelRenderer<ItemStack>
                 MatrixStackUtils.applyTransform(matrices, transform);
 
                 FormRenderCommands.submitForm(queue, form, item.formEntity, mode, matrices, light, overlay,
-                    Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false));
+                    ItemDisplayContextTracker.itemRenderTransition());
 
                 matrices.popPose();
             }

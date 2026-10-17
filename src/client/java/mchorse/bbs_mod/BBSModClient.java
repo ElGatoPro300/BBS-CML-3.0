@@ -630,11 +630,12 @@ public class BBSModClient implements ClientModInitializer
                 videos.update();
             }
 
+            modelBlockItemRenderer.update();
+            gunItemRenderer.update();
+
             if (!mc.isPaused())
             {
                 films.update();
-                modelBlockItemRenderer.update();
-                gunItemRenderer.update();
                 textures.update();
             }
 

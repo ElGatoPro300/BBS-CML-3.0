@@ -75,6 +75,8 @@
         "LivingEntityRendererInvoker",
         "EntityRenderDispatcherMixin",
         "SpecialModelTypesAccessor",
+        "ItemModelResolverMixin",
+        "ItemStackRenderStateMixin",
         "SpecialItemModelMixin",
         "iris.IrisPipelinesAccessor",
         "EntityRenderStateMixin"

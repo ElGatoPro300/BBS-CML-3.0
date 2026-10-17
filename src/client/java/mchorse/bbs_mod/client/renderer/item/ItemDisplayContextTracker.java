@@ -22,6 +22,11 @@ public final class ItemDisplayContextTracker
         CURRENT.set(mode == null ? ItemDisplayContext.NONE : mode);
     }
 
+    public static void clear()
+    {
+        CURRENT.set(ItemDisplayContext.NONE);
+    }
+
     public static ItemDisplayContext get()
     {
         ItemDisplayContext mode = CURRENT.get();
@@ -47,13 +52,18 @@ public final class ItemDisplayContextTracker
             return ItemDisplayContext.GUI;
         }
 
+        return ItemDisplayContext.NONE;
+    }
+
+    public static float itemRenderTransition()
+    {
         Minecraft client = Minecraft.getInstance();
 
-        if (client != null && client.screen != null)
+        if (client.isPaused())
         {
-            return ItemDisplayContext.GUI;
+            return 0F;
         }
 
-        return ItemDisplayContext.NONE;
+        return client.getDeltaTracker().getGameTimeDeltaPartialTick(false);
     }
 }

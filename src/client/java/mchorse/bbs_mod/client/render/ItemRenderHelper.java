@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.render;
 
+import mchorse.bbs_mod.client.renderer.item.ItemDisplayContextTracker;
+
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.world.item.ItemDisplayContext;
@@ -19,8 +21,17 @@ public class ItemRenderHelper
 
         Minecraft mc = Minecraft.getInstance();
         ItemStackRenderState renderState = new ItemStackRenderState();
-        mc.getItemModelResolver().updateForTopItem(renderState, stack, mode, world, null, 0);
 
-        FormRenderCommands.get().render(queue -> renderState.submit(matrices, queue, light, overlay, 0));
+        ItemDisplayContextTracker.set(mode);
+
+        try
+        {
+            mc.getItemModelResolver().updateForTopItem(renderState, stack, mode, world, null, 0);
+            FormRenderCommands.get().render(queue -> renderState.submit(matrices, queue, light, overlay, 0));
+        }
+        finally
+        {
+            ItemDisplayContextTracker.clear();
+        }
     }
 }
