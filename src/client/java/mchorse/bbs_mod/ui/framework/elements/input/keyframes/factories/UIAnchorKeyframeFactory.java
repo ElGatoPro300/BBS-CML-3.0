@@ -1,157 +1,266 @@
 package mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories;
 
 import mchorse.bbs_mod.film.replays.Replay;
-import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.utils.Anchor;
 import mchorse.bbs_mod.l10n.keys.IKey;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
-import mchorse.bbs_mod.ui.utils.icons.Icons;
-import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
+import mchorse.bbs_mod.ui.utils.bones.UIBonePickerContextMenu;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
+
+import org.joml.Matrix4f;
 
 import io.netty.util.collection.IntObjectMap;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
 
+/** Anchor inspector using the shared searchable picker and transactional destination edits. */
 public class UIAnchorKeyframeFactory extends UIKeyframeFactory<Anchor>
 {
-    private UIButton actor;
-    private UIButton attachment;
-    private UIToggle translate;
-    private UIToggle scale;
+    private final UILabel actor;
+    private final UIButton attachment;
+    private final UIToggle translate;
+    private final UIToggle scale;
+    private final UIToggle keepWorld;
+    private final UIToggle instant;
+    private final UIButton snap;
+    private final UIButton release;
+    private final UIButton follow;
+    private final Supplier<AnchorKeyframeEdit.Context> target;
 
     public static void displayActors(UIContext context, IntObjectMap<IEntity> entities, int value, Consumer<Integer> callback)
     {
-        List<UIFilmPanel> children = context.menu.main.getChildren(UIFilmPanel.class);
-        UIFilmPanel panel = children.isEmpty() ? null : children.get(0);
-        List<Replay> replays = panel != null ? panel.getData().replays.getList() : null;
+        List<UIFilmPanel> panels = context.menu.main.getChildren(UIFilmPanel.class);
+        UIFilmPanel panel = panels.isEmpty() ? null : panels.get(0);
+        List<Replay> replays = panel == null || panel.getData() == null ? List.of() : panel.getData().replays.getList();
+        displayActors(context, entities, replays, value, Anchor.NO_ATTACHMENT, true, callback);
+    }
 
-        context.replaceContextMenu((menu) ->
+    private static void displayActors(UIContext context, IntObjectMap<IEntity> entities, List<Replay> replays,
+        int value, int owner, boolean allowNone, Consumer<Integer> callback)
+    {
+        Map<String, Integer> choices = new LinkedHashMap<>();
+        List<Integer> indices = new ArrayList<>(entities.keySet());
+        indices.sort(Comparator.naturalOrder());
+        String current = "";
+        for (int index : indices)
         {
-            menu.action(Icons.CLOSE, UIKeys.GENERAL_NONE, Colors.NEGATIVE, () -> callback.accept(-1));
-
-            for (int i = 0; i < entities.size(); i++)
+            IEntity entity = entities.get(index);
+            if (entity == null)
             {
-                final int actor = i;
-                IEntity entity = entities.get(i);
-
-                if (entity == null)
-                {
-                    continue;
-                }
-
-                Replay replay = replays == null ? null : replays.get(i);
-                Form form = entity.getForm();
-                String stringLabel = i + (replay != null ? " - " + replay.getName() : (form == null ? "" : " - " + form.getFormIdOrName()));
-                IKey label = IKey.constant(stringLabel);
-
-                menu.action(Icons.CLOSE, label, actor == value, () -> callback.accept(actor));
+                continue;
             }
-        });
+            Form form = entity.getForm();
+            String name = index < replays.size() && index >= 0 ? replays.get(index).getName()
+                : form == null ? "" : form.getFormIdOrName();
+            String label = index + " - " + name;
+            choices.put(label, index);
+            if (index == value)
+            {
+                current = label;
+            }
+        }
+        UIBonePickerContextMenu picker = new UIBonePickerContextMenu(id ->
+            callback.accept(choices.getOrDefault(id, Anchor.NO_ATTACHMENT)));
+        picker.list(choices.keySet()).disabled(id -> owner >= 0 && choices.getOrDefault(id, -1) == owner).set(current);
+        if (allowNone)
+        {
+            picker.none();
+        }
+        context.setContextMenu(picker);
     }
 
     public static void displayAttachments(UIFilmPanel panel, int index, String value, Consumer<String> consumer)
     {
-        IEntity entity = panel.getController().getEntities().get(index);
+        if (panel == null)
+        {
+            return;
+        }
+        displayAttachments(panel.getContext(), panel.getController().getEntities(), index, value, consumer);
+    }
 
+    private static void displayAttachments(UIContext context, IntObjectMap<IEntity> entities, int index,
+        String value, Consumer<String> consumer)
+    {
+        IEntity entity = entities.get(index);
         if (entity == null || entity.getForm() == null)
         {
             return;
         }
-
         Form form = entity.getForm();
         List<String> attachments = new ArrayList<>(FormUtilsClient.getRenderer(form).collectMatrices(entity, 0F).keySet());
-
         attachments.sort(String::compareToIgnoreCase);
-
-        /* Collect labels (substitute track names) */
-        List<String> labels = new ArrayList<>(attachments);
-
-        for (int i = 0; i < labels.size(); i++)
-        {
-            String label = labels.get(i);
-            Form path = FormUtils.getForm(form, label);
-
-            if (path != null)
-            {
-                labels.set(i, path.getTrackName(label));
-            }
-        }
-
-        if (attachments.isEmpty())
-        {
-            return;
-        }
-
-        panel.getContext().replaceContextMenu((menu) ->
-        {
-            for (int i = 0; i < attachments.size(); i++)
-            {
-                String attachment = attachments.get(i);
-                String label = labels.get(i);
-
-                menu.action(Icons.LIMB, IKey.constant(label), attachment.equals(value), () -> consumer.accept(attachment));
-            }
-        });
+        UIBonePickerContextMenu picker = new UIBonePickerContextMenu(consumer);
+        picker.attachments(form, attachments).set(value);
+        context.replaceContextMenu(picker);
     }
 
     public UIAnchorKeyframeFactory(Keyframe<Anchor> keyframe, UIKeyframes editor)
     {
+        this(keyframe, editor, null);
+    }
+
+    public UIAnchorKeyframeFactory(Keyframe<Anchor> keyframe, UIKeyframes editor, Supplier<AnchorKeyframeEdit.Context> target)
+    {
         super(keyframe, editor);
-
-        this.actor = new UIButton(UIKeys.GENERIC_KEYFRAMES_ANCHOR_PICK_ACTOR, (b) -> this.displayActors());
-        this.attachment = new UIButton(UIKeys.GENERIC_KEYFRAMES_ANCHOR_PICK_ATTACHMENT, (b) ->
+        this.target = target == null ? () -> AnchorKeyframeEdit.context(this.keyframe, this.getPanel()) : target;
+        this.actor = new UILabel(IKey.EMPTY);
+        this.actor.h(20);
+        this.attachment = new UIButton(IKey.EMPTY, button -> this.displayAttachments());
+        this.attachment.tooltip(UIKeys.GENERIC_KEYFRAMES_ANCHOR_PICK_ATTACHMENT);
+        this.translate = new UIToggle(UIKeys.ANCHOR_POSITION_ONLY, button ->
         {
-            displayAttachments(this.getPanel(), this.keyframe.getValue().replay, this.keyframe.getValue().attachment, this::setAttachment);
+            Anchor next = this.keyframe.getValue().copy();
+            next.translate = button.getValue();
+            this.change(next);
         });
-        this.translate = new UIToggle(UIKeys.TRANSFORMS_TRANSLATE, (b) -> this.setTranslate(b.getValue()));
-        this.translate.setValue(keyframe.getValue().translate);
-        this.scale = new UIToggle(UIKeys.TRANSFORMS_SCALE, (b) -> this.setScale(b.getValue()));
-        this.scale.setValue(keyframe.getValue().scale);
-
-        this.scroll.add(this.actor, this.attachment, this.translate, this.scale);
+        this.scale = new UIToggle(UIKeys.ANCHOR_IGNORE_SCALE, button ->
+        {
+            Anchor next = this.keyframe.getValue().copy();
+            next.scale = button.getValue();
+            this.change(next);
+        });
+        this.keepWorld = new UIToggle(UIKeys.ANCHOR_KEEP_WORLD, editor == null || editor.anchorKeepWorld, button ->
+        {
+            if (this.editor != null)
+            {
+                this.editor.anchorKeepWorld = button.getValue();
+            }
+        });
+        this.instant = new UIToggle(UIKeys.ANCHOR_INSTANT, button ->
+        {
+            Anchor next = this.keyframe.getValue().copy();
+            next.instant = button.getValue();
+            this.keyframe.setValue(next, true);
+        });
+        this.snap = new UIButton(UIKeys.ANCHOR_SNAP, button ->
+        {
+            if (!AnchorKeyframeEdit.change(this.keyframe, this.target.get(), this.keyframe.getValue().copy(), false))
+            {
+                this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+            }
+        });
+        UIButton grab = new UIButton(UIKeys.ANCHOR_GRAB, button -> this.bind(false));
+        UIButton transfer = new UIButton(UIKeys.ANCHOR_TRANSFER, button -> this.bind(true));
+        this.release = new UIButton(UIKeys.ANCHOR_RELEASE, button ->
+        {
+            if (!AnchorKeyframeEdit.release(this.keyframe, this.target.get()))
+            {
+                this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+            }
+        });
+        this.follow = new UIButton(UIKeys.ANCHOR_FOLLOW_TRACK, button ->
+        {
+            Anchor next = new Anchor();
+            next.instant = true;
+            if (!AnchorKeyframeEdit.change(this.keyframe, this.target.get(), next, false))
+            {
+                this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+            }
+        });
+        this.scroll.add(this.actor, this.attachment, grab, transfer, this.release, this.follow, this.keepWorld,
+            this.instant, this.translate, this.scale, this.snap);
     }
 
-    private void displayActors()
+    private void bind(boolean keepWorld)
     {
-        UIFilmPanel panel = this.getPanel();
-
-        displayActors(this.getContext(), panel.getController().getEntities(), this.keyframe.getValue().replay, this::setActor);
+        AnchorKeyframeEdit.Context target = this.target.get();
+        if (target == null)
+        {
+            this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+            return;
+        }
+        displayActors(this.getContext(), target.entities(), target.film().replays.getList(),
+            this.keyframe.getValue().replay, target.owner(), false, index ->
+        {
+            if (index == Anchor.NO_ATTACHMENT)
+            {
+                return;
+            }
+            displayAttachments(this.getContext(), target.entities(), index, "", attachment ->
+            {
+                Anchor next = new Anchor(index, attachment, false, false);
+                next.instant = true;
+                if (!AnchorKeyframeEdit.change(this.keyframe, target, next, keepWorld))
+                {
+                    this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+                }
+            });
+        });
     }
 
-    private void setActor(int actor)
+    private void displayAttachments()
     {
-        BaseValue.edit(this.keyframe, (value) -> value.getValue().replay = actor);
+        AnchorKeyframeEdit.Context target = this.target.get();
+        if (target != null)
+        {
+            displayAttachments(this.getContext(), target.entities(), this.keyframe.getValue().replay,
+                this.keyframe.getValue().attachment, this::setAttachment);
+        }
     }
 
     private void setAttachment(String attachment)
     {
-        BaseValue.edit(this.keyframe, (value) -> value.getValue().attachment = attachment);
+        Anchor next = this.keyframe.getValue().copy();
+        next.attachment = attachment;
+        this.change(next);
     }
 
-    private void setTranslate(boolean translate)
+    private void change(Anchor next)
     {
-        BaseValue.edit(this.keyframe, (value) -> value.getValue().translate = translate);
-    }
-
-    private void setScale(boolean scale)
-    {
-        BaseValue.edit(this.keyframe, (value) -> value.getValue().scale = scale);
+        if (!AnchorKeyframeEdit.change(this.keyframe, this.target.get(), next, this.keepWorld.getValue()))
+        {
+            this.getContext().notifyError(UIKeys.ANCHOR_INVALID);
+        }
     }
 
     private UIFilmPanel getPanel()
     {
-        return this.getParent(UIFilmPanel.class);
+        for (UIElement element = this; element != null; element = element.getParent())
+        {
+            if (element instanceof UIFilmPanel panel)
+            {
+                return panel;
+            }
+        }
+        return null;
+    }
+
+    @Override
+    public void render(UIContext context)
+    {
+        Anchor value = this.keyframe.getValue();
+        AnchorKeyframeEdit.Context target = this.target.get();
+        List<Replay> replays = target == null ? List.of() : target.film().replays.getList();
+        boolean attached = !value.world && value.replay != Anchor.NO_ATTACHMENT;
+        this.actor.label = value.world ? UIKeys.ANCHOR_WORLD_FIXED : value.replay == Anchor.NO_ATTACHMENT ? UIKeys.GENERAL_NONE
+            : value.replay >= 0 && value.replay < replays.size()
+                ? IKey.constant(value.replay + " - " + replays.get(value.replay).getName()) : UIKeys.ANCHOR_INVALID;
+        this.attachment.label = value.attachment.isEmpty() ? UIKeys.ANCHOR_ROOT : IKey.constant(value.attachment);
+        this.attachment.setEnabled(attached && target != null);
+        this.translate.setValue(value.translate);
+        this.translate.setEnabled(attached);
+        this.instant.setValue(value.instant);
+        this.scale.setValue(value.scale);
+        this.scale.setEnabled(!value.translate && attached);
+        this.snap.setEnabled(attached);
+        this.release.setEnabled(!value.world && target != null);
+        this.follow.setEnabled((value.world || attached || !value.offset.equals(new Matrix4f())) && target != null);
+        super.render(context);
     }
 }

@@ -11,7 +11,10 @@ public class AnchorKeyframeFactory implements IKeyframeFactory<Anchor>
     {
         Anchor anchor = new Anchor();
 
-        anchor.fromData(data.asMap());
+        if (data != null && data.isMap())
+        {
+            anchor.fromData(data.asMap());
+        }
 
         return anchor;
     }
@@ -42,6 +45,10 @@ public class AnchorKeyframeFactory implements IKeyframeFactory<Anchor>
     @Override
     public Anchor interpolate(Anchor preA, Anchor a, Anchor b, Anchor postB, IInterp interpolation, float x)
     {
+        if (b.instant)
+        {
+            return x >= 1F ? b.copy() : a.copy();
+        }
         Anchor anchor = b.copy();
 
         anchor.previous = a.copy();
