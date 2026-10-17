@@ -5,9 +5,12 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlayPanel;
+import mchorse.bbs_mod.ui.textures.TextureFrameExporter;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.utils.resources.Pixels;
+
+import java.io.IOException;
 
 public class UITextureExtractOverlayPanel extends UIOverlayPanel
 {
@@ -25,7 +28,7 @@ public class UITextureExtractOverlayPanel extends UIOverlayPanel
         this.title.tooltip(UIKeys.TEXTURES_EXTRACT_FRAMES_TOOLTIP);
 
         this.frames = new UITrackpad(null);
-        this.frames.limit(1).integer().setValue(1);
+        this.frames.limit(1, 4096).integer().setValue(1);
         this.frameWidth = new UITrackpad(null);
         this.frameWidth.limit(1, pixels.width).integer().setValue(pixels.width);
         this.frameHeight = new UITrackpad(null);
@@ -36,14 +39,21 @@ public class UITextureExtractOverlayPanel extends UIOverlayPanel
         this.frameStepY.limit(0).integer();
         this.extract = new UIButton(UIKeys.TEXTURES_EXTRACT_FRAMES_EXTRACT, (b) ->
         {
-            UITextureManagerPanel.extractTexture(
-                link, pixels,
-                (int) this.frames.getValue(),
-                (int) this.frameWidth.getValue(), (int) this.frameHeight.getValue(),
-                (int) this.frameStepX.getValue(), (int) this.frameStepY.getValue()
-            );
+            try
+            {
+                TextureFrameExporter.export(
+                    link, pixels,
+                    (int) this.frames.getValue(),
+                    (int) this.frameWidth.getValue(), (int) this.frameHeight.getValue(),
+                    (int) this.frameStepX.getValue(), (int) this.frameStepY.getValue()
+                );
 
-            this.close();
+                this.close();
+            }
+            catch (IOException e)
+            {
+                this.getContext().notifyError(UIKeys.TEXTURES_EXPORT_OVERLAY_ERROR.format(link.toString()));
+            }
         });
 
         this.content.column(UIConstants.MARGIN).vertical().stretch().padding(UIConstants.SCROLL_PADDING);

@@ -66,6 +66,8 @@ public class UIColorPicker extends UIElement
     public Area alpha = new Area();
     public Area preview = new Area();
 
+    private boolean embedded;
+    private int embeddedHeaderInset;
     private int dragging = -1;
     private final Color hsv = new Color();
     private final Color tempColor = new Color();
@@ -130,6 +132,21 @@ public class UIColorPicker extends UIElement
         });
 
         this.eventPropagataion(EventPropagation.BLOCK_INSIDE).add(this.input, this.favorite, this.recent);
+    }
+
+    /** Fits a permanent HSV field into its parent without popup dismissal or palette rows. */
+    public UIColorPicker embedded()
+    {
+        return this.embedded(0);
+    }
+
+    public UIColorPicker embedded(int headerInset)
+    {
+        this.embedded = true;
+        this.embeddedHeaderInset = Math.max(0, headerInset);
+        this.favorite.setVisible(false);
+        this.recent.setVisible(false);
+        return this;
     }
 
     public UIColorPicker editAlpha()
@@ -261,6 +278,11 @@ public class UIColorPicker extends UIElement
     @Override
     public void resize()
     {
+        if (this.embedded)
+        {
+            this.resizeEmbedded();
+            return;
+        }
         PickerLayout layout = this.createLayout();
 
         this.w(layout.width);
@@ -278,6 +300,28 @@ public class UIColorPicker extends UIElement
         this.favorite.resize();
         this.recent.resize();
 
+        if (this.resizer != null)
+        {
+            this.resizer.postApply(this.area);
+        }
+    }
+
+    private void resizeEmbedded()
+    {
+        if (this.resizer != null)
+        {
+            this.resizer.apply(this.area);
+        }
+        this.afterResizeApplied();
+        int width = Math.max(1, this.area.w - 10);
+        int height = Math.max(1, this.area.h - 35);
+        int sliders = this.editAlpha ? 30 : 14;
+        this.input.set(this.area.x + 5 + this.embeddedHeaderInset, this.area.y + 4, Math.max(1, width - 26 - this.embeddedHeaderInset), 20);
+        this.preview.set(this.area.ex() - 25, this.area.y + 4, 20, 20);
+        this.picker.set(this.area.x + 5, this.area.y + 30, Math.max(1, width - sliders), height);
+        this.hue.set(this.picker.ex() + 4, this.picker.y, 10, height);
+        this.alpha.set(this.editAlpha ? this.hue.ex() + 4 : 0, this.picker.y, this.editAlpha ? 10 : 0, height);
+        this.input.resize();
         if (this.resizer != null)
         {
             this.resizer.postApply(this.area);
@@ -413,7 +457,7 @@ public class UIColorPicker extends UIElement
             return true;
         }
 
-        if (!this.area.isInside(context))
+        if (!this.embedded && !this.area.isInside(context))
         {
             this.closePicker();
         }
@@ -432,7 +476,7 @@ public class UIColorPicker extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (!this.embedded && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
         {
             this.closePicker();
 
@@ -447,7 +491,10 @@ public class UIColorPicker extends UIElement
     {
         this.handleDragging(context);
 
-        this.area.render(context.batcher, Colors.LIGHTEST_GRAY);
+        if (!this.embedded)
+        {
+            this.area.render(context.batcher, Colors.LIGHTEST_GRAY);
+        }
         this.renderRect(context.batcher, this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey());
         context.batcher.outline(this.preview.x, this.preview.y, this.preview.ex(), this.preview.ey(), Colors.A25);
 
@@ -460,7 +507,10 @@ public class UIColorPicker extends UIElement
             this.renderRgb(context);
         }
 
-        this.renderPaletteLabels(context);
+        if (!this.embedded)
+        {
+            this.renderPaletteLabels(context);
+        }
 
         super.render(context);
     }
@@ -572,7 +622,7 @@ public class UIColorPicker extends UIElement
 
     private boolean isHsvPicker()
     {
-        return BBSSettings.hsvColorPicker.get();
+        return this.embedded || BBSSettings.hsvColorPicker.get();
     }
 
     private void renderHsv(UIContext context)

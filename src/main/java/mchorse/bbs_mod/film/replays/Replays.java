@@ -1,7 +1,9 @@
 package mchorse.bbs_mod.film.replays;
 
+import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.utils.CollectionUtils;
+import mchorse.bbs_mod.utils.MathUtils;
 
 public class Replays extends ValueList<Replay>
 {
@@ -27,11 +29,28 @@ public class Replays extends ValueList<Replay>
 
         if (CollectionUtils.inRange(this.list, index))
         {
-            this.preNotify();
+            BaseValue root = this.getParent() == null ? this : this.getParent();
+            root.preNotify();
             this.list.remove(index);
             this.sync();
-            this.postNotify();
+            ReplayReferences.remap(root, value -> value < index ? value : value == index ? -1 : value - 1);
+            root.postNotify();
         }
+    }
+
+    public void move(int from, int to)
+    {
+        if (from == to || !CollectionUtils.inRange(this.list, from) || !CollectionUtils.inRange(this.list, to))
+        {
+            return;
+        }
+        BaseValue root = this.getParent() == null ? this : this.getParent();
+        root.preNotify();
+        Replay replay = this.list.remove(from);
+        this.list.add(to, replay);
+        this.sync();
+        ReplayReferences.remap(root, value -> MathUtils.remapIndex(value, from, to));
+        root.postNotify();
     }
 
     @Override
