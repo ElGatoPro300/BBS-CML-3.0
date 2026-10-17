@@ -1,0 +1,169 @@
+# Form editor — modifier preview clock (play / pause / restart)
+
+> **Status:** **Planned** — decisions locked (product answers 2026-10-17); not implemented yet.  
+> **Related:** [modifiers-core-blueprint.md](modifiers-core-blueprint.md),  
+> [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md),  
+> [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md)
+
+---
+
+## 1. Problem
+
+In the offline form editor, modifier animation is driven by the continuous UI clock:
+
+```text
+UIFormEditor.preFormRender  →  formTick = tick + context.getTransition()
+                            →  form.modifierPlayback.set(FORM_DEFAULTS, null, formTick)
+```
+
+A Shake modifier therefore moves all the time while the form editor preview is visible. Authors cannot inspect the rest pose, step through a wave, or restart it.
+
+The goal is a session-only preview clock with play/pause, restart, a scrub timeline, and an editable real tick. The clock must not change saved form data and must not affect film or animation-state playback.
+
+---
+
+## 2. Product decisions (locked)
+
+| Topic | Decision |
+|-------|----------|
+| Scope | Offline form editor preview only (`UIFormEditor`, offline branch). Film and animation-state playback are unchanged. |
+| Persistence | **Session only.** Never serialized to `Form`, `Replay`, `AnimationState` or any file. |
+| Lifetime | Reset each time the form editor is opened and closed. |
+| Unit | **Ticks.** |
+| Default state | **Paused**, at tick `0`. Shake is at its rest pose until play is pressed. |
+| Shake while paused | Frozen at the current tick. The displacement reached at pause time is kept (no snap back to the stored form transform). |
+| Shake source | Driven by the **real tick**. The real tick is the time the shake uses. |
+| Visual window | Length configurable through a trackpad, default **1200 ticks**. The scrub timeline spans `0…window`. |
+| Past the window | The **scrub playhead** stops at the window end and does not restart. The **real tick** keeps counting, and the shake keeps moving with it. |
+| Real tick editing | Editable through its own trackpad. It is shown even when it is past the window. |
+| Restart | Sets the real tick to `0`. Keeps the current play/pause state. |
+| Drag on timeline | Dragging pauses the clock. |
+| Editor of animation states | Unchanged. It keeps its own timeline and playhead, and the new clock is not used there. |
+| Other previews | Unchanged (`UIFormRenderer`, particles, and other preview clocks keep their current behaviour). |
+| Child forms | To verify (see §8). Included in this change if they follow the fallback `clientTick()` path. |
+| Languages | `en_us` and `es_es` in this change, per the user's exception. Other languages fall back to English (see `project-translation-fallback` memory). |
+
+---
+
+## 3. Runtime contract
+
+### 3.1 Clock
+
+```text
+ModifierPreviewClock (domain, pure Java)
+  playing : boolean        default false
+  time    : float          ticks, default 0
+  window  : float          default 1200
+
+  advance(delta)          if playing: time += clamp(delta, 0, MAX_DELTA)
+  play() / pause() / toggle()
+  restart()               time = 0, playing unchanged
+  setTime(value)          time = max(0, value)
+  setWindow(value)        window = max(1, value)
+  visibleTime()           min(time, window)   // what the scrub playhead shows
+```
+
+`MAX_DELTA` bounds the frame delta so a long lag or a window drop does not jump the animation.
+
+### 3.2 Frame hook
+
+In the offline branch of `UIFormEditor.preFormRender` (currently around line 840):
+
+```text
+delta = (context.getTick() + context.getTransition()) - previousUiTick
+previousUiTick = context.getTick() + context.getTransition()
+clock.advance(delta)
+formTick = clock.getTime()
+```
+
+When the clock is paused, `advance` changes nothing, so the shake holds its pose. The previous UI tick is still updated, so resuming does not produce a jump.
+
+### 3.3 What each control changes
+
+| Control | Changes |
+|---------|---------|
+| Play / pause | `playing` |
+| Restart | `time = 0`, `playing` unchanged |
+| Scrub timeline | `time` (drag pauses playback) |
+| Window trackpad | `window` |
+| Real tick trackpad | `time` (editable even past the window) |
+
+---
+
+## 4. Architecture
+
+| Class | Layer | Responsibility |
+|-------|-------|----------------|
+| `ModifierPreviewClock` | Domain (`main/.../modifiers/runtime`) | Holds state and time arithmetic. No Minecraft imports. No static mutable state. |
+| `UIModifierPreviewControls` | Adapter (`client/.../modifiers/ui/stack`) | Row with play/pause, restart, real-tick trackpad and window trackpad. Reads and writes the clock. |
+| `UIModifierPreviewTimeline` | Adapter (`client/.../modifiers/ui/stack`) | Minimal scrub bar over `0…window`, showing `visibleTime()`. Dragging pauses the clock. |
+| `UIFormEditor` | Adapter | Owns the clock instance, advances it in `preFormRender`, and passes `clock.getTime()` to the offline branch. |
+| `UIModifiersFormPanel` | Adapter | Receives the clock through a setter, as it does for other shared state. |
+| `UIModifierStackPanel` | Adapter | Mounts the controls and the timeline directly below `listZone`. |
+
+The clock is owned by `UIFormEditor`. It is never stored in `Form`, so it cannot reach serialization.
+
+---
+
+## 5. Serialization guarantee
+
+1. The clock is UI-owned state, not a `Value`, and is not registered on `Form`.
+2. The only data that reaches the form is `modifierPlayback`, a transient frame documented as never serialized (`ModifierPlaybackFrame`, `Form.java` line 77).
+3. Implementation must confirm that no `Value*`, `add(...)` or `register` call refers to the clock.
+4. The clock uses no static state.
+
+---
+
+## 6. UI layout
+
+Order inside the modifiers panel, top to bottom:
+
+1. Add / Remove row (existing).
+2. Modifier list (`listZone`, existing).
+3. **Preview row (new):** play/pause, restart, real-tick trackpad, window trackpad.
+4. **Scrub timeline (new):** `0…window`, playhead at `visibleTime()`.
+5. Selected modifier inspector (existing).
+
+Icons: `Icons.PLAY`, `Icons.PAUSE`, `Icons.REFRESH` for restart. `REFRESH` is provisional and must be checked in game.
+
+Tooltips (new keys, `en_us` and `es_es`): play, pause, restart, window length, real tick.
+
+---
+
+## 7. Phases
+
+| Phase | Scope | Done when |
+|-------|-------|-----------|
+| **Ph0** | Domain: `ModifierPreviewClock` with its arithmetic | Compiles with no Minecraft imports. Fields and methods match §3.1. |
+| **Ph1** | Frame hook in `UIFormEditor.preFormRender` (offline branch) | Shake is still when paused, moves with the real tick when playing, and film/state playback is unchanged. |
+| **Ph2** | Preview row: `UIModifierPreviewControls` (play/pause, restart, both trackpads) | Controls update the clock and the shake reacts in the preview. |
+| **Ph3** | Scrub timeline: `UIModifierPreviewTimeline` | Dragging moves the playhead within the window, pauses playback, and the playhead stops at the window end while the real tick keeps counting. |
+| **Ph4** | Strings: five keys in `en_us` and `es_es`; `organize_lang` | Keys resolve in both languages. Other languages show English. |
+| **Ph5** | Verification (§8) | All checks pass in game. |
+
+Each phase must compile with `./gradlew compileClientJava`, and the final state must pass `./gradlew runClient`.
+
+---
+
+## 8. Verification and open items
+
+**Verify in code (Ph0–Ph1):**
+- That `Form.modifierPlayback` has no serialization path.
+- Whether child forms (body parts with their own modifiers) move through `preFormRender` or only through `FormRenderer.clientTick()`.
+- That the state editor and film playback do not call the new hook.
+
+**Verify in game (Ph5):**
+- Rest pose when paused, frozen displacement after pausing, and the restart icon.
+- Scrub behaviour at the window end, and the real tick past the window.
+- Layout with one modifier and with many (the row must not overlap the inspector).
+
+**Open (to decide during Ph3):**
+- Whether playback resumes after the user releases the scrub playhead, or stays paused.
+
+---
+
+## 9. Out of scope
+
+- Persisting the preview time or the window length.
+- Changing film, animation-state or other preview playback.
+- Keyframing the preview clock.
