@@ -197,8 +197,9 @@ public final class ModifierKeyframeSheetBuilder
                 ModifiersConstants.modifierTrackFoldKey(instanceId), true
             );
 
-        String packageParam = group.collapsed && !dopeParams.isEmpty()
-            ? dopeParams.get(0)
+        String compact = ModifierKeyframeColumnSync.compactParam(type);
+        String packageParam = group.collapsed && !dopeParams.isEmpty() && !compact.isEmpty()
+            ? compact
             : ModifierKeyframeColumnSync.PACKAGE_PARAM;
         UIKeyframeSheet packageSheet = createParamSheet(
             modInstance, maps, packageParam, descriptor, color, false, badge

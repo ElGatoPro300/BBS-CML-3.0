@@ -40,8 +40,9 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Folded multi-track package (ex-compact): first dope param backs the
-     * visible parent row and is the column anchor while the group is collapsed.
+     * Folded multi-track package (ex-compact): the type's compact param
+     * ({@link IModifierType#getCompactParam()}) backs the visible parent row and
+     * is the column anchor while the group is collapsed.
      */
     public static boolean isCompactVisibleParam(
         IModifierType type,
@@ -54,9 +55,24 @@ public final class ModifierKeyframeColumnSync
             return false;
         }
 
+        return compactParam(type).equals(paramId);
+    }
+
+    /**
+     * Dope track that backs the folded parent row (empty when none).
+     */
+    public static String compactParam(IModifierType type)
+    {
+        String compact = type == null ? "" : type.getCompactParam();
+
+        if (compact != null && !compact.isEmpty())
+        {
+            return compact;
+        }
+
         List<String> dope = dopeParams(type);
 
-        return !dope.isEmpty() && dope.get(0).equals(paramId);
+        return dope.isEmpty() ? "" : dope.get(0);
     }
 
     public static boolean isColumnAnchorParam(

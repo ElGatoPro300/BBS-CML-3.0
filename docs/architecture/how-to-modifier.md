@@ -223,6 +223,18 @@ When wiring tracks, respect the architecture doc:
   modifiers** (per selected replay) vs **Clip modifiers** (film-owned stack).
   Form editor holds slots + static defaults (Properties = REPLAY scope).
 
+* **Folded parent row and `envelope`.** While a modifier group is folded, its
+  parent row is one dope track, chosen by `IModifierType#getCompactParam()`
+  (default: the first of `getDopeTrackParams()`). A type that has an `envelope`
+  (every `Modifier` does) should list it **last** in `getDopeTrackParams()` and
+  return `"envelope"` from `getCompactParam()`: the parent row then keys the
+  influence of the whole modifier, with its own interpolation, and the other
+  tracks (`amount`, `speed`, …) keep theirs when the group is expanded. Editing
+  the trackpads inside the parent key still seeds those values as before. Shake
+  is the reference (`amount`, `speed`, `phase`, `envelope`). Don't leave a value
+  track as the compact param, or its interpolation silently stops applying to
+  the other tracks.
+
 UI-only work does not change domain `evaluate()` semantics.
 
 ### Clip workspace note (Landed)
@@ -247,6 +259,7 @@ UI-only work does not change domain `evaluate()` semantics.
 
 - [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
 - [ ] `evaluate()` respects `enabled`, `envelope`, `ModifierTargetFilter`.
+- [ ] Dope tracks list `envelope` last and `getCompactParam()` returns it (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] No forbidden imports in domain.
 
