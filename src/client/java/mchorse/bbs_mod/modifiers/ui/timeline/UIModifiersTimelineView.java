@@ -2209,6 +2209,21 @@ public class UIModifiersTimelineView extends UIElement
                     }
 
                     if (ownership == ModifierTrackOwnership.CONTEXT
+                        && form != null
+                        && this.isDemoteContext(this.host.getKeyframeContext()))
+                    {
+                        menu.action(this.host.getFormOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM, () ->
+                            this.host.editForm(() -> this.moveToForm(form, modifier, owningStack))
+                        ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM_TOOLTIP);
+                    }
+                    else if (ownership == ModifierTrackOwnership.FORM && form != null && !clipWorkspace)
+                    {
+                        menu.action(this.host.getContextOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM, () ->
+                            this.host.editForm(() -> this.moveToFilm(context, form, modifier, maps))
+                        ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM_TOOLTIP);
+                    }
+
+                    if (ownership == ModifierTrackOwnership.CONTEXT
                         && this.isDemoteContext(this.host.getKeyframeContext()))
                     {
                         menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
@@ -2340,6 +2355,41 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel.ensureUniqueInstanceId(modifier);
         target.modifiers.addModifier(modifier);
         this.afterStackChange();
+    }
+
+    private void moveToForm(Form form, Modifier modifier, ModifierStack contextStack)
+    {
+        ModifierOwnershipTransfer.moveContextToForm(form, contextStack, modifier);
+        this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FORM);
+        this.afterStackChange();
+    }
+
+    private void moveToFilm(UIContext context, Form form, Modifier modifier, ModifierKeyframeMaps maps)
+    {
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (contextStack == null)
+        {
+            return;
+        }
+
+        ModifierOwnershipTransfer.PromoteTarget current = new ModifierOwnershipTransfer.PromoteTarget(contextStack, maps);
+
+        if (ModifierOwnershipUi.moveFormToContexts(context, form, modifier, current))
+        {
+            this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM);
+            this.afterStackChange();
+        }
+    }
+
+    private void notifyOwnerMove(IKey message)
+    {
+        UIContext context = this.getContext();
+
+        if (context != null)
+        {
+            context.notifyInfo(message);
+        }
     }
 
     private void demoteToFormBase(Modifier modifier, ModifierStack contextStack, ModifierKeyframeMaps maps)

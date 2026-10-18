@@ -794,6 +794,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RELINK_ALL = L10n.lang("bbs.ui.forms.editors.modifiers.relink_all");
     public static final IKey FORMS_EDITORS_MODIFIERS_RELINK_BINDING = L10n.lang("bbs.ui.forms.editors.modifiers.relink_binding");
     public static final IKey FORMS_EDITORS_MODIFIERS_PICK_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.pick_body_part");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_form");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_form_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_film");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_film_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVED_TO_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.moved_to_form");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM = L10n.lang("bbs.ui.forms.editors.modifiers.moved_to_film");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_form_base");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_AMOUNT = L10n.lang("bbs.ui.forms.editors.modifiers.amount");

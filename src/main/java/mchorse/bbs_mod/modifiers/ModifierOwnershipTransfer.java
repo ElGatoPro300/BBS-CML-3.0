@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayBindingFormCompat;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -55,6 +56,12 @@ public final class ModifierOwnershipTransfer
         }
 
         String instanceId = source.instanceId.get();
+        List<Modifier> formList = form.modifiers.getAllTyped();
+        int sourceIndex = formList.indexOf(source);
+        String nextId = sourceIndex >= 0 && sourceIndex + 1 < formList.size()
+            ? formList.get(sourceIndex + 1).instanceId.get()
+            : "";
+        String prevId = sourceIndex > 0 ? formList.get(sourceIndex - 1).instanceId.get() : "";
         boolean any = false;
 
         for (PromoteTarget target : targets)
@@ -78,7 +85,25 @@ public final class ModifierOwnershipTransfer
                 continue;
             }
 
-            target.contextStack().addModifier(clone);
+            /* Same visual position: insert where the merged order has the source, anchor to its neighbours. */
+            int index = contextIndexBefore(formList, target.contextStack().getAllTyped(), source);
+
+            for (Modifier mate : target.contextStack().getAllTyped())
+            {
+                if (instanceId.equals(mate.runsBefore.get()))
+                {
+                    mate.runsBefore.set(nextId);
+                }
+
+                if (instanceId.equals(mate.runsAfter.get()))
+                {
+                    mate.runsAfter.set(prevId);
+                }
+            }
+
+            clone.runsBefore.set(nextId);
+            clone.runsAfter.set(prevId);
+            target.contextStack().addModifier(index, clone);
             any = true;
         }
 
@@ -115,15 +140,87 @@ public final class ModifierOwnershipTransfer
         bakePlayheadIntoDefaults(modifier, maps, keyframeContext, tick);
         stripIncompatibleReplayBindings(form, modifier, maps);
 
-        if (contextStack.findByInstanceId(modifier.instanceId.get()) != null)
+        insertIntoForm(form, contextStack, modifier);
+    }
+
+    /**
+     * Moves {@code modifier} from the context stack into {@code form.modifiers}
+     * at the position the merged order gives it, clearing its anchors. Values,
+     * bindings and keyframes are untouched (same object, same instance id).
+     */
+    public static void moveContextToForm(Form form, ModifierStack contextStack, Modifier modifier)
+    {
+        if (form == null || contextStack == null || modifier == null)
+        {
+            return;
+        }
+
+        insertIntoForm(form, contextStack, modifier);
+    }
+
+    private static void insertIntoForm(Form form, ModifierStack contextStack, Modifier modifier)
+    {
+        String instanceId = modifier.instanceId.get();
+        List<Modifier> formList = form.modifiers.getAllTyped();
+        List<Modifier> contextList = contextStack.getAllTyped();
+        int slot = ModifierEvaluationOrder.formSlot(formList, modifier);
+        int own = contextList.indexOf(modifier);
+        String slotFormId = slot < formList.size() ? formList.get(slot).instanceId.get() : "";
+
+        /* Tie mates keep their side of the moved modifier. */
+        for (int i = 0; i < contextList.size(); i++)
+        {
+            Modifier mate = contextList.get(i);
+
+            if (mate == modifier || ModifierEvaluationOrder.formSlot(formList, mate) != slot)
+            {
+                continue;
+            }
+
+            if (i < own)
+            {
+                mate.runsBefore.set(instanceId);
+            }
+            else
+            {
+                mate.runsBefore.set(slotFormId);
+                mate.runsAfter.set(instanceId);
+            }
+        }
+
+        if (contextStack.findByInstanceId(instanceId) != null)
         {
             contextStack.removeModifier(modifier);
         }
 
-        if (form.modifiers.findByInstanceId(modifier.instanceId.get()) == null)
+        modifier.runsBefore.set("");
+        modifier.runsAfter.set("");
+
+        if (form.modifiers.findByInstanceId(instanceId) == null)
         {
-            form.modifiers.addModifier(modifier);
+            form.modifiers.addModifier(Math.min(slot, form.modifiers.size()), modifier);
         }
+    }
+
+    /** Number of context modifiers that run before {@code source} in the merged order. */
+    private static int contextIndexBefore(List<Modifier> form, List<Modifier> context, Modifier source)
+    {
+        int count = 0;
+
+        for (Modifier modifier : ModifierEvaluationOrder.merge(form, context))
+        {
+            if (modifier == source)
+            {
+                break;
+            }
+
+            if (context.contains(modifier))
+            {
+                count++;
+            }
+        }
+
+        return Math.min(count, context.size());
     }
 
     /**

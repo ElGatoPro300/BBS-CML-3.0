@@ -1,6 +1,6 @@
 # Modifiers — Interleaved evaluation order (anchors) and timeline undo
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order), **O3 ✅** (timeline list + drag from anchors); O4–O5 pending. Compile-verified, not checked in game.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order), **O3 ✅** (timeline list + drag from anchors), **O4 ✅** (explicit owner moves); O5 pending. Compile-verified, not checked in game.  
 > **Related:** [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) (4i / 4l: form stack then context stack),  
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (ownership)
@@ -99,7 +99,7 @@ One phase per request; each compiles and is checked in game before the next.
 | **O1** ✅ | **Medium** | `runsBefore` value + `ModifierEvaluationOrder.merge`, with an isolated run for the ordering cases. No consumer uses it yet. | No behaviour change; merge unit-checked. |
 | **O2** ✅ | **Medium** | Switch `ModifierPosePlayback` and `ModifierReplayOverlay` to the merged order. | Results identical without anchors; with a hand-set anchor the film modifier runs before that form modifier. |
 | **O3** ✅ | **High** | Timeline: visible list from the merge, drag edits anchors (never ownership), region headers, one undo step per drop. | Drag a film track above a form track: it stays a film track, order changes, Ctrl+Z restores it. |
-| **O4** | **Medium** | *Move to form* / *Move to film* actions; promotion, bake and nested handling carry or clear anchors; strings (en / es). | Both actions keep keys and tell the user; undoable. |
+| **O4** ✅ | **Medium** | *Move to form* / *Move to film* actions; promotion, bake and nested handling carry or clear anchors; strings (en / es). | Both actions keep keys and tell the user; undoable. |
 | **O5** | **Low–medium** | Docs, edge cases (§6), mark phases. | Full pass on replay and state timelines. |
 
 ---
@@ -131,6 +131,14 @@ One phase per request; each compiles and is checked in game before the next.
 - A5 as headers: with interleaving there is no Form / Film block to put a header on, so the owner icon on each track is the only owner marker (A8). Body-part region headers stay.
 - Isolated run (`Check14`): film above a form track stays film and anchored, form passes film keeps film position, form reorder, ctx renormalisation, no-op.
 - Not covered yet: *Move to form / Move to film* (O4), anchors on promote / bake.
+
+### O4 implementation notes ✅
+
+- **Move to form** (context menu of a film track, replay and state hosts): `ModifierOwnershipTransfer.moveContextToForm` inserts the same object into `form.modifiers` at the merged-order slot, clears its anchors, and re-anchors the film tracks tied in that slot so each keeps its side. Keys, values, bindings and instance id are untouched (no bake, no stripping). *Add to form base* uses the same insertion (it used to append) and still bakes.
+- **Move to film** (context menu of a form track): `ModifierOwnershipUi.moveFormToContexts` clones the modifier (same instance id, keys kept) into the current context and every keyed context, inserted where the merged order had it and anchored to its form neighbours (`runsBefore` = next, `runsAfter` = previous). Film tracks that pointed at it are re-pointed to the neighbours. The same promotion is now used when removing a keyed form modifier, so the promoted track keeps its visual position.
+- Nested body-part promotion clones keep empty anchors (they run in the tail, as before).
+- Strings: en / es only (`move_to_form`, `move_to_film`, tooltips, `moved_to_*`); the *Add to form base* tooltip no longer claims that dragging transfers ownership. Other languages fall back to `en_us` (parity script lists them).
+- Not run in isolation: needs real `Form` objects (access wideners), so verified by reading and compile only.
 
 ## 6. Edge cases
 

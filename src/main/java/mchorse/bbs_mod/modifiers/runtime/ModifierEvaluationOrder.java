@@ -84,6 +84,15 @@ public final class ModifierEvaluationOrder
         return new Split(result, slots.get(formSize));
     }
 
+    /**
+     * Index in the form stack where {@code contextModifier} sits in the merged
+     * order (form size = after every form modifier).
+     */
+    public static int formSlot(List<Modifier> form, Modifier contextModifier)
+    {
+        return slotOf(form, contextModifier);
+    }
+
     /** Index of the form modifier the context modifier runs before (form size = at the end). */
     private static int slotOf(List<Modifier> form, Modifier modifier)
     {

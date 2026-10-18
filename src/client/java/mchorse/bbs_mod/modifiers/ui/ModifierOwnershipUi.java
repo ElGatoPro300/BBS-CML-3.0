@@ -84,6 +84,35 @@ public final class ModifierOwnershipUi
     }
 
     /**
+     * Explicit "Move to film": the modifier leaves the form and is cloned (same
+     * instance id, keys kept) into the current context and every keyed one,
+     * anchored so it keeps its visual position.
+     *
+     * @return {@code true} if the modifier left the form stack
+     */
+    public static boolean moveFormToContexts(UIContext context, Form form, Modifier modifier, PromoteTarget current)
+    {
+        if (form == null || modifier == null || current == null || current.contextStack() == null)
+        {
+            return false;
+        }
+
+        List<PromoteTarget> targets = collectKeyedPromoteTargets(context, form, modifier);
+
+        targets.removeIf((target) -> target.contextStack() == current.contextStack());
+        targets.add(0, current);
+
+        if (!ModifierOwnershipTransfer.promoteFormToContexts(form, modifier, targets))
+        {
+            return false;
+        }
+
+        stripInstanceFromOpenReplayForms(context, modifier.instanceId.get());
+
+        return true;
+    }
+
+    /**
      * Promote form → keyed contexts when keys exist; otherwise hard-remove.
      *
      * @return {@code true} if the modifier left the form stack
