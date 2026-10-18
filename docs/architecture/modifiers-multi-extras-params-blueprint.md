@@ -1,6 +1,6 @@
-# Modifiers — several parameters with extras
+# Modifiers — several parameters with per-target tracks
 
-> **Status:** **Blueprint, awaiting sign-off.** Nothing implemented.  
+> **Status:** **Signed off (answers 2026-10-18, §7).** **E0 ✅** (path layer + collectors); E1–E3 pending. Compile-verified and isolated-run, not checked in game.  
 > **Builds on:** "Parameter with extras" in [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) (`IModifierType#getExtrasParam`).
 
 ---
@@ -13,18 +13,18 @@ A modifier type can mark **one** dope param as having extras (per limb and per R
 
 | # | Decision |
 |---|----------|
-| E1 | The extras namespace is **per param**. The param `phase` keeps the legacy segment (`phase/limb/…`, `phase/bindings/…`), so saved films, states and forms need **no migration**. Any other param `p` uses `extras/p/limb/…` and `extras/p/bindings/…`. |
-| E2 | One function owns the mapping (`extrasSegment(param)`); path builders and parsers take the param id. Existing `phase*` builders stay as thin wrappers for param `phase`. |
-| E3 | `IModifierType#getExtrasParam()` becomes `getExtrasParams()` (list, default empty); Shake returns `["phase"]`. The old method is removed (no external users). |
+| E1 | The namespace of the per-target tracks of a param is **the param id itself**: `<param>/limb/…`, `<param>/bindings/…`. For `phase` this is exactly today's format (`phase/limb/…`, `phase/bindings/…`), so no migration and one single format (nobody has used this version yet anyway). The concept is called **per-target tracks** (not "extras"), because the tracks are the same param keyed per limb / binding; the subgroup is titled with the param's own label. Reserved first segments (`mask`, `scope`, `targets`, `replay`) cannot be param ids. |
+| E2 | Path builders and parsers take the param id (`perTarget*Path`, `perTargetParamOf`, `extractPerTarget*`); the existing `phase*` functions and `ModifierPhaseExtras` stay as thin wrappers for param `phase` until their callers move (E3 removes the unused ones). |
+| E3 | `IModifierType#getExtrasParam()` becomes `getPerTargetParams()` (list, default empty); Shake returns `["phase"]`. Types declare it when they are registered, before the game starts. The old method is removed (no external users). |
 | E4 | Each extras param gets its own timeline subgroup (same rule as today: plain child while alone, subgroup from two tracks), with its own fold key (`phase` keeps its current key). |
-| E5 | Operations that rename or move channels (promotion, demotion, re-link, companion copy / move / remove, column cache) handle **every** extras namespace of the instance, found from the path, not from the type. |
+| E5 | Operations that rename or move channels (promotion, demotion, re-link, companion copy / move / remove, column cache) handle **every** per-target namespace of the instance, found from the path (`perTargetParamOf`), not from the type. |
 | E6 | Playback consumption of a new extras param is the business of the type that declares it (Shake's `phase` playback stays as is). This blueprint only provides storage, UI and operations. |
 | E7 | Limb and binding extras use the same visibility rule for every param as `phase` today (selected targets plus keyed channels; bindings of the modifier plus orphan keyed channels). |
 
 ## 3. Design
 
-- **Paths (zero-UI):** `ModifierKeyframePaths` gains `extrasLimbPath(instanceId, bank, param, id)`, `extrasBindingPath(…)`, `extrasBindingBonePath(…)`, and parsers returning `(param, kind, id[, bone])` for any extras path (`phase/…` legacy or `extras/<param>/…`). `isPhaseExtraPath` / `isPhaseLimbPath` keep working for `phase`; a generic `isExtrasPath` / `extrasParamOf(path)` covers all.
-- **Collectors:** `ModifierPhaseExtras` is generalised into a param-aware `ModifierExtras` (same rules, param argument); `ModifierPhaseExtras` stays as a wrapper until its callers are moved.
+- **Paths (zero-UI):** `ModifierKeyframePaths` gains `perTargetLimbPath(instanceId, bank, param, id)`, `perTargetBindingPath(…)`, `perTargetBindingBonePath(…)`, the relative `perTarget*Param` forms, `perTargetParamOf(path)`, `isPerTarget*Path(path, param)` and `extractPerTarget*(path, param)`. `phase*` functions delegate with `phase`.
+- **Collectors:** `ModifierPerTargetTracks` (param-aware resolvers and visibility collectors, same rules as before); `ModifierPhaseExtras` is its `phase` wrapper.
 - **Builder / view:** one `phaseExtraSheets`-style pass per extras param; fingerprint (`P` / `B` entries) includes the param id; `isExpandedPhaseExtraSheet` uses the generic path test.
 - **Sink / expander:** sink resolution of `phase/…` relative ids generalises to `extras/<param>/…`; cache expander recognises both prefixes.
 - **Operations:** the rename maps of promotion / demotion / re-link iterate all extras namespaces found in the instance's channels instead of the single `phase/limb/` prefix.
@@ -33,7 +33,7 @@ A modifier type can mark **one** dope param as having extras (per limb and per R
 
 | Layer | Classes |
 |-------|---------|
-| Domain | `ModifierKeyframePaths`, `ModifierPhaseExtras` → `ModifierExtras`, `ModifierKeyframeCompanionCopy / Move / Remove`, `ModifierKeyframeMaps`, `ModifierBodyPartPromotion`, `ModifierBodyPartDemotion`, `ModifierTargetRelink`, `IModifierType`, `ShakeModifierType`, runtime users (`ModifierPosePlayback`, `ModifierReplayOverlay`, `ModifierClipOverlay`) |
+| Domain | `ModifierKeyframePaths`, `ModifierPhaseExtras` → `ModifierPerTargetTracks`, `ModifierKeyframeCompanionCopy / Move / Remove`, `ModifierKeyframeMaps`, `ModifierBodyPartPromotion`, `ModifierBodyPartDemotion`, `ModifierTargetRelink`, `IModifierType`, `ShakeModifierType`, runtime users (`ModifierPosePlayback`, `ModifierReplayOverlay`, `ModifierClipOverlay`) |
 | UI | `ModifierKeyframeSheetBuilder`, `ModifierTimelineAnimatableSink`, `ModifierColumnCacheExpander`, `UIModifiersTimelineView`, `ModifierCompanionTrackGroup` (fold key per param) |
 | Docs | this file, shake-phase blueprint, `README.md` |
 
@@ -45,7 +45,7 @@ One phase per request; each compiles and is checked in game before the next.
 
 | Phase | Reasoning | Content | Check |
 |-------|-----------|---------|-------|
-| **E0** | **High** | Path layer and collectors generalised with the legacy `phase/` mapping; wrappers keep every current caller compiling; isolated run: legacy ids parse to param `phase`, new ids round-trip, no collisions with `mask/`, `scope/`, `targets/`, `replay/`. | No behaviour change; old data loads. |
+| **E0** ✅ | **High** | Path layer and collectors generalised with the legacy `phase/` mapping; wrappers keep every current caller compiling; isolated run: legacy ids parse to param `phase`, new ids round-trip, no collisions with `mask/`, `scope/`, `targets/`, `replay/`. | No behaviour change; old data loads. |
 | **E1** | **Medium** | `getExtrasParams()`, builder / fingerprint / sink / expander for several params, subgroup + fold key per param; Shake migrated to the list API. | Shake looks and behaves as before; a test type with two extras params shows two subgroups. |
 | **E2** | **Medium–High** | Operations (promotion, demotion, re-link, companion copy / move / remove) over all extras namespaces; isolated run with two params. | Move to film / body part, re-link and remove keep every extras track of every param. |
 | **E3** | **Low** | Docs, README, remove wrappers that nothing uses, mark phases. | Full pass on a Shake with limb and binding phase extras. |
@@ -58,6 +58,15 @@ One phase per request; each compiles and is checked in game before the next.
 
 ## 7. Open questions
 
-1. **E1:** keep the legacy `phase/` segment for `phase` and use `extras/<param>/` for the rest (no migration, two formats), or migrate everything to `extras/<param>/` (one format, needs a one-time load migration)? Proposed: keep legacy.
-2. **E7:** should every extras param offer both limb and binding extras, or should the type declare which kinds it supports? Proposed: both, for now.
-3. **E6:** confirm that runtime use of new extras params stays out of this work.
+Answers (2026-10-18):
+
+1. **E1:** keep `phase/`; for other params the segment is **named after the param**, not `extras` (hence the per-target tracks naming). No migration needed.
+2. **E7:** every such param offers both limb and binding tracks.
+3. **E6:** runtime use of new params stays with each type; types declare their params at registration, before the game starts.
+
+### E0 implementation notes ✅
+
+- `ModifierKeyframePaths`: generic per-target builders / parsers (see §3) with the reserved-segment rule in `isInvalidParam`; `phase*` builders, predicates and extractors delegate with `phase`, so every saved channel id is unchanged.
+- New `ModifierPerTargetTracks` (resolvers, `collectVisibleLimbPaths`, `collectVisibleBindingIds`, `collectVisibleBindingBones`, all with a `param` argument); `ModifierPhaseExtras` is now a wrapper with `phase`, so no caller changed.
+- Isolated run (`Check16`): legacy ids identical, generic ids round-trip, two params do not see each other's channels, reserved / slash param ids rejected, `scope/limb`, `targets/…limb…`, plain, general-phase and replay paths are not per-target.
+- `getExtrasParam()` (Shake `phase`) is still the single-param API; E1 replaces it with `getPerTargetParams()`.

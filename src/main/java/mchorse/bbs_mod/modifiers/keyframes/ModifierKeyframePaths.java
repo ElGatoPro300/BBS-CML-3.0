@@ -13,6 +13,9 @@ package mchorse.bbs_mod.modifiers.keyframes;
  *   <li>{@code instances/<instanceId>/<bank>/phase} — Shake general phase</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/limb/&lt;targetId&gt;} — Limb extra ({@code targetId} is a canonical {@code LimbTarget} id)</li>
  *   <li>{@code instances/<instanceId>/<bank>/phase/bindings/&lt;id&gt;[/bones/&lt;bone&gt;]} — Replay extra</li>
+ *   <li>{@code instances/<instanceId>/<bank>/<param>/limb/…} and {@code …/<param>/bindings/…} — the same
+ *       per-target tracks for any param the type declares (see {@code IModifierType#getPerTargetParams});
+ *       {@code phase} is the Shake case</li>
  * </ul>
  * where {@code bank} is {@code compact} or {@code expanded}.
  *
@@ -378,47 +381,45 @@ public final class ModifierKeyframePaths
     }
 
     /**
-     * Limb extra phase: {@code …/phase/limb/&lt;targetId&gt;} where
-     * {@code limbPath} is a canonical {@code LimbTarget} id (e.g.
+     * Per-target limb track of {@code param}: {@code …/<param>/limb/&lt;targetId&gt;}
+     * where {@code limbPath} is a canonical {@code LimbTarget} id (e.g.
      * {@code limb/head}, {@code bp/0/self}).
      */
-    public static String phaseLimbPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    public static String perTargetLimbPath(String instanceId, ModifierKeyframeBank bank, String param, String limbPath)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null || limbPath == null || limbPath.isEmpty())
+        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
+            || limbPath == null || limbPath.isEmpty())
         {
             return "";
         }
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
-            + SEPARATOR + PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
+            + SEPARATOR + param + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
     }
 
-    /**
-     * Replay binding phase: {@code …/phase/bindings/&lt;bindingId&gt;}.
-     */
-    public static String phaseBindingPath(String instanceId, ModifierKeyframeBank bank, String bindingId)
+    /** Per-target Replay binding track: {@code …/<param>/bindings/&lt;bindingId&gt;}. */
+    public static String perTargetBindingPath(String instanceId, ModifierKeyframeBank bank, String param, String bindingId)
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
             || bindingId == null || bindingId.isEmpty())
         {
             return "";
         }
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
-            + SEPARATOR + PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId;
+            + SEPARATOR + param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId;
     }
 
-    /**
-     * Replay pose bone phase: {@code …/phase/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}.
-     */
-    public static String phaseBindingBonePath(
+    /** Per-target pose bone track: {@code …/<param>/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
+    public static String perTargetBindingBonePath(
         String instanceId,
         ModifierKeyframeBank bank,
+        String param,
         String bindingId,
         String boneName
     )
     {
-        if (instanceId == null || instanceId.isEmpty() || bank == null
+        if (instanceId == null || instanceId.isEmpty() || bank == null || isInvalidParam(param)
             || bindingId == null || bindingId.isEmpty()
             || boneName == null || boneName.isEmpty())
         {
@@ -426,8 +427,175 @@ public final class ModifierKeyframePaths
         }
 
         return INSTANCES_PREFIX + instanceId + SEPARATOR + bank.pathSegment
-            + SEPARATOR + PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId
+            + SEPARATOR + param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId
             + SEPARATOR + BONES_SEGMENT + SEPARATOR + boneName;
+    }
+
+    /** Relative param: {@code <param>/limb/&lt;targetId&gt;}. */
+    public static String perTargetLimbParam(String param, String limbPath)
+    {
+        if (isInvalidParam(param) || limbPath == null || limbPath.isEmpty())
+        {
+            return "";
+        }
+
+        return param + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
+    }
+
+    /** Relative param: {@code <param>/bindings/&lt;bindingId&gt;}. */
+    public static String perTargetBindingParam(String param, String bindingId)
+    {
+        if (isInvalidParam(param) || bindingId == null || bindingId.isEmpty())
+        {
+            return "";
+        }
+
+        return param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId;
+    }
+
+    /** Relative param: {@code <param>/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
+    public static String perTargetBindingBoneParam(String param, String bindingId, String boneName)
+    {
+        if (isInvalidParam(param) || bindingId == null || bindingId.isEmpty()
+            || boneName == null || boneName.isEmpty())
+        {
+            return "";
+        }
+
+        return param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId
+            + SEPARATOR + BONES_SEGMENT + SEPARATOR + boneName;
+    }
+
+    /**
+     * Whether {@code param} can name a per-target namespace: not empty, no
+     * slash, and not one of the reserved first segments ({@code mask},
+     * {@code scope}, {@code targets}, {@code replay}).
+     */
+    public static boolean isInvalidParam(String param)
+    {
+        return param == null || param.isEmpty() || param.contains(SEPARATOR) || isReservedSegment(param);
+    }
+
+    private static boolean isReservedSegment(String segment)
+    {
+        return MASK_SEGMENT.equals(segment) || SCOPE_SEGMENT.equals(segment)
+            || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment);
+    }
+
+    /**
+     * Param that owns a per-target channel ({@code phase} for
+     * {@code phase/limb/…}), or an empty string when {@code path} is not one.
+     */
+    public static String perTargetParamOf(String path)
+    {
+        String relative = extractParamId(path);
+        int slash = relative.indexOf('/');
+
+        if (slash <= 0)
+        {
+            return "";
+        }
+
+        String segment = relative.substring(0, slash);
+        String rest = relative.substring(slash + 1);
+
+        if (isReservedSegment(segment))
+        {
+            return "";
+        }
+
+        return rest.startsWith(SCOPE_LIMB + SEPARATOR) || rest.startsWith(BINDINGS_SEGMENT + SEPARATOR) ? segment : "";
+    }
+
+    public static boolean isPerTargetPath(String path)
+    {
+        return !perTargetParamOf(path).isEmpty();
+    }
+
+    public static boolean isPerTargetLimbPath(String path, String param)
+    {
+        return !isInvalidParam(param)
+            && extractParamId(path).startsWith(param + SEPARATOR + SCOPE_LIMB + SEPARATOR);
+    }
+
+    public static boolean isPerTargetBindingPath(String path, String param)
+    {
+        return !isInvalidParam(param)
+            && extractParamId(path).startsWith(param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR);
+    }
+
+    public static boolean isPerTargetBindingBonePath(String path, String param)
+    {
+        return isPerTargetBindingPath(path, param) && !extractPerTargetBindingBone(path, param).isEmpty();
+    }
+
+    /** Canonical target id of a {@code <param>/limb/…} channel, or empty. */
+    public static String extractPerTargetLimbId(String path, String param)
+    {
+        if (!isPerTargetLimbPath(path, param))
+        {
+            return "";
+        }
+
+        return extractParamId(path).substring((param + SEPARATOR + SCOPE_LIMB + SEPARATOR).length());
+    }
+
+    public static String extractPerTargetBindingId(String path, String param)
+    {
+        if (!isPerTargetBindingPath(path, param))
+        {
+            return "";
+        }
+
+        String rest = extractParamId(path).substring((param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR).length());
+        int slash = rest.indexOf('/');
+
+        return slash == -1 ? rest : rest.substring(0, slash);
+    }
+
+    /** Bone name after {@code <param>/bindings/<id>/bones/}, or empty when absent. */
+    public static String extractPerTargetBindingBone(String path, String param)
+    {
+        if (!isPerTargetBindingPath(path, param))
+        {
+            return "";
+        }
+
+        String rest = extractParamId(path).substring((param + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR).length());
+        int first = rest.indexOf('/');
+
+        if (first == -1)
+        {
+            return "";
+        }
+
+        String afterBinding = rest.substring(first + 1);
+        String bonesPrefix = BONES_SEGMENT + SEPARATOR;
+
+        return afterBinding.startsWith(bonesPrefix) ? afterBinding.substring(bonesPrefix.length()) : "";
+    }
+
+    /** Limb extra phase: {@code …/phase/limb/&lt;targetId&gt;}. */
+    public static String phaseLimbPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
+    {
+        return perTargetLimbPath(instanceId, bank, PHASE_SEGMENT, limbPath);
+    }
+
+    /** Replay binding phase: {@code …/phase/bindings/&lt;bindingId&gt;}. */
+    public static String phaseBindingPath(String instanceId, ModifierKeyframeBank bank, String bindingId)
+    {
+        return perTargetBindingPath(instanceId, bank, PHASE_SEGMENT, bindingId);
+    }
+
+    /** Replay pose bone phase: {@code …/phase/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
+    public static String phaseBindingBonePath(
+        String instanceId,
+        ModifierKeyframeBank bank,
+        String bindingId,
+        String boneName
+    )
+    {
+        return perTargetBindingBonePath(instanceId, bank, PHASE_SEGMENT, bindingId, boneName);
     }
 
     /** Relative param for sink writes: {@code phase}. */
@@ -439,35 +607,19 @@ public final class ModifierKeyframePaths
     /** Relative param: {@code phase/limb/&lt;targetId&gt;}. */
     public static String phaseLimbParam(String limbPath)
     {
-        if (limbPath == null || limbPath.isEmpty())
-        {
-            return "";
-        }
-
-        return PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR + limbPath;
+        return perTargetLimbParam(PHASE_SEGMENT, limbPath);
     }
 
     /** Relative param: {@code phase/bindings/&lt;bindingId&gt;}. */
     public static String phaseBindingParam(String bindingId)
     {
-        if (bindingId == null || bindingId.isEmpty())
-        {
-            return "";
-        }
-
-        return PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId;
+        return perTargetBindingParam(PHASE_SEGMENT, bindingId);
     }
 
     /** Relative param: {@code phase/bindings/&lt;bindingId&gt;/bones/&lt;bone&gt;}. */
     public static String phaseBindingBoneParam(String bindingId, String boneName)
     {
-        if (bindingId == null || bindingId.isEmpty() || boneName == null || boneName.isEmpty())
-        {
-            return "";
-        }
-
-        return PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR + bindingId
-            + SEPARATOR + BONES_SEGMENT + SEPARATOR + boneName;
+        return perTargetBindingBoneParam(PHASE_SEGMENT, bindingId, boneName);
     }
 
     public static boolean isPhasePath(String path)
@@ -492,26 +644,17 @@ public final class ModifierKeyframePaths
 
     public static boolean isPhaseLimbPath(String path)
     {
-        String param = extractParamId(path);
-
-        return param.startsWith(PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR);
+        return isPerTargetLimbPath(path, PHASE_SEGMENT);
     }
 
     public static boolean isPhaseBindingPath(String path)
     {
-        String param = extractParamId(path);
-
-        return param.startsWith(PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR);
+        return isPerTargetBindingPath(path, PHASE_SEGMENT);
     }
 
     public static boolean isPhaseBindingBonePath(String path)
     {
-        if (!isPhaseBindingPath(path))
-        {
-            return false;
-        }
-
-        return !extractPhaseBindingBone(path).isEmpty();
+        return isPerTargetBindingBonePath(path, PHASE_SEGMENT);
     }
 
     /**
@@ -520,63 +663,18 @@ public final class ModifierKeyframePaths
      */
     public static String extractPhaseLimbPath(String path)
     {
-        String param = extractParamId(path);
-        String prefix = PHASE_SEGMENT + SEPARATOR + SCOPE_LIMB + SEPARATOR;
-
-        if (!param.startsWith(prefix))
-        {
-            return "";
-        }
-
-        return param.substring(prefix.length());
+        return extractPerTargetLimbId(path, PHASE_SEGMENT);
     }
 
     public static String extractPhaseBindingId(String path)
     {
-        String param = extractParamId(path);
-        String prefix = PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR;
-
-        if (!param.startsWith(prefix))
-        {
-            return "";
-        }
-
-        String rest = param.substring(prefix.length());
-        int slash = rest.indexOf('/');
-
-        return slash == -1 ? rest : rest.substring(0, slash);
+        return extractPerTargetBindingId(path, PHASE_SEGMENT);
     }
 
-    /**
-     * Bone name after {@code phase/bindings/&lt;id&gt;/bones/}, or empty when absent.
-     */
+    /** Bone name after {@code phase/bindings/&lt;id&gt;/bones/}, or empty when absent. */
     public static String extractPhaseBindingBone(String path)
     {
-        String param = extractParamId(path);
-        String prefix = PHASE_SEGMENT + SEPARATOR + BINDINGS_SEGMENT + SEPARATOR;
-
-        if (!param.startsWith(prefix))
-        {
-            return "";
-        }
-
-        String rest = param.substring(prefix.length());
-        int first = rest.indexOf('/');
-
-        if (first == -1)
-        {
-            return "";
-        }
-
-        String afterBinding = rest.substring(first + 1);
-        String bonesPrefix = BONES_SEGMENT + SEPARATOR;
-
-        if (!afterBinding.startsWith(bonesPrefix))
-        {
-            return "";
-        }
-
-        return afterBinding.substring(bonesPrefix.length());
+        return extractPerTargetBindingBone(path, PHASE_SEGMENT);
     }
 
     private static String replayLeafPath(
