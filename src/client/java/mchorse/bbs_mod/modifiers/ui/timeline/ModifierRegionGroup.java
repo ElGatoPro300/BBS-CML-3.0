@@ -19,6 +19,7 @@ public class ModifierRegionGroup extends UIKeyframeGroup
         this.prefix = prefix;
         this.color = color;
         this.collapsed = false;
+        this.hierarchyGuides = true;
     }
 
     public String foldKey()

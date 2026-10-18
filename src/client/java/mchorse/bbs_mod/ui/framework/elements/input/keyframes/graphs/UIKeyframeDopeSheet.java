@@ -1224,6 +1224,11 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
     private void renderLabels(UIContext context, List<UIKeyframeElement> elements, int offset, int y)
     {
+        this.renderLabels(context, elements, offset, y, false);
+    }
+
+    private void renderLabels(UIContext context, List<UIKeyframeElement> elements, int offset, int y, boolean guided)
+    {
         Area area = this.keyframes.area;
         int w = this.keyframes.getLabelWidth();
 
@@ -1232,8 +1237,15 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
         context.batcher.clip(area.x, area.y, area.x + w, area.ey(), context);
 
-        for (UIKeyframeElement element : elements)
+        for (int i = 0; i < elements.size(); i++)
         {
+            UIKeyframeElement element = elements.get(i);
+
+            if (guided)
+            {
+                this.renderGuide(context, area, offset, y, this.getElementHeight(element), i == elements.size() - 1);
+            }
+
             if (element instanceof UIKeyframeSheet sheet)
             {
                 if (this.isVisible(sheet))
@@ -1248,13 +1260,38 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
 
             if (element instanceof UIKeyframeGroup group && !group.collapsed)
             {
-                this.renderLabels(context, group.children, offset + 10, y + (int) this.trackHeight);
+                this.renderLabels(context, group.children, offset + 10, y + (int) this.trackHeight, group.hierarchyGuides);
             }
 
             y += this.getElementHeight(element);
         }
 
         context.batcher.unclip(context);
+    }
+
+    /**
+     * Tree guide in the indent strip of a child row: vertical line (to the
+     * middle of the header row for the last child, through its whole block
+     * otherwise) plus the elbow towards the title.
+     */
+    private void renderGuide(UIContext context, Area area, int offset, int y, int height, boolean last)
+    {
+        int th = (int) this.trackHeight;
+        int x = area.x + offset - 10;
+
+        if (y + height < area.y || y > area.ey())
+        {
+            return;
+        }
+
+        TreeGuides.render(context.batcher, x, y, th, 1, 0, true, area.x + 5 + offset);
+
+        if (!last)
+        {
+            int gx = TreeGuides.guideX(x, 0);
+
+            context.batcher.box(gx, y + th / 2, gx + 1, y + height, TreeGuides.DEFAULT_COLOR);
+        }
     }
 
     private void renderGroupLabel(UIContext context, Area area, UIKeyframeGroup group, int offset, int y, int w)

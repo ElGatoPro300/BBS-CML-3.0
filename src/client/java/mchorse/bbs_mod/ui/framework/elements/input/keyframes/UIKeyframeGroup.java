@@ -9,6 +9,8 @@ public class UIKeyframeGroup extends UIKeyframeElement
 {
     public List<UIKeyframeElement> children = new ArrayList<>();
     public boolean collapsed = true;
+    /** Draw tree guide lines (as in the bone trees) in front of this group's direct children. */
+    public boolean hierarchyGuides;
     /**
      * Optional channel drawn on this group's header row (not listed in
      * {@link #children}). Used by modifiers expanded package tracks.
