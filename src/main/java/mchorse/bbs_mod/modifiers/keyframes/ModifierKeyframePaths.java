@@ -545,6 +545,17 @@ public final class ModifierKeyframePaths
         return isPerTargetBindingPath(path, param) && !extractPerTargetBindingBone(path, param).isEmpty();
     }
 
+    /**
+     * Binding id of a per-target binding channel of <em>any</em> param, or an
+     * empty string (limb channels and other paths).
+     */
+    public static String extractPerTargetBindingIdAny(String path)
+    {
+        String param = perTargetParamOf(path);
+
+        return param.isEmpty() ? "" : extractPerTargetBindingId(path, param);
+    }
+
     /** Canonical target id of a {@code <param>/limb/…} channel, or empty. */
     public static String extractPerTargetLimbId(String path, String param)
     {

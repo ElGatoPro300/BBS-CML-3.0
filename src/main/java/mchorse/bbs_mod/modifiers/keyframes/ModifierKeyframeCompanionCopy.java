@@ -132,15 +132,16 @@ public final class ModifierKeyframeCompanionCopy
         copyReplayCompanions(
             context, maps, instanceId, sourceTick, destTick, seedOnlyMissing
         );
-        copyPhaseExtras(
-            context, maps, instanceId, filter, sourceTick, destTick, seedOnlyMissing
+        copyPerTargetTracks(
+            context, maps, instanceId, type, filter, sourceTick, destTick, seedOnlyMissing
         );
     }
 
-    private static void copyPhaseExtras(
+    private static void copyPerTargetTracks(
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         String instanceId,
+        IModifierType type,
         ModifierTargetFilter filter,
         float sourceTick,
         float destTick,
@@ -150,32 +151,45 @@ public final class ModifierKeyframeCompanionCopy
         Set<String> formTargets = filter == null ? Set.of() : filter.targets.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
 
-        for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(maps, instanceId, formTargets))
+        if (type == null)
         {
-            copySparsePhasePath(
-                maps,
-                ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
-                ModifierPhaseExtras.resolveLimb(context, maps, instanceId, limbPath, sourceTick),
-                sourceTick,
-                destTick,
-                seedOnlyMissing
-            );
+            return;
         }
 
-        /* Binding / pose-bone phase keys: copy any existing phase/bindings channels. */
-        String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
-
-        maps.forEachPath((path) ->
+        for (String param : type.getPerTargetParams())
         {
-            if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isPhaseBindingPath(path))
+            if (ModifierKeyframePaths.isInvalidParam(param))
             {
-                return;
+                continue;
             }
 
-            float value = ModifierKeyframeResolver.resolveFloat(context, maps, path, sourceTick, 0F);
+            for (String limbPath : ModifierPerTargetTracks.collectVisibleLimbPaths(maps, instanceId, param, formTargets))
+            {
+                copySparsePhasePath(
+                    maps,
+                    ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath),
+                    ModifierPerTargetTracks.resolveLimb(context, maps, instanceId, param, limbPath, sourceTick),
+                    sourceTick,
+                    destTick,
+                    seedOnlyMissing
+                );
+            }
 
-            copySparsePhasePath(maps, path, value, sourceTick, destTick, seedOnlyMissing);
-        });
+            /* Binding / pose-bone keys: copy any existing <param>/bindings channels. */
+            String prefix = ModifierKeyframePaths.bankPrefix(instanceId, bank);
+
+            maps.forEachPath((path) ->
+            {
+                if (path == null || !path.startsWith(prefix) || !ModifierKeyframePaths.isPerTargetBindingPath(path, param))
+                {
+                    return;
+                }
+
+                float value = ModifierKeyframeResolver.resolveFloat(context, maps, path, sourceTick, 0F);
+
+                copySparsePhasePath(maps, path, value, sourceTick, destTick, seedOnlyMissing);
+            });
+        }
     }
 
     private static void copySparsePhasePath(

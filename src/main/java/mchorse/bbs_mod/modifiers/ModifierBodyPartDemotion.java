@@ -230,13 +230,17 @@ public final class ModifierBodyPartDemotion
                     renames.put(path, ModifierKeyframePaths.targetPath(instanceId, bank, rest));
                 }
             }
-            else if (ModifierKeyframePaths.isPhaseLimbPath(path))
+            else if (!ModifierKeyframePaths.perTargetParamOf(path).isEmpty()
+                && ModifierKeyframePaths.isPerTargetLimbPath(path, ModifierKeyframePaths.perTargetParamOf(path)))
             {
-                String id = ModifierKeyframePaths.extractPhaseLimbPath(path);
+                String param = ModifierKeyframePaths.perTargetParamOf(path);
+                String id = ModifierKeyframePaths.extractPerTargetLimbId(path, param);
 
                 if (id.startsWith(prefix))
                 {
-                    renames.put(path, ModifierKeyframePaths.phaseLimbPath(instanceId, bank, id.substring(prefix.length())));
+                    renames.put(path, ModifierKeyframePaths.perTargetLimbPath(
+                        instanceId, bank, param, id.substring(prefix.length())
+                    ));
                 }
             }
         }

@@ -137,12 +137,31 @@ public final class ModifierTargetRelink
                     ModifierKeyframePaths.targetPath(instanceId, bank, entry.getKey()),
                     ModifierKeyframePaths.targetPath(instanceId, bank, entry.getValue())
                 );
-                channels.put(
-                    ModifierKeyframePaths.phaseLimbPath(instanceId, bank, entry.getKey()),
-                    ModifierKeyframePaths.phaseLimbPath(instanceId, bank, entry.getValue())
-                );
             }
         }
+
+        /* Per-target limb tracks of every param of the instance. */
+        String instancePrefix = ModifierKeyframePaths.instancePrefix(instanceId);
+
+        maps.forEachPath((path) ->
+        {
+            String param = ModifierKeyframePaths.perTargetParamOf(path);
+
+            if (!path.startsWith(instancePrefix) || param.isEmpty()
+                || !ModifierKeyframePaths.isPerTargetLimbPath(path, param))
+            {
+                return;
+            }
+
+            String target = renames.get(ModifierKeyframePaths.extractPerTargetLimbId(path, param));
+
+            if (target != null)
+            {
+                channels.put(path, ModifierKeyframePaths.perTargetLimbPath(
+                    instanceId, ModifierKeyframePaths.extractBank(path), param, target
+                ));
+            }
+        });
 
         maps.renameChannels(channels);
     }

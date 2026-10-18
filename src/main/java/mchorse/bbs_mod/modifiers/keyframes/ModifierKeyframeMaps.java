@@ -331,7 +331,7 @@ public class ModifierKeyframeMaps extends ValueGroup
             }
 
             if (bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path))
-                || bindingId.equals(ModifierKeyframePaths.extractPhaseBindingId(path)))
+                || bindingId.equals(ModifierKeyframePaths.extractPerTargetBindingIdAny(path)))
             {
                 any = true;
 
@@ -359,7 +359,7 @@ public class ModifierKeyframeMaps extends ValueGroup
             }
 
             boolean replayCompanion = bindingId.equals(ModifierKeyframePaths.extractReplayBindingId(path));
-            boolean phaseExtra = bindingId.equals(ModifierKeyframePaths.extractPhaseBindingId(path));
+            boolean phaseExtra = bindingId.equals(ModifierKeyframePaths.extractPerTargetBindingIdAny(path));
 
             if (!replayCompanion && !phaseExtra)
             {

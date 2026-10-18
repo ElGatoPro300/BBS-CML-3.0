@@ -245,11 +245,13 @@ public final class ModifierBodyPartPromotion
 
                 renames.put(path, ModifierKeyframePaths.targetPath(instanceId, bank, prefix + id));
             }
-            else if (ModifierKeyframePaths.isPhaseLimbPath(path))
+            else if (!ModifierKeyframePaths.perTargetParamOf(path).isEmpty()
+                && ModifierKeyframePaths.isPerTargetLimbPath(path, ModifierKeyframePaths.perTargetParamOf(path)))
             {
-                String id = ModifierKeyframePaths.extractPhaseLimbPath(path);
+                String param = ModifierKeyframePaths.perTargetParamOf(path);
+                String id = ModifierKeyframePaths.extractPerTargetLimbId(path, param);
 
-                renames.put(path, ModifierKeyframePaths.phaseLimbPath(instanceId, bank, prefix + id));
+                renames.put(path, ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, prefix + id));
             }
         }
 
