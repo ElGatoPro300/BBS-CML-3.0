@@ -33,7 +33,7 @@ Since Ph3 of the limb selector blueprint, a root or context modifier can already
 | # | Decision |
 |---|----------|
 | D1 | **Group by host (body part), not by modifier type.** Order on screen = evaluation order: root form tracks, then one group per body part that owns modifiers, then context tracks. |
-| D2 | A body-part modifier is **stored in the nested form** (travels with the asset, like root form modifiers); its keys live in the replay by `instanceId`. |
+| D2 | A body-part modifier is **stored in the nested form** (travels with the asset, like root form modifiers); its keys live in the replay by `instanceId`. **Amended:** the timeline action *Add to a body part…* now creates a film modifier aimed at the part ([modifiers-body-part-add-as-film-blueprint.md](modifiers-body-part-add-as-film-blueprint.md)); nested storage remains for modifiers created from the form editor on that form. |
 | D3 | Dragging works **inside a group** only. Root form ↔ context keeps today's ownership transfer. Nested groups cannot be dragged into other groups, the root or the context. |
 | D4 | Timeline context menu: **"Add to a body part…"**, shown only when the replay form has body parts, with a read-only form tree picker (same tree as the Limbs selector). |
 | D5 | Removing a body-part modifier **that has keys** promotes it to the context stack **retargeting** its targets (Form → `bp/<chain>/self`, Limb `limb/x` → `bp/<chain>/limb/x`), re-keying `targets/…` and `phase/limb/…`. Without keys it is deleted. Same notification as the root promotion. |

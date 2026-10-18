@@ -10,6 +10,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -55,6 +57,31 @@ public final class ModifierBodyPartPromotion
         ModifierScope scope = modifier.targetFilter.getScope();
 
         return scope == ModifierScope.FORM || scope == ModifierScope.LIMB || scope == ModifierScope.REPLAY;
+    }
+
+    /**
+     * Aims a freshly created context modifier at a body part: Limb scope with
+     * the {@code self} target of that part (the same shape a promotion
+     * produces). Types without Limb scope are left as they are.
+     *
+     * @param prefix body-part chain from the root form ({@code bp/<id>/…/})
+     */
+    public static void aimAtBodyPart(Modifier modifier, String prefix)
+    {
+        if (modifier == null || prefix == null || prefix.isEmpty())
+        {
+            return;
+        }
+
+        IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+        if (type == null || !type.supportsScope(ModifierScope.LIMB))
+        {
+            return;
+        }
+
+        modifier.targetFilter.scope.set(ModifierScope.LIMB.id);
+        modifier.targetFilter.targets.set(new HashSet<>(Set.of(prefix + LimbTarget.SELF_SEGMENT)));
     }
 
     /**

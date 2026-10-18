@@ -2301,30 +2301,34 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        UIOverlay.addOverlay(context, new UIBodyPartPickerOverlayPanel(root, (target) ->
+        UIOverlay.addOverlay(context, new UIBodyPartPickerOverlayPanel(root, (node) ->
         {
             UIContext current = this.getContext();
 
             if (current != null)
             {
                 current.replaceContextMenu(new UIModifierPickerMenu(
-                    FormCapabilitiesBuilder.from(target),
+                    FormCapabilitiesBuilder.from(node.form()),
                     null,
-                    (type) -> this.host.editForm(() -> this.addNestedModifierType(root, target, type)),
+                    (type) -> this.addBodyPartModifierType(node.prefix(), type),
                     null
                 ));
             }
         }), 260, 0.6F);
     }
 
-    private void addNestedModifierType(Form root, Form target, Link type)
+    /** Film / state modifier aimed at a body part (Limb scope, {@code self} target). */
+    private void addBodyPartModifierType(String prefix, Link type)
     {
-        if (target == null || type == null)
+        Form root = this.host.getForm();
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (root == null || contextStack == null || type == null)
         {
             return;
         }
 
-        this.trackModel.bind(root.modifiers, this.host.getContextModifierStack());
+        this.trackModel.bind(root.modifiers, contextStack);
         this.trackModel.bindRegions(ModifierRegionDiscovery.discover(root));
 
         Modifier modifier = ModifierRegistry.INSTANCE.create(type);
@@ -2335,7 +2339,8 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.trackModel.ensureUniqueInstanceId(modifier);
-        target.modifiers.addModifier(modifier);
+        ModifierBodyPartPromotion.aimAtBodyPart(modifier, prefix);
+        contextStack.addModifier(modifier);
         this.afterStackChange();
     }
 

@@ -14,14 +14,14 @@ public class UIBodyPartPickerOverlayPanel extends UIOverlayPanel
 {
     private final UIFormTreeSelector tree;
 
-    public UIBodyPartPickerOverlayPanel(Form owner, Consumer<Form> callback)
+    public UIBodyPartPickerOverlayPanel(Form owner, Consumer<UIFormTreeSelector.Node> callback)
     {
         super(UIKeys.FORMS_EDITORS_MODIFIERS_PICK_BODY_PART);
 
         this.tree = new UIFormTreeSelector((node) ->
         {
             this.close();
-            callback.accept(node.form());
+            callback.accept(node);
         });
         this.tree.ownerSelectable(false);
         this.tree.setForm(owner, "");
