@@ -1,0 +1,69 @@
+# Modifiers — "Add to a body part" creates a film modifier
+
+> **Status:** **Blueprint, awaiting sign-off.** Nothing implemented.  
+> **Amends:** decision D2 of [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (creation in the nested form).  
+> **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (owner moves), [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (body-part targets)
+
+---
+
+## 1. Problem
+
+On a film / state timeline every *Add* creates a **film** (context) modifier, and the user converts it to a form modifier afterwards if wanted (*Move to form*). The timeline action **Add to a body part…** breaks that rule: it stores the new modifier in the nested form's own stack (D2), so it shows the form icon, edits the form asset (possibly shared with other replays) and the user gets no warning. D2 was agreed on a misreading; the expected behaviour is the film one.
+
+## 2. Decisions to lock (proposed)
+
+| # | Decision |
+|---|----------|
+| B1 | **Add to a body part…** creates a **context** modifier (film / state), exactly like *Add*. It is aimed at the picked body part through its Limb targets, the same mechanism `ModifierBodyPartPromotion.retargetedClone` already produces: scope **Limb**, target `<bp chain>/self`. |
+| B2 | The type list offered after picking the body part keeps using that form's capabilities (`FormCapabilitiesBuilder.from(target)`), so only applicable types appear. |
+| B3 | The new track is a normal film track: film icon, evaluated in the film stack (tail, empty anchors), listed with the other film tracks; its Limbs label already names the body part (`Sword › Base transform`). It does **not** appear in a body-part region. |
+| B4 | *Move to form* on such a track moves it to the **root** form stack (O4 behaviour); its body-part targets stay valid because both stacks are root-relative. Moving it into the nested form (inverse retarget) is out of scope. |
+| B5 | Modifiers that already live in a nested form (old data, or created from the form editor on that form) keep their region group and behaviour. Their menu gains **Move to film/state**, reusing the promotion with retargeting (keys kept, instance id kept), so old data can reach the new model. |
+| B6 | Clip workspace is unchanged (the action is not offered there). |
+
+## 3. Design
+
+- `UIBodyPartPickerOverlayPanel` already returns the picked `Form`; it must also return the **body-part chain prefix** (`bp/<uid>/…/`, from `UIFormTreeSelector.Node#prefix()`), so the creation code does not search the tree again.
+- `UIModifiersTimelineView#addNestedModifierType` is replaced by a context-stack add: create the modifier, ensure a unique instance id, set `targetFilter.scope = LIMB` and `targets = { prefix + self }` when the type supports Limb scope (otherwise Form scope on the root, as plain *Add* would), add it to `host.getContextModifierStack()`, then `afterStackChange()`. Wrapped in `host.editForm` is no longer needed (no form write).
+- A small zero-UI helper in `ModifierBodyPartPromotion` (or next to it) builds the target set so the rule "Form scope = `self` of the body part" lives in one place.
+- Move to film for nested tracks: `ModifierOwnershipUi.removeOrPromoteNested` already promotes with retargeting when keys exist; add a variant that promotes **without requiring keys**, targeting the current context plus keyed contexts (the same `PromoteTarget` set O4 uses), and removes the modifier from the nested form. Replay / Form / Limb scopes retarget; Clip-scope modifiers cannot (action hidden, as the existing remove already treats them).
+
+## 4. Impact (Phase 0)
+
+| Layer | Classes |
+|-------|---------|
+| Domain | `ModifierBodyPartPromotion` (target helper) |
+| UI | `UIBodyPartPickerOverlayPanel` (return prefix), `UIModifiersTimelineView` (creation, nested menu), `ModifierOwnershipUi` (promote nested without keys) |
+| Resources | `UIKeys.java`, `en_us.json`, `es_es.json` (label / tooltip of *Move to film/state* for nested tracks; tooltip of *Add to a body part…*) |
+| Docs | this file, nested-body-part blueprint (D2 amended), `how-to-modifier-limb-scope.md`, `README.md` |
+
+About 5–6 files, contained. Blast radius: only modifiers created from that menu entry from now on; existing data is untouched.
+
+## 5. Phases
+
+One phase per request; each compiles and is checked in game before the next.
+
+| Phase | Reasoning | Content | Check in game |
+|-------|-----------|---------|---------------|
+| **B0** | **Medium** | Picker returns the prefix; *Add to a body part…* creates a film modifier (Limb scope, `self` target); amend D2 in the nested blueprint. | The new track has the film icon, sits with the film tracks, Limbs label names the body part, the effect applies to that body part, undo removes it, the form asset is not modified. |
+| **B1** | **Medium** | *Move to film/state* for nested tracks (promotion without keys, retargeting, current context + keyed contexts); strings en / es. | A nested track becomes a film track with the same keys and the same effect; undo restores it; Clip-scope nested modifiers show no action. |
+| **B2** | **Low** | Docs, README, edge cases (§6), mark phases. | Pass over a replay with old nested modifiers and new film ones. |
+
+## 6. Edge cases
+
+- **Form without a Limb tree** (billboard, no pose): `self` is the only target; types that need bones do not appear (B2).
+- **Body part removed later:** the target no longer resolves and the track shows as an orphan; *Re-link* (Ph6b) fixes it.
+- **Several replays sharing the asset:** the film modifier belongs to this replay only (that is the point of the change).
+- **Instance id clash on promotion:** a context that already holds the id is skipped (existing rule).
+- **Animation states:** same behaviour on the state's context stack.
+
+## 7. Open questions
+
+1. **B4:** is moving a body-part-targeted film modifier to the **root** form acceptable for *Move to form*, or should it go to the nested form (inverse retarget, more work)? Proposed: root form.
+2. **B5:** do you want *Move to film/state* on old nested tracks (proposed) or leave them untouched?
+3. Keep the menu label "Add to a body part…" or rename it (e.g. "Add targeting a body part…")?
+
+## 8. Unverified assumptions
+
+- A Limb-scope context modifier with a `bp/<uid>/self` target applies to that body part in playback and in the inspector without changes (promotion already produces this shape, but only from existing data).
+- `UIFormTreeSelector.Node#prefix()` gives the same chain string `ModifierBodyPartPromotion` expects.
