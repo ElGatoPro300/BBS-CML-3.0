@@ -122,6 +122,7 @@ public class UIModifiersTimelineView extends UIElement
             this::afterStackChange,
             this::openModifierInspectorFromHeader
         );
+        this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
 
         this.tracks = new UIModifierList((selected) ->
         {
@@ -2171,10 +2172,13 @@ public class UIModifiersTimelineView extends UIElement
                     {
                         menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
                         {
-                            if (this.trackModel.moveVisual(visual, visual - 1))
+                            this.host.editForm(() ->
                             {
-                                this.afterStackChange();
-                            }
+                                if (this.trackModel.moveVisual(visual, visual - 1))
+                                {
+                                    this.afterStackChange();
+                                }
+                            });
                         });
                     }
 
@@ -2182,10 +2186,13 @@ public class UIModifiersTimelineView extends UIElement
                     {
                         menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
                         {
-                            if (this.trackModel.moveVisual(visual, visual + 1))
+                            this.host.editForm(() ->
                             {
-                                this.afterStackChange();
-                            }
+                                if (this.trackModel.moveVisual(visual, visual + 1))
+                                {
+                                    this.afterStackChange();
+                                }
+                            });
                         });
                     }
 
@@ -2204,12 +2211,12 @@ public class UIModifiersTimelineView extends UIElement
                         && this.isDemoteContext(this.host.getKeyframeContext()))
                     {
                         menu.action(Icons.MORPH, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE, () ->
-                            this.demoteToFormBase(modifier, owningStack, maps)
+                            this.host.editForm(() -> this.demoteToFormBase(modifier, owningStack, maps))
                         ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE_TOOLTIP);
                     }
 
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
-                        this.removeModifier(context, form, modifier, ownership, maps)
+                        this.host.editForm(() -> this.removeModifier(context, form, modifier, ownership, maps))
                     );
                 }
                 else if (modifier != null && ownership == ModifierTrackOwnership.NESTED)
@@ -2223,10 +2230,13 @@ public class UIModifiersTimelineView extends UIElement
                     {
                         menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
                         {
-                            if (this.trackModel.moveInRegion(regionPrefix, local, local - 1))
+                            this.host.editForm(() ->
                             {
-                                this.afterStackChange();
-                            }
+                                if (this.trackModel.moveInRegion(regionPrefix, local, local - 1))
+                                {
+                                    this.afterStackChange();
+                                }
+                            });
                         });
                     }
 
@@ -2234,10 +2244,13 @@ public class UIModifiersTimelineView extends UIElement
                     {
                         menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
                         {
-                            if (this.trackModel.moveInRegion(regionPrefix, local, local + 1))
+                            this.host.editForm(() ->
                             {
-                                this.afterStackChange();
-                            }
+                                if (this.trackModel.moveInRegion(regionPrefix, local, local + 1))
+                                {
+                                    this.afterStackChange();
+                                }
+                            });
                         });
                     }
 
@@ -2253,7 +2266,7 @@ public class UIModifiersTimelineView extends UIElement
                     }
 
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
-                        this.removeNestedModifier(context, form, modifier)
+                        this.host.editForm(() -> this.removeNestedModifier(context, form, modifier))
                     );
                 }
             }
@@ -2299,7 +2312,7 @@ public class UIModifiersTimelineView extends UIElement
                 current.replaceContextMenu(new UIModifierPickerMenu(
                     FormCapabilitiesBuilder.from(target),
                     null,
-                    (type) -> this.addNestedModifierType(root, target, type),
+                    (type) -> this.host.editForm(() -> this.addNestedModifierType(root, target, type)),
                     null
                 ));
             }

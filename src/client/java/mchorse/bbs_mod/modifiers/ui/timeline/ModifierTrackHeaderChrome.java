@@ -30,6 +30,7 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
+    private Consumer<Runnable> writeGuard = Runnable::run;
 
     /**
      * Where the tracks of a nested region sit on the label strip.
@@ -61,6 +62,14 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public void setTopLevelHeights(Supplier<List<Integer>> topLevelHeights)
     {
         this.topLevelHeights = topLevelHeights == null ? Collections::emptyList : topLevelHeights;
+    }
+
+    /**
+     * Wraps the drag commit (a stack write) so the host can make it one undo step.
+     */
+    public void setWriteGuard(Consumer<Runnable> writeGuard)
+    {
+        this.writeGuard = writeGuard == null ? Runnable::run : writeGuard;
     }
 
     public void setRegionLayout(Function<String, RegionLayout> regionLayout)
@@ -174,14 +183,16 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public boolean onEndDrag()
     {
-        boolean moved = this.drag.commit(this.model.get());
+        boolean[] moved = {false};
 
-        if (moved && this.onReorderCommitted != null)
+        this.writeGuard.accept(() -> moved[0] = this.drag.commit(this.model.get()));
+
+        if (moved[0] && this.onReorderCommitted != null)
         {
             this.onReorderCommitted.run();
         }
 
-        return moved;
+        return moved[0];
     }
 
     @Override

@@ -113,4 +113,14 @@ public interface ModifierTimelineHost
     default void onModified()
     {
     }
+
+    /**
+     * Runs a write that can change the stack owned by the form (reorder, add,
+     * remove, promote). The film host brackets it so the film undo sees the form
+     * change as one unmergeable step; other hosts just run it.
+     */
+    default void editForm(Runnable write)
+    {
+        write.run();
+    }
 }

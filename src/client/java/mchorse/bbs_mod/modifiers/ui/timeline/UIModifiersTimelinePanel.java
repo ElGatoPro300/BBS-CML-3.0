@@ -8,6 +8,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierReplayBindingPickLauncher;
 import mchorse.bbs_mod.modifiers.ui.interaction.ModifierTrackPickInteraction;
+import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.film.replays.UIReplaysEditor;
 import mchorse.bbs_mod.ui.film.utils.UIFilmUndoHandler;
@@ -233,6 +234,33 @@ public class UIModifiersTimelinePanel extends UIElement
             return this.isClipModifiersWorkspace()
                 ? UIModifiersTimelinePanel.this.film.modifierClipBindingPick
                 : UIModifiersTimelinePanel.this.film.modifierBindingPick;
+        }
+
+        @Override
+        public void editForm(Runnable write)
+        {
+            Replay replay = this.isClipModifiersWorkspace()
+                ? null
+                : UIModifiersTimelinePanel.this.film.replayEditor.getReplay();
+
+            if (replay == null)
+            {
+                write.run();
+
+                return;
+            }
+
+            /* The value form is not parented to its Form, so announce the write on it. */
+            replay.form.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
+            try
+            {
+                write.run();
+            }
+            finally
+            {
+                replay.form.postNotify(IValueListener.FLAG_UNMERGEABLE);
+            }
         }
 
         @Override
