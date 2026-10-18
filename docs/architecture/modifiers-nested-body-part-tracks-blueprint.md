@@ -1,0 +1,141 @@
+# Modifiers — Body-part modifier tracks on the film / state timeline
+
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — nothing implemented yet.  
+> **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
+> [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
+> [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
+> [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md)
+
+---
+
+## 1. Problem
+
+A modifier stored on a nested body-part form already **plays** in film (the replay tree is armed with the replay keyframes and the nested stack is synced from the source form) but it has **no track** on the Modifiers timeline, so it cannot be keyed or reordered there. The timeline only reads two stacks: the replay root form's `modifiers` (form mirror) and the film/state context stack.
+
+Since Ph3 of the limb selector blueprint, a root or context modifier can already reach nested bones (`bp/<id>/limb/<bone>`, `bp/<id>/self`) and is keyable; this blueprint adds **modifiers that live in the nested form itself** to the timeline.
+
+### Current behaviour (read from code, not tested in game)
+
+| Piece | Today |
+|-------|-------|
+| Storage | Root-form modifiers live in the form asset; keys live in the replay (`replay.modifierKeyframes`, by `instanceId`); context modifiers live on the replay / animation state. |
+| Playback | `FilmModifierPlayback.applyTree` arms every nested form with the replay maps and syncs each nested stack from its source form. Nested stacks evaluate with keys. |
+| Remove with keys | `ModifierOwnershipUi.removeOrPromoteFromForm` promotes a root modifier to the context stack (keys kept) and notifies; without keys it is deleted. |
+| Unique ids | `ModifierTrackListModel#ensureUniqueInstanceId` only covers form + context stacks. |
+| Property bindings | Paths are relative to the form and use body-part **list positions** (`0/transform`, `1/0/pose`). `applyPropertyOverlays` walks every level of the tree and applies the **context stack at every level**. |
+| Pose bindings | Applied to whichever host is drawn; only `pose` / `…/pose` suffix is checked. |
+| Entity-channel bindings (`x`, `yaw`, …) | Read only from the root form stack and the context stack. |
+
+---
+
+## 2. Product decisions (locked)
+
+| # | Decision |
+|---|----------|
+| D1 | **Group by host (body part), not by modifier type.** Order on screen = evaluation order: root form tracks, then one group per body part that owns modifiers, then context tracks. |
+| D2 | A body-part modifier is **stored in the nested form** (travels with the asset, like root form modifiers); its keys live in the replay by `instanceId`. |
+| D3 | Dragging works **inside a group** only. Root form ↔ context keeps today's ownership transfer. Nested groups cannot be dragged into other groups, the root or the context. |
+| D4 | Timeline context menu: **"Add to a body part…"**, shown only when the replay form has body parts, with a read-only form tree picker (same tree as the Limbs selector). |
+| D5 | Removing a body-part modifier **that has keys** promotes it to the context stack **retargeting** its targets (Form → `bp/<chain>/self`, Limb `limb/x` → `bp/<chain>/limb/x`), re-keying `targets/…` and `phase/limb/…`. Without keys it is deleted. Same notification as the root promotion. |
+| D6 | Instance ids are unique **across the whole tree** (create, duplicate, paste, form copy). |
+| D7 | The Replay scope is offered for body-part modifiers: property (`FORM_VALUE`) and pose (`POSE_TRACK`) bindings, **not** entity-channel (`NUMERIC_TRACK`) bindings. Promotion prefixes each binding path with the **position path** to the body part. |
+| D8 | Context property overlays become **absolute from the root form** and run once at the root; pose bindings check the host path. Context bindings stop applying by name to same-named properties of nested forms (accepted behaviour change; consistent with Ph3 where the context stack is owned by the root form). |
+| D9 | Promotion moves the modifier to the end of the context stack, so evaluation order can change (same as promoting a root modifier today). Accepted; revisit after real use. |
+| D10 | Applies to the **film replay timeline and the animation-state timeline** (same view). Moving a context modifier *into* a body part (inverse of promote) is out of scope. |
+| D11 | Body parts without modifiers show no group; they are reachable through "Add to a body part…". Groups are flattened by depth (indent + form name). |
+| D12 | Known limits kept: body-part ids (Limb targets) and property paths (positions) can point at another part after reordering. Strings: en + es only. |
+
+---
+
+## 3. Design
+
+### 3.1 Region model (client, new classes)
+
+`ModifierTrackListModel` stays the read model but stops being a two-stack special case. It exposes ordered **regions**, each with a stack, an owner form (null for context), a body-part chain (`bp/<id>/…`, empty for root) and an ownership kind (`FORM`, `NESTED`, `CONTEXT`):
+
+```text
+[FORM root] [NESTED bp/a/] [NESTED bp/a/bp/b/] … [CONTEXT]
+```
+
+- Entries carry their region; `visualIndexOf`, `findModifier`, `ownershipOf`, `orderFingerprint` work across regions.
+- Region discovery walks the replay form tree once per bind and again when the part structure changes; only body parts that own modifiers produce a region.
+- `ModifierKeyframeSheetBuilder` builds one `ModifierTrackGroup` section per nested region (header = nested form name, indentation by depth, fold key per chain) and the existing per-modifier groups inside it. Limb / Phase labels use `ModifierLimbTargetLabels` with the nested form as owner.
+- New logic goes in new classes (`ModifierTrackRegion`, region discovery, region drag rules); `UIModifiersTimelineView` (~2600 lines) only wires them.
+
+### 3.2 Drag and ids
+
+- Drag resolves the region of the source and refuses targets in a different nested region. `moveWithinStack` is used inside a region; cross FORM ↔ CONTEXT stays as today.
+- Instance-id uniqueness checks every stack of the tree plus the context stack.
+
+### 3.3 Add to a body part
+
+- Menu entry builds the region owner list from the replay form tree; the picker marks forms that cannot receive modifiers (none today) and returns the chain.
+- The new modifier is created in `part.getForm().modifiers`; the panel opens with the nested form as owner (Limbs selector rooted there).
+- Scopes offered: Form and Limb in Ph2; Replay joins in Ph5.
+
+### 3.4 Promotion with retargeting
+
+A small domain helper retargets a modifier clone to a chain prefix:
+
+| Piece | Rewrite |
+|-------|---------|
+| Form scope | Becomes Limb scope with target `<prefix>self` (same visual transform). |
+| Limb targets | `limb/x` → `<prefix>limb/x`, `self` → `<prefix>self`, `bp/…` → `<prefix>bp/…`. |
+| Keys | `targets/<id>` and `phase/limb/<id>` renamed with the same prefix; all other keys keep their `instanceId` path. |
+| Replay bindings (Ph5) | `targetPath` prefixed with the position path; ids and channel keys unchanged. |
+
+### 3.5 Context overlays absolute from the root (Ph4)
+
+- `applyPropertyOverlays` walks the context stack only at the root level; nested forms still walk their own stack with relative paths.
+- Pose bindings apply only when the binding path equals the host's position path + `pose` / `pose_overlay`.
+- Documented as a behaviour change.
+
+---
+
+## 4. Impact (Phase 0)
+
+| Layer | Classes |
+|-------|---------|
+| Domain | `ModifierOwnershipTransfer` (retargeting promotion), `ModifierReplayOverlay` (absolute context walk, pose path check), key re-prefix helper next to `ModifierKeyframePaths` |
+| UI (timeline) | `ModifierTrackListModel` (regions), new region classes, `ModifierKeyframeSheetBuilder`, `ModifierTrackDragProcessor`, `UIModifiersTimelineView` (wiring only), `ModifierTimelineHost` implementations (film replay, animation state) |
+| UI (menu / panel) | context-menu entry, nested picker reuse of `UIFormTreeSelector`, `ModifierOwnershipUi` (remove / promote), `UIModifierPanel` scope availability for nested owners |
+| Resources | `UIKeys.java`, `en_us.json`, `es_es.json` |
+| Docs | this file, `how-to-modifier-limb-scope.md`, `bbs-3.0-modifiers-and-variables.md` ownership section, README |
+
+More than 5 files: architecturally significant. Blast radius: film replay and state timelines, promotion/removal flow, context bindings in film (Ph4).
+
+---
+
+## 5. Implementation phases
+
+One phase per request; each compiles with `./gradlew compileClientJava` and is checked in game before the next. "Reasoning" is the suggested model effort.
+
+| Phase | Reasoning | Content | Check in game |
+|-------|-----------|---------|---------------|
+| **Ph0** | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
+| **Ph1** | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
+| **Ph2** | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
+| **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
+| **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
+| **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths. | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
+| **Ph6** | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
+
+---
+
+## 6. Risks and alternatives
+
+- **Promotion rewrite** (Ph3, Ph5) is the most delicate: wrong re-keying would silently lose animation. Test with both Form and Limb targets and with phase extras.
+- **Behaviour change** in Ph4: any film that relied on context bindings reaching same-named nested properties needs explicit paths.
+- **Order on promotion** (D9) can alter the result slightly; documented.
+- **Entity-channel bindings** do nothing in nested stacks (runtime reads only root + context), so they are not offered.
+- **Performance:** the timeline rebuilds regions when the part structure changes; entries are allocated per call today, so cache by structure fingerprint.
+- **Rejected:** grouping nested tracks under a "parent" track of the same type (order semantics are per host, the parent type may not exist); moving only keys into the root stack without retargeting; a single flat list interleaving all hosts.
+
+---
+
+## 7. Unverified assumptions (check during implementation)
+
+- That the animation-state host builds its tracks through the same `ModifierKeyframeSheetBuilder` path (the view is shared; the state stack and form binding may differ).
+- Whether `ModifierOwnershipTransfer` can be generalised for a nested source stack without touching the form-mirror promotion tests in game.
+- How the form editor keeps nested stacks and instance ids when forms are duplicated or pasted (needed for D6).
+- Whether context bindings reaching nested properties by name is relied on by existing films (Ph4).
