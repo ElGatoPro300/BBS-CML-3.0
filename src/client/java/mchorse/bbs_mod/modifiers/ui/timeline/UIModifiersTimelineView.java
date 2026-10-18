@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.adapter.FormCapabilitiesBuilder;
@@ -2309,6 +2310,10 @@ public class UIModifiersTimelineView extends UIElement
                             this.afterStackChange();
                         });
                     }
+
+                    menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
+                        this.removeNestedModifier(context, form, modifier)
+                    );
                 }
             }
         }
@@ -2520,6 +2525,41 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         return null;
+    }
+
+    /** Nested body-part track: promote (retargeted) when it still has keys, else delete. */
+    private void removeNestedModifier(UIContext context, Form root, Modifier modifier)
+    {
+        String instanceId = modifier.instanceId.get();
+        Form owner = this.trackModel.ownerFormOf(instanceId, root);
+        String prefix = this.trackModel.regionPrefixOf(instanceId);
+        boolean hadKeys = ModifierKeyframeUiCleanup.hasKeysForModifier(context, root, modifier);
+        ModifierBodyPartPromotion.Result result = ModifierOwnershipUi.removeOrPromoteNested(
+            context, root, owner, prefix, modifier
+        );
+
+        if (hadKeys && context != null)
+        {
+            if (result == ModifierBodyPartPromotion.Result.PROMOTED)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_TO_CONTEXT);
+            }
+            else if (result == ModifierBodyPartPromotion.Result.PROMOTED_SCOPE_KEYS_DROPPED)
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_SCOPE_KEYS_DROPPED);
+            }
+            else
+            {
+                context.notifyInfo(UIKeys.FORMS_EDITORS_MODIFIERS_REMOVED_KEYS_CLEARED);
+            }
+        }
+
+        if (BBSSettings.editorLayoutSettings != null)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackExpanded(instanceId, false);
+        }
+
+        this.afterStackChange();
     }
 
     private List<Integer> measureTopLevelHeights()

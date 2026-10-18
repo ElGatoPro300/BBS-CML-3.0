@@ -10,6 +10,7 @@ import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.IKeyframeFactory;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
+import java.util.Collection;
 import java.util.HashMap;
 import java.util.Iterator;
 import java.util.Map;
@@ -239,6 +240,63 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         this.activeBanks.remove(instanceId);
+        this.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
+
+    /**
+     * Renames channels in one undoable step. A source that is missing, or a
+     * destination that already exists, is skipped.
+     */
+    public void renameChannels(Map<String, String> renames)
+    {
+        if (renames == null || renames.isEmpty())
+        {
+            return;
+        }
+
+        this.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
+        for (Map.Entry<String, String> entry : renames.entrySet())
+        {
+            KeyframeChannel<?> channel = this.channels.get(entry.getKey());
+
+            if (channel == null || this.channels.containsKey(entry.getValue()))
+            {
+                continue;
+            }
+
+            this.channels.remove(entry.getKey());
+            this.remove(channel);
+            channel.setId(entry.getValue());
+            this.channels.put(entry.getValue(), channel);
+            this.add(channel);
+        }
+
+        this.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
+
+    /**
+     * Removes exactly these channels in one undoable step.
+     */
+    public void removeChannels(Collection<String> paths)
+    {
+        if (paths == null || paths.isEmpty())
+        {
+            return;
+        }
+
+        this.preNotify(IValueListener.FLAG_UNMERGEABLE);
+
+        for (String path : paths)
+        {
+            KeyframeChannel<?> channel = this.channels.remove(path);
+
+            if (channel != null)
+            {
+                this.remove(channel);
+            }
+        }
+
         this.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
 

@@ -2,8 +2,10 @@ package mchorse.bbs_mod.modifiers.ui;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.states.AnimationState;
+import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer.PromoteTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -118,6 +120,50 @@ public final class ModifierOwnershipUi
         return true;
     }
 
+    /**
+     * Removes a modifier stored in a nested body-part form. With keys it is
+     * promoted to the keyed contexts, retargeted to the body part; Replay / Clip
+     * scope cannot be retargeted yet, so those are removed together with their
+     * keys.
+     *
+     * @param root   replay root form
+     * @param prefix body-part chain from {@code root} to {@code owner}
+     */
+    public static ModifierBodyPartPromotion.Result removeOrPromoteNested(
+        UIContext context,
+        Form root,
+        Form owner,
+        String prefix,
+        Modifier modifier
+    )
+    {
+        if (root == null || owner == null || modifier == null)
+        {
+            return ModifierBodyPartPromotion.Result.NONE;
+        }
+
+        String instanceId = modifier.instanceId.get();
+        List<PromoteTarget> targets = collectKeyedPromoteTargets(context, root, modifier);
+
+        if (!targets.isEmpty() && ModifierBodyPartPromotion.canRetarget(modifier))
+        {
+            ModifierBodyPartPromotion.Result result = ModifierBodyPartPromotion.promote(owner, prefix, modifier, targets);
+
+            if (result != ModifierBodyPartPromotion.Result.NONE)
+            {
+                stripInstanceFromOpenReplayForms(context, instanceId);
+
+                return result;
+            }
+        }
+
+        owner.modifiers.removeModifier(modifier);
+        stripInstanceFromOpenReplayForms(context, instanceId);
+        ModifierKeyframeUiCleanup.removeChannelsForModifier(context, root, modifier);
+
+        return ModifierBodyPartPromotion.Result.NONE;
+    }
+
     private static void stripInstanceFromOpenReplayForms(UIContext context, String instanceId)
     {
         if (context == null || context.menu == null || context.menu.main == null
@@ -144,12 +190,26 @@ public final class ModifierOwnershipUi
                     continue;
                 }
 
-                Modifier live = replayForm.modifiers.findByInstanceId(instanceId);
+                stripInstance(replayForm, instanceId);
+            }
+        }
+    }
 
-                if (live != null)
-                {
-                    replayForm.modifiers.removeModifier(live);
-                }
+    /** Removes the instance from every form of the tree (root or nested). */
+    private static void stripInstance(Form form, String instanceId)
+    {
+        Modifier live = form.modifiers.findByInstanceId(instanceId);
+
+        if (live != null)
+        {
+            form.modifiers.removeModifier(live);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                stripInstance(part.getForm(), instanceId);
             }
         }
     }

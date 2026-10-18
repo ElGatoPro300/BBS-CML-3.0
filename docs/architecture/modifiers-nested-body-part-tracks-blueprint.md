@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2b implemented ✅** (compile; in-game check pending), Ph3–Ph6b pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph3 + Ph2b implemented ✅** (compile; in-game check pending), Ph4–Ph6b pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -126,6 +126,15 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Not changed: `UIBoneTreeList#formNodes` and Replay binding property paths (positions).
 - Compatibility: an old build ignores the extra `uid` key (expected, not yet checked in game); if it re-saves the form the ids are lost and the new build falls back to positions, leaving stale targets as "Not found" rows without deleting data.
 
+### 3.10 Ph3 implementation notes
+
+- The context menu of a nested track gains **Remove**. It runs `ModifierOwnershipUi.removeOrPromoteNested`: it enumerates the keyed contexts exactly like the root promotion (animation states of the root form and every open film replay with non-empty channels for the instance id).
+- With keys and a Form / Limb modifier, `ModifierBodyPartPromotion.promote` adds a clone (same instance id) to each keyed context stack, retargeted: scope becomes Limb, Form scope becomes the single target `<prefix>self`, Limb targets get the chain prefix (unparseable ones are dropped). It then re-keys that context's channels (`ModifierKeyframeMaps#renameChannels` / `removeChannels`, one undoable step each): `targets/<id>` and `phase/limb/<id>` get the prefix; a keyed `scope/form` weight becomes the `scope/limb` weight; `scope/replay` and any Form weight that would leak onto the root host are removed. Keyed Form+Limb crossfades cannot be represented: those scope keys are dropped and the user is told (`promoted_scope_keys_dropped`). Everything else (amount, speed, phase, masks, binding keys) keeps its instance-id path.
+- Without keys the modifier is deleted. A Replay / Clip modifier cannot be retargeted yet (Ph5): it is removed together with its keys and the user is told (`removed_keys_cleared`).
+- Open replay forms drop the instance everywhere in their tree (the previous strip only looked at the root stack).
+- New strings (en/es): `promoted_scope_keys_dropped`, `removed_keys_cleared`; `promoted_to_context` is reused.
+- Re-keying was checked with an isolated run (target / phase / scope cases); the UI flow is not verified in game yet.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -152,7 +161,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph1** ✅ | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
 | **Ph2** ✅ | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
 | **Ph2b** ✅ | **High** | **Stable body-part ids, before Ph3.** New persistent id on `BodyPart` (e.g. `uid`): generated on creation, saved in the form data, kept on move and remove, regenerated on paste / duplicate (like modifier ids). Files without it get ids on load. Switch every consumer that uses the position id: Limb targets and `targets/` / `phase/limb/` keys, region fold keys, `FilmModifierPlayback#findNestedSource`, `ModifierHostChain`. `UIBoneTreeList#formNodes` keeps the position id on purpose: its paths are matched against position-based property paths. Property paths of Replay bindings keep positions. | Remove or reorder a body part: other parts keep their id and their modifier targets, keys and timeline groups; copy / paste gives a new id; old files load. |
-| **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
+| **Ph3** ✅ | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
 | **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph4b** | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
 | **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
