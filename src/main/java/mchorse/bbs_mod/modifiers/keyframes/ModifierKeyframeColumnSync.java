@@ -273,12 +273,28 @@ public final class ModifierKeyframeColumnSync
         float tick
     )
     {
-        if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null)
+        ensureKeyAt(maps, instanceId, modifier, PACKAGE_PARAM, tick);
+    }
+
+    /**
+     * Ensure {@code paramId} has a key at {@code tick}, seeded with the value its
+     * curve already has there (or the field default), so the curve is unchanged.
+     */
+    public static void ensureKeyAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        Modifier modifier,
+        String paramId,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null
+            || paramId == null || paramId.isEmpty())
         {
             return;
         }
 
-        BaseValue enabledField = modifier.get(PACKAGE_PARAM);
+        BaseValue enabledField = modifier.get(paramId);
 
         if (!(enabledField instanceof BaseKeyframeFactoryValue<?> factoryValue))
         {
@@ -286,7 +302,7 @@ public final class ModifierKeyframeColumnSync
         }
 
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-        String path = ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM);
+        String path = ModifierKeyframePaths.path(instanceId, bank, paramId);
         @SuppressWarnings({"rawtypes", "unchecked"})
         KeyframeChannel channel = maps.getOrCreate(path, factoryValue.getFactory());
 

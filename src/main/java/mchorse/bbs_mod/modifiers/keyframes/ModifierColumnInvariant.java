@@ -175,6 +175,37 @@ public final class ModifierColumnInvariant
         }
     }
 
+    /**
+     * Folded groups show only the compact track: give it a key at every column
+     * tick, so a column whose compact key was deleted while expanded does not
+     * vanish from the folded row. Seeds keep the curve (interpolated value).
+     */
+    public static void repairForFold(ModifierKeyframeMaps maps, Modifier modifier, IModifierType type)
+    {
+        if (maps == null || modifier == null)
+        {
+            return;
+        }
+
+        String instanceId = modifier.instanceId.get();
+        String compact = ModifierKeyframeColumnSync.compactParam(type);
+
+        if (instanceId == null || instanceId.isEmpty() || compact.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (Float tick : collectDopeTicks(maps, instanceId, bank, type))
+        {
+            if (tick != null)
+            {
+                ModifierKeyframeColumnSync.ensureKeyAt(maps, instanceId, modifier, compact, tick);
+            }
+        }
+    }
+
     private static Set<Float> collectDopeTicks(
         ModifierKeyframeMaps maps,
         String instanceId,

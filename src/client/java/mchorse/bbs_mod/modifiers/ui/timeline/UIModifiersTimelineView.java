@@ -671,6 +671,20 @@ public class UIModifiersTimelineView extends UIElement
         return this.host.getFormOwnershipIcon();
     }
 
+    /** Before folding: the compact track needs a key wherever the group has a column. */
+    private void repairColumnsForFold(String instanceId)
+    {
+        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
+        Modifier modifier = this.trackModel.findModifier(instanceId);
+
+        if (maps == null || modifier == null)
+        {
+            return;
+        }
+
+        ModifierColumnInvariant.repairForFold(maps, modifier, ModifierRegistry.INSTANCE.get(modifier.getType()));
+    }
+
     private void onModifierGroupCollapsed(UIKeyframeGroup group)
     {
         if (BBSSettings.editorLayoutSettings == null || group == null)
@@ -681,6 +695,12 @@ public class UIModifiersTimelineView extends UIElement
         if (group instanceof ModifierTrackGroup modifierGroup)
         {
             boolean expanding = !group.collapsed;
+
+            if (!expanding)
+            {
+                this.repairColumnsForFold(modifierGroup.instanceId);
+            }
+
             /* Explicit dope selection only — sticky/panel must not invent keys. */
             SelectionRestore beforeFold = this.captureExplicitKeyframeSelection(modifierGroup);
 
