@@ -787,6 +787,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODEL_POSE = L10n.lang("bbs.ui.forms.editors.model.pose");
     public static final IKey FORMS_EDITORS_MODEL_TITLE = L10n.lang("bbs.ui.forms.editors.model.title");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.add");
+    public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_body_part");
+    public static final IKey FORMS_EDITORS_MODIFIERS_PICK_BODY_PART = L10n.lang("bbs.ui.forms.editors.modifiers.pick_body_part");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_form_base");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_form_base_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_AMOUNT = L10n.lang("bbs.ui.forms.editors.modifiers.amount");

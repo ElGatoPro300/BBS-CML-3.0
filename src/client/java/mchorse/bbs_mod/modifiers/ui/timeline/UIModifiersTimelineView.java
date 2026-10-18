@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
@@ -30,6 +31,7 @@ import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierReplayBindingRow;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
@@ -49,6 +51,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyfram
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UINumericKeyframeFactory;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.graphs.UIKeyframeDopeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
@@ -1524,6 +1527,7 @@ public class UIModifiersTimelineView extends UIElement
         );
         panel.setCameraClips(this.host::getCameraClips);
         panel.setCommonChromeOnly(commonChromeOnly);
+        panel.setBodyPartOwner(this.trackModel.ownershipOf(instanceId) == ModifierTrackOwnership.NESTED);
         panel.setForm(this.trackModel.ownerFormOf(instanceId, form));
         panel.fill(modifier);
         this.boundTimelineInspector = panel;
@@ -2310,6 +2314,72 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD, () -> this.openPicker(form));
+
+        if (!clipWorkspace && this.hasBodyPartForms(form))
+        {
+            menu.action(Icons.ADD, UIKeys.FORMS_EDITORS_MODIFIERS_ADD_TO_BODY_PART, () -> this.openBodyPartPicker(form));
+        }
+    }
+
+    private boolean hasBodyPartForms(Form form)
+    {
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** Pick a nested body-part form, then the modifier type to store in it. */
+    private void openBodyPartPicker(Form root)
+    {
+        UIContext context = this.getContext();
+
+        if (context == null)
+        {
+            return;
+        }
+
+        UIOverlay.addOverlay(context, new UIBodyPartPickerOverlayPanel(root, (target) ->
+        {
+            UIContext current = this.getContext();
+
+            if (current != null)
+            {
+                current.replaceContextMenu(new UIModifierPickerMenu(
+                    FormCapabilitiesBuilder.from(target),
+                    null,
+                    (type) -> this.addNestedModifierType(root, target, type),
+                    null
+                ));
+            }
+        }), 260, 0.6F);
+    }
+
+    private void addNestedModifierType(Form root, Form target, Link type)
+    {
+        if (target == null || type == null)
+        {
+            return;
+        }
+
+        this.trackModel.bind(root.modifiers, this.host.getContextModifierStack());
+        this.trackModel.bindRegions(ModifierRegionDiscovery.discover(root));
+
+        Modifier modifier = ModifierRegistry.INSTANCE.create(type);
+
+        if (modifier == null)
+        {
+            return;
+        }
+
+        this.trackModel.ensureUniqueInstanceId(modifier);
+        target.modifiers.addModifier(modifier);
+        this.afterStackChange();
     }
 
     private void demoteToFormBase(Modifier modifier, ModifierStack contextStack, ModifierKeyframeMaps maps)

@@ -45,6 +45,7 @@ public class UIFormTreeSelector extends UIElement
     private final Consumer<Node> callback;
 
     private int selected;
+    private boolean selectOwner = true;
     private int contentWidth;
     private boolean measured;
 
@@ -54,6 +55,15 @@ public class UIFormTreeSelector extends UIElement
         this.scroll = new Scroll(this.area, ROW_HEIGHT);
         this.scroll.cancelScrollEdge = true;
         this.hScroll = new Scroll(this.hArea, 1, ScrollDirection.HORIZONTAL);
+    }
+
+    /**
+     * Whether the owner (root) row can be picked; when not, it is dimmed and
+     * nothing is selected until a nested form is clicked.
+     */
+    public void ownerSelectable(boolean selectOwner)
+    {
+        this.selectOwner = selectOwner;
     }
 
     /**
@@ -69,12 +79,12 @@ public class UIFormTreeSelector extends UIElement
             this.collect(owner, "", 0);
         }
 
-        this.selected = 0;
+        this.selected = this.selectOwner ? 0 : -1;
         this.measured = false;
 
         for (int i = 0; i < this.nodes.size(); i++)
         {
-            if (this.nodes.get(i).prefix().equals(keepPrefix))
+            if (this.nodes.get(i).prefix().equals(keepPrefix) && (this.selectOwner || i > 0))
             {
                 this.selected = i;
 
@@ -85,7 +95,7 @@ public class UIFormTreeSelector extends UIElement
 
     public Node getSelected()
     {
-        return this.selected < this.nodes.size() ? this.nodes.get(this.selected) : null;
+        return this.selected >= 0 && this.selected < this.nodes.size() ? this.nodes.get(this.selected) : null;
     }
 
     private void collect(Form form, String prefix, int depth)
@@ -136,6 +146,11 @@ public class UIFormTreeSelector extends UIElement
         }
 
         int index = (context.mouseY - this.area.y + (int) this.scroll.getScroll()) / ROW_HEIGHT;
+
+        if (index == 0 && !this.selectOwner)
+        {
+            return true;
+        }
 
         if (index >= 0 && index < this.nodes.size())
         {
@@ -231,7 +246,7 @@ public class UIFormTreeSelector extends UIElement
                 node.label(),
                 offsetX + PADDING + node.depth() * INDENT,
                 y + (ROW_HEIGHT - textHeight) / 2,
-                hover ? Colors.HIGHLIGHT : Colors.WHITE
+                !this.selectOwner && i == 0 ? Colors.GRAY : (hover ? Colors.HIGHLIGHT : Colors.WHITE)
             );
 
             if (thumbnails)

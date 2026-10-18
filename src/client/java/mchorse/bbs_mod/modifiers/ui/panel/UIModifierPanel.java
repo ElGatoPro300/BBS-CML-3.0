@@ -88,6 +88,8 @@ public abstract class UIModifierPanel extends UIElement
     private UIElement limbWeightRow;
     /** Body-part chain of the form picked in the limb tree ({@code ""} = owner form). */
     private String limbNodePrefix = "";
+    /* Timeline track stored in a nested body-part form: no Replay scope yet. */
+    private boolean bodyPartOwner;
     /** Last bound modifier instance — focus resets when this changes. */
     private String boundInstanceId = "";
 
@@ -474,6 +476,15 @@ public abstract class UIModifierPanel extends UIElement
         return this.modifier.envelope.get();
     }
 
+    /**
+     * Marks the modifier as stored in a nested body-part form (film / state
+     * timeline). Scope cycling then skips Replay.
+     */
+    public void setBodyPartOwner(boolean bodyPartOwner)
+    {
+        this.bodyPartOwner = bodyPartOwner;
+    }
+
     public void setForm(Form form)
     {
         this.form = form;
@@ -594,6 +605,12 @@ public abstract class UIModifierPanel extends UIElement
         List<ModifierScope> supported = type == null
             ? List.of(ModifierScope.FORM, ModifierScope.LIMB)
             : type.getSupportedScopes();
+
+        if (supported != null && this.bodyPartOwner)
+        {
+            supported = new ArrayList<>(supported);
+            supported.remove(ModifierScope.REPLAY);
+        }
 
         if (supported == null || supported.isEmpty())
         {

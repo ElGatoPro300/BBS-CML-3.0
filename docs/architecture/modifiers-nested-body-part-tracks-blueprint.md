@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph1 implemented ✅** (compile; in-game check pending), Ph2–Ph6 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2 implemented ✅** (compile; in-game check pending), Ph3–Ph6 pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -107,6 +107,13 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - **Tree-wide unique ids.** `ModifierTreeIds.ensureUnique(owner, added)` renames modifiers of a form being attached whose instance id already exists anywhere in the tree (root found through `getParentForm`). It runs at the top of `BodyPartManager#addBodyPart`, which every add, paste and duplicate goes through, so nothing changes for data that is only loaded. The timeline's `ensureUniqueInstanceId` also checks nested regions (Ph0).
 - Loading a file that already contains duplicate ids across a tree is not repaired; only newly attached forms are.
 
+### 3.8 Ph2 implementation notes
+
+- Timeline context menu gains **"Add to a body part…"**, shown outside the Clip workspace when the replay form has at least one body part with a form. It opens `UIBodyPartPickerOverlayPanel` (the read-only `UIFormTreeSelector` in an overlay; the owner row is dimmed and not selectable). Picking a form closes the overlay and opens the usual type picker with that form's capabilities; the new modifier is added to the nested form's own stack with an id unique across the tree and appears in its region group.
+- `UIModifierPanel#setBodyPartOwner` is set by the timeline for NESTED tracks: scope cycling skips Replay (Form and Limb only until Ph5). A nested modifier that already has Replay scope keeps showing it.
+- Strings (en/es): `add_to_body_part`, `pick_body_part`.
+- Known stale text: `phase_tooltip` still mentions the removed stack-index phase in all locales.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -131,7 +138,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 |-------|-----------|---------|---------------|
 | **Ph0** ✅ | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
 | **Ph1** ✅ | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
-| **Ph2** | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
+| **Ph2** ✅ | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
 | **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
 | **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths. | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
