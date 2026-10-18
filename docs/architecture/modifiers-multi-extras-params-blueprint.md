@@ -1,7 +1,7 @@
 # Modifiers — several parameters with per-target tracks
 
-> **Status:** **Signed off (answers 2026-10-18, §7).** **E0 ✅** (path layer + collectors), **E1 ✅** (`getPerTargetParams`, builder / fingerprint / sink / expander), **E2 ✅** (operations over every param); E3 pending. Compile-verified and isolated-run, not checked in game.  
-> **Builds on:** "Parameter with extras" in [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) (`IModifierType#getExtrasParam`).
+> **Status:** **Signed off (answers 2026-10-18, §7).** **E0 ✅** (path layer + collectors), **E1 ✅** (`getPerTargetParams`, builder / fingerprint / sink / expander), **E2 ✅** (operations over every param), **E3 ✅** (cleanup, docs). **All phases landed.** Compile-verified and isolated-run, not checked in game.  
+> **Builds on:** "Parameter with extras" in [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) (now `IModifierType#getPerTargetParams`).
 
 ---
 
@@ -48,7 +48,13 @@ One phase per request; each compiles and is checked in game before the next.
 | **E0** ✅ | **High** | Path layer and collectors generalised with the legacy `phase/` mapping; wrappers keep every current caller compiling; isolated run: legacy ids parse to param `phase`, new ids round-trip, no collisions with `mask/`, `scope/`, `targets/`, `replay/`. | No behaviour change; old data loads. |
 | **E1** ✅ | **Medium** | `getExtrasParams()`, builder / fingerprint / sink / expander for several params, subgroup + fold key per param; Shake migrated to the list API. | Shake looks and behaves as before; a test type with two extras params shows two subgroups. |
 | **E2** ✅ | **Medium–High** | Operations (promotion, demotion, re-link, companion copy / move / remove) over all extras namespaces; isolated run with two params. | Move to film / body part, re-link and remove keep every extras track of every param. |
-| **E3** | **Low** | Docs, README, remove wrappers that nothing uses, mark phases. | Full pass on a Shake with limb and binding phase extras. |
+| **E3** ✅ | **Low** | Docs, README, remove wrappers that nothing uses, mark phases. | Full pass on a Shake with limb and binding phase extras. |
+
+### E3 implementation notes ✅
+
+- Removed from `ModifierKeyframePaths` the `phase*` helpers that nothing called any more (`phaseLimbPath`, the `isPhase*` predicates, the `extractPhase*` extractors, `phaseParam`). Kept as the Shake-case helpers still used by the Shake panel, the binding row and the timeline: `phasePath`, `phaseBindingPath`, `phaseBindingBonePath`, `phaseLimbParam`, `phaseBindingParam`, `phaseBindingBoneParam`.
+- `ModifierPhaseExtras` stays as the facade the Shake playback uses (`phase` is Shake's own concern, E6); everything else goes through `ModifierPerTargetTracks` / the generic path API.
+- **Adding a type with per-target tracks, in short:** list the param in `getDopeTrackParams()`, return it from `getPerTargetParams()` at registration, and read its tracks at runtime with `ModifierPerTargetTracks` (param argument). Timeline, undo, promotion, demotion, re-link, copy and binding removal need no changes.
 
 ## 6. Edge cases
 

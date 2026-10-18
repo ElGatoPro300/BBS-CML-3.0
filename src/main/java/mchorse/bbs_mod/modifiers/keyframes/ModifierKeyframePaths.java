@@ -602,12 +602,6 @@ public final class ModifierKeyframePaths
         return afterBinding.startsWith(bonesPrefix) ? afterBinding.substring(bonesPrefix.length()) : "";
     }
 
-    /** Limb extra phase: {@code …/phase/limb/&lt;targetId&gt;}. */
-    public static String phaseLimbPath(String instanceId, ModifierKeyframeBank bank, String limbPath)
-    {
-        return perTargetLimbPath(instanceId, bank, PHASE_SEGMENT, limbPath);
-    }
-
     /** Replay binding phase: {@code …/phase/bindings/&lt;bindingId&gt;}. */
     public static String phaseBindingPath(String instanceId, ModifierKeyframeBank bank, String bindingId)
     {
@@ -623,12 +617,6 @@ public final class ModifierKeyframePaths
     )
     {
         return perTargetBindingBonePath(instanceId, bank, PHASE_SEGMENT, bindingId, boneName);
-    }
-
-    /** Relative param for sink writes: {@code phase}. */
-    public static String phaseParam()
-    {
-        return PHASE_SEGMENT;
     }
 
     /** Relative param: {@code phase/limb/&lt;targetId&gt;}. */
@@ -647,53 +635,6 @@ public final class ModifierKeyframePaths
     public static String phaseBindingBoneParam(String bindingId, String boneName)
     {
         return perTargetBindingBoneParam(PHASE_SEGMENT, bindingId, boneName);
-    }
-
-    public static boolean isPhasePath(String path)
-    {
-        String param = extractParamId(path);
-
-        return PHASE_SEGMENT.equals(param) || param.startsWith(PHASE_SEGMENT + SEPARATOR);
-    }
-
-    public static boolean isGeneralPhasePath(String path)
-    {
-        return PHASE_SEGMENT.equals(extractParamId(path));
-    }
-
-    public static boolean isPhaseLimbPath(String path)
-    {
-        return isPerTargetLimbPath(path, PHASE_SEGMENT);
-    }
-
-    public static boolean isPhaseBindingPath(String path)
-    {
-        return isPerTargetBindingPath(path, PHASE_SEGMENT);
-    }
-
-    public static boolean isPhaseBindingBonePath(String path)
-    {
-        return isPerTargetBindingBonePath(path, PHASE_SEGMENT);
-    }
-
-    /**
-     * Canonical target id ({@code limb/head}, {@code bp/0/self}) for a
-     * {@code phase/limb/…} channel, or empty when not a limb phase path.
-     */
-    public static String extractPhaseLimbPath(String path)
-    {
-        return extractPerTargetLimbId(path, PHASE_SEGMENT);
-    }
-
-    public static String extractPhaseBindingId(String path)
-    {
-        return extractPerTargetBindingId(path, PHASE_SEGMENT);
-    }
-
-    /** Bone name after {@code phase/bindings/&lt;id&gt;/bones/}, or empty when absent. */
-    public static String extractPhaseBindingBone(String path)
-    {
-        return extractPerTargetBindingBone(path, PHASE_SEGMENT);
     }
 
     private static String replayLeafPath(
