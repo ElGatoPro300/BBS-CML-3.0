@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -58,7 +59,7 @@ public class UIEffectsRenderer
             this.shader.apply(values, colorValues);
 
             /* 2. 2D geometric and color overlay passes */
-            RenderTarget fb = Minecraft.getInstance().getMainRenderTarget();
+            RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
             int width = fb.width / 2;
             int height = fb.height / 2;
 
@@ -69,12 +70,12 @@ public class UIEffectsRenderer
             }
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
-            Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
+            Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);
 
             BBSRendering.setProjectionMatrix(ortho, ProjectionType.ORTHOGRAPHIC);
             GlStateManager._depthFunc(GL11.GL_ALWAYS);
             GlStateManager._disableCull();
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             final int canvasWidth = width;

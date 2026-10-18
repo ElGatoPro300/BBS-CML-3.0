@@ -1,14 +1,16 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobPickingDraw;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -139,6 +141,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         return buffer;
     }
 
+    @Override
     public void drawBuffer(RenderType layer, MeshData buffer)
     {
         RenderPassState previous = this.drawState;
@@ -151,7 +154,11 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
             }
             else
             {
-                layer.draw(buffer);
+                /* 26.2 removed RenderType.draw, so per-layer hooks run here instead of a mixin. */
+                drawLayer(layer);
+                ModelOutlineRenderer.get().captureLayer(buffer);
+                this.restoreDrawTarget();
+                ImmediateDraw.draw(buffer, layer, this.isDrawingDoubleSided());
             }
         }
         finally
@@ -160,6 +167,7 @@ public class CustomVertexConsumerProvider extends MultiBufferSource.BufferSource
         }
     }
 
+    @Override
     public void endBatch()
     {
         super.endBatch();

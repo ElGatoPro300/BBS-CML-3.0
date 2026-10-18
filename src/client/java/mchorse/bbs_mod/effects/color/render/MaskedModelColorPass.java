@@ -85,7 +85,7 @@ public final class MaskedModelColorPass
             return;
         }
 
-        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
+        Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
 
         try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getProgramId(), effects, rootView, surface, mode))
         {

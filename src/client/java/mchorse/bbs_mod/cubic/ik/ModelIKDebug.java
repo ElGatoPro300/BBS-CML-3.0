@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.cubic.ik;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.render.CubicRenderer.PivotFrame;
 import mchorse.bbs_mod.cubic.render.DebugOverlay;
@@ -17,12 +18,11 @@ import mchorse.bbs_mod.utils.MathUtils;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.math.Axis;
 
 import java.util.ArrayList;
@@ -65,7 +65,7 @@ public final class ModelIKDebug
         }
 
         GlStateManager._disableCull();
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
 
         stack.pushPose();
 
@@ -152,7 +152,7 @@ public final class ModelIKDebug
             stack.mulPose(Axis.YP.rotation(MathUtils.PI));
         }
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
         float unit = DebugOverlay.modelUnit(model);
 
         for (ModelIKCache.CompiledChain chain : compiled.chains())
@@ -259,7 +259,7 @@ public final class ModelIKDebug
 
         if (anyLine && !boxes)
         {
-            BufferBuilder lines = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder lines = Tesselator.getInstance().begin(PrimitiveTopology.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
             emitLines(lines, matrix, 0F, dash, pts, target, pole, a, config);
 
             Draw.flushLines(lines);
@@ -270,7 +270,7 @@ public final class ModelIKDebug
             return;
         }
 
-        BufferBuilder dots = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder dots = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         if (boxes)
         {

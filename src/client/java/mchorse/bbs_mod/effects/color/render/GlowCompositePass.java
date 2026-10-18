@@ -53,7 +53,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._disableScissorTest();
                 GlStateManager._disableDepthTest();
                 GlStateManager._depthMask(false);
-                GlStateManager._disableBlend();
+                GlStateManager._disableBlend(0);
                 GlStateManager._disableCull();
                 BBSRendering.colorMask(true, true, true, true);
                 GL11.glDisable(GL11.GL_STENCIL_TEST);
@@ -75,7 +75,7 @@ final class GlowCompositePass implements AutoCloseable
                 FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
                 GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 state.restoreViewport();
-                GlStateManager._enableBlend();
+                GlStateManager._enableBlend(0);
                 GL14.glBlendEquation(GL14.GL_FUNC_ADD);
                 GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE, GL11.GL_ZERO, GL11.GL_ONE);
                 GlProgram composite = BBSShaders.getGlowComposite();

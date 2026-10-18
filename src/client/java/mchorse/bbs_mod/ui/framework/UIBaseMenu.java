@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
@@ -68,7 +69,7 @@ public abstract class UIBaseMenu
                 if (!this.getChildren().isEmpty())
                 {
                     context.batcher.flush();
-                    GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+                    DepthConvention.clearDepth();
                 }
 
                 super.render(context);
@@ -247,7 +248,7 @@ public abstract class UIBaseMenu
      */
     protected void closeMenu()
     {
-        Minecraft.getInstance().setScreen(null);
+        Minecraft.getInstance().gui.setScreen(null);
     }
 
     public void closeThisMenu()
@@ -289,7 +290,7 @@ public abstract class UIBaseMenu
 
         this.appliedCursor = Cursors.apply(this.context.getCursor(), this.appliedCursor);
 
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     protected void preRenderMenu(UIRenderingContext context)

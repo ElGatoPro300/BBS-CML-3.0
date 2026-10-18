@@ -136,7 +136,7 @@ final class FilmGizmoDrag
 
             if (this.replay.relative.get())
             {
-                axes.rotate(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+                axes.rotate(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
             }
 
             drag.setRotateAxes(axes);
@@ -205,7 +205,7 @@ final class FilmGizmoDrag
 
     private Matrix4f entityMatrix()
     {
-        net.minecraft.client.Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        net.minecraft.client.Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         double x = camera.position().x;
         double y = camera.position().y;
         double z = camera.position().z;

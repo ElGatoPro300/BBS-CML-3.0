@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -85,7 +86,7 @@ public final class ItemEditorGizmo implements GizmoViewport
             return;
         }
 
-        this.parent.set(RenderSystem.getModelViewMatrix()).mul(matrices.last().pose());
+        this.parent.set(RenderSystem.getModelViewMatrixCopy()).mul(matrices.last().pose());
         this.camera.position.set(0D, 0D, 0D);
         this.camera.view.identity();
         this.camera.projection.set(BBSRendering.getProjectionMatrix());
@@ -106,7 +107,8 @@ public final class ItemEditorGizmo implements GizmoViewport
         {
             /* A separate, fixed interaction frame keeps the hand pivot on screen. */
             this.parent.set(MatrixStackUtils.stripScale(this.parent)).setTranslation(0F, 0F, -5F);
-            this.camera.projection.setOrtho(-2F, 2F, -2F, 2F, 0.1F, 100F);
+            /* The engine projection above is already reverse-Z; keep this override consistent with it. */
+            DepthConvention.ortho(this.camera.projection, -2F, 2F, -2F, 2F, 0.1F, 100F);
         }
 
         this.captured = true;

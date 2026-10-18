@@ -14,6 +14,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -102,7 +103,7 @@ public final class ModelFormUiPreview
             BBSModClient.getTextures().bindTexture(texture);
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
             Supplier<GlProgram> mainShader = BBSRendering.useIrisWorldEntityShader(model.isVAORendered())
                 ? BBSRendering::getEntityTranslucentProgram

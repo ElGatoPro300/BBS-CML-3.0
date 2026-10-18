@@ -2,8 +2,10 @@ package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.api.client.events.FilmEvents;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
+import mchorse.bbs_mod.client.renderer.TextHelper;
 import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
@@ -42,7 +44,6 @@ import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -277,7 +278,7 @@ public abstract class BaseFilmController
 
         matrices.pushPose();
         matrices.translate(0F, hitboxH, 0F);
-        matrices.mulPose(Minecraft.getInstance().gameRenderer.getMainCamera().rotation());
+        matrices.mulPose(Minecraft.getInstance().gameRenderer.mainCamera().rotation());
         matrices.scale(0.025F, -0.025F, 0.025F);
 
         Matrix4f matrix4f = matrices.last().pose();
@@ -290,11 +291,11 @@ public abstract class BaseFilmController
 
         GlStateManager._disableCull();
 
-        textRenderer.drawInBatch(text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, background, light);
+        TextHelper.drawInBatch(textRenderer, text, h, 0, 0x20ffffff, false, matrix4f, consumers, sneaking ? Font.DisplayMode.SEE_THROUGH : Font.DisplayMode.NORMAL, background, light);
 
         if (sneaking)
         {
-            textRenderer.drawInBatch(text, h, 0, -1, false, matrix4f, consumers, Font.DisplayMode.NORMAL, 0, light);
+            TextHelper.drawInBatch(textRenderer, text, h, 0, -1, false, matrix4f, consumers, Font.DisplayMode.NORMAL, 0, light);
         }
 
         consumers.endBatch();

@@ -133,7 +133,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
         this.keyDude.keys().register(Keys.MODEL_BLOCKS_MOVE_TO, () ->
         {
             Minecraft mc = Minecraft.getInstance();
-            Camera camera = mc.gameRenderer.getMainCamera();
+            Camera camera = mc.gameRenderer.mainCamera();
             BlockHitResult blockHitResult = RayTracing.rayTrace(mc.level, camera.position(), RayTracing.fromVector3f(this.mouseDirection), 512F);
 
             if (blockHitResult.getType() != HitResult.Type.MISS)
@@ -289,7 +289,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.undoHandler.capture(() ->
             {
                 this.modelBlock.getProperties().setGlobal(b.getValue());
-                Minecraft.getInstance().levelRenderer.allChanged();
+                Minecraft.getInstance().levelExtractor.allChanged();
             });
         });
         this.lookAt = new UIToggle(UIKeys.CAMERA_PANELS_LOOK_AT, (b) ->
@@ -847,7 +847,7 @@ public class UIModelBlockPanel extends UIDashboardPanel implements IFlightSuppor
             this.lastView.mul(context.poseStack().last().pose());
         }
 
-        Camera camera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        Camera camera = Minecraft.getInstance().gameRenderer.mainCamera();
         Vec3 pos = camera.position();
 
         Minecraft mc = Minecraft.getInstance();

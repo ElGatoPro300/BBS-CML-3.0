@@ -7,6 +7,7 @@ import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 import mchorse.bbs_mod.forms.forms.ExtrudedForm;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -52,7 +53,7 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
         stack.last().normal().getScale(Vectors.EMPTY_3F);
         stack.last().normal().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
 
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         this.renderModel(BBSShaders::getModel,
             stack,
             OverlayTexture.NO_OVERLAY, LightTexture.FULL_BRIGHT, Colors.WHITE,
@@ -97,14 +98,14 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
-            GlStateManager._enableBlend();
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ZERO);
 
             GlProgram program = shader.get();
             ModelVAORenderer.render(program, data, matrices, color.r * formColor.r, color.g * formColor.g, color.b * formColor.b, color.a * formColor.a, light, overlay);
 
-            GlStateManager._disableBlend();
+            GlStateManager._disableBlend(0);
         }
     }
 }

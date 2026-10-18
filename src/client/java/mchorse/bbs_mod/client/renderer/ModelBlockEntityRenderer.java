@@ -5,7 +5,10 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.blocks.entities.ModelProperties;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
+import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.entity.ActorEntity;
@@ -31,8 +34,6 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.renderer.LevelRenderer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -40,6 +41,7 @@ import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.phys.Vec3;
 
 import org.joml.Matrix4f;
@@ -68,7 +70,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
         if (entity == null || entity.level() != world)
         {
-            entity = new ActorEntity(BBSMod.ACTOR_ENTITY, world);
+            entity = PreviewEntityIds.assign(new ActorEntity(BBSMod.ACTOR_ENTITY, world));
         }
 
         /* Shadow extraction interpolates from the render-old position, not the previous tick. */
@@ -147,6 +149,12 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     @Override
     public void submit(ModelBlockEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
+        /* Model blocks draw immediately, which must happen inside the main pass since 26.2. */
+        DeferredWorldDraws.run(matrices, (stack) -> this.render(state, stack));
+    }
+
+    private void render(ModelBlockEntityRenderState state, PoseStack matrices)
+    {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
             if (state.entity == null)
@@ -187,8 +195,8 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
 
                 MatrixStackUtils.applyTransform(matrices, applied);
 
-                int lightAbove = LevelRenderer.getLightCoords(entity.getLevel(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
-                Camera camera = mc.gameRenderer.getMainCamera();
+                int lightAbove = LightCoordsUtil.getLightCoords(entity.getLevel(), pos.offset((int) transform.translate.x, (int) transform.translate.y, (int) transform.translate.z));
+                Camera camera = mc.gameRenderer.mainCamera();
 
                 GlStateManager._enableDepthTest();
                 BBSRendering.setupMatchingWorldDiffuseLighting();
@@ -235,7 +243,7 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
     private Transform applyLookingAnimation(Minecraft mc, ModelBlockEntity entity, ModelProperties properties, float tickDelta)
     {
         Transform transform = properties.getTransform();
-        Camera camera = mc.gameRenderer.getMainCamera();
+        Camera camera = mc.gameRenderer.mainCamera();
         Vec3 position = !mc.options.getCameraType().isFirstPerson() && mc.player != null
             ? mc.player.getEyePosition(tickDelta)
             : camera.position();

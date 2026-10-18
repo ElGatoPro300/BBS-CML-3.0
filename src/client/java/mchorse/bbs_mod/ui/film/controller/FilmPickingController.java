@@ -8,6 +8,7 @@ import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -293,7 +294,7 @@ public class FilmPickingController implements GizmoViewport
             this.altPickingColors.clear();
         }
 
-        GlStateManager._depthFunc(GL11.GL_LESS);
+        GlStateManager._depthFunc(DepthConvention.CLOSER);
 
         /* Cache the global stuff */
         MatrixStackUtils.cacheMatrices();

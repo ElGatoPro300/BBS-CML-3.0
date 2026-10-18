@@ -213,7 +213,7 @@ public class EffectsShader
         }
 
         Minecraft mc = Minecraft.getInstance();
-        RenderTarget fb = mc.getMainRenderTarget();
+        RenderTarget fb = mc.gameRenderer.mainRenderTarget();
         int fbW = fb.width;
         int fbH = fb.height;
 
@@ -305,7 +305,7 @@ public class EffectsShader
 
         GlStateManager._disableDepthTest();
         GlStateManager._disableCull();
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
 
         /* Native GUI samplers can require mipmaps that this scene copy does not have. */
         int sampler = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, 0);
@@ -324,7 +324,7 @@ public class EffectsShader
         GlStateManager._glUseProgram(0);
         this.tempTex.unbind();
 
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
 
         return true;
     }

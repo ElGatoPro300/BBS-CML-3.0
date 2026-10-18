@@ -3,13 +3,11 @@ package mchorse.bbs_mod.client.hud;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
-import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.render.GuiRenderer;
-import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.gui.GuiRenderState;
 
 import com.mojang.blaze3d.textures.GpuTextureView;
@@ -33,8 +31,7 @@ public final class HudGuiRenderer implements AutoCloseable
     public HudGuiRenderer()
     {
         Minecraft client = Minecraft.getInstance();
-        this.renderer = new GuiRenderer(this.state, client.renderBuffers().bufferSource(),
-            client.gameRenderer.getSubmitNodeStorage(), client.gameRenderer.getFeatureRenderDispatcher(), List.of());
+        this.renderer = new GuiRenderer(this.state, client.gameRenderer.featureRenderDispatcher(), List.of());
     }
 
     public void render(Framebuffer framebuffer, float width, float height, Consumer<Batcher2D> painter)
@@ -66,8 +63,7 @@ public final class HudGuiRenderer implements AutoCloseable
         this.context.extractDeferredElements(0, 0, 0F);
         try (RenderPassState scope = new RenderPassState())
         {
-            GameRendererAccessor renderer = (GameRendererAccessor) Minecraft.getInstance().gameRenderer;
-            this.renderer.render(renderer.bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
+            this.renderer.render();
         }
     }
 

@@ -4,17 +4,18 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.data.Angle;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.iris.IrisFormPipelines;
 
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
@@ -26,8 +27,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL13;
 
@@ -45,9 +44,9 @@ public class Draw
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BLEND))
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .build()
     );
@@ -57,7 +56,7 @@ public class Draw
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color_no_depth"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BLEND))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false)
@@ -69,9 +68,9 @@ public class Draw
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/draw_position_color_lines"))
             .withVertexShader("core/position_color")
             .withFragmentShader("core/position_color")
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.DEBUG_LINES)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.DEBUG_LINES)
             .withColorTargetState(new ColorTargetState(BLEND))
-            .withDepthStencilState(new DepthStencilState(CompareOp.LESS_THAN_OR_EQUAL, true))
+            .withDepthStencilState(new DepthStencilState(DepthConvention.CLOSER_OR_EQUAL_OP, true))
             .withCull(false)
             .build()
     );
@@ -94,8 +93,7 @@ public class Draw
     {
         if (positionColorLayer == null)
         {
-            positionColorLayer = RenderType.create(BBSMod.MOD_ID + "_draw_position_color",
-                RenderSetup.builder(POSITION_COLOR_TRIS).sortOnUpload().createRenderSetup());
+            positionColorLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_draw_position_color", POSITION_COLOR_TRIS);
         }
 
         return positionColorLayer;
@@ -105,8 +103,7 @@ public class Draw
     {
         if (positionColorNoDepthLayer == null)
         {
-            positionColorNoDepthLayer = RenderType.create(BBSMod.MOD_ID + "_draw_position_color_no_depth",
-                RenderSetup.builder(POSITION_COLOR_TRIS_NO_DEPTH).sortOnUpload().createRenderSetup());
+            positionColorNoDepthLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_draw_position_color_no_depth", POSITION_COLOR_TRIS_NO_DEPTH);
         }
 
         return positionColorNoDepthLayer;
@@ -116,8 +113,7 @@ public class Draw
     {
         if (positionColorLinesLayer == null)
         {
-            positionColorLinesLayer = RenderType.create(BBSMod.MOD_ID + "_draw_position_color_lines",
-                RenderSetup.builder(POSITION_COLOR_LINES).sortOnUpload().createRenderSetup());
+            positionColorLinesLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_draw_position_color_lines", POSITION_COLOR_LINES);
         }
 
         return positionColorLinesLayer;
@@ -128,7 +124,7 @@ public class Draw
     {
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(texture);
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.QUADS, DefaultVertexFormat.POSITION_TEX_COLOR);
         Matrix4f matrix = matrices.last().pose();
         builder.addVertex(matrix, x, y, 0F).setUv(u1, v1).setColor(color);
         builder.addVertex(matrix, x, y + height, 0F).setUv(u1, v2).setColor(color);
@@ -176,7 +172,7 @@ public class Draw
         float fd = (float) d;
         float t = 1 / 96F + (float) (Math.sqrt(w * w + h + h + d + d) / 2000);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         /* Pillars: fillBox(builder, -t, -t, -t, t, t, t, r, g, b, a); */
         fillBox(builder, stack, -t, -t, -t, t, t + fh, t, r, g, b, a);
@@ -311,7 +307,7 @@ public class Draw
         outlineSize *= scale;
         outlineOffset *= scale * thickness;
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         fillBox(builder, stack, 0, -outlineOffset, -outlineOffset, outlineSize, outlineOffset, outlineOffset, 0, 0, 0);
         fillBox(builder, stack, -outlineOffset, 0, -outlineOffset, outlineOffset, outlineSize, outlineOffset, 0, 0, 0);

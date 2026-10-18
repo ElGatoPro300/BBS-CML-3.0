@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.hud.HudLayout;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.Renderbuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -63,10 +64,10 @@ public final class HudSurfaceRenderer
             BBSRendering.colorMask(true, true, true, true);
             GL11.glClearColor(0F, 0F, 0F, 0F);
             framebuffer.applyClear();
-            BBSRendering.setProjectionMatrix(new Matrix4f().ortho(0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
-            GlStateManager._enableBlend();
+            BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, layout.nativeWidth, layout.nativeHeight, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             scope.bindSurface(framebuffer);
             FormRenderCommands.get().getHudGui().render(framebuffer,
                 layout.nativeWidth, layout.nativeHeight, local -> painter.accept(local.getContext()));

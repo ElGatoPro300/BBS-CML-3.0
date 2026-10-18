@@ -12,6 +12,7 @@ import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
@@ -21,6 +22,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import java.util.ArrayList;
@@ -36,8 +38,13 @@ public final class FormRenderCommands implements AutoCloseable
     }
 
     private final List<FeatureRenderDispatcher> dispatchers = new ArrayList<>();
+    private final List<SubmitNodeStorage> storages = new ArrayList<>();
+    /* Each nesting level stages its own vertices: the level's staged buffer is already
+     * uploaded while BBS renders from inside the main frame (26.2). */
+    private final List<RenderBuffers> buffers = new ArrayList<>();
     private HudGuiRenderer hudGui;
     private int depth;
+    private int featureDepth;
     private int offscreenDepth;
 
     public static FormRenderCommands get()
@@ -76,31 +83,61 @@ public final class FormRenderCommands implements AutoCloseable
             PoseStack stack = new PoseStack();
             stack.last().pose().set(entry.pose());
             stack.last().normal().set(entry.normal());
-            try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
+            /* World item callbacks run while the level prepares, before its main pass (26.2). */
+            DeferredWorldDraws.run(stack, (replay) -> drawForm(form, entity, mode, replay, light, overlay, transition));
+        });
+    }
+
+    private static void drawForm(Form form, IEntity entity, ItemDisplayContext mode, PoseStack stack, int light, int overlay, float transition)
+    {
+        try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            /* Custom callbacks run before their layer applies its pipeline state. */
+            depth.prepare();
+            Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
+                .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
+                .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
+            if (mode == ItemDisplayContext.GUI)
             {
-                /* Custom callbacks run before their layer applies its pipeline state. */
-                depth.prepare();
-                Runnable render = () -> FormUtilsClient.render(form, new FormRenderingContext()
-                    .set(FormRenderType.fromModelMode(mode), entity, stack, light, overlay, transition)
-                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
-                if (mode == ItemDisplayContext.GUI)
+                RenderSystem.getModelViewStack().pushMatrix().identity();
+                try
                 {
-                    RenderSystem.getModelViewStack().pushMatrix().identity();
-                    try
-                    {
-                        BBSRendering.renderOffscreen(render);
-                    }
-                    finally
-                    {
-                        RenderSystem.getModelViewStack().popMatrix();
-                    }
+                    BBSRendering.renderOffscreen(render);
                 }
-                else
+                finally
                 {
-                    render.run();
+                    RenderSystem.getModelViewStack().popMatrix();
                 }
             }
-        });
+            else
+            {
+                render.run();
+            }
+        }
+    }
+
+    private void recreateLevel(int level)
+    {
+        RenderBuffers renderBuffers = new RenderBuffers(0);
+
+        this.dispatchers.get(level).close();
+        this.buffers.get(level).close();
+        this.buffers.set(level, renderBuffers);
+        this.dispatchers.set(level, createDispatcher(renderBuffers));
+    }
+
+    private static FeatureRenderDispatcher createDispatcher(RenderBuffers renderBuffers)
+    {
+        Minecraft client = Minecraft.getInstance();
+
+        return new FeatureRenderDispatcher(renderBuffers, client.getModelManager(), client.getAtlasManager(),
+            client.font, client.gameRenderer.gameRenderState());
+    }
+
+    /** Whether a BBS feature dispatcher is executing, so vanilla features draw through the form provider. */
+    public boolean isRenderingFeatures()
+    {
+        return this.featureDepth > 0;
     }
 
     public boolean isOffscreen()
@@ -123,29 +160,54 @@ public final class FormRenderCommands implements AutoCloseable
 
     public void render(Consumer<SubmitNodeStorage> submit)
     {
-        Minecraft client = Minecraft.getInstance();
-        if (this.depth == this.dispatchers.size())
+        ScissorState scissor = RenderSystem.getScissorStateForRenderTypeDraws();
+
+        /* Fully clipped (e.g. a scrolled-out list row); 26.2 render passes reject empty scissors. */
+        if (scissor.enabled() && (scissor.width() <= 0 || scissor.height() <= 0))
         {
-            this.dispatchers.add(new FeatureRenderDispatcher(new SubmitNodeStorage(),
-                client.getModelManager(), FormUtilsClient.getProvider(), client.getAtlasManager(),
-                client.renderBuffers().outlineBufferSource(), client.renderBuffers().crumblingBufferSource(), client.font,
-                client.gameRenderer.getGameRenderState()));
+            return;
         }
 
-        FeatureRenderDispatcher dispatcher = this.dispatchers.get(this.depth++);
+        if (this.depth == this.dispatchers.size())
+        {
+            RenderBuffers renderBuffers = new RenderBuffers(0);
+
+            this.buffers.add(renderBuffers);
+            this.dispatchers.add(createDispatcher(renderBuffers));
+            this.storages.add(new SubmitNodeStorage());
+        }
+
+        FeatureRenderDispatcher dispatcher = this.dispatchers.get(this.depth);
+        RenderBuffers renderBuffers = this.buffers.get(this.depth);
+        SubmitNodeStorage storage = this.storages.get(this.depth++);
         try
         {
-            submit.accept(dispatcher.getSubmitNodeStorage());
+            submit.accept(storage);
             /* Callers change GL state directly; a repeated pipeline such as the shadow one
              * would otherwise keep that state and draw without its depth test. */
             RenderPassState.invalidateEncoderState();
-            dispatcher.renderAllFeatures();
+            this.featureDepth++;
+            try
+            {
+                dispatcher.renderAllFeatures(storage);
+            }
+            catch (RuntimeException e)
+            {
+                /* An interrupted frame leaves vanilla's prepared frame open; replace this level's dispatcher. */
+                this.recreateLevel(this.depth - 1);
+
+                throw e;
+            }
+            finally
+            {
+                this.featureDepth--;
+            }
             FormUtilsClient.getProvider().endBatch();
-            dispatcher.endFrame();
+            renderBuffers.endFrame();
         }
         finally
         {
-            dispatcher.getSubmitNodeStorage().clear();
+            storage.getSubmitsPerOrder().clear();
             this.depth--;
         }
     }
@@ -158,6 +220,16 @@ public final class FormRenderCommands implements AutoCloseable
             dispatcher.close();
         }
         this.dispatchers.clear();
+        for (RenderBuffers renderBuffers : this.buffers)
+        {
+            renderBuffers.close();
+        }
+        this.buffers.clear();
+        for (SubmitNodeStorage storage : this.storages)
+        {
+            storage.getSubmitsPerOrder().clear();
+        }
+        this.storages.clear();
         if (this.hudGui != null)
         {
             this.hudGui.close();

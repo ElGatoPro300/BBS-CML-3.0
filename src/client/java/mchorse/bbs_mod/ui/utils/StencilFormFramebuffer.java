@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.PixelReadScope;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -181,17 +182,17 @@ public class StencilFormFramebuffer
             this.previousState = new RenderPassState();
         }
         activePickTarget = this.framebuffer;
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
         GlStateManager._disableScissorTest();
         RenderSystem.disableScissorForRenderTypeDraws();
         BBSRendering.colorMask(true, true, true, true);
         /* Picking must resolve the nearest surface even when entered from the GUI. */
         GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlStateManager._depthMask(true);
         this.framebuffer.apply();
         GL30.glClearBufferfv(GL30.GL_COLOR, 0, new float[] {0F, 0F, 0F, 0F});
-        GL30.glClearBufferfv(GL30.GL_DEPTH, 0, new float[] {1F});
+        DepthConvention.clearDepthAttachment();
     }
 
     public void bindForPick()

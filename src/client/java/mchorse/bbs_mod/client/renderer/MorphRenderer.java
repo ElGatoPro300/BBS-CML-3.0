@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.renderer;
 
+import mchorse.bbs_mod.client.render.DeferredWorldDraws;
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
@@ -17,7 +19,6 @@ import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
@@ -61,33 +62,40 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                try (WorldRenderScope scope = new WorldRenderScope())
-                {
-                    GlStateManager._enableDepthTest();
+                /* Captured now: the inventory override only applies while the GUI submits this player. */
+                boolean inventory = RenderSystem.outputColorTextureOverride != null;
 
-                    float bodyYaw = state.bodyRot;
-                    int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
-
-                    matrixStack.pushPose();
-                    try
-                    {
-                        matrixStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
-                        FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                            .set(FormRenderType.ENTITY, RenderSystem.outputColorTextureOverride == null
-                                ? morph.entity : new InventoryMorphEntity(morph.entity, state), matrixStack, i, overlay, g)
-                            .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
-                    }
-                    finally
-                    {
-                        matrixStack.popPose();
-                    }
-                }
+                /* Forms draw immediately, which must happen inside the main pass since 26.2. */
+                DeferredWorldDraws.run(matrixStack, (stack) -> renderPlayerMorph(player, morph, state, stack, i, g, inventory));
             }
 
             return true;
         }
 
         return false;
+    }
+
+    private static void renderPlayerMorph(AbstractClientPlayer player, Morph morph, LivingEntityRenderState state, PoseStack matrixStack, int light, float transition, boolean inventory)
+    {
+        try (WorldRenderScope scope = new WorldRenderScope())
+        {
+            GlStateManager._enableDepthTest();
+
+            int overlay = OverlayTexture.pack(OverlayTexture.u(0F), OverlayTexture.v(player.hurtTime > 0 || player.deathTime > 0));
+
+            matrixStack.pushPose();
+            try
+            {
+                matrixStack.mulPose(Axis.YP.rotationDegrees(-state.bodyRot));
+                FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, inventory ? new InventoryMorphEntity(morph.entity, state) : morph.entity, matrixStack, light, overlay, transition)
+                    .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
+            }
+            finally
+            {
+                matrixStack.popPose();
+            }
+        }
     }
 
     private static boolean canRender()
@@ -122,20 +130,22 @@ public class MorphRenderer
 
         if (form != null)
         {
-            GlStateManager._enableDepthTest();
+            /* Forms draw immediately, which must happen inside the main pass since 26.2. */
+            DeferredWorldDraws.run(matrixStack, (stack) ->
+            {
+                GlStateManager._enableDepthTest();
 
-            float bodyYaw = f;
+                stack.pushPose();
+                stack.mulPose(Axis.YP.rotationDegrees(-f));
 
-            matrixStack.pushPose();
-            matrixStack.mulPose(Axis.YP.rotationDegrees(-bodyYaw));
+                FormUtilsClient.render(form, new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, owner.entity, stack, i, o, g)
+                    .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
 
-            FormUtilsClient.render(form, new FormRenderingContext()
-                .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
-                .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                stack.popPose();
 
-            matrixStack.popPose();
-
-            GlStateManager._disableDepthTest();
+                GlStateManager._disableDepthTest();
+            });
 
             return true;
         }

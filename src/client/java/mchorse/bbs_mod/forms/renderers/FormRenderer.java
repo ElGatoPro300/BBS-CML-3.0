@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -32,7 +33,6 @@ import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
@@ -101,7 +101,7 @@ public abstract class FormRenderer <T extends Form>
     private void render3DInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
         context.batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
 
         context.batcher.getContext().enableScissor(x1, y1, x2, y2);
         context.batcher.applyScissor();
@@ -126,7 +126,7 @@ public abstract class FormRenderer <T extends Form>
         }
 
         context.batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
 
     }
 
@@ -177,8 +177,11 @@ public abstract class FormRenderer <T extends Form>
 
             this.renderBodyParts(context);
         }
-
-        context.stack.popPose();
+        finally
+        {
+            /* A failing renderer must not leave the caller's pose stack unbalanced. */
+            context.stack.popPose();
+        }
 
         context.light = light;
 

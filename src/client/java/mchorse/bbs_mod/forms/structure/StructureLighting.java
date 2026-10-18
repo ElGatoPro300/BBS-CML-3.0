@@ -132,7 +132,7 @@ public class StructureLighting
 
                     BlockState targetState = data.getBlockState(target);
 
-                    int opacity = LightEngine.getLightBlockInto(
+                    int opacity = LightEngine.getLightDampeningInto(
                         sourceState, targetState, direction, targetState.getLightDampening());
                     int next = level - Math.max(1, opacity);
 

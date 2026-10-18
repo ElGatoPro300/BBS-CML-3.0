@@ -1,13 +1,13 @@
 package mchorse.bbs_mod.actions.types.item;
 
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.entity.EntitySpawnRequests;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
@@ -19,7 +19,7 @@ public final class SpawnEntityActionClip extends SpawnActionClip
     public void applyAction(LivingEntity actor, SuperFakePlayer player, Film film, Replay replay, int tick)
     {
         CompoundTag data = this.data();
-        Entity entity = EntityType.loadEntityRecursive(data, player.level(), EntitySpawnReason.LOAD, value -> value);
+        Entity entity = EntityType.loadEntityRecursive(data, player.level(), EntitySpawnRequests.LOAD, value -> value);
 
         if (entity != null && !(entity instanceof Player))
         {

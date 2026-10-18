@@ -2,14 +2,24 @@ package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
+import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
+import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
+
+import net.minecraft.client.renderer.rendertype.PreparedRenderType;
+import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.IndexType;
+import com.mojang.blaze3d.PrimitiveTopology;
+import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.opengl.GlConst;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.DepthStencilState;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -20,6 +30,9 @@ import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
+
+import java.util.List;
+import java.util.function.Consumer;
 
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
 public final class ImmediateDraw
@@ -34,7 +47,99 @@ public final class ImmediateDraw
         draw(buffer, pipeline, shader, false);
     }
 
+    /**
+     * Draws with the layer's pipeline, binding the textures its render setup declares and
+     * applying its depth and cull state the way the layer's own render pass would.
+     */
+    public static void draw(MeshData buffer, RenderType layer, boolean doubleSided)
+    {
+        RenderPipeline pipeline = layer.pipeline();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        boolean polygonOffset = GL11.glIsEnabled(GL11.GL_POLYGON_OFFSET_FILL);
+        float offsetFactor = GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_FACTOR);
+        float offsetUnits = GL11.glGetFloat(GL11.GL_POLYGON_OFFSET_UNITS);
+
+        try (RenderPassState.Depth depth = new RenderPassState.Depth())
+        {
+            applyDepthStencil(pipeline.getDepthStencilState());
+
+            if (pipeline.isCull() && !doubleSided)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
+
+            RenderSetupAccessor setup = (RenderSetupAccessor) (Object) ((RenderLayerAccessor) (Object) layer).bbs$getRenderSetup();
+            Matrix4f modelView = RenderSystem.getModelViewMatrixCopy();
+
+            /* Decals such as shadows and glints are nudged toward the camera like vanilla layers. */
+            Consumer<Matrix4f> layering = setup.bbs$getLayeringTransform().getModifier();
+
+            if (layering != null)
+            {
+                layering.accept(modelView);
+            }
+
+            draw(buffer, pipeline, BBSRendering.getImmediateProgram(pipeline), false, LayerTextures.of(layer), modelView, setup.bbs$getTextureTransform().createMatrix());
+        }
+        finally
+        {
+            if (cull)
+            {
+                GlStateManager._enableCull();
+            }
+            else
+            {
+                GlStateManager._disableCull();
+            }
+
+            GlStateManager._polygonOffset(offsetFactor, offsetUnits);
+
+            if (polygonOffset)
+            {
+                GlStateManager._enablePolygonOffset();
+            }
+            else
+            {
+                GlStateManager._disablePolygonOffset();
+            }
+        }
+    }
+
+    private static void applyDepthStencil(DepthStencilState state)
+    {
+        if (state == null)
+        {
+            GlStateManager._disableDepthTest();
+
+            return;
+        }
+
+        GlStateManager._enableDepthTest();
+        GlStateManager._depthFunc(GlConst.toGl(state.depthTest()));
+        GlStateManager._depthMask(state.writeDepth());
+
+        /* Decals such as shadows rely on the pipeline's depth bias to avoid z-fighting. */
+        if (state.depthBiasScaleFactor() != 0F || state.depthBiasConstant() != 0F)
+        {
+            GlStateManager._enablePolygonOffset();
+            GlStateManager._polygonOffset(state.depthBiasScaleFactor(), state.depthBiasConstant());
+        }
+        else
+        {
+            GlStateManager._disablePolygonOffset();
+        }
+    }
+
     public static void draw(MeshData buffer, RenderPipeline pipeline, GlProgram shader, boolean preserveBlend)
+    {
+        draw(buffer, pipeline, shader, preserveBlend, List.of(), RenderSystem.getModelViewMatrixCopy(), new Matrix4f());
+    }
+
+    private static void draw(MeshData buffer, RenderPipeline pipeline, GlProgram shader, boolean preserveBlend, List<PreparedRenderType.Texture> textures, Matrix4f modelView, Matrix4f textureMatrix)
     {
         try (buffer)
         {
@@ -42,8 +147,9 @@ public final class ImmediateDraw
             {
                 return;
             }
-            try (ShaderDrawScope scope = new ShaderDrawScope(shader, new Matrix4f(RenderSystem.getModelViewMatrix()), buffer.drawState().format().getElements().contains(VertexFormatElement.UV2)))
+            try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix))
             {
+                LayerTextures.bind(textures);
                 int normal = GL20.glGetUniformLocation(shader.getProgramId(), "NormalMat");
                 if (normal >= 0)
                 {
@@ -52,44 +158,46 @@ public final class ImmediateDraw
                 if (!preserveBlend && pipeline.getColorTargetState() != null && pipeline.getColorTargetState().blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
                 {
                     BlendFunction blend = pipeline.getColorTargetState().blendFunction().get();
-                    GlStateManager._enableBlend();
+                    GlStateManager._enableBlend(0);
                     GlStateManager._blendFuncSeparate(
-                        GlConst.toGl(blend.sourceColor()), GlConst.toGl(blend.destColor()),
-                        GlConst.toGl(blend.sourceAlpha()), GlConst.toGl(blend.destAlpha()));
+                        GlConst.toGl(blend.color().sourceFactor()), GlConst.toGl(blend.color().destFactor()),
+                        GlConst.toGl(blend.alpha().sourceFactor()), GlConst.toGl(blend.alpha().destFactor()));
                 }
                 else if (!preserveBlend)
                 {
-                    GlStateManager._disableBlend();
+                    GlStateManager._disableBlend(0);
                 }
                 MeshData.DrawState parameters = buffer.drawState();
                 VertexFormat format = parameters.format();
                 int vao = GL30.glGenVertexArrays();
-                try
+                try (GpuBuffer vbo = RenderSystem.getDevice().createBuffer(() -> "bbs:immediate", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer()))
                 {
                     GL30.glBindVertexArray(vao);
-                    int vertexBuffer = ((GlGpuBufferAccessor) format.uploadImmediateVertexBuffer(buffer.vertexBuffer())).bbs$getId();
+                    int vertexBuffer = ((GlGpuBufferAccessor) vbo).bbs$getId();
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
                     for (VertexFormatElement element : format.getElements())
                     {
-                        int index = GL20.glGetAttribLocation(shader.getProgramId(), format.getElementName(element));
+                        int index = GL20.glGetAttribLocation(shader.getProgramId(), element.name());
                         if (index < 0)
                         {
                             /* Iris rewrites vanilla attribute names in shader-pack programs. */
-                            index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + format.getElementName(element));
+                            index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + element.name());
                         }
                         if (index < 0)
                         {
                             continue;
                         }
-                        int type = GlConst.toGl(element.type());
-                        if ((element == VertexFormatElement.UV1 || element == VertexFormatElement.UV2) && element.type() != VertexFormatElement.Type.FLOAT)
+                        GpuFormat gpuFormat = element.format();
+                        int type = GlConst.toGlType(gpuFormat);
+                        int externalId = GlConst.toGlExternalId(gpuFormat);
+                        if (GlConst.isGlFormatInteger(externalId))
                         {
-                            GL30.glVertexAttribIPointer(index, element.count(), type, format.getVertexSize(), format.getOffset(element));
+                            GL30.glVertexAttribIPointer(index, gpuFormat.componentCount(), type, format.getVertexSize(), element.offset());
                         }
                         else
                         {
-                            boolean normalized = element.normalized();
-                            GL20.glVertexAttribPointer(index, element.count(), type, normalized, format.getVertexSize(), format.getOffset(element));
+                            boolean normalized = GlConst.isFormatNormalized(gpuFormat);
+                            GL20.glVertexAttribPointer(index, gpuFormat.componentCount(), type, normalized, format.getVertexSize(), element.offset());
                         }
                         GL20.glEnableVertexAttribArray(index);
                     }
@@ -105,13 +213,13 @@ public final class ImmediateDraw
 
     private static void drawElements(MeshData.DrawState parameters)
     {
-        VertexFormat.Mode mode = parameters.mode();
-        if (mode == VertexFormat.Mode.QUADS || mode == VertexFormat.Mode.LINES)
+        PrimitiveTopology mode = parameters.primitiveTopology();
+        if (mode == PrimitiveTopology.QUADS || mode == PrimitiveTopology.LINES)
         {
             RenderSystem.AutoStorageIndexBuffer indices = RenderSystem.getSequentialBuffer(mode);
             int id = ((GlGpuBufferAccessor) indices.getBuffer(parameters.indexCount())).bbs$getId();
             GL15.glBindBuffer(GL15.GL_ELEMENT_ARRAY_BUFFER, id);
-            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.type() == VertexFormat.IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
+            GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), indices.type() == IndexType.SHORT ? GL11.GL_UNSIGNED_SHORT : GL11.GL_UNSIGNED_INT, 0L);
         }
         else
         {

@@ -497,7 +497,7 @@ public class UIFilmPreview extends UIElement
 
     private void renderCursor(UIContext context, Area area)
     {
-        net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.getMainCamera();
+        net.minecraft.client.Camera mcCamera = Minecraft.getInstance().gameRenderer.mainCamera();
         PoseStack stack = new PoseStack();
 
         stack.pushPose();

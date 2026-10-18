@@ -102,7 +102,7 @@ final class OutlineView implements AutoCloseable
             GlStateManager._disableScissorTest();
             GlStateManager._disableDepthTest();
             GlStateManager._depthMask(false);
-            GlStateManager._disableBlend();
+            GlStateManager._disableBlend(0);
             GlStateManager._disableCull();
             BBSRendering.colorMask(true, true, true, true);
             GL11.glDisable(GL11.GL_STENCIL_TEST);
@@ -136,7 +136,7 @@ final class OutlineView implements AutoCloseable
 
             GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
             state.restoreViewport();
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
             GlProgram composite = BBSShaders.getOutlineComposite();

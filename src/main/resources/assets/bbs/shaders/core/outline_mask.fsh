@@ -1,5 +1,7 @@
 #version 330
 
+#moj_import <bbs:depth_convention.glsl>
+
 uniform sampler2D Sampler0;
 uniform vec4 OutlineColor;
 uniform vec4 OutlineStyle;
@@ -32,5 +34,5 @@ void main()
 
     fragColor[0] = OutlineColor;
     fragColor[1] = style;
-    gl_FragDepth = max(0.0, gl_FragCoord.z - depthAllowance);
+    gl_FragDepth = depthTowardCamera(gl_FragCoord.z, depthAllowance);
 }

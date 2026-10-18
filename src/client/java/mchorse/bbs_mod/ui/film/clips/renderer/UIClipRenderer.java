@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.film.clips.renderer;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.clips.ClipFactoryData;
+import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -20,13 +22,13 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -35,8 +37,6 @@ import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 {
@@ -50,7 +50,8 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
         .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/clip_envelope_triangles"))
         .withVertexShader(RenderPipelines.DEBUG_FILLED_BOX.getVertexShader())
         .withFragmentShader(RenderPipelines.DEBUG_FILLED_BOX.getFragmentShader())
-        .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLES)
+        .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+        .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
         .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
         .withCull(false)
@@ -62,7 +63,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
     {
         if (guiTrianglesLayer == null)
         {
-            guiTrianglesLayer = RenderType.create(BBSMod.MOD_ID + "_clip_envelope_triangles", RenderSetup.builder(GUI_TRIANGLES).sortOnUpload().createRenderSetup());
+            guiTrianglesLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_clip_envelope_triangles", GUI_TRIANGLES);
         }
 
         return guiTrianglesLayer;
@@ -151,7 +152,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
     {
         Matrix3x2fc matrix = context.batcher.getContext().pose();
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         if (envelope.keyframes.get())
         {
@@ -169,7 +170,7 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 
         if (built != null)
         {
-            getTrianglesLayer().draw(built);
+            ImmediateDraw.draw(built, getTrianglesLayer().pipeline());
         }
     }
 

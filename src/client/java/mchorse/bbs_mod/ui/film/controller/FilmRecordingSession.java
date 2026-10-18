@@ -111,7 +111,7 @@ public class FilmRecordingSession
     {
         if (groups != null && groups.contains("outside"))
         {
-            Minecraft.getInstance().setScreen(null);
+            Minecraft.getInstance().gui.setScreen(null);
 
             Replay replay = this.host.panel().replayEditor.getReplay();
             Film film = this.host.panel().getData();

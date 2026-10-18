@@ -3,6 +3,8 @@ package mchorse.bbs_mod.ui.utils;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -28,14 +30,13 @@ import org.joml.Vector3d;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL30;
@@ -634,16 +635,16 @@ public class Gizmo
         GlStateManager._enableDepthTest();
         GL11.glDepthMask(true);
 
-        GL11.glDepthRange(1D, 1D);
+        GL11.glDepthRange(DepthConvention.FARTHEST, DepthConvention.FARTHEST);
         GL11.glDepthFunc(GL11.GL_ALWAYS);
         BBSRendering.colorMask(false, false, false, false);
         this.drawAxes(stack);
 
         GL11.glDepthRange(0D, 1D);
         BBSRendering.colorMask(true, true, true, true);
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
         this.drawAxes(stack);
 
         this.drawFrostedTrackball(stack, BBSSettings.gizmoOpacity.get());
@@ -653,7 +654,7 @@ public class Gizmo
         GizmoPie.draw(stack, this.currentGesture, this.ringDragGesture());
         GL11.glDepthMask(true);
 
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
     }
 
     /**
@@ -678,7 +679,7 @@ public class Gizmo
         float alpha = lit ? 0.48F : 0.14F;
         float shade = lit ? 1.0F : 0.92F;
 
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
         GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA, GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
         GL11.glDepthMask(false);
         this.rings.drawSphere(
@@ -713,7 +714,7 @@ public class Gizmo
         stack.pushPose();
         this.orientGuide(stack);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         float size = 50F * lengthMul;
         float t = 0.0025F * thicknessMul;
@@ -735,7 +736,7 @@ public class Gizmo
 
         GL11.glDepthFunc(GL11.GL_ALWAYS);
         Draw.flush(builder, Draw.getPositionColorLayer());
-        GL11.glDepthFunc(GL11.GL_LEQUAL);
+        GL11.glDepthFunc(DepthConvention.CLOSER_OR_EQUAL);
 
         stack.popPose();
     }
@@ -1131,7 +1132,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             building = true;
 
             final BufferBuilder b = builder;
@@ -1158,7 +1159,7 @@ public class Gizmo
 
             if (!building)
             {
-                builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+                builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
                 building = true;
             }
 
@@ -1201,7 +1202,7 @@ public class Gizmo
 
         if (layout.showsBoxes())
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
             GizmoHandleLayout.collectHandles(layout, new GizmoHandleLayout.HandleSink()
             {

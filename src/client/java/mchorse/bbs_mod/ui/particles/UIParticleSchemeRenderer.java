@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.particles;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.renderers.ParticleFormRenderer;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -19,11 +20,11 @@ import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexFormat;
 
 public class UIParticleSchemeRenderer extends UIModelRenderer
@@ -84,14 +85,14 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         stack.setIdentity();
         stack.mulPose(new Matrix4f(InverseView.get()).invert());
 
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
         GlStateManager._enableDepthTest();
         boolean shadersEnabled = BBSRendering.isIrisShadersEnabled();
         VertexFormat format = shadersEnabled ? DefaultVertexFormat.ENTITY : DefaultVertexFormat.PARTICLE;
         RenderType layer = ParticleFormRenderer.getParticleLayer(shadersEnabled, false);
         this.emitter.render(format, layer, stack, OverlayTexture.NO_OVERLAY, context.getTransition());
         GlStateManager._disableDepthTest();
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
 
         stack.popPose();
 
@@ -114,7 +115,7 @@ public class UIParticleSchemeRenderer extends UIModelRenderer
         );
         final float alpha = 0.5F;
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         this.calculate(0, 0, a, b, c, d);
         builder.addVertex(matrix, this.vector.x, this.vector.y, this.vector.z).setColor(0, 1, 0, alpha);

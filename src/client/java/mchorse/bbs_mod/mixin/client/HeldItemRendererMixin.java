@@ -17,7 +17,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 @Mixin(ItemInHandRenderer.class)
 public class HeldItemRendererMixin
 {
-    @WrapMethod(method = "renderHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V")
+    @WrapMethod(method = "submitHandsWithItems(FLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/player/LocalPlayer;I)V")
     private void bbs$renderReplayHands(float tickDelta, PoseStack matrices, SubmitNodeCollector consumers,
         LocalPlayer player, int light, Operation<Void> original)
     {

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.actions.types.item;
 
 import mchorse.bbs_mod.actions.ActionEntityData;
 import mchorse.bbs_mod.actions.SuperFakePlayer;
+import mchorse.bbs_mod.entity.EntitySpawnRequests;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.mixin.FishingBobberEntityAccessor;
@@ -9,7 +10,6 @@ import mchorse.bbs_mod.utils.clips.Clip;
 
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.projectile.FishingHook;
@@ -47,7 +47,7 @@ public final class ProjectileActionClip extends SpawnActionClip
         }
         else
         {
-            entity = EntityType.loadEntityRecursive(data, player.level(), EntitySpawnReason.LOAD, value -> value);
+            entity = EntityType.loadEntityRecursive(data, player.level(), EntitySpawnRequests.LOAD, value -> value);
         }
 
         if (!(entity instanceof Projectile projectile))

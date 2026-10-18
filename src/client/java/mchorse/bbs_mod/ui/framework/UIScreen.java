@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.importers.IImportPathProvider;
@@ -51,12 +52,13 @@ public class UIScreen extends Screen implements IFileDropListener
 
     public static void open(UIBaseMenu menu)
     {
-        Minecraft.getInstance().setScreen(new UIScreen(Component.empty(), menu));
+        /* setScreenAndShow forces an immediate frame without the level, which shows as a black flash. */
+        Minecraft.getInstance().gui.setScreen(new UIScreen(Component.empty(), menu));
     }
 
     public static UIBaseMenu getCurrentMenu()
     {
-        Screen currentScreen = Minecraft.getInstance().screen;
+        Screen currentScreen = Minecraft.getInstance().gui.screen();
 
         if (currentScreen instanceof UIScreen uiScreen)
         {
@@ -123,9 +125,9 @@ public class UIScreen extends Screen implements IFileDropListener
 
         this.menu.onClose(null);
 
-        if (this.menu.canHideHUD())
+        if (this.menu.canHideHUD() && this.minecraft.gui.hud.isHidden())
         {
-            Minecraft.getInstance().options.hideGui = false;
+            this.minecraft.gui.hud.toggle();
         }
     }
 
@@ -138,9 +140,9 @@ public class UIScreen extends Screen implements IFileDropListener
 
         this.menu.onOpen(null);
 
-        if (this.menu.canHideHUD())
+        if (this.menu.canHideHUD() && !this.minecraft.gui.hud.isHidden())
         {
-            Minecraft.getInstance().options.hideGui = true;
+            this.minecraft.gui.hud.toggle();
         }
     }
 
@@ -223,7 +225,7 @@ public class UIScreen extends Screen implements IFileDropListener
         GuiGraphicsExtractor context = this.pendingContext;
         this.pendingContext = null;
 
-        if (context == null || this.minecraft.screen != this || this.minecraft.getOverlay() != null)
+        if (context == null || this.minecraft.gui.screen() != this || this.minecraft.gui.overlay() != null)
         {
             return;
         }
@@ -235,8 +237,8 @@ public class UIScreen extends Screen implements IFileDropListener
             MatrixStackUtils.cacheMatrices();
             try
             {
-                Framebuffer.bindMinecraft(this.minecraft.getMainRenderTarget());
-                BBSRendering.setProjectionMatrix(new Matrix4f().setOrtho(0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
+                Framebuffer.bindMinecraft(this.minecraft.gameRenderer.mainRenderTarget());
+                BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, this.menu.width, this.menu.height, 0F, -1000F, 1000F), ProjectionType.ORTHOGRAPHIC);
                 RenderSystem.setShaderFog(((GameRendererAccessor) this.minecraft.gameRenderer).bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
                 this.menu.renderMenu(this.context, this.pendingMouseX, this.pendingMouseY);
                 this.menu.context.render.executeRunnables();

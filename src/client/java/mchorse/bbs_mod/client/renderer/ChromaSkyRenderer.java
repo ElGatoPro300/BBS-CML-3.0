@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.renderer;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -9,13 +10,12 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import org.lwjgl.opengl.GL11;
 
@@ -30,7 +30,7 @@ public final class ChromaSkyRenderer
         Color color = Color.rgba(override == null ? BBSSettings.chromaSkyColor.get() : override);
         PoseStack stack = new PoseStack();
         /* Cancel the active model-view transform: the quad is authored in view space. */
-        stack.last().pose().set(RenderSystem.getModelViewMatrix()).invert();
+        stack.last().pose().set(RenderSystem.getModelViewMatrixCopy()).invert();
         stack.translate(0F, 0F, -distance);
         Matrix4f projection = ShaderDrawScope.readProjection();
         float width = distance / Math.abs(projection.m00()) * 1.01F;
@@ -39,7 +39,7 @@ public final class ChromaSkyRenderer
         try (WorldRenderScope scope = new WorldRenderScope())
         {
             GlStateManager._enableDepthTest();
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
             Draw.flush(builder);

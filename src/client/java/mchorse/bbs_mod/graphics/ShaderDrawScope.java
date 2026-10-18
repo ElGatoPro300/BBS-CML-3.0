@@ -83,6 +83,12 @@ public final class ShaderDrawScope implements AutoCloseable
 
     public ShaderDrawScope(GlProgram shader, Matrix4f modelView, boolean lightingTextures)
     {
+        this(shader, modelView, lightingTextures, new Matrix4f());
+    }
+
+    /** @param textureMatrix UV transform of the drawn layer (e.g. scrolling glint), identity otherwise */
+    public ShaderDrawScope(GlProgram shader, Matrix4f modelView, boolean lightingTextures, Matrix4f textureMatrix)
+    {
         this.shader = shader;
         this.locations = UniformLocations.get(shader);
         GlStateManager._glUseProgram(shader.getProgramId());
@@ -93,7 +99,7 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.bind(shader, "Globals", RenderSystem.getGlobalSettingsUniform().slice());
         }
-        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f()));
+        this.bind(shader, "DynamicTransforms", RenderSystem.getDynamicUniforms().writeTransform(modelView, new Vector4f(1F), new Vector3f(), textureMatrix));
 
         for (int i = 0; i < this.samplers.length; i++)
         {

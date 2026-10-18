@@ -5,8 +5,10 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
 import mchorse.bbs_mod.graphics.PickerPreviewRenderState;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
@@ -21,8 +23,6 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.navigation.ScreenRectangle;
 import net.minecraft.client.gui.render.TextureSetup;
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.fog.FogRenderer;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.state.gui.BlitRenderState;
 import net.minecraft.resources.Identifier;
@@ -31,6 +31,7 @@ import org.joml.Matrix3x2f;
 import org.joml.Matrix3x2fStack;
 import org.joml.Matrix3x2fc;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
@@ -45,7 +46,6 @@ import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
 import java.util.function.Supplier;
@@ -58,15 +58,15 @@ public class Batcher2D
     private static final BlendFunction BLEND = BlendFunction.TRANSLUCENT;
 
     private static final RenderPipeline GUI_QUADS = RenderPipelines.register(
-        guiColorBuilder("gui_color_quads", VertexFormat.Mode.QUADS).build()
+        guiColorBuilder("gui_color_quads", PrimitiveTopology.QUADS).build()
     );
 
     private static final RenderPipeline GUI_TRIANGLES = RenderPipelines.register(
-        guiColorBuilder("gui_color_triangles", VertexFormat.Mode.TRIANGLES).build()
+        guiColorBuilder("gui_color_triangles", PrimitiveTopology.TRIANGLES).build()
     );
 
     private static final RenderPipeline GUI_TRIANGLE_FAN = RenderPipelines.register(
-        guiColorBuilder("gui_color_triangle_fan", VertexFormat.Mode.TRIANGLE_FAN).build()
+        guiColorBuilder("gui_color_triangle_fan", PrimitiveTopology.TRIANGLE_FAN).build()
     );
 
     private static RenderType guiQuadsLayer;
@@ -81,11 +81,12 @@ public class Batcher2D
     private FontRenderer font;
     private float opacity = 1F;
 
-    private static RenderPipeline.Builder guiColorBuilder(String name, VertexFormat.Mode mode)
+    private static RenderPipeline.Builder guiColorBuilder(String name, PrimitiveTopology mode)
     {
         return RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/" + name))
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, mode)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
+            .withPrimitiveTopology(mode)
             .withColorTargetState(new ColorTargetState(BLEND))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false);
@@ -98,7 +99,7 @@ public class Batcher2D
             return cached;
         }
 
-        return RenderType.create(BBSMod.MOD_ID + "_" + name, RenderSetup.builder(pipeline).sortOnUpload().createRenderSetup());
+        return RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_" + name, pipeline);
     }
 
     private static RenderType getQuadsLayer()
@@ -122,7 +123,7 @@ public class Batcher2D
 
         if (built != null)
         {
-            renderLayer.draw(built);
+            ImmediateDraw.draw(built, renderLayer.pipeline());
         }
     }
 
@@ -849,7 +850,7 @@ public class Batcher2D
         GameRendererAccessor renderer = (GameRendererAccessor) client.gameRenderer;
         try (RenderPassState state = new RenderPassState())
         {
-            renderer.bbs$getGuiRenderer().render(renderer.bbs$getFogRenderer().getBuffer(FogRenderer.FogMode.NONE));
+            renderer.bbs$getGuiRenderer().render();
         }
         this.applyScissor();
     }

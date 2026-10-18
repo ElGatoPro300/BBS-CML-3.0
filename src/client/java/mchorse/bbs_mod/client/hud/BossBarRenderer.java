@@ -86,7 +86,7 @@ public final class BossBarRenderer
     {
         if (width > 0)
         {
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._blendFuncSeparate(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA,
                 GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);
             HudSpriteRenderer.cropped(context, Identifier.withDefaultNamespace("boss_bar/" + name), 0, y, width, 5, BossBarClip.WIDTH, tint);

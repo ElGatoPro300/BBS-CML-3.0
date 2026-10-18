@@ -21,7 +21,7 @@ vec3 rainbow(float hue)
 float candidateCoverage(ivec2 samplePixel, ivec2 pixel, ivec2 size, float selfId, float sceneDepth, out vec4 style, out float depth)
 {
     style = vec4(0.0);
-    depth = 1.0;
+    depth = DEPTH_FARTHEST;
 
     if (!outlineInside(samplePixel, size)) return 0.0;
 
@@ -65,7 +65,7 @@ void main()
     if (!nearSilhouette) discard;
 
     float sceneDepth = texelFetch(Sampler3, pixel, 0).r;
-    float bestDepth = 2.0;
+    float bestDepth = DEPTH_BEYOND_FARTHEST;
     float coverage = 0.0;
     vec4 selectedColor = vec4(0.0);
     vec4 selectedStyle = vec4(0.0);
@@ -80,7 +80,7 @@ void main()
             float edge = candidateCoverage(samplePixel, pixel, size, selfId, sceneDepth, candidate, depth);
             if (edge <= 0.0) continue;
 
-            if (depth < bestDepth || (depth == bestDepth && candidate.x < selectedStyle.x))
+            if (depthCloser(depth, bestDepth) || (depth == bestDepth && candidate.x < selectedStyle.x))
             {
                 bestDepth = depth;
                 selectedStyle = candidate;

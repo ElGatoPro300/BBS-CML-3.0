@@ -57,6 +57,14 @@ public class CameraUtils
         far.div(far.w);
 
         Vector3f direction = new Vector3f(far.x - near.x, far.y - near.y, far.z - near.z).normalize();
+        Vector4f forward = new Matrix4f(view).invert().transform(new Vector4f(0F, 0F, -1F, 0F));
+
+        /* NDC depth order depends on the projection's depth convention (classic or reverse-Z),
+         * but the ray must always point where the camera looks. */
+        if (direction.dot(forward.x, forward.y, forward.z) < 0F)
+        {
+            direction.negate();
+        }
 
         originOffset.set(near.x, near.y, near.z);
         originOffset.fma(-originOffset.dot(direction), direction);

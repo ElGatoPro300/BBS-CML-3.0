@@ -86,7 +86,7 @@ public final class ModelColorEffectsPass
         GlStateManager._disableScissorTest();
         GlStateManager._disableDepthTest();
         GlStateManager._depthMask(false);
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
         GlStateManager._disableCull();
         BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);

@@ -14,6 +14,7 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.PermissionSet;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
@@ -99,11 +100,20 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
     }
 
     @Override
-    public void knockback(double strength, double x, double z)
+    public void knockback(double strength, double x, double z, DamageSource damageSource, float factor, boolean isPlayer)
     {
         if (!this.replayDriven)
         {
-            super.knockback(strength, x, z);
+            super.knockback(strength, x, z, damageSource, factor, isPlayer);
+        }
+    }
+
+    @Override
+    public void knockback(double strength, double x, double z, DamageSource damageSource, float factor)
+    {
+        if (!this.replayDriven)
+        {
+            super.knockback(strength, x, z, damageSource, factor);
         }
     }
 

@@ -105,7 +105,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
     private void bbs$bobReplayCamera(GameRenderer renderer, CameraRenderState cameraState, PoseStack matrices, Operation<Void> original, DeltaTracker tickCounter)
     {
-        float tickDelta = renderer.getMainCamera().getCameraEntityPartialTicks(tickCounter);
+        float tickDelta = renderer.mainCamera().getCameraEntityPartialTicks(tickCounter);
         FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(tickDelta);
 
         if (sample != null)
@@ -171,10 +171,10 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         }
     }
 
-    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render(Lcom/mojang/blaze3d/buffers/GpuBufferSlice;)V", shift = At.Shift.AFTER))
+    @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/render/GuiRenderer;render()V", shift = At.Shift.AFTER))
     private void bbs$renderFrameworkScreen(CallbackInfo info)
     {
-        if (Minecraft.getInstance().screen instanceof UIScreen screen)
+        if (Minecraft.getInstance().gui.screen() instanceof UIScreen screen)
         {
             screen.renderPendingMenu();
         }

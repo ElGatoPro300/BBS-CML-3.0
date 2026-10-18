@@ -35,6 +35,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
+import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
@@ -317,7 +318,7 @@ public class BBSModClient implements ClientModInitializer
     {
         Minecraft client = Minecraft.getInstance();
 
-        if (client.screen instanceof UIScreen)
+        if (client.gui.screen() instanceof UIScreen)
         {
             return Math.max(1, (int) client.getWindow().getGuiScale());
         }
@@ -365,7 +366,7 @@ public class BBSModClient implements ClientModInitializer
 
         LocalPlayer player = Minecraft.getInstance().player;
 
-        if (player == null || Minecraft.getInstance().screen != null)
+        if (player == null || Minecraft.getInstance().gui.screen() != null)
         {
             return;
         }
@@ -574,6 +575,7 @@ public class BBSModClient implements ClientModInitializer
 
         LevelRenderEvents.AFTER_SOLID_FEATURES.register((context) ->
         {
+            DeferredWorldDraws.flush();
             BBSRendering.renderCoolStuff(context);
 
             ChromaSkyRenderer.renderBillboard();
@@ -618,7 +620,7 @@ public class BBSModClient implements ClientModInitializer
         {
             Minecraft mc = Minecraft.getInstance();
 
-            if (mc.screen instanceof UIScreen screen)
+            if (mc.gui.screen() instanceof UIScreen screen)
             {
                 screen.update();
             }
@@ -1202,7 +1204,7 @@ public class BBSModClient implements ClientModInitializer
 
         Minecraft mc = Minecraft.getInstance();
 
-        if (mc != null && mc.screen instanceof UIScreen screen)
+        if (mc != null && mc.gui.screen() instanceof UIScreen screen)
         {
             screen.resize( mc.getWindow().getGuiScaledWidth(), mc.getWindow().getGuiScaledHeight());
         }

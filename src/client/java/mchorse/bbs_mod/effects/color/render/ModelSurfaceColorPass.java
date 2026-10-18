@@ -4,6 +4,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -57,9 +58,9 @@ public final class ModelSurfaceColorPass
 
         try (RenderPassState state = new RenderPassState())
         {
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._depthMask(false);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
             GL11.glBlendFunc(glow.intensity() > 0F ? GL11.GL_SRC_ALPHA : GL11.GL_ZERO,
                 glow.intensity() > 0F ? GL11.GL_ONE : GL11.GL_ONE_MINUS_SRC_ALPHA);
             MaskedModelColorPass.renderSurface(glow, 2, root, program,

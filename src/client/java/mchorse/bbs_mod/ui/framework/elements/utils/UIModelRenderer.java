@@ -3,8 +3,10 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.InverseView;
 import mchorse.bbs_mod.graphics.RenderPassState;
@@ -25,6 +27,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
@@ -32,10 +35,6 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
-
-import org.lwjgl.opengl.GL11;
 
 /**
  * Model renderer GUI element
@@ -238,7 +237,7 @@ public abstract class UIModelRenderer extends UIElement
         {
             /* Clearing depth is ignored when the preceding UI pass left writes disabled. */
             depth.prepare();
-            GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+            DepthConvention.clearDepth();
             this.setupPosition();
             this.setupViewport(context);
             PoseStack stack = this.stack;
@@ -246,7 +245,7 @@ public abstract class UIModelRenderer extends UIElement
             stack.pushPose();
             try
             {
-                BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.ORTHOGRAPHIC);
+                BBSRendering.setProjectionMatrix(DepthConvention.fromClassic(this.camera.projection), ProjectionType.ORTHOGRAPHIC);
                 InverseView.set(new Matrix3f(this.camera.view).invert());
                 MatrixStackUtils.multiply(stack, this.camera.view);
                 stack.translate(-this.camera.position.x, -this.camera.position.y, -this.camera.position.z);
@@ -341,8 +340,8 @@ public abstract class UIModelRenderer extends UIElement
     {
         GlStateManager._enableDepthTest();
         GlStateManager._depthMask(true);
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
+        DepthConvention.clearDepth();
 
         Minecraft mc = Minecraft.getInstance();
 
@@ -373,7 +372,7 @@ public abstract class UIModelRenderer extends UIElement
     {
         Matrix4f matrix4f = this.stack.last().pose();
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.DEBUG_LINES, DefaultVertexFormat.POSITION_COLOR);
 
         for (int x = 0; x <= 10; x ++)
         {

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.overlay;
 
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
@@ -8,8 +9,6 @@ import mchorse.bbs_mod.ui.utils.resizers.Flex;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.HashMap;
 import java.util.List;
@@ -190,7 +189,7 @@ public class UIOverlay extends UIElement
     public void render(UIContext context)
     {
         context.batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
 
         if (Colors.getA(this.background) > 0F)
         {

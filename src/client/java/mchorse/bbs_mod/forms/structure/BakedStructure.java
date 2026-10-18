@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.structure;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.utils.MathUtils;
 
@@ -28,10 +29,11 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.GpuFormat;
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.blaze3d.vertex.VertexFormat;
 import com.mojang.blaze3d.vertex.VertexFormatElement;
@@ -52,17 +54,16 @@ import java.util.Set;
  */
 public class BakedStructure
 {
-    /* Structures replay through entity shaders, which still require face normals in 26.1. */
-    private static final VertexFormat BAKED_FORMAT = VertexFormat.builder()
-        .add("Position", VertexFormatElement.POSITION)
-        .add("Color", VertexFormatElement.COLOR)
-        .add("UV0", VertexFormatElement.UV0)
-        .add("UV2", VertexFormatElement.UV2)
-        .add("Normal", VertexFormatElement.NORMAL)
-        .padding(1)
+    /* Structures replay through entity shaders, which still require face normals in 26.2. */
+    private static final VertexFormat BAKED_FORMAT = VertexFormat.builder(0)
+        .addAttribute("Position", GpuFormat.RGB32_FLOAT)
+        .addAttribute("Color", GpuFormat.RGBA8_UNORM)
+        .addAttribute("UV0", GpuFormat.RG32_FLOAT)
+        .addAttribute("UV2", GpuFormat.RG16_SINT)
+        .addAttribute("Normal", GpuFormat.RGBA8_SNORM)
         .build();
 
-    public static final RenderType OVERLAY_LAYER = Sheets.cutoutBlockSheet();
+    public static final RenderType OVERLAY_LAYER = Sheets.cutoutBlockItemSheet();
 
     private static final Direction[] DIRECTIONS = Direction.values();
     private static int globalGeneration;
@@ -107,7 +108,7 @@ public class BakedStructure
 
         for (ChunkSectionLayer layer : ChunkSectionLayer.values())
         {
-            BufferBuilder builder = beginBuffer(VertexFormat.Mode.QUADS, BAKED_FORMAT);
+            BufferBuilder builder = beginBuffer(PrimitiveTopology.QUADS, BAKED_FORMAT);
 
             for (Map.Entry<BlockPos, BlockState> e : data.getBlocks().entrySet())
             {
@@ -239,7 +240,7 @@ public class BakedStructure
             return Sheets.translucentItemSheet();
         }
 
-        return Sheets.cutoutBlockSheet();
+        return Sheets.cutoutBlockItemSheet();
     }
 
     public void render(PoseStack.Pose entry, CustomVertexConsumerProvider consumers, int contextLight, int tint)
@@ -271,7 +272,7 @@ public class BakedStructure
             }
             else
             {
-                target = Sheets.cutoutBlockSheet();
+                target = Sheets.cutoutBlockItemSheet();
             }
 
             replay(consumers.getBuffer(target), baked, pose, normalMatrix, contextBlock, contextSky, tint, picking);
@@ -343,7 +344,7 @@ public class BakedStructure
         }
     }
 
-    private static BufferBuilder beginBuffer(VertexFormat.Mode mode, VertexFormat format)
+    private static BufferBuilder beginBuffer(PrimitiveTopology mode, VertexFormat format)
     {
         return Tesselator.getInstance().begin(mode, format);
     }
@@ -379,16 +380,22 @@ public class BakedStructure
             return copy;
         }
 
-        int posOffset = format.getOffset(VertexFormatElement.POSITION);
-        int colorOffset = format.getOffset(VertexFormatElement.COLOR);
-        int uvOffset = format.getOffset(VertexFormatElement.UV0);
-        int lightOffset = format.getOffset(VertexFormatElement.UV2);
-        int normalOffset = format.getOffset(VertexFormatElement.NORMAL);
+        VertexFormatElement pos = format.getElement("Position");
+        VertexFormatElement color = format.getElement("Color");
+        VertexFormatElement uv = format.getElement("UV0");
+        VertexFormatElement light = format.getElement("UV2");
+        VertexFormatElement normal = format.getElement("Normal");
 
-        if (posOffset < 0 || colorOffset < 0 || uvOffset < 0 || lightOffset < 0 || normalOffset < 0)
+        if (pos == null || color == null || uv == null || light == null || normal == null)
         {
             return null;
         }
+
+        int posOffset = pos.offset();
+        int colorOffset = color.offset();
+        int uvOffset = uv.offset();
+        int lightOffset = light.offset();
+        int normalOffset = normal.offset();
 
         for (int i = 0; i < count; i++)
         {
@@ -399,7 +406,7 @@ public class BakedStructure
             copy.put(dst + 12, source, src + colorOffset, 4);
             copy.put(dst + 16, source, src + uvOffset, 8);
             copy.put(dst + 24, source, src + lightOffset, 4);
-            copy.put(dst + 28, source, src + normalOffset, 3);
+            copy.put(dst + 28, source, src + normalOffset, 4);
         }
 
         return copy;

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.client.renderer.entity;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.cubic.render.vanilla.ArmorRenderer;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.ActorReplayPresentation;
@@ -14,7 +15,6 @@ import mchorse.bbs_mod.graphics.WorldRenderScope;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelLayers;
-import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -22,6 +22,7 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 
@@ -97,34 +98,41 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     @Override
     public void submit(ActorEntityRenderState state, PoseStack matrices, SubmitNodeCollector renderCommandQueue, CameraRenderState cameraRenderState)
     {
+        if (state.actor != null && ActorReplayPresentation.render(state.actor, matrices, FormUtilsClient.getProvider(), state.tickDelta))
+        {
+            return;
+        }
+
+        int light = cameraRenderState.blockPos != null ? LightCoordsUtil.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0;
+
+        /* Forms draw immediately, which must happen inside the main pass since 26.2. */
+        DeferredWorldDraws.run(matrices, (stack) -> this.renderForm(state, stack, light));
+
+        super.submit(state, matrices, renderCommandQueue, cameraRenderState);
+    }
+
+    private void renderForm(ActorEntityRenderState state, PoseStack matrices, int light)
+    {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
-            if (state.actor != null && ActorReplayPresentation.render(state.actor, matrices, FormUtilsClient.getProvider(), state.tickDelta))
-            {
-                return;
-            }
-
             matrices.pushPose();
 
             this.setupTransforms(state, matrices);
 
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._enableDepthTest();
 
             if (state.form != null)
             {
                 FormUtilsClient.render(state.form, new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, state.entity, matrices, cameraRenderState.blockPos != null ? LevelRenderer.getLightCoords(Minecraft.getInstance().level, cameraRenderState.blockPos) : 0xF000F0, state.overlay, state.tickDelta)
-                    .camera(Minecraft.getInstance().gameRenderer.getMainCamera()));
+                    .set(FormRenderType.ENTITY, state.entity, matrices, light, state.overlay, state.tickDelta)
+                    .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
             }
 
             GlStateManager._disableDepthTest();
-            GlStateManager._disableBlend();
+            GlStateManager._disableBlend(0);
 
             matrices.popPose();
-
-            super.submit(state, matrices, renderCommandQueue, cameraRenderState);
-
         }
     }
 

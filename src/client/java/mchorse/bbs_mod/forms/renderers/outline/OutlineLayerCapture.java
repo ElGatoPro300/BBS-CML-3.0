@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers.outline;
 
 import mchorse.bbs_mod.cubic.render.vao.ModelVAORenderer;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.MeshData;
@@ -30,7 +31,10 @@ final class OutlineLayerCapture implements AutoCloseable
         MeshData.DrawState parameters = buffer.drawState();
         VertexFormat format = parameters.format();
 
-        if (!format.getElements().contains(VertexFormatElement.POSITION) || !format.getElements().contains(VertexFormatElement.UV0))
+        VertexFormatElement pos = format.getElement("Position");
+        VertexFormatElement uv0 = format.getElement("UV0");
+
+        if (pos == null || uv0 == null)
         {
             return;
         }
@@ -44,12 +48,13 @@ final class OutlineLayerCapture implements AutoCloseable
         GL30.glBindVertexArray(this.vao);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.vertices);
         GL15.glBufferData(GL15.GL_ARRAY_BUFFER, buffer.vertexBuffer(), GL15.GL_STREAM_DRAW);
-        this.attribute(format, VertexFormatElement.POSITION, 0, 3, GL11.GL_FLOAT, false);
-        this.attribute(format, VertexFormatElement.UV0, 2, 2, GL11.GL_FLOAT, false);
+        this.attribute(format, pos, 0, 3, GL11.GL_FLOAT, false);
+        this.attribute(format, uv0, 2, 2, GL11.GL_FLOAT, false);
 
-        if (format.getElements().contains(VertexFormatElement.COLOR))
+        VertexFormatElement color = format.getElement("Color");
+        if (color != null)
         {
-            this.attribute(format, VertexFormatElement.COLOR, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
+            this.attribute(format, color, 1, 4, GL11.GL_UNSIGNED_BYTE, true);
         }
         else
         {
@@ -62,14 +67,14 @@ final class OutlineLayerCapture implements AutoCloseable
 
         try
         {
-            if (parameters.mode() == VertexFormat.Mode.QUADS)
+            if (parameters.primitiveTopology() == PrimitiveTopology.QUADS)
             {
                 this.ensureEbo(parameters.indexCount());
                 GL11.glDrawElements(GL11.GL_TRIANGLES, parameters.indexCount(), GL11.GL_UNSIGNED_INT, 0L);
             }
             else
             {
-                GL11.glDrawArrays(toGlMode(parameters.mode()), 0, parameters.vertexCount());
+                GL11.glDrawArrays(toGlMode(parameters.primitiveTopology()), 0, parameters.vertexCount());
             }
         }
         finally
@@ -78,7 +83,7 @@ final class OutlineLayerCapture implements AutoCloseable
         }
     }
 
-    private static int toGlMode(VertexFormat.Mode mode)
+    private static int toGlMode(PrimitiveTopology mode)
     {
         return switch (mode) {
             case LINES, DEBUG_LINES -> GL11.GL_LINES;
@@ -128,7 +133,7 @@ final class OutlineLayerCapture implements AutoCloseable
     private void attribute(VertexFormat format, VertexFormatElement element, int index, int count, int type, boolean normalized)
     {
         GL20.glEnableVertexAttribArray(index);
-        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSize(), format.getOffset(element));
+        GL20.glVertexAttribPointer(index, count, type, normalized, format.getVertexSize(), element.offset());
     }
 
     @Override

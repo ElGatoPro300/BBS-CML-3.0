@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
+import mchorse.bbs_mod.entity.EntitySpawnRequests;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.runtime.RecordedFrameIndex;
 import mchorse.bbs_mod.utils.clips.Clip;
@@ -9,7 +10,6 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 
@@ -166,7 +166,7 @@ final class FaithfulWorldItems
         }
         if (saved != null && (item == null || item.isRemoved()) && this.world.getEntity(saved.read("UUID", UUIDUtil.CODEC).orElse(null)) == null)
         {
-            Entity entity = EntityType.loadEntityRecursive(saved, this.world, EntitySpawnReason.LOAD, value -> value);
+            Entity entity = EntityType.loadEntityRecursive(saved, this.world, EntitySpawnRequests.LOAD, value -> value);
             if (entity != null)
             {
                 this.world.addFreshEntity(entity);

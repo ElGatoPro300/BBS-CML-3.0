@@ -153,7 +153,7 @@ public final class ModelFormWorldDraw
                 : BBSShaders::getModel;
 
             GlStateManager._enableDepthTest();
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
 
             try (WorldRenderScope scope = new WorldRenderScope())
             {

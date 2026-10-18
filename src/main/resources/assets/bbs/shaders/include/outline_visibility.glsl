@@ -1,3 +1,5 @@
+#moj_import <bbs:depth_convention.glsl>
+
 bool outlineInside(ivec2 pixel, ivec2 size)
 {
     return all(greaterThanEqual(pixel, ivec2(0))) && all(lessThan(pixel, size));
@@ -8,7 +10,7 @@ const float OUTLINE_DEPTH_EPSILON = 2.0 / 16777215.0;
 
 bool outlineSourceVisible(float modelDepth, float sceneDepthAtSample)
 {
-    return modelDepth <= sceneDepthAtSample + OUTLINE_DEPTH_EPSILON;
+    return depthCloserOrEqual(modelDepth, sceneDepthAtSample, OUTLINE_DEPTH_EPSILON);
 }
 
 /* A jittered silhouette can occupy an adjacent depth texel. Restrict this
@@ -25,7 +27,7 @@ float outlineSceneDepth(sampler2D scene, ivec2 pixel, ivec2 size, int sampleRadi
 
             if (outlineInside(neighbor, size))
             {
-                depth = max(depth, texelFetch(scene, neighbor, 0).r);
+                depth = depthFarther(depth, texelFetch(scene, neighbor, 0).r);
             }
         }
     }
@@ -35,5 +37,5 @@ float outlineSceneDepth(sampler2D scene, ivec2 pixel, ivec2 size, int sampleRadi
 
 bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
 {
-    return modelDepth <= sceneDepthAtPixel + OUTLINE_DEPTH_EPSILON;
+    return depthCloserOrEqual(modelDepth, sceneDepthAtPixel, OUTLINE_DEPTH_EPSILON);
 }

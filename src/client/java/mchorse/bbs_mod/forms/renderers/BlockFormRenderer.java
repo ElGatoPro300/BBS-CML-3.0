@@ -92,7 +92,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             }
             else
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
             }
 
             Color set = this.form.color.get();
@@ -146,7 +146,7 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             }
         }
 
-        RenderType renderType = layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockSheet() : Sheets.cutoutBlockSheet();
+        RenderType renderType = layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet();
         VertexConsumer buffer = consumers.getBuffer(renderType);
         QuadInstance instance = new QuadInstance();
 

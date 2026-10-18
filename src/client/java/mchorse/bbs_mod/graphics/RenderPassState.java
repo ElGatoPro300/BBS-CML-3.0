@@ -109,9 +109,9 @@ public final class RenderPassState implements AutoCloseable
     {
         GlStateManager._viewport(0, 0, width, height);
         GlStateManager._enableDepthTest();
-        GlStateManager._depthFunc(GL11.GL_LEQUAL);
+        GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         GlStateManager._depthMask(true);
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
         BBSRendering.colorMask(true, true, true, true);
         GL11.glDisable(GL11.GL_STENCIL_TEST);
         GL11.glDisable(GL11.GL_POLYGON_OFFSET_FILL);
@@ -149,11 +149,11 @@ public final class RenderPassState implements AutoCloseable
         this.depth.close();
         if (this.blend)
         {
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
         }
         else
         {
-            GlStateManager._disableBlend();
+            GlStateManager._disableBlend(0);
         }
         if (this.cull)
         {
@@ -210,7 +210,7 @@ public final class RenderPassState implements AutoCloseable
         {
             GlStateManager._enableDepthTest();
             GlStateManager._depthMask(true);
-            GlStateManager._depthFunc(GL11.GL_LEQUAL);
+            GlStateManager._depthFunc(DepthConvention.CLOSER_OR_EQUAL);
         }
 
         @Override

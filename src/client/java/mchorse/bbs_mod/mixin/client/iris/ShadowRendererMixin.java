@@ -9,7 +9,7 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import net.fabricmc.fabric.impl.client.rendering.level.LevelRenderContextImpl;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
@@ -34,20 +34,23 @@ public class ShadowRendererMixin
     @Shadow
     private LevelRenderState levelRenderState;
 
+    @Shadow
+    private SubmitNodeStorage submitNodeStorage;
+
     @Unique
     private final LevelRenderContextImpl bbs$shadowContext = new LevelRenderContextImpl();
 
     @Inject(method = "renderEntities", at = @At("RETURN"))
     private void bbs$renderReplayShadows(LevelRendererAccessor renderer, EntityRenderDispatcher entities,
-        MultiBufferSource.BufferSource consumers, PoseStack matrices, float tickDelta, Frustum frustum,
+        PoseStack matrices, float tickDelta, Frustum frustum,
         double x, double y, double z, CallbackInfoReturnable<Integer> info)
     {
         Minecraft client = Minecraft.getInstance();
-        this.bbs$shadowContext.prepare(client.gameRenderer, client.levelRenderer, this.levelRenderState, null, null, consumers);
+        this.bbs$shadowContext.prepare(client.gameRenderer, client.levelRenderer, this.levelRenderState, this.submitNodeStorage);
         this.bbs$shadowContext.setPoseStack(matrices);
         try (RenderPassState state = new RenderPassState())
         {
-            if (client.screen instanceof UIScreen screen)
+            if (client.gui.screen() instanceof UIScreen screen)
             {
                 screen.renderInWorld(this.bbs$shadowContext);
             }

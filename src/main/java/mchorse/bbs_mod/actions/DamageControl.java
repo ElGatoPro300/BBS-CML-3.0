@@ -1,12 +1,12 @@
 package mchorse.bbs_mod.actions;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.entity.EntitySpawnRequests;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -119,7 +119,7 @@ public class DamageControl
             }
             else
             {
-                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnReason.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnRequests.LOAD, entity -> entity);
 
                 if (restored != null)
                 {
@@ -146,7 +146,7 @@ public class DamageControl
             }
             else if (!entry.getValue().getStringOr("id", "").equals("minecraft:player"))
             {
-                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnReason.LOAD, entity -> entity);
+                Entity restored = EntityType.loadEntityRecursive(entry.getValue(), this.world, EntitySpawnRequests.LOAD, entity -> entity);
 
                 if (restored != null)
                 {

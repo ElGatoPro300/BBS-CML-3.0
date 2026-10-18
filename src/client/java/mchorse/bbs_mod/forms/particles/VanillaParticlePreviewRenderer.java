@@ -44,20 +44,15 @@ public final class VanillaParticlePreviewRenderer
 
         ParticleEngine current = Minecraft.getInstance().particleEngine;
 
-        if (this.manager != current)
-        {
-            this.manager = current;
-            this.guardians = new ElderGuardianParticleGroup(current);
-            this.pickups = new ItemPickupParticleGroup(current);
-        }
+        this.manager = current;
+        this.guardians = new ElderGuardianParticleGroup(current);
+        this.pickups = new ItemPickupParticleGroup(current);
 
         this.camera.prepare(context.camera);
         this.cameraState.pos = this.camera.position();
         this.cameraState.orientation = this.camera.rotation();
         this.cameraState.initialized = true;
         this.billboards.light = context.light;
-        this.guardians.getAll().clear();
-        this.pickups.getAll().clear();
 
         for (Particle particle : particles)
         {
@@ -101,8 +96,8 @@ public final class VanillaParticlePreviewRenderer
             finally
             {
                 this.billboards.clear();
-                this.guardians.getAll().clear();
-                this.pickups.getAll().clear();
+                this.guardians = new ElderGuardianParticleGroup(current);
+                this.pickups = new ItemPickupParticleGroup(current);
                 modelView.popMatrix();
             }
         }

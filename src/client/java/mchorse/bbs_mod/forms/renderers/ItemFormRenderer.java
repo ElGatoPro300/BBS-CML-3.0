@@ -77,7 +77,7 @@ public class ItemFormRenderer extends FormRenderer<ItemForm>
             }
             else
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
             }
 
             Color set = this.form.color.get();

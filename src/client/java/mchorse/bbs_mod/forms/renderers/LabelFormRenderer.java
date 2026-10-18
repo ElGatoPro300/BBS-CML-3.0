@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.client.renderer.TextHelper;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.LabelForm;
@@ -16,12 +18,11 @@ import net.minecraft.client.gui.Font;
 
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.List;
 
@@ -137,7 +138,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             context.stack.pushPose();
             context.stack.translate(0F, 0F, -0.1F);
-            renderer.drawInBatch(
+            TextHelper.drawInBatch(
+                renderer,
                 content,
                 x + this.form.shadowX.get(),
                 y + this.form.shadowY.get(),
@@ -151,7 +153,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             context.stack.popPose();
         }
 
-        renderer.drawInBatch(
+        TextHelper.drawInBatch(
+            renderer,
             content,
             x,
             y,
@@ -215,7 +218,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
             {
                 int x2 = x + (this.form.anchorLines.get() ? (int) ((w - renderer.width(line)) * this.form.anchorX.get()) : 0);
 
-                renderer.drawInBatch(
+                TextHelper.drawInBatch(
+                    renderer,
                     line,
                     x2 + this.form.shadowX.get(),
                     y2 + this.form.shadowY.get(),
@@ -245,7 +249,8 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         {
             int x2 = x + (this.form.anchorLines.get() ? (int) ((w - renderer.width(line)) * this.form.anchorX.get()) : 0);
 
-            renderer.drawInBatch(
+            TextHelper.drawInBatch(
+                renderer,
                 line,
                 x2,
                 y2,
@@ -282,7 +287,7 @@ public class LabelFormRenderer extends FormRenderer<LabelForm>
         context.stack.pushPose();
         context.stack.translate(0, 0, -0.2F);
 
-        BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
+        BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
 
         fillQuad(
             builder, context.stack,

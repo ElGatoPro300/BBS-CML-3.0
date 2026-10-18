@@ -1,16 +1,19 @@
 package mchorse.bbs_mod.graphics.line;
 
 import mchorse.bbs_mod.BBSMod;
+import mchorse.bbs_mod.client.render.Tesselator;
+import mchorse.bbs_mod.graphics.ImmediateDraw;
+import mchorse.bbs_mod.graphics.RenderPipelineUtils;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 
 import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 
+import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.pipeline.BlendFunction;
 import com.mojang.blaze3d.pipeline.ColorTargetState;
 import com.mojang.blaze3d.pipeline.DepthStencilState;
@@ -19,8 +22,6 @@ import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.Tesselator;
-import com.mojang.blaze3d.vertex.VertexFormat;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,7 +37,7 @@ public class LineBuilder <T>
     private static final RenderPipeline LINE_STRIP_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/line_builder_strip"))
-            .withVertexFormat(DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.TRIANGLE_STRIP)
+            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
             .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
             .withCull(false)
@@ -49,7 +50,7 @@ public class LineBuilder <T>
     {
         if (lineLayer == null)
         {
-            lineLayer = RenderType.create(BBSMod.MOD_ID + "_line_builder_strip", RenderSetup.builder(LINE_STRIP_PIPELINE).sortOnUpload().createRenderSetup());
+            lineLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_line_builder_strip", LINE_STRIP_PIPELINE);
         }
 
         return lineLayer;
@@ -124,7 +125,7 @@ public class LineBuilder <T>
 
         for (List<LinePoint<T>> points : build)
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(VertexFormat.Mode.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
 
             for (LinePoint<T> point : points)
             {
@@ -135,7 +136,7 @@ public class LineBuilder <T>
 
             if (built != null)
             {
-                getLineLayer().draw(built);
+                ImmediateDraw.draw(built, LINE_STRIP_PIPELINE);
             }
         }
     }

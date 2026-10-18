@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.mixin.client.GpuDeviceAccessor;
 
+import com.mojang.blaze3d.opengl.FrameBufferAttachment;
 import com.mojang.blaze3d.opengl.GlDevice;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.opengl.GlTexture;
@@ -18,7 +19,6 @@ import java.util.List;
 public class Framebuffer
 {
     private static final float[] CLEAR_COLOR = {0F, 0F, 0F, 0F};
-    private static final float[] CLEAR_DEPTH = {1F};
 
     public int id;
     public List<Texture> textures = new ArrayList<>();
@@ -31,9 +31,21 @@ public class Framebuffer
     {
         GlTexture color = (GlTexture) framebuffer.getColorTexture();
         GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        int target = color.getFbo(backend.directStateAccess(), framebuffer.getDepthTexture());
+        int target = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) color), (FrameBufferAttachment) framebuffer.getDepthTexture());
         GlStateManager._glBindFramebuffer(GL30.GL_FRAMEBUFFER, target);
         GlStateManager._viewport(0, 0, framebuffer.width, framebuffer.height);
+    }
+
+    /** Scales the color of one engine render target into another. */
+    public static void blitMinecraft(RenderTarget source, RenderTarget target)
+    {
+        GlDevice backend = (GlDevice) ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+        int read = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) source.getColorTexture()), null);
+        int draw = backend.frameBufferCache().getFbo(backend.directStateAccess(), List.of((FrameBufferAttachment) target.getColorTexture()), null);
+
+        GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, read);
+        GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, draw);
+        GL30.glBlitFramebuffer(0, 0, source.width, source.height, 0, 0, target.width, target.height, GL11.GL_COLOR_BUFFER_BIT, GL11.GL_LINEAR);
     }
 
     public Framebuffer()
@@ -136,13 +148,13 @@ public class Framebuffer
                 }
                 else if (texture.isClearable())
                 {
-                    GL30.glClearBufferfv(GL30.GL_DEPTH, 0, CLEAR_DEPTH);
+                    DepthConvention.clearDepthAttachment();
                 }
             }
         }
         else
         {
-            GL11.glClear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
+            DepthConvention.clear(GL11.GL_COLOR_BUFFER_BIT | GL11.GL_DEPTH_BUFFER_BIT);
         }
     }
 

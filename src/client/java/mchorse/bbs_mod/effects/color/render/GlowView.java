@@ -52,7 +52,7 @@ final class GlowView implements AutoCloseable
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0);
                 GL11.glBindTexture(GL11.GL_TEXTURE_2D, sourceTexture);
                 GlProgram shader = BBSShaders.getGlowCapture();
-                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(root.last().pose());
+                Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
                 Color radiance = color.copy();
                 /* Compress radiance before half-float storage; high intensities remain finite. */
                 float strength = (float) Math.log1p(surface.intensity());

@@ -13,7 +13,8 @@ public interface GizmoViewport
     StencilFormFramebuffer getGizmoStencil();
 
     /**
-     * Projection paired with the matrix captured in Gizmo render.
+     * Projection paired with the matrix captured in Gizmo render, in the engine's
+     * depth convention (see {@link mchorse.bbs_mod.graphics.DepthConvention}).
      */
     Matrix4f getGizmoProjection();
 

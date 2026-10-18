@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.render.vanilla;
 
+import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
@@ -7,7 +8,6 @@ import mchorse.bbs_mod.forms.entities.MCEntity;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.object.equipment.ElytraModel;
 import net.minecraft.client.player.AbstractClientPlayer;
-import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -72,11 +72,11 @@ public final class ElytraRenderer
             matrices.translate(0D, 0D, 0.125D);
             VertexConsumer vertices = consumers.getBuffer(RenderTypes.armorCutoutNoCull(this.getTexture(target)));
 
-            this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY);
+            this.model.renderToBuffer(matrices, vertices, light, OverlayTexture.NO_OVERLAY, -1);
 
             if (stack.hasFoil())
             {
-                this.model.renderToBuffer(matrices, consumers.getBuffer(RenderTypes.armorEntityGlint()), light, OverlayTexture.NO_OVERLAY);
+                this.model.renderToBuffer(matrices, consumers.getBuffer(RenderTypes.armorEntityGlint()), light, OverlayTexture.NO_OVERLAY, -1);
             }
         }
         finally

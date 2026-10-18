@@ -41,18 +41,26 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.resources.model.ModelBakery;
 
 import com.mojang.blaze3d.vertex.ByteBufferBuilder;
+import com.mojang.logging.LogUtils;
+
+import org.slf4j.Logger;
 
 import it.unimi.dsi.fastutil.objects.Object2ObjectLinkedOpenHashMap;
 
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.SequencedMap;
+import java.util.Set;
 import java.util.Stack;
 
 public class FormUtilsClient
 {
+    private static final Logger LOGGER = LogUtils.getLogger();
+    private static final Set<String> REPORTED_FAILURES = new HashSet<>();
+
     private static Map<Class, IFormRendererFactory> map = new HashMap<>();
     private static CustomVertexConsumerProvider customVertexConsumerProvider;
     private static Stack<Form> currentForm = new Stack<>();
@@ -81,10 +89,8 @@ public class FormUtilsClient
         {
             SequencedMap<RenderType, ByteBufferBuilder> layers = new Object2ObjectLinkedOpenHashMap<>();
 
-            assignAllocator(layers, Sheets.cutoutBlockSheet());
             assignAllocator(layers, Sheets.cutoutBlockItemSheet());
             assignAllocator(layers, Sheets.cutoutItemSheet());
-            assignAllocator(layers, Sheets.translucentBlockSheet());
             assignAllocator(layers, Sheets.translucentBlockItemSheet());
             assignAllocator(layers, Sheets.translucentItemSheet());
             assignAllocator(layers, Sheets.armorTrimsSheet(false));
@@ -112,7 +118,7 @@ public class FormUtilsClient
 
     private static void assignAllocator(SequencedMap<RenderType, ByteBufferBuilder> layers, RenderType layer)
     {
-        layers.put(layer, new ByteBufferBuilder(layer.bufferSize()));
+        layers.put(layer, new ByteBufferBuilder(layer.canConsolidateConsecutiveGeometry() ? RenderType.BIG_BUFFER_SIZE : RenderType.SMALL_BUFFER_SIZE));
     }
 
     public static <T extends Form> void register(Class<T> clazz, IFormRendererFactory<T> function)
@@ -186,13 +192,26 @@ public class FormUtilsClient
                 renderer.render(context);
             }
             catch (Exception e)
-            {}
+            {
+                reportRenderFailure(form, e);
+            }
 
             /* After the catch, so a listener that pushed something in BEFORE still gets to
              * pop it when the form's own renderer threw. */
             FormRenderEvents.AFTER.invoker().onFormRender(form, context);
 
             currentForm.pop();
+        }
+    }
+
+    /** A failing form must not break the frame, but each distinct failure is logged once. */
+    private static void reportRenderFailure(Form form, Exception e)
+    {
+        String key = form.getClass().getName() + "|" + e.getClass().getName() + "|" + e.getMessage();
+
+        if (REPORTED_FAILURES.add(key))
+        {
+            LOGGER.error("Failed to render form {}", form.getClass().getSimpleName(), e);
         }
     }
 

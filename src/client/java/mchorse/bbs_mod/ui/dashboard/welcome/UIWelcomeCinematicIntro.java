@@ -276,7 +276,7 @@ public class UIWelcomeCinematicIntro extends UIElement
         int cx = this.area.mx();
         int cy = this.area.my();
 
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
         int mainColor = (alpha << 24) | 0xf8fafc;
         context.batcher.text(quote, cx - textW / 2, cy - textH / 2, mainColor, false);
     }

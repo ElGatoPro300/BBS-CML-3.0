@@ -88,7 +88,7 @@ public final class ModelFormDrawPipeline
 
     private void renderGeometry(IEntity target, Supplier<GlProgram> program, PoseStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
     {
-        GlStateManager._enableBlend();
+        GlStateManager._enableBlend(0);
         GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 
         PoseStack newStack = new PoseStack();
@@ -116,7 +116,7 @@ public final class ModelFormDrawPipeline
             ModelPhysicsDebug.render(newStack, model.model, this.form, target == null ? 0 : target.getAge(), "");
         }
 
-        GlStateManager._disableBlend();
+        GlStateManager._disableBlend(0);
 
         this.captureMatrices(model);
 
@@ -152,7 +152,7 @@ public final class ModelFormDrawPipeline
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
             stack.mulPose(Axis.XP.rotationDegrees(180F));
 
-            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
             try
             {
@@ -173,7 +173,7 @@ public final class ModelFormDrawPipeline
 
             stack.popPose();
 
-            GlStateManager._enableBlend();
+            GlStateManager._enableBlend(0);
             GlStateManager._enableDepthTest();
         }
     }
@@ -212,7 +212,7 @@ public final class ModelFormDrawPipeline
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend());
+                CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
                 try
                 {

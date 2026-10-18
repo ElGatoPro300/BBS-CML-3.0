@@ -253,7 +253,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
 
                 try
                 {
-                    BlockEntityRenderState state = dispatcher.tryExtractRenderState(blockEntity, 0F, null);
+                    BlockEntityRenderState state = dispatcher.tryExtractRenderState(blockEntity, 0F, null, false);
 
                     if (state != null)
                     {

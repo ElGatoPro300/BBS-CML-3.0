@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic.animation;
 
+import mchorse.bbs_mod.client.render.PreviewEntityIds;
 import mchorse.bbs_mod.forms.entities.IEntity;
 
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -32,6 +33,7 @@ public final class PlayerAnimationEntity extends RemotePlayer
     public PlayerAnimationEntity(ClientLevel world, GameProfile profile)
     {
         super(world, profile);
+        PreviewEntityIds.assign(this);
     }
 
     public void clearAnimationTarget()

@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.framework.elements.overlay;
 
 import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.window.Cursors;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -17,8 +18,6 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Matrix3x2fStack;
-
-import org.lwjgl.opengl.GL11;
 
 import java.util.function.Consumer;
 
@@ -425,7 +424,7 @@ public class UIOverlayPanel extends UIElement
     protected void renderBackground(UIContext context)
     {
         context.batcher.flush();
-        GL11.glClear(GL11.GL_DEPTH_BUFFER_BIT);
+        DepthConvention.clearDepth();
 
         int color = BBSSettings.surfaceColor();
 
