@@ -1428,7 +1428,7 @@
     "bbs.ui.forms.editors.modifiers.move_to_film": "Move to film/state",
     "bbs.ui.forms.editors.modifiers.move_to_film_tooltip": "Moves the modifier out of the form into this film/state at its current position. Keys, values and instance id are kept.",
     "bbs.ui.forms.editors.modifiers.move_to_form": "Move to form",
-    "bbs.ui.forms.editors.modifiers.move_to_form_tooltip": "Moves the modifier into the form's own stack at its current position. Keys, values and instance id are kept.",
+    "bbs.ui.forms.editors.modifiers.move_to_form_tooltip": "Moves the modifier into the form's own stack at its current position. A track aimed at one body part goes to that body part's form. Keys, values and instance id are kept.",
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modifier moved to the film/state. Keys were kept.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modifier moved to the form. Keys were kept.",
     "bbs.ui.forms.editors.modifiers.not_found": "Not found",

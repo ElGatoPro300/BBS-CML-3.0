@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifierBodyPartDemotion;
 import mchorse.bbs_mod.modifiers.ModifierBodyPartPromotion;
 import mchorse.bbs_mod.modifiers.ModifierOwnershipTransfer;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
@@ -2346,7 +2347,12 @@ public class UIModifiersTimelineView extends UIElement
 
     private void moveToForm(Form form, Modifier modifier, ModifierStack contextStack)
     {
-        ModifierOwnershipTransfer.moveContextToForm(form, contextStack, modifier);
+        /* A track aimed at one body part goes to that part's form; any other to the base form. */
+        if (!ModifierBodyPartDemotion.demote(form, contextStack, modifier, this.host.getModifierKeyframes()))
+        {
+            ModifierOwnershipTransfer.moveContextToForm(form, contextStack, modifier);
+        }
+
         this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FORM);
         this.afterStackChange();
     }

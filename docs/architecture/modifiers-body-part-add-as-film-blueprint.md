@@ -1,6 +1,6 @@
 # Modifiers — "Add to a body part" creates a film modifier
 
-> **Status:** **Signed off (answers 2026-10-18, §7).** **B0 ✅** (creation as film modifier); B1–B3 pending. Compile-verified, not checked in game.  
+> **Status:** **Signed off (answers 2026-10-18, §7).** **B0 ✅** (creation as film modifier), **B1 ✅** (Move to form into the body part's form); B2–B3 pending. Compile-verified, not checked in game.  
 > **Amends:** decision D2 of [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (creation in the nested form).  
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (owner moves), [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (body-part targets)
 
@@ -46,7 +46,7 @@ One phase per request; each compiles and is checked in game before the next.
 | Phase | Reasoning | Content | Check in game |
 |-------|-----------|---------|---------------|
 | **B0** ✅ | **Medium** | Picker returns the prefix; *Add to a body part…* creates a film modifier (Limb scope, `self` target); amend D2 in the nested blueprint. | The new track has the film icon, sits with the film tracks, Limbs label names the body part, the effect applies to that body part, undo removes it, the form asset is not modified. |
-| **B1** | **High** | Inverse retarget (zero-UI, isolated run) + *Move to form* routes body-part-targeted film tracks to the body part's form; root form otherwise. Keys and instance id kept; keyed `targets/` and `phase/limb/` channels renamed; bindings made relative; incompatible cases stay on the root path. | A film track aimed at a body part moves into that body part's region with the same effect and keys; undo restores it. |
+| **B1** ✅ | **High** | Inverse retarget (zero-UI, isolated run) + *Move to form* routes body-part-targeted film tracks to the body part's form; root form otherwise. Keys and instance id kept; keyed `targets/` and `phase/limb/` channels renamed; bindings made relative; incompatible cases stay on the root path. | A film track aimed at a body part moves into that body part's region with the same effect and keys; undo restores it. |
 | **B2** | **Medium** | *Move to film/state* for nested tracks (promotion without keys, retargeting, current context + keyed contexts); strings en / es. | A nested track becomes a film track with the same keys and effect; undo restores it; Clip-scope nested modifiers show no action. |
 | **B3** | **Low** | Docs, README, edge cases (§6), mark phases. | Pass over a replay with old nested modifiers and new film ones. |
 
@@ -70,6 +70,13 @@ Answers (2026-10-18):
 
 - `UIBodyPartPickerOverlayPanel` now hands back the tree node (form + chain prefix). `UIModifiersTimelineView#addBodyPartModifierType` creates the modifier on the context stack (unique instance id, no form write) and calls the new `ModifierBodyPartPromotion#aimAtBodyPart`: Limb scope with target `<prefix>self`; types without Limb scope keep their default scope.
 - The old `addNestedModifierType` (create in the nested form) is gone; nested stacks are only filled from the form editor on that form or by data saved earlier.
+
+### B1 implementation notes ✅
+
+- New zero-UI `ModifierBodyPartDemotion` (inverse of `ModifierBodyPartPromotion`). Eligible: Limb scope with every target inside the **same** body-part chain (none at root level). `demote` strips the chain prefix from the targets; a lone `self` becomes Form scope with no targets; `targets/` and `phase/limb/` channels are renamed without the prefix (in Form mode the `self` weights are dropped and the Limb scope weight becomes the Form weight); the same object is removed from the context stack, anchors cleared, and appended to that body part's form stack. Keys and instance id are kept.
+- *Move to form* tries the demotion first and falls back to the base-form insertion of O4 (several parts, root bones, Form / Replay / Clip scope, missing part).
+- Isolated run (`Check15`): prefix detection (single, nested chain, two parts, root mixed, empty), stripping, self-only, channel renames, foreign channels untouched, Form-mode weights. The part lookup and the stack moves need real `Form` objects and are verified by reading and compile only.
+- Limits: Replay-scope modifiers and Limb tracks that mix root and body-part targets stay on the base-form path; replay bindings are not rewritten (Limb scope does not use them); other contexts holding the same instance id are not touched.
 
 ## 8. Unverified assumptions
 

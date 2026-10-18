@@ -1428,7 +1428,7 @@
     "bbs.ui.forms.editors.modifiers.move_to_film": "Mover al film/state",
     "bbs.ui.forms.editors.modifiers.move_to_film_tooltip": "Saca el modificador del form y lo mueve a este film/state, en su posición actual. Se conservan las keys, los valores y el id de instancia.",
     "bbs.ui.forms.editors.modifiers.move_to_form": "Mover al form",
-    "bbs.ui.forms.editors.modifiers.move_to_form_tooltip": "Mueve el modificador a la pila propia del form, en su posición actual. Se conservan las keys, los valores y el id de instancia.",
+    "bbs.ui.forms.editors.modifiers.move_to_form_tooltip": "Mueve el modificador a la pila propia del form, en su posición actual. Una pista dirigida a un solo body part pasa al form de ese body part. Se conservan las keys, los valores y el id de instancia.",
     "bbs.ui.forms.editors.modifiers.moved_to_film": "Modificador movido al film/state. Se conservaron las keys.",
     "bbs.ui.forms.editors.modifiers.moved_to_form": "Modificador movido al form. Se conservaron las keys.",
     "bbs.ui.forms.editors.modifiers.not_found": "No encontrado",
