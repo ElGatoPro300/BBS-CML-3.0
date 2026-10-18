@@ -26,7 +26,6 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     private final Supplier<ModifierTrackListModel> model;
     private final Runnable onReorderCommitted;
-    private final Consumer<UIKeyframeElement> onHeaderSelect;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
     private Function<String, RegionLayout> regionLayout = (prefix) -> null;
@@ -47,13 +46,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
-        Runnable onReorderCommitted,
-        Consumer<UIKeyframeElement> onHeaderSelect
+        Runnable onReorderCommitted
     )
     {
         this.model = model;
         this.onReorderCommitted = onReorderCommitted;
-        this.onHeaderSelect = onHeaderSelect;
     }
 
     /**
@@ -244,19 +241,6 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         }
 
         return trackModel.visualIndexOf(id);
-    }
-
-    @Override
-    public boolean onHeaderSelect(UIKeyframeElement element)
-    {
-        if (this.onHeaderSelect == null || !this.applies(element))
-        {
-            return false;
-        }
-
-        this.onHeaderSelect.accept(element);
-
-        return true;
     }
 
     @Override

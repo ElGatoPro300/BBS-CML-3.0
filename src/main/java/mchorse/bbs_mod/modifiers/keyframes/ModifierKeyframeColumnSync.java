@@ -173,21 +173,50 @@ public final class ModifierKeyframeColumnSync
     /**
      * Ensure a package parent exists at {@code tick} (child move / insert bind).
      */
-    public static void ensureParentAt(
+    public static boolean ensureParentAt(
         ModifierKeyframeMaps maps,
         String instanceId,
         Modifier modifier,
         float tick
     )
     {
-        ensureKeyAt(maps, instanceId, modifier, PACKAGE_PARAM, tick);
+        return ensureKeyAt(maps, instanceId, modifier, PACKAGE_PARAM, tick);
+    }
+
+    /**
+     * Drops the package parent at {@code tick} when no dope child has a key
+     * there (used for parents seeded while a child is dragged across ticks).
+     */
+    public static void removeChildlessParentAt(
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        IModifierType type,
+        float tick
+    )
+    {
+        if (maps == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (String paramId : dopeParams(type))
+        {
+            if (hasKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick))
+            {
+                return;
+            }
+        }
+
+        removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)), tick);
     }
 
     /**
      * Ensure {@code paramId} has a key at {@code tick}, seeded with the value its
      * curve already has there (or the field default), so the curve is unchanged.
      */
-    public static void ensureKeyAt(
+    public static boolean ensureKeyAt(
         ModifierKeyframeMaps maps,
         String instanceId,
         Modifier modifier,
@@ -198,14 +227,14 @@ public final class ModifierKeyframeColumnSync
         if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null
             || paramId == null || paramId.isEmpty())
         {
-            return;
+            return false;
         }
 
         BaseValue enabledField = modifier.get(paramId);
 
         if (!(enabledField instanceof BaseKeyframeFactoryValue<?> factoryValue))
         {
-            return;
+            return false;
         }
 
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
@@ -215,7 +244,7 @@ public final class ModifierKeyframeColumnSync
 
         if (channel == null || hasKeyAt(channel, tick))
         {
-            return;
+            return false;
         }
 
         Object fallback = factoryValue.get();
@@ -230,7 +259,11 @@ public final class ModifierKeyframeColumnSync
         if (value != null)
         {
             channel.insert(tick, value, false);
+
+            return true;
         }
+
+        return false;
     }
 
     /**

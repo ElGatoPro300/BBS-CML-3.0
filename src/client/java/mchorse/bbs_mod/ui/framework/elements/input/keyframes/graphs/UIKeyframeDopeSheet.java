@@ -839,7 +839,10 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                             return true;
                         }
 
-                        if (!group.children.isEmpty() && this.isGroupFoldArrowHit(context, y, labelWidth))
+                        /* Clicking the title folds / unfolds the group, like any other group. */
+                        if (!group.children.isEmpty()
+                            && (this.isGroupFoldArrowHit(context, y, labelWidth)
+                                || context.mouseX < this.keyframes.area.x + labelWidth))
                         {
                             group.collapsed = !group.collapsed;
                             this.keyframes.notifyGroupCollapsed(group);
@@ -848,12 +851,6 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
                             return true;
                         }
 
-                        if (context.mouseX < this.keyframes.area.x + labelWidth && chrome.onHeaderSelect(group))
-                        {
-                            return true;
-                        }
-
-                        /* Header chrome owns the row; do not fold via title click. */
                         return true;
                     }
 

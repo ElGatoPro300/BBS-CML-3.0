@@ -94,6 +94,8 @@ public class UIModifiersTimelineView extends UIElement
     private ModifierKeyframeMaps lastMaps;
     private ModifierStack lastContextStack;
     private String lastFingerprint = "";
+    /** Parents ({@code instanceId@tick}) seeded under a child while it is being dragged. */
+    private final Set<String> dragSeededParents = new HashSet<>();
     /** Rebuild sheets without clearing {@link #lastFingerprint} (avoids {@code resetView} zoom). */
     private boolean forceSheetRebuild;
     private UIModifierPanel boundTimelineInspector;
@@ -119,8 +121,7 @@ public class UIModifiersTimelineView extends UIElement
         this.trackModel = new ModifierTrackListModel();
         this.headerChrome = new ModifierTrackHeaderChrome(
             () -> this.trackModel,
-            this::afterStackChange,
-            this::openModifierInspectorFromHeader
+            this::afterStackChange
         );
         this.headerChrome.setWriteGuard((write) -> this.host.editForm(write));
 
@@ -1428,34 +1429,6 @@ public class UIModifiersTimelineView extends UIElement
     }
 
     /**
-     * Label-strip click on a modifier track (no keyframe required): mount the
-     * type inspector on the shared edit target.
-     */
-    private void openModifierInspectorFromHeader(UIKeyframeElement element)
-    {
-        String instanceId = null;
-
-        if (element instanceof ModifierTrackGroup group)
-        {
-            instanceId = group.instanceId;
-        }
-        else if (element instanceof UIKeyframeSheet sheet)
-        {
-            instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
-        }
-
-        boolean commonOnly = instanceId != null && !this.isTrackGroupCollapsed(instanceId);
-        UIElement panel = this.asScrollableSidePanel(
-            this.createModifierInspectorForInstance(instanceId, commonOnly)
-        );
-
-        if (panel != null)
-        {
-            this.keyframeEditor.showEditPanel(panel);
-        }
-    }
-
-    /**
      * Same chrome as the form editor, but animatable params write keys via
      * {@link ModifierAnimatableSink} (form defaults stay intact).
      */
@@ -1470,11 +1443,6 @@ public class UIModifiersTimelineView extends UIElement
 
         String instanceId = ModifierKeyframePaths.extractInstanceId(sheet.id);
 
-        return this.createModifierInspectorForInstance(instanceId, false);
-    }
-
-    private UIElement createModifierInspectorForInstance(String instanceId)
-    {
         return this.createModifierInspectorForInstance(instanceId, false);
     }
 
@@ -1786,9 +1754,21 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
         if (!ModifierKeyframeColumnSync.isColumnAnchorParam(paramId))
         {
-            ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
+            /* A parent seeded for the previous frame of this drag goes away once its child left. */
+            String previous = instanceId + "@" + sourceTick;
+
+            if (this.dragSeededParents.remove(previous))
+            {
+                ModifierKeyframeColumnSync.removeChildlessParentAt(maps, instanceId, type, sourceTick);
+            }
+
+            if (ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick))
+            {
+                this.dragSeededParents.add(instanceId + "@" + destTick);
+            }
         }
 
         if (dirty)
@@ -1821,6 +1801,8 @@ public class UIModifiersTimelineView extends UIElement
      */
     private void finalizeModifierColumnMerges()
     {
+        this.dragSeededParents.clear();
+
         ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
 
         if (maps == null || this.keyframeEditor == null || this.keyframeEditor.view.getGraph() == null)
