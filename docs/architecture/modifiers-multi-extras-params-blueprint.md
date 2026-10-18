@@ -1,6 +1,6 @@
 # Modifiers — several parameters with per-target tracks
 
-> **Status:** **Signed off (answers 2026-10-18, §7).** **E0 ✅** (path layer + collectors); E1–E3 pending. Compile-verified and isolated-run, not checked in game.  
+> **Status:** **Signed off (answers 2026-10-18, §7).** **E0 ✅** (path layer + collectors), **E1 ✅** (`getPerTargetParams`, builder / fingerprint / sink / expander); E2–E3 pending. Compile-verified and isolated-run, not checked in game.  
 > **Builds on:** "Parameter with extras" in [modifiers-shake-phase-blueprint.md](modifiers-shake-phase-blueprint.md) (`IModifierType#getExtrasParam`).
 
 ---
@@ -46,7 +46,7 @@ One phase per request; each compiles and is checked in game before the next.
 | Phase | Reasoning | Content | Check |
 |-------|-----------|---------|-------|
 | **E0** ✅ | **High** | Path layer and collectors generalised with the legacy `phase/` mapping; wrappers keep every current caller compiling; isolated run: legacy ids parse to param `phase`, new ids round-trip, no collisions with `mask/`, `scope/`, `targets/`, `replay/`. | No behaviour change; old data loads. |
-| **E1** | **Medium** | `getExtrasParams()`, builder / fingerprint / sink / expander for several params, subgroup + fold key per param; Shake migrated to the list API. | Shake looks and behaves as before; a test type with two extras params shows two subgroups. |
+| **E1** ✅ | **Medium** | `getExtrasParams()`, builder / fingerprint / sink / expander for several params, subgroup + fold key per param; Shake migrated to the list API. | Shake looks and behaves as before; a test type with two extras params shows two subgroups. |
 | **E2** | **Medium–High** | Operations (promotion, demotion, re-link, companion copy / move / remove) over all extras namespaces; isolated run with two params. | Move to film / body part, re-link and remove keep every extras track of every param. |
 | **E3** | **Low** | Docs, README, remove wrappers that nothing uses, mark phases. | Full pass on a Shake with limb and binding phase extras. |
 
@@ -69,4 +69,12 @@ Answers (2026-10-18):
 - `ModifierKeyframePaths`: generic per-target builders / parsers (see §3) with the reserved-segment rule in `isInvalidParam`; `phase*` builders, predicates and extractors delegate with `phase`, so every saved channel id is unchanged.
 - New `ModifierPerTargetTracks` (resolvers, `collectVisibleLimbPaths`, `collectVisibleBindingIds`, `collectVisibleBindingBones`, all with a `param` argument); `ModifierPhaseExtras` is now a wrapper with `phase`, so no caller changed.
 - Isolated run (`Check16`): legacy ids identical, generic ids round-trip, two params do not see each other's channels, reserved / slash param ids rejected, `scope/limb`, `targets/…limb…`, plain, general-phase and replay paths are not per-target.
-- `getExtrasParam()` (Shake `phase`) is still the single-param API; E1 replaces it with `getPerTargetParams()`.
+
+### E1 implementation notes ✅
+
+- `IModifierType#getExtrasParam()` is replaced by `getPerTargetParams()` (list, default empty); Shake returns `["phase"]`. Invalid ids (reserved names, slashes) and ids that are not dope params are ignored by the builder.
+- `ModifierKeyframeSheetBuilder`: one pass per declared param builds its limb / binding / bone tracks (`perTargetSheets`); a param with none stays a plain child, one with at least one gets its own subgroup (`appendPerTargetSubgroup`, titled with `getAnimatableParamLabel(param)`). `ModifierCompanionTrackGroup.perTarget(instanceId, param, …)` folds under the param id, so `phase` keeps its historical fold key.
+- `UIModifiersTimelineView` fingerprint adds `P<param>/…` and `B<param>/…` for every declared param; the former `isPhaseExtraPath` checks are now `isPerTargetPath` (any param), also in the sink and the cache expander (`isPerTargetParam` for relative ids).
+- Compile-verified only; the builder needs the client. Moving, copying and removing companion keys, promotion, demotion and re-link still only know `phase` channels: that is E2.
+- Known gap until E2: the companion move / remove / copy helpers use `isPerTargetPath` as a yes/no test, so they already skip every param's tracks, but the *copy* seed (`ModifierKeyframeCompanionCopy`) and the three rename operations only handle `phase`.
+

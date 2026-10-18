@@ -262,8 +262,8 @@ Each phase should compile and be playable in isolation where noted.
 
 ## Parameter with extras (generic concept)
 
-`IModifierType#getExtrasParam()` names the dope param that can have **extras**: more tracks of the same kind per limb (`phase/limb/<id>`) and per Replay binding (`phase/bindings/<id>[/bones/<bone>]`). Default is none; Shake returns `phase`.
+`IModifierType#getPerTargetParams()` lists the dope params that can have **per-target tracks** (superseding the single `getExtrasParam()`): more tracks of the same kind per limb (`phase/limb/<id>`) and per Replay binding (`phase/bindings/<id>[/bones/<bone>]`). Default is none; Shake returns `["phase"]`. Several params are allowed; each gets its own subgroup (see [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md)).
 
 - **Timeline rule** (`ModifierKeyframeSheetBuilder`): the param is a plain child track, in parameter order, while it is the only track of its kind. With one or more extras it moves into one subgroup together with them (subgroup title and extra labels use the param's own label, `IModifierClientDescriptor#getAnimatableParamLabel`).
-- **Adding a modifier type with extras:** list the param in `getDopeTrackParams()` and return its id from `getExtrasParam()`. Nothing else in the builder depends on the name `phase`.
-- **Known limits:** the extras channel paths still live under the fixed `phase/` namespace of the instance (`ModifierKeyframePaths`, `ModifierPhaseExtras`, the animatable sink, the promotion / demotion / re-link renames), so a type can have **one** such param; a second one would need the namespace to carry the param id. The fold key and enum of the subgroup (`Kind.PHASE`) keep their historical name.
+- **Adding a modifier type with per-target tracks:** list the param in `getDopeTrackParams()` and return its id from `getPerTargetParams()`. Nothing else in the builder depends on the name `phase`.
+- **Namespace:** the channels of a param live under `<param>/limb/…` and `<param>/bindings/…` (for `phase` exactly the original ids).

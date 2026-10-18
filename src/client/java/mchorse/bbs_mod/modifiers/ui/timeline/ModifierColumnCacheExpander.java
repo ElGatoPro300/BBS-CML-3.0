@@ -160,7 +160,7 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
                     && !ModifierKeyframePaths.isMaskPath(path)
                     && !ModifierKeyframePaths.isTargetPath(path)
                     && !ModifierKeyframePaths.isReplayPath(path)
-                    && !ModifierKeyframePaths.isPhaseExtraPath(path))
+                    && !ModifierKeyframePaths.isPerTargetPath(path))
                 {
                     return;
                 }
@@ -269,7 +269,7 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
                 && !ModifierKeyframePaths.isMaskPath(path)
                 && !ModifierKeyframePaths.isTargetPath(path)
                 && !ModifierKeyframePaths.isReplayPath(path)
-                && !ModifierKeyframePaths.isPhaseExtraPath(path))
+                && !ModifierKeyframePaths.isPerTargetPath(path))
             {
                 return;
             }
@@ -303,7 +303,7 @@ public final class ModifierColumnCacheExpander implements UIKeyframes.CacheSheet
         if (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
-            || paramId.startsWith("phase/")
+            || ModifierKeyframePaths.isPerTargetParam(paramId)
             || paramId.startsWith("replay/"))
         {
             return false;

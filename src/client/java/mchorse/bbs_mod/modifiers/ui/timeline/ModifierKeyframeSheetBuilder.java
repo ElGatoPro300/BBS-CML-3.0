@@ -8,7 +8,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeColumnSync;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -36,7 +36,9 @@ import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Function;
 
@@ -206,16 +208,24 @@ public final class ModifierKeyframeSheetBuilder
             group.packageSheet = packageSheet;
         }
 
-        String extrasParam = type == null ? "" : type.getExtrasParam();
-        IKey extrasLabel = descriptor != null ? descriptor.getAnimatableParamLabel(extrasParam) : IKey.constant(extrasParam);
-        List<UIKeyframeSheet> phaseExtras = !extrasParam.isEmpty() && dopeParams.contains(extrasParam)
-            ? phaseExtraSheets(modInstance, maps, color, form, extrasLabel)
-            : List.of();
+        /* Per-target params that have more than their general track: param -> extra tracks. */
+        Map<String, List<UIKeyframeSheet>> perTarget = new LinkedHashMap<>();
+
+        for (String param : perTargetParams(type, dopeParams))
+        {
+            IKey label = descriptor != null ? descriptor.getAnimatableParamLabel(param) : IKey.constant(param);
+            List<UIKeyframeSheet> extras = perTargetSheets(modInstance, maps, color, form, label, param);
+
+            if (!extras.isEmpty())
+            {
+                perTarget.put(param, extras);
+            }
+        }
 
         for (String paramId : dopeParams)
         {
-            /* With extra phase tracks the general phase nests under the Phase subgroup. */
-            if (paramId.equals(extrasParam) && !phaseExtras.isEmpty())
+            /* With per-target tracks the general track nests under that param's subgroup. */
+            if (perTarget.containsKey(paramId))
             {
                 continue;
             }
@@ -230,7 +240,16 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        appendPhaseSubgroup(group, modInstance, maps, extrasParam, extrasLabel, phaseExtras, descriptor, color, layout);
+        for (Map.Entry<String, List<UIKeyframeSheet>> tracks : perTarget.entrySet())
+        {
+            IKey label = descriptor != null
+                ? descriptor.getAnimatableParamLabel(tracks.getKey())
+                : IKey.constant(tracks.getKey());
+
+            appendPerTargetSubgroup(
+                group, modInstance, maps, tracks.getKey(), label, tracks.getValue(), descriptor, color, layout
+            );
+        }
 
         if (showCompanionTracks)
         {
@@ -241,29 +260,53 @@ public final class ModifierKeyframeSheetBuilder
     }
 
     /**
-     * Always-visible Phase bucket (Shake dope param {@code phase} + limb extras).
-     * Independent of {@link BBSSettings#modifiersShowCompanionTracks}.
+     * Declared per-target params that are also dope tracks of the type (valid ids only).
      */
-    private static void appendPhaseSubgroup(
+    private static List<String> perTargetParams(IModifierType type, List<String> dopeParams)
+    {
+        List<String> out = new ArrayList<>();
+
+        if (type == null)
+        {
+            return out;
+        }
+
+        for (String param : type.getPerTargetParams())
+        {
+            if (!ModifierKeyframePaths.isInvalidParam(param) && dopeParams.contains(param))
+            {
+                out.add(param);
+            }
+        }
+
+        return out;
+    }
+
+    /**
+     * Always-visible subgroup of one per-target param (Shake {@code phase}): the
+     * general track plus its limb / binding tracks. Independent of
+     * {@link BBSSettings#modifiersShowCompanionTracks}.
+     */
+    private static void appendPerTargetSubgroup(
         ModifierTrackGroup group,
         Modifier modInstance,
         ModifierKeyframeMaps maps,
-        String extrasParam,
-        IKey extrasLabel,
+        String param,
+        IKey label,
         List<UIKeyframeSheet> extraSheets,
         IModifierClientDescriptor descriptor,
         int color,
         ValueEditorLayout layout
     )
     {
-        if (extrasParam.isEmpty() || extraSheets.isEmpty())
+        if (extraSheets.isEmpty())
         {
             return;
         }
 
-        /* The general phase is a plain child while it is alone (see buildGroup). */
+        /* The general track is a plain child while it is alone (see buildGroup). */
         UIKeyframeSheet phaseSheet = createParamSheet(
-            modInstance, maps, extrasParam, descriptor, color, true, null
+            modInstance, maps, param, descriptor, color, true, null
         );
         String instanceId = modInstance.instanceId.get();
 
@@ -274,14 +317,11 @@ public final class ModifierKeyframeSheetBuilder
             return;
         }
 
-        ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
-            instanceId,
-            ModifierCompanionTrackGroup.Kind.PHASE,
-            extrasLabel,
-            color
+        ModifierCompanionTrackGroup phaseGroup = ModifierCompanionTrackGroup.perTarget(
+            instanceId, param, label, color
         );
 
-        /* Open by default so Phase is discoverable with companions off. */
+        /* Open by default so the subgroup is discoverable with companions off. */
         phaseGroup.collapsed = layout != null
             && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
 
@@ -299,28 +339,29 @@ public final class ModifierKeyframeSheetBuilder
     }
 
     /**
-     * Phase tracks besides the general one: per limb and per replay binding
-     * (and binding bone).
+     * Tracks of {@code param} besides the general one: per limb and per replay
+     * binding (and binding bone).
      */
-    private static List<UIKeyframeSheet> phaseExtraSheets(
+    private static List<UIKeyframeSheet> perTargetSheets(
         Modifier modInstance,
         ModifierKeyframeMaps maps,
         int color,
         Form form,
-        IKey extrasLabel
+        IKey extrasLabel,
+        String param
     )
     {
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         List<UIKeyframeSheet> extraSheets = new ArrayList<>();
 
-        for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
-            maps, instanceId, modInstance.targetFilter.targets.get()
+        for (String limbPath : ModifierPerTargetTracks.collectVisibleLimbPaths(
+            maps, instanceId, param, modInstance.targetFilter.targets.get()
         ))
         {
             UIKeyframeSheet sheet = createFloatSheet(
                 maps,
-                ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
+                ModifierKeyframePaths.perTargetLimbPath(instanceId, bank, param, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     extrasLabel,
                     IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
@@ -334,12 +375,12 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        for (String bindingId : ModifierPhaseExtras.collectVisibleBindingIds(modInstance, maps))
+        for (String bindingId : ModifierPerTargetTracks.collectVisibleBindingIds(modInstance, maps, param))
         {
             IKey bindingLabel = phaseBindingLabel(modInstance, bindingId);
             UIKeyframeSheet bindingSheet = createFloatSheet(
                 maps,
-                ModifierKeyframePaths.phaseBindingPath(instanceId, bank, bindingId),
+                ModifierKeyframePaths.perTargetBindingPath(instanceId, bank, param, bindingId),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                     extrasLabel,
                     bindingLabel
@@ -359,13 +400,13 @@ public final class ModifierKeyframeSheetBuilder
                 continue;
             }
 
-            for (String bone : ModifierPhaseExtras.collectVisibleBindingBones(
-                binding, maps, instanceId
+            for (String bone : ModifierPerTargetTracks.collectVisibleBindingBones(
+                binding, maps, instanceId, param
             ))
             {
                 UIKeyframeSheet boneSheet = createFloatSheet(
                     maps,
-                    ModifierKeyframePaths.phaseBindingBonePath(instanceId, bank, bindingId, bone),
+                    ModifierKeyframePaths.perTargetBindingBonePath(instanceId, bank, param, bindingId, bone),
                     UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
                         extrasLabel,
                         UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(

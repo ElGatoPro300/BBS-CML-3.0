@@ -18,7 +18,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierPhaseExtras;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierPerTargetTracks;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
@@ -1074,17 +1074,22 @@ public class UIModifiersTimelineView extends UIElement
                 builder.append('T').append(limbPath).append('\n');
             }
 
-            for (String limbPath : ModifierPhaseExtras.collectVisibleLimbPaths(
-                maps, id, entry.modifier().targetFilter.targets.get()
-            ))
-            {
-                builder.append('P').append(limbPath).append('\n');
-            }
+            IModifierType modifierType = ModifierRegistry.INSTANCE.get(entry.modifier().getType());
 
-            /* Sorted set — detects add/remove of phase-visible bindings. */
-            for (String bindingId : ModifierPhaseExtras.collectVisibleBindingIds(entry.modifier(), maps))
+            for (String param : modifierType == null ? List.<String>of() : modifierType.getPerTargetParams())
             {
-                builder.append('B').append(bindingId).append('\n');
+                for (String limbPath : ModifierPerTargetTracks.collectVisibleLimbPaths(
+                    maps, id, param, entry.modifier().targetFilter.targets.get()
+                ))
+                {
+                    builder.append('P').append(param).append('/').append(limbPath).append('\n');
+                }
+
+                /* Sorted set — detects add/remove of per-target bindings. */
+                for (String bindingId : ModifierPerTargetTracks.collectVisibleBindingIds(entry.modifier(), maps, param))
+                {
+                    builder.append('B').append(param).append('/').append(bindingId).append('\n');
+                }
             }
 
             /* List order — ↑↓ in the inspector must rebuild Bindings companions. */
@@ -1335,7 +1340,7 @@ public class UIModifiersTimelineView extends UIElement
             || ModifierKeyframePaths.isScopePath(sheet.id)
             || ModifierKeyframePaths.isTargetPath(sheet.id)
             || ModifierKeyframePaths.isReplayPath(sheet.id)
-            || ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
+            || ModifierKeyframePaths.isPerTargetPath(sheet.id))
         {
             return false;
         }
@@ -1380,7 +1385,7 @@ public class UIModifiersTimelineView extends UIElement
     /** Shake Phase extras ({@code phase/limb/…}, later bindings): unbounded factory-only. */
     private boolean isExpandedPhaseExtraSheet(UIKeyframeSheet sheet)
     {
-        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
+        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isPerTargetPath(sheet.id))
         {
             return false;
         }
@@ -1967,7 +1972,7 @@ public class UIModifiersTimelineView extends UIElement
         if (ModifierKeyframePaths.isMaskPath(sheet.id)
             || ModifierKeyframePaths.isScopePath(sheet.id)
             || ModifierKeyframePaths.isTargetPath(sheet.id)
-            || ModifierKeyframePaths.isPhaseExtraPath(sheet.id))
+            || ModifierKeyframePaths.isPerTargetPath(sheet.id))
         {
             this.ensureParentForCompanionInsert(maps, modifier, instanceId, tick);
             this.host.onModified();
@@ -2047,7 +2052,7 @@ public class UIModifiersTimelineView extends UIElement
             && !ModifierKeyframePaths.isScopePath(sheet.id)
             && !ModifierKeyframePaths.isTargetPath(sheet.id)
             && !ModifierKeyframePaths.isReplayPath(sheet.id)
-            && !ModifierKeyframePaths.isPhaseExtraPath(sheet.id);
+            && !ModifierKeyframePaths.isPerTargetPath(sheet.id);
     }
 
     /**

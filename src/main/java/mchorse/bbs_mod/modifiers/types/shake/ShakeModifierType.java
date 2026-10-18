@@ -50,9 +50,9 @@ public class ShakeModifierType implements IModifierType
     }
 
     @Override
-    public String getExtrasParam()
+    public List<String> getPerTargetParams()
     {
-        return "phase";
+        return List.of("phase");
     }
 
     @Override

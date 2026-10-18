@@ -130,7 +130,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             && !paramId.startsWith("scope/")
             && !paramId.startsWith("targets/")
             && !paramId.startsWith("replay/")
-            && !paramId.startsWith("phase/"))
+            && !ModifierKeyframePaths.isPerTargetParam(paramId))
         {
             return;
         }
@@ -266,7 +266,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
             || paramId.startsWith("replay/")
-            || paramId.startsWith("phase/")))
+            || ModifierKeyframePaths.isPerTargetParam(paramId)))
         {
             this.keyframes.ensureCachedChannels(List.of(channel));
         }
@@ -343,21 +343,9 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return ModifierKeyframePaths.targetPath(instanceId, bank, paramId.substring("targets/".length()));
         }
 
-        if ("phase".equals(paramId))
+        if (ModifierKeyframePaths.isPerTargetParam(paramId))
         {
-            return ModifierKeyframePaths.phasePath(instanceId, bank);
-        }
-
-        if (paramId.startsWith("phase/limb/"))
-        {
-            return ModifierKeyframePaths.phaseLimbPath(
-                instanceId, bank, paramId.substring("phase/limb/".length())
-            );
-        }
-
-        if (paramId.startsWith("phase/"))
-        {
-            /* Relative phase extras (limb/bindings) already encoded after bank. */
+            /* Relative per-target ids (<param>/limb|bindings/…) are already encoded after the bank. */
             return ModifierKeyframePaths.bankPrefix(instanceId, bank) + paramId;
         }
 
@@ -374,12 +362,12 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return this.maps.getOrCreate(path, factoryValue.getFactory());
         }
 
-        /* mask/*, scope/*, targets/*, replay/*, and phase/* extras use float. */
+        /* mask/*, scope/*, targets/*, replay/*, and per-target tracks use float. */
         if (paramId.startsWith("mask/")
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
             || paramId.startsWith("replay/")
-            || paramId.startsWith("phase/"))
+            || ModifierKeyframePaths.isPerTargetParam(paramId))
         {
             return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }

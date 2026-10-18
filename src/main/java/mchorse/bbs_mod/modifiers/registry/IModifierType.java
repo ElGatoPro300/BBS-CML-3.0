@@ -40,19 +40,20 @@ public interface IModifierType
     }
 
     /**
-     * The dope param that can have <em>extras</em>: additional tracks of the same
-     * kind per limb ({@code phase/limb/…}) and per Replay binding
-     * ({@code phase/bindings/…}). The timeline shows the param as a plain child
-     * track while it is alone and groups it with its extras (one subgroup, titled
-     * with the param's label) once there are two or more tracks. Extras channels
-     * live in the instance's {@code phase/} namespace, so a type has at most one
-     * such param.
+     * Dope params that can be keyed <em>per target</em>: additional tracks of the
+     * same param per limb ({@code <param>/limb/…}) and per Replay binding
+     * ({@code <param>/bindings/…}). For each one the timeline shows the param as
+     * a plain child track while it is alone, and groups it with its per-target
+     * tracks (one subgroup, titled with the param's label) once there are two or
+     * more tracks. Types declare them when they are registered.
      *
-     * @return a member of {@link #getDopeTrackParams()}, or an empty string for none (default)
+     * @return members of {@link #getDopeTrackParams()} (not a reserved name such
+     *         as {@code mask}, {@code scope}, {@code targets}, {@code replay});
+     *         empty by default
      */
-    public default String getExtrasParam()
+    public default List<String> getPerTargetParams()
     {
-        return "";
+        return Collections.emptyList();
     }
 
     /**

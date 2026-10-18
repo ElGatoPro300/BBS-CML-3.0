@@ -70,7 +70,7 @@ public final class ModifierKeyframeCompanionMove
                 && !ModifierKeyframePaths.isMaskPath(path)
                 && !ModifierKeyframePaths.isTargetPath(path)
                 && !ModifierKeyframePaths.isReplayPath(path)
-                && !ModifierKeyframePaths.isPhaseExtraPath(path))
+                && !ModifierKeyframePaths.isPerTargetPath(path))
             {
                 return;
             }

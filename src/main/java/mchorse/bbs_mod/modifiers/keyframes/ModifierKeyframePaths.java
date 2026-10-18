@@ -488,7 +488,23 @@ public final class ModifierKeyframePaths
      */
     public static String perTargetParamOf(String path)
     {
-        String relative = extractParamId(path);
+        return perTargetParamOfRelative(extractParamId(path));
+    }
+
+    /** Whether a relative param id ({@code sway/limb/…}) is a per-target channel. */
+    public static boolean isPerTargetParam(String relative)
+    {
+        return !perTargetParamOfRelative(relative).isEmpty();
+    }
+
+    /** Param owning a relative per-target id, or an empty string. */
+    public static String perTargetParamOfRelative(String relative)
+    {
+        if (relative == null)
+        {
+            return "";
+        }
+
         int slash = relative.indexOf('/');
 
         if (slash <= 0)
@@ -632,14 +648,6 @@ public final class ModifierKeyframePaths
     public static boolean isGeneralPhasePath(String path)
     {
         return PHASE_SEGMENT.equals(extractParamId(path));
-    }
-
-    /** Nested {@code phase/…} extras (limb / bindings), not the general {@code phase} param. */
-    public static boolean isPhaseExtraPath(String path)
-    {
-        String param = extractParamId(path);
-
-        return param.startsWith(PHASE_SEGMENT + SEPARATOR);
     }
 
     public static boolean isPhaseLimbPath(String path)

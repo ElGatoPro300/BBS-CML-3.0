@@ -16,8 +16,8 @@ public class ModifierCompanionTrackGroup extends UIKeyframeGroup
         MASKS(ModifiersConstants.TRACK_FOLD_MASKS),
         LIMBS(ModifiersConstants.TRACK_FOLD_LIMBS),
         BINDINGS(ModifiersConstants.TRACK_FOLD_BINDINGS),
-        /** Shake Phase — not gated by show-companion-tracks. */
-        PHASE(ModifiersConstants.TRACK_FOLD_PHASE);
+        /** Per-target tracks of one param (fold suffix = the param id) — not gated by show-companion-tracks. */
+        PER_TARGET("");
 
         public final String foldSuffix;
 
@@ -29,19 +29,32 @@ public class ModifierCompanionTrackGroup extends UIKeyframeGroup
 
     public final String instanceId;
     public final Kind kind;
+    private final String foldSuffix;
 
     public ModifierCompanionTrackGroup(String instanceId, Kind kind, IKey title, int color)
+    {
+        this(instanceId, kind, kind.foldSuffix, title, color);
+    }
+
+    /** Per-target subgroup of {@code param}; {@code phase} keeps its historical fold key. */
+    public static ModifierCompanionTrackGroup perTarget(String instanceId, String param, IKey title, int color)
+    {
+        return new ModifierCompanionTrackGroup(instanceId, Kind.PER_TARGET, param, title, color);
+    }
+
+    private ModifierCompanionTrackGroup(String instanceId, Kind kind, String foldSuffix, IKey title, int color)
     {
         super(title);
 
         this.instanceId = instanceId;
         this.kind = kind;
+        this.foldSuffix = foldSuffix;
         this.color = color;
         this.collapsed = true;
     }
 
     public String foldKey()
     {
-        return ModifiersConstants.modifierSubgroupFoldKey(this.instanceId, this.kind.foldSuffix);
+        return ModifiersConstants.modifierSubgroupFoldKey(this.instanceId, this.foldSuffix);
     }
 }
