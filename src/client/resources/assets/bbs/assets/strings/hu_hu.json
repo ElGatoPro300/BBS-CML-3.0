@@ -1422,7 +1422,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Fehérlista",
     "bbs.ui.forms.editors.modifiers.not_found": "Nem található",
     "bbs.ui.forms.editors.modifiers.phase": "Fázis",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "A rázkódás hullámának additív eltolása (a hullámszöghöz adódik; a veremindex fázisa megmarad).",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "A rázkódás hullámának additív eltolása (a hullámszöghöz adódik). Azonos rázkódások szétcsúsztatására használható.",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "A módosító áthelyezve azokba a film/state kontextusokba, ahol még vannak kulcsok.",
     "bbs.ui.forms.editors.modifiers.remove": "Eltávolítás",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Húzd az átrendezéshez (felül = első). A sorrend a compose módját változtatja (forgatásnál és skálázásnál számít, a csak eltolásos Shake-eknél nem). Form/film húzás bake nélkül viszi a tulajdont; „Hozzáadás a form alaphoz” süti a playheadet.",

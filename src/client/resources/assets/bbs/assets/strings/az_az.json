@@ -1422,7 +1422,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Ağ siyahı",
     "bbs.ui.forms.editors.modifiers.not_found": "Tapılmadı",
     "bbs.ui.forms.editors.modifiers.phase": "Faza",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Silkələnmə dalğasının əlavə ofseti (dalğa bucağına əlavə olunur; yığın indeks fazası saxlanılır).",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Silkələnmə dalğasının əlavə ofseti (dalğa bucağına əlavə olunur). Eyni silkələnmələrin sinxronluğunu pozmaq üçün istifadə edin.",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Dəyişdirici hələ key-ləri olan film/state kontekstlərinə köçürüldü.",
     "bbs.ui.forms.editors.modifiers.remove": "Sil",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Yenidən sıralamaq üçün sürükləyin (yuxarı = əvvəl). Sıra compose üsulunu dəyişir (fırlanma və miqyasda əhəmiyyətlidir, yalnız yerdəyişmə edən Shake-lərdə yox). Form/film sürüklemek bake olmadan sahibliyi ötürür; Form bazasına əlavə playhead-i bake edir.",

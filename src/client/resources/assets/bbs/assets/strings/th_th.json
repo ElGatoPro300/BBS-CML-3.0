@@ -1422,7 +1422,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "รายการอนุญาต",
     "bbs.ui.forms.editors.modifiers.not_found": "ไม่พบ",
     "bbs.ui.forms.editors.modifiers.phase": "เฟส",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "การชดเชยแบบบวกของคลื่นสั่น (บวกเข้ามุมคลื่น; คงเฟสตามลำดับสแต็กไว้)",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "การชดเชยแบบบวกของคลื่นสั่น (บวกเข้ามุมคลื่น) ใช้เพื่อทำให้การสั่นที่เหมือนกันไม่ตรงจังหวะกัน",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "ย้ายม็อดดิฟายเออร์ไปยังบริบท film/state ที่ยังมีคีย์อยู่",
     "bbs.ui.forms.editors.modifiers.remove": "ลบ",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "ลากเพื่อเรียงใหม่ (บน = ก่อน) ลำดับเปลี่ยนวิธี compose (มีผลกับการหมุนและสเกล แต่ไม่มีผลกับ Shake ที่เลื่อนตำแหน่งอย่างเดียว) ลาก form/film โอนเจ้าของโดยไม่เบก ใช้เพิ่มไปยังฟอร์มฐานเพื่อเบก playhead",

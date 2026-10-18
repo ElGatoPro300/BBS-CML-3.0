@@ -1427,7 +1427,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista blanca",
     "bbs.ui.forms.editors.modifiers.not_found": "No encontrado",
     "bbs.ui.forms.editors.modifiers.phase": "Fase",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Desfase aditivo de la onda de shake (se suma al ángulo de la onda; se mantiene la fase por índice del stack).",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Desfase aditivo de la onda de shake (se suma al ángulo de la onda). Úsalo para desincronizar shakes idénticos.",
     "bbs.ui.forms.editors.modifiers.preview.restart": "Reiniciar preview",
     "bbs.ui.forms.editors.modifiers.preview.tick_label": "Tick real:",
     "bbs.ui.forms.editors.modifiers.preview.window": "Longitud de la barra (ticks)",

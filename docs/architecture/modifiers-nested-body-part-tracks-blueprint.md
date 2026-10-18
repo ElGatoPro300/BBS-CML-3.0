@@ -112,7 +112,7 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Timeline context menu gains **"Add to a body part…"**, shown outside the Clip workspace when the replay form has at least one body part with a form. It opens `UIBodyPartPickerOverlayPanel` (the read-only `UIFormTreeSelector` in an overlay; the owner row is dimmed and not selectable). Picking a form closes the overlay and opens the usual type picker with that form's capabilities; the new modifier is added to the nested form's own stack with an id unique across the tree and appears in its region group.
 - `UIModifierPanel#setBodyPartOwner` is set by the timeline for NESTED tracks: scope cycling skips Replay (Form and Limb only until Ph5). A nested modifier that already has Replay scope keeps showing it.
 - Strings (en/es): `add_to_body_part`, `pick_body_part`.
-- Known stale text: `phase_tooltip` still mentions the removed stack-index phase in all locales.
+- `phase_tooltip` no longer mentions the removed stack-index phase (reworded in all 22 locales).
 
 ---
 

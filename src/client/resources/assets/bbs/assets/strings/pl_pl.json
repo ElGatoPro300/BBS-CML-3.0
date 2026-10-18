@@ -1422,7 +1422,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Biała lista",
     "bbs.ui.forms.editors.modifiers.not_found": "Nie znaleziono",
     "bbs.ui.forms.editors.modifiers.phase": "Faza",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Addytywne przesunięcie fali shake (dodawane do kąta fali; faza indeksu stosu jest zachowana).",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Addytywne przesunięcie fali shake (dodawane do kąta fali). Użyj go, aby rozsynchronizować identyczne shake’i.",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modyfikator przeniesiony do kontekstów film/state, które nadal mają klucze.",
     "bbs.ui.forms.editors.modifiers.remove": "Usuń",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Przeciągnij, by zmienić kolejność (góra = pierwsze). Kolejność zmienia sposób compose (ma znaczenie dla obrotu i skali, nie dla Shake tylko z przesunięciem). Przeciąganie form/film przenosi własność bez wypalania; „Dodaj do bazy” wypala playhead.",

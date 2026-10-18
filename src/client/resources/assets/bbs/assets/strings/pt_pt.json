@@ -1422,7 +1422,7 @@
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista branca",
     "bbs.ui.forms.editors.modifiers.not_found": "Não encontrado",
     "bbs.ui.forms.editors.modifiers.phase": "Fase",
-    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Deslocamento aditivo da onda de shake (somado ao ângulo; a fase do índice do stack é mantida).",
+    "bbs.ui.forms.editors.modifiers.phase_tooltip": "Deslocamento aditivo da onda de shake (somado ao ângulo). Use para dessincronizar shakes idênticos.",
     "bbs.ui.forms.editors.modifiers.promoted_to_context": "Modificador movido para contextos de film/state que ainda têm keys.",
     "bbs.ui.forms.editors.modifiers.remove": "Remover",
     "bbs.ui.forms.editors.modifiers.reorder_hint": "Arraste para reordenar (topo = primeiro). A ordem muda o compose (importa para rotação e escala, não para Shakes só de translação). Arrastar form/film transfere propriedade sem bake; use Adicionar à base para bake do playhead.",
