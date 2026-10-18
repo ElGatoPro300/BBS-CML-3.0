@@ -82,7 +82,7 @@ looks the same.
 
 ## Modifiers stored in a body part (film / state timeline)
 
-A modifier can live in a nested body-part form (created in the form editor on that form, or from the timeline). The Modifiers timeline shows it in its own collapsible group, named after the body part, between the root form's tracks and the context tracks. That order is the evaluation order: root form, then body parts, then context.
+A modifier can live in a nested body-part form (created in the form editor on that form, or from the timeline). The Modifiers timeline shows it in its own collapsible group, named after the body part, between the root form's tracks (with the film tracks anchored among them) and the film tracks that run last. That order is the evaluation order: root form, then body parts, then the remaining film/state tracks.
 
 - **Keys and inspector.** Its channels are keyed like any other (keys live in the replay or animation state, by instance id). The inspector opens rooted at that body part, so its Limbs selector and its Replay binding picks are relative to it.
 - **Reorder.** Drag the handle, or Move up / Move down, **inside the group** only; a body-part track never moves to the root, the context or another group.

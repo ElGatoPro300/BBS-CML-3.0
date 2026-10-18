@@ -69,7 +69,8 @@ They should only affect the final evaluated value for the current tick/frame.
 > **4i landed:** Timeline **Add** writes `Replay.contextModifiers` /
 > `AnimationState.contextModifiers` only; form editor owns `Form.modifiers`.
 > Timeline UI concatenates form then context (ownership icons). Evaluate:
-> form-then-context; keys still override that instance’s defaults (4h).
+> form-then-context unless a context modifier is anchored between form modifiers
+> (`runs_before` / `runs_after`, see the anchors blueprint); keys still override that instance’s defaults (4h).
 >
 > **4j landed:** ownership **transfer** — promote form→keyed contexts on form
 > Remove when keys exist; film menu bake playhead + demote context→form.
@@ -558,8 +559,9 @@ remain on the same menu as implemented for other timelines.
 * Press-drag on the handle reorders the track in the list; release commits the
   new stack order (same data model as move up/down).
 * On film/state timelines the list is form-owned tracks then context-owned
-  tracks. Dragging across that boundary **transfers ownership** (instance moves
-  between stacks; keyframes stay keyed by `instanceId`). The list remains
+  tracks, interleaved by context anchors. Dragging never changes ownership: it
+  re-anchors film tracks (*Move to form* / *Move to film* change the owner
+  explicitly; keyframes stay keyed by `instanceId`). The list remains
   form-then-context after commit (no interleaved persistence).
 * Dragging should not steal focus from keyframe editing on the right side of the
   panel when the gesture starts on the handle only.

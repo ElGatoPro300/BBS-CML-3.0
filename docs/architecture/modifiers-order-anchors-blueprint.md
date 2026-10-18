@@ -1,6 +1,6 @@
 # Modifiers — Interleaved evaluation order (anchors) and timeline undo
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order), **O3 ✅** (timeline list + drag from anchors), **O4 ✅** (explicit owner moves); O5 pending. Compile-verified, not checked in game.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order), **O3 ✅** (timeline list + drag from anchors), **O4 ✅** (explicit owner moves), **O5 ✅** (docs, edge cases). **All phases landed.** Compile-verified; verify in game.  
 > **Related:** [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) (4i / 4l: form stack then context stack),  
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (ownership)
@@ -100,7 +100,7 @@ One phase per request; each compiles and is checked in game before the next.
 | **O2** ✅ | **Medium** | Switch `ModifierPosePlayback` and `ModifierReplayOverlay` to the merged order. | Results identical without anchors; with a hand-set anchor the film modifier runs before that form modifier. |
 | **O3** ✅ | **High** | Timeline: visible list from the merge, drag edits anchors (never ownership), region headers, one undo step per drop. | Drag a film track above a form track: it stays a film track, order changes, Ctrl+Z restores it. |
 | **O4** ✅ | **Medium** | *Move to form* / *Move to film* actions; promotion, bake and nested handling carry or clear anchors; strings (en / es). | Both actions keep keys and tell the user; undoable. |
-| **O5** | **Low–medium** | Docs, edge cases (§6), mark phases. | Full pass on replay and state timelines. |
+| **O5** ✅ | **Low–medium** | Docs, edge cases (§6), mark phases. | Full pass on replay and state timelines. |
 
 ---
 
@@ -139,6 +139,12 @@ One phase per request; each compiles and is checked in game before the next.
 - Nested body-part promotion clones keep empty anchors (they run in the tail, as before).
 - Strings: en / es only (`move_to_form`, `move_to_film`, tooltips, `moved_to_*`); the *Add to form base* tooltip no longer claims that dragging transfers ownership. Other languages fall back to `en_us` (parity script lists them).
 - Not run in isolation: needs real `Form` objects (access wideners), so verified by reading and compile only.
+
+### O5 implementation notes ✅
+
+- Order note added to `modifiers-sequential-composition-blueprint.md`, `how-to-modifier-limb-scope.md` and `bbs-3.0-modifiers-and-variables.md` (default form-then-context, anchors interleave, drag never transfers ownership).
+- Edge cases in §6 are covered by design: unresolved anchors fall back through `runsAfter` then the end; duplicates stay skipped; ties keep context order; no anchors = previous behaviour.
+- Open follow-ups: old-language tooltips of *Add to form base* still mention ownership transfer by drag (fall back / stale outside en and es); a film track anchored to a form modifier that is hard-removed relies on the `runsAfter` fallback; the animation-state host undo depends on the form editor; the Shake procedural phase still derives from the stack index.
 
 ## 6. Edge cases
 

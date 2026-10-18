@@ -102,8 +102,9 @@ Keep evaluate-from-source ownership:
 2) contextModifiers        (bottom → top), skipping instanceIds already in form
 ```
 
-Sequential compose applies **within** each walk. Cross-stack order remains
-**form then context** (film/state overlay after form base).
+Sequential compose applies **within** each walk. Cross-stack order is
+**form then context** by default; a context modifier can be anchored between
+form modifiers (see [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md)).
 
 ### 3.3 Form vs Limb scopes
 
