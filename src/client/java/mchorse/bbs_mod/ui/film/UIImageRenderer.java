@@ -9,6 +9,7 @@ import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -20,14 +21,13 @@ import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL20;
 
 import java.util.Collections;
 import java.util.List;
@@ -121,17 +121,17 @@ public class UIImageRenderer
 
                 if (overlay.rotationX != 0F)
                 {
-                    stack.mulPose(Axis.XP.rotationDegrees(overlay.rotationX));
+                    stack.rotate(Axis.XP.rotationDegrees(overlay.rotationX));
                 }
 
                 if (overlay.rotationY != 0F)
                 {
-                    stack.mulPose(Axis.YP.rotationDegrees(overlay.rotationY));
+                    stack.rotate(Axis.YP.rotationDegrees(overlay.rotationY));
                 }
 
                 if (overlay.rotation != 0F)
                 {
-                    stack.mulPose(Axis.ZP.rotationDegrees(overlay.rotation));
+                    stack.rotate(Axis.ZP.rotationDegrees(overlay.rotation));
                 }
 
                 texture.setFilterMipmap(overlay.linear, overlay.mipmap);
@@ -140,11 +140,7 @@ public class UIImageRenderer
 
                 if (program != null)
                 {
-                    int location = GL20.glGetUniformLocation(program.getProgramId(), "BlendMode");
-                    if (location >= 0)
-                    {
-                        BBSShaders.withProgram(program, bound -> GL20.glUniform1i(location, overlay.blendMode));
-                    }
+                    BBSUniforms.IMAGE_OVERLAY.set("BlendMode", overlay.blendMode);
                 }
 
                 if (overlay.blendMode != 0)

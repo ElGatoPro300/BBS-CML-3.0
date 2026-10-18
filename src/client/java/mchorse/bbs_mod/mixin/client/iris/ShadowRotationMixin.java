@@ -19,6 +19,6 @@ public class ShadowRotationMixin
     @Inject(method = "createBaselineModelViewMatrix", at = @At("RETURN"), require = 0)
     private static void bbs$rotateShadowView(PoseStack stack, float angle, float path, float near, float far, CallbackInfo info)
     {
-        stack.mulPose(Axis.YP.rotationDegrees(-BBSRendering.getSunPathRotationDegrees()));
+        stack.rotate(Axis.YP.rotationDegrees(-BBSRendering.getSunPathRotationDegrees()));
     }
 }

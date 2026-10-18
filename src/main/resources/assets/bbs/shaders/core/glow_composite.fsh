@@ -1,9 +1,10 @@
-#version 150
-#moj_import <bbs:glow_blur.glsl>
+#version 330
+#extension GL_ARB_separate_shader_objects : require
+#include <bbs:glow_blur.glsl>
 uniform sampler2D Sampler0;
-uniform vec2 Direction;
-in vec2 uv;
-out vec4 fragColor;
+#include <bbs:bbs_screen_pass.glsl>
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 fragColor;
 void main()
 {
     vec3 radiance = glowBlur(Sampler0, uv, Direction);

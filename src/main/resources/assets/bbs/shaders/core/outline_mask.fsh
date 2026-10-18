@@ -1,17 +1,20 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <bbs:depth_convention.glsl>
+#include <bbs:depth_convention.glsl>
 
 uniform sampler2D Sampler0;
-uniform vec4 OutlineColor;
-uniform vec4 OutlineStyle;
-uniform float DepthSampleRadius;
+layout(std140) uniform BBSOutlineMask {
+    vec4 OutlineColor;
+    vec4 OutlineStyle;
+    float DepthSampleRadius;
+};
 
-in vec2 uv;
-in float alpha;
-in float viewZ;
+layout(location = 0) in vec2 uv;
+layout(location = 1) in float alpha;
+layout(location = 2) in float viewZ;
 
-out vec4 fragColor[2];
+layout(location = 0) out vec4 fragColor[2];
 
 void main()
 {

@@ -8,9 +8,9 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 

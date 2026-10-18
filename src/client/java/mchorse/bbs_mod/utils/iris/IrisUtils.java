@@ -39,9 +39,9 @@ import net.irisshaders.iris.vertices.views.TriView;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import joptsimple.internal.Strings;
 
@@ -215,7 +215,7 @@ public class IrisUtils
         try
         {
             RenderSystem.getModelViewStack().set(modelView);
-            program.iris$setupState(new HashMap<>(), null);
+            program.iris$setupState(Collections.emptyList());
         }
         finally
         {

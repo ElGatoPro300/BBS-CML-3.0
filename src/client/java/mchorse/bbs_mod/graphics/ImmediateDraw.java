@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.graphics;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.mixin.client.GlGpuBufferAccessor;
 import mchorse.bbs_mod.mixin.client.RenderLayerAccessor;
 import mchorse.bbs_mod.mixin.client.RenderSetupAccessor;
@@ -9,22 +10,24 @@ import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.GpuFormat;
-import com.mojang.blaze3d.IndexType;
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.buffers.GpuBuffer;
-import com.mojang.blaze3d.opengl.GlConst;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
-import com.mojang.blaze3d.vertex.VertexFormat;
-import com.mojang.blaze3d.vertex.VertexFormatElement;
+import com.mojang.renderpearl.api.GpuFormat;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.IndexType;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
+import com.mojang.renderpearl.api.vertex.VertexFormatElement;
+import com.mojang.renderpearl.backend.opengl.GlConst;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -32,6 +35,7 @@ import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /** Immediate BBS geometry keeps the caller's framebuffer, viewport and texture bindings. */
@@ -143,21 +147,18 @@ public final class ImmediateDraw
     {
         try (buffer)
         {
-            if (shader == null || shader == GlProgram.INVALID_PROGRAM)
+            if (shader == null || shader.getProgramId() <= 0)
             {
                 return;
             }
             try (ShaderDrawScope scope = new ShaderDrawScope(shader, modelView, buffer.drawState().format().contains("UV2"), textureMatrix))
             {
-                LayerTextures.bind(textures);
-                int normal = GL20.glGetUniformLocation(shader.getProgramId(), "NormalMat");
-                if (normal >= 0)
+                LayerTextures.bind(textures, scope::samplerUnit);
+                BBSUniforms.MODEL.set("NormalMat", new Matrix3f());
+                ColorTargetState targetState = pipeline.getColorTargetStates().isEmpty() ? null : pipeline.getColorTargetStates().get(0);
+                if (!preserveBlend && targetState != null && targetState.blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
                 {
-                    GL20.glUniformMatrix3fv(normal, false, new float[] {1F, 0F, 0F, 0F, 1F, 0F, 0F, 0F, 1F});
-                }
-                if (!preserveBlend && pipeline.getColorTargetState() != null && pipeline.getColorTargetState().blendFunction().isPresent() && !StencilFormFramebuffer.isPickPassActive())
-                {
-                    BlendFunction blend = pipeline.getColorTargetState().blendFunction().get();
+                    BlendFunction blend = targetState.blendFunction().get();
                     GlStateManager._enableBlend(0);
                     GlStateManager._blendFuncSeparate(
                         GlConst.toGl(blend.color().sourceFactor()), GlConst.toGl(blend.color().destFactor()),
@@ -175,14 +176,11 @@ public final class ImmediateDraw
                     GL30.glBindVertexArray(vao);
                     int vertexBuffer = ((GlGpuBufferAccessor) vbo).bbs$getId();
                     GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, vertexBuffer);
-                    for (VertexFormatElement element : format.getElements())
+                    List<VertexFormatElement> elements = format.getElements();
+                    for (int i = 0; i < elements.size(); i++)
                     {
-                        int index = GL20.glGetAttribLocation(shader.getProgramId(), element.name());
-                        if (index < 0)
-                        {
-                            /* Iris rewrites vanilla attribute names in shader-pack programs. */
-                            index = GL20.glGetAttribLocation(shader.getProgramId(), "iris_" + element.name());
-                        }
+                        VertexFormatElement element = elements.get(i);
+                        int index = attributeLocation(shader, element.name(), i);
                         if (index < 0)
                         {
                             continue;
@@ -201,6 +199,7 @@ public final class ImmediateDraw
                         }
                         GL20.glEnableVertexAttribArray(index);
                     }
+                    scope.flushUniforms();
                     drawElements(parameters);
                 }
                 finally
@@ -209,6 +208,29 @@ public final class ImmediateDraw
                 }
             }
         }
+    }
+
+    /**
+     * Pipeline programs decompiled from SPIR-V (26.3) name attributes {@code _vert_input_NN}
+     * after their location, the element's index in the vertex format; shader pack programs
+     * keep the source names, which Iris may prefix.
+     */
+    private static int attributeLocation(GlProgram shader, String name, int element)
+    {
+        int id = shader.getProgramId();
+        int index = GL20.glGetAttribLocation(id, name);
+
+        if (index < 0)
+        {
+            index = GL20.glGetAttribLocation(id, "iris_" + name);
+        }
+
+        if (index < 0)
+        {
+            index = GL20.glGetAttribLocation(id, String.format(Locale.ROOT, "_vert_input_%02d", element));
+        }
+
+        return index;
     }
 
     private static void drawElements(MeshData.DrawState parameters)

@@ -12,6 +12,8 @@ import mchorse.bbs_mod.mixin.client.GameRendererAccessor;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.IFileDropListener;
 import mchorse.bbs_mod.ui.utils.UIUtils;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 import mchorse.bbs_mod.utils.FFMpegUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 
@@ -31,8 +33,6 @@ import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.systems.RenderSystem;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.nio.file.Path;
@@ -170,7 +170,7 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public boolean mouseClicked(MouseButtonEvent click, boolean doubled)
     {
-        return this.menu.mouseClicked((int) click.x(), (int) click.y(), click.button());
+        return this.menu.mouseClicked((int) click.x(), (int) click.y(), SdlInput.toButton(click.button()));
     }
 
     @Override
@@ -182,19 +182,19 @@ public class UIScreen extends Screen implements IFileDropListener
     @Override
     public boolean mouseReleased(MouseButtonEvent click)
     {
-        return this.menu.mouseReleased((int) click.x(), (int) click.y(), click.button());
+        return this.menu.mouseReleased((int) click.x(), (int) click.y(), SdlInput.toButton(click.button()));
     }
 
     @Override
     public boolean keyPressed(KeyEvent input)
     {
-        return this.menu.handleKey(input.key(), input.scancode(), BBSRendering.lastAction, input.modifiers());
+        return this.menu.handleKey(SdlInput.toKey(input.key()), input.key(), BBSRendering.lastAction, SdlInput.toModifiers(input.modifiers()));
     }
 
     @Override
     public boolean keyReleased(KeyEvent input)
     {
-        return this.menu.handleKey(input.key(), input.scancode(), GLFW.GLFW_RELEASE, input.modifiers());
+        return this.menu.handleKey(SdlInput.toKey(input.key()), input.key(), InputCodes.RELEASE, SdlInput.toModifiers(input.modifiers()));
     }
 
     @Override

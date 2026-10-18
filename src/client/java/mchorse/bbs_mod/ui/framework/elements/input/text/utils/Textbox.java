@@ -7,11 +7,10 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StringGroupMatcher;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 import java.util.function.Predicate;
@@ -552,13 +551,13 @@ public class Textbox
         boolean ctrl = Window.isCtrlPressed();
         boolean shift = Window.isShiftPressed();
 
-        if (ctrl && (context.isPressed(GLFW.GLFW_KEY_C) || context.isPressed(GLFW.GLFW_KEY_X)))
+        if (ctrl && (context.isPressed(InputCodes.KEY_C) || context.isPressed(InputCodes.KEY_X)))
         {
             if (selecting)
             {
                 Window.setClipboard(this.getSelectedText());
 
-                if (context.isPressed(GLFW.GLFW_KEY_X))
+                if (context.isPressed(InputCodes.KEY_X))
                 {
                     this.deleteSelection();
                     this.acceptText();
@@ -567,7 +566,7 @@ public class Textbox
                 return true;
             }
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_V))
+        else if (ctrl && context.isPressed(InputCodes.KEY_V))
         {
             String clipboard = Window.getClipboard();
 
@@ -579,7 +578,7 @@ public class Textbox
 
             return true;
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_A))
+        else if (ctrl && context.isPressed(InputCodes.KEY_A))
         {
             this.selection = 0;
             this.cursor = this.text.length();
@@ -587,19 +586,19 @@ public class Textbox
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_HOME))
+        else if (context.isPressed(InputCodes.KEY_HOME))
         {
             this.handleShift(shift);
             this.moveCursorToStart();
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_END))
+        else if (context.isPressed(InputCodes.KEY_END))
         {
             this.handleShift(shift);
             this.moveCursorToEnd();
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_LEFT) || context.isHeld(GLFW.GLFW_KEY_RIGHT))
+        else if (context.isHeld(InputCodes.KEY_LEFT) || context.isHeld(InputCodes.KEY_RIGHT))
         {
-            int offset = context.isHeld(GLFW.GLFW_KEY_LEFT) ? -1 : 1;
+            int offset = context.isHeld(InputCodes.KEY_LEFT) ? -1 : 1;
 
             if (ctrl)
             {
@@ -615,7 +614,7 @@ public class Textbox
                 this.moveCursorBy(offset);
             }
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_BACKSPACE) || context.isHeld(GLFW.GLFW_KEY_DELETE))
+        else if (context.isHeld(InputCodes.KEY_BACKSPACE) || context.isHeld(InputCodes.KEY_DELETE))
         {
             if (this.isSelected())
             {
@@ -624,7 +623,7 @@ public class Textbox
 
                 return true;
             }
-            else if (context.isHeld(GLFW.GLFW_KEY_DELETE) && this.cursor < this.text.length())
+            else if (context.isHeld(InputCodes.KEY_DELETE) && this.cursor < this.text.length())
             {
                 this.moveCursorBy(1);
                 this.deleteCharacter();
@@ -632,7 +631,7 @@ public class Textbox
 
                 return true;
             }
-            else if (context.isHeld(GLFW.GLFW_KEY_BACKSPACE))
+            else if (context.isHeld(InputCodes.KEY_BACKSPACE))
             {
                 this.deleteCharacter();
                 this.acceptText();

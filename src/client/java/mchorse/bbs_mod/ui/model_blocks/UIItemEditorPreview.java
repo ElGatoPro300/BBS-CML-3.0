@@ -16,7 +16,7 @@ import net.minecraft.world.item.ItemStack;
 
 import org.joml.Matrix3x2fStack;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 

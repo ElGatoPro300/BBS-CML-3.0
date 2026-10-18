@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
-import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.bridge.IClientClockInstance;
 
 import net.minecraft.client.ClientClockManager;
 import net.minecraft.core.Holder;
@@ -12,22 +12,16 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
+/** Tags the overworld clock instance so {@link ClientClockInstanceMixin} can override its time of day. */
 @Mixin(ClientClockManager.class)
 public class ClientWorldPropertiesMixin
 {
-    @Inject(method = "getTotalTicks", at = @At("HEAD"), cancellable = true)
-    public void onGetTimeOfDay(Holder<WorldClock> clock, CallbackInfoReturnable<Long> info)
+    @Inject(method = "getInstance(Lnet/minecraft/core/Holder;)Lnet/minecraft/client/ClientClockManager$ClientClockInstance;", at = @At("RETURN"))
+    public void onGetInstance(Holder<WorldClock> clock, CallbackInfoReturnable<ClientClockManager.ClientClockInstance> info)
     {
-        if (!clock.is(WorldClocks.OVERWORLD))
+        if (info.getReturnValue() instanceof IClientClockInstance instance && clock.is(WorldClocks.OVERWORLD))
         {
-            return;
-        }
-
-        Long timeOfDay = BBSRendering.getTimeOfDay();
-
-        if (timeOfDay != null)
-        {
-            info.setReturnValue(timeOfDay);
+            instance.bbs$setOverworld(true);
         }
     }
 }

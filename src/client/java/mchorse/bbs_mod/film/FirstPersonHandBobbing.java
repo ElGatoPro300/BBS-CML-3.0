@@ -115,8 +115,8 @@ public final class FirstPersonHandBobbing
         HandBobbingTimeline.Transform transform = HandBobbingTimeline.transform(previous, current, sample.transition());
 
         matrices.translate(transform.x(), transform.y(), 0F);
-        matrices.mulPose(Axis.ZP.rotationDegrees(transform.roll()));
-        matrices.mulPose(Axis.XP.rotationDegrees(transform.pitch()));
+        matrices.rotate(Axis.ZP.rotationDegrees(transform.roll()));
+        matrices.rotate(Axis.XP.rotationDegrees(transform.pitch()));
     }
 
     private static HandBobbingTimeline.Frame frame(Replay replay, int tick)

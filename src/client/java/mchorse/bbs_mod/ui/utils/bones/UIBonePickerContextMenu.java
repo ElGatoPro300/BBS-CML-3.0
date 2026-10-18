@@ -8,8 +8,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.context.UIContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UISearchList;
 import mchorse.bbs_mod.ui.utils.UIConstants;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.util.Collection;
 import java.util.function.Consumer;
@@ -118,7 +117,7 @@ public class UIBonePickerContextMenu extends UIContextMenu
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_ENTER) || context.isPressed(GLFW.GLFW_KEY_KP_ENTER))
+        if (context.isPressed(InputCodes.KEY_ENTER) || context.isPressed(InputCodes.KEY_KP_ENTER))
         {
             this.pick(this.bones.getFirstVisible());
 

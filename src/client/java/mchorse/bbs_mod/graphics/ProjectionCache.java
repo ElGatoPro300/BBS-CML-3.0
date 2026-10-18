@@ -3,7 +3,7 @@ package mchorse.bbs_mod.graphics;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fc;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 
 import java.util.HashMap;
 import java.util.LinkedHashMap;

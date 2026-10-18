@@ -1,3 +1,6 @@
+#ifndef BBS_GLOW_BLUR_GLSL
+#define BBS_GLOW_BLUR_GLSL
+
 /* Fixed-tap Gaussian kernel: radius is measured in viewport pixels, independent of pack bloom. */
 vec3 glowBlur(sampler2D source, vec2 uv, vec2 direction)
 {
@@ -14,3 +17,4 @@ vec3 glowBlur(sampler2D source, vec2 uv, vec2 direction)
     }
     return sum / total;
 }
+#endif

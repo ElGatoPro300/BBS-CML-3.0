@@ -18,15 +18,15 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.LivingEntity;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 public class MorphRenderer
 {
@@ -62,8 +62,8 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                /* Captured now: the inventory override only applies while the GUI submits this player. */
-                boolean inventory = RenderSystem.outputColorTextureOverride != null;
+                /* Captured now: whether the GUI submits this player in inventory. */
+                boolean inventory = Minecraft.getInstance().gui.screen() instanceof InventoryScreen;
 
                 /* Forms draw immediately, which must happen inside the main pass since 26.2. */
                 DeferredWorldDraws.run(matrixStack, (stack) -> renderPlayerMorph(player, morph, state, stack, i, g, inventory));
@@ -86,7 +86,7 @@ public class MorphRenderer
             matrixStack.pushPose();
             try
             {
-                matrixStack.mulPose(Axis.YP.rotationDegrees(-state.bodyRot));
+                matrixStack.rotate(Axis.YP.rotationDegrees(-state.bodyRot));
                 FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
                     .set(FormRenderType.ENTITY, inventory ? new InventoryMorphEntity(morph.entity, state) : morph.entity, matrixStack, light, overlay, transition)
                     .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
@@ -136,7 +136,7 @@ public class MorphRenderer
                 GlStateManager._enableDepthTest();
 
                 stack.pushPose();
-                stack.mulPose(Axis.YP.rotationDegrees(-f));
+                stack.rotate(Axis.YP.rotationDegrees(-f));
 
                 FormUtilsClient.render(form, new FormRenderingContext()
                     .set(FormRenderType.ENTITY, owner.entity, stack, i, o, g)

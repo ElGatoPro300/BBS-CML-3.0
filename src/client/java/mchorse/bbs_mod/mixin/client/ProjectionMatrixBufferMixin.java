@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 
 /** Every engine projection upload goes through this buffer, which re-uploads only on change. */
 @Mixin(ProjectionMatrixBuffer.class)

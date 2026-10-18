@@ -28,15 +28,15 @@ import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-import com.mojang.blaze3d.vertex.VertexFormat;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.vertex.VertexFormat;
 
 public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements ITickable
 {
@@ -56,8 +56,11 @@ public class ParticleFormRenderer extends FormRenderer<ParticleForm> implements 
     private static final RenderPipeline PARTICLE_SHADERS_PIPELINE = RenderPipelines.register(
         RenderPipeline.builder(PipelineSnippets.MATRICES_FOG_LIGHT_DIR)
             .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/particle_shaders"))
-            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
-            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/rendertype_entity_translucent"))
+            /* 26.3 merged the entity shaders into core/entity; these defines match vanilla's translucent entity. */
+            .withVertexShader(Identifier.fromNamespaceAndPath("minecraft", "core/entity"))
+            .withFragmentShader(Identifier.fromNamespaceAndPath("minecraft", "core/entity"))
+            .withShaderDefine("ALPHA_CUTOUT", 0.1F)
+            .withShaderDefine("PER_FACE_LIGHTING")
             .withBindGroupLayout(BindGroupLayouts.SAMPLER0_SAMPLER1_SAMPLER2)
             .withVertexBinding(0, DefaultVertexFormat.ENTITY).withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
             .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))

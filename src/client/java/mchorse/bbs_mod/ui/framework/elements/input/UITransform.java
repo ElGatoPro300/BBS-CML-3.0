@@ -12,14 +12,13 @@ import mchorse.bbs_mod.ui.framework.elements.context.UITabbedContextMenu;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Transformation editor GUI (compact layout: CONTROL_HEIGHT rows, MARGIN between).
@@ -239,7 +238,7 @@ public abstract class UITransform extends UIElement
 
     protected boolean isUniformScale()
     {
-        return this.uniformDrag || Window.isKeyPressed(GLFW.GLFW_KEY_SPACE);
+        return this.uniformDrag || Window.isKeyPressed(InputCodes.KEY_SPACE);
     }
 
     private void syncScale(double value)
@@ -573,7 +572,7 @@ public abstract class UITransform extends UIElement
     {
         if (this.sx.isDragging() || this.sy.isDragging() || this.sz.isDragging())
         {
-            if (context.isHeld(GLFW.GLFW_KEY_SPACE))
+            if (context.isHeld(InputCodes.KEY_SPACE))
             {
                 return true;
             }

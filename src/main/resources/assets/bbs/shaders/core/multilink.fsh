@@ -1,17 +1,20 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:dynamictransforms.glsl>
+#include <minecraft:dynamictransforms.glsl>
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler3;
 
-uniform vec2 Size;
-uniform vec4 Filters;
+layout(std140) uniform BBSMultiLink {
+    vec4 Filters;
+    vec2 Size;
+};
 
-in vec4 vertexColor;
-in vec2 texCoord0;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 1) in vec2 texCoord0;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main()
 {

@@ -9,9 +9,8 @@ import mchorse.bbs_mod.ui.utils.ScrollFade;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.ArrayList;
@@ -218,16 +217,16 @@ public class UITextureGrid extends UIScrollView implements IFocusedUIElement
         int columns = Math.max(1, (this.area.w - PADDING * 2 - this.scroll.getScrollbarWidth() + GAP) / (this.cellSize + GAP));
         int current = this.selected.isEmpty() ? 0 : Math.max(0, entries.indexOf(this.selected.getLast()));
         int delta = 0;
-        if (context.isPressed(GLFW.GLFW_KEY_LEFT)) delta = -1;
-        else if (context.isPressed(GLFW.GLFW_KEY_RIGHT)) delta = 1;
-        else if (context.isPressed(GLFW.GLFW_KEY_UP)) delta = -columns;
-        else if (context.isPressed(GLFW.GLFW_KEY_DOWN)) delta = columns;
-        else if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+        if (context.isPressed(InputCodes.KEY_LEFT)) delta = -1;
+        else if (context.isPressed(InputCodes.KEY_RIGHT)) delta = 1;
+        else if (context.isPressed(InputCodes.KEY_UP)) delta = -columns;
+        else if (context.isPressed(InputCodes.KEY_DOWN)) delta = columns;
+        else if (context.isPressed(InputCodes.KEY_ENTER))
         {
             this.openEntry(entries.get(current));
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_F2))
+        else if (context.isPressed(InputCodes.KEY_F2))
         {
             this.browser.renameSelected();
             return true;

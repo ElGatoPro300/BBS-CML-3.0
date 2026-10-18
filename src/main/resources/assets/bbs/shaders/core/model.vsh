@@ -1,30 +1,34 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <minecraft:light.glsl>
-#moj_import <bbs:bbs_model_fog.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <minecraft:projection.glsl>
-#moj_import <minecraft:sample_lightmap.glsl>
+#include <minecraft:light.glsl>
+#include <bbs:bbs_model.glsl>
+#include <bbs:bbs_model_fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
+#include <minecraft:sample_lightmap.glsl>
 
-in vec3 Position;
-in vec4 Color;
-in vec2 UV0;
-in ivec2 UV1;
-in ivec2 UV2;
-in vec3 Normal;
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+layout(location = 3) in ivec2 UV1;
+layout(location = 4) in ivec2 UV2;
+layout(location = 5) in vec3 Normal;
 
-uniform mat3 NormalMat;
+/* The framebuffer pipeline declares only Sampler0; 26.3 rejects undeclared samplers. */
+#ifndef BBS_FRAMEBUFFER
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
+#endif
 
-out vec3 bbsColorViewPosition;
-out float sphericalVertexDistance;
-out float cylindricalVertexDistance;
-out vec4 vertexColor;
-out vec4 lightMapColor;
-out vec4 overlayColor;
-out vec2 texCoord0;
-out vec4 normal;
+layout(location = 0) out vec3 bbsColorViewPosition;
+layout(location = 1) out float sphericalVertexDistance;
+layout(location = 2) out float cylindricalVertexDistance;
+layout(location = 3) out vec4 vertexColor;
+layout(location = 4) out vec4 lightMapColor;
+layout(location = 5) out vec4 overlayColor;
+layout(location = 6) out vec2 texCoord0;
+layout(location = 7) out vec4 normal;
 
 void main()
 {

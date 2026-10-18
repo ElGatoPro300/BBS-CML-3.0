@@ -15,10 +15,9 @@ import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -103,7 +102,7 @@ public class UITextureBrowser extends UIElement implements IFolderTreeHost
             @Override
             public boolean subKeyPressed(UIContext context)
             {
-                if (this.isFocused() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+                if (this.isFocused() && context.isPressed(InputCodes.KEY_ESCAPE))
                 {
                     UITextureBrowser.this.crumbs.setVisible(true);
                     this.setVisible(false);

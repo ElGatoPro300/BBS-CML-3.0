@@ -15,6 +15,7 @@ import mchorse.bbs_mod.ui.utils.InterpolationUtils;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.renderers.InterpolationRenderer;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -22,8 +23,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -223,11 +222,11 @@ public class UIInterpolationContextMenu extends UIContextMenu
 
         if (key.endsWith("_in"))
         {
-            combo = new KeyCombo(label, interp.getKeyCode(), GLFW.GLFW_KEY_LEFT_SHIFT);
+            combo = new KeyCombo(label, interp.getKeyCode(), InputCodes.KEY_LEFT_SHIFT);
         }
         else if (key.endsWith("_out"))
         {
-            combo = new KeyCombo(label, interp.getKeyCode(), GLFW.GLFW_KEY_LEFT_CONTROL);
+            combo = new KeyCombo(label, interp.getKeyCode(), InputCodes.KEY_LEFT_CONTROL);
         }
 
         this.keys().register(combo.category(category), icon::clickItself);

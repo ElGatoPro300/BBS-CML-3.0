@@ -28,15 +28,16 @@ import net.minecraft.resources.Identifier;
 import org.joml.Matrix3x2fc;
 import org.joml.Vector2f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.ShaderType;
 
 public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 {
@@ -48,8 +49,8 @@ public class UIClipRenderer <T extends Clip> implements IUIClipRenderer<T>
 
     private static final RenderPipeline GUI_TRIANGLES = RenderPipelineUtils.withUniforms(RenderPipelines.DEBUG_FILLED_BOX)
         .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/clip_envelope_triangles"))
-        .withVertexShader(RenderPipelines.DEBUG_FILLED_BOX.getVertexShader())
-        .withFragmentShader(RenderPipelines.DEBUG_FILLED_BOX.getFragmentShader())
+        .withVertexShader(RenderPipelines.DEBUG_FILLED_BOX.getShaders().get(ShaderType.VERTEX))
+        .withFragmentShader(RenderPipelines.DEBUG_FILLED_BOX.getShaders().get(ShaderType.FRAGMENT))
         .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR)
         .withPrimitiveTopology(PrimitiveTopology.TRIANGLES)
         .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))

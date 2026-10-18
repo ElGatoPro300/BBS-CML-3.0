@@ -6,9 +6,8 @@ import mchorse.bbs_mod.ui.dashboard.panels.UIDashboardPanel;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITexturePicker;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
-
-import org.lwjgl.glfw.GLFW;
 
 public class UITextureManagerPanel extends UIDashboardPanel
 {
@@ -63,7 +62,7 @@ public class UITextureManagerPanel extends UIDashboardPanel
     private boolean handleControlExit(UIContext context)
     {
         int key = context.getKeyCode();
-        boolean control = key == GLFW.GLFW_KEY_LEFT_CONTROL || key == GLFW.GLFW_KEY_RIGHT_CONTROL;
+        boolean control = key == InputCodes.KEY_LEFT_CONTROL || key == InputCodes.KEY_RIGHT_CONTROL;
 
         if (context.getKeyAction() == KeyAction.PRESSED)
         {

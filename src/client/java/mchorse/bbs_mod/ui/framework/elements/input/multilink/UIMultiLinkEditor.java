@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -27,11 +28,10 @@ import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.resources.FilteredLink;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 
 /**
  * Multi-skin canvas editor with modern glass styling and layer controls.
@@ -300,19 +300,8 @@ public class UIMultiLinkEditor extends UICanvasEditor
                     GlProgram program = BBSShaders.getMultiLink();
                     if (program != null && program.getProgramId() > 0)
                     {
-                        BBSShaders.withProgram(program, prog ->
-                        {
-                            int sizeLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Size");
-                            if (sizeLoc != -1)
-                            {
-                                GL20.glUniform2f(sizeLoc, (float) ow, (float) oh);
-                            }
-                            int filtersLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Filters");
-                            if (filtersLoc != -1)
-                            {
-                                GL20.glUniform4f(filtersLoc, (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
-                            }
-                        });
+                        BBSUniforms.MULTI_LINK.set("Size", (float) ow, (float) oh);
+                        BBSUniforms.MULTI_LINK.set("Filters", (float) child.pixelate, child.erase ? 1F : 0F, 0F, 0F);
                     }
 
                     GlStateManager._activeTexture(GL13.GL_TEXTURE3);

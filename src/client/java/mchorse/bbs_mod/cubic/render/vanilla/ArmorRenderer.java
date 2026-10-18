@@ -9,13 +9,10 @@ import mchorse.bbs_mod.utils.colors.Color;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
-import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.texture.OverlayTexture;
-import net.minecraft.client.renderer.texture.TextureAtlas;
-import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.client.resources.palette.PalettedTextureManager;
 import net.minecraft.core.component.DataComponents;
-import net.minecraft.data.AtlasIds;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -38,13 +35,11 @@ public class ArmorRenderer
     private static final Map<String, Identifier> ARMOR_TEXTURE_CACHE = Maps.newHashMap();
     private final HumanoidModel<?> innerModel;
     private final HumanoidModel<?> outerModel;
-    private final TextureAtlas armorTrimsAtlas;
 
     public ArmorRenderer(HumanoidModel<?> innerModel, HumanoidModel<?> outerModel)
     {
         this.innerModel = innerModel;
         this.outerModel = outerModel;
-        this.armorTrimsAtlas = Minecraft.getInstance().getAtlasManager().getAtlasOrThrow(AtlasIds.ARMOR_TRIMS);
     }
 
     public void renderArmorSlot(PoseStack matrices, MultiBufferSource vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
@@ -130,10 +125,11 @@ public class ArmorRenderer
 
     private void renderTrim(ModelPart part, ResourceKey<EquipmentAsset> assetKey, PoseStack matrices, MultiBufferSource vertexConsumers, int light, ArmorTrim trim, boolean leggings)
     {
-        String layer = leggings ? "humanoid_leggings" : "humanoid";
-        Identifier spriteId = trim.layerAssetId(layer, assetKey);
-        TextureAtlasSprite sprite = this.armorTrimsAtlas.getSprite(spriteId);
-        VertexConsumer vertexConsumer = sprite.wrap(vertexConsumers.getBuffer(Sheets.armorTrimsSheet(trim.pattern().value().decal())));
+        String prefix = leggings ? "trims/models/armor/humanoid_leggings" : "trims/models/armor/humanoid";
+        Identifier texture = trim.pattern().value().assetId().withPath(p -> prefix + "/" + p);
+        Identifier palette = trim.material().value().paletteId();
+        PalettedTextureManager.Handle handle = Minecraft.getInstance().getPalettedTextureManager().getOrPrepare(texture, palette);
+        VertexConsumer vertexConsumer = vertexConsumers.getBuffer(RenderTypes.armorTrim(handle.textureLocation(), trim.pattern().value().decal()));
 
         this.renderScaledPart(part, matrices, vertexConsumer, light, 1.005F);
         this.renderScaledPart(part, matrices, vertexConsumer, light, 0.995F);
@@ -149,7 +145,7 @@ public class ArmorRenderer
 
     private void renderGlint(ModelPart part, PoseStack matrices, MultiBufferSource vertexConsumers, int light)
     {
-        part.render(matrices, vertexConsumers.getBuffer(RenderTypes.armorEntityGlint()), light, OverlayTexture.NO_OVERLAY);
+        part.render(matrices, vertexConsumers.getBuffer(RenderTypes.trimmedArmorGlint()), light, OverlayTexture.NO_OVERLAY);
     }
 
     private HumanoidModel<?> getModel(EquipmentSlot slot)

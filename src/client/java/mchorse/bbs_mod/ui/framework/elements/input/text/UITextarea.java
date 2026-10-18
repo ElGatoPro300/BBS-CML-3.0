@@ -15,14 +15,13 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.StringGroupMatcher;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.undo.UndoManager;
 
 import org.joml.Vector2d;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -1083,7 +1082,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             return false;
         }
 
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             context.unfocus();
 
@@ -1146,7 +1145,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
     protected boolean handleKeys(UIContext context, TextEditUndo undo, boolean ctrl, boolean shift)
     {
         /* Undo/redo */
-        if (ctrl && context.isPressed(GLFW.GLFW_KEY_Z))
+        if (ctrl && context.isPressed(InputCodes.KEY_Z))
         {
             boolean result = this.undo.undo(this);
 
@@ -1157,7 +1156,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return result;
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_Y))
+        else if (ctrl && context.isPressed(InputCodes.KEY_Y))
         {
             boolean result = this.undo.redo(this);
 
@@ -1169,15 +1168,15 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             return result;
         }
         /* Select all */
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_A))
+        else if (ctrl && context.isPressed(InputCodes.KEY_A))
         {
             this.selectAll();
         }
         /* Cursor and navigation */
-        else if (context.isHeld(GLFW.GLFW_KEY_UP) || context.isHeld(GLFW.GLFW_KEY_DOWN) || context.isHeld(GLFW.GLFW_KEY_RIGHT) || context.isHeld(GLFW.GLFW_KEY_LEFT))
+        else if (context.isHeld(InputCodes.KEY_UP) || context.isHeld(InputCodes.KEY_DOWN) || context.isHeld(InputCodes.KEY_RIGHT) || context.isHeld(InputCodes.KEY_LEFT))
         {
-            int x = context.isHeld(GLFW.GLFW_KEY_RIGHT) ? 1 : (context.isHeld(GLFW.GLFW_KEY_LEFT) ? -1 : 0);
-            int y = context.isHeld(GLFW.GLFW_KEY_UP) ? -1 : (context.isHeld(GLFW.GLFW_KEY_DOWN) ? 1 : 0);
+            int x = context.isHeld(InputCodes.KEY_RIGHT) ? 1 : (context.isHeld(InputCodes.KEY_LEFT) ? -1 : 0);
+            int y = context.isHeld(InputCodes.KEY_UP) ? -1 : (context.isHeld(InputCodes.KEY_DOWN) ? 1 : 0);
 
             if (x != 0 && ctrl)
             {
@@ -1197,7 +1196,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_HOME))
+        else if (context.isPressed(InputCodes.KEY_HOME))
         {
             this.checkSelection(shift);
             this.moveCursorToLineStart();
@@ -1206,7 +1205,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        else if (context.isPressed(GLFW.GLFW_KEY_END))
+        else if (context.isPressed(InputCodes.KEY_END))
         {
             this.checkSelection(shift);
             this.moveCursorToLineEnd();
@@ -1216,11 +1215,11 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             return true;
         }
         /* Copy, cut and paste */
-        else if (ctrl && (context.isPressed(GLFW.GLFW_KEY_C) || context.isPressed(GLFW.GLFW_KEY_X)) && this.isSelected())
+        else if (ctrl && (context.isPressed(InputCodes.KEY_C) || context.isPressed(InputCodes.KEY_X)) && this.isSelected())
         {
             Window.setClipboard(this.getSelectedText());
 
-            if (context.isPressed(GLFW.GLFW_KEY_X))
+            if (context.isPressed(InputCodes.KEY_X))
             {
                 this.deleteSelection();
                 this.deselect();
@@ -1233,9 +1232,9 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
                 this.playSound("copy");
             }
 
-            return context.isPressed(GLFW.GLFW_KEY_X);
+            return context.isPressed(InputCodes.KEY_X);
         }
-        else if (ctrl && context.isPressed(GLFW.GLFW_KEY_V))
+        else if (ctrl && context.isPressed(InputCodes.KEY_V))
         {
             String pasted = Window.getClipboard().replaceAll("\r", "");
 
@@ -1249,7 +1248,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
             return true;
         }
         /* Text input */
-        else if (context.isPressed(GLFW.GLFW_KEY_TAB))
+        else if (context.isPressed(InputCodes.KEY_TAB))
         {
             this.keyTab(shift, undo.ready());
             undo.post(undo.postText, this.cursor, this.selection);
@@ -1257,7 +1256,7 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_ENTER))
+        else if (context.isHeld(InputCodes.KEY_ENTER))
         {
             this.keyNewLine(undo.ready());
             undo.post(undo.postText, this.cursor, this.selection);
@@ -1265,9 +1264,9 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
             return true;
         }
-        else if (context.isHeld(GLFW.GLFW_KEY_BACKSPACE) || context.isHeld(GLFW.GLFW_KEY_DELETE))
+        else if (context.isHeld(InputCodes.KEY_BACKSPACE) || context.isHeld(InputCodes.KEY_DELETE))
         {
-            boolean delete = context.isHeld(GLFW.GLFW_KEY_DELETE);
+            boolean delete = context.isHeld(InputCodes.KEY_DELETE);
 
             if (this.isSelected())
             {

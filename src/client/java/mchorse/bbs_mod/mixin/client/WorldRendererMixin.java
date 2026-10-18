@@ -3,14 +3,19 @@ package mchorse.bbs_mod.mixin.client;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
+import mchorse.bbs_mod.client.render.SolidFeaturesStage;
 import mchorse.bbs_mod.utils.colors.Color;
 
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.renderer.CloudRenderer;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.SubmitNodeStorage;
 import net.minecraft.client.renderer.chunk.ChunkSectionLayerGroup;
 import net.minecraft.client.renderer.chunk.ChunkSectionsToRender;
 import net.minecraft.client.renderer.feature.FeatureRenderDispatcher;
+import net.minecraft.client.renderer.oit.OitRenderPassProvider;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.state.level.LevelRenderState;
 
@@ -23,13 +28,20 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
+import com.llamalad7.mixinextras.sugar.Local;
 
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.framegraph.FrameGraphBuilder;
 import com.mojang.blaze3d.pipeline.RenderTarget;
-import com.mojang.blaze3d.textures.GpuSampler;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
+import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuSampler;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 
 import org.lwjgl.opengl.GL11;
+
+import java.util.Optional;
+import java.util.OptionalDouble;
 
 @Mixin(LevelRenderer.class)
 public class WorldRendererMixin
@@ -49,6 +61,7 @@ public class WorldRendererMixin
     private void bbs$beginDeferredDraws(LevelRenderState levelRenderState, SubmitNodeCollector collector, boolean renderOutline, CallbackInfo info)
     {
         DeferredWorldDraws.beginCollecting();
+        SolidFeaturesStage.reset();
     }
 
     /** Custom geometry callbacks run while the frame prepares, still before the main pass. */
@@ -63,6 +76,45 @@ public class WorldRendererMixin
         {
             DeferredWorldDraws.endCollecting();
         }
+    }
+
+    /** Splits the main pass so BBS draws between solid and classic translucent geometry. */
+    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeClassicTransparency(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    private void bbs$runSolidFeaturesStage(LevelRenderer renderer, ChunkSectionsToRender sections, FeatureRenderDispatcher.PreparedFrame frame, RenderPass pass,
+        Operation<Void> original, @Local RenderTarget target, @Local RenderPass mainPass)
+    {
+        if (!SolidFeaturesStage.hasPending())
+        {
+            original.call(renderer, sections, frame, pass);
+
+            return;
+        }
+
+        /* Vanilla closes its pass again afterwards; closing a render pass is idempotent. */
+        pass.close();
+        SolidFeaturesStage.run();
+
+        /* Iris splits the same pass: when its wrapper runs inside this one it reopens the pass itself. */
+        if (BBSRendering.isIrisLoaded() && pass == mainPass)
+        {
+            original.call(renderer, sections, frame, pass);
+
+            return;
+        }
+
+        try (RenderPass translucent = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+            () -> "BBS translucent terrain", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+        {
+            RenderSystem.bindDefaultUniforms(translucent);
+            original.call(renderer, sections, frame, translucent);
+        }
+    }
+
+    /** With order independent transparency the main pass is closed before translucency. */
+    @Inject(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;executeOit(Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;Lnet/minecraft/client/renderer/feature/FeatureRenderDispatcher$PreparedFrame;)V"))
+    private void bbs$runSolidFeaturesStageOit(CallbackInfo info)
+    {
+        SolidFeaturesStage.run();
     }
 
     @Inject(method = "addSkyPass", at = @At("HEAD"), cancellable = true)
@@ -81,21 +133,30 @@ public class WorldRendererMixin
         }
     }
 
-    @Inject(method = "addCloudsPass", at = @At("HEAD"), cancellable = true)
-    private void bbs$chromaClouds(CallbackInfo info)
+    @WrapOperation(method = "executeClassicTransparency", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;render(Lnet/minecraft/client/CloudStatus;Lcom/mojang/renderpearl/api/commands/RenderPass;)V"))
+    private void bbs$chromaClouds(CloudRenderer clouds, CloudStatus status, RenderPass pass, Operation<Void> original)
     {
-        if (BBSRendering.isChromaSkyEnabled() && !BBSRendering.isChromaSkyClouds())
+        if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds())
         {
-            info.cancel();
+            original.call(clouds, status, pass);
         }
     }
 
-    @WrapOperation(method = "lambda$addMainPass$0", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/blaze3d/textures/GpuSampler;)V"))
-    private void bbs$renderChromaTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, GpuSampler sampler, Operation<Void> original)
+    @WrapOperation(method = "executeOit", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/CloudRenderer;renderOit(Lnet/minecraft/client/CloudStatus;Lnet/minecraft/client/renderer/oit/OitStage;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Lnet/minecraft/client/renderer/oit/OitRenderPassProvider$Parameters;)V"))
+    private void bbs$chromaCloudsOit(CloudRenderer clouds, CloudStatus status, OitStage stage, GpuTextureView view, OitRenderPassProvider.Parameters parameters, Operation<Void> original)
+    {
+        if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyClouds())
+        {
+            original.call(clouds, status, stage, view, parameters);
+        }
+    }
+
+    @WrapOperation(method = {"executeSolid", "executeClassicTransparency"}, at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/chunk/ChunkSectionsToRender;renderGroup(Lnet/minecraft/client/renderer/chunk/ChunkSectionLayerGroup;Lcom/mojang/renderpearl/api/commands/RenderPass;Lcom/mojang/renderpearl/api/textures/GpuSampler;Lcom/mojang/renderpearl/api/textures/GpuTextureView;Z)V"))
+    private void bbs$renderChromaTerrain(ChunkSectionsToRender sections, ChunkSectionLayerGroup group, RenderPass pass, GpuSampler sampler, GpuTextureView view, boolean flag, Operation<Void> original)
     {
         if (!BBSRendering.isChromaSkyEnabled() || BBSRendering.isChromaSkyTerrain())
         {
-            original.call(sections, group, sampler);
+            original.call(sections, group, pass, sampler, view, flag);
         }
     }
 

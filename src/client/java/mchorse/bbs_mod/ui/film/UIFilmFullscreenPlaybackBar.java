@@ -12,13 +12,12 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import org.joml.Vector2i;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Supplier;
 
@@ -243,7 +242,7 @@ public class UIFilmFullscreenPlaybackBar extends UIElement
 
     private void handleScrubbing(UIContext context, int timelineX, int timelineW)
     {
-        if (this.scrubbing && Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_1))
+        if (this.scrubbing && Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_1))
         {
             this.panel.setCursor(this.xToCursor(context.mouseX, this.getDuration(), timelineX, timelineW));
         }

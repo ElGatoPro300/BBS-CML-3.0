@@ -1,13 +1,16 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
 uniform sampler2D Sampler0;
-uniform int Target;
+layout(std140) uniform BBSPicker {
+    int Target;
+};
 
-in vec4 vertexColor;
-in vec2 texCoord0;
-flat in int boneIndex;
+layout(location = 0) in vec4 vertexColor;
+layout(location = 1) in vec2 texCoord0;
+layout(location = 2) flat in int boneIndex;
 
-out vec4 fragColor;
+layout(location = 0) out vec4 fragColor;
 
 void main()
 {

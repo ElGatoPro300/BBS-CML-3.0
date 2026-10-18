@@ -35,8 +35,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.BossBarTracks;
 import mchorse.bbs_mod.client.hud.HotbarTracks;
 import mchorse.bbs_mod.client.hud.SubtitleTracks;
-import mchorse.bbs_mod.client.render.DeferredWorldDraws;
-import mchorse.bbs_mod.client.renderer.ChromaSkyRenderer;
+import mchorse.bbs_mod.client.render.SolidFeaturesStage;
 import mchorse.bbs_mod.client.renderer.ModelBlockEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
@@ -80,8 +79,10 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.UIKeyfram
 import mchorse.bbs_mod.ui.model_blocks.UIModelBlockEditorMenu;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.ui.utils.keys.KeybindSettings;
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.VideoRecorder;
@@ -111,8 +112,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.io.File;
 import java.util.Collections;
@@ -359,7 +358,7 @@ public class BBSModClient implements ClientModInitializer
 
     public static void onEndKey(long window, int key, int scancode, int action, int modifiers, CallbackInfo info)
     {
-        if (action != GLFW.GLFW_PRESS)
+        if (action != InputCodes.PRESS)
         {
             return;
         }
@@ -560,26 +559,21 @@ public class BBSModClient implements ClientModInitializer
         AddonLoader.validatePresentations(trackPresentations);
 
         /* Keybinds */
-        keyDashboard = this.createKey("dashboard", GLFW.GLFW_KEY_0);
-        keyItemEditor = this.createKey("item_editor", GLFW.GLFW_KEY_HOME);
-        keyPlayFilm = this.createKey("play_film", GLFW.GLFW_KEY_RIGHT_CONTROL);
-        keyPauseFilm = this.createKey("pause_film", GLFW.GLFW_KEY_BACKSLASH);
-        keyRecordReplay = this.createKey("record_replay", GLFW.GLFW_KEY_RIGHT_ALT);
-        keyRecordVideo = this.createKey("record_video", GLFW.GLFW_KEY_F4);
-        keyPlayFilmAndRecord = this.createKey("play_film_and_record", GLFW.GLFW_KEY_F6);
-        keyOpenReplays = this.createKey("open_replays", GLFW.GLFW_KEY_RIGHT_SHIFT);
-        keyOpenMorphing = this.createKey("open_morphing", GLFW.GLFW_KEY_B);
-        keyDemorph = this.createKey("demorph", GLFW.GLFW_KEY_PERIOD);
-        keyTeleport = this.createKey("teleport", GLFW.GLFW_KEY_Y);
+        keyDashboard = this.createKey("dashboard", InputCodes.KEY_0);
+        keyItemEditor = this.createKey("item_editor", InputCodes.KEY_HOME);
+        keyPlayFilm = this.createKey("play_film", InputCodes.KEY_RIGHT_CONTROL);
+        keyPauseFilm = this.createKey("pause_film", InputCodes.KEY_BACKSLASH);
+        keyRecordReplay = this.createKey("record_replay", InputCodes.KEY_RIGHT_ALT);
+        keyRecordVideo = this.createKey("record_video", InputCodes.KEY_F4);
+        keyPlayFilmAndRecord = this.createKey("play_film_and_record", InputCodes.KEY_F6);
+        keyOpenReplays = this.createKey("open_replays", InputCodes.KEY_RIGHT_SHIFT);
+        keyOpenMorphing = this.createKey("open_morphing", InputCodes.KEY_B);
+        keyDemorph = this.createKey("demorph", InputCodes.KEY_PERIOD);
+        keyTeleport = this.createKey("teleport", InputCodes.KEY_Y);
         keyZoom = this.createKeyMouse("zoom", 2);
 
-        LevelRenderEvents.AFTER_SOLID_FEATURES.register((context) ->
-        {
-            DeferredWorldDraws.flush();
-            BBSRendering.renderCoolStuff(context);
-
-            ChromaSkyRenderer.renderBillboard();
-        });
+        /* Fires inside the 26.3 main pass; WorldRendererMixin draws the stage once the pass closes. */
+        LevelRenderEvents.AFTER_SOLID_FEATURES.register(SolidFeaturesStage::capture);
 
         /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
@@ -814,8 +808,8 @@ public class BBSModClient implements ClientModInitializer
     {
         return KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
-            InputConstants.Type.KEYSYM,
-            key,
+            InputConstants.Type.KEYBOARD,
+            SdlInput.toScancode(key),
             BBS_KEY_CATEGORY
         ));
     }
@@ -825,7 +819,7 @@ public class BBSModClient implements ClientModInitializer
         return KeyMappingHelper.registerKeyMapping(new KeyMapping(
             "key." + BBSMod.MOD_ID + "." + id,
             InputConstants.Type.MOUSE,
-            button,
+            SdlInput.toSdlButton(button),
             BBS_KEY_CATEGORY
         ));
     }

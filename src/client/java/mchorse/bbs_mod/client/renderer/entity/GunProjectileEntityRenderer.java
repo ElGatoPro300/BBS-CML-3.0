@@ -21,9 +21,9 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEntity, GunProjectileEntityRenderer.GunProjectileRenderState>
 {
@@ -72,12 +72,12 @@ public class GunProjectileEntityRenderer extends EntityRenderer<GunProjectileEnt
         {
             if (properties.yaw)
             {
-                matrices.mulPose(Axis.YP.rotationDegrees(state.bodyYaw));
+                matrices.rotate(Axis.YP.rotationDegrees(state.bodyYaw));
             }
 
             if (properties.pitch)
             {
-                matrices.mulPose(Axis.XP.rotationDegrees(-state.pitch));
+                matrices.rotate(Axis.XP.rotationDegrees(-state.pitch));
             }
 
             matrices.scale(state.scale, state.scale, state.scale);

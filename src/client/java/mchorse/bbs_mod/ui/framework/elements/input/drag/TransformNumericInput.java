@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.ui.framework.elements.input.drag;
 
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 /**
  * Numeric keypad input state machine during transform gestures.
@@ -38,7 +38,7 @@ public class TransformNumericInput
             return Result.CHANGED;
         }
 
-        if (key == GLFW.GLFW_KEY_PERIOD || key == GLFW.GLFW_KEY_KP_DECIMAL)
+        if (key == InputCodes.KEY_PERIOD || key == InputCodes.KEY_KP_DECIMAL)
         {
             StringBuilder buffer = this.activeBuffer();
 
@@ -58,7 +58,7 @@ public class TransformNumericInput
             return Result.CONSUMED;
         }
 
-        if (key == GLFW.GLFW_KEY_MINUS || key == GLFW.GLFW_KEY_KP_SUBTRACT)
+        if (key == InputCodes.KEY_MINUS || key == InputCodes.KEY_KP_SUBTRACT)
         {
             this.negative = !this.negative;
             this.active = true;
@@ -66,7 +66,7 @@ public class TransformNumericInput
             return Result.CHANGED;
         }
 
-        if (key == GLFW.GLFW_KEY_SLASH || key == GLFW.GLFW_KEY_KP_DIVIDE)
+        if (key == InputCodes.KEY_SLASH || key == InputCodes.KEY_KP_DIVIDE)
         {
             if (this.dividing)
             {
@@ -83,7 +83,7 @@ public class TransformNumericInput
             return Result.CHANGED;
         }
 
-        if (key == GLFW.GLFW_KEY_BACKSPACE)
+        if (key == InputCodes.KEY_BACKSPACE)
         {
             if (!this.active)
             {
@@ -169,14 +169,14 @@ public class TransformNumericInput
 
     private static int digit(int key)
     {
-        if (key >= GLFW.GLFW_KEY_0 && key <= GLFW.GLFW_KEY_9)
+        if (key >= InputCodes.KEY_0 && key <= InputCodes.KEY_9)
         {
-            return key - GLFW.GLFW_KEY_0;
+            return key - InputCodes.KEY_0;
         }
 
-        if (key >= GLFW.GLFW_KEY_KP_0 && key <= GLFW.GLFW_KEY_KP_9)
+        if (key >= InputCodes.KEY_KP_0 && key <= InputCodes.KEY_KP_9)
         {
-            return key - GLFW.GLFW_KEY_KP_0;
+            return key - InputCodes.KEY_KP_0;
         }
 
         return -1;

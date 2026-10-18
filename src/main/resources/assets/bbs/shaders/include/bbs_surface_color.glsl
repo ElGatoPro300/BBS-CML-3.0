@@ -1,3 +1,6 @@
+#ifndef BBS_BBS_SURFACE_COLOR_GLSL
+#define BBS_BBS_SURFACE_COLOR_GLSL
+
 /* One RGB/alpha contract for texture and geometry-aware surface passes. */
 vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight)
 {
@@ -14,3 +17,4 @@ vec4 bbsApplySurfaceColor(vec4 source, vec4 tint, int mode, float weight)
     }
     return source;
 }
+#endif

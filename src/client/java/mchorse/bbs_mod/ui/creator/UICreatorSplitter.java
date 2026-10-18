@@ -5,9 +5,8 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 
@@ -68,7 +67,7 @@ public class UICreatorSplitter extends UIElement
     {
         if (this.dragging)
         {
-            if (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
+            if (Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT))
             {
                 UIElement parent = this.hasParent() ? this.getParent() : null;
 

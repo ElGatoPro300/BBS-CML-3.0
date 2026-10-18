@@ -15,18 +15,18 @@ import net.minecraft.resources.Identifier;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.BlendFunction;
+import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompareOp;
+import com.mojang.renderpearl.api.pipeline.DepthStencilState;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL13;
 
@@ -248,8 +248,8 @@ public class Draw
         stack.pushPose();
 
         stack.translate(x1, y1, z1);
-        stack.mulPose(com.mojang.math.Axis.YP.rotationDegrees(angle.yaw));
-        stack.mulPose(com.mojang.math.Axis.XP.rotationDegrees(angle.pitch));
+        stack.rotate(com.mojang.math.Axis.YP.rotationDegrees(angle.yaw));
+        stack.rotate(com.mojang.math.Axis.XP.rotationDegrees(angle.pitch));
 
         fillBox(builder, stack, -thickness / 2, -thickness / 2, 0, thickness / 2, thickness / 2, (float) distance, r, g, b, a);
 
@@ -363,11 +363,11 @@ public class Draw
 
         if (axis == Axis.X)
         {
-            stack.mulPose(com.mojang.math.Axis.ZP.rotation(MathUtils.PI / 2F));
+            stack.rotate(com.mojang.math.Axis.ZP.rotation(MathUtils.PI / 2F));
         }
         else if (axis == Axis.Z)
         {
-            stack.mulPose(com.mojang.math.Axis.XP.rotation(MathUtils.PI / 2F));
+            stack.rotate(com.mojang.math.Axis.XP.rotation(MathUtils.PI / 2F));
         }
 
         float tubeR = thickness * 0.5F;

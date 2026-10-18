@@ -4,16 +4,14 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.SurfaceColor;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -63,21 +61,10 @@ public final class MaskedModelColorPass
             return;
         }
 
-        BBSShaders.withProgram(shader, prog ->
-        {
-            int normalLoc = GL20.glGetUniformLocation(prog.getProgramId(), "NormalMat");
+        /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
+        BBSUniforms.MODEL.set("NormalMat", new Matrix3f());
 
-            if (normalLoc >= 0)
-            {
-                /* CPU geometry already transforms normals; VAO draws replace this with their own matrix. */
-                float[] buffer = new float[9];
-
-                new Matrix3f().get(buffer);
-                GL30.glUniformMatrix3fv(normalLoc, false, buffer);
-            }
-        });
-
-        if (!ColorMaskUniformScope.supports(shader.getProgramId()))
+        if (!ColorMaskUniformScope.supports(shader))
         {
             /* An unsupported mask must never turn into a global adjustment. */
             if (mode != 2) geometry.accept(programSupplier);
@@ -87,7 +74,7 @@ public final class MaskedModelColorPass
 
         Matrix4f rootView = new Matrix4f(RenderSystem.getModelViewMatrixCopy()).mul(root.last().pose());
 
-        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(shader.getProgramId(), effects, rootView, surface, mode))
+        try (ColorMaskUniformScope scope = new ColorMaskUniformScope(effects, rootView, surface, mode))
         {
             geometry.accept(supplier);
         }

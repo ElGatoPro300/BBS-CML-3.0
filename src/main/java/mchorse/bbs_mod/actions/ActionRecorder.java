@@ -45,6 +45,7 @@ public class ActionRecorder
     private final WorldItemRecorder worldItems = new WorldItemRecorder();
     private final InventoryRecorder inventory = new InventoryRecorder();
     private int lastAttackTick = -1;
+    private int lastSwingTicks = -1;
     private boolean itemActionAtTick;
 
     public ActionRecorder(Film film, ServerPlayer entity, int tick, int countdown)
@@ -302,7 +303,10 @@ public class ActionRecorder
             return;
         }
 
-        if (player.swingTime == -1)
+        boolean isSwinging = player.isSwinging();
+        int currentTicks = player.swingState != null ? player.swingState.ticks : -1;
+
+        if (isSwinging && (this.lastSwingTicks == -1 || currentTicks <= this.lastSwingTicks))
         {
             this.add(new SwipeActionClip());
 
@@ -314,6 +318,8 @@ public class ActionRecorder
                 this.add(clip);
             }
         }
+
+        this.lastSwingTicks = isSwinging ? currentTicks : -1;
 
         InventoryActionClip inventory = this.inventory.sample(player);
         if (inventory != null)

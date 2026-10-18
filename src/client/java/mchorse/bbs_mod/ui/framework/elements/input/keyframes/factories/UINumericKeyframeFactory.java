@@ -10,12 +10,11 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.factories.utils.UIBezierHandles;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
-
-import org.lwjgl.glfw.GLFW;
 
 /**
  * Base class for numeric keyframe factories (Double, Float, Integer) with recording support.
@@ -191,13 +190,13 @@ public abstract class UINumericKeyframeFactory<T extends Number> extends UIKeyfr
     {
         if (this.editingMode)
         {
-            if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+            if (context.isPressed(InputCodes.KEY_ENTER))
             {
                 this.stopEditingMode(true);
 
                 return true;
             }
-            else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+            else if (context.isPressed(InputCodes.KEY_ESCAPE))
             {
                 this.stopEditingMode(false);
 

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 
 import net.minecraft.client.renderer.feature.FeatureFrameContext;
 import net.minecraft.client.renderer.feature.RenderTypeFeatureRenderer;
+import net.minecraft.client.renderer.oit.OitStage;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
 import org.spongepowered.asm.mixin.Mixin;
@@ -14,6 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.api.commands.RenderPass;
 
 import java.util.List;
 
@@ -38,7 +40,7 @@ public abstract class RenderTypeFeatureRendererMixin
     }
 
     @Inject(method = "executeGroup", at = @At("HEAD"), cancellable = true)
-    private void bbs$skipStagedDraws(FeatureFrameContext context, int index, List<?> submits, boolean translucent, CallbackInfo info)
+    private void bbs$skipStagedDraws(FeatureFrameContext context, OitStage stage, RenderPass pass, int index, List<?> submits, boolean translucent, CallbackInfo info)
     {
         /* Nothing was staged: the provider's batch draws the geometry instead. */
         if (FormRenderCommands.get().isRenderingFeatures())

@@ -8,8 +8,7 @@ import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
-
-import org.lwjgl.glfw.GLFW;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 
 import java.util.function.Consumer;
 
@@ -198,7 +197,7 @@ public class UIFormPalette extends UIElement implements IUIFormList
     @Override
     public boolean subKeyPressed(UIContext context)
     {
-        if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (context.isPressed(InputCodes.KEY_ESCAPE))
         {
             boolean wasEditing = this.editor.isEditing();
 

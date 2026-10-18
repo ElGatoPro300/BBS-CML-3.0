@@ -18,6 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import it.unimi.dsi.fastutil.objects.Object2ObjectMap;
 
 import java.util.Map;
+import java.util.Set;
 
 @Mixin(TransformPatcher.class)
 public class ColorMaskTransformMixin
@@ -26,7 +27,7 @@ public class ColorMaskTransformMixin
     private static void patchColorMask(String name, String vertex, String geometry, String tessControl,
         String tessEval, String fragment, AlphaTest alphaTest, boolean lines, boolean chunkOffset, boolean isShadow,
         ShaderAttributeInputs inputs, Object2ObjectMap<Tri<String, TextureType, TextureStage>, String> textures,
-        CallbackInfoReturnable<Map<PatchShaderType, String>> info)
+        Set<?> extraInputs, CallbackInfoReturnable<Map<PatchShaderType, String>> info)
     {
         info.setReturnValue(IrisColorMaskAdapter.patch(name, info.getReturnValue()));
     }

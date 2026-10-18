@@ -11,11 +11,11 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
 
 /** Camera-facing chroma fallback for packs that generate their own sky. */
 public final class ChromaSkyRenderer

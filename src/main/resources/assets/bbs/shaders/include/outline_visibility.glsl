@@ -1,4 +1,7 @@
-#moj_import <bbs:depth_convention.glsl>
+#ifndef BBS_OUTLINE_VISIBILITY_GLSL
+#define BBS_OUTLINE_VISIBILITY_GLSL
+
+#include <bbs:depth_convention.glsl>
 
 bool outlineInside(ivec2 pixel, ivec2 size)
 {
@@ -39,3 +42,4 @@ bool outlineHaloVisible(float modelDepth, float sceneDepthAtPixel)
 {
     return depthCloserOrEqual(modelDepth, sceneDepthAtPixel, OUTLINE_DEPTH_EPSILON);
 }
+#endif

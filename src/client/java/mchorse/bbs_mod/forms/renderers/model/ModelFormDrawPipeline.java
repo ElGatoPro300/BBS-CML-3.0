@@ -31,10 +31,10 @@ import net.minecraft.world.item.Items;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -150,7 +150,7 @@ public final class ModelFormDrawPipeline
             stack.pushPose();
             MatrixStackUtils.multiply(stack, matrix);
             MatrixStackUtils.applyTransform(stack, armorSlot.transform);
-            stack.mulPose(Axis.XP.rotationDegrees(180F));
+            stack.rotate(Axis.XP.rotationDegrees(180F));
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> GlStateManager._enableBlend(0));
 
@@ -207,8 +207,8 @@ public final class ModelFormDrawPipeline
 
                 stack.pushPose();
                 MatrixStackUtils.multiply(stack, matrix);
-                stack.mulPose(Axis.XP.rotationDegrees(90F));
-                stack.mulPose(Axis.YP.rotationDegrees(180F));
+                stack.rotate(Axis.XP.rotationDegrees(90F));
+                stack.rotate(Axis.YP.rotationDegrees(180F));
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 

@@ -1,14 +1,15 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.graphics.ProgramBindings;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
-import mchorse.bbs_mod.graphics.UniformLocations;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryStack;
@@ -17,7 +18,7 @@ public class ModelVAORenderer
 {
     public static void render(GlProgram shader, IModelVAO modelVAO, PoseStack stack, float r, float g, float b, float a, int light, int overlay)
     {
-        if (shader == null || shader == GlProgram.INVALID_PROGRAM || modelVAO == null)
+        if (shader == null || shader.getProgramId() <= 0 || modelVAO == null)
         {
             return;
         }
@@ -29,6 +30,7 @@ public class ModelVAORenderer
         }
     }
 
+    /** Sets the per-part uniforms and binds the BBS blocks; call right before drawing. */
     public static void setupUniforms(PoseStack stack, GlProgram shader)
     {
         if (shader == null)
@@ -36,31 +38,44 @@ public class ModelVAORenderer
             return;
         }
 
-        UniformLocations locations = UniformLocations.get(shader);
+        BBSUniforms.MODEL.set("NormalMat", stack.last().normal());
+        BBSUniforms.bind(shader);
+
+        /* Shader pack programs keep loose engine uniforms; pipeline programs read them from engine blocks. */
+        if (!ProgramBindings.get(shader).hasSourceNames())
+        {
+            return;
+        }
+
+        int id = shader.getProgramId();
+        int normalMat = GL20.glGetUniformLocation(id, "NormalMat");
+        int modelViewMat = GL20.glGetUniformLocation(id, "ModelViewMat");
+        int projMat = GL20.glGetUniformLocation(id, "ProjMat");
+        int colorModulator = GL20.glGetUniformLocation(id, "ColorModulator");
 
         try (MemoryStack memory = MemoryStack.stackPush())
         {
-            if (locations.normalMat >= 0)
+            if (normalMat >= 0)
             {
-                GL20.glUniformMatrix3fv(locations.normalMat, false, stack.last().normal().get(memory.mallocFloat(9)));
+                GL20.glUniformMatrix3fv(normalMat, false, stack.last().normal().get(memory.mallocFloat(9)));
             }
 
-            if (locations.modelViewMat >= 0)
+            if (modelViewMat >= 0)
             {
                 Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
 
-                GL20.glUniformMatrix4fv(locations.modelViewMat, false, modelView.get(memory.mallocFloat(16)));
+                GL20.glUniformMatrix4fv(modelViewMat, false, modelView.get(memory.mallocFloat(16)));
             }
 
-            if (locations.projMat >= 0)
+            if (projMat >= 0)
             {
-                GL20.glUniformMatrix4fv(locations.projMat, false, BBSRendering.getProjectionMatrix().get(memory.mallocFloat(16)));
+                GL20.glUniformMatrix4fv(projMat, false, BBSRendering.getProjectionMatrix().get(memory.mallocFloat(16)));
             }
         }
 
-        if (locations.colorModulator >= 0)
+        if (colorModulator >= 0)
         {
-            GL20.glUniform4f(locations.colorModulator, 1F, 1F, 1F, 1F);
+            GL20.glUniform4f(colorModulator, 1F, 1F, 1F, 1F);
         }
     }
 }

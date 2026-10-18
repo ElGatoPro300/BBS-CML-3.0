@@ -244,8 +244,6 @@ public class ActorEntity extends LivingEntity implements IEntityFormProvider
             this.updateAnimationPose();
         }
 
-        this.updateSwingTime();
-
         if (this.form != null)
         {
             this.form.update(this.entity);

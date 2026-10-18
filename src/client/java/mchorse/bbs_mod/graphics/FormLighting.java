@@ -1,7 +1,8 @@
 package mchorse.bbs_mod.graphics;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.DynamicUniformStorage;
+import net.minecraft.client.renderer.DynamicGpuDataStorage;
+import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
 
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -9,6 +10,7 @@ import org.joml.Vector3f;
 import com.mojang.blaze3d.buffers.Std140Builder;
 import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.api.buffers.GpuBuffer;
 
 import java.nio.ByteBuffer;
 
@@ -20,9 +22,9 @@ public final class FormLighting implements AutoCloseable
         FormLighting bbs$getFormLighting();
     }
 
-    private DynamicUniformStorage<Lights> storage;
+    private DynamicGpuDataStorage<Lights> storage;
 
-    private record Lights(Vector3f first, Vector3f second) implements DynamicUniformStorage.DynamicUniform
+    private record Lights(Vector3f first, Vector3f second) implements DynamicGpuDataStorage.DynamicGpuData
     {
         @Override
         public void write(ByteBuffer buffer)
@@ -65,10 +67,10 @@ public final class FormLighting implements AutoCloseable
     {
         if (this.storage == null)
         {
-            this.storage = new DynamicUniformStorage<>("BBS preview lighting", Lighting.UBO_SIZE, 16);
+            this.storage = new DynamicGpuDataStorageMapped<>("BBS preview lighting", Lighting.UBO_SIZE, 16, GpuBuffer.USAGE_UNIFORM);
         }
 
-        RenderSystem.setShaderLights(this.storage.writeUniform(new Lights(first, second)));
+        RenderSystem.setShaderLights(this.storage.writeData(new Lights(first, second)));
     }
 
     public void endFrame()

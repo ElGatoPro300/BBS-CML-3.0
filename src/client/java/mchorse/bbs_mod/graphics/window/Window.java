@@ -4,18 +4,15 @@ import mchorse.bbs_mod.data.DataToString;
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.ListType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.MouseHandler;
 import net.minecraft.util.Util;
 
 import com.mojang.blaze3d.platform.InputConstants;
 
-import org.lwjgl.glfw.GLFW;
-import org.lwjgl.glfw.GLFWErrorCallback;
-import org.lwjgl.system.MemoryUtil;
-
-import java.nio.ByteBuffer;
-import java.nio.charset.StandardCharsets;
+import org.lwjgl.sdl.SDLMouse;
 
 public class Window
 {
@@ -45,53 +42,49 @@ public class Window
 
     public static boolean isMouseButtonPressed(int mouse)
     {
-        return GLFW.glfwGetMouseButton(getWindow(), mouse) == GLFW.GLFW_PRESS;
+        MouseHandler mouseHandler = Minecraft.getInstance().mouseHandler;
+
+        if (mouse == 0) return mouseHandler.isLeftPressed();
+        if (mouse == 1) return mouseHandler.isRightPressed();
+        if (mouse == 2) return mouseHandler.isMiddlePressed();
+
+        return false;
     }
 
     public static boolean isCtrlPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_CONTROL) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_CONTROL)
-            || (Util.getPlatform() == Util.OS.OSX && (InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SUPER) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SUPER)));
+        return InputConstants.isKeyDown(InputConstants.KEY_LCONTROL) || InputConstants.isKeyDown(InputConstants.KEY_RCONTROL)
+            || (Util.getPlatform() == Util.OS.OSX && (InputConstants.isKeyDown(InputConstants.KEY_LGUI) || InputConstants.isKeyDown(InputConstants.KEY_RGUI)));
     }
 
     public static boolean isShiftPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_SHIFT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_SHIFT);
+        return InputConstants.isKeyDown(InputConstants.KEY_LSHIFT) || InputConstants.isKeyDown(InputConstants.KEY_RSHIFT);
     }
 
     public static boolean isAltPressed()
     {
-        com.mojang.blaze3d.platform.Window window = Minecraft.getInstance().getWindow();
-
-        return InputConstants.isKeyDown(window, GLFW.GLFW_KEY_LEFT_ALT) || InputConstants.isKeyDown(window, GLFW.GLFW_KEY_RIGHT_ALT);
+        return InputConstants.isKeyDown(InputConstants.KEY_LALT) || InputConstants.isKeyDown(InputConstants.KEY_RALT);
     }
 
+    /** @param key a BBS key code, see InputCodes */
     public static boolean isKeyPressed(int key)
     {
-        return InputConstants.isKeyDown(Minecraft.getInstance().getWindow(), key);
+        int scancode = SdlInput.toScancode(key);
+
+        return scancode != 0 && InputConstants.isKeyDown(scancode);
     }
 
     public static String getClipboard()
     {
-        /* Non-text clipboard content makes GLFW report an error, which Minecraft logs as a GL error. */
-        GLFWErrorCallback previous = GLFW.glfwSetErrorCallback(null);
-
         try
         {
-            String string = GLFW.glfwGetClipboardString(getWindow());
+            String string = Minecraft.getInstance().keyboardHandler.getClipboard();
 
             return string == null ? "" : string;
         }
         catch (Exception e)
         {}
-        finally
-        {
-            GLFW.glfwSetErrorCallback(previous);
-        }
 
         return "";
     }
@@ -118,23 +111,7 @@ public class Window
 
     public static void setClipboard(String string)
     {
-        if (string.length() > 1024)
-        {
-            byte[] bytes = string.getBytes(StandardCharsets.UTF_8);
-            ByteBuffer buffer = MemoryUtil.memAlloc(bytes.length + 1);
-
-            buffer.put(bytes);
-            buffer.put((byte) 0);
-            buffer.flip();
-
-            GLFW.glfwSetClipboardString(getWindow(), buffer);
-
-            MemoryUtil.memFree(buffer);
-        }
-        else
-        {
-            GLFW.glfwSetClipboardString(getWindow(), string);
-        }
+        Minecraft.getInstance().keyboardHandler.setClipboard(string == null ? "" : string);
     }
 
     public static void setClipboard(BaseType data)
@@ -161,6 +138,6 @@ public class Window
 
     public static void moveCursor(int x, int y)
     {
-        GLFW.glfwSetCursorPos(getWindow(), x, y);
+        SDLMouse.SDL_WarpMouseInWindow(getWindow(), x, y);
     }
 }

@@ -13,10 +13,10 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.colors.Color;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -143,7 +143,7 @@ public final class SceneModel extends BOBJModel
 
         try
         {
-            stack.mulPose(Axis.YP.rotationDegrees(180F));
+            stack.rotate(Axis.YP.rotationDegrees(180F));
             this.rig.armature().setupMatrices();
 
             for (int index = 0; index < this.meshes.size(); index++)

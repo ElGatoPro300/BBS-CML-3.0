@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.utils.Scroll;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.presets.UICopyPasteController;
 import mchorse.bbs_mod.ui.utils.presets.UIPresetContextMenu;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -27,8 +28,6 @@ import mchorse.bbs_mod.utils.factory.IFactory;
 import mchorse.bbs_mod.utils.presets.PresetManager;
 
 import org.joml.Vector3i;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -977,7 +976,7 @@ public class UIClips extends UIElement
     @Override
     protected boolean subKeyPressed(UIContext context)
     {
-        if (this.embedded != null && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.embedded != null && context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.embedView(null);
             UIUtils.playClick();

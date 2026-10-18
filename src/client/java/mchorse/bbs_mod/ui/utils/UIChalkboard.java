@@ -7,6 +7,7 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -15,7 +16,6 @@ import mchorse.bbs_mod.utils.resources.Pixels;
 
 import org.joml.Vector2d;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 public class UIChalkboard extends UIElement
@@ -47,7 +47,7 @@ public class UIChalkboard extends UIElement
         this.add(this.picker);
 
         this.keys().register(Keys.DELETE, this::resize).active(() -> this.isChalkEnabled);
-        this.keys().register(new KeyCombo("", UIKeys.PANELS_KEYS_TOGGLE_CHALKBOARD, GLFW.GLFW_KEY_F10), this::toggleChalk);
+        this.keys().register(new KeyCombo("", UIKeys.PANELS_KEYS_TOGGLE_CHALKBOARD, InputCodes.KEY_F10), this::toggleChalk);
     }
 
     private void toggleChalk()

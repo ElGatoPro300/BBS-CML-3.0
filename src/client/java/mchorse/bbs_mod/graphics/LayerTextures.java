@@ -7,15 +7,16 @@ import net.minecraft.client.renderer.rendertype.PreparedRenderType;
 import net.minecraft.client.renderer.rendertype.RenderSetup;
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.opengl.GlSampler;
-import com.mojang.blaze3d.opengl.GlStateManager;
-import com.mojang.blaze3d.opengl.GlTexture;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.renderpearl.backend.opengl.GlSampler;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlTexture;
 
 import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL33;
 
 import java.util.List;
+import java.util.function.IntUnaryOperator;
 
 /**
  * Binds the textures a vanilla {@link RenderType} declares when BBS draws its
@@ -34,17 +35,21 @@ public final class LayerTextures
             mc.gameRenderer.overlayTexture().getTextureView(), mc.gameRenderer.lightmap());
     }
 
-    /** Binds each SamplerN texture and sampler to unit N, matching the units ShaderDrawScope assigns. */
-    public static void bind(List<PreparedRenderType.Texture> textures)
+    /**
+     * Binds each SamplerN texture and sampler to the unit the program samples it from.
+     * Since 26.3 pipeline programs pack sampler units, so SamplerN is not necessarily unit N.
+     */
+    public static void bind(List<PreparedRenderType.Texture> textures, IntUnaryOperator units)
     {
-        bind(textures, true);
+        bind(textures, true, units);
     }
 
-    private static void bind(List<PreparedRenderType.Texture> textures, boolean samplers)
+    private static void bind(List<PreparedRenderType.Texture> textures, boolean samplers, IntUnaryOperator units)
     {
         for (PreparedRenderType.Texture texture : textures)
         {
-            int unit = unitOf(texture.name());
+            int index = unitOf(texture.name());
+            int unit = index < 0 ? -1 : units.applyAsInt(index);
 
             if (unit < 0 || !(texture.textureView().texture() instanceof GlTexture glTexture))
             {
@@ -70,7 +75,7 @@ public final class LayerTextures
         {
             if (unitOf(texture.name()) == 0)
             {
-                bind(List.of(texture), false);
+                bind(List.of(texture), false, IntUnaryOperator.identity());
 
                 return;
             }

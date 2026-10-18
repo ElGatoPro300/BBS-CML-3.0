@@ -10,10 +10,9 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.tooltips.LabelTooltip;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -238,7 +237,7 @@ public class UIIconToolbarOrderEditor extends UIElement
     {
         this.hoveredIndex = -1;
 
-        if (this.pendingDragId != null && this.dragId == null && Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT))
+        if (this.pendingDragId != null && this.dragId == null && Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT))
         {
             int dx = context.mouseX - this.pendingDragX;
 
@@ -369,7 +368,7 @@ public class UIIconToolbarOrderEditor extends UIElement
         {
             if (this.area.isInside(context))
             {
-                context.requestCursor(GLFW.GLFW_HAND_CURSOR);
+                context.requestCursor(InputCodes.HAND_CURSOR);
             }
 
             if (!this.skipRender && !this.buttonId.equals(UIIconToolbarOrderEditor.this.dragId))

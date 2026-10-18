@@ -17,6 +17,7 @@ import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UIConstants;
 import mchorse.bbs_mod.ui.utils.animation.Easing;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.Factor;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Timer;
@@ -24,8 +25,6 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.Minecraft;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.math.RoundingMode;
 import java.text.DecimalFormat;
@@ -603,38 +602,38 @@ public class UITrackpad extends UIBaseTextbox
     {
         if (this.isFocused())
         {
-            if (context.isHeld(GLFW.GLFW_KEY_UP))
+            if (context.isHeld(InputCodes.KEY_UP))
             {
                 this.setValueAndNotify(this.value + this.getValueModifier());
 
                 return true;
             }
-            else if (context.isHeld(GLFW.GLFW_KEY_DOWN))
+            else if (context.isHeld(InputCodes.KEY_DOWN))
             {
                 this.setValueAndNotify(this.value - this.getValueModifier());
 
                 return true;
             }
-            else if (context.isPressed(GLFW.GLFW_KEY_TAB))
+            else if (context.isPressed(InputCodes.KEY_TAB))
             {
                 context.focus(this, Window.isShiftPressed() ? -1 : 1);
 
                 return true;
             }
-            else if (context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+            else if (context.isPressed(InputCodes.KEY_ESCAPE))
             {
                 context.unfocus();
 
                 return true;
             }
-            else if (context.isPressed(GLFW.GLFW_KEY_ENTER))
+            else if (context.isPressed(InputCodes.KEY_ENTER))
             {
                 context.focus(null);
             }
         }
         else if (this.area.isInside(context))
         {
-            if (!context.isFocused() && (context.isPressed(GLFW.GLFW_KEY_MINUS) || context.isPressed(GLFW.GLFW_KEY_KP_SUBTRACT)))
+            if (!context.isFocused() && (context.isPressed(InputCodes.KEY_MINUS) || context.isPressed(InputCodes.KEY_KP_SUBTRACT)))
             {
                 this.setValueAndNotify(-this.value);
 

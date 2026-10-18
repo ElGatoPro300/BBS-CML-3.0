@@ -1,16 +1,16 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <bbs:outline_visibility.glsl>
+#include <bbs:outline_visibility.glsl>
 
 uniform sampler2D Sampler0;
 uniform sampler2D Sampler1;
 uniform sampler2D Sampler2;
 uniform sampler2D Sampler3;
 uniform sampler2D Sampler4;
-uniform int Radius;
-uniform float Seconds;
-in vec2 uv;
-out vec4 fragColor;
+#include <bbs:bbs_screen_pass.glsl>
+layout(location = 0) in vec2 uv;
+layout(location = 0) out vec4 fragColor;
 
 vec3 rainbow(float hue)
 {

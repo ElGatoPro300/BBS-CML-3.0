@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 
 import net.minecraft.client.KeyboardHandler;
 import net.minecraft.client.input.KeyEvent;
@@ -17,12 +18,12 @@ public class KeyboardMixin
     @Inject(method = "keyPress", at = @At("HEAD"))
     public void onOnKey(long window, int action, KeyEvent input, CallbackInfo info)
     {
-        BBSRendering.lastAction = action;
+        BBSRendering.lastAction = SdlInput.toAction(action);
     }
 
     @Inject(method = "keyPress", at = @At("TAIL"))
     public void onOnEndKey(long window, int action, KeyEvent input, CallbackInfo info)
     {
-        BBSModClient.onEndKey(window, input.key(), input.scancode(), action, input.modifiers(), info);
+        BBSModClient.onEndKey(window, SdlInput.toKey(input.key()), input.key(), SdlInput.toAction(action), SdlInput.toModifiers(input.modifiers()), info);
     }
 }

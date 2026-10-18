@@ -5,11 +5,11 @@ import mchorse.bbs_mod.client.render.Tesselator;
 
 import net.minecraft.client.renderer.rendertype.RenderType;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 /** Clip-space quad shared by offscreen effects. The caller owns GL state and samplers. */
 public final class FullscreenPass

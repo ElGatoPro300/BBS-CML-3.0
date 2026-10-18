@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,10 @@ import net.minecraft.world.phys.Vec3;
 
 import org.joml.Vector3d;
 
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeyboard;
+import org.lwjgl.sdl.SDLMouse;
+
+import java.nio.ByteBuffer;
 
 /**
  * Tracks whether the user is actively editing (not AFK) for the film's {@code time_spent_active} counter.
@@ -155,24 +159,21 @@ public final class FilmEditorUserActivity
             return true;
         }
 
-        long handle = mc.getWindow().handle();
-
-        for (int b = 0; b <= GLFW.GLFW_MOUSE_BUTTON_LAST; b++)
-        {
-            if (GLFW.glfwGetMouseButton(handle, b) == GLFW.GLFW_PRESS)
-            {
-                return true;
-            }
-        }
-
-        if (context.getKeyAction() != KeyAction.RELEASED && context.getKeyCode() != GLFW.GLFW_KEY_UNKNOWN)
+        if (SDLMouse.SDL_GetMouseState(null, null) != 0)
         {
             return true;
         }
 
-        for (int key = GLFW.GLFW_KEY_SPACE; key <= GLFW.GLFW_KEY_LAST; key++)
+        if (context.getKeyAction() != KeyAction.RELEASED && context.getKeyCode() != InputCodes.KEY_UNKNOWN)
         {
-            if (key != GLFW.GLFW_KEY_UNKNOWN && GLFW.glfwGetKey(handle, key) == GLFW.GLFW_PRESS)
+            return true;
+        }
+
+        ByteBuffer keys = SDLKeyboard.SDL_GetKeyboardState();
+
+        for (int i = 0; keys != null && i < keys.limit(); i++)
+        {
+            if (keys.get(i) != 0)
             {
                 return true;
             }

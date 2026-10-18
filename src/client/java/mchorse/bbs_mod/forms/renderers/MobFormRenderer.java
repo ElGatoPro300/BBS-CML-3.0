@@ -38,15 +38,16 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 
 import org.joml.Matrix4f;
 
 import com.mojang.authlib.GameProfile;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -247,7 +248,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             if (!this.form.mobID.get().equals("minecraft:ender_dragon"))
             {
-                stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+                stack.rotate(Axis.YP.rotation(MathUtils.PI));
             }
 
             stack.last().normal().getScale(Vectors.EMPTY_3F);
@@ -356,7 +357,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 if (this.form.mobID.get().equals("minecraft:ender_dragon"))
                 {
-                    context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+                    context.stack.rotate(Axis.YP.rotation(MathUtils.PI));
                 }
 
                 if (this.entity instanceof LivingEntity entity)
@@ -445,7 +446,7 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 if (handSwingProgress > 0 && this.prevHandSwing == 0)
                 {
-                    livingEntity.swing(InteractionHand.MAIN_HAND);
+                    livingEntity.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, true);
                 }
 
                 this.prevHandSwing = handSwingProgress;

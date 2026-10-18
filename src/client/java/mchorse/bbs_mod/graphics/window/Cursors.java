@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.graphics.window;
 
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
 
-import java.util.EnumMap;
-import java.util.Map;
+import com.mojang.blaze3d.platform.cursor.CursorType;
+import com.mojang.blaze3d.platform.cursor.CursorTypes;
+
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * OS mouse cursors.
@@ -13,43 +15,38 @@ import java.util.Map;
  * {@link mchorse.bbs_mod.ui.framework.UIBaseMenu} applies whatever was asked for
  * at the end of the frame. Applied-cursor state lives on that menu — not here —
  * so closing a screen can reset without a process-wide static “current”.</p>
+ *
+ * <p>Since 26.3 the window is SDL based, so cursors go through the engine's
+ * {@link CursorType}s; vanilla has no diagonal resize shapes, which BBS creates
+ * from SDL's system cursors with the four-way resize cursor as fallback.</p>
  */
 public final class Cursors
 {
-    /**
-     * The diagonal and "resize" shapes only arrived in GLFW 3.4, so every entry names a
-     * fallback to try when the running natives return nothing for the first choice.
-     */
     public enum Cursor
     {
-        ARROW(GLFW.GLFW_ARROW_CURSOR, GLFW.GLFW_ARROW_CURSOR),
-        TEXT(GLFW.GLFW_IBEAM_CURSOR, GLFW.GLFW_ARROW_CURSOR),
-        HAND(GLFW.GLFW_POINTING_HAND_CURSOR, GLFW.GLFW_HAND_CURSOR),
-        RESIZE_EW(GLFW.GLFW_RESIZE_EW_CURSOR, GLFW.GLFW_HRESIZE_CURSOR),
-        RESIZE_NS(GLFW.GLFW_RESIZE_NS_CURSOR, GLFW.GLFW_VRESIZE_CURSOR),
-        RESIZE_NWSE(GLFW.GLFW_RESIZE_NWSE_CURSOR, GLFW.GLFW_RESIZE_ALL_CURSOR),
-        RESIZE_NESW(GLFW.GLFW_RESIZE_NESW_CURSOR, GLFW.GLFW_RESIZE_ALL_CURSOR);
+        ARROW(CursorTypes.ARROW),
+        TEXT(CursorTypes.IBEAM),
+        HAND(CursorTypes.POINTING_HAND),
+        RESIZE_EW(CursorTypes.RESIZE_EW),
+        RESIZE_NS(CursorTypes.RESIZE_NS),
+        RESIZE_NWSE(CursorType.createStandardCursor(SDLMouse.SDL_SYSTEM_CURSOR_NWSE_RESIZE, "bbs_resize_nwse", CursorTypes.RESIZE_ALL)),
+        RESIZE_NESW(CursorType.createStandardCursor(SDLMouse.SDL_SYSTEM_CURSOR_NESW_RESIZE, "bbs_resize_nesw", CursorTypes.RESIZE_ALL));
 
-        public final int shape;
-        public final int fallback;
+        public final CursorType type;
 
-        private Cursor(int shape, int fallback)
+        private Cursor(CursorType type)
         {
-            this.shape = shape;
-            this.fallback = fallback;
+            this.type = type;
         }
     }
-
-    /** Process-wide GLFW standard-cursor handles; immutable after first create per shape. */
-    private static final Map<Cursor, Long> HANDLES = new EnumMap<>(Cursor.class);
 
     private Cursors()
     {}
 
     /**
-     * Apply {@code cursor} to the GLFW window when it differs from {@code applied}.
+     * Apply {@code cursor} to the window when it differs from {@code applied}.
      *
-     * @return the cursor that is now applied (unchanged when the shape is unavailable)
+     * @return the cursor that is now applied
      */
     public static Cursor apply(Cursor cursor, Cursor applied)
     {
@@ -68,37 +65,8 @@ public final class Cursors
             return applied;
         }
 
-        long handle = handle(cursor);
-
-        if (handle == 0L && cursor != Cursor.ARROW)
-        {
-            /* Nothing usable for this shape, leave whatever is up rather than flickering */
-            return applied;
-        }
-
-        GLFW.glfwSetCursor(Window.getWindow(), handle);
+        Minecraft.getInstance().getWindow().selectCursor(cursor.type);
 
         return cursor;
-    }
-
-    private static long handle(Cursor cursor)
-    {
-        Long cached = HANDLES.get(cursor);
-
-        if (cached != null)
-        {
-            return cached;
-        }
-
-        long handle = GLFW.glfwCreateStandardCursor(cursor.shape);
-
-        if (handle == 0L && cursor.fallback != cursor.shape)
-        {
-            handle = GLFW.glfwCreateStandardCursor(cursor.fallback);
-        }
-
-        HANDLES.put(cursor, handle);
-
-        return handle;
     }
 }

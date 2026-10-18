@@ -94,6 +94,12 @@ public class RecolorVertexConsumer implements VertexConsumer
     }
 
     @Override
+    public VertexConsumer setUv3(float u, float v)
+    {
+        return this.consumer.setUv3(u, v);
+    }
+
+    @Override
     public VertexConsumer setNormal(float x, float y, float z)
     {
         return this.consumer.setNormal(x, y, z);

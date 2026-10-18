@@ -2,9 +2,9 @@ package mchorse.bbs_mod.graphics;
 
 import net.minecraft.client.renderer.BindGroupLayouts;
 
-import com.mojang.blaze3d.pipeline.BindGroupLayout;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.shaders.UniformType;
+import com.mojang.renderpearl.api.pipeline.BindGroupLayout;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.api.pipeline.UniformType;
 
 /**
  * Shared uniform and sampler declarations for BBS pipelines.
@@ -17,13 +17,15 @@ public final class PipelineSnippets
 {
     /** DynamicTransforms and Projection. */
     public static final RenderPipeline.Snippet MATRICES_PROJECTION = RenderPipeline.builder()
-        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
         .buildSnippet();
 
     /** Globals, DynamicTransforms, Projection and Fog. */
     public static final RenderPipeline.Snippet MATRICES_FOG = RenderPipeline.builder()
         .withBindGroupLayout(BindGroupLayouts.GLOBALS)
-        .withBindGroupLayout(BindGroupLayouts.MATRICES_PROJECTION)
+        .withBindGroupLayout(BindGroupLayouts.DYNAMIC_TRANSFORMS)
+        .withBindGroupLayout(BindGroupLayouts.PROJECTION)
         .withBindGroupLayout(BindGroupLayouts.FOG)
         .buildSnippet();
 
@@ -33,20 +35,16 @@ public final class PipelineSnippets
         .buildSnippet();
 
     public static final BindGroupLayout SAMPLER0_SAMPLER3 = BindGroupLayout.builder()
-        .withSampler("Sampler0")
-        .withSampler("Sampler3")
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
     public static final BindGroupLayout SAMPLER0_TO_SAMPLER4 = BindGroupLayout.builder()
-        .withSampler("Sampler0")
-        .withSampler("Sampler1")
-        .withSampler("Sampler2")
-        .withSampler("Sampler3")
-        .withSampler("Sampler4")
-        .build();
-
-    public static final BindGroupLayout SUBTITLE_PARAMETERS = BindGroupLayout.builder()
-        .withUniform("SubtitleParameters", UniformType.UNIFORM_BUFFER)
+        .withUniform("Sampler0", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler1", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler2", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler3", UniformType.COMBINED_IMAGE_SAMPLER)
+        .withUniform("Sampler4", UniformType.COMBINED_IMAGE_SAMPLER)
         .build();
 
     private PipelineSnippets()

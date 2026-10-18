@@ -1,14 +1,24 @@
-uniform int bbsColorMaskEnabled;
-uniform mat4 bbsColorMaskFromView;
-uniform vec4 bbsColorAdjustments;
-/* Shape (0 box, 1 ellipsoid), inward softness, valid volume. */
-uniform vec3 bbsColorMaskShape;
-uniform vec4 bbsSurfaceTint;
-uniform int bbsSurfaceMode;
-uniform vec4 bbsPaintTint;
-uniform mat4 bbsPaintFromView;
-uniform vec3 bbsPaintShape;
-in vec3 bbsColorViewPosition;
+#ifndef BBS_BBS_COLOR_MASK_GLSL
+#define BBS_BBS_COLOR_MASK_GLSL
+
+/* Mirror mchorse.bbs_mod.graphics.uniform.BBSUniforms.COLOR_MASK and PAINT. */
+layout(std140) uniform BBSColorMask {
+    mat4 bbsColorMaskFromView;
+    vec4 bbsColorAdjustments;
+    vec4 bbsSurfaceTint;
+    /* Shape (0 box, 1 ellipsoid), inward softness, valid volume. */
+    vec3 bbsColorMaskShape;
+    int bbsColorMaskEnabled;
+    int bbsSurfaceMode;
+};
+
+layout(std140) uniform BBSPaint {
+    mat4 bbsPaintFromView;
+    vec4 bbsPaintTint;
+    vec3 bbsPaintShape;
+};
+
+layout(location = 0) in vec3 bbsColorViewPosition;
 
 float bbsMaskWeight(mat4 fromView, vec3 shape)
 {
@@ -35,3 +45,4 @@ vec4 bbsApplyColorMask(vec4 source)
     source = bbsApplySurfaceColor(source, bbsPaintTint, 1, bbsMaskWeight(bbsPaintFromView, bbsPaintShape));
     return vec4(mix(source.rgb, bbsAdjustColor(source.rgb, bbsColorAdjustments), weight), source.a);
 }
+#endif

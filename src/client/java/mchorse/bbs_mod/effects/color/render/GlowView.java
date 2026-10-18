@@ -10,10 +10,10 @@ import mchorse.bbs_mod.utils.colors.Color;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -59,7 +59,7 @@ final class GlowView implements AutoCloseable
                 radiance.r *= strength;
                 radiance.g *= strength;
                 radiance.b *= strength;
-                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(shader.getProgramId(),
+                try (ColorMaskUniformScope uniforms = new ColorMaskUniformScope(
                     new ColorEffects(0F, 1F, 0F, 1F, surface.mask()), rootView, surface, 2))
                 {
                     draw.render(BBSShaders::getGlowCapture, radiance, LightTexture.FULL_BRIGHT);

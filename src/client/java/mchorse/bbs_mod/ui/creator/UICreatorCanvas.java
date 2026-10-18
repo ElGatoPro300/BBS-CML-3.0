@@ -7,11 +7,10 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import org.joml.Matrix3x2fStack;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
@@ -407,7 +406,7 @@ public class UICreatorCanvas extends UIElement
     {
         if (this.area.isInside(context))
         {
-            if (context.mouseButton == 2 || (context.mouseButton == 0 && Window.isKeyPressed(GLFW.GLFW_KEY_SPACE)) || (this.panMode && context.mouseButton == 0))
+            if (context.mouseButton == 2 || (context.mouseButton == 0 && Window.isKeyPressed(InputCodes.KEY_SPACE)) || (this.panMode && context.mouseButton == 0))
             {
                 this.panning = true;
                 this.lastMouseX = context.mouseX;
@@ -438,7 +437,7 @@ public class UICreatorCanvas extends UIElement
                 else if (context.mouseButton == 0)
                 {
                     UIElement hit = this.hitTestElement(this.content, localX, localY);
-                    boolean shift = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT) || Window.isKeyPressed(GLFW.GLFW_KEY_RIGHT_SHIFT);
+                    boolean shift = Window.isKeyPressed(InputCodes.KEY_LEFT_SHIFT) || Window.isKeyPressed(InputCodes.KEY_RIGHT_SHIFT);
 
                     this.select(hit, shift);
                     handled = true;
@@ -621,7 +620,7 @@ public class UICreatorCanvas extends UIElement
 
         if (this.panning)
         {
-            if (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_MIDDLE) || (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT) && (Window.isKeyPressed(GLFW.GLFW_KEY_SPACE) || this.panMode)))
+            if (Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_MIDDLE) || (Window.isMouseButtonPressed(InputCodes.MOUSE_BUTTON_LEFT) && (Window.isKeyPressed(InputCodes.KEY_SPACE) || this.panMode)))
             {
                 int dx = context.mouseX - this.lastMouseX;
                 int dy = context.mouseY - this.lastMouseY;

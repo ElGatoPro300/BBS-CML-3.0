@@ -3,7 +3,7 @@ package mchorse.bbs_mod.ui.utils.keys;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.utils.OS;
 
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLKeyboard;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -141,7 +141,22 @@ public class KeyCodes
             case 347: return "R." + (OS.CURRENT == OS.MACOS ? "Cmd" : "Win");
         }
 
-        String name = GLFW.glfwGetKeyName(keyCode, 0);
+        String name = null;
+
+        try
+        {
+            /* Layout-aware name of the physical key, like glfwGetKeyName before 26.3. */
+            int scancode = SdlInput.toScancode(keyCode);
+
+            if (scancode != 0)
+            {
+                name = SDLKeyboard.SDL_GetKeyName(SDLKeyboard.SDL_GetKeyFromScancode(scancode, (short) 0, false));
+            }
+
+            if (name != null && name.isEmpty()) name = null;
+        }
+        catch (Throwable ignored)
+        {}
 
         if (keyCode >= 320 && keyCode <= 336)
         {

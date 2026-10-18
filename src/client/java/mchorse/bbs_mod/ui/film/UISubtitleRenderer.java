@@ -11,6 +11,7 @@ import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.texture.Texture;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -23,13 +24,12 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 import java.util.List;
@@ -171,16 +171,8 @@ public final class UISubtitleRenderer
         bounds(overlay, matrix, fw, fh, width, height);
         BBSRendering.setProjectionMatrix(DepthConvention.ortho(new Matrix4f(), 0F, width, height, 0F, -10000F, 10000F), ProjectionType.ORTHOGRAPHIC);
         GlProgram program = BBSShaders.getSubtitles();
-        int blur = GL20.glGetUniformLocation(program.getProgramId(), "Blur");
-        int size = GL20.glGetUniformLocation(program.getProgramId(), "TextureSize");
-        if (blur >= 0)
-        {
-            BBSShaders.withProgram(program, bound -> GL20.glUniform2f(blur, Math.min(32F, subtitle.shadow * 2F), subtitle.shadowOpaque ? 1F : 0F));
-        }
-        if (size >= 0)
-        {
-            BBSShaders.withProgram(program, bound -> GL20.glUniform2f(size, texture.width, texture.height));
-        }
+        BBSUniforms.SUBTITLE.set("Blur", Math.min(32F, subtitle.shadow * 2F), subtitle.shadowOpaque ? 1F : 0F);
+        BBSUniforms.SUBTITLE.set("TextureSize", texture.width, texture.height);
         GlStateManager._enableBlend(0);
         GlStateManager._blendFuncSeparate(GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA,
             GL11.GL_ONE, GL11.GL_ONE_MINUS_SRC_ALPHA);

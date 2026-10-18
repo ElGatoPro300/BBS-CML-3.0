@@ -5,6 +5,7 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import io.github.douira.glsl_transformer.ast.node.declaration.DeclarationMember;
@@ -141,7 +142,12 @@ public final class ColorMaskShaderTransformer
                 throw new IOException("Missing color shader include: " + file);
             }
 
-            return new String(stream.readAllBytes(), StandardCharsets.UTF_8);
+            /* The includes target pipeline shaders (26.3): drop their preprocessor guards and the
+             * explicit interface location, which shader pack programs don't enable. */
+            return new String(stream.readAllBytes(), StandardCharsets.UTF_8).lines()
+                .filter((line) -> !line.startsWith("#"))
+                .map((line) -> line.replace("layout(location = 0) in ", "in "))
+                .collect(Collectors.joining("\n"));
         }
     }
 

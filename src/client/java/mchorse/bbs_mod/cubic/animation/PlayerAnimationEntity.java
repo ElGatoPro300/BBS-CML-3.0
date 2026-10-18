@@ -9,9 +9,11 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.PlayerModelPart;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.phys.Vec3;
 
 import com.mojang.authlib.GameProfile;
@@ -47,10 +49,23 @@ public final class PlayerAnimationEntity extends RemotePlayer
         this.target = target;
         this.state = target.getPlayerAnimationState();
         this.setPose(target.getEntityPose());
-        this.swingingArm = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
+        InteractionHand hand = this.state.has(PlayerAnimationState.SWINGING_OFFHAND) ? InteractionHand.OFF_HAND : InteractionHand.MAIN_HAND;
         this.deathTime = this.state.deathTicks();
-        this.oAttackAnim = target.getHandSwingProgress(0F);
-        this.attackAnim = target.getHandSwingProgress(1F);
+        float swing0 = target.getHandSwingProgress(0F);
+        float swing1 = target.getHandSwingProgress(1F);
+
+        if (swing1 > 0F || swing0 > 0F)
+        {
+            this.swingState.currentSwing = new LivingEntity.SwingDescription(hand, SwingAnimation.DEFAULT, 6);
+            this.swingState.oldAnimation = swing0;
+            this.swingState.animation = swing1;
+        }
+        else
+        {
+            this.swingState.currentSwing = null;
+            this.swingState.oldAnimation = 0F;
+            this.swingState.animation = 0F;
+        }
     }
 
     @Override
@@ -158,9 +173,9 @@ public final class PlayerAnimationEntity extends RemotePlayer
     }
 
     @Override
-    public float getAttackAnim(float tickDelta)
+    public float getSwingAnimation(float tickDelta)
     {
-        return this.target == null ? super.getAttackAnim(tickDelta) : this.target.getHandSwingProgress(tickDelta);
+        return this.target == null ? super.getSwingAnimation(tickDelta) : this.target.getHandSwingProgress(tickDelta);
     }
 
     @Override

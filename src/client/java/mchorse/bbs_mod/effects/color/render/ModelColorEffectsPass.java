@@ -9,13 +9,13 @@ import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /** Grades albedo before the existing model shader; Iris still owns lighting and shadows. */
@@ -95,20 +95,10 @@ public final class ModelColorEffectsPass
         GL11.glDisable(GL11.GL_DITHER);
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         GlStateManager._bindTexture(source);
-        if (shader != null && shader.getProgramId() > 0)
-        {
-            BBSShaders.withProgram(shader, prog ->
-            {
-                int adjLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Adjustments");
-                if (adjLoc >= 0)
-                {
-                    GL20.glUniform4f(adjLoc, effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
-                }
-            });
-        }
         SurfaceColor tint = mode == 0 ? effects.paint() : surface;
-        BBSShaders.uniform(shader, "SurfaceTint", tint.red(), tint.green(), tint.blue(), tint.intensity());
-        BBSShaders.uniformInt(shader, "SurfaceMode", mode);
+        BBSUniforms.COLOR_EFFECTS.set("Adjustments", effects.brightness(), effects.contrast(), effects.hue() / 360F, effects.saturation());
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceTint", tint.red(), tint.green(), tint.blue(), tint.intensity());
+        BBSUniforms.COLOR_EFFECTS.set("SurfaceMode", mode);
         FullscreenPass.draw(BBSShaders.getColorEffectsLayer());
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
         sampling.apply(target.getMainTexture());

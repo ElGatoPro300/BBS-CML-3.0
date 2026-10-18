@@ -1,3 +1,6 @@
+#ifndef BBS_DEPTH_CONVENTION_GLSL
+#define BBS_DEPTH_CONVENTION_GLSL
+
 /* Engine depth convention (reverse-Z since 26.2): depth clears to 0 and nearer
    surfaces store greater depth. Mirrors mchorse.bbs_mod.graphics.DepthConvention. */
 const float DEPTH_FARTHEST = 0.0;
@@ -24,3 +27,4 @@ float depthTowardCamera(float depth, float amount)
 {
     return min(1.0, depth + amount);
 }
+#endif

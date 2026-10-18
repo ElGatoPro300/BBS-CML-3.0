@@ -33,7 +33,7 @@ public class SkyRenderingMixin
     private void bbs$rotateSky(PoseStack matrices, Operation<Void> original)
     {
         original.call(matrices);
-        matrices.mulPose(Axis.YP.rotationDegrees(BBSRendering.getSunPathRotationDegrees()));
+        matrices.rotate(Axis.YP.rotationDegrees(BBSRendering.getSunPathRotationDegrees()));
     }
 
     @ModifyExpressionValue(method = "*", at = @At(value = "FIELD", target = "Lnet/minecraft/client/renderer/SkyRenderer;renderTarget:Lcom/mojang/blaze3d/pipeline/RenderTarget;", opcode = Opcodes.GETFIELD))

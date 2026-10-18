@@ -93,15 +93,10 @@ public class FormUtilsClient
             assignAllocator(layers, Sheets.cutoutItemSheet());
             assignAllocator(layers, Sheets.translucentBlockItemSheet());
             assignAllocator(layers, Sheets.translucentItemSheet());
-            assignAllocator(layers, Sheets.armorTrimsSheet(false));
-            assignAllocator(layers, Sheets.armorTrimsSheet(true));
             assignAllocator(layers, RenderTypes.solidMovingBlock());
             assignAllocator(layers, RenderTypes.cutoutMovingBlock());
             assignAllocator(layers, RenderTypes.translucentMovingBlock());
-            assignAllocator(layers, RenderTypes.armorEntityGlint());
-            assignAllocator(layers, RenderTypes.glint());
-            assignAllocator(layers, RenderTypes.glintTranslucent());
-            assignAllocator(layers, RenderTypes.entityGlint());
+            assignAllocator(layers, RenderTypes.trimmedArmorGlint());
             assignAllocator(layers, RenderTypes.waterMask());
             assignAllocator(layers, RenderTypes.entitySolid(ThrownTridentRenderer.TRIDENT_LOCATION));
 

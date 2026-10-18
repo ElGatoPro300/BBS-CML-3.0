@@ -6,6 +6,17 @@ accessible field net/minecraft/client/Minecraft gameThread Ljava/lang/Thread;
 accessible method net/minecraft/util/thread/BlockableEventLoop getRunningThread ()Ljava/lang/Thread;
 
 accessible method net/minecraft/world/entity/LivingEntity setLivingEntityFlag (IZ)V
+accessible field net/minecraft/world/entity/LivingEntity swingState Lnet/minecraft/world/entity/LivingEntity$SwingState;
+accessible class net/minecraft/world/entity/LivingEntity$SwingState
+accessible field net/minecraft/world/entity/LivingEntity$SwingState ticks I
+mutable field net/minecraft/world/entity/LivingEntity$SwingState ticks I
+accessible field net/minecraft/world/entity/LivingEntity$SwingState oldAnimation F
+mutable field net/minecraft/world/entity/LivingEntity$SwingState oldAnimation F
+accessible field net/minecraft/world/entity/LivingEntity$SwingState animation F
+mutable field net/minecraft/world/entity/LivingEntity$SwingState animation F
+accessible field net/minecraft/world/entity/LivingEntity$SwingState currentSwing Lnet/minecraft/world/entity/LivingEntity$SwingDescription;
+mutable field net/minecraft/world/entity/LivingEntity$SwingState currentSwing Lnet/minecraft/world/entity/LivingEntity$SwingDescription;
+accessible class net/minecraft/world/entity/LivingEntity$SwingDescription
 accessible method net/minecraft/world/entity/Entity setSharedFlag (IZ)V
 
 accessible method net/minecraft/client/particle/SingleQuadParticle setAlpha (F)V
@@ -34,6 +45,6 @@ accessible method net/minecraft/world/level/block/state/BlockBehaviour getLightD
 accessible field net/minecraft/world/entity/player/Inventory selected I
 mutable field net/minecraft/world/entity/player/Inventory selected I
 
-accessible class com/mojang/blaze3d/opengl/GlDevice
-accessible method com/mojang/blaze3d/opengl/GlDevice directStateAccess ()Lcom/mojang/blaze3d/opengl/DirectStateAccess;
-accessible class com/mojang/blaze3d/opengl/GlCommandEncoder
+accessible class com/mojang/renderpearl/backend/opengl/GlDevice
+accessible method com/mojang/renderpearl/backend/opengl/GlDevice directStateAccess ()Lcom/mojang/renderpearl/backend/opengl/DirectStateAccess;
+accessible class com/mojang/renderpearl/backend/opengl/GlCommandEncoder

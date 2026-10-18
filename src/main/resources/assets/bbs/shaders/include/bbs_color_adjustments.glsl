@@ -1,3 +1,6 @@
+#ifndef BBS_BBS_COLOR_ADJUSTMENTS_GLSL
+#define BBS_BBS_COLOR_ADJUSTMENTS_GLSL
+
 vec3 bbsShiftHue(vec3 rgb, float turns)
 {
     float high = max(rgb.r, max(rgb.g, rgb.b));
@@ -37,3 +40,4 @@ vec3 bbsAdjustColor(vec3 source, vec4 adjustments)
     color = (color - 0.5) * adjustments.y + 0.5 + adjustments.x;
     return clamp(color, 0.0, 1.0);
 }
+#endif

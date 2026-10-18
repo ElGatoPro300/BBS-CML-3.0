@@ -1,16 +1,17 @@
 #version 330
-#moj_import <bbs:bbs_model_fog.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <minecraft:projection.glsl>
+#extension GL_ARB_separate_shader_objects : require
+#include <bbs:bbs_model_fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <minecraft:projection.glsl>
 
-in vec3 Position;
-in vec4 Color;
-in vec2 UV0;
-out vec3 bbsColorViewPosition;
-out float sphericalVertexDistance;
-out float cylindricalVertexDistance;
-out vec4 vertexColor;
-out vec2 texCoord0;
+layout(location = 0) in vec3 Position;
+layout(location = 1) in vec4 Color;
+layout(location = 2) in vec2 UV0;
+layout(location = 0) out vec3 bbsColorViewPosition;
+layout(location = 1) out float sphericalVertexDistance;
+layout(location = 2) out float cylindricalVertexDistance;
+layout(location = 3) out vec4 vertexColor;
+layout(location = 4) out vec2 texCoord0;
 
 void main()
 {

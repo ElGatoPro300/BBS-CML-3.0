@@ -51,6 +51,8 @@
         "KeyboardMixin",
         "ResourceReloadLoggerMixin",
         "ClientWorldPropertiesMixin",
+        "ClientClockInstanceMixin",
+        "FrontendRenderPassMixin",
         "sodium.ColorAttributeMixin",
         "iris.EntityVertexMixin",
         "KeyboardInputMixin",

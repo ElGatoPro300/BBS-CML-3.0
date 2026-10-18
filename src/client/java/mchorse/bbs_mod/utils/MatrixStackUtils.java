@@ -11,9 +11,9 @@ import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -85,7 +85,7 @@ public class MatrixStackUtils
             stack.translate(transform.pivot.x, transform.pivot.y, transform.pivot.z);
         }
 
-        stack.mulPose(transform.createRotation());
+        stack.rotate(transform.createRotation());
         scaleStack(stack, transform.scale.x, transform.scale.y, transform.scale.z);
 
         if (transform.pivot.x != 0F || transform.pivot.y != 0F || transform.pivot.z != 0F)

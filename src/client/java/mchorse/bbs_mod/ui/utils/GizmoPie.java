@@ -14,11 +14,11 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 
@@ -109,11 +109,11 @@ public class GizmoPie
 
         if (axis == Axis.X)
         {
-            stack.mulPose(com.mojang.math.Axis.ZP.rotation(MathUtils.PI / 2F));
+            stack.rotate(com.mojang.math.Axis.ZP.rotation(MathUtils.PI / 2F));
         }
         else if (axis == Axis.Z)
         {
-            stack.mulPose(com.mojang.math.Axis.XP.rotation(MathUtils.PI / 2F));
+            stack.rotate(com.mojang.math.Axis.XP.rotation(MathUtils.PI / 2F));
         }
 
         int color = axis == Axis.X ? Colors.RED : (axis == Axis.Y ? Colors.GREEN : Colors.BLUE);

@@ -5,17 +5,16 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL20;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -212,24 +211,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
         {
             if (shader != null && shader.getProgramId() > 0)
             {
-                BBSShaders.withProgram(shader, prog ->
-                {
-                    int colorLoc = GL20.glGetUniformLocation(prog.getProgramId(), "OutlineColor");
-                    if (colorLoc != -1)
-                    {
-                        GL20.glUniform4f(colorLoc, this.color.r, this.color.g, this.color.b, this.color.a);
-                    }
-                    int depthLoc = GL20.glGetUniformLocation(prog.getProgramId(), "DepthSampleRadius");
-                    if (depthLoc != -1)
-                    {
-                        GL20.glUniform1f(depthLoc, this.depthSampleRadius);
-                    }
-                    int styleLoc = GL20.glGetUniformLocation(prog.getProgramId(), "OutlineStyle");
-                    if (styleLoc != -1)
-                    {
-                        GL20.glUniform4f(styleLoc, (float) this.id, this.thickness, this.speed, this.scale);
-                    }
-                });
+                BBSUniforms.OUTLINE_MASK.set("OutlineColor", this.color.r, this.color.g, this.color.b, this.color.a);
+                BBSUniforms.OUTLINE_MASK.set("DepthSampleRadius", this.depthSampleRadius);
+                BBSUniforms.OUTLINE_MASK.set("OutlineStyle", (float) this.id, this.thickness, this.speed, this.scale);
             }
         }
     }

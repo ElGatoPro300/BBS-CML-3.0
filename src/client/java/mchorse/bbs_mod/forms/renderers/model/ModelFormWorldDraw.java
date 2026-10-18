@@ -23,10 +23,10 @@ import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.InteractionHand;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.function.Supplier;
 
@@ -83,7 +83,7 @@ public final class ModelFormWorldDraw
             ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
             ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.last().pose());
 
-            context.stack.mulPose(Axis.YP.rotation(MathUtils.PI));
+            context.stack.rotate(Axis.YP.rotation(MathUtils.PI));
 
             BBSModClient.getTextures().bindTexture(texture);
 
@@ -143,7 +143,7 @@ public final class ModelFormWorldDraw
             model.model.resetPose();
 
             matrices.pushPose();
-            matrices.mulPose(Axis.YP.rotation(MathUtils.PI));
+            matrices.rotate(Axis.YP.rotation(MathUtils.PI));
             MatrixStackUtils.applyTransform(matrices, slot.transform);
 
             BBSModClient.getTextures().bindTexture(texture);

@@ -7,9 +7,10 @@ import mchorse.bbs_mod.graphics.OffscreenTextures;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.graphics.texture.TextureFormat;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
@@ -65,13 +66,13 @@ final class GlowCompositePass implements AutoCloseable
                 GlStateManager._bindTexture(view.targets.buffer.textures.get(1).id);
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 2);
                 GlStateManager._bindTexture(this.sceneDepth.id);
-                BBSShaders.uniformInt(visibility, "SceneSampleRadius", jittered ? 1 : 0);
+                BBSUniforms.SCREEN_PASS.set("SceneSampleRadius", jittered ? 1 : 0);
                 FullscreenPass.draw(BBSShaders.glowVisibilityPipeline, visibility);
                 this.horizontal.buffer.apply();
                 GlProgram blur = BBSShaders.getGlowBlur();
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(this.visible.buffer.getMainTexture().id);
-                BBSShaders.uniform(blur, "Direction", radius / width, 0F);
+                BBSUniforms.SCREEN_PASS.set("Direction", radius / width, 0F);
                 FullscreenPass.draw(BBSShaders.glowBlurPipeline, blur);
                 GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, state.draw);
                 state.restoreViewport();
@@ -81,7 +82,7 @@ final class GlowCompositePass implements AutoCloseable
                 GlProgram composite = BBSShaders.getGlowComposite();
                 GlStateManager._activeTexture(GL13.GL_TEXTURE0 + 0);
                 GlStateManager._bindTexture(this.horizontal.buffer.getMainTexture().id);
-                BBSShaders.uniform(composite, "Direction", 0F, radius / height);
+                BBSUniforms.SCREEN_PASS.set("Direction", 0F, radius / height);
                 FullscreenPass.draw(BBSShaders.glowCompositePipeline, composite);
             }
         });

@@ -25,10 +25,10 @@ import net.minecraft.world.level.block.state.BlockState;
 
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.QuadInstance;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import java.util.ArrayList;
 import java.util.List;

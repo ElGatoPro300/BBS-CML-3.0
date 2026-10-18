@@ -5,8 +5,11 @@ import mchorse.bbs_mod.utils.OS;
 
 import net.minecraft.client.Minecraft;
 
-import org.lwjgl.glfw.GLFWNativeWin32;
-import org.lwjgl.util.tinyfd.TinyFileDialogs;
+import org.lwjgl.sdl.SDLDialog;
+import org.lwjgl.sdl.SDLProperties;
+import org.lwjgl.sdl.SDLVideo;
+import org.lwjgl.sdl.SDL_DialogFileCallback;
+import org.lwjgl.system.MemoryUtil;
 
 import org.slf4j.LoggerFactory;
 
@@ -32,19 +35,27 @@ public final class NativeFolderPicker
         Minecraft client = Minecraft.getInstance();
         String dialogTitle = title.get();
         String initialPath = initial.getAbsolutePath();
-        long owner = OS.CURRENT == OS.WINDOWS ? GLFWNativeWin32.glfwGetWin32Window(client.getWindow().handle()) : 0L;
+        long window = client.getWindow().handle();
 
-        CompletableFuture.supplyAsync(() -> OS.CURRENT == OS.WINDOWS
-                ? WindowsFolderPicker.select(dialogTitle, initialPath, owner, folders)
-                : folders ? TinyFileDialogs.tinyfd_selectFolderDialog(dialogTitle, initialPath)
-                    : TinyFileDialogs.tinyfd_openFileDialog(dialogTitle, initialPath, null, null, false), (task) ->
+        if (OS.CURRENT == OS.WINDOWS)
+        {
+            long owner = 0L;
+
+            if (window != 0L)
+            {
+                int props = SDLVideo.SDL_GetWindowProperties(window);
+                owner = SDLProperties.SDL_GetPointerProperty(props, SDLVideo.SDL_PROP_WINDOW_WIN32_HWND_POINTER, 0L);
+            }
+
+            long finalOwner = owner;
+
+            CompletableFuture.supplyAsync(() -> WindowsFolderPicker.select(dialogTitle, initialPath, finalOwner, folders), (task) ->
             {
                 Thread thread = new Thread(task, "BBS file picker");
 
                 thread.setDaemon(true);
                 thread.start();
-            })
-            .whenComplete((selected, error) -> client.execute(() ->
+            }).whenComplete((selected, error) -> client.execute(() ->
             {
                 if (error != null)
                 {
@@ -53,6 +64,36 @@ public final class NativeFolderPicker
 
                 callback.accept(error != null || selected == null ? null : new File(selected));
             }));
+        }
+        else
+        {
+            SDL_DialogFileCallback cb = SDL_DialogFileCallback.create((userdata, filelist, filter) ->
+            {
+                String selected = null;
+
+                if (filelist != 0L)
+                {
+                    long pathPtr = MemoryUtil.memGetAddress(filelist);
+
+                    if (pathPtr != 0L)
+                    {
+                        selected = MemoryUtil.memUTF8(pathPtr);
+                    }
+                }
+
+                String finalSelected = selected;
+                client.execute(() -> callback.accept(finalSelected == null ? null : new File(finalSelected)));
+            });
+
+            if (folders)
+            {
+                SDLDialog.SDL_ShowOpenFolderDialog(cb, 0L, window, initialPath, false);
+            }
+            else
+            {
+                SDLDialog.SDL_ShowOpenFileDialog(cb, 0L, window, null, initialPath, false);
+            }
+        }
     }
 
     private NativeFolderPicker()

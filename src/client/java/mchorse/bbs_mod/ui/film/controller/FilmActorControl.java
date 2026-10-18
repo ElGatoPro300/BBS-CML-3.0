@@ -25,7 +25,7 @@ import org.joml.Vector2i;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.blaze3d.platform.Window;
 
-import org.lwjgl.glfw.GLFW;
+import org.lwjgl.sdl.SDLMouse;
 
 import io.netty.util.collection.IntObjectMap;
 
@@ -120,14 +120,8 @@ public class FilmActorControl
     {
         Window window = Minecraft.getInstance().getWindow();
 
-        if (disable)
-        {
-            GLFW.glfwSetInputMode(window.handle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_DISABLED);
-        }
-        else
-        {
-            GLFW.glfwSetInputMode(window.handle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
-        }
+        /* Relative mode hides and captures the cursor, like GLFW's disabled cursor before 26.3. */
+        SDLMouse.SDL_SetWindowRelativeMouseMode(window.handle(), disable);
     }
 
     public void toggleControl()

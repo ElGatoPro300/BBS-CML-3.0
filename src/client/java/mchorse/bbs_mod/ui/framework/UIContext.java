@@ -18,12 +18,13 @@ import mchorse.bbs_mod.ui.framework.tooltips.UITooltip;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.ScrollDirection;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.lwjgl.glfw.GLFW;
+import net.minecraft.client.Minecraft;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -345,6 +346,9 @@ public class UIContext implements IViewportStack
 
         this.activeElement = element;
 
+        /* Since 26.3 the SDL window only delivers typed text while text input is started. */
+        Minecraft.getInstance().textInputManager().onTextInputFocusChange(this, this.activeElement != null);
+
         if (this.activeElement != null)
         {
             this.activeElement.focus(this);
@@ -607,19 +611,19 @@ public class UIContext implements IViewportStack
     }
     public void requestCursor(int shape)
     {
-        if (shape == GLFW.GLFW_HAND_CURSOR || shape == GLFW.GLFW_POINTING_HAND_CURSOR)
+        if (shape == InputCodes.HAND_CURSOR || shape == InputCodes.POINTING_HAND_CURSOR)
         {
             this.setCursor(Cursors.Cursor.HAND);
         }
-        else if (shape == GLFW.GLFW_HRESIZE_CURSOR || shape == GLFW.GLFW_RESIZE_EW_CURSOR)
+        else if (shape == InputCodes.HRESIZE_CURSOR || shape == InputCodes.RESIZE_EW_CURSOR)
         {
             this.setCursor(Cursors.Cursor.RESIZE_EW);
         }
-        else if (shape == GLFW.GLFW_VRESIZE_CURSOR || shape == GLFW.GLFW_RESIZE_NS_CURSOR)
+        else if (shape == InputCodes.VRESIZE_CURSOR || shape == InputCodes.RESIZE_NS_CURSOR)
         {
             this.setCursor(Cursors.Cursor.RESIZE_NS);
         }
-        else if (shape == GLFW.GLFW_IBEAM_CURSOR)
+        else if (shape == InputCodes.IBEAM_CURSOR)
         {
             this.setCursor(Cursors.Cursor.TEXT);
         }

@@ -31,7 +31,9 @@ import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.StencilFormFramebuffer;
 import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyAction;
+import mchorse.bbs_mod.ui.utils.keys.SdlInput;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.RayTracing;
@@ -43,10 +45,8 @@ import net.minecraft.client.MouseHandler;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.platform.InputConstants;
-
-import org.lwjgl.glfw.GLFW;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import io.netty.util.collection.IntObjectHashMap;
 import io.netty.util.collection.IntObjectMap;
@@ -366,22 +366,22 @@ public class UIFilmController extends UIElement
     {
         if (this.canControl())
         {
-            if (this.isControlling() && context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+            if (this.isControlling() && context.isPressed(InputCodes.KEY_ESCAPE))
             {
                 this.toggleControl();
                 UIUtils.playClick();
 
                 return true;
             }
-            else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= GLFW.GLFW_KEY_1 && context.getKeyCode() <= GLFW.GLFW_KEY_6)
+            else if (context.getKeyAction() == KeyAction.PRESSED && context.getKeyCode() >= InputCodes.KEY_1 && context.getKeyCode() <= InputCodes.KEY_6)
             {
                 /* Switch mouse input mode */
-                this.actorControl.setMouseMode(context.getKeyCode() - GLFW.GLFW_KEY_1);
+                this.actorControl.setMouseMode(context.getKeyCode() - InputCodes.KEY_1);
 
                 return true;
             }
 
-            InputConstants.Key utilKey = InputConstants.Type.KEYSYM.getOrCreate(context.getKeyCode());
+            InputConstants.Key utilKey = InputConstants.Type.KEYBOARD.getOrCreate(SdlInput.toScancode(context.getKeyCode()));
 
             if (this.actorControl.canControlWithKeyboard(utilKey))
             {

@@ -12,7 +12,6 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.ui.framework.UIScreen;
 
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
@@ -25,8 +24,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
-
-import org.joml.Matrix4fc;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
@@ -84,7 +81,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
         this.bbs$formCommands.close();
     }
 
-    @Inject(method = "renderLevel", at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/systems/CommandEncoder;clearDepthTexture(Lcom/mojang/blaze3d/textures/GpuTexture;D)V"))
+    @Inject(method = "render3dHud", at = @At(value = "INVOKE", target = "Lcom/mojang/renderpearl/api/commands/CommandEncoder;clearDepthTexture(Lcom/mojang/renderpearl/api/textures/GpuTexture;D)V"))
     private void bbs$composeOutlinesBeforeHand(CallbackInfo info)
     {
         BBSRendering.onWorldGeometryComplete();
@@ -103,10 +100,9 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     @WrapOperation(method = "renderLevel", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/GameRenderer;bobView(Lnet/minecraft/client/renderer/state/level/CameraRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;)V"))
-    private void bbs$bobReplayCamera(GameRenderer renderer, CameraRenderState cameraState, PoseStack matrices, Operation<Void> original, DeltaTracker tickCounter)
+    private void bbs$bobReplayCamera(GameRenderer renderer, CameraRenderState cameraState, PoseStack matrices, Operation<Void> original)
     {
-        float tickDelta = renderer.mainCamera().getCameraEntityPartialTicks(tickCounter);
-        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(tickDelta);
+        FirstPersonHandBobbing.Sample sample = FirstPersonHandBobbing.findCamera(cameraState.cameraEntityPartialTicks);
 
         if (sample != null)
         {
@@ -129,14 +125,14 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
 
         if (controller.getCurrent() != null && !BBSRendering.isIrisShadowPass())
         {
-            matrices.mulPose(Axis.ZP.rotationDegrees(controller.getRoll()));
+            matrices.rotate(Axis.ZP.rotationDegrees(controller.getRoll()));
 
             info.cancel();
         }
     }
 
     @Inject(method = "renderItemInHand", at = @At("HEAD"), cancellable = true)
-    public void onRenderHand(CameraRenderState cameraState, float tickDelta, Matrix4fc matrix4f, CallbackInfo info)
+    public void onRenderHand(CallbackInfo info)
     {
         ICameraController current = BBSModClient.getCameraController().getCurrent();
 
@@ -147,7 +143,7 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     @Inject(at = @At("HEAD"), method = "renderLevel")
-    private void onWorldRenderBegin(DeltaTracker tickCounter, CallbackInfo callbackInfo)
+    private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {
         this.bbs$modelOutlines.beginWorld();
         this.bbs$modelGlow.beginWorld();
@@ -155,17 +151,18 @@ public class GameRendererMixin implements ModelGlowRenderer.Host, ModelOutlineRe
     }
 
     @Inject(at = @At("RETURN"), method = "renderLevel")
-    private void onWorldRenderEnd(DeltaTracker tickCounter, CallbackInfo callbackInfo)
+    private void onWorldRenderEnd(CallbackInfo callbackInfo)
     {
         BBSRendering.onWorldRenderEnd();
     }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/fog/FogRenderer;endFrame()V"))
-    private void onBeforeHudRendering(DeltaTracker tickCounter, boolean tick, CallbackInfo info)
+    private void onBeforeHudRendering(CallbackInfo info)
     {
         Minecraft client = Minecraft.getInstance();
+        boolean shouldRenderLevel = ((GameRenderer) (Object) this).gameRenderState().shouldRenderLevel;
 
-        if (client.isGameLoadFinished() && tick && client.level != null)
+        if (client.isGameLoadFinished() && shouldRenderLevel && client.level != null)
         {
             BBSRendering.onRenderBeforeScreen();
         }

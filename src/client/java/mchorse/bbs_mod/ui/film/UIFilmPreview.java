@@ -502,8 +502,8 @@ public class UIFilmPreview extends UIElement
 
         stack.pushPose();
         stack.translate(this.area.x + 16, this.area.ey() - 12, 0F);
-        stack.mulPose(Axis.XN.rotationDegrees(mcCamera.xRot()));
-        stack.mulPose(Axis.YP.rotationDegrees(mcCamera.yRot()));
+        stack.rotate(Axis.XN.rotationDegrees(mcCamera.xRot()));
+        stack.rotate(Axis.YP.rotationDegrees(mcCamera.yRot()));
         stack.scale(-1F, -1F, -1F);
         Draw.coolerAxes(stack, 10F, 0.5F);
         stack.popPose();

@@ -99,6 +99,14 @@ public class TransformingVertexConsumer implements VertexConsumer
     }
 
     @Override
+    public VertexConsumer setUv3(float u, float v)
+    {
+        this.delegate.setUv3(u, v);
+
+        return this;
+    }
+
+    @Override
     public VertexConsumer setNormal(float x, float y, float z)
     {
         this.normal.set(x, y, z);

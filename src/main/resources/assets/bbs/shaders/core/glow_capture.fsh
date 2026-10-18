@@ -1,20 +1,21 @@
 #version 330
-#moj_import <minecraft:fog.glsl>
-#moj_import <minecraft:dynamictransforms.glsl>
-#moj_import <bbs:bbs_color_adjustments.glsl>
-#moj_import <bbs:bbs_surface_color.glsl>
-#moj_import <bbs:bbs_color_mask.glsl>
+#extension GL_ARB_separate_shader_objects : require
+#include <minecraft:fog.glsl>
+#include <minecraft:dynamictransforms.glsl>
+#include <bbs:bbs_color_adjustments.glsl>
+#include <bbs:bbs_surface_color.glsl>
+#include <bbs:bbs_color_mask.glsl>
 
 uniform sampler2D Sampler0;
 
 
 
 
-in float sphericalVertexDistance;
-in float cylindricalVertexDistance;
-in vec4 vertexColor;
-in vec2 texCoord0;
-out vec4 fragColor;
+layout(location = 1) in float sphericalVertexDistance;
+layout(location = 2) in float cylindricalVertexDistance;
+layout(location = 3) in vec4 vertexColor;
+layout(location = 4) in vec2 texCoord0;
+layout(location = 0) out vec4 fragColor;
 
 void main()
 {

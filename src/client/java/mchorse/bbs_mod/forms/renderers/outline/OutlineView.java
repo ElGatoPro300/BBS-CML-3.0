@@ -4,13 +4,13 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.graphics.FullscreenPass;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL13;
-import org.lwjgl.opengl.GL20;
 import org.lwjgl.opengl.GL30;
 
 /** A frame's mask, visibility filter and final composition, independent of model traversal. */
@@ -118,19 +118,8 @@ final class OutlineView implements AutoCloseable
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             if (horizontal != null && horizontal.getProgramId() > 0)
             {
-                BBSShaders.withProgram(horizontal, prog ->
-                {
-                    int sceneLoc = GL20.glGetUniformLocation(prog.getProgramId(), "SceneSampleRadius");
-                    if (sceneLoc != -1)
-                    {
-                        GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
-                    }
-                    int radiusLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Radius");
-                    if (radiusLoc != -1)
-                    {
-                        GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
-                    }
-                });
+                BBSUniforms.SCREEN_PASS.set("SceneSampleRadius", this.sceneSampleRadius);
+                BBSUniforms.SCREEN_PASS.set("Radius", (int) Math.ceil(this.radius));
             }
             FullscreenPass.draw(BBSShaders.getOutlineHorizontalLayer());
 
@@ -153,24 +142,9 @@ final class OutlineView implements AutoCloseable
             GlStateManager._activeTexture(GL13.GL_TEXTURE0);
             if (composite != null && composite.getProgramId() > 0)
             {
-                BBSShaders.withProgram(composite, prog ->
-                {
-                    int sceneLoc = GL20.glGetUniformLocation(prog.getProgramId(), "SceneSampleRadius");
-                    if (sceneLoc != -1)
-                    {
-                        GL20.glUniform1i(sceneLoc, this.sceneSampleRadius);
-                    }
-                    int radiusLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Radius");
-                    if (radiusLoc != -1)
-                    {
-                        GL20.glUniform1i(radiusLoc, (int) Math.ceil(this.radius));
-                    }
-                    int secondsLoc = GL20.glGetUniformLocation(prog.getProgramId(), "Seconds");
-                    if (secondsLoc != -1)
-                    {
-                        GL20.glUniform1f(secondsLoc, seconds);
-                    }
-                });
+                BBSUniforms.SCREEN_PASS.set("SceneSampleRadius", this.sceneSampleRadius);
+                BBSUniforms.SCREEN_PASS.set("Radius", (int) Math.ceil(this.radius));
+                BBSUniforms.SCREEN_PASS.set("Seconds", seconds);
             }
             FullscreenPass.draw(BBSShaders.getOutlineCompositeLayer());
         }

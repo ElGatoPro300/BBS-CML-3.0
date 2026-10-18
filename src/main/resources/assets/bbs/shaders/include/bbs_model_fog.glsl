@@ -1,9 +1,12 @@
-#moj_import <minecraft:fog.glsl>
+#ifndef BBS_BBS_MODEL_FOG_GLSL
+#define BBS_BBS_MODEL_FOG_GLSL
 
-uniform mat3 ViewRotationMat;
+#include <minecraft:fog.glsl>
+#include <bbs:bbs_model.glsl>
 
 vec3 bbsModelFogPosition(vec3 viewPosition)
 {
     /* Restore world axes after applying the full model transform. */
     return ViewRotationMat * viewPosition;
 }
+#endif

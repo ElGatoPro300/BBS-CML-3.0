@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
-import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.LightTexture;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -11,6 +10,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.RenderPassState;
+import mchorse.bbs_mod.graphics.uniform.BBSUniforms;
 import mchorse.bbs_mod.settings.values.core.ValueTransform;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
@@ -28,12 +28,10 @@ import net.minecraft.world.InteractionHand;
 import org.joml.Matrix3x2f;
 import org.joml.Matrix4f;
 
-import com.mojang.blaze3d.opengl.GlProgram;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL20;
+import com.mojang.renderpearl.api.pipeline.RenderPipeline;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.Collections;
 import java.util.List;
@@ -254,15 +252,7 @@ public abstract class FormRenderer <T extends Form>
     {
         if (program != null && program.getProgramId() > 0)
         {
-            BBSShaders.withProgram(program, prog ->
-            {
-                int location = GL20.glGetUniformLocation(prog.getProgramId(), "Target");
-
-                if (location >= 0)
-                {
-                    GL20.glUniform1i(location, context.getPickingIndex());
-                }
-            });
+            BBSUniforms.PICKER.set("Target", context.getPickingIndex());
         }
     }
 

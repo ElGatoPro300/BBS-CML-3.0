@@ -21,12 +21,16 @@ import net.minecraft.world.item.ItemDisplayContext;
 import org.joml.Vector3f;
 import org.joml.Vector3fc;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.renderpearl.api.commands.RenderPass;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
+import java.util.OptionalDouble;
 import java.util.function.Consumer;
 
 /** Owns reusable vanilla command dispatchers, including nested item forms. */
@@ -189,7 +193,21 @@ public final class FormRenderCommands implements AutoCloseable
             this.featureDepth++;
             try
             {
-                dispatcher.renderAllFeatures(storage);
+                RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+                /* Preparing draws routed geometry and uploads textures, which 26.3 rejects inside a render pass. */
+                FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(storage);
+
+                try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
+                    () -> "BBS form features", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+                {
+                    RenderSystem.bindDefaultUniforms(renderPass);
+                    FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);
+                }
+                finally
+                {
+                    /* Releases the frame so the dispatcher can prepare it again. */
+                    frame.close();
+                }
             }
             catch (RuntimeException e)
             {

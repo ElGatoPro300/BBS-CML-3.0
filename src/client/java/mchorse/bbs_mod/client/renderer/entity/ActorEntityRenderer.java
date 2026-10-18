@@ -26,9 +26,9 @@ import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Pose;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntityRenderer.ActorEntityRenderState>
 {
@@ -137,24 +137,24 @@ public class ActorEntityRenderer extends EntityRenderer<ActorEntity, ActorEntity
     }
 
     @Override
-    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z)
+    public boolean shouldRender(ActorEntity entity, Frustum frustum, double x, double y, double z, float tickDelta)
     {
         /* Replay anchors can lie outside the network entity's bounding box. */
-        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z);
+        return ActorReplayPresentation.find(entity, 0F) != null || super.shouldRender(entity, frustum, x, y, z, tickDelta);
     }
 
     protected void setupTransforms(ActorEntityRenderState state, PoseStack matrices)
     {
         if (state.pose != Pose.SLEEPING)
         {
-            matrices.mulPose(Axis.YP.rotationDegrees(-state.bodyYaw));
+            matrices.rotate(Axis.YP.rotationDegrees(-state.bodyYaw));
         }
 
         if (state.deathTime > 0)
         {
             float deathAngle = (state.deathTime + state.tickDelta - 1F) / 20F * 1.6F;
 
-            matrices.mulPose(Axis.ZP.rotationDegrees(Math.min(Mth.sqrt(deathAngle), 1F) * 90F));
+            matrices.rotate(Axis.ZP.rotationDegrees(Math.min(Mth.sqrt(deathAngle), 1F) * 90F));
         }
     }
 

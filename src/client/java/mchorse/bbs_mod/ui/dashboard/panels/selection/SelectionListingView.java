@@ -21,11 +21,10 @@ import mchorse.bbs_mod.ui.utils.ScrollFade;
 import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.keys.KeyCombo;
 import mchorse.bbs_mod.utils.DataPath;
 import mchorse.bbs_mod.utils.Direction;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -87,9 +86,9 @@ public class SelectionListingView
 
         this.listWrap.context(this::fillContextMenu);
         this.namesList.keys().register(Keys.DELETE, this.host::removeSelected).active(this::canUseListKeybinds);
-        this.namesList.keys().register(new KeyCombo(UIKeys.GENERAL_RENAME, GLFW.GLFW_KEY_F2), this.host::renameSelected).active(this::canUseListKeybinds);
-        this.namesList.keys().register(new KeyCombo(UIKeys.PANELS_CONTEXT_OPEN, GLFW.GLFW_KEY_ENTER), this.namesList::activateSelection).active(this::canUseListKeybinds);
-        this.namesList.keys().register(new KeyCombo(UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, GLFW.GLFW_KEY_A, GLFW.GLFW_KEY_LEFT_CONTROL), this.namesList::selectAll).active(this::canUseListKeybinds);
+        this.namesList.keys().register(new KeyCombo(UIKeys.GENERAL_RENAME, InputCodes.KEY_F2), this.host::renameSelected).active(this::canUseListKeybinds);
+        this.namesList.keys().register(new KeyCombo(UIKeys.PANELS_CONTEXT_OPEN, InputCodes.KEY_ENTER), this.namesList::activateSelection).active(this::canUseListKeybinds);
+        this.namesList.keys().register(new KeyCombo(UIKeys.KEYFRAMES_CONTEXT_SELECT_ALL, InputCodes.KEY_A, InputCodes.KEY_LEFT_CONTROL), this.namesList::selectAll).active(this::canUseListKeybinds);
     }
 
     /**

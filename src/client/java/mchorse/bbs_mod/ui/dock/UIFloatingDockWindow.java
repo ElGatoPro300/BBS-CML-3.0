@@ -9,12 +9,11 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIDraggable;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import org.joml.Vector2i;
 import org.joml.Vector4f;
-
-import org.lwjgl.glfw.GLFW;
 
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -50,7 +49,7 @@ public final class UIFloatingDockWindow extends UIElement
         this.resizeHandle = new UIDraggable(context -> this.place(context.mouseX, context.mouseY, true));
         this.resizeHandle.reference(() -> new Vector2i(this.area.w, this.area.h));
         this.resizeHandle.relative(this).x(1F, -12).y(1F, -12).wh(12, 12);
-        this.resizeHandle.cursor(GLFW.GLFW_RESIZE_NWSE_CURSOR).dragCursor(GLFW.GLFW_RESIZE_NWSE_CURSOR);
+        this.resizeHandle.cursor(InputCodes.RESIZE_NWSE_CURSOR).dragCursor(InputCodes.RESIZE_NWSE_CURSOR);
         this.resizeHandle.rendering(context -> {}).dragEnd(this::saveBounds);
         this.collapse = new UIIcon(Icons.ARROW_DOWN, button -> toggleCollapsed.run());
         this.collapse.tooltip(UIKeys.DOCK_COLLAPSE);

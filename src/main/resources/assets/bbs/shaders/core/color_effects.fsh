@@ -1,13 +1,16 @@
 #version 330
+#extension GL_ARB_separate_shader_objects : require
 
-#moj_import <bbs:bbs_color_adjustments.glsl>
-#moj_import <bbs:bbs_surface_color.glsl>
+#include <bbs:bbs_color_adjustments.glsl>
+#include <bbs:bbs_surface_color.glsl>
 
 uniform sampler2D Sampler0;
-uniform vec4 Adjustments;
-uniform vec4 SurfaceTint;
-uniform int SurfaceMode;
-out vec4 fragColor;
+layout(std140) uniform BBSColorEffects {
+    vec4 Adjustments;
+    vec4 SurfaceTint;
+    int SurfaceMode;
+};
+layout(location = 0) out vec4 fragColor;
 
 void main()
 {

@@ -41,13 +41,13 @@ import net.minecraft.client.Minecraft;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
+import com.mojang.renderpearl.backend.opengl.GlProgram;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -401,7 +401,7 @@ public class ModelInstance implements IModelInstance
     {
         GlProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
-        if (program == null || program == GlProgram.INVALID_PROGRAM)
+        if (program == null || program.getProgramId() <= 0)
         {
             return;
         }
@@ -458,7 +458,7 @@ public class ModelInstance implements IModelInstance
             if (vao != null)
             {
                 stack.pushPose();
-                stack.mulPose(Axis.YP.rotationDegrees(180F));
+                stack.rotate(Axis.YP.rotationDegrees(180F));
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);

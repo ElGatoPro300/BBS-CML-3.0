@@ -9,6 +9,7 @@ import mchorse.bbs_mod.mixin.client.SheepAnimationAccessor;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.AgeableMob;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -16,6 +17,7 @@ import net.minecraft.world.entity.TamableAnimal;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.Creeper;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.component.SwingAnimation;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -57,21 +59,29 @@ public final class MobAnimationRenderScope implements AutoCloseable
         float speed = limbs.getSpeed();
         float previous = limbs.getPrevSpeed();
         float position = limbs.getPos();
-        float attack = living.attackAnim;
-        float lastAttack = living.oAttackAnim;
+        float attack = living.swingState.animation;
+        float lastAttack = living.swingState.oldAnimation;
+        LivingEntity.SwingDescription swingDesc = living.swingState.currentSwing;
         this.restore.add(() ->
         {
             limbs.setSpeed(speed);
             limbs.setPrevSpeed(previous);
             limbs.setPos(position);
-            living.attackAnim = attack;
-            living.oAttackAnim = lastAttack;
+            living.swingState.animation = attack;
+            living.swingState.oldAnimation = lastAttack;
+            living.swingState.currentSwing = swingDesc;
         });
         limbs.setSpeed(form.mobWalkStrength.get());
         limbs.setPrevSpeed(form.mobWalkStrength.get());
         limbs.setPos(form.mobWalkPosition.get() + form.mobWalkStrength.get() * (1F - transition));
-        living.attackAnim = form.mobAttackProgress.get();
-        living.oAttackAnim = form.mobAttackProgress.get();
+        float mobAttack = form.mobAttackProgress.get();
+        living.swingState.animation = mobAttack;
+        living.swingState.oldAnimation = mobAttack;
+
+        if (mobAttack > 0F && living.swingState.currentSwing == null)
+        {
+            living.swingState.currentSwing = new LivingEntity.SwingDescription(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, 6);
+        }
 
         if (entity instanceof AgeableMob passive)
         {

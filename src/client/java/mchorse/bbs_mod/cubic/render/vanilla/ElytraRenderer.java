@@ -76,7 +76,7 @@ public final class ElytraRenderer
 
             if (stack.hasFoil())
             {
-                this.model.renderToBuffer(matrices, consumers.getBuffer(RenderTypes.armorEntityGlint()), light, OverlayTexture.NO_OVERLAY, -1);
+                this.model.renderToBuffer(matrices, consumers.getBuffer(RenderTypes.armorCutoutNoCullGlint(this.getTexture(target))), light, OverlayTexture.NO_OVERLAY, -1);
             }
         }
         finally

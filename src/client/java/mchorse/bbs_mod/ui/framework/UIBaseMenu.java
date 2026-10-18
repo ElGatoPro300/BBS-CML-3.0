@@ -9,6 +9,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.utils.IViewportStack;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
+import mchorse.bbs_mod.ui.utils.keys.InputCodes;
 import mchorse.bbs_mod.ui.utils.renderers.InputRenderer;
 import mchorse.bbs_mod.utils.colors.Colors;
 
@@ -16,9 +17,8 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderContext;
 
 import net.minecraft.client.Minecraft;
 
-import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
-import org.lwjgl.glfw.GLFW;
 import org.lwjgl.opengl.GL11;
 
 /**
@@ -117,6 +117,9 @@ public abstract class UIBaseMenu
 
         /* Otherwise the last cursor a BBS element asked for follows you into the game */
         this.appliedCursor = Cursors.apply(Cursors.Cursor.ARROW, this.appliedCursor);
+
+        /* A focused textbox started SDL text input; don't leave it running in game */
+        Minecraft.getInstance().textInputManager().stopTextInput(this.context);
     }
 
     public void update()
@@ -209,7 +212,7 @@ public abstract class UIBaseMenu
 
     public boolean handleKey(int key, int scanCode, int action, int mods)
     {
-        if (action == GLFW.GLFW_PRESS)
+        if (action == InputCodes.PRESS)
         {
             inputRenderer.keyPressed(this.context, key);
         }
@@ -223,7 +226,7 @@ public abstract class UIBaseMenu
             return true;
         }
 
-        if (this.context.isPressed(GLFW.GLFW_KEY_ESCAPE))
+        if (this.context.isPressed(InputCodes.KEY_ESCAPE))
         {
             this.closeMenu();
 

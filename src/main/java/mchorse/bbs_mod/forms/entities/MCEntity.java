@@ -15,6 +15,7 @@ import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.WalkAnimationState;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.SwingAnimation;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
 
@@ -63,12 +64,12 @@ public class MCEntity implements IEntity
             flags |= living.isAutoSpinAttack() ? PlayerAnimationState.RIPTIDE : 0;
             flags |= living.getMainArm() == HumanoidArm.LEFT ? PlayerAnimationState.LEFT_HANDED : 0;
             flags |= living.getUsedItemHand() == InteractionHand.OFF_HAND ? PlayerAnimationState.USING_OFFHAND : 0;
-            flags |= living.swingingArm == InteractionHand.OFF_HAND ? PlayerAnimationState.SWINGING_OFFHAND : 0;
+            flags |= (living.getCurrentSwing() != null && living.getCurrentSwing().hand() == InteractionHand.OFF_HAND) ? PlayerAnimationState.SWINGING_OFFHAND : 0;
             Direction direction = living.getBedOrientation();
 
             return new PlayerAnimationState(living.getPose().name(), flags, living.isUsingItem() ? living.getTicksUsingItem() : 0,
                 living.getFallFlyingTicks(), living.deathTime, living.getSwimAmount(1F),
-                living.attackAnim, direction == null ? 0F : direction.toYRot());
+                living.getSwingAnimation(1F), direction == null ? 0F : direction.toYRot());
         }
 
         return new PlayerAnimationState(this.mcEntity.getPose().name(), flags, 0, 0, 0, 0F, 0F, 0F);
@@ -197,7 +198,7 @@ public class MCEntity implements IEntity
     {
         if (this.mcEntity instanceof LivingEntity living)
         {
-            living.swing(InteractionHand.MAIN_HAND);
+            living.swing(InteractionHand.MAIN_HAND, SwingAnimation.DEFAULT, false);
         }
     }
 
@@ -214,7 +215,7 @@ public class MCEntity implements IEntity
 
         if (this.mcEntity instanceof LivingEntity living)
         {
-            return living.getAttackAnim(tickDelta);
+            return living.getSwingAnimation(tickDelta);
         }
 
         return 0F;
