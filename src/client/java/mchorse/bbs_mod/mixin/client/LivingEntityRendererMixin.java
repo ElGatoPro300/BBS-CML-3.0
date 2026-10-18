@@ -16,8 +16,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import java.util.IdentityHashMap;
 import java.util.Map;
@@ -28,12 +30,12 @@ public abstract class LivingEntityRendererMixin
     @Unique
     private final Map<EntityModel<?>, MobSkeleton> bbs$skeletons = new IdentityHashMap<>();
 
-    @Redirect(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/state/EntityRenderState;FF)V"))
-    private void bbs$renderFeature(FeatureRenderer feature, MatrixStack matrices, VertexConsumerProvider consumers, int light, EntityRenderState state, float headYaw, float headPitch)
+    @WrapOperation(method = "render(Lnet/minecraft/client/render/entity/state/LivingEntityRenderState;Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;I)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/client/render/entity/state/EntityRenderState;FF)V"))
+    private void bbs$renderFeature(FeatureRenderer feature, MatrixStack matrices, VertexConsumerProvider consumers, int light, EntityRenderState state, float headYaw, float headPitch, Operation<Void> original)
     {
         if (!MobPoseRenderContext.isActive())
         {
-            feature.render(matrices, consumers, light, state, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, state, headYaw, headPitch);
             return;
         }
 
@@ -41,7 +43,7 @@ public abstract class LivingEntityRendererMixin
 
         try
         {
-            feature.render(matrices, consumers, light, state, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, state, headYaw, headPitch);
         }
         finally
         {
