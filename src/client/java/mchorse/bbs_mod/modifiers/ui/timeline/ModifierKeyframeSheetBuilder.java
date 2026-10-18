@@ -49,7 +49,6 @@ import java.util.function.Function;
  */
 public final class ModifierKeyframeSheetBuilder
 {
-    private static final String PHASE_PARAM = "phase";
 
     /** Accent of nested body-part region headers. */
     private static final int REGION_COLOR = 0xa9b5cf;
@@ -207,14 +206,16 @@ public final class ModifierKeyframeSheetBuilder
             group.packageSheet = packageSheet;
         }
 
-        List<UIKeyframeSheet> phaseExtras = dopeParams.contains(PHASE_PARAM)
-            ? phaseExtraSheets(modInstance, maps, color, form)
+        String extrasParam = type == null ? "" : type.getExtrasParam();
+        IKey extrasLabel = descriptor != null ? descriptor.getAnimatableParamLabel(extrasParam) : IKey.constant(extrasParam);
+        List<UIKeyframeSheet> phaseExtras = !extrasParam.isEmpty() && dopeParams.contains(extrasParam)
+            ? phaseExtraSheets(modInstance, maps, color, form, extrasLabel)
             : List.of();
 
         for (String paramId : dopeParams)
         {
             /* With extra phase tracks the general phase nests under the Phase subgroup. */
-            if (PHASE_PARAM.equals(paramId) && !phaseExtras.isEmpty())
+            if (paramId.equals(extrasParam) && !phaseExtras.isEmpty())
             {
                 continue;
             }
@@ -229,7 +230,7 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        appendPhaseSubgroup(group, modInstance, maps, dopeParams, phaseExtras, descriptor, color, layout);
+        appendPhaseSubgroup(group, modInstance, maps, extrasParam, extrasLabel, phaseExtras, descriptor, color, layout);
 
         if (showCompanionTracks)
         {
@@ -247,21 +248,22 @@ public final class ModifierKeyframeSheetBuilder
         ModifierTrackGroup group,
         Modifier modInstance,
         ModifierKeyframeMaps maps,
-        List<String> dopeParams,
+        String extrasParam,
+        IKey extrasLabel,
         List<UIKeyframeSheet> extraSheets,
         IModifierClientDescriptor descriptor,
         int color,
         ValueEditorLayout layout
     )
     {
-        if (dopeParams == null || !dopeParams.contains(PHASE_PARAM) || extraSheets.isEmpty())
+        if (extrasParam.isEmpty() || extraSheets.isEmpty())
         {
             return;
         }
 
         /* The general phase is a plain child while it is alone (see buildGroup). */
         UIKeyframeSheet phaseSheet = createParamSheet(
-            modInstance, maps, PHASE_PARAM, descriptor, color, true, null
+            modInstance, maps, extrasParam, descriptor, color, true, null
         );
         String instanceId = modInstance.instanceId.get();
 
@@ -275,7 +277,7 @@ public final class ModifierKeyframeSheetBuilder
         ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
             instanceId,
             ModifierCompanionTrackGroup.Kind.PHASE,
-            UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+            extrasLabel,
             color
         );
 
@@ -304,7 +306,8 @@ public final class ModifierKeyframeSheetBuilder
         Modifier modInstance,
         ModifierKeyframeMaps maps,
         int color,
-        Form form
+        Form form,
+        IKey extrasLabel
     )
     {
         String instanceId = modInstance.instanceId.get();
@@ -319,7 +322,7 @@ public final class ModifierKeyframeSheetBuilder
                 maps,
                 ModifierKeyframePaths.phaseLimbPath(instanceId, bank, limbPath),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                    extrasLabel,
                     IKey.constant(ModifierLimbTargetLabels.label(form, limbPath))
                 ),
                 color
@@ -338,7 +341,7 @@ public final class ModifierKeyframeSheetBuilder
                 maps,
                 ModifierKeyframePaths.phaseBindingPath(instanceId, bank, bindingId),
                 UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
-                    UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                    extrasLabel,
                     bindingLabel
                 ),
                 color
@@ -364,7 +367,7 @@ public final class ModifierKeyframeSheetBuilder
                     maps,
                     ModifierKeyframePaths.phaseBindingBonePath(instanceId, bank, bindingId, bone),
                     UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(
-                        UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+                        extrasLabel,
                         UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_WEIGHT.format(
                             bindingLabel,
                             IKey.constant(bone)

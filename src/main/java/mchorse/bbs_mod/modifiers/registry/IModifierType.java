@@ -40,6 +40,22 @@ public interface IModifierType
     }
 
     /**
+     * The dope param that can have <em>extras</em>: additional tracks of the same
+     * kind per limb ({@code phase/limb/…}) and per Replay binding
+     * ({@code phase/bindings/…}). The timeline shows the param as a plain child
+     * track while it is alone and groups it with its extras (one subgroup, titled
+     * with the param's label) once there are two or more tracks. Extras channels
+     * live in the instance's {@code phase/} namespace, so a type has at most one
+     * such param.
+     *
+     * @return a member of {@link #getDopeTrackParams()}, or an empty string for none (default)
+     */
+    public default String getExtrasParam()
+    {
+        return "";
+    }
+
+    /**
      * Params that appear as expanded dope-sheet <em>child</em> tracks (e.g.
      * Shake {@code amount}, {@code speed}, {@code phase}). Package parent uses {@code enabled}.
      * Mask/scope/targets and nested {@code phase/…} extras are never listed here.

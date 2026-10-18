@@ -50,6 +50,12 @@ public class ShakeModifierType implements IModifierType
     }
 
     @Override
+    public String getExtrasParam()
+    {
+        return "phase";
+    }
+
+    @Override
     public List<String> getDopeTrackParams()
     {
         return DOPE_TRACKS;
