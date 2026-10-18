@@ -9,6 +9,7 @@ import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.texture.GlTexture;
 
+import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
@@ -36,6 +37,7 @@ import java.util.List;
 public final class ShaderDrawScope implements AutoCloseable
 {
     private final ShaderProgram shader;
+    private final UniformLocations locations;
     private final boolean irisProgram;
     private final RenderPassState state = new RenderPassState();
     private final List<Binding> bindings = new ArrayList<>();
@@ -51,6 +53,12 @@ public final class ShaderDrawScope implements AutoCloseable
         if (slice == null)
         {
             return new Matrix4f();
+        }
+        /* A readback waits for every queued GPU command, which costs whole frames with shader packs. */
+        Matrix4f cached = ProjectionCache.get(slice);
+        if (cached != null)
+        {
+            return cached;
         }
         int previous = GL11.glGetInteger(GL31.GL_UNIFORM_BUFFER_BINDING);
         try (MemoryStack stack = MemoryStack.stackPush())
@@ -74,6 +82,7 @@ public final class ShaderDrawScope implements AutoCloseable
     public ShaderDrawScope(ShaderProgram shader, Matrix4f modelView, boolean lightingTextures)
     {
         this.shader = shader;
+        this.locations = UniformLocations.get(shader);
         GlStateManager._glUseProgram(shader.getGlRef());
         this.bind(shader, "Projection", RenderSystem.getProjectionMatrixBuffer());
         this.bind(shader, "Fog", RenderSystem.getShaderFog());
@@ -88,10 +97,9 @@ public final class ShaderDrawScope implements AutoCloseable
         {
             this.samplers[i] = GL30.glGetIntegeri(GL33.GL_SAMPLER_BINDING, i);
             GL33.glBindSampler(i, 0);
-            int location = GL20.glGetUniformLocation(shader.getGlRef(), "Sampler" + i);
-            if (location >= 0)
+            if (this.locations.samplers[i] >= 0)
             {
-                GL20.glUniform1i(location, i);
+                GL20.glUniform1i(this.locations.samplers[i], i);
             }
         }
         if (lightingTextures)
@@ -101,10 +109,9 @@ public final class ShaderDrawScope implements AutoCloseable
             this.bindTexture(2, client.gameRenderer.getLightmapTextureManager().getGlTextureView());
         }
         GlStateManager._activeTexture(GL13.GL_TEXTURE0);
-        int viewRotation = GL20.glGetUniformLocation(shader.getGlRef(), "ViewRotationMat");
-        if (viewRotation >= 0)
+        if (this.locations.viewRotationMat >= 0)
         {
-            GL20.glUniformMatrix3fv(viewRotation, false, InverseView.get().get(new float[9]));
+            GL20.glUniformMatrix3fv(this.locations.viewRotationMat, false, InverseView.get().get(new float[9]));
         }
         this.irisProgram = BBSRendering.isIrisLoaded() && IrisUtils.setupProgram(shader, modelView);
     }
@@ -118,6 +125,7 @@ public final class ShaderDrawScope implements AutoCloseable
         }
     }
 
+    /** Moves the scope to another part transform without re-capturing state or re-running Iris program setup. */
     public void updateModelView(Matrix4f modelView)
     {
         if (this.shader.getUniform("DynamicTransforms") instanceof GlUniform.UniformBuffer block)
@@ -125,6 +133,31 @@ public final class ShaderDrawScope implements AutoCloseable
             GpuBufferSlice slice = RenderSystem.getDynamicUniforms().write(modelView, new Vector4f(1F), new Vector3f(), new Matrix4f());
             GL30.glBindBufferRange(GL31.GL_UNIFORM_BUFFER, block.blockBinding(),
                 ((GlGpuBufferAccessor) slice.buffer()).bbs$getId(), slice.offset(), slice.length());
+        }
+        if (this.irisProgram)
+        {
+            this.updateIrisModelView(modelView);
+        }
+    }
+
+    /* Iris derives these from the model-view only during program setup; keep them in sync per part. */
+    private void updateIrisModelView(Matrix4f modelView)
+    {
+        if (this.locations.irisModelViewInverse < 0 && this.locations.irisNormalMat < 0)
+        {
+            return;
+        }
+        Matrix4f inverse = new Matrix4f(modelView).invert();
+        try (MemoryStack stack = MemoryStack.stackPush())
+        {
+            if (this.locations.irisModelViewInverse >= 0)
+            {
+                GL20.glUniformMatrix4fv(this.locations.irisModelViewInverse, false, inverse.get(stack.mallocFloat(16)));
+            }
+            if (this.locations.irisNormalMat >= 0)
+            {
+                GL20.glUniformMatrix3fv(this.locations.irisNormalMat, false, inverse.transpose3x3(new Matrix3f()).get(stack.mallocFloat(9)));
+            }
         }
     }
 

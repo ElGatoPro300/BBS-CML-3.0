@@ -18,6 +18,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.ProjectionCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -66,6 +67,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
 
+import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.mojang.blaze3d.systems.ProjectionType;
@@ -906,8 +908,11 @@ public class BBSRendering
         if (matrix != null)
         {
             /* Each nested viewport needs its own immutable slice until the frame completes. */
-            RenderSystem.setProjectionMatrix(RenderSystem.getDynamicUniforms().write(matrix,
-                new Vector4f(1F), new Vector3f(), new Matrix4f()), projectionType);
+            GpuBufferSlice slice = RenderSystem.getDynamicUniforms().write(matrix,
+                new Vector4f(1F), new Vector3f(), new Matrix4f());
+
+            ProjectionCache.recordTransient(slice, matrix);
+            RenderSystem.setProjectionMatrix(slice, projectionType);
         }
     }
 
