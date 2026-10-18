@@ -73,7 +73,7 @@ Since Ph3 of the limb selector blueprint, a root or context modifier can already
 ### 3.3 Add to a body part
 
 - Menu entry builds the region owner list from the replay form tree; the picker marks forms that cannot receive modifiers (none today) and returns the chain.
-- The new modifier is created in `part.getForm().modifiers`; the panel opens with the nested form as owner (Limbs selector rooted there).
+- *(Superseded, see [modifiers-body-part-add-as-film-blueprint.md](modifiers-body-part-add-as-film-blueprint.md).)* The new modifier is now created as a film / state modifier aimed at the body part; it used to be created in `part.getForm().modifiers`.
 - Scopes offered: Form and Limb in Ph2; Replay joined in Ph5.
 
 ### 3.4 Promotion with retargeting
@@ -112,7 +112,7 @@ A small domain helper retargets a modifier clone to a chain prefix:
 
 ### 3.8 Ph2 implementation notes
 
-- Timeline context menu gains **"Add to a body part…"**, shown outside the Clip workspace when the replay form has at least one body part with a form. It opens `UIBodyPartPickerOverlayPanel` (the read-only `UIFormTreeSelector` in an overlay; the owner row is dimmed and not selectable). Picking a form closes the overlay and opens the usual type picker with that form's capabilities; the new modifier is added to the nested form's own stack with an id unique across the tree and appears in its region group.
+- Timeline context menu gains **"Add to a body part…"**, shown outside the Clip workspace when the replay form has at least one body part with a form. It opens `UIBodyPartPickerOverlayPanel` (the read-only `UIFormTreeSelector` in an overlay; the owner row is dimmed and not selectable). Picking a form closes the overlay and opens the usual type picker with that form's capabilities; the new modifier was added to the nested form's own stack *(superseded: it is now a film / state modifier aimed at the part, see the add-as-film blueprint)*.
 - `UIModifierPanel#setBodyPartOwner` is set by the timeline for NESTED tracks: scope cycling skips Replay (Form and Limb only until Ph5). A nested modifier that already has Replay scope keeps showing it.
 - Strings (en/es): `add_to_body_part`, `pick_body_part`.
 - `phase_tooltip` no longer mentions the removed stack-index phase (reworded in all 22 locales).

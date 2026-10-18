@@ -1,6 +1,6 @@
 # Modifiers — "Add to a body part" creates a film modifier
 
-> **Status:** **Signed off (answers 2026-10-18, §7).** **B0 ✅** (creation as film modifier), **B1 ✅** (Move to form into the body part's form), **B2 ✅** (Move to film/state for nested tracks); B3 pending. Compile-verified, not checked in game.  
+> **Status:** **Signed off (answers 2026-10-18, §7).** **B0 ✅** (creation as film modifier), **B1 ✅** (Move to form into the body part's form), **B2 ✅** (Move to film/state for nested tracks), **B3 ✅** (docs, edge cases). **All phases landed.** Compile-verified, not checked in game.  
 > **Amends:** decision D2 of [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) (creation in the nested form).  
 > **Related:** [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (owner moves), [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (body-part targets)
 
@@ -48,7 +48,7 @@ One phase per request; each compiles and is checked in game before the next.
 | **B0** ✅ | **Medium** | Picker returns the prefix; *Add to a body part…* creates a film modifier (Limb scope, `self` target); amend D2 in the nested blueprint. | The new track has the film icon, sits with the film tracks, Limbs label names the body part, the effect applies to that body part, undo removes it, the form asset is not modified. |
 | **B1** ✅ | **High** | Inverse retarget (zero-UI, isolated run) + *Move to form* routes body-part-targeted film tracks to the body part's form; root form otherwise. Keys and instance id kept; keyed `targets/` and `phase/limb/` channels renamed; bindings made relative; incompatible cases stay on the root path. | A film track aimed at a body part moves into that body part's region with the same effect and keys; undo restores it. |
 | **B2** ✅ | **Medium** | *Move to film/state* for nested tracks (promotion without keys, retargeting, current context + keyed contexts); strings en / es. | A nested track becomes a film track with the same keys and effect; undo restores it; Clip-scope nested modifiers show no action. |
-| **B3** | **Low** | Docs, README, edge cases (§6), mark phases. | Pass over a replay with old nested modifiers and new film ones. |
+| **B3** ✅ | **Low** | Docs, README, edge cases (§6), mark phases. | Pass over a replay with old nested modifiers and new film ones. |
 
 ## 6. Edge cases
 
@@ -83,6 +83,12 @@ Answers (2026-10-18):
 - Context menu of a nested (region) track gains **Move to film/state** (not in the Clip workspace, hidden for Clip-scope modifiers via `ModifierBodyPartPromotion#canRetarget`). `ModifierOwnershipUi#moveNestedToContexts` calls the existing `ModifierBodyPartPromotion#promote` with the current context first plus every keyed context, so it works with or without keys; the instance is also stripped from the open replay forms, as the remove path does.
 - Result: the retargeted clone (Limb scope, prefixed targets, keys renamed) sits at the end of the film stack and the modifier leaves the nested form; the notice reuses *moved to film/state*, or the existing "scope keys dropped" notice when scope weights had to be dropped. Whole action is one `editForm` write (one undo step).
 - Compile-verified only; the retargeting itself was already isolated-tested in Ph3.
+
+### B3 implementation notes ✅
+
+- Docs aligned: `how-to-modifier-limb-scope.md` (Add creates a film modifier; moves both ways) and the nested blueprint (Ph2 creation text marked superseded; D2 amended in B0).
+- Edge cases in §6 hold by design: forms without bones offer only `self`; a removed body part leaves an orphan target fixed by *Re-link*; the modifier belongs to this replay or state only.
+- Open follow-ups: tooltips of the new actions exist in en / es only (others fall back to `en_us`); *Move to form* leaves Replay-scope and mixed-target tracks on the base-form path; nested modifiers created from the form editor still live in the nested form.
 
 ## 8. Unverified assumptions
 
