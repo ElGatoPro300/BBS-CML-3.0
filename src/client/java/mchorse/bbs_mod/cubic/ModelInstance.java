@@ -424,17 +424,11 @@ public class ModelInstance implements IModelInstance
 
             if (isVao)
             {
-                if (!BBSRendering.isIrisShadersEnabled() || surfacePass)
+                /* One scope per model: capturing GL state and running Iris setup per part dominated frame time. */
+                try (ShaderDrawScope scope = new ShaderDrawScope(program,
+                    new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
                 {
-                    try (ShaderDrawScope scope = new ShaderDrawScope(program,
-                        new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
-                    {
-                        ((CubicVAORenderer) renderProcessor).setDrawScope(scope);
-                        CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
-                    }
-                }
-                else
-                {
+                    ((CubicVAORenderer) renderProcessor).setDrawScope(scope);
                     CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
                 }
             }

@@ -16,8 +16,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 
@@ -30,12 +32,12 @@ public abstract class LivingEntityRendererMixin
     @Unique
     private final Map<EntityModel<?>, MobSkeleton> bbs$skeletons = new IdentityHashMap<>();
 
-    @Redirect(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V"))
-    private void bbs$renderFeature(RenderLayer feature, PoseStack matrices, SubmitNodeCollector consumers, int light, EntityRenderState state, float headYaw, float headPitch)
+    @WrapOperation(method = "submit(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;Lnet/minecraft/client/renderer/state/level/CameraRenderState;)V", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/entity/layers/RenderLayer;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;ILnet/minecraft/client/renderer/entity/state/EntityRenderState;FF)V"))
+    private void bbs$renderFeature(RenderLayer feature, PoseStack matrices, SubmitNodeCollector consumers, int light, EntityRenderState state, float headYaw, float headPitch, Operation<Void> original)
     {
         if (!MobPoseRenderContext.isActive())
         {
-            feature.submit(matrices, consumers, light, state, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, state, headYaw, headPitch);
             return;
         }
 
@@ -43,7 +45,7 @@ public abstract class LivingEntityRendererMixin
 
         try
         {
-            feature.submit(matrices, consumers, light, state, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, state, headYaw, headPitch);
         }
         finally
         {

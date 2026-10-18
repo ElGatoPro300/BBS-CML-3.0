@@ -18,6 +18,8 @@
         "GlCommandEncoderMixin",
         "GameRendererAccessor",
         "GuiRendererMixin",
+        "ProjectionMatrixBufferMixin",
+        "MappableRingBufferMixin",
         "SoundManagerAccessor",
         "SoundEngineDeviceInvoker",
         "SoundEngineCaptureMixin",

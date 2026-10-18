@@ -19,6 +19,7 @@ import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.InverseView;
+import mchorse.bbs_mod.graphics.ProjectionCache;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
@@ -892,8 +893,11 @@ public class BBSRendering
     {
         if (RenderSystem.getDynamicUniforms() != null && matrix != null)
         {
+            /* Each nested viewport needs its own immutable slice until the frame completes. */
             GpuBufferSlice slice = RenderSystem.getDynamicUniforms().writeTransform(matrix,
                 new Vector4f(1F), new Vector3f(), new Matrix4f());
+
+            ProjectionCache.recordTransient(slice, matrix);
             RenderSystem.setProjectionMatrix(slice, projectionType);
         }
     }

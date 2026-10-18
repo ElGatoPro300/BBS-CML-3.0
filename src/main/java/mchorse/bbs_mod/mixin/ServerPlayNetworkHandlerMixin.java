@@ -18,8 +18,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import com.mojang.brigadier.ParseResults;
 
@@ -42,18 +44,18 @@ public class ServerPlayNetworkHandlerMixin
         });
     }
 
-    @Redirect(method = "handleUseItemOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;useItemOn(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
-    private InteractionResult redirectOnBlockInteract(ServerPlayerGameMode manager, ServerPlayer player, Level world, ItemStack stack, InteractionHand hand, BlockHitResult hitResult)
+    @WrapOperation(method = "handleUseItemOn", at = @At(value = "INVOKE", target = "Lnet/minecraft/server/level/ServerPlayerGameMode;useItemOn(Lnet/minecraft/server/level/ServerPlayer;Lnet/minecraft/world/level/Level;Lnet/minecraft/world/item/ItemStack;Lnet/minecraft/world/InteractionHand;Lnet/minecraft/world/phys/BlockHitResult;)Lnet/minecraft/world/InteractionResult;"))
+    private InteractionResult bbs$recordBlockInteract(ServerPlayerGameMode manager, ServerPlayer player, Level world, ItemStack stack, InteractionHand hand, BlockHitResult hitResult, Operation<InteractionResult> original)
     {
         if (!BBSMod.getActions().isRecording(player))
         {
-            return manager.useItemOn(player, world, stack, hand, hitResult);
+            return original.call(manager, player, world, stack, hand, hitResult);
         }
 
         InteractBlockActionClip clip = new InteractBlockActionClip();
         clip.hit.setHitResult(hitResult);
         clip.hand.set(hand == InteractionHand.MAIN_HAND);
         return BBSMod.getActions().capture(player, clip,
-            () -> manager.useItemOn(player, world, stack, hand, hitResult), InteractionResult::consumesAction);
+            () -> original.call(manager, player, world, stack, hand, hitResult), InteractionResult::consumesAction);
     }
 }

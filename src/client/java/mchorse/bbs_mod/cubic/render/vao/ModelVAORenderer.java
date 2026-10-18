@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
+import mchorse.bbs_mod.graphics.UniformLocations;
 
 import org.joml.Matrix4f;
 
@@ -10,7 +11,7 @@ import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL20;
-import org.lwjgl.opengl.GL30;
+import org.lwjgl.system.MemoryStack;
 
 public class ModelVAORenderer
 {
@@ -35,44 +36,31 @@ public class ModelVAORenderer
             return;
         }
 
-        int glRef = shader.getProgramId();
+        UniformLocations locations = UniformLocations.get(shader);
 
-        int normalLoc = GL20.glGetUniformLocation(glRef, "NormalMat");
-
-        if (normalLoc >= 0)
+        try (MemoryStack memory = MemoryStack.stackPush())
         {
-            float[] buffer = new float[9];
+            if (locations.normalMat >= 0)
+            {
+                GL20.glUniformMatrix3fv(locations.normalMat, false, stack.last().normal().get(memory.mallocFloat(9)));
+            }
 
-            stack.last().normal().get(buffer);
-            GL30.glUniformMatrix3fv(normalLoc, false, buffer);
+            if (locations.modelViewMat >= 0)
+            {
+                Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
+
+                GL20.glUniformMatrix4fv(locations.modelViewMat, false, modelView.get(memory.mallocFloat(16)));
+            }
+
+            if (locations.projMat >= 0)
+            {
+                GL20.glUniformMatrix4fv(locations.projMat, false, BBSRendering.getProjectionMatrix().get(memory.mallocFloat(16)));
+            }
         }
 
-        int modelViewLoc = GL20.glGetUniformLocation(glRef, "ModelViewMat");
-
-        if (modelViewLoc >= 0)
+        if (locations.colorModulator >= 0)
         {
-            Matrix4f modelView = new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose());
-            float[] buffer = new float[16];
-
-            modelView.get(buffer);
-            GL20.glUniformMatrix4fv(modelViewLoc, false, buffer);
-        }
-
-        int projLoc = GL20.glGetUniformLocation(glRef, "ProjMat");
-
-        if (projLoc >= 0)
-        {
-            float[] buffer = new float[16];
-
-            BBSRendering.getProjectionMatrix().get(buffer);
-            GL20.glUniformMatrix4fv(projLoc, false, buffer);
-        }
-
-        int colorModLoc = GL20.glGetUniformLocation(glRef, "ColorModulator");
-
-        if (colorModLoc >= 0)
-        {
-            GL20.glUniform4f(colorModLoc, 1F, 1F, 1F, 1F);
+            GL20.glUniform4f(locations.colorModulator, 1F, 1F, 1F, 1F);
         }
     }
 }
