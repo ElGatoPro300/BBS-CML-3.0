@@ -798,6 +798,7 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FORM_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_form_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_film");
     public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.move_to_film_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_MOVE_NESTED_TO_FILM_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.move_nested_to_film_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_MOVED_TO_FORM = L10n.lang("bbs.ui.forms.editors.modifiers.moved_to_form");
     public static final IKey FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM = L10n.lang("bbs.ui.forms.editors.modifiers.moved_to_film");
     public static final IKey FORMS_EDITORS_MODIFIERS_ADD_TO_FORM_BASE = L10n.lang("bbs.ui.forms.editors.modifiers.add_to_form_base");

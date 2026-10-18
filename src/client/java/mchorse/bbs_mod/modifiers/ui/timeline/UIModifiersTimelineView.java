@@ -2264,6 +2264,13 @@ public class UIModifiersTimelineView extends UIElement
                         });
                     }
 
+                    if (!this.host.isClipModifiersWorkspace() && ModifierBodyPartPromotion.canRetarget(modifier))
+                    {
+                        menu.action(this.host.getContextOwnershipIcon(), UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_TO_FILM, () ->
+                            this.host.editForm(() -> this.moveNestedToFilm(context, form, modifier, nestedMaps))
+                        ).tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_MOVE_NESTED_TO_FILM_TOOLTIP);
+                    }
+
                     menu.action(Icons.REMOVE, UIKeys.FORMS_EDITORS_MODIFIERS_REMOVE, Colors.RED, () ->
                         this.host.editForm(() -> this.removeNestedModifier(context, form, modifier))
                     );
@@ -2373,6 +2380,33 @@ public class UIModifiersTimelineView extends UIElement
             this.notifyOwnerMove(UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM);
             this.afterStackChange();
         }
+    }
+
+    private void moveNestedToFilm(UIContext context, Form root, Modifier modifier, ModifierKeyframeMaps maps)
+    {
+        ModifierStack contextStack = this.host.getContextModifierStack();
+
+        if (contextStack == null)
+        {
+            return;
+        }
+
+        String instanceId = modifier.instanceId.get();
+        Form owner = this.trackModel.ownerFormOf(instanceId, root);
+        String prefix = this.trackModel.regionPrefixOf(instanceId);
+        ModifierBodyPartPromotion.Result result = ModifierOwnershipUi.moveNestedToContexts(
+            context, root, owner, prefix, modifier, new ModifierOwnershipTransfer.PromoteTarget(contextStack, maps)
+        );
+
+        if (result == ModifierBodyPartPromotion.Result.NONE)
+        {
+            return;
+        }
+
+        this.notifyOwnerMove(result == ModifierBodyPartPromotion.Result.PROMOTED_SCOPE_KEYS_DROPPED
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_PROMOTED_SCOPE_KEYS_DROPPED
+            : UIKeys.FORMS_EDITORS_MODIFIERS_MOVED_TO_FILM);
+        this.afterStackChange();
     }
 
     private void notifyOwnerMove(IKey message)

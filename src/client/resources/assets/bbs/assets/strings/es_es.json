@@ -1425,6 +1425,7 @@
     "bbs.ui.forms.editors.modifiers.mask_weight": "%s %s",
     "bbs.ui.forms.editors.modifiers.masks": "Máscaras",
     "bbs.ui.forms.editors.modifiers.mode.whitelist": "Lista blanca",
+    "bbs.ui.forms.editors.modifiers.move_nested_to_film_tooltip": "Saca el modificador del form del body part y lo mueve a este film/state, dirigido a ese body part. Se conservan las keys, los valores y el id de instancia.",
     "bbs.ui.forms.editors.modifiers.move_to_film": "Mover al film/state",
     "bbs.ui.forms.editors.modifiers.move_to_film_tooltip": "Saca el modificador del form y lo mueve a este film/state, en su posición actual. Se conservan las keys, los valores y el id de instancia.",
     "bbs.ui.forms.editors.modifiers.move_to_form": "Mover al form",

@@ -150,6 +150,41 @@ public final class ModifierOwnershipUi
     }
 
     /**
+     * Explicit "Move to film/state" for a modifier stored in a nested body-part
+     * form: retargeted clone (same instance id, keys kept) into the current
+     * context and every keyed one, then removed from the nested form.
+     */
+    public static ModifierBodyPartPromotion.Result moveNestedToContexts(
+        UIContext context,
+        Form root,
+        Form owner,
+        String prefix,
+        Modifier modifier,
+        PromoteTarget current
+    )
+    {
+        if (root == null || owner == null || modifier == null || current == null
+            || current.contextStack() == null || !ModifierBodyPartPromotion.canRetarget(modifier))
+        {
+            return ModifierBodyPartPromotion.Result.NONE;
+        }
+
+        List<PromoteTarget> targets = collectKeyedPromoteTargets(context, root, modifier);
+
+        targets.removeIf((target) -> target.contextStack() == current.contextStack());
+        targets.add(0, current);
+
+        ModifierBodyPartPromotion.Result result = ModifierBodyPartPromotion.promote(owner, prefix, modifier, targets);
+
+        if (result != ModifierBodyPartPromotion.Result.NONE)
+        {
+            stripInstanceFromOpenReplayForms(context, modifier.instanceId.get());
+        }
+
+        return result;
+    }
+
+    /**
      * Removes a modifier stored in a nested body-part form. With keys it is
      * promoted to the keyed contexts, retargeted to the body part; Replay / Clip
      * scope cannot be retargeted yet, so those are removed together with their
