@@ -7,6 +7,8 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
@@ -41,7 +43,7 @@ public final class ModifierBodyPartPromotion
     }
 
     /**
-     * Form and Limb modifiers can be retargeted; Replay / Clip ones cannot yet.
+     * Form, Limb and Replay modifiers can be retargeted; Clip ones cannot.
      */
     public static boolean canRetarget(Modifier modifier)
     {
@@ -52,7 +54,7 @@ public final class ModifierBodyPartPromotion
 
         ModifierScope scope = modifier.targetFilter.getScope();
 
-        return scope == ModifierScope.FORM || scope == ModifierScope.LIMB;
+        return scope == ModifierScope.FORM || scope == ModifierScope.LIMB || scope == ModifierScope.REPLAY;
     }
 
     /**
@@ -92,10 +94,93 @@ public final class ModifierBodyPartPromotion
             }
         }
 
-        clone.targetFilter.scope.set(ModifierScope.LIMB.id);
+        if (source.targetFilter.getScope() == ModifierScope.REPLAY)
+        {
+            /* Replay scope stays; its Limb targets were prefixed above like Limb scope. */
+            retargetBindings(clone, LimbTarget.chainPath(prefix));
+        }
+        else
+        {
+            clone.targetFilter.scope.set(ModifierScope.LIMB.id);
+        }
+
         clone.targetFilter.targets.set(targets);
 
         return clone;
+    }
+
+    /**
+     * Property and pose bindings get the body-part path of their owner as prefix
+     * (paths become relative to the root form); entity-channel bindings are
+     * removed because the root form's stack would apply them to the entity.
+     */
+    private static void retargetBindings(Modifier clone, String uidPath)
+    {
+        List<ModifierReplayBinding> drop = new ArrayList<>();
+
+        for (ModifierReplayBinding binding : clone.replayBindings.getAllTyped())
+        {
+            if (isEntityChannel(binding))
+            {
+                drop.add(binding);
+
+                continue;
+            }
+
+            String path = binding.targetPath.get();
+
+            if (path == null || path.isEmpty())
+            {
+                path = binding.getKind() == ModifierReplayBindingKind.POSE_TRACK ? "pose" : "";
+            }
+
+            if (!path.isEmpty())
+            {
+                binding.targetPath.set(uidPath + path);
+            }
+        }
+
+        for (ModifierReplayBinding binding : drop)
+        {
+            clone.replayBindings.removeBinding(binding);
+        }
+    }
+
+    /** Numeric track outside the properties families: player / action channels. */
+    private static boolean isEntityChannel(ModifierReplayBinding binding)
+    {
+        if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
+        {
+            return false;
+        }
+
+        String family = binding.timelineFamily.get();
+
+        return !"props".equals(family) && !"properties".equals(family);
+    }
+
+    /**
+     * Ids of the bindings {@link #retargetedClone} leaves out, so their keyed
+     * companion channels can be cleared.
+     */
+    private static List<String> droppedBindingIds(Modifier source)
+    {
+        List<String> ids = new ArrayList<>();
+
+        if (source.targetFilter.getScope() != ModifierScope.REPLAY)
+        {
+            return ids;
+        }
+
+        for (ModifierReplayBinding binding : source.replayBindings.getAllTyped())
+        {
+            if (isEntityChannel(binding))
+            {
+                ids.add(binding.bindingId.get());
+            }
+        }
+
+        return ids;
     }
 
     /**
@@ -170,6 +255,15 @@ public final class ModifierBodyPartPromotion
             String replay = ModifierKeyframePaths.scopeReplayPath(instanceId, bank);
             boolean formKeys = nonEmpty(maps.get(form));
             boolean limbKeys = nonEmpty(maps.get(limb));
+
+            if (original == ModifierScope.REPLAY)
+            {
+                /* Replay and Limb weights stay; a Form weight would leak onto the root. */
+                dropped |= formKeys;
+                remove.add(form);
+
+                continue;
+            }
 
             if (nonEmpty(maps.get(replay)))
             {
@@ -249,6 +343,12 @@ public final class ModifierBodyPartPromotion
 
             target.contextStack().addModifier(clone);
             dropped |= rekey(target.maps(), instanceId, prefix, original);
+
+            for (String bindingId : droppedBindingIds(source))
+            {
+                target.maps().removeChannelsForReplayBinding(instanceId, bindingId);
+            }
+
             any = true;
         }
 

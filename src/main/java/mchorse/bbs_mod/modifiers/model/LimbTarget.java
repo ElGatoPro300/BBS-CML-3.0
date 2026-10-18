@@ -112,6 +112,28 @@ public final class LimbTarget
     }
 
     /**
+     * Persistent-id path of a chain prefix (the stable form-property path
+     * prefix): {@code bp/a/bp/b/} becomes {@code a/b/}.
+     */
+    public static String chainPath(String prefix)
+    {
+        if (prefix == null || prefix.isEmpty())
+        {
+            return "";
+        }
+
+        String[] segments = prefix.split(SEPARATOR);
+        StringBuilder out = new StringBuilder();
+
+        for (int i = 1; i < segments.length; i += 2)
+        {
+            out.append(segments[i]).append(SEPARATOR);
+        }
+
+        return out.toString();
+    }
+
+    /**
      * Canonical id of a bone of the owner form: the text of
      * {@code ofBone(List.of(), bone).format()} without the allocation, for
      * per-frame playback.

@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph4b + Ph2b implemented ✅** (compile; in-game check pending), Ph5–Ph6b pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph5 + Ph2b + Ph4b implemented ✅** (compile; in-game check pending), Ph6–Ph6b pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -74,7 +74,7 @@ Since Ph3 of the limb selector blueprint, a root or context modifier can already
 
 - Menu entry builds the region owner list from the replay form tree; the picker marks forms that cannot receive modifiers (none today) and returns the chain.
 - The new modifier is created in `part.getForm().modifiers`; the panel opens with the nested form as owner (Limbs selector rooted there).
-- Scopes offered: Form and Limb in Ph2; Replay joins in Ph5.
+- Scopes offered: Form and Limb in Ph2; Replay joined in Ph5.
 
 ### 3.4 Promotion with retargeting
 
@@ -152,6 +152,14 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Not changed (level 2, rejected): the replay's own property tracks, `FormProperties`, sheet ids. Pose-bone bindings still store the plain `pose` path (root pose) as before. The picker for a nested-owner modifier still builds paths relative to the owner form (Ph5 will cover Replay scope on body parts).
 - Not run in game; the conversion is checked by reading only (the helper needs the Minecraft form classes).
 
+### 3.13 Ph5 implementation notes
+
+- **Replay scope on body-part modifiers.** The scope button cycles Form / Limb / Replay for nested tracks too (the Ph2 restriction is gone). At runtime a nested stack already evaluates its Replay bindings relative to its own form (property overlays and pose bindings, Ph4).
+- **Binding picks are owner-relative.** The panel receives `setNestedOwner(root, ownerPath)` from the timeline; `ModifierTrackPickInteraction#bindForm(root, ownerPath)` hands it to `ModifierReplayBindingFromSheet.create(sheet, root, ownerPath)`. Picked sheets are converted to stable paths and must lie inside the owner's subtree: the stored path is relative to the owner, and a sheet outside it, including entity channels such as `x`, is rejected (no binding created). Pose bone sheets keep their pose path (`<pose path>/<bone>`); a bare bone name means the root pose and is rejected for nested owners.
+- **Promotion supports Replay scope.** `ModifierBodyPartPromotion.retargetedClone` keeps Replay scope, prefixes Limb targets, and prefixes every property / pose binding path with the owner's persistent-id path (`LimbTarget.chainPath`: `bp/a/bp/b/` → `a/b/`). Entity-channel bindings (numeric tracks outside the properties families) are dropped together with their `replay/<bindingId>/` companion channels, since the root's stack would apply them to the entity. Scope keys: `scope/replay` and `scope/limb` stay, a keyed `scope/form` is dropped (and reported) because it would leak onto the root. Binding ids are unchanged, so companion and phase keys keep their paths.
+- `removed_keys_cleared` now only applies to Clip modifiers (not stored in forms).
+- Checked in an isolated run with a real Shake modifier (scope, targets and the four binding kinds); the timeline flow is not verified in game.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -181,7 +189,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph3** ✅ | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
 | **Ph4** ✅ | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph4b** ✅ | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
-| **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
+| **Ph5** ✅ | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
 | **Ph6b** | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
 | **Ph6** | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
 

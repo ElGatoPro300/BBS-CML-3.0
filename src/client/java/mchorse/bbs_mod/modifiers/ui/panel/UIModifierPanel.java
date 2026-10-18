@@ -88,8 +88,9 @@ public abstract class UIModifierPanel extends UIElement
     private UIElement limbWeightRow;
     /** Body-part chain of the form picked in the limb tree ({@code ""} = owner form). */
     private String limbNodePrefix = "";
-    /* Timeline track stored in a nested body-part form: no Replay scope yet. */
-    private boolean bodyPartOwner;
+    /* Timeline track stored in a nested body-part form: root form and the owner's id path. */
+    private Form ownerRoot;
+    private String ownerPath = "";
     /** Last bound modifier instance — focus resets when this changes. */
     private String boundInstanceId = "";
 
@@ -477,12 +478,17 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
-     * Marks the modifier as stored in a nested body-part form (film / state
-     * timeline). Scope cycling then skips Replay.
+     * Timeline hosts tell the panel where the modifier lives: track picks are
+     * made on sheets relative to {@code root}, and a modifier stored in a nested
+     * body-part form binds paths relative to its owner.
+     *
+     * @param ownerPath persistent-id path from {@code root} to the owner form
+     *                  ({@code ""} when the root owns it)
      */
-    public void setBodyPartOwner(boolean bodyPartOwner)
+    public void setNestedOwner(Form root, String ownerPath)
     {
-        this.bodyPartOwner = bodyPartOwner;
+        this.ownerRoot = root;
+        this.ownerPath = ownerPath == null ? "" : ownerPath;
     }
 
     public void setForm(Form form)
@@ -606,12 +612,6 @@ public abstract class UIModifierPanel extends UIElement
             ? List.of(ModifierScope.FORM, ModifierScope.LIMB)
             : type.getSupportedScopes();
 
-        if (supported != null && this.bodyPartOwner)
-        {
-            supported = new ArrayList<>(supported);
-            supported.remove(ModifierScope.REPLAY);
-        }
-
         if (supported == null || supported.isEmpty())
         {
             return;
@@ -690,7 +690,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (this.trackPickInteraction != null)
         {
-            this.trackPickInteraction.bindForm(this.form);
+            this.trackPickInteraction.bindForm(this.ownerRoot != null ? this.ownerRoot : this.form, this.ownerPath);
         }
 
         if (this.bindingPickLauncher != null)

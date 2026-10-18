@@ -43,15 +43,19 @@ public final class ModifierReplayBindingFromSheet
 
     public static ModifierReplayBinding create(UIKeyframeSheet sheet)
     {
-        return create(sheet, null);
+        return create(sheet, null, "");
     }
 
     /**
-     * @param form form the sheet ids are relative to; form-property paths are
-     *             stored with persistent body-part ids (entity channels such as
-     *             {@code x} are kept as is)
+     * @param form      form the sheet ids are relative to; form-property paths are
+     *                  stored with persistent body-part ids (entity channels such
+     *                  as {@code x} are kept as is)
+     * @param ownerPath persistent-id path from {@code form} to the modifier's
+     *                  owner: the stored path is relative to the owner, and a
+     *                  sheet outside it (including entity channels) is rejected
+     * @return {@code null} when the sheet cannot be bound
      */
-    public static ModifierReplayBinding create(UIKeyframeSheet sheet, Form form)
+    public static ModifierReplayBinding create(UIKeyframeSheet sheet, Form form, String ownerPath)
     {
         if (!isEligible(sheet))
         {
@@ -62,19 +66,28 @@ public final class ModifierReplayBindingFromSheet
 
         if (sheet.isBoneTrack)
         {
-            return poseBoneBinding(sheet);
+            return poseBoneBinding(sheet, form, ownerPath);
         }
 
         if (provider == KeyframeFactories.POSE)
         {
-            return poseTrackBinding(FormPropertyPaths.toStable(form, sheet.id), provider);
+            String posePath = ownerRelative(form, ownerPath, sheet.id);
+
+            return posePath == null ? null : poseTrackBinding(posePath, provider);
         }
 
         ModifierReplayBinding binding = new ModifierReplayBinding();
         Object sample = sampleValue(sheet);
 
+        String path = ownerRelative(form, ownerPath, sheet.id);
+
+        if (path == null)
+        {
+            return null;
+        }
+
         binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
-        binding.targetPath.set(sheet.id == null ? "" : FormPropertyPaths.toStable(form, sheet.id));
+        binding.targetPath.set(path);
         binding.timelineFamily.set(guessFamily(sheet));
         binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sample)));
 
@@ -120,7 +133,23 @@ public final class ModifierReplayBindingFromSheet
         return binding;
     }
 
-    private static ModifierReplayBinding poseBoneBinding(UIKeyframeSheet sheet)
+    /**
+     * Stable path of {@code sheetId} relative to the owner, or {@code null} when
+     * the sheet is outside the owner's subtree.
+     */
+    private static String ownerRelative(Form form, String ownerPath, String sheetId)
+    {
+        String stable = sheetId == null ? "" : FormPropertyPaths.toStable(form, sheetId);
+
+        if (ownerPath == null || ownerPath.isEmpty())
+        {
+            return stable;
+        }
+
+        return stable.startsWith(ownerPath) ? stable.substring(ownerPath.length()) : null;
+    }
+
+    private static ModifierReplayBinding poseBoneBinding(UIKeyframeSheet sheet, Form form, String ownerPath)
     {
         String bone = boneNameFromSheetId(sheet.id);
 
@@ -129,7 +158,16 @@ public final class ModifierReplayBindingFromSheet
             return null;
         }
 
-        ModifierReplayBinding binding = poseTrackBinding("pose", KeyframeFactories.POSE);
+        /* A bone sheet id is "<pose path>/<bone>"; a bare bone name means the root pose. */
+        int slash = sheet.id.lastIndexOf('/');
+        String posePath = ownerRelative(form, ownerPath, slash == -1 ? "pose" : sheet.id.substring(0, slash));
+
+        if (posePath == null)
+        {
+            return null;
+        }
+
+        ModifierReplayBinding binding = poseTrackBinding(posePath, KeyframeFactories.POSE);
 
         binding.bones.set(Set.of(bone));
 

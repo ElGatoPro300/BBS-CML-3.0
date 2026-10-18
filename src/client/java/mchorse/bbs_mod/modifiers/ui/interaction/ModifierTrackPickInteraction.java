@@ -25,10 +25,23 @@ public final class ModifierTrackPickInteraction
     private boolean active;
     /* Form the picked sheet ids are relative to (set by the panel before the pick). */
     private Form form;
+    /* Persistent-id path of the modifier's owner below {@link #form} ("" for the root). */
+    private String ownerPath = "";
 
     public void bindForm(Form form)
     {
-        this.form = form;
+        this.bindForm(form, "");
+    }
+
+    /**
+     * @param root      form the picked sheet ids are relative to
+     * @param ownerPath persistent-id path from {@code root} to the form that owns
+     *                  the modifier ({@code ""} when it owns it)
+     */
+    public void bindForm(Form root, String ownerPath)
+    {
+        this.form = root;
+        this.ownerPath = ownerPath == null ? "" : ownerPath;
     }
 
     public boolean isActive()
@@ -127,7 +140,7 @@ public final class ModifierTrackPickInteraction
         }
         else if (scope == ModifierScope.REPLAY)
         {
-            binding = ModifierReplayBindingFromSheet.create(sheet, this.form);
+            binding = ModifierReplayBindingFromSheet.create(sheet, this.form, this.ownerPath);
         }
         else
         {

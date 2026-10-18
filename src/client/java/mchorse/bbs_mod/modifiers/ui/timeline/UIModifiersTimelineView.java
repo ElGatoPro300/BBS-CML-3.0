@@ -22,6 +22,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeChannelSeeder;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -1528,7 +1529,7 @@ public class UIModifiersTimelineView extends UIElement
         );
         panel.setCameraClips(this.host::getCameraClips);
         panel.setCommonChromeOnly(commonChromeOnly);
-        panel.setBodyPartOwner(this.trackModel.ownershipOf(instanceId) == ModifierTrackOwnership.NESTED);
+        panel.setNestedOwner(form, LimbTarget.chainPath(this.trackModel.regionPrefixOf(instanceId)));
         panel.setForm(this.trackModel.ownerFormOf(instanceId, form));
         panel.fill(modifier);
         this.boundTimelineInspector = panel;
