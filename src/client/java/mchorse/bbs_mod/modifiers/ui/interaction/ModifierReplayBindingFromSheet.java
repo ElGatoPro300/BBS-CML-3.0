@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.interaction;
 
+import mchorse.bbs_mod.forms.FormPropertyPaths;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
@@ -41,6 +43,16 @@ public final class ModifierReplayBindingFromSheet
 
     public static ModifierReplayBinding create(UIKeyframeSheet sheet)
     {
+        return create(sheet, null);
+    }
+
+    /**
+     * @param form form the sheet ids are relative to; form-property paths are
+     *             stored with persistent body-part ids (entity channels such as
+     *             {@code x} are kept as is)
+     */
+    public static ModifierReplayBinding create(UIKeyframeSheet sheet, Form form)
+    {
         if (!isEligible(sheet))
         {
             return null;
@@ -55,14 +67,14 @@ public final class ModifierReplayBindingFromSheet
 
         if (provider == KeyframeFactories.POSE)
         {
-            return poseTrackBinding(sheet.id, provider);
+            return poseTrackBinding(FormPropertyPaths.toStable(form, sheet.id), provider);
         }
 
         ModifierReplayBinding binding = new ModifierReplayBinding();
         Object sample = sampleValue(sheet);
 
         binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
-        binding.targetPath.set(sheet.id == null ? "" : sheet.id);
+        binding.targetPath.set(sheet.id == null ? "" : FormPropertyPaths.toStable(form, sheet.id));
         binding.timelineFamily.set(guessFamily(sheet));
         binding.channels.set(new HashSet<>(provider.defaultOverlayChannels(sample)));
 

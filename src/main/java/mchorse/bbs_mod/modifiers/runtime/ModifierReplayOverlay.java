@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
-import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
@@ -243,7 +243,7 @@ public final class ModifierReplayOverlay
      * Pose-track Replay bindings onto an ephemeral pose copy (shared mask for
      * all selected bones; multi-binding additive).
      *
-     * @param hostPath position path from the stack owner to the form that owns
+     * @param hostPath stable path prefix from the stack owner to the form that owns
      *                 {@code pose} ({@code ""} for the owner itself); only
      *                 bindings addressing that form's pose apply
      */
@@ -401,7 +401,7 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        BaseValueBasic property = FormUtils.getProperty(form, path);
+        BaseValueBasic property = FormPropertyPaths.getProperty(form, path);
 
         if (property == null)
         {
@@ -539,7 +539,7 @@ public final class ModifierReplayOverlay
 
     /**
      * Whether {@code path} addresses the pose of the form at {@code hostPath}
-     * (position path from the stack owner, {@code ""} for the owner). An empty
+     * (stable path prefix from the stack owner, {@code ""} for the owner). An empty
      * path means the owner's own pose.
      */
     public static boolean matchesPoseTargetPath(String path, String hostPath)

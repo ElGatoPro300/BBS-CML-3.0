@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.interaction;
 
+import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
@@ -51,7 +52,8 @@ public final class ModifierReplayBindingFromFormValue
         List<String> defaults = provider.defaultOverlayChannels(sample);
         ModifierReplayBinding binding = new ModifierReplayBinding();
 
-        binding.targetPath.set(path);
+        /* Stored with persistent body-part ids so reordering parts cannot retarget it. */
+        binding.targetPath.set(FormPropertyPaths.toStable(form, path));
         binding.timelineFamily.set("properties");
         binding.channels.set(new HashSet<>(
             defaults == null || defaults.isEmpty()

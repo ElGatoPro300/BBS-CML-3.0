@@ -188,7 +188,7 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
-                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), chain.positionPathFrom(i), context, maps, tick
+                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick
             );
         }
 
@@ -202,13 +202,13 @@ public final class ModifierPosePlayback
 
         walkStack(
             formTransform, pose, bodyPartTransform, bodyPart,
-            contextModifiers, owner.modifiers, chain.prefixFrom(0), chain.positionPathFrom(0), context, maps, tick
+            contextModifiers, owner.modifiers, chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick
         );
     }
 
     /**
      * @param prefix        body-part chain from the stack owner to the host ({@code ""} for the owner)
-     * @param positionPath   position path from the stack owner to the host (for pose-binding paths)
+     * @param positionPath   stable property-path prefix from the stack owner to the host (for pose-binding paths)
      */
     private static void walkStack(
         Transform formTransform,

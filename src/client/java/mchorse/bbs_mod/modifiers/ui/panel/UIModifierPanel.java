@@ -688,6 +688,11 @@ public abstract class UIModifierPanel extends UIElement
             return;
         }
 
+        if (this.trackPickInteraction != null)
+        {
+            this.trackPickInteraction.bindForm(this.form);
+        }
+
         if (this.bindingPickLauncher != null)
         {
             this.bindingPickLauncher.launch(

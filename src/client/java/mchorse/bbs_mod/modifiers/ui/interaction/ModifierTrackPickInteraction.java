@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.interaction;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -22,6 +23,13 @@ public final class ModifierTrackPickInteraction
     private Runnable onEnded;
     private String clipId;
     private boolean active;
+    /* Form the picked sheet ids are relative to (set by the panel before the pick). */
+    private Form form;
+
+    public void bindForm(Form form)
+    {
+        this.form = form;
+    }
 
     public boolean isActive()
     {
@@ -119,7 +127,7 @@ public final class ModifierTrackPickInteraction
         }
         else if (scope == ModifierScope.REPLAY)
         {
-            binding = ModifierReplayBindingFromSheet.create(sheet);
+            binding = ModifierReplayBindingFromSheet.create(sheet, this.form);
         }
         else
         {

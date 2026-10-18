@@ -38,6 +38,7 @@ public final class ModifierFormPropertyCandidates
 
     public static boolean isOverlayable(Form form, String path)
     {
-        return ModifierReplayBindingFormCompat.isOverlayableFormPath(form, path);
+        /* Picker paths are positional (as listed by FormUtils); compare the Value itself. */
+        return ModifierReplayBindingFormCompat.isOverlayableProperty(FormUtils.getProperty(form, path));
     }
 }

@@ -1,6 +1,6 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
-import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
@@ -40,8 +40,14 @@ public final class ModifierReplayBindingFormCompat
             return false;
         }
 
-        BaseValueBasic property = FormUtils.getProperty(form, path);
+        return isOverlayableProperty(FormPropertyPaths.getProperty(form, path));
+    }
 
+    /**
+     * Visible form Value with an overlay-capable keyframe factory.
+     */
+    public static boolean isOverlayableProperty(BaseValueBasic property)
+    {
         if (property == null || !property.isVisible())
         {
             return false;

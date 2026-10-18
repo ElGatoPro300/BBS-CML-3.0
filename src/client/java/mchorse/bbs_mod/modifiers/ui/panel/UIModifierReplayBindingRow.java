@@ -2,7 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.cubic.ModelInstance;
-import mchorse.bbs_mod.forms.FormUtils;
+import mchorse.bbs_mod.forms.FormPropertyPaths;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
@@ -324,7 +324,7 @@ public class UIModifierReplayBindingRow extends UISection
             return null;
         }
 
-        return FormUtils.getProperty(this.form, path);
+        return FormPropertyPaths.getProperty(this.form, path);
     }
 
     private void rebuildBody()
