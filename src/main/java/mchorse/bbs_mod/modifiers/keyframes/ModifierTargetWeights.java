@@ -173,7 +173,8 @@ public final class ModifierTargetWeights
 
                 String limbPath = ModifierKeyframePaths.extractTargetLimbPath(path);
 
-                if (!limbPath.isEmpty())
+                /* A cleared (unticked) bone leaves an empty channel until reload: not a candidate. */
+                if (!limbPath.isEmpty() && maps.get(path) != null && !maps.get(path).isEmpty())
                 {
                     out.add(limbPath);
                 }

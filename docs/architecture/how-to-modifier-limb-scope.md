@@ -55,6 +55,7 @@ The Limbs section is split in two halves:
 - The chain uses each body part's **persistent id** (`BodyPart#getUid()`, saved with the form), so removing or reordering other parts does not change it. Parts saved before persistent ids existed get their old list position as id on load.
 - Keyframe channels carry the same id: `targets/<id>` (weights) and
   `phase/limb/<id>` (per-target phase extra, works for `self` too).
+- Unticking a bone in the timeline inspector clears its `targets/<id>` keys and the bone's weight track disappears at once (an emptied channel is not listed as a track, even though it stays in memory until reload).
 - Text shown on the film timeline uses names: `Sword › head`, `Sword › Base transform`.
 
 ---
