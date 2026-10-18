@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2b implemented ✅** (compile; in-game check pending), Ph3–Ph6 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2b implemented ✅** (compile; in-game check pending), Ph3–Ph6b pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -46,6 +46,7 @@ Since Ph3 of the limb selector blueprint, a root or context modifier can already
 | D12 | Known limits kept: property paths of the replay's own tracks (positions) can point at another part after reordering; Limb targets and, after Ph4b, binding paths use persistent ids. Strings: en + es only. |
 | D13 | **Stable body-part ids** (added 2026-10-18): today `BodyPart#getId()` is its list position (`ValueList#sync` renumbers on add / remove / move and the id is not saved), so removing a part shifts the ids of the others. A new phase **Ph2b** gives each body part a persistent id; it affects the whole body-part system, not only modifiers. D12's body-part id limit is lifted once it lands (property paths stay position-based). |
 | D14 | **Stable Replay-binding paths, level 1 only** (added 2026-10-18): `ModifierReplayBinding.targetPath` stores body-part segments as persistent ids (`p3a9f21c/transform`) instead of list positions, resolved through a translating helper at every use site (about ten: overlay, form compat, companion weights, binding row UI, sheet builder, and the two creators from sheet / form value). Old positional paths keep working because a legacy body part's id is its old position. **Level 2 is rejected**: the replay's own property tracks (`FormProperties`, replay / state sheets) stay position-keyed. Accepted limitation: after removing or reordering body parts the *base* replay track of a part can move to another part while the overlay binding keeps following the right one. |
+| D15 | **Re-link orphans** (added 2026-10-18): a persistent id also means that deleting a body part and adding an identical one gives the new one a different id, so Limb targets and bindings that pointed at the old one show as "Not found" (positional ids used to match by luck). A **re-link** action rewrites the orphan's body-part prefix to the part chosen by the user. Only the prefix changes: a bone (Limb) or track / binding (Replay) whose **name differs on the new part is not mapped** and stays an orphan. Per-row by default, with an optional "re-link every orphan with this prefix". |
 
 ---
 
@@ -155,6 +156,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph4b** | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
 | **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
+| **Ph6b** | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
 | **Ph6** | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
 
 ---
