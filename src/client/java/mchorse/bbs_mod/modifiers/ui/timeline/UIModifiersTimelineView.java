@@ -181,6 +181,7 @@ public class UIModifiersTimelineView extends UIElement
         ModifierStack contextStack = this.host.getContextModifierStack();
 
         this.trackModel.bind(form == null ? null : form.modifiers, contextStack);
+        this.trackModel.bindRegions(ModifierRegionDiscovery.discover(form));
 
         String fingerprint = this.trackModel.orderFingerprint() + "\0" + this.expandFingerprint();
         boolean identityChanged = form != this.lastForm
@@ -609,13 +610,14 @@ public class UIModifiersTimelineView extends UIElement
             return;
         }
 
-        for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
+        for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
         {
             maps.ensureExpandedBank(entry.modifier().instanceId.get());
         }
 
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
             this.trackModel.getEntries(),
+            this.trackModel.getRegions(),
             maps,
             this::ownershipIcon,
             this.host.getForm()
@@ -643,6 +645,14 @@ public class UIModifiersTimelineView extends UIElement
         return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
             ModifiersConstants.modifierTrackFoldKey(instanceId), true
         );
+    }
+
+    private boolean isRegionFolded(ModifierTrackRegion region)
+    {
+        return BBSSettings.editorLayoutSettings != null
+            && BBSSettings.editorLayoutSettings.isModifierTrackFolded(
+                ModifiersConstants.modifierRegionFoldKey(region.prefix()), false
+            );
     }
 
     private Icon ownershipIcon(ModifierTrackOwnership ownership)
@@ -702,6 +712,10 @@ public class UIModifiersTimelineView extends UIElement
                 companion.foldKey(),
                 group.collapsed
             );
+        }
+        else if (group instanceof ModifierRegionGroup region)
+        {
+            BBSSettings.editorLayoutSettings.setModifierTrackFolded(region.foldKey(), group.collapsed);
         }
     }
 
@@ -965,12 +979,27 @@ public class UIModifiersTimelineView extends UIElement
             return null;
         }
 
-        for (UIKeyframeElement element : this.keyframeEditor.view.getDopeSheet().getElements())
+        return this.findPackageSheet(this.keyframeEditor.view.getDopeSheet().getElements(), instanceId);
+    }
+
+    private UIKeyframeSheet findPackageSheet(List<UIKeyframeElement> elements, String instanceId)
+    {
+        for (UIKeyframeElement element : elements)
         {
             if (element instanceof ModifierTrackGroup group
                 && instanceId.equals(group.instanceId))
             {
                 return group.packageSheet;
+            }
+
+            if (element instanceof ModifierRegionGroup region)
+            {
+                UIKeyframeSheet nested = this.findPackageSheet(region.children, instanceId);
+
+                if (nested != null)
+                {
+                    return nested;
+                }
             }
         }
 
@@ -1005,7 +1034,12 @@ public class UIModifiersTimelineView extends UIElement
         builder.append(BBSSettings.modifiersShowCompanionTracks != null
             && BBSSettings.modifiersShowCompanionTracks.get() ? '1' : '0').append('\n');
 
-        for (ModifierTrackListModel.Entry entry : this.trackModel.getEntries())
+        for (ModifierTrackRegion region : this.trackModel.getRegions())
+        {
+            builder.append('R').append(region.prefix()).append(this.isRegionFolded(region) ? 'C' : 'E').append('\n');
+        }
+
+        for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
         {
             String id = entry.modifier().instanceId.get();
 
@@ -1489,7 +1523,7 @@ public class UIModifiersTimelineView extends UIElement
         );
         panel.setCameraClips(this.host::getCameraClips);
         panel.setCommonChromeOnly(commonChromeOnly);
-        panel.setForm(form);
+        panel.setForm(this.trackModel.ownerFormOf(instanceId, form));
         panel.fill(modifier);
         this.boundTimelineInspector = panel;
         this.lastInspectorSyncTick = this.resolveAnimatableTick(modifier);
@@ -2231,6 +2265,20 @@ public class UIModifiersTimelineView extends UIElement
                         this.removeModifier(context, form, modifier, ownership, maps)
                     );
                 }
+                else if (modifier != null && ownership == ModifierTrackOwnership.NESTED)
+                {
+                    /* Nested body-part tracks: moving and removing arrive in later phases. */
+                    ModifierKeyframeMaps nestedMaps = this.host.getModifierKeyframes();
+
+                    if (nestedMaps != null)
+                    {
+                        menu.action(Icons.CLOSE, UIKeys.FORMS_EDITORS_MODIFIERS_CLEAR_KEYS, () ->
+                        {
+                            nestedMaps.removeChannelsForInstance(modifier.instanceId.get());
+                            this.afterStackChange();
+                        });
+                    }
+                }
             }
         }
 
@@ -2340,9 +2388,36 @@ public class UIModifiersTimelineView extends UIElement
             return heights;
         }
 
+        /* Region headers are not concat entries: fold their height into the next entry. */
+        int pending = 0;
+
         for (UIKeyframeElement element : dope.getElements())
         {
-            heights.add(dope.measureElementHeight(element));
+            int height = dope.measureElementHeight(element);
+
+            if (element instanceof ModifierRegionGroup)
+            {
+                pending += height;
+
+                continue;
+            }
+
+            heights.add(height + pending);
+            pending = 0;
+        }
+
+        if (pending > 0)
+        {
+            if (heights.isEmpty())
+            {
+                heights.add(pending);
+            }
+            else
+            {
+                int last = heights.size() - 1;
+
+                heights.set(last, heights.get(last) + pending);
+            }
         }
 
         return heights;

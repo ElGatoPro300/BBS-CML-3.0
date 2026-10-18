@@ -87,6 +87,12 @@ public final class ModifiersConstants
         return instanceId + "/" + subgroup;
     }
 
+    /** Fold key of the timeline group of a nested body-part form ({@code region/<chain>}). */
+    public static String modifierRegionFoldKey(String prefix)
+    {
+        return prefix == null || prefix.isEmpty() ? "" : "region/" + prefix;
+    }
+
     private ModifiersConstants()
     {}
 }

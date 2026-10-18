@@ -70,7 +70,8 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
-        return trackModel.entryCount() > 1;
+        /* Nested body-part tracks are not part of the concat order (drag arrives later). */
+        return trackModel.entryCount() > 1 && trackModel.visualIndexOf(id) >= 0;
     }
 
     @Override

@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — nothing implemented yet.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0 implemented ✅** (compiles; in-game check pending), Ph1–Ph6 pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -90,6 +90,16 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Pose bindings apply only when the binding path equals the host's position path + `pose` / `pose_overlay`.
 - Documented as a behaviour change.
 
+### 3.6 Ph0 implementation notes
+
+- `ModifierTrackOwnership.NESTED` marks region modifiers. Regions are **not** part of `ModifierTrackListModel#getEntries()` (concat indices, drag and the order handles keep working on the form and context stacks only); `getAllEntries()` adds them for fingerprints and sheet building, and `findModifier`, `ownershipOf`, `ownerFormOf` and the unique-id check also see them. `getStack(NESTED)` is `null`.
+- `ModifierRegionDiscovery` (zero-UI) walks the replay form tree and returns a `ModifierTrackRegion` for every nested form that owns modifiers (parent before child). `UIModifiersTimelineView#sync` binds them on every sync.
+- `ModifierKeyframeSheetBuilder` builds form groups, then one `ModifierRegionGroup` per region (header = nested form name, folded state in the layout settings under `region/<chain>`, default expanded), then context groups. Limb and Phase labels use the nested form as owner. Each modifier group is built by the extracted `buildGroup`.
+- The inspector opened from a nested track is rooted at the nested form (`ownerFormOf`).
+- The reorder handle only appears on form and context tracks; the drag height list folds region header heights into the next entry so the form↔context drop math still lines up.
+- Nested tracks currently offer only "Clear keys" in the context menu; moving, removing, adding and promotion arrive in Ph1–Ph3.
+- Instance ids are already checked against nested stacks when a modifier is added from the timeline; duplicate / paste of whole forms is Ph1.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -112,7 +122,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 
 | Phase | Reasoning | Content | Check in game |
 |-------|-----------|---------|---------------|
-| **Ph0** | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
+| **Ph0** ✅ | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
 | **Ph1** | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
 | **Ph2** | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
 | **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |

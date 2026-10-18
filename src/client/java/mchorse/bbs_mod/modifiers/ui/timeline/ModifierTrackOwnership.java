@@ -6,5 +6,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 public enum ModifierTrackOwnership
 {
     FORM,
-    CONTEXT
+    CONTEXT,
+    /** Stored in a nested body-part form (read-only region, see {@link ModifierTrackRegion}). */
+    NESTED
 }

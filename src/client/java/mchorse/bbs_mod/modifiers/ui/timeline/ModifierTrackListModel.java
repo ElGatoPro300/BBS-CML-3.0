@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 
@@ -20,11 +21,56 @@ public class ModifierTrackListModel
 
     private ModifierStack formStack;
     private ModifierStack contextStack;
+    private List<ModifierTrackRegion> regions = List.of();
 
     public void bind(ModifierStack formStack, ModifierStack contextStack)
     {
         this.formStack = formStack;
         this.contextStack = contextStack;
+    }
+
+    /**
+     * Nested body-part regions, in display order (between the form and the
+     * context tracks). They are not part of {@link #getEntries()}, so concat
+     * indices and reordering keep working on the form and context stacks only.
+     */
+    public void bindRegions(List<ModifierTrackRegion> regions)
+    {
+        this.regions = regions == null ? List.of() : regions;
+    }
+
+    public List<ModifierTrackRegion> getRegions()
+    {
+        return this.regions;
+    }
+
+    /**
+     * Every visible modifier: form, context and nested regions.
+     */
+    public List<Entry> getAllEntries()
+    {
+        List<Entry> all = new ArrayList<>(this.getEntries());
+
+        for (ModifierTrackRegion region : this.regions)
+        {
+            for (Modifier modifier : region.stack().getAllTyped())
+            {
+                all.add(new Entry(modifier, ModifierTrackOwnership.NESTED));
+            }
+        }
+
+        return all;
+    }
+
+    /**
+     * Form that owns {@code instanceId}: the nested form for a region modifier,
+     * else {@code fallback} (the replay root form).
+     */
+    public Form ownerFormOf(String instanceId, Form fallback)
+    {
+        ModifierTrackRegion region = this.regionOf(instanceId);
+
+        return region == null ? fallback : region.owner();
     }
 
     public int entryCount()
@@ -173,7 +219,7 @@ public class ModifierTrackListModel
 
     public ModifierStack getStack(ModifierTrackOwnership ownership)
     {
-        if (ownership == null)
+        if (ownership == null || ownership == ModifierTrackOwnership.NESTED)
         {
             return null;
         }
@@ -197,7 +243,7 @@ public class ModifierTrackListModel
 
     public boolean isEmpty()
     {
-        return this.getEntries().isEmpty();
+        return this.getEntries().isEmpty() && this.regions.isEmpty();
     }
 
     public ModifierTrackOwnership ownershipOf(String instanceId)
@@ -217,7 +263,7 @@ public class ModifierTrackListModel
             return ModifierTrackOwnership.CONTEXT;
         }
 
-        return null;
+        return this.regionOf(instanceId) == null ? null : ModifierTrackOwnership.NESTED;
     }
 
     public Modifier findModifier(String instanceId)
@@ -229,7 +275,16 @@ public class ModifierTrackListModel
             return form;
         }
 
-        return this.find(this.contextStack, instanceId);
+        Modifier context = this.find(this.contextStack, instanceId);
+
+        if (context != null)
+        {
+            return context;
+        }
+
+        ModifierTrackRegion region = this.regionOf(instanceId);
+
+        return region == null ? null : region.stack().findByInstanceId(instanceId);
     }
 
     /**
@@ -259,6 +314,18 @@ public class ModifierTrackListModel
         {
             builder.append(entry.ownership().name()).append(':')
                 .append(entry.modifier().instanceId.get()).append('\n');
+        }
+
+        for (ModifierTrackRegion region : this.regions)
+        {
+            builder.append("NESTED:").append(region.prefix()).append(':');
+
+            for (Modifier modifier : region.stack().getAllTyped())
+            {
+                builder.append(modifier.instanceId.get()).append(',');
+            }
+
+            builder.append('\n');
         }
 
         return builder.toString();
@@ -349,7 +416,26 @@ public class ModifierTrackListModel
     private boolean collides(String instanceId)
     {
         return this.find(this.formStack, instanceId) != null
-            || this.find(this.contextStack, instanceId) != null;
+            || this.find(this.contextStack, instanceId) != null
+            || this.regionOf(instanceId) != null;
+    }
+
+    private ModifierTrackRegion regionOf(String instanceId)
+    {
+        if (instanceId == null || instanceId.isEmpty())
+        {
+            return null;
+        }
+
+        for (ModifierTrackRegion region : this.regions)
+        {
+            if (region.stack().findByInstanceId(instanceId) != null)
+            {
+                return region;
+            }
+        }
+
+        return null;
     }
 
     private void append(
