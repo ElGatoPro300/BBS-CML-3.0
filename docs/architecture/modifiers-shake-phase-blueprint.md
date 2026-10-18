@@ -146,7 +146,7 @@ Do **not** overload `targets/`, `mask/`, or `replay/<bindingId>/channels|bones` 
 | `phase/bindings/<id>` | Replay scope + binding exists |
 | `phase/bindings/<id>/bones/<bone>` | Replay pose binding + bone in binding |
 
-Expanded bank: Phase subgroup under the instance group. Compact: general phase on the main dope row set; Phase subgroup still lists extras so they stay reachable without companion setting.
+Expanded bank: Phase subgroup under the instance group. The subgroup only exists with two or more phase tracks; a lone general phase is a plain child in parameter order (before envelope). Compact: general phase on the main dope row set; Phase subgroup still lists extras so they stay reachable without companion setting.
 
 ### 5.3 Localization
 

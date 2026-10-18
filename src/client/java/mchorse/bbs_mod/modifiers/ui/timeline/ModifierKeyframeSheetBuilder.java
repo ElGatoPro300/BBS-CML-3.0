@@ -207,10 +207,14 @@ public final class ModifierKeyframeSheetBuilder
             group.packageSheet = packageSheet;
         }
 
+        List<UIKeyframeSheet> phaseExtras = dopeParams.contains(PHASE_PARAM)
+            ? phaseExtraSheets(modInstance, maps, color, form)
+            : List.of();
+
         for (String paramId : dopeParams)
         {
-            /* General phase sheet nests under the Phase subgroup. */
-            if (PHASE_PARAM.equals(paramId))
+            /* With extra phase tracks the general phase nests under the Phase subgroup. */
+            if (PHASE_PARAM.equals(paramId) && !phaseExtras.isEmpty())
             {
                 continue;
             }
@@ -225,7 +229,7 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        appendPhaseSubgroup(group, modInstance, maps, dopeParams, descriptor, color, layout, form);
+        appendPhaseSubgroup(group, modInstance, maps, dopeParams, phaseExtras, descriptor, color, layout);
 
         if (showCompanionTracks)
         {
@@ -244,20 +248,65 @@ public final class ModifierKeyframeSheetBuilder
         Modifier modInstance,
         ModifierKeyframeMaps maps,
         List<String> dopeParams,
+        List<UIKeyframeSheet> extraSheets,
         IModifierClientDescriptor descriptor,
         int color,
-        ValueEditorLayout layout,
-        Form form
+        ValueEditorLayout layout
     )
     {
-        if (dopeParams == null || !dopeParams.contains(PHASE_PARAM))
+        if (dopeParams == null || !dopeParams.contains(PHASE_PARAM) || extraSheets.isEmpty())
         {
             return;
         }
 
+        /* The general phase is a plain child while it is alone (see buildGroup). */
         UIKeyframeSheet phaseSheet = createParamSheet(
             modInstance, maps, PHASE_PARAM, descriptor, color, true, null
         );
+        String instanceId = modInstance.instanceId.get();
+
+        if (phaseSheet == null && extraSheets.size() == 1)
+        {
+            group.add(extraSheets.get(0));
+
+            return;
+        }
+
+        ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
+            instanceId,
+            ModifierCompanionTrackGroup.Kind.PHASE,
+            UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
+            color
+        );
+
+        /* Open by default so Phase is discoverable with companions off. */
+        phaseGroup.collapsed = layout != null
+            && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
+
+        if (phaseSheet != null)
+        {
+            phaseGroup.add(phaseSheet);
+        }
+
+        for (UIKeyframeSheet extra : extraSheets)
+        {
+            phaseGroup.add(extra);
+        }
+
+        group.add(phaseGroup);
+    }
+
+    /**
+     * Phase tracks besides the general one: per limb and per replay binding
+     * (and binding bone).
+     */
+    private static List<UIKeyframeSheet> phaseExtraSheets(
+        Modifier modInstance,
+        ModifierKeyframeMaps maps,
+        int color,
+        Form form
+    )
+    {
         String instanceId = modInstance.instanceId.get();
         ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
         List<UIKeyframeSheet> extraSheets = new ArrayList<>();
@@ -331,33 +380,7 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
-        if (phaseSheet == null && extraSheets.isEmpty())
-        {
-            return;
-        }
-
-        ModifierCompanionTrackGroup phaseGroup = new ModifierCompanionTrackGroup(
-            instanceId,
-            ModifierCompanionTrackGroup.Kind.PHASE,
-            UIKeys.FORMS_EDITORS_MODIFIERS_PHASE,
-            color
-        );
-
-        /* Open by default so Phase is discoverable with companions off. */
-        phaseGroup.collapsed = layout != null
-            && layout.isModifierTrackFolded(phaseGroup.foldKey(), false);
-
-        if (phaseSheet != null)
-        {
-            phaseGroup.add(phaseSheet);
-        }
-
-        for (UIKeyframeSheet extra : extraSheets)
-        {
-            phaseGroup.add(extra);
-        }
-
-        group.add(phaseGroup);
+        return extraSheets;
     }
 
     private static ModifierReplayBinding findBinding(Modifier modInstance, String bindingId)
