@@ -10,6 +10,7 @@ import net.minecraft.client.util.InputUtil;
 import net.minecraft.util.Util;
 
 import org.lwjgl.glfw.GLFW;
+import org.lwjgl.glfw.GLFWErrorCallback;
 import org.lwjgl.system.MemoryUtil;
 
 import java.nio.ByteBuffer;
@@ -75,6 +76,9 @@ public class Window
 
     public static String getClipboard()
     {
+        /* Non-text clipboard content makes GLFW report an error, which Minecraft logs as a GL error. */
+        GLFWErrorCallback previous = GLFW.glfwSetErrorCallback(null);
+
         try
         {
             String string = GLFW.glfwGetClipboardString(getWindow());
@@ -83,6 +87,10 @@ public class Window
         }
         catch (Exception e)
         {}
+        finally
+        {
+            GLFW.glfwSetErrorCallback(previous);
+        }
 
         return "";
     }
