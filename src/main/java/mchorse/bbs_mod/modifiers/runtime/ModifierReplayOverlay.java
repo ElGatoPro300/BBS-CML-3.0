@@ -102,10 +102,7 @@ public final class ModifierReplayOverlay
         float[] total = new float[] {0F};
 
         walkNumericTrackDeltas(
-            trackId, formModifiers, null, context, maps, tick, total
-        );
-        walkNumericTrackDeltas(
-            trackId, contextModifiers, formModifiers, context, maps, tick, total
+            trackId, ModifierEvaluationOrder.merge(formModifiers, contextModifiers), context, maps, tick, total
         );
 
         return total[0];
@@ -223,12 +220,9 @@ public final class ModifierReplayOverlay
         float tick
     )
     {
-        walkPropertyStack(form, form.modifiers, null, context, maps, tick);
-
-        if (contextModifiers != null)
-        {
-            walkPropertyStack(form, contextModifiers, form.modifiers, context, maps, tick);
-        }
+        walkPropertyStack(
+            form, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), context, maps, tick
+        );
 
         for (BodyPart part : form.parts.getAllTyped())
         {
@@ -328,25 +322,14 @@ public final class ModifierReplayOverlay
 
     private static void walkPropertyStack(
         Form form,
-        ModifierStack stack,
-        ModifierStack skipIfAlsoIn,
+        List<Modifier> stack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
     )
     {
-        if (stack == null || stack.size() == 0)
+        for (Modifier modifier : stack)
         {
-            return;
-        }
-
-        for (Modifier modifier : stack.getAllTyped())
-        {
-            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;
@@ -564,26 +547,20 @@ public final class ModifierReplayOverlay
 
     private static void walkNumericTrackDeltas(
         String trackId,
-        ModifierStack stack,
-        ModifierStack skipIfAlsoIn,
+        List<Modifier> stack,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick,
         float[] total
     )
     {
-        if (stack == null || stack.size() == 0 || !ENTITY_SCALAR_TRACKS.contains(trackId))
+        if (stack.isEmpty() || !ENTITY_SCALAR_TRACKS.contains(trackId))
         {
             return;
         }
 
-        for (Modifier modifier : stack.getAllTyped())
+        for (Modifier modifier : stack)
         {
-            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;

@@ -184,25 +184,40 @@ public final class ModifierPosePlayback
 
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
 
+        /* The context stack is owned by the root form of the tree; its anchored
+         * modifiers interleave with the root stack, the rest run last. */
+        Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
+        ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
+            owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
+        );
+
         for (int i = 0; i < chain.depth(); i++)
         {
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
-                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick
+                i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
+                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick
+            );
+        }
+
+        if (chain.depth() > 0)
+        {
+            walkStack(
+                formTransform, pose, bodyPartTransform, bodyPart,
+                form.modifiers.getAllTyped(), "", "", context, maps, tick
+            );
+        }
+        else
+        {
+            walkStack(
+                formTransform, pose, bodyPartTransform, bodyPart,
+                split.head(), "", "", context, maps, tick
             );
         }
 
         walkStack(
             formTransform, pose, bodyPartTransform, bodyPart,
-            form.modifiers, null, "", "", context, maps, tick
-        );
-
-        /* The context stack is owned by the root form of the tree. */
-        Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
-
-        walkStack(
-            formTransform, pose, bodyPartTransform, bodyPart,
-            contextModifiers, owner.modifiers, chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick
+            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick
         );
     }
 
@@ -215,8 +230,7 @@ public final class ModifierPosePlayback
         Pose pose,
         Transform bodyPartTransform,
         BodyPart bodyPart,
-        ModifierStack stack,
-        ModifierStack skipIfAlsoIn,
+        List<Modifier> stack,
         String prefix,
         String positionPath,
         ModifierKeyframeContext context,
@@ -224,18 +238,8 @@ public final class ModifierPosePlayback
         float tick
     )
     {
-        if (!hasModifiers(stack))
+        for (Modifier modifier : stack)
         {
-            return;
-        }
-
-        for (Modifier modifier : stack.getAllTyped())
-        {
-            if (skipIfAlsoIn != null && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
             if (!(modifier instanceof ShakeModifier shake))
             {
                 continue;

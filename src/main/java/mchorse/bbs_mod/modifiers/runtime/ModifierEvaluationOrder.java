@@ -30,6 +30,28 @@ public final class ModifierEvaluationOrder
 
     public static List<Modifier> merge(List<Modifier> form, List<Modifier> context)
     {
+        Split split = split(form, context);
+        List<Modifier> result = new ArrayList<>(split.head());
+
+        result.addAll(split.tail());
+
+        return result;
+    }
+
+    /**
+     * @param head the form stack with the anchored context modifiers interleaved
+     * @param tail the context modifiers that run after every form modifier
+     */
+    public record Split(List<Modifier> head, List<Modifier> tail)
+    {
+    }
+
+    /**
+     * Same order as {@link #merge}, kept in two parts for callers that run
+     * other stacks (nested hosts) between the form stack and the tail.
+     */
+    public static Split split(List<Modifier> form, List<Modifier> context)
+    {
         List<Modifier> result = new ArrayList<>();
         int formSize = form == null ? 0 : form.size();
         List<List<Modifier>> slots = new ArrayList<>();
@@ -53,17 +75,13 @@ public final class ModifierEvaluationOrder
             }
         }
 
-        for (int i = 0; i <= formSize; i++)
+        for (int i = 0; i < formSize; i++)
         {
             result.addAll(slots.get(i));
-
-            if (i < formSize)
-            {
-                result.add(form.get(i));
-            }
+            result.add(form.get(i));
         }
 
-        return result;
+        return new Split(result, slots.get(formSize));
     }
 
     /** Index of the form modifier the context modifier runs before (form size = at the end). */
