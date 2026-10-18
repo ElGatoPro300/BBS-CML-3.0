@@ -17,7 +17,7 @@ looks like a package track or shows nested param / companion rows.
 | Data | Always `ModifierKeyframeBank.EXPANDED` (`ensureExpandedBank` on sync/build). |
 | Sheets | Always `ModifierTrackGroup` + children (no lazy omit). |
 | Fold | `group.collapsed` (layout `modifier_track_folds`, default **true**). |
-| Collapsed UI | Package sheet = first dope param; column-sync like ex-compact. |
+| Collapsed UI | ~~Package sheet = first dope param~~ **Superseded:** the folded parent row is the package channel (`enabled`) for every modifier; no child stands in for it (see `how-to-modifier.md`, *Timeline UI expectations*). |
 | Unfolded UI | Package = `enabled`; children + Phase + companions visible. |
 | Insert (column anchor) | Seeds dope siblings **and** missing companions (same set as paste). |
 | Chrome | Drag handle only; **no** LIST/arrow bank mode button. |

@@ -197,12 +197,9 @@ public final class ModifierKeyframeSheetBuilder
                 ModifiersConstants.modifierTrackFoldKey(instanceId), true
             );
 
-        String compact = ModifierKeyframeColumnSync.compactParam(type);
-        String packageParam = group.collapsed && !dopeParams.isEmpty() && !compact.isEmpty()
-            ? compact
-            : ModifierKeyframeColumnSync.PACKAGE_PARAM;
+        /* Folded or not, the parent row is the package channel (enabled). */
         UIKeyframeSheet packageSheet = createParamSheet(
-            modInstance, maps, packageParam, descriptor, color, false, badge
+            modInstance, maps, ModifierKeyframeColumnSync.PACKAGE_PARAM, descriptor, color, false, badge
         );
 
         if (packageSheet != null)
@@ -215,12 +212,6 @@ public final class ModifierKeyframeSheetBuilder
         {
             /* General phase sheet nests under the Phase subgroup. */
             if (PHASE_PARAM.equals(paramId))
-            {
-                continue;
-            }
-
-            /* Folded package already shows the first dope param — skip duplicate. */
-            if (group.collapsed && paramId.equals(packageParam))
             {
                 continue;
             }

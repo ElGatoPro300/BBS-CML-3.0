@@ -1,7 +1,5 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
-import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierColumnInvariant;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -294,7 +292,6 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             type,
             paramId,
             tick,
-            this.isTrackGroupCollapsed(),
             this.context
         );
 
@@ -390,23 +387,4 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
         return null;
     }
 
-    /** Folded package → compact column seed on amount (and siblings). */
-    private boolean isTrackGroupCollapsed()
-    {
-        String instanceId = this.modifier.instanceId.get();
-
-        if (instanceId == null || instanceId.isEmpty())
-        {
-            return true;
-        }
-
-        if (BBSSettings.editorLayoutSettings == null)
-        {
-            return true;
-        }
-
-        return BBSSettings.editorLayoutSettings.isModifierTrackFolded(
-            ModifiersConstants.modifierTrackFoldKey(instanceId), true
-        );
-    }
 }

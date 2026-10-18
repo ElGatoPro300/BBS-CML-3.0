@@ -19,30 +19,6 @@ public final class ModifierKeyframeCompanionRemove
     {
     }
 
-    /**
-     * Drops companions at {@code tick} only when no amount/speed (dope) key
-     * remains there — deleting one sibling track must not wipe shared scope.
-     */
-    public static void removeAtIfNoDopeLeft(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        float tick
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty())
-        {
-            return;
-        }
-
-        if (hasDopeKeyAt(maps, instanceId, type, tick))
-        {
-            return;
-        }
-
-        removeAt(maps, instanceId, tick);
-    }
-
     public static void removeAt(
         ModifierKeyframeMaps maps,
         String instanceId,
@@ -74,36 +50,6 @@ public final class ModifierKeyframeCompanionRemove
 
             removeKeyAt(maps.get(path), tick);
         });
-    }
-
-    private static boolean hasDopeKeyAt(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        float tick
-    )
-    {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (String paramId : dopeParams(type))
-        {
-            KeyframeChannel<?> channel = maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId));
-
-            if (channel == null || channel.isEmpty())
-            {
-                continue;
-            }
-
-            for (Keyframe<?> keyframe : channel.getKeyframes())
-            {
-                if (keyframe != null && Math.abs(keyframe.getTick() - tick) <= TICK_EPSILON)
-                {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     private static List<String> dopeParams(IModifierType type)

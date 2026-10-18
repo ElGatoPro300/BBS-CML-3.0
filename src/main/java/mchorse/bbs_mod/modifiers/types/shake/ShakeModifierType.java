@@ -16,7 +16,7 @@ public class ShakeModifierType implements IModifierType
 
     /* Compact package track uses params.get(0) — keep a float curve (amount) first. */
     private static final List<String> ANIMATABLE = List.of("amount", "speed", "phase", "envelope", "enabled");
-    /* Envelope last: it backs the folded parent row (see getCompactParam) but is rarely edited. */
+    /* Envelope last: a normal child track with its own interpolation, rarely edited. */
     private static final List<String> DOPE_TRACKS = List.of("amount", "speed", "phase", "envelope");
 
     @Override
@@ -53,12 +53,6 @@ public class ShakeModifierType implements IModifierType
     public List<String> getDopeTrackParams()
     {
         return DOPE_TRACKS;
-    }
-
-    @Override
-    public String getCompactParam()
-    {
-        return "envelope";
     }
 
     @Override

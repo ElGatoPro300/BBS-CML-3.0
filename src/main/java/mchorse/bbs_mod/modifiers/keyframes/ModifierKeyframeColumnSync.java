@@ -40,49 +40,12 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Folded multi-track package (ex-compact): the type's compact param
-     * ({@link IModifierType#getCompactParam()}) backs the visible parent row and
-     * is the column anchor while the group is collapsed.
+     * The column anchor is the package parent ({@code enabled}). A folded group
+     * shows that same channel, so it never depends on a child track.
      */
-    public static boolean isCompactVisibleParam(
-        IModifierType type,
-        String paramId,
-        boolean trackGroupCollapsed
-    )
+    public static boolean isColumnAnchorParam(String paramId)
     {
-        if (!trackGroupCollapsed || paramId == null)
-        {
-            return false;
-        }
-
-        return compactParam(type).equals(paramId);
-    }
-
-    /**
-     * Dope track that backs the folded parent row (empty when none).
-     */
-    public static String compactParam(IModifierType type)
-    {
-        String compact = type == null ? "" : type.getCompactParam();
-
-        if (compact != null && !compact.isEmpty())
-        {
-            return compact;
-        }
-
-        List<String> dope = dopeParams(type);
-
-        return dope.isEmpty() ? "" : dope.get(0);
-    }
-
-    public static boolean isColumnAnchorParam(
-        IModifierType type,
-        String paramId,
-        boolean trackGroupCollapsed
-    )
-    {
-        return isPackageParam(paramId)
-            || isCompactVisibleParam(type, paramId, trackGroupCollapsed);
+        return isPackageParam(paramId);
     }
 
     public static void moveChildrenWithParent(
@@ -152,36 +115,6 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * Remove dope keys at {@code tick} except {@code excludeParamId} (already
-     * removed by the visible sheet delete).
-     */
-    public static void removeOtherDopeParams(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        String excludeParamId,
-        float tick
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty())
-        {
-            return;
-        }
-
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (String paramId : dopeParams(type))
-        {
-            if (paramId.equals(excludeParamId))
-            {
-                continue;
-            }
-
-            removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick);
-        }
-    }
-
-    /**
      * After parent key landed on {@code toTick}: drop duplicate keys at that
      * tick on package + dope channels, keeping {@code keepPackage} on the
      * package channel when provided (S1 incoming wins).
@@ -235,32 +168,6 @@ public final class ModifierKeyframeColumnSync
         {
             removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick);
         }
-    }
-
-    /**
-     * After a dope child is removed or moved away: drop package key if no
-     * dope children remain at {@code tick}.
-     */
-    public static void removeOrphanParent(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        float tick
-    )
-    {
-        if (maps == null || instanceId == null || instanceId.isEmpty())
-        {
-            return;
-        }
-
-        if (hasDopeKeyAt(maps, instanceId, type, tick))
-        {
-            return;
-        }
-
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        removeKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, PACKAGE_PARAM)), tick);
     }
 
     /**
@@ -327,12 +234,8 @@ public final class ModifierKeyframeColumnSync
     }
 
     /**
-     * After insert: package (or folded compact-visible) seeds missing dope
-     * siblings; a dope child seeds missing {@code enabled} parent.
-     *
-     * @param trackGroupCollapsed when true, the first dope param is the
-     *                            visible package row and acts as a column
-     *                            anchor (same seed as {@code enabled}).
+     * After insert: the package parent seeds missing dope siblings; a dope
+     * child seeds a missing {@code enabled} parent.
      */
     @SuppressWarnings({"rawtypes", "unchecked"})
     public static void ensureColumnOnInsert(
@@ -341,8 +244,7 @@ public final class ModifierKeyframeColumnSync
         Modifier modifier,
         IModifierType type,
         String insertedParamId,
-        float tick,
-        boolean trackGroupCollapsed
+        float tick
     )
     {
         if (maps == null || instanceId == null || instanceId.isEmpty() || modifier == null)
@@ -350,10 +252,7 @@ public final class ModifierKeyframeColumnSync
             return;
         }
 
-        boolean columnAnchor = isPackageParam(insertedParamId)
-            || isCompactVisibleParam(type, insertedParamId, trackGroupCollapsed);
-
-        if (columnAnchor)
+        if (isPackageParam(insertedParamId))
         {
             seedMissingDopeAt(maps, instanceId, modifier, type, tick);
 
@@ -417,26 +316,6 @@ public final class ModifierKeyframeColumnSync
                 channel.insert(tick, value, false);
             }
         }
-    }
-
-    private static boolean hasDopeKeyAt(
-        ModifierKeyframeMaps maps,
-        String instanceId,
-        IModifierType type,
-        float tick
-    )
-    {
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (String paramId : dopeParams(type))
-        {
-            if (hasKeyAt(maps.get(ModifierKeyframePaths.path(instanceId, bank, paramId)), tick))
-            {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     private static List<String> dopeParams(IModifierType type)

@@ -39,7 +39,6 @@ public final class ModifierColumnInvariant
         IModifierType type,
         String paramId,
         float tick,
-        boolean trackGroupCollapsed,
         ModifierKeyframeContext context
     )
     {
@@ -59,11 +58,11 @@ public final class ModifierColumnInvariant
         String instanceId = modifier.instanceId.get();
 
         ModifierKeyframeColumnSync.ensureColumnOnInsert(
-            maps, instanceId, modifier, type, paramId, tick, trackGroupCollapsed
+            maps, instanceId, modifier, type, paramId, tick
         );
 
         if (context != null
-            && ModifierKeyframeColumnSync.isColumnAnchorParam(type, paramId, trackGroupCollapsed))
+            && ModifierKeyframeColumnSync.isColumnAnchorParam(paramId))
         {
             ModifierKeyframeCompanionCopy.seedMissingAtTick(
                 context,
@@ -90,8 +89,7 @@ public final class ModifierColumnInvariant
         Modifier modifier,
         String pastedParamId,
         float sourceTick,
-        float destTick,
-        boolean trackGroupCollapsed
+        float destTick
     )
     {
         if (maps == null || instanceId == null || instanceId.isEmpty())
@@ -106,7 +104,7 @@ public final class ModifierColumnInvariant
         if (modifier != null && pastedParamId != null && !pastedParamId.isEmpty())
         {
             afterParamWrite(
-                maps, modifier, type, pastedParamId, destTick, trackGroupCollapsed, context
+                maps, modifier, type, pastedParamId, destTick, context
             );
         }
 
@@ -115,12 +113,8 @@ public final class ModifierColumnInvariant
 
     /**
      * Reconcile package ↔ dope ticks for one modifier instance after bulk edits
-     * (scale, spread, round, stack, or any future tick rewrite).
-     *
-     * <ul>
-     *   <li>Every dope key tick gets a package parent.</li>
-     *   <li>Package keys with no dope children are removed (no orphan parents).</li>
-     * </ul>
+     * (scale, spread, round, stack, or any future tick rewrite): every dope key
+     * tick gets a package parent. A parent with no children stays valid.
      */
     public static void repairInstance(
         ModifierKeyframeMaps maps,
@@ -148,60 +142,6 @@ public final class ModifierColumnInvariant
             if (tick != null)
             {
                 ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, tick);
-            }
-        }
-
-        KeyframeChannel<?> packageChannel = maps.get(
-            ModifierKeyframePaths.path(instanceId, bank, ModifierKeyframeColumnSync.PACKAGE_PARAM)
-        );
-
-        if (packageChannel == null || packageChannel.isEmpty())
-        {
-            return;
-        }
-
-        for (int i = packageChannel.getKeyframes().size() - 1; i >= 0; i--)
-        {
-            Keyframe<?> keyframe = packageChannel.getKeyframes().get(i);
-
-            if (keyframe == null)
-            {
-                continue;
-            }
-
-            ModifierKeyframeColumnSync.removeOrphanParent(
-                maps, instanceId, type, keyframe.getTick()
-            );
-        }
-    }
-
-    /**
-     * Folded groups show only the compact track: give it a key at every column
-     * tick, so a column whose compact key was deleted while expanded does not
-     * vanish from the folded row. Seeds keep the curve (interpolated value).
-     */
-    public static void repairForFold(ModifierKeyframeMaps maps, Modifier modifier, IModifierType type)
-    {
-        if (maps == null || modifier == null)
-        {
-            return;
-        }
-
-        String instanceId = modifier.instanceId.get();
-        String compact = ModifierKeyframeColumnSync.compactParam(type);
-
-        if (instanceId == null || instanceId.isEmpty() || compact.isEmpty())
-        {
-            return;
-        }
-
-        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
-
-        for (Float tick : collectDopeTicks(maps, instanceId, bank, type))
-        {
-            if (tick != null)
-            {
-                ModifierKeyframeColumnSync.ensureKeyAt(maps, instanceId, modifier, compact, tick);
             }
         }
     }

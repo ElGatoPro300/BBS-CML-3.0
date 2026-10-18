@@ -420,9 +420,7 @@ public class UIModifiersTimelineView extends UIElement
                 continue;
             }
 
-            if (ModifierKeyframeColumnSync.isColumnAnchorParam(
-                type, paramId, this.isTrackGroupCollapsed(instanceId)
-            ))
+            if (ModifierKeyframeColumnSync.isColumnAnchorParam(paramId))
             {
                 return sheet;
             }
@@ -671,20 +669,6 @@ public class UIModifiersTimelineView extends UIElement
         return this.host.getFormOwnershipIcon();
     }
 
-    /** Before folding: the compact track needs a key wherever the group has a column. */
-    private void repairColumnsForFold(String instanceId)
-    {
-        ModifierKeyframeMaps maps = this.host.getModifierKeyframes();
-        Modifier modifier = this.trackModel.findModifier(instanceId);
-
-        if (maps == null || modifier == null)
-        {
-            return;
-        }
-
-        ModifierColumnInvariant.repairForFold(maps, modifier, ModifierRegistry.INSTANCE.get(modifier.getType()));
-    }
-
     private void onModifierGroupCollapsed(UIKeyframeGroup group)
     {
         if (BBSSettings.editorLayoutSettings == null || group == null)
@@ -695,11 +679,6 @@ public class UIModifiersTimelineView extends UIElement
         if (group instanceof ModifierTrackGroup modifierGroup)
         {
             boolean expanding = !group.collapsed;
-
-            if (!expanding)
-            {
-                this.repairColumnsForFold(modifierGroup.instanceId);
-            }
 
             /* Explicit dope selection only — sticky/panel must not invent keys. */
             SelectionRestore beforeFold = this.captureExplicitKeyframeSelection(modifierGroup);
@@ -1593,8 +1572,7 @@ public class UIModifiersTimelineView extends UIElement
             modifier,
             paramId,
             sourceTick,
-            destTick,
-            this.isTrackGroupCollapsed(instanceId)
+            destTick
         );
         this.host.onModified();
     }
@@ -1668,8 +1646,6 @@ public class UIModifiersTimelineView extends UIElement
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
         float diff = destTick - sourceTick;
 
-        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
-
         /*
          * Multi-select parent+children: setTickBy already moves selected sheets.
          * Column sync must skip those or children jump by 2×diff (undo would
@@ -1682,21 +1658,6 @@ public class UIModifiersTimelineView extends UIElement
                 instanceId, sourceTick
             );
 
-            ModifierKeyframeColumnSync.moveDopeParamsExcept(
-                maps, instanceId, type, sourceTick, diff, selectedDopeParams
-            );
-            ModifierKeyframeCompanionMove.moveByExcept(
-                maps, instanceId, sourceTick, diff, selectedChannelPaths
-            );
-        }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
-        {
-            Set<String> selectedDopeParams = this.selectedDopeParamIdsAt(instanceId, sourceTick);
-            Set<String> selectedChannelPaths = this.selectedModifierChannelPathsAt(
-                instanceId, sourceTick
-            );
-
-            selectedDopeParams.add(paramId);
             ModifierKeyframeColumnSync.moveDopeParamsExcept(
                 maps, instanceId, type, sourceTick, diff, selectedDopeParams
             );
@@ -1823,21 +1784,9 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
-        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
-        boolean columnAnchor = ModifierKeyframeColumnSync.isColumnAnchorParam(
-            type, paramId, collapsed
-        );
-
-        if (!columnAnchor)
+        if (!ModifierKeyframeColumnSync.isColumnAnchorParam(paramId))
         {
             ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
-            ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
-        }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
-        {
-            /* Compact amount move: keep enabled parent bound to the new tick. */
-            ModifierKeyframeColumnSync.ensureParentAt(maps, instanceId, modifier, destTick);
-            ModifierKeyframeColumnSync.removeOrphanParent(maps, instanceId, type, sourceTick);
         }
 
         if (dirty)
@@ -1934,20 +1883,13 @@ public class UIModifiersTimelineView extends UIElement
         Keyframe keep
     )
     {
-        boolean collapsed = this.isTrackGroupCollapsed(instanceId);
-
-        if (ModifierKeyframeColumnSync.isColumnAnchorParam(type, paramId, collapsed))
+        if (ModifierKeyframeColumnSync.isColumnAnchorParam(paramId))
         {
             Keyframe packageKeep = ModifierKeyframeColumnSync.isPackageParam(paramId) ? keep : null;
 
             ModifierKeyframeColumnSync.coalesceColumnAt(
                 maps, instanceId, type, destTick, packageKeep
             );
-
-            if (ModifierKeyframeColumnSync.isCompactVisibleParam(type, paramId, collapsed))
-            {
-                ModifierKeyframeColumnSync.coalesceKeep(sheet.channel, destTick, keep);
-            }
 
             /* Companions at dest: incoming already moved; drop duplicates. */
             String prefix = ModifierKeyframePaths.bankPrefix(instanceId, maps.getActiveBank(instanceId));
@@ -2004,27 +1946,6 @@ public class UIModifiersTimelineView extends UIElement
                 maps, instanceId, type, sourceTick
             );
             ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
-        }
-        else if (ModifierKeyframeColumnSync.isCompactVisibleParam(
-            type, paramId, this.isTrackGroupCollapsed(instanceId)
-        ))
-        {
-            ModifierKeyframeColumnSync.removeOtherDopeParams(
-                maps, instanceId, type, paramId, sourceTick
-            );
-            ModifierKeyframeCompanionRemove.removeAt(maps, instanceId, sourceTick);
-            ModifierKeyframeColumnSync.removeOrphanParent(
-                maps, instanceId, type, sourceTick
-            );
-        }
-        else
-        {
-            ModifierKeyframeColumnSync.removeOrphanParent(
-                maps, instanceId, type, sourceTick
-            );
-            ModifierKeyframeCompanionRemove.removeAtIfNoDopeLeft(
-                maps, instanceId, type, sourceTick
-            );
         }
 
         this.host.onModified();
@@ -2092,7 +2013,6 @@ public class UIModifiersTimelineView extends UIElement
             type,
             paramId,
             tick,
-            this.isTrackGroupCollapsed(instanceId),
             this.host.getKeyframeContext()
         );
         ModifierScopeChannelSeeder.pinExclusiveScopeAtTick(

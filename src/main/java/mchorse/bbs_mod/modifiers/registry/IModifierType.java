@@ -51,23 +51,6 @@ public interface IModifierType
     }
 
     /**
-     * Dope track that backs the timeline parent row while the modifier group is
-     * folded (its keys, interpolation and values are what the parent shows).
-     * Default: the first dope track. Types with an {@code envelope} should return
-     * it here and list it <em>last</em> in {@link #getDopeTrackParams()}: the
-     * parent row then drives the influence of the whole modifier, and the other
-     * tracks keep their own interpolation when the group is expanded.
-     *
-     * @return a member of {@link #getDopeTrackParams()}, or empty when there is none
-     */
-    public default String getCompactParam()
-    {
-        List<String> dope = this.getDopeTrackParams();
-
-        return dope == null || dope.isEmpty() ? "" : dope.get(0);
-    }
-
-    /**
      * Component ids that may be keyed as {@code mask/<id>} float weights.
      * Default: same as {@link #getComponentMaskOptions(ModifierScope)} for FORM.
      */

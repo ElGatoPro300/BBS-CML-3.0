@@ -223,17 +223,30 @@ When wiring tracks, respect the architecture doc:
   modifiers** (per selected replay) vs **Clip modifiers** (film-owned stack).
   Form editor holds slots + static defaults (Properties = REPLAY scope).
 
-* **Folded parent row and `envelope`.** While a modifier group is folded, its
-  parent row is one dope track, chosen by `IModifierType#getCompactParam()`
-  (default: the first of `getDopeTrackParams()`). A type that has an `envelope`
-  (every `Modifier` does) should list it **last** in `getDopeTrackParams()` and
-  return `"envelope"` from `getCompactParam()`: the parent row then keys the
-  influence of the whole modifier, with its own interpolation, and the other
-  tracks (`amount`, `speed`, …) keep theirs when the group is expanded. Editing
-  the trackpads inside the parent key still seeds those values as before. Shake
-  is the reference (`amount`, `speed`, `phase`, `envelope`). Don't leave a value
-  track as the compact param, or its interpolation silently stops applying to
-  the other tracks.
+* **The parent row is the `enabled` channel — for every modifier.** A modifier
+  group on the timeline is a *column* per tick: the parent key (`enabled`, a
+  stepped boolean) plus the child tracks from `IModifierType#getDopeTrackParams()`
+  at that tick. Folded or expanded, the parent row is always `enabled`; it never
+  stands in for a child track. Rules that follow:
+  * **Never back the folded row with a child** (`amount`, `envelope`, …). A child
+    key can be deleted on its own while the column still exists, and the folded
+    row would lose it. There is deliberately no "compact param".
+  * **A parent key with no children is valid** (e.g. only an on/off change).
+    Parents are created for every child key (`ensureParentAt`) and are not
+    cleaned up when their children go away.
+  * **Deleting the parent key deletes the column** (all child keys at that tick
+    and the shared scope / mask / target companions); deleting a child only
+    removes that child. Moving the parent moves the column.
+  * **Children keep their own interpolation.** The parent key is a boolean step,
+    so its interpolation has no effect on `amount`, `speed`, `phase` or
+    `envelope`.
+  * **`envelope`** (every `Modifier` has one) goes **last** in
+    `getDopeTrackParams()`: it is a normal child track, rarely edited, with its
+    own interpolation. Shake is the reference (`amount`, `speed`, `phase`,
+    `envelope`).
+  * Editing a value from the inspector with the group folded writes the child
+    key at the playhead (created on demand; Ctrl+click seeds the interpolated
+    value at that tick). Nothing is written just by folding or unfolding.
 
 UI-only work does not change domain `evaluate()` semantics.
 
@@ -259,7 +272,7 @@ UI-only work does not change domain `evaluate()` semantics.
 
 - [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
 - [ ] `evaluate()` respects `enabled`, `envelope`, `ModifierTargetFilter`.
-- [ ] Dope tracks list `envelope` last and `getCompactParam()` returns it (see *Timeline UI expectations*).
+- [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] No forbidden imports in domain.
 
