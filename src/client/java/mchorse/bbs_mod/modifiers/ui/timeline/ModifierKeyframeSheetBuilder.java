@@ -74,16 +74,20 @@ public final class ModifierKeyframeSheetBuilder
         Form form
     )
     {
-        return buildElements(entries, Collections.emptyList(), maps, ownershipIcon, form);
+        return buildElements(
+            entries, Collections.emptyList(), entries == null ? 0 : entries.size(), maps, ownershipIcon, form
+        );
     }
 
     /**
-     * Display order matches evaluation order: form tracks, then one group per
-     * nested body-part region, then context tracks.
+     * Display order matches evaluation order: the entries (form and anchored
+     * context tracks), with one group per nested body-part region inserted at
+     * {@code regionSlot}.
      */
     public static List<UIKeyframeElement> buildElements(
         List<ModifierTrackListModel.Entry> entries,
         List<ModifierTrackRegion> regions,
+        int regionSlot,
         ModifierKeyframeMaps maps,
         Function<ModifierTrackOwnership, Icon> ownershipIcon,
         Form form
@@ -99,24 +103,19 @@ public final class ModifierKeyframeSheetBuilder
         ValueEditorLayout layout = BBSSettings.editorLayoutSettings;
         List<UIKeyframeElement> elements = new ArrayList<>();
 
-        for (ModifierTrackListModel.Entry entry : entries)
+        for (int i = 0; i <= entries.size(); i++)
         {
-            if (entry.ownership() == ModifierTrackOwnership.FORM)
+            if (i == regionSlot)
             {
-                addGroup(elements, buildGroup(entry, maps, ownershipIcon, form, showCompanionTracks, layout));
+                for (ModifierTrackRegion region : regions)
+                {
+                    addRegion(elements, region, maps, ownershipIcon, showCompanionTracks, layout);
+                }
             }
-        }
 
-        for (ModifierTrackRegion region : regions)
-        {
-            addRegion(elements, region, maps, ownershipIcon, showCompanionTracks, layout);
-        }
-
-        for (ModifierTrackListModel.Entry entry : entries)
-        {
-            if (entry.ownership() != ModifierTrackOwnership.FORM)
+            if (i < entries.size())
             {
-                addGroup(elements, buildGroup(entry, maps, ownershipIcon, form, showCompanionTracks, layout));
+                addGroup(elements, buildGroup(entries.get(i), maps, ownershipIcon, form, showCompanionTracks, layout));
             }
         }
 

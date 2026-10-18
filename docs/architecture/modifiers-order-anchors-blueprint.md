@@ -1,6 +1,6 @@
 # Modifiers — Interleaved evaluation order (anchors) and timeline undo
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order); O3–O5 pending. Compile-verified, not checked in game.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge), **O2 ✅** (playback uses the merged order), **O3 ✅** (timeline list + drag from anchors); O4–O5 pending. Compile-verified, not checked in game.  
 > **Related:** [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) (4i / 4l: form stack then context stack),  
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (ownership)
@@ -98,7 +98,7 @@ One phase per request; each compiles and is checked in game before the next.
 | **O0** ✅ | **Medium** (raise to high if the cause is not the marker order) | Undo / redo of the existing timeline structural writes: reproduce, confirm the cause (§3.4), fix with marker-first and one batched write. No new feature. | Drag a track, add, remove, promote, nested reorder: each is undone and redone in one step. |
 | **O1** ✅ | **Medium** | `runsBefore` value + `ModifierEvaluationOrder.merge`, with an isolated run for the ordering cases. No consumer uses it yet. | No behaviour change; merge unit-checked. |
 | **O2** ✅ | **Medium** | Switch `ModifierPosePlayback` and `ModifierReplayOverlay` to the merged order. | Results identical without anchors; with a hand-set anchor the film modifier runs before that form modifier. |
-| **O3** | **High** | Timeline: visible list from the merge, drag edits anchors (never ownership), region headers, one undo step per drop. | Drag a film track above a form track: it stays a film track, order changes, Ctrl+Z restores it. |
+| **O3** ✅ | **High** | Timeline: visible list from the merge, drag edits anchors (never ownership), region headers, one undo step per drop. | Drag a film track above a form track: it stays a film track, order changes, Ctrl+Z restores it. |
 | **O4** | **Medium** | *Move to form* / *Move to film* actions; promotion, bake and nested handling carry or clear anchors; strings (en / es). | Both actions keep keys and tell the user; undoable. |
 | **O5** | **Low–medium** | Docs, edge cases (§6), mark phases. | Full pass on replay and state timelines. |
 
@@ -123,6 +123,14 @@ One phase per request; each compiles and is checked in game before the next.
 - `ModifierPosePlayback.applyOrdered`: the root stack walk (the host itself at depth 0, the first ancestor otherwise) runs `head`; nested ancestors and the host's own stack keep their place; `tail` runs last with the owner's prefix. Without anchors the order is identical to before. The old `skipIfAlsoIn` parameter is gone (the merge skips duplicates).
 - `ModifierReplayOverlay`: property overlays (root form) and numeric-track deltas walk `merge(formStack, contextStack)`; body-part forms walk their own stack.
 - Search for other "form then context" walkers (§8): none left in `src/main`; `FormRenderer` / `ModelFormRenderer` only pass the context stack into these two classes. The timeline list (`ModifierTrackListModel`) still shows form then context; that is O3.
+
+### O3 implementation notes ✅
+
+- `ModifierTrackListModel#getEntries` is built from `ModifierEvaluationOrder.split` (head + tail), so the list shows exactly what runs. `regionSlot()` is the head size: nested body-part groups sit there (between the form/anchored tracks and the tracks that run last), matching playback. `ModifierKeyframeSheetBuilder.buildElements` takes that slot instead of listing form, regions, context.
+- `moveVisual` no longer transfers ownership. A form track reorders the form stack only when it passes form tracks; every context track whose neighbouring form track changes (always the moved one) gets `runsBefore` = next form track and `runsAfter` = previous form track; the context stack is renormalised to the visual order. Menu Move up / Move down use the same method. One drop is one undo step (O0 wrapper).
+- A5 as headers: with interleaving there is no Form / Film block to put a header on, so the owner icon on each track is the only owner marker (A8). Body-part region headers stay.
+- Isolated run (`Check14`): film above a form track stays film and anchored, form passes film keeps film position, form reorder, ctx renormalisation, no-op.
+- Not covered yet: *Move to form / Move to film* (O4), anchors on promote / bake.
 
 ## 6. Edge cases
 

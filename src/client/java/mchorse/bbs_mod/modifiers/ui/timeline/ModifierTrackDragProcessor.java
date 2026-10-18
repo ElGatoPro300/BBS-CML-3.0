@@ -3,10 +3,10 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import java.util.List;
 
 /**
- * Zero-UI concat reorder for the modifiers timeline. Dropping across the
- * form/context boundary transfers ownership (move instance between stacks);
- * dropping inside a region reorders that stack. Visual list stays
- * form-then-context after commit (no interleaved persistence).
+ * Zero-UI concat reorder for the modifiers timeline. The drop only reorders
+ * the visual (evaluation-order) list: ownership never changes, context tracks
+ * are re-anchored instead ({@link ModifierTrackListModel#moveVisual}); dropping
+ * inside a region reorders that nested stack.
  */
 public final class ModifierTrackDragProcessor
 {

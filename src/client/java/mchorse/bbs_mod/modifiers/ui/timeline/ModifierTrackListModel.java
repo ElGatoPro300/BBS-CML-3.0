@@ -3,15 +3,21 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Set;
 
 /**
- * Timeline read model: form stack then context stack (4i asymmetric ownership).
- * Cross-region drag transfers ownership between stacks (4l-b). Context entries
- * whose {@code instanceId} already exists on the form stack are omitted (same
- * skip as {@code ModifierPosePlayback}) so visual order matches evaluation order.
+ * Timeline read model in evaluation order: the form stack with the anchored
+ * context modifiers interleaved, then the rest of the context stack
+ * ({@link ModifierEvaluationOrder}). Dragging never changes ownership: it
+ * reorders the stack a track belongs to and rewrites context anchors so the
+ * track keeps the visual position. Context entries whose {@code instanceId}
+ * already exists on the form stack are omitted (same skip as playback).
  */
 public class ModifierTrackListModel
 {
@@ -161,13 +167,12 @@ public class ModifierTrackListModel
     }
 
     /**
-     * Moves the concat entry at {@code fromVisual} to {@code toVisual}. Ownership
-     * follows the pre-removal drop index ({@code toVisual < formSize} → form,
-     * else context). Crossing the boundary transfers the instance between stacks
-     * (keyframe channels kept by instanceId). Empty opposite stack: use
-     * promote/demote; drag stays within the non-empty region. Display remains
-     * form-then-context after commit. Intra-stack moves use
-     * {@link ModifierStack#moveModifier}; cross-boundary uses replace-all.
+     * Moves the entry at {@code fromVisual} so it ends at {@code toVisual}.
+     * Ownership never changes: a form track reorders the form stack only when it
+     * passes other form tracks; a context track is re-anchored to the form
+     * track right below it. Context tracks that a form track passes are
+     * re-anchored too, so they keep their visual position. Context-stack order
+     * is renormalised to the visual order.
      */
     public boolean moveVisual(int fromVisual, int toVisual)
     {
@@ -186,32 +191,8 @@ public class ModifierTrackListModel
 
         List<Entry> working = new ArrayList<>(entries);
         Entry moved = working.remove(fromVisual);
-        int insert = fromVisual < toVisual ? Math.min(toVisual, working.size()) : toVisual;
 
-        working.add(insert, moved);
-
-        /*
-         * Ownership from the pre-removal drop index: slots [0, formSize) are
-         * form; [formSize, n) are context. formSize is the visible form prefix
-         * (all form entries are listed).
-         */
-        int formSize = this.size(this.formStack);
-        ModifierTrackOwnership movedOwn;
-
-        if (this.contextStack == null)
-        {
-            movedOwn = ModifierTrackOwnership.FORM;
-        }
-        else if (this.formStack == null)
-        {
-            movedOwn = ModifierTrackOwnership.CONTEXT;
-        }
-        else
-        {
-            movedOwn = toVisual < formSize
-                ? ModifierTrackOwnership.FORM
-                : ModifierTrackOwnership.CONTEXT;
-        }
+        working.add(toVisual, moved);
 
         String movedId = moved.modifier().instanceId.get();
         List<Modifier> newForm = new ArrayList<>();
@@ -219,54 +200,107 @@ public class ModifierTrackListModel
 
         for (Entry entry : working)
         {
-            boolean isMoved = movedId.equals(entry.modifier().instanceId.get());
-            ModifierTrackOwnership own = isMoved ? movedOwn : entry.ownership();
-
-            if (own == ModifierTrackOwnership.FORM)
-            {
-                newForm.add(entry.modifier());
-            }
-            else
-            {
-                newContext.add(entry.modifier());
-            }
+            (entry.ownership() == ModifierTrackOwnership.FORM ? newForm : newContext).add(entry.modifier());
         }
 
-        if (this.sameOrder(this.formStack, newForm) && this.sameOrder(this.contextStack, newContext))
-        {
-            return false;
-        }
+        boolean changed = false;
 
-        /* Intra-stack: one moveModifier notify pair instead of clear+readd. */
-        if (moved.ownership() == movedOwn)
+        if (this.formStack != null && !this.sameOrder(this.formStack, newForm))
         {
-            if (movedOwn == ModifierTrackOwnership.FORM
-                && this.formStack != null
-                && this.sameOrder(this.contextStack, newContext))
-            {
-                return this.moveWithinStack(this.formStack, movedId, newForm);
-            }
-
-            if (movedOwn == ModifierTrackOwnership.CONTEXT
-                && this.contextStack != null
-                && this.sameOrder(this.formStack, newForm))
-            {
-                return this.moveWithinStack(this.contextStack, movedId, newContext);
-            }
-        }
-
-        if (this.formStack != null)
-        {
-            this.replaceOrder(this.formStack, newForm);
+            changed |= this.moveWithinStack(this.formStack, movedId, newForm);
         }
 
         if (this.contextStack != null)
         {
-            /* Drops context rows shadowed by form (dead at playback anyway). */
-            this.replaceOrder(this.contextStack, newContext);
+            changed |= this.reanchor(entries, working, movedId);
+
+            if (!this.sameOrder(this.contextStack, newContext))
+            {
+                changed |= this.moveWithinStack(this.contextStack, movedId, newContext);
+            }
         }
 
-        return true;
+        return changed;
+    }
+
+    /**
+     * Rewrites the anchors of the moved context track and of every context
+     * track whose neighbouring form track changed.
+     */
+    private boolean reanchor(List<Entry> before, List<Entry> after, String movedId)
+    {
+        boolean changed = false;
+
+        for (int i = 0; i < after.size(); i++)
+        {
+            Entry entry = after.get(i);
+
+            if (entry.ownership() != ModifierTrackOwnership.CONTEXT)
+            {
+                continue;
+            }
+
+            String id = entry.modifier().instanceId.get();
+            String next = this.neighbourForm(after, i, 1);
+
+            if (!id.equals(movedId) && next.equals(this.neighbourForm(before, this.indexOfEntry(before, id), 1)))
+            {
+                continue;
+            }
+
+            changed |= this.setAnchors(entry.modifier(), next, this.neighbourForm(after, i, -1));
+        }
+
+        return changed;
+    }
+
+    private boolean setAnchors(Modifier modifier, String runsBefore, String runsAfter)
+    {
+        boolean changed = false;
+
+        if (!runsBefore.equals(modifier.runsBefore.get()))
+        {
+            modifier.runsBefore.set(runsBefore);
+            changed = true;
+        }
+
+        if (!runsAfter.equals(modifier.runsAfter.get()))
+        {
+            modifier.runsAfter.set(runsAfter);
+            changed = true;
+        }
+
+        return changed;
+    }
+
+    /**
+     * Instance id of the nearest form track below ({@code step} 1) or above
+     * (-1) the entry, or an empty string.
+     */
+    private String neighbourForm(List<Entry> list, int index, int step)
+    {
+        for (int i = index + step; i >= 0 && i < list.size(); i += step)
+        {
+            if (list.get(i).ownership() == ModifierTrackOwnership.FORM)
+            {
+                return list.get(i).modifier().instanceId.get();
+            }
+        }
+
+        return "";
+    }
+
+    private int indexOfEntry(List<Entry> list, String instanceId)
+    {
+        for (int i = 0; i < list.size(); i++)
+        {
+            if (instanceId.equals(list.get(i).modifier().instanceId.get()))
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     public ModifierStack getFormStack()
@@ -290,17 +324,51 @@ public class ModifierTrackListModel
     }
 
     /**
-     * Visible tracks: all form modifiers, then context modifiers not already
-     * present on the form stack by {@code instanceId}.
+     * Visible tracks in evaluation order: form modifiers with the anchored
+     * context modifiers between them, then the remaining context modifiers.
      */
     public List<Entry> getEntries()
     {
+        ModifierEvaluationOrder.Split split = this.split();
+        Set<Modifier> formSet = Collections.newSetFromMap(new IdentityHashMap<>());
         List<Entry> entries = new ArrayList<>();
 
-        this.append(entries, this.formStack, ModifierTrackOwnership.FORM, null);
-        this.append(entries, this.contextStack, ModifierTrackOwnership.CONTEXT, this.formStack);
+        if (this.formStack != null)
+        {
+            formSet.addAll(this.formStack.getAllTyped());
+        }
+
+        for (Modifier modifier : split.head())
+        {
+            entries.add(new Entry(
+                modifier, formSet.contains(modifier) ? ModifierTrackOwnership.FORM : ModifierTrackOwnership.CONTEXT
+            ));
+        }
+
+        for (Modifier modifier : split.tail())
+        {
+            entries.add(new Entry(modifier, ModifierTrackOwnership.CONTEXT));
+        }
 
         return entries;
+    }
+
+    /**
+     * Index in {@link #getEntries()} where the nested body-part regions sit:
+     * after the form stack (and its anchored context tracks), before the
+     * context tracks that run last.
+     */
+    public int regionSlot()
+    {
+        return this.split().head().size();
+    }
+
+    private ModifierEvaluationOrder.Split split()
+    {
+        return ModifierEvaluationOrder.split(
+            this.formStack == null ? null : this.formStack.getAllTyped(),
+            this.contextStack == null ? null : this.contextStack.getAllTyped()
+        );
     }
 
     public boolean isEmpty()
@@ -498,40 +566,6 @@ public class ModifierTrackListModel
         }
 
         return null;
-    }
-
-    private void append(
-        List<Entry> entries,
-        ModifierStack stack,
-        ModifierTrackOwnership ownership,
-        ModifierStack skipIfAlsoIn
-    )
-    {
-        if (!this.hasModifiers(stack))
-        {
-            return;
-        }
-
-        for (Modifier modifier : stack.getAllTyped())
-        {
-            if (skipIfAlsoIn != null
-                && skipIfAlsoIn.findByInstanceId(modifier.instanceId.get()) != null)
-            {
-                continue;
-            }
-
-            entries.add(new Entry(modifier, ownership));
-        }
-    }
-
-    private boolean hasModifiers(ModifierStack stack)
-    {
-        return stack != null && stack.size() > 0;
-    }
-
-    private int size(ModifierStack stack)
-    {
-        return stack == null ? 0 : stack.size();
     }
 
     private boolean sameOrder(ModifierStack stack, List<Modifier> order)

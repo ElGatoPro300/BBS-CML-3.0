@@ -623,6 +623,7 @@ public class UIModifiersTimelineView extends UIElement
         List<UIKeyframeElement> elements = ModifierKeyframeSheetBuilder.buildElements(
             this.trackModel.getEntries(),
             this.trackModel.getRegions(),
+            this.trackModel.regionSlot(),
             maps,
             this::ownershipIcon,
             this.host.getForm()
