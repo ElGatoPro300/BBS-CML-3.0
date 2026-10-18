@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.render.Tesselator;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.ShaderDrawScope;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -11,13 +12,10 @@ import mchorse.bbs_mod.utils.colors.Color;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.BufferBuilder;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
-
-import org.lwjgl.opengl.GL11;
 
 /** Camera-facing chroma fallback for packs that generate their own sky. */
 public final class ChromaSkyRenderer
@@ -35,18 +33,14 @@ public final class ChromaSkyRenderer
         Matrix4f projection = ShaderDrawScope.readProjection();
         float width = distance / Math.abs(projection.m00()) * 1.01F;
         float height = distance / Math.abs(projection.m11()) * 1.01F;
-        boolean depth = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
-        try (WorldRenderScope scope = new WorldRenderScope())
+        /* The backdrop must stay behind replays; never inherit whatever depth func the previous draw left. */
+        try (WorldRenderScope scope = new WorldRenderScope(); RenderPassState.Depth depth = new RenderPassState.Depth())
         {
-            GlStateManager._enableDepthTest();
+            depth.prepare();
             BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLES, DefaultVertexFormat.POSITION_COLOR);
             Draw.fillQuad(builder, stack, -width, -height, 0F, width, -height, 0F,
                 width, height, 0F, -width, height, 0F, color.r, color.g, color.b, 1F);
             Draw.flush(builder);
-        }
-        finally
-        {
-            if (!depth) GlStateManager._disableDepthTest();
         }
     }
 

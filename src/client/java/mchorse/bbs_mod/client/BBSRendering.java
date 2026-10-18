@@ -16,6 +16,7 @@ import mchorse.bbs_mod.effects.color.render.ModelGlowRenderer;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.graphics.DepthConvention;
 import mchorse.bbs_mod.graphics.FormLighting;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.InverseView;
@@ -552,6 +553,12 @@ public class BBSRendering
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
+            /* Depth state is whatever the last engine pass left (with chroma terrain hidden, possibly
+             * the previous frame's UI at GL_ALWAYS); replays must depth test against each other. */
+            GlStateManager._enableDepthTest();
+            GlStateManager._depthMask(true);
+            DepthConvention.depthCloserOrEqual();
+
             if (worldRenderContext.poseStack() == null && worldRenderContext instanceof LevelRenderContextImpl impl)
             {
                 /* Minecraft 1.21.4 and Iris shadow passes already install the view in
