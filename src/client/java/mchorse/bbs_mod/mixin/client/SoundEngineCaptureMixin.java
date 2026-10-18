@@ -10,8 +10,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import org.lwjgl.openal.ALC;
 import org.lwjgl.openal.ALC10;
@@ -41,12 +43,12 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         return this.bbs$capture;
     }
 
-    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sound/SoundEngine;openDeviceOrFallback(Ljava/lang/String;)J"))
-    private long bbs$openDevice(String name)
+    @WrapOperation(method = "init", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/sound/SoundEngine;openDeviceOrFallback(Ljava/lang/String;)J"))
+    private long bbs$openDevice(String name, Operation<Long> original)
     {
         if (!this.bbs$capture)
         {
-            return SoundEngineDeviceInvoker.bbs$openDevice(name);
+            return original.call(name);
         }
 
         if (!ALC.getCapabilities().ALC_SOFT_loopback)
@@ -74,12 +76,12 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
         }
     }
 
-    @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J", remap = false))
-    private long bbs$createContext(long device, IntBuffer attributes)
+    @WrapOperation(method = "init", at = @At(value = "INVOKE", target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J", remap = false))
+    private long bbs$createContext(long device, IntBuffer attributes, Operation<Long> original)
     {
         if (!this.bbs$capture)
         {
-            return ALC10.alcCreateContext(device, attributes);
+            return original.call(device, attributes);
         }
 
         try (MemoryStack stack = MemoryStack.stackPush())
@@ -96,7 +98,7 @@ public abstract class SoundEngineCaptureMixin implements GameAudioEngine
 
             captureAttributes.put(0).flip();
 
-            return ALC10.alcCreateContext(device, captureAttributes);
+            return original.call(device, captureAttributes);
         }
     }
 
