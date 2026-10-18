@@ -82,7 +82,7 @@ looks the same.
 
 ## Known limits
 
-- Replay bindings still address nested properties by list position (`0/transform`), so reordering body parts can retarget those.
+- Replay bindings address nested properties by list position (`0/transform`) until the stable-path phase lands; the replay's own base tracks stay position-keyed even then.
 - Text for old or unresolved ids falls back to the raw id.
 - Only English and Spanish strings exist for the selector and the setting; other
   languages fall back to English.
