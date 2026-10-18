@@ -151,6 +151,7 @@ public class UIModifiersTimelineView extends UIElement
             () -> this.trackModel
         ));
         this.headerChrome.setTopLevelHeights(this::measureTopLevelHeights);
+        this.headerChrome.setRegionLayout(this::measureRegionLayout);
         this.keyframeEditor.view.backgroundRenderer(context ->
             this.host.renderBackground(context, this.keyframeEditor.view)
         );
@@ -2267,7 +2268,33 @@ public class UIModifiersTimelineView extends UIElement
                 }
                 else if (modifier != null && ownership == ModifierTrackOwnership.NESTED)
                 {
-                    /* Nested body-part tracks: moving and removing arrive in later phases. */
+                    /* Nested body-part tracks: reorder inside the region; removal arrives in a later phase. */
+                    String regionPrefix = this.trackModel.regionPrefixOf(instanceId);
+                    int local = this.trackModel.indexInRegion(regionPrefix, instanceId);
+                    int regionSize = this.trackModel.regionSize(regionPrefix);
+
+                    if (local > 0)
+                    {
+                        menu.action(Icons.MOVE_UP, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP, () ->
+                        {
+                            if (this.trackModel.moveInRegion(regionPrefix, local, local - 1))
+                            {
+                                this.afterStackChange();
+                            }
+                        });
+                    }
+
+                    if (local >= 0 && local < regionSize - 1)
+                    {
+                        menu.action(Icons.MOVE_DOWN, UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN, () ->
+                        {
+                            if (this.trackModel.moveInRegion(regionPrefix, local, local + 1))
+                            {
+                                this.afterStackChange();
+                            }
+                        });
+                    }
+
                     ModifierKeyframeMaps nestedMaps = this.host.getModifierKeyframes();
 
                     if (nestedMaps != null)
@@ -2376,6 +2403,53 @@ public class UIModifiersTimelineView extends UIElement
         }
 
         this.afterStackChange();
+    }
+
+    /**
+     * Label-strip geometry of one expanded nested region, or {@code null} when
+     * it is folded or missing.
+     */
+    private ModifierTrackHeaderChrome.RegionLayout measureRegionLayout(String prefix)
+    {
+        UIKeyframeDopeSheet dope = this.keyframeEditor.view.getDopeSheet();
+
+        if (dope == null)
+        {
+            return null;
+        }
+
+        int offset = 0;
+
+        for (UIKeyframeElement element : dope.getElements())
+        {
+            if (element instanceof ModifierRegionGroup region && region.prefix.equals(prefix))
+            {
+                if (region.collapsed)
+                {
+                    return null;
+                }
+
+                List<Integer> heights = new ArrayList<>();
+                int children = 0;
+
+                for (UIKeyframeElement child : region.children)
+                {
+                    int height = dope.measureElementHeight(child);
+
+                    heights.add(height);
+                    children += height;
+                }
+
+                /* Header row = whole group minus its children. */
+                return new ModifierTrackHeaderChrome.RegionLayout(
+                    offset + dope.measureElementHeight(region) - children, heights
+                );
+            }
+
+            offset += dope.measureElementHeight(element);
+        }
+
+        return null;
     }
 
     private List<Integer> measureTopLevelHeights()

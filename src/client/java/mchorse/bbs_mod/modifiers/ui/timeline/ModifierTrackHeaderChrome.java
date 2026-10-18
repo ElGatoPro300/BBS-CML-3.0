@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 /**
@@ -28,6 +29,20 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     private final Consumer<UIKeyframeElement> onHeaderSelect;
     private final ModifierTrackDragProcessor drag = new ModifierTrackDragProcessor();
     private Supplier<List<Integer>> topLevelHeights = Collections::emptyList;
+    private Function<String, RegionLayout> regionLayout = (prefix) -> null;
+
+    /**
+     * Where the tracks of a nested region sit on the label strip.
+     *
+     * @param offsetY pixels from the list origin to the region's first track
+     * @param heights pixel height of each track of the region
+     */
+    public record RegionLayout(int offsetY, List<Integer> heights)
+    {
+    }
+
+    /** Highlight indices of region tracks are offset so they never match concat indices. */
+    private static final int REGION_INDEX_STRIDE = 10000;
 
     public ModifierTrackHeaderChrome(
         Supplier<ModifierTrackListModel> model,
@@ -46,6 +61,11 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public void setTopLevelHeights(Supplier<List<Integer>> topLevelHeights)
     {
         this.topLevelHeights = topLevelHeights == null ? Collections::emptyList : topLevelHeights;
+    }
+
+    public void setRegionLayout(Function<String, RegionLayout> regionLayout)
+    {
+        this.regionLayout = regionLayout == null ? (prefix) -> null : regionLayout;
     }
 
     @Override
@@ -70,7 +90,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
             return false;
         }
 
-        /* Nested body-part tracks are not part of the concat order (drag arrives later). */
+        String prefix = trackModel.regionPrefixOf(id);
+
+        if (!prefix.isEmpty())
+        {
+            return trackModel.regionSize(prefix) > 1;
+        }
+
         return trackModel.entryCount() > 1 && trackModel.visualIndexOf(id) >= 0;
     }
 
@@ -113,8 +139,24 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         }
 
         String id = this.instanceId(element);
+        ModifierTrackListModel trackModel = this.model.get();
+        String prefix = trackModel == null ? "" : trackModel.regionPrefixOf(id);
 
-        this.drag.begin(this.model.get(), id, mouseY, listOriginY);
+        if (prefix.isEmpty())
+        {
+            this.drag.begin(trackModel, id, mouseY, listOriginY);
+        }
+        else
+        {
+            RegionLayout layout = this.regionLayout.apply(prefix);
+
+            if (layout == null)
+            {
+                return false;
+            }
+
+            this.drag.beginRegion(trackModel, prefix, id, mouseY, listOriginY + layout.offsetY());
+        }
 
         return this.drag.isDragging();
     }
@@ -122,7 +164,9 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public void onDragMove(int mouseY, double trackHeight)
     {
-        List<Integer> heights = this.topLevelHeights.get();
+        String prefix = this.drag.getRegionPrefix();
+        RegionLayout layout = prefix.isEmpty() ? null : this.regionLayout.apply(prefix);
+        List<Integer> heights = layout == null ? this.topLevelHeights.get() : layout.heights();
 
         this.drag.update(mouseY, trackHeight, heights);
     }
@@ -149,7 +193,23 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     @Override
     public int dragHighlightIndex()
     {
-        return this.drag.getHighlightIndex();
+        int index = this.drag.getHighlightIndex();
+        String prefix = this.drag.getRegionPrefix();
+
+        if (index < 0 || prefix.isEmpty())
+        {
+            return index;
+        }
+
+        return this.encodeRegionIndex(prefix, index);
+    }
+
+    private int encodeRegionIndex(String prefix, int local)
+    {
+        ModifierTrackListModel trackModel = this.model.get();
+        int ordinal = trackModel == null ? -1 : trackModel.regionOrdinal(prefix);
+
+        return ordinal < 0 ? -1 : (ordinal + 1) * REGION_INDEX_STRIDE + local;
     }
 
     @Override
@@ -161,6 +221,15 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         if (id == null || trackModel == null)
         {
             return -1;
+        }
+
+        String prefix = trackModel.regionPrefixOf(id);
+
+        if (!prefix.isEmpty())
+        {
+            int local = trackModel.indexInRegion(prefix, id);
+
+            return local < 0 ? -1 : this.encodeRegionIndex(prefix, local);
         }
 
         return trackModel.visualIndexOf(id);

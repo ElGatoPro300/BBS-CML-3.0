@@ -15,6 +15,8 @@ public final class ModifierTrackDragProcessor
     private int toVisual = -1;
     private int totalSize = 0;
     private int listOriginY;
+    /* Empty = concat form/context drag; otherwise the nested region being reordered. */
+    private String regionPrefix = "";
 
     public void begin(ModifierTrackListModel model, String instanceId, int mouseY, int listOriginY)
     {
@@ -44,10 +46,46 @@ public final class ModifierTrackDragProcessor
         }
 
         this.draggingId = instanceId;
+        this.regionPrefix = "";
         this.fromVisual = visual;
         this.toVisual = visual;
         this.totalSize = total;
         this.listOriginY = listOriginY;
+    }
+
+    /**
+     * Starts a drag inside one nested region; the track cannot leave it.
+     *
+     * @param listOriginY y of the first track of the region
+     */
+    public void beginRegion(ModifierTrackListModel model, String prefix, String instanceId, int mouseY, int listOriginY)
+    {
+        this.clear();
+
+        if (model == null || instanceId == null || instanceId.isEmpty())
+        {
+            return;
+        }
+
+        int total = model.regionSize(prefix);
+        int index = model.indexInRegion(prefix, instanceId);
+
+        if (total <= 1 || index < 0)
+        {
+            return;
+        }
+
+        this.draggingId = instanceId;
+        this.regionPrefix = prefix;
+        this.fromVisual = index;
+        this.toVisual = index;
+        this.totalSize = total;
+        this.listOriginY = listOriginY;
+    }
+
+    public String getRegionPrefix()
+    {
+        return this.regionPrefix;
     }
 
     /**
@@ -89,14 +127,17 @@ public final class ModifierTrackDragProcessor
         int from = this.fromVisual;
         int to = this.toVisual;
 
+        String prefix = this.regionPrefix;
+
         this.clear();
 
-        return model.moveVisual(from, to);
+        return prefix.isEmpty() ? model.moveVisual(from, to) : model.moveInRegion(prefix, from, to);
     }
 
     public void clear()
     {
         this.draggingId = "";
+        this.regionPrefix = "";
         this.fromVisual = -1;
         this.toVisual = -1;
         this.totalSize = 0;
@@ -113,7 +154,7 @@ public final class ModifierTrackDragProcessor
     }
 
     /**
-     * Visual (concatenated) highlight index, or -1.
+     * Highlight index (concat index, or index inside the region), or -1.
      */
     public int getHighlightIndex()
     {

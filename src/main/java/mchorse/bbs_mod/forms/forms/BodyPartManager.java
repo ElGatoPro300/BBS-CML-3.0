@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.forms;
 
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.modifiers.model.ModifierTreeIds;
 import mchorse.bbs_mod.settings.values.core.ValueList;
 
 public class BodyPartManager extends ValueList<BodyPart>
@@ -17,6 +18,9 @@ public class BodyPartManager extends ValueList<BodyPart>
 
     public void addBodyPart(BodyPart part)
     {
+        /* A pasted or duplicated form must not reuse modifier ids already in the tree. */
+        ModifierTreeIds.ensureUnique(this.getOwner(), part.getForm());
+
         this.preNotify();
         this.add(part);
         this.sync();

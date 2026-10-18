@@ -73,6 +73,68 @@ public class ModifierTrackListModel
         return region == null ? fallback : region.owner();
     }
 
+    /**
+     * Prefix of the nested region that holds {@code instanceId}, or an empty
+     * string for form / context / unknown tracks.
+     */
+    public String regionPrefixOf(String instanceId)
+    {
+        ModifierTrackRegion region = this.regionOf(instanceId);
+
+        return region == null ? "" : region.prefix();
+    }
+
+    public int regionOrdinal(String prefix)
+    {
+        for (int i = 0; i < this.regions.size(); i++)
+        {
+            if (this.regions.get(i).prefix().equals(prefix))
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+
+    public int regionSize(String prefix)
+    {
+        int ordinal = this.regionOrdinal(prefix);
+
+        return ordinal < 0 ? 0 : this.regions.get(ordinal).stack().size();
+    }
+
+    public int indexInRegion(String prefix, String instanceId)
+    {
+        int ordinal = this.regionOrdinal(prefix);
+
+        return ordinal < 0 ? -1 : this.indexOfInstance(this.regions.get(ordinal).stack(), instanceId);
+    }
+
+    /**
+     * Reorders one nested stack. Tracks never leave their region.
+     */
+    public boolean moveInRegion(String prefix, int from, int to)
+    {
+        int ordinal = this.regionOrdinal(prefix);
+
+        if (ordinal < 0)
+        {
+            return false;
+        }
+
+        ModifierStack stack = this.regions.get(ordinal).stack();
+
+        if (from < 0 || to < 0 || from >= stack.size() || to >= stack.size() || from == to)
+        {
+            return false;
+        }
+
+        stack.moveModifier(from, to);
+
+        return true;
+    }
+
     public int entryCount()
     {
         return this.getEntries().size();

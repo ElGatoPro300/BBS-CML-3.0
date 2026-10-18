@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0 implemented ✅** (compiles; in-game check pending), Ph1–Ph6 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph1 implemented ✅** (compile; in-game check pending), Ph2–Ph6 pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -100,6 +100,13 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Nested tracks currently offer only "Clear keys" in the context menu; moving, removing, adding and promotion arrive in Ph1–Ph3.
 - Instance ids are already checked against nested stacks when a modifier is added from the timeline; duplicate / paste of whole forms is Ph1.
 
+### 3.7 Ph1 implementation notes
+
+- **Drag inside a region.** `ModifierTrackDragProcessor#beginRegion` starts a drag over the tracks of one nested region (`ModifierTrackListModel#moveInRegion` commits it with `ModifierStack#moveModifier`); nothing can leave its region and the concat form/context drag is untouched. `ModifierTrackHeaderChrome` picks the mode from the dragged track's region and asks the view for the region's geometry (`RegionLayout`: offset of the first track and per-track heights; `null` while the region is folded). Highlight indices of region tracks are offset by `(ordinal + 1) * 10000` so they never match concat indices.
+- **Menu.** Nested tracks get Move up / Move down inside their region (plus Clear keys); removal is Ph3.
+- **Tree-wide unique ids.** `ModifierTreeIds.ensureUnique(owner, added)` renames modifiers of a form being attached whose instance id already exists anywhere in the tree (root found through `getParentForm`). It runs at the top of `BodyPartManager#addBodyPart`, which every add, paste and duplicate goes through, so nothing changes for data that is only loaded. The timeline's `ensureUniqueInstanceId` also checks nested regions (Ph0).
+- Loading a file that already contains duplicate ids across a tree is not repaired; only newly attached forms are.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -123,7 +130,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | Phase | Reasoning | Content | Check in game |
 |-------|-----------|---------|---------------|
 | **Ph0** ✅ | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
-| **Ph1** | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
+| **Ph1** ✅ | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
 | **Ph2** | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
 | **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
 | **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
