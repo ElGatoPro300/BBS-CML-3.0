@@ -80,9 +80,24 @@ looks the same.
 
 ---
 
+## Modifiers stored in a body part (film / state timeline)
+
+A modifier can live in a nested body-part form (created in the form editor on that form, or from the timeline). The Modifiers timeline shows it in its own collapsible group, named after the body part, between the root form's tracks and the context tracks. That order is the evaluation order: root form, then body parts, then context.
+
+- **Keys and inspector.** Its channels are keyed like any other (keys live in the replay or animation state, by instance id). The inspector opens rooted at that body part, so its Limbs selector and its Replay binding picks are relative to it.
+- **Reorder.** Drag the handle, or Move up / Move down, **inside the group** only; a body-part track never moves to the root, the context or another group.
+- **Add.** Timeline menu "Add to a body part…" (only when the form has body parts) picks the body part, then the modifier type. Form, Limb and Replay scopes are available.
+- **Remove.** Without keys it is deleted. With keys it is **promoted** to the film / state context, retargeted so it keeps moving the same things: Form scope becomes Limb with the body part's `self`, Limb targets get the body-part prefix, keyed target weights and phase extras are renamed, Replay bindings get the body part's path as prefix. Entity-channel bindings (player / action tracks) are dropped with their keys. Scope keys that cannot be represented (a keyed Form + Limb crossfade, a keyed Form weight on a Replay or Limb modifier) are dropped and the user is told. The promoted modifier goes to the end of the context stack, so the evaluation order can change.
+- **Replay bindings.** A binding of a body-part modifier stores a path relative to its owner, with persistent body-part ids; picking a track outside the owner's subtree (or an entity channel) is refused. Context-stack bindings use paths from the root form and are applied once, at the root.
+- Duplicated or pasted body parts get fresh modifier instance ids, so their keys stay independent.
+
+---
+
 ## Known limits
 
 - Replay bindings address nested properties by list position (`0/transform`) until the stable-path phase lands; the replay's own base tracks stay position-keyed even then.
 - Text for old or unresolved ids falls back to the raw id.
+- A body part deleted and re-created gets a new id, so targets and bindings that pointed at the old one show as "Not found" (a re-link action is planned).
+- After removing or reordering body parts, the replay's own base tracks (position-keyed) can move to another part while modifier bindings keep following the right one.
 - Only English and Spanish strings exist for the selector and the setting; other
   languages fall back to English.

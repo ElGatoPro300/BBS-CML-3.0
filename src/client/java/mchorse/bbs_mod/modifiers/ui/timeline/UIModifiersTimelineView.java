@@ -2274,7 +2274,7 @@ public class UIModifiersTimelineView extends UIElement
                 }
                 else if (modifier != null && ownership == ModifierTrackOwnership.NESTED)
                 {
-                    /* Nested body-part tracks: reorder inside the region; removal arrives in a later phase. */
+                    /* Nested body-part tracks: reorder inside the region, remove (promotes when keyed). */
                     String regionPrefix = this.trackModel.regionPrefixOf(instanceId);
                     int local = this.trackModel.indexInRegion(regionPrefix, instanceId);
                     int regionSize = this.trackModel.regionSize(regionPrefix);

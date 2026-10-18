@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph5 + Ph2b + Ph4b implemented ✅** (compile; in-game check pending), Ph6–Ph6b pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph6 + Ph2b + Ph4b implemented ✅** (compile; in-game check pending), Ph6b pending. Operator guide: [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md).  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -160,6 +160,12 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - `removed_keys_cleared` now only applies to Clip modifiers (not stored in forms).
 - Checked in an isolated run with a real Shake modifier (scope, targets and the four binding kinds); the timeline flow is not verified in game.
 
+### 3.14 Ph6 notes
+
+- Docs: [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md) gained a section for body-part tracks (groups, reorder, add, remove / promotion, owner-relative bindings) and updated known limits.
+- Reviewed by reading: empty regions are never built (a region needs at least one modifier); a body part removed while its inspector is open drops the panel through the existing orphan check on the next sync; the animation-state host exposes the editor form, its state's keys and context stack, so regions, add, reorder and promotion go through the same code (targets come from the root form's states and the open replays). None of this has been run in game.
+- Left open on purpose: Ph6b (re-link orphans), the replay base tracks staying position-keyed (level 2, rejected), the Form + Limb crossfade being dropped on promotion (accepted).
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -191,7 +197,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph4b** ✅ | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
 | **Ph5** ✅ | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
 | **Ph6b** | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
-| **Ph6** | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
+| **Ph6** ✅ | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
 
 ---
 
