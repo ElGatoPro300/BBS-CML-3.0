@@ -97,7 +97,7 @@ A modifier can live in a nested body-part form (created in the form editor on th
 
 - Replay bindings address nested properties by list position (`0/transform`) until the stable-path phase lands; the replay's own base tracks stay position-keyed even then.
 - Text for old or unresolved ids falls back to the raw id.
-- A body part deleted and re-created gets a new id, so targets and bindings that pointed at the old one show as "Not found" (a re-link action is planned).
+- A body part deleted and re-created gets a new id, so targets and bindings that pointed at the old one show as "Not found". Re-link them: right-click the red row in the Limbs list with the new body part selected in the tree (one row, or all the orphans of that body part), or press the refresh icon on an orphan Replay binding and pick the property again. Only the body part changes: a bone or property with a different name is not mapped and stays an orphan.
 - After removing or reordering body parts, the replay's own base tracks (position-keyed) can move to another part while modifier bindings keep following the right one.
 - Only English and Spanish strings exist for the selector and the setting; other
   languages fall back to English.

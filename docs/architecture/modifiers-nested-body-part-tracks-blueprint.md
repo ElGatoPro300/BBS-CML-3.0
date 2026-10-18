@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph6 + Ph2b + Ph4b implemented ✅** (compile; in-game check pending), Ph6b pending. Operator guide: [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md).  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **All phases implemented ✅** (Ph0–Ph6, Ph2b, Ph4b, Ph6b; compile only, in-game check pending). Operator guide: [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md).  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -166,6 +166,12 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Reviewed by reading: empty regions are never built (a region needs at least one modifier); a body part removed while its inspector is open drops the panel through the existing orphan check on the next sync; the animation-state host exposes the editor form, its state's keys and context stack, so regions, add, reorder and promotion go through the same code (targets come from the root form's states and the open replays). None of this has been run in game.
 - Left open on purpose: Ph6b (re-link orphans), the replay base tracks staying position-keyed (level 2, rejected), the Form + Limb crossfade being dropped on promotion (accepted).
 
+### 3.15 Ph6b notes
+
+- **Limbs.** Right-click an orphan (red) row in the bone list: with a body part selected in the tree on the left, the menu offers **Re-link to the selected body part** (that row) and, when several orphans share the same old body part, **Re-link every orphan of this body part to the selected one**. `ModifierTargetRelink` plans the move (only ids whose bone or `self` exists on the new part, never onto an id the modifier already has) and applies it: targets are rewritten and the keyed `targets/<id>` and `phase/limb/<id>` channels renamed in both banks. Unmatched ones stay orphans. The action marks the edit unmergeable like the other structural writes.
+- **Replay bindings.** An orphan property binding shows a refresh icon in its header ("Choose the property again"): the list offers only properties with the same name as the missing one, on any body part; the pick is stored as a stable path. Pose and clip bindings do not orphan this way and show no icon.
+- Checked in an isolated run (single, bulk, missing-bone, duplicate and key-renaming cases); the menu and the icon are not verified in game.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -196,7 +202,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph4** ✅ | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph4b** ✅ | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
 | **Ph5** ✅ | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
-| **Ph6b** | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
+| **Ph6b** ✅ | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
 | **Ph6** ✅ | **Low–medium** | Docs, strings, edge cases (empty regions, removed parts, states host parity), mark phases ✅. | Full pass on replay and animation-state timelines, with and without shaders. |
 
 ---

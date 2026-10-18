@@ -173,6 +173,21 @@ public class UIBoneTreeList extends UIStringList
         return id != null && !id.isEmpty() && id.equals(this.focusedId);
     }
 
+    /**
+     * Id of the row under the cursor, or an empty string.
+     */
+    public String getIdAtCursor(UIContext context)
+    {
+        int index = this.getIndexAtCursor(context);
+
+        return this.exists(index) ? this.list.get(index) : "";
+    }
+
+    public boolean isOrphan(String id)
+    {
+        return id != null && this.orphans.contains(id);
+    }
+
     public UIBoneTreeList orphans(Collection<String> ids, Function<String, IKey> suffix)
     {
         this.orphans.clear();

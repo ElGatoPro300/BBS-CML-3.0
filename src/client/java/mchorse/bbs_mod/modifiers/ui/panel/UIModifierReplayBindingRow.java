@@ -16,6 +16,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
 import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.ui.ModifierReplayBindingLabels;
+import mchorse.bbs_mod.modifiers.ui.interaction.ModifierFormPropertyCandidates;
 import mchorse.bbs_mod.modifiers.ui.timeline.ModifierAnimatableSink;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.ui.UIKeys;
@@ -29,6 +30,8 @@ import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragEndEvent;
 import mchorse.bbs_mod.ui.framework.elements.events.UITrackpadDragStartEvent;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.list.UIStringList;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
@@ -76,6 +79,7 @@ public class UIModifierReplayBindingRow extends UISection
     private final UIIcon moveUp;
     private final UIIcon moveDown;
     private final UIIcon remove;
+    private final UIIcon relink;
     private boolean orphan;
     private boolean suppressBoneSync;
     private boolean suppressWeightSync;
@@ -146,16 +150,20 @@ public class UIModifierReplayBindingRow extends UISection
                 this.onRemove.run();
             }
         });
+        this.relink = new UIIcon(Icons.REFRESH, (b) -> this.chooseAgain());
+        this.relink.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RELINK_BINDING);
+        this.relink.wh(ACTION_W, ACTION_W);
         this.moveUp.wh(ACTION_W, ACTION_W);
         this.moveDown.wh(ACTION_W, ACTION_W);
         this.remove.wh(ACTION_W, ACTION_W);
         this.remove.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_BINDING_REMOVE);
 
-        this.title.relative(this).x(2).y(2).w(1F, -4 - ACTIONS_W).h(16);
+        this.title.relative(this).x(2).y(2).w(1F, -4 - ACTIONS_W - ACTION_W - 2).h(16);
+        this.relink.relative(this).x(1F, -ACTIONS_W - ACTION_W - 2).y(2);
         this.moveUp.relative(this).x(1F, -ACTIONS_W).y(2);
         this.moveDown.relative(this).x(1F, -ACTIONS_W + ACTION_W + 2).y(2);
         this.remove.relative(this).x(1F, -ACTION_W - 2).y(2);
-        this.add(this.moveUp, this.moveDown, this.remove);
+        this.add(this.relink, this.moveUp, this.moveDown, this.remove);
 
         String bindingId = this.binding.bindingId.get();
 
@@ -231,6 +239,64 @@ public class UIModifierReplayBindingRow extends UISection
         }
 
         this.title.tooltip(this.orphan ? UIKeys.FORMS_EDITORS_MODIFIERS_NOT_FOUND : IKey.EMPTY);
+        this.relink.setVisible(this.orphan && this.isRelinkable());
+    }
+
+    /** Only property bindings can be re-linked (pose and clip bindings do not orphan this way). */
+    private boolean isRelinkable()
+    {
+        ModifierReplayBindingKind kind = this.binding.getKind();
+
+        return this.form != null
+            && (kind == ModifierReplayBindingKind.FORM_VALUE || kind == ModifierReplayBindingKind.NUMERIC_TRACK);
+    }
+
+    /**
+     * Lists the properties with the same name as the missing one (any body part)
+     * and rebinds to the chosen one; a differently named property is not offered.
+     */
+    private void chooseAgain()
+    {
+        UIContext context = this.getContext();
+        String old = this.binding.targetPath.get();
+
+        if (context == null || old == null || old.isEmpty() || this.form == null)
+        {
+            return;
+        }
+
+        String leaf = old.substring(old.lastIndexOf('/') + 1);
+        List<String> paths = new ArrayList<>();
+
+        for (String path : ModifierFormPropertyCandidates.collect(this.form))
+        {
+            if (path.substring(path.lastIndexOf('/') + 1).equals(leaf))
+            {
+                paths.add(path);
+            }
+        }
+
+        if (paths.isEmpty())
+        {
+            context.notifyError(UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK_EMPTY);
+
+            return;
+        }
+
+        UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_VALUE_PICK_TITLE, (picked) ->
+        {
+            if (this.markUndo != null)
+            {
+                this.markUndo.run();
+            }
+
+            this.binding.targetPath.set(FormPropertyPaths.toStable(this.form, picked));
+            this.refreshTitle();
+            this.rebuildBody();
+        });
+
+        panel.addValues(paths);
+        UIOverlay.addOverlay(context, panel, 240, 0.5F);
     }
 
     private IKey clipBindingTitle(String path)

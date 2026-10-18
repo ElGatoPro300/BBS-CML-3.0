@@ -3,7 +3,9 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.ModifierTargetRelink;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierReplayCompanionWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
@@ -34,6 +36,8 @@ import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBoneTreeList;
+import mchorse.bbs_mod.ui.utils.context.ContextMenuManager;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.ui.utils.values.UIValues;
 import mchorse.bbs_mod.utils.clips.Clips;
 
@@ -41,6 +45,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
 
@@ -167,6 +172,7 @@ public abstract class UIModifierPanel extends UIElement
             this.onLimbSelectionChanged();
         });
         this.bones.background();
+        this.bones.context(this::fillBoneContextMenu);
         this.limbSelector = new UIModifierLimbSelector(
             this.bones, UIStringList.DEFAULT_HEIGHT * BONE_ROWS, this::onLimbNodeSelected
         );
@@ -1164,6 +1170,64 @@ public abstract class UIModifierPanel extends UIElement
         {
             this.suppressTargetSync = previous;
         }
+    }
+
+    /**
+     * Red (orphan) rows: re-link them to the form picked in the tree. Only the
+     * body part changes; a bone that does not exist there stays an orphan.
+     */
+    private void fillBoneContextMenu(ContextMenuManager menu)
+    {
+        UIContext context = this.getContext();
+        UIFormTreeSelector.Node node = this.limbSelector.tree.getSelected();
+
+        if (context == null || this.modifier == null || node == null)
+        {
+            return;
+        }
+
+        String id = this.bones.getIdAtCursor(context);
+        String chain = ModifierTargetRelink.chainOf(id);
+
+        if (!this.bones.isOrphan(id) || chain == null)
+        {
+            return;
+        }
+
+        Set<String> targets = this.modifier.targetFilter.targets.get();
+        Set<String> resolved = ModifierLimbTreeFiller.resolveTree(this.form);
+        Map<String, String> one = ModifierTargetRelink.plan(targets, resolved, chain, node.prefix(), id);
+        Map<String, String> all = ModifierTargetRelink.plan(targets, resolved, chain, node.prefix(), null);
+
+        if (!one.isEmpty())
+        {
+            menu.action(Icons.REFRESH, UIKeys.FORMS_EDITORS_MODIFIERS_RELINK_ONE, () -> this.relinkTargets(one));
+        }
+
+        if (all.size() > 1)
+        {
+            menu.action(Icons.REFRESH, UIKeys.FORMS_EDITORS_MODIFIERS_RELINK_ALL, () -> this.relinkTargets(all));
+        }
+    }
+
+    private void relinkTargets(Map<String, String> renames)
+    {
+        if (this.modifier == null)
+        {
+            return;
+        }
+
+        if (this.markUndoUnmergeable != null)
+        {
+            this.markUndoUnmergeable.run();
+        }
+
+        ModifierKeyframeMaps maps = this.animatableSink == null ? null : this.animatableSink.getMaps();
+
+        ModifierTargetRelink.apply(
+            this.modifier.targetFilter, maps, this.modifier.instanceId.get(), renames
+        );
+        this.fillBoneTree();
     }
 
     private void onLimbNodeSelected(UIFormTreeSelector.Node node)
