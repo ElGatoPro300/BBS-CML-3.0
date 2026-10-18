@@ -136,6 +136,9 @@ public final class FormRenderCommands implements AutoCloseable
         try
         {
             submit.accept(dispatcher.getSubmitNodeStorage());
+            /* Callers change GL state directly; a repeated pipeline such as the shadow one
+             * would otherwise keep that state and draw without its depth test. */
+            RenderPassState.invalidateEncoderState();
             dispatcher.renderAllFeatures();
             FormUtilsClient.getProvider().endBatch();
             dispatcher.endFrame();

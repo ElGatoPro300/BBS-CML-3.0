@@ -71,10 +71,14 @@ public class ModelBlockEntityRenderer implements BlockEntityRenderer<ModelBlockE
             entity = new ActorEntity(BBSMod.ACTOR_ENTITY, world);
         }
 
+        /* Shadow extraction interpolates from the render-old position, not the previous tick. */
         entity.setPos(x, y, z);
         entity.xo = x;
         entity.yo = y;
         entity.zo = z;
+        entity.xOld = x;
+        entity.yOld = y;
+        entity.zOld = z;
 
         if (BBSRendering.isIrisShadowPass() || (BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen()) || radius <= 0F || opacity <= 0F)
         {

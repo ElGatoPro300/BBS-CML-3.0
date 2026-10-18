@@ -59,6 +59,19 @@ public final class RenderPassState implements AutoCloseable
     private final int program = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
     private final boolean[] colorMask = new boolean[4];
 
+    /**
+     * The command encoder caches the last program and pipeline independently of GlStateManager,
+     * and skips re-applying depth, blend and bias state when the next draw uses the same pipeline.
+     */
+    public static void invalidateEncoderState()
+    {
+        GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
+        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
+
+        encoder.bbs$setCurrentProgram(null);
+        encoder.bbs$setCurrentPipeline(null);
+    }
+
     private static void setCapability(int capability, boolean enabled)
     {
         if (enabled)
@@ -131,11 +144,7 @@ public final class RenderPassState implements AutoCloseable
         RenderSystem.setShaderFog(this.fog);
         GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, this.draw);
         GlStateManager._glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, this.read);
-        /* The command encoder also caches the last program independently of GlStateManager. */
-        GpuDeviceBackend backend = ((GpuDeviceAccessor) RenderSystem.getDevice()).bbs$getBackend();
-        GlCommandEncoderAccessor encoder = (GlCommandEncoderAccessor) backend.createCommandEncoder();
-        encoder.bbs$setCurrentProgram(null);
-        encoder.bbs$setCurrentPipeline(null);
+        invalidateEncoderState();
         this.restoreViewport();
         this.depth.close();
         if (this.blend)
