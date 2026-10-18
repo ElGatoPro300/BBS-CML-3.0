@@ -367,7 +367,7 @@ public final class ModifierPosePlayback
 
         if (bodyPartTransform != null && bodyPart != null)
         {
-            pass.apply(bodyPartTransform, prefix + LimbTarget.bodyPartSelfId(bodyPart.getId()));
+            pass.apply(bodyPartTransform, prefix + LimbTarget.bodyPartSelfId(bodyPart.getUid()));
         }
     }
 

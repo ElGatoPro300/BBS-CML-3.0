@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2 implemented ✅** (compile; in-game check pending), Ph3–Ph6 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph2b implemented ✅** (compile; in-game check pending), Ph3–Ph6 pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -115,6 +115,15 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - Strings (en/es): `add_to_body_part`, `pick_body_part`.
 - `phase_tooltip` no longer mentions the removed stack-index phase (reworded in all 22 locales).
 
+### 3.9 Ph2b implementation notes
+
+- `BodyPart#uid` (a `ValueString`, saved as `uid` in the part data) is the persistent id; `BodyPart#getId()` stays the list position because `ValueList` and the property-path code rely on it. `BodyPartManager#findByUid` looks a part up by it.
+- `addBodyPart` gives a part a new id (`p` + 8 hex characters) when it has none or a sibling already uses it, so paste and duplicate never share ids. `moveBodyPart` and `removeBodyPart` leave ids alone.
+- `BodyPartManager#fromData` assigns the old list position as id to parts without one (legacy data) without notifying listeners, so references written before this phase keep resolving. Generated ids are non-numeric and cannot collide with them.
+- Switched to the persistent id: `ModifierHostChain`, `ModifierPosePlayback` (`bp/<uid>/self`), `ModifierRegionDiscovery`, `UIFormTreeSelector`, `ModifierLimbTreeFiller`, `ModifierLimbTargetLabels`, `FilmModifierPlayback#findNestedSource`.
+- Not changed: `UIBoneTreeList#formNodes` and Replay binding property paths (positions).
+- Compatibility: an old build ignores the extra `uid` key (expected, not yet checked in game); if it re-saves the form the ids are lost and the new build falls back to positions, leaving stale targets as "Not found" rows without deleting data.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -140,7 +149,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph0** ✅ | **High** | Region model in `ModifierTrackListModel` + discovery; nested groups on the timeline (read-only: show, fold, keys editable, no drag or add yet). Film replay and state hosts. | A body-part Shake created in the form editor appears in its own group; its keys play back; root and context tracks unchanged. |
 | **Ph1** ✅ | **High** | Drag inside a group and refusal across groups; tree-wide unique ids (create, duplicate, paste, copy); order fingerprint and undo. | Reorder inside a group; cross-group drag refused; root ↔ context drag still works; duplicate form keeps ids unique. |
 | **Ph2** ✅ | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
-| **Ph2b** | **High** | **Stable body-part ids, before Ph3.** New persistent id on `BodyPart` (e.g. `uid`): generated on creation, saved in the form data, kept on move and remove, regenerated on paste / duplicate (like modifier ids). Files without it get ids on load. Switch every consumer that uses the position id: Limb targets and `targets/` / `phase/limb/` keys, region fold keys, `FilmModifierPlayback#findNestedSource`, `UIBoneTreeList#formNodes` attachment paths, `ModifierHostChain`. Property paths of Replay bindings keep positions. | Remove or reorder a body part: other parts keep their id and their modifier targets, keys and timeline groups; copy / paste gives a new id; old files load. |
+| **Ph2b** ✅ | **High** | **Stable body-part ids, before Ph3.** New persistent id on `BodyPart` (e.g. `uid`): generated on creation, saved in the form data, kept on move and remove, regenerated on paste / duplicate (like modifier ids). Files without it get ids on load. Switch every consumer that uses the position id: Limb targets and `targets/` / `phase/limb/` keys, region fold keys, `FilmModifierPlayback#findNestedSource`, `ModifierHostChain`. `UIBoneTreeList#formNodes` keeps the position id on purpose: its paths are matched against position-based property paths. Property paths of Replay bindings keep positions. | Remove or reorder a body part: other parts keep their id and their modifier targets, keys and timeline groups; copy / paste gives a new id; old files load. |
 | **Ph3** | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
 | **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths. | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |

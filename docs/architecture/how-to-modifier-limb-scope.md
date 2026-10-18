@@ -48,12 +48,11 @@ The Limbs section is split in two halves:
 [bp/<partId>/]* self            base transform of the form at the end of the chain
 ```
 
-- The chain lists `BodyPart#getId()` values from the owner down; an empty chain is
+- The chain lists `BodyPart#getUid()` values from the owner down; an empty chain is
   the owner form itself (`limb/head`, `self`).
 - `self` of the owner moves its root transform; `self` of a nested form moves the
   transform of its body part.
-- Body-part ids are positions in the parts list: **reordering or removing parts
-  can make a stored id point at another part**. This is a known limitation.
+- The chain uses each body part's **persistent id** (`BodyPart#getUid()`, saved with the form), so removing or reordering other parts does not change it. Parts saved before persistent ids existed get their old list position as id on load.
 - Keyframe channels carry the same id: `targets/<id>` (weights) and
   `phase/limb/<id>` (per-target phase extra, works for `self` too).
 - Text shown on the film timeline uses names: `Sword › head`, `Sword › Base transform`.
@@ -83,7 +82,7 @@ looks the same.
 
 ## Known limits
 
-- Stored ids use body-part positions (see above).
+- Replay bindings still address nested properties by list position (`0/transform`), so reordering body parts can retarget those.
 - Text for old or unresolved ids falls back to the raw id.
 - Only English and Spanish strings exist for the selector and the setting; other
   languages fall back to English.

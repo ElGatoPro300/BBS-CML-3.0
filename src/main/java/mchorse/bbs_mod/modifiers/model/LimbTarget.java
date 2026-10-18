@@ -13,7 +13,7 @@ import java.util.Objects;
  * [bp/&lt;partId&gt;/]* self           base transform of the form at the end of the chain
  * </pre>
  *
- * The chain lists {@code BodyPart#getId()} values from the owner form down to the
+ * The chain lists {@code BodyPart#getUid()} values from the owner form down to the
  * target form; an empty chain means the owner form itself.
  */
 public final class LimbTarget

@@ -108,7 +108,7 @@ public class UIFormTreeSelector extends UIElement
 
             if (child != null)
             {
-                this.collect(child, LimbTarget.childPrefix(prefix, part.getId()), depth + 1);
+                this.collect(child, LimbTarget.childPrefix(prefix, part.getUid()), depth + 1);
             }
         }
     }

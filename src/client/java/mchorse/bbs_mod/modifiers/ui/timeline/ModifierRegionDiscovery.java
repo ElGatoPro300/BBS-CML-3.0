@@ -43,7 +43,7 @@ public final class ModifierRegionDiscovery
                 continue;
             }
 
-            String childPrefix = LimbTarget.childPrefix(prefix, part.getId());
+            String childPrefix = LimbTarget.childPrefix(prefix, part.getUid());
 
             if (child.modifiers.size() > 0)
             {

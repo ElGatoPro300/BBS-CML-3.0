@@ -3,7 +3,6 @@ package mchorse.bbs_mod.modifiers.ui.limb;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.ui.UIKeys;
 
 import java.util.ArrayList;
@@ -57,8 +56,8 @@ public final class ModifierLimbTargetLabels
 
     private static Form childForm(Form parent, String partId)
     {
-        BaseValue value = parent.parts.get(partId);
+        BodyPart part = parent.parts.findByUid(partId);
 
-        return value instanceof BodyPart part ? part.getForm() : null;
+        return part == null ? null : part.getForm();
     }
 }

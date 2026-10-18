@@ -8,7 +8,6 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
-import mchorse.bbs_mod.settings.values.base.BaseValue;
 
 import java.util.Objects;
 
@@ -210,39 +209,24 @@ public final class FilmModifierPlayback
                 continue;
             }
 
-            applyTree(nestedTarget, findNestedSource(source, part.getId()), replay, tick);
+            applyTree(nestedTarget, findNestedSource(source, part.getUid()), replay, tick);
         }
     }
 
     /**
-     * Resolves the parallel nested form on {@code source}. BodyPartManager syncs
-     * ids to list indices ({@code "0"}, {@code "1"}, …), so {@link
-     * mchorse.bbs_mod.settings.values.core.ValueList#get(String)} matches by
-     * index string; also falls back to an id equality scan.
+     * Resolves the parallel nested form on {@code source} by the body part's
+     * persistent id, so removing or moving other parts cannot mismatch them.
      */
-    private static Form findNestedSource(Form source, String partId)
+    private static Form findNestedSource(Form source, String partUid)
     {
-        if (source == null || partId == null)
+        if (source == null || partUid == null)
         {
             return null;
         }
 
-        BaseValue raw = source.parts.get(partId);
+        BodyPart sourcePart = source.parts.findByUid(partUid);
 
-        if (raw instanceof BodyPart sourcePart)
-        {
-            return sourcePart.getForm();
-        }
-
-        for (BodyPart candidate : source.parts.getAllTyped())
-        {
-            if (partId.equals(candidate.getId()))
-            {
-                return candidate.getForm();
-            }
-        }
-
-        return null;
+        return sourcePart == null ? null : sourcePart.getForm();
     }
 
     private static void syncFormModifiers(Form target, Form source)

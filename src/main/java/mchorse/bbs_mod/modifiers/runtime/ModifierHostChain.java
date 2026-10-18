@@ -41,7 +41,7 @@ public final class ModifierHostChain
 
         for (int i = 0; i < this.ids.length; i++)
         {
-            this.ids[i] = parts.get(i).getId();
+            this.ids[i] = parts.get(i).getUid();
         }
     }
 
@@ -83,7 +83,7 @@ public final class ModifierHostChain
 
         for (BodyPart part : reversedParts)
         {
-            ids.add(part.getId());
+            ids.add(part.getUid());
         }
 
         return new ModifierHostChain(reversedOwners, reversedParts, buildPrefixes(ids));
@@ -148,7 +148,7 @@ public final class ModifierHostChain
         {
             BodyPart part = this.parts.get(k);
 
-            if (current == null || current.getParent() != part || !part.getId().equals(this.ids[k]))
+            if (current == null || current.getParent() != part || !part.getUid().equals(this.ids[k]))
             {
                 return false;
             }

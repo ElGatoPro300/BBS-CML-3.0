@@ -183,7 +183,7 @@ public final class ModifierLimbTreeFiller
         {
             if (part.getForm() != null)
             {
-                collectResolved(part.getForm(), LimbTarget.childPrefix(prefix, part.getId()), out);
+                collectResolved(part.getForm(), LimbTarget.childPrefix(prefix, part.getUid()), out);
             }
         }
     }
