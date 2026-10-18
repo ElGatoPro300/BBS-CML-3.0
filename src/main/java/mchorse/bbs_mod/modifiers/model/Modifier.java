@@ -19,6 +19,14 @@ public abstract class Modifier extends ValueGroup
     public final ValueString instanceId = new ValueString("instance_id", UUID.randomUUID().toString());
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
     public final ValueFloat envelope = new ValueFloat("envelope", 1F, 0F, 1F);
+    /**
+     * Order anchor, read only for context-owned modifiers: instance id of the
+     * form modifier this one runs right before (empty = none). See
+     * {@link mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder}.
+     */
+    public final ValueString runsBefore = new ValueString("runs_before", "");
+    /** Fallback anchor: the form modifier this one runs right after, used when {@link #runsBefore} no longer resolves. */
+    public final ValueString runsAfter = new ValueString("runs_after", "");
     public final ModifierTargetFilter targetFilter = new ModifierTargetFilter("target");
     /**
      * Transform-channel mask for DATA-style modifiers. Always persisted; UI is
@@ -40,6 +48,8 @@ public abstract class Modifier extends ValueGroup
         this.add(this.instanceId);
         this.add(this.enabled);
         this.add(this.envelope);
+        this.add(this.runsBefore);
+        this.add(this.runsAfter);
         this.add(this.targetFilter);
         this.add(this.componentMask);
         this.add(this.replayBindings);

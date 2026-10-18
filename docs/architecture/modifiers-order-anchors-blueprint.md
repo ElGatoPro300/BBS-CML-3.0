@@ -1,6 +1,6 @@
 # Modifiers — Interleaved evaluation order (anchors) and timeline undo
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes, compile-verified); O1–O5 pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18, §7).** **O0 ✅** (undo of timeline structural writes), **O1 ✅** (anchor values + merge); O2–O5 pending. Compile-verified, not checked in game.  
 > **Related:** [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) (4i / 4l: form stack then context stack),  
 > [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md),  
 > [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (ownership)
@@ -96,7 +96,7 @@ One phase per request; each compiles and is checked in game before the next.
 | Phase | Reasoning | Content | Check in game |
 |-------|-----------|---------|---------------|
 | **O0** ✅ | **Medium** (raise to high if the cause is not the marker order) | Undo / redo of the existing timeline structural writes: reproduce, confirm the cause (§3.4), fix with marker-first and one batched write. No new feature. | Drag a track, add, remove, promote, nested reorder: each is undone and redone in one step. |
-| **O1** | **Medium** | `runsBefore` value + `ModifierEvaluationOrder.merge`, with an isolated run for the ordering cases. No consumer uses it yet. | No behaviour change; merge unit-checked. |
+| **O1** ✅ | **Medium** | `runsBefore` value + `ModifierEvaluationOrder.merge`, with an isolated run for the ordering cases. No consumer uses it yet. | No behaviour change; merge unit-checked. |
 | **O2** | **Medium** | Switch `ModifierPosePlayback` and `ModifierReplayOverlay` to the merged order. | Results identical without anchors; with a hand-set anchor the film modifier runs before that form modifier. |
 | **O3** | **High** | Timeline: visible list from the merge, drag edits anchors (never ownership), region headers, one undo step per drop. | Drag a film track above a form track: it stays a film track, order changes, Ctrl+Z restores it. |
 | **O4** | **Medium** | *Move to form* / *Move to film* actions; promotion, bake and nested handling carry or clear anchors; strings (en / es). | Both actions keep keys and tell the user; undoable. |
@@ -110,6 +110,12 @@ One phase per request; each compiles and is checked in game before the next.
 - **Fix:** `ModifierTimelineHost#editForm(Runnable)` (default: just run). `FilmHost` brackets the write with `replay.form.preNotify/postNotify(FLAG_UNMERGEABLE)` so the undo handler snapshots the form change as one unmergeable step. Clip workspace and missing replay run the write plain.
 - **Wrapped writes:** header drag commit (`ModifierTrackHeaderChrome#setWriteGuard`), context-menu Move up/down (stack and nested region), *Add to form base*, remove, nested remove, nested add.
 - **Known limits (follow-up):** an empty undo entry can appear when a wrapped write is a no-op; inspector edits of form-owned modifier values and edits that strip instances from other replays' forms are not captured; the animation-state host relies on the form editor undo.
+
+### O1 implementation notes ✅
+
+- `Modifier#runsBefore` / `runsAfter` (`ValueString`, keys `runs_before` / `runs_after`, default empty), serialized with the modifier.
+- `runtime/ModifierEvaluationOrder.merge(formStack, contextStack)` (also a `List` overload): context modifiers go to the slot before the `runsBefore` form modifier, else after the `runsAfter` one, else at the end; ties keep context order; context copies whose id is also in the form stack are skipped. No consumer calls it yet.
+- Isolated run (10 cases: no anchors, before middle/first, after fallback, both missing, ties, after last, duplicate id, null stacks) passed.
 
 ## 6. Edge cases
 

@@ -39,7 +39,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md) | Blender-style sequential compose (order-dependent DATA); plan **4l** |
 | [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) | Limb scope: form-tree selector, unified target paths, ancestor playback, golden-angle removal; **Done, Ph0–Ph5 ✅** |
 | [modifiers-nested-body-part-tracks-blueprint.md](modifiers-nested-body-part-tracks-blueprint.md) | Body-part modifier tracks on the film/state timeline (groups by host, drag rules, promotion with retargeting, nested Replay scope); **complete: Ph0–Ph6, Ph2b, Ph4b, Ph6b ✅ (in-game check pending)** |
-| [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) | Interleaved form / film evaluation order via anchors (`runsBefore`), explicit owner moves, timeline undo / redo; **signed off; O0 ✅ (timeline undo), O1–O5 pending** |
+| [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) | Interleaved form / film evaluation order via anchors (`runsBefore`), explicit owner moves, timeline undo / redo; **signed off; O0 ✅ (timeline undo), O1 ✅ (anchor values + merge), O2–O5 pending** |
 | [modifiers-keyed-component-mask-blueprint.md](modifiers-keyed-component-mask-blueprint.md) | Keyed mask + dual scope weights + multi-track common chrome; **signed off** |
 | [modifiers-track-fold-unify-blueprint.md](modifiers-track-fold-unify-blueprint.md) | Fold = package UI; always multi-track / `expanded/` bank |
 | [bone-remap-pose-keyframes.md](bone-remap-pose-keyframes.md) | Bone/limb rename remap for pose keyframes |
