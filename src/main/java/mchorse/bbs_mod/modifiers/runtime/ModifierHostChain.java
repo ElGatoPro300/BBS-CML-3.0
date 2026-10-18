@@ -31,6 +31,10 @@ public final class ModifierHostChain
     /* prefixes[k] leads from ancestors[k] to the host; the last entry is "". */
     private final String[] prefixes;
     private final String[] ids;
+    /* List positions of the same parts, root first; property paths use these. */
+    private final String[] positions;
+    /* positionPaths[k] = positions from ancestors[k] to the host ("1/0/"); last is "". */
+    private final String[] positionPaths;
 
     private ModifierHostChain(List<Form> ancestors, List<BodyPart> parts, String[] prefixes)
     {
@@ -38,10 +42,19 @@ public final class ModifierHostChain
         this.parts = parts;
         this.prefixes = prefixes;
         this.ids = new String[parts.size()];
+        this.positions = new String[parts.size()];
+        this.positionPaths = new String[parts.size() + 1];
+        this.positionPaths[parts.size()] = "";
 
         for (int i = 0; i < this.ids.length; i++)
         {
             this.ids[i] = parts.get(i).getUid();
+            this.positions[i] = parts.get(i).getId();
+        }
+
+        for (int i = this.ids.length - 1; i >= 0; i--)
+        {
+            this.positionPaths[i] = this.positions[i] + "/" + this.positionPaths[i + 1];
         }
     }
 
@@ -148,7 +161,8 @@ public final class ModifierHostChain
         {
             BodyPart part = this.parts.get(k);
 
-            if (current == null || current.getParent() != part || !part.getUid().equals(this.ids[k]))
+            if (current == null || current.getParent() != part || !part.getUid().equals(this.ids[k])
+                || !part.getId().equals(this.positions[k]))
             {
                 return false;
             }
@@ -164,6 +178,15 @@ public final class ModifierHostChain
         }
 
         return current != null && !(current.getParent() instanceof BodyPart);
+    }
+
+    /**
+     * Position path from ancestor {@code index} to the host (e.g. {@code 1/0/}),
+     * the format of form property paths; {@code depth()} is the host (empty).
+     */
+    public String positionPathFrom(int index)
+    {
+        return this.positionPaths[index];
     }
 
     public int depth()

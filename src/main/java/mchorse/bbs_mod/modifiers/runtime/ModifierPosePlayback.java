@@ -188,13 +188,13 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
-                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), false, context, maps, tick
+                chain.ancestor(i).modifiers, null, chain.prefixFrom(i), chain.positionPathFrom(i), context, maps, tick
             );
         }
 
         walkStack(
             formTransform, pose, bodyPartTransform, bodyPart,
-            form.modifiers, null, "", true, context, maps, tick
+            form.modifiers, null, "", "", context, maps, tick
         );
 
         /* The context stack is owned by the root form of the tree. */
@@ -202,13 +202,13 @@ public final class ModifierPosePlayback
 
         walkStack(
             formTransform, pose, bodyPartTransform, bodyPart,
-            contextModifiers, owner.modifiers, chain.prefixFrom(0), true, context, maps, tick
+            contextModifiers, owner.modifiers, chain.prefixFrom(0), chain.positionPathFrom(0), context, maps, tick
         );
     }
 
     /**
      * @param prefix        body-part chain from the stack owner to the host ({@code ""} for the owner)
-     * @param replayBindings whether Replay pose bindings of this stack apply (not for ancestor stacks)
+     * @param positionPath   position path from the stack owner to the host (for pose-binding paths)
      */
     private static void walkStack(
         Transform formTransform,
@@ -218,7 +218,7 @@ public final class ModifierPosePlayback
         ModifierStack stack,
         ModifierStack skipIfAlsoIn,
         String prefix,
-        boolean replayBindings,
+        String positionPath,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float tick
@@ -243,7 +243,7 @@ public final class ModifierPosePlayback
 
             /* Independent scope weights: Replay overlay and Form/Limb MTI may
              * both apply when their weights are non-zero (crossfade). */
-            if (replayBindings && pose != null)
+            if (pose != null)
             {
                 ModifierReplayShakeSample replaySample = ModifierReplayShakeSample.resolve(
                     shake, context, maps, tick
@@ -252,7 +252,7 @@ public final class ModifierPosePlayback
                 if (replaySample != null)
                 {
                     ModifierReplayOverlay.applyPoseBindings(
-                        pose, shake, replaySample, context, maps, tick
+                        pose, shake, replaySample, context, maps, tick, positionPath
                     );
                 }
             }

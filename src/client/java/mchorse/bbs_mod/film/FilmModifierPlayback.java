@@ -60,7 +60,16 @@ public final class FilmModifierPlayback
             return;
         }
 
-        applyTree(form, replay.form.get(), replay, tick);
+        armTree(form, replay.form.get(), replay, tick);
+
+        /* Once, at the root: nested forms are walked by the overlay itself. */
+        ModifierReplayOverlay.applyPropertyOverlays(
+            form,
+            ModifierKeyframeContext.FILM_REPLAY,
+            replay.modifierKeyframes,
+            tick,
+            replay.contextModifiers
+        );
     }
 
     /**
@@ -173,7 +182,7 @@ public final class FilmModifierPlayback
         return form == null ? null : form.modifiers;
     }
 
-    private static void applyTree(Form target, Form source, Replay replay, float tick)
+    private static void armTree(Form target, Form source, Replay replay, float tick)
     {
         if (target == null)
         {
@@ -191,14 +200,6 @@ public final class FilmModifierPlayback
             tick,
             replay.contextModifiers
         );
-        /* Numeric/shape-key Replay overlays after property keyframes this frame. */
-        ModifierReplayOverlay.applyPropertyOverlays(
-            target,
-            ModifierKeyframeContext.FILM_REPLAY,
-            replay.modifierKeyframes,
-            tick,
-            replay.contextModifiers
-        );
 
         for (BodyPart part : target.parts.getAllTyped())
         {
@@ -209,7 +210,7 @@ public final class FilmModifierPlayback
                 continue;
             }
 
-            applyTree(nestedTarget, findNestedSource(source, part.getUid()), replay, tick);
+            armTree(nestedTarget, findNestedSource(source, part.getUid()), replay, tick);
         }
     }
 

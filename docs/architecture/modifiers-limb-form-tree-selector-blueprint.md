@@ -86,7 +86,7 @@ Notes:
 ### Ph3 implementation notes
 
 - `ModifierHostChain` (domain) resolves a host's ancestors (root first) and the `bp/<id>/…/` prefix from each ancestor down to the host; non-nested hosts share one empty instance. Renderers needed no change: they already pass `this.form`, whose parent links give the chain.
-- `ModifierPosePlayback.applyOrdered` walks ancestors' stacks (outermost first), the host's own stack, then the context stack (owned by the root form; deduplicated against the root's `form.modifiers`). Ancestor stacks skip Replay pose bindings.
+- `ModifierPosePlayback.applyOrdered` walks ancestors' stacks (outermost first), the host's own stack, then the context stack (owned by the root form; deduplicated against the root's `form.modifiers`). (Ph4 later made ancestor stacks evaluate Replay pose bindings too, with a path check; see the body-part tracks blueprint.)
 - A target id is `prefix + limb/<bone>` for pose bones, `prefix + bp/<id>/self` for a body part's base transform, and `self` for the owner's own base transform (`formTransform`). Form scope applies to the owner form only.
 - `ModifierPlaybackFrame.shouldApply` also returns true when an ancestor owns modifiers, so a nested form with no modifiers of its own still gets moved.
 - Without keyed weights (`maps == null`) a prefixed stack is skipped when none of its targets starts with the prefix.

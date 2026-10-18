@@ -55,6 +55,8 @@ public final class ModifierReplayOverlay
         "extra1_x", "extra1_y", "extra2_x", "extra2_y"
     );
 
+    private static final String[] POSE_LEAVES = {"pose", "pose_overlay"};
+
     private ModifierReplayOverlay()
     {
     }
@@ -191,6 +193,11 @@ public final class ModifierReplayOverlay
     /**
      * After form properties are applied for this tick, overlay numeric / shape-key
      * / bool / int Replay bindings onto runtime values.
+     *
+     * <p>{@code form} is the root of the tree. Every form walks its own stack with
+     * paths relative to itself; the context stack belongs to the root, so it is
+     * walked once, with paths relative to the root (they can reach nested forms,
+     * e.g. {@code 0/transform}).
      */
     public static void applyPropertyOverlays(
         Form form,
@@ -205,18 +212,40 @@ public final class ModifierReplayOverlay
             return;
         }
 
+        applyFormOverlays(form, contextModifiers, context, maps, tick);
+    }
+
+    private static void applyFormOverlays(
+        Form form,
+        ModifierStack contextModifiers,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
         walkPropertyStack(form, form.modifiers, null, context, maps, tick);
-        walkPropertyStack(form, contextModifiers, form.modifiers, context, maps, tick);
+
+        if (contextModifiers != null)
+        {
+            walkPropertyStack(form, contextModifiers, form.modifiers, context, maps, tick);
+        }
 
         for (BodyPart part : form.parts.getAllTyped())
         {
-            applyPropertyOverlays(part.getForm(), context, maps, tick, contextModifiers);
+            if (part.getForm() != null)
+            {
+                applyFormOverlays(part.getForm(), null, context, maps, tick);
+            }
         }
     }
 
     /**
      * Pose-track Replay bindings onto an ephemeral pose copy (shared mask for
      * all selected bones; multi-binding additive).
+     *
+     * @param hostPath position path from the stack owner to the form that owns
+     *                 {@code pose} ({@code ""} for the owner itself); only
+     *                 bindings addressing that form's pose apply
      */
     public static void applyPoseBindings(
         Pose pose,
@@ -224,7 +253,8 @@ public final class ModifierReplayOverlay
         ModifierReplayShakeSample sample,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick
+        float tick,
+        String hostPath
     )
     {
         if (pose == null || shake == null || sample == null || pose.transforms.isEmpty())
@@ -245,7 +275,7 @@ public final class ModifierReplayOverlay
                 continue;
             }
 
-            if (!matchesPoseTargetPath(binding.targetPath.get()))
+            if (!matchesPoseTargetPath(binding.targetPath.get(), hostPath))
             {
                 continue;
             }
@@ -507,17 +537,29 @@ public final class ModifierReplayOverlay
             : type.getDefaultComponentMask();
     }
 
-    public static boolean matchesPoseTargetPath(String path)
+    /**
+     * Whether {@code path} addresses the pose of the form at {@code hostPath}
+     * (position path from the stack owner, {@code ""} for the owner). An empty
+     * path means the owner's own pose.
+     */
+    public static boolean matchesPoseTargetPath(String path, String hostPath)
     {
+        String prefix = hostPath == null ? "" : hostPath;
+
         if (path == null || path.isEmpty())
         {
-            return true;
+            return prefix.isEmpty();
         }
 
-        return "pose".equals(path)
-            || "pose_overlay".equals(path)
-            || path.endsWith("/pose")
-            || path.endsWith("/pose_overlay");
+        for (String leaf : POSE_LEAVES)
+        {
+            if (path.equals(prefix + leaf))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static void walkNumericTrackDeltas(

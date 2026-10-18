@@ -1,6 +1,6 @@
 # Modifiers — Body-part modifier tracks on the film / state timeline
 
-> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph3 + Ph2b implemented ✅** (compile; in-game check pending), Ph4–Ph6b pending.  
+> **Status:** **Blueprint signed off (product answers 2026-10-18)** — **Ph0–Ph4 + Ph2b implemented ✅** (compile; in-game check pending), Ph4b–Ph6b pending.  
 > **Related:** [modifiers-limb-form-tree-selector-blueprint.md](modifiers-limb-form-tree-selector-blueprint.md) (target ids, ancestor playback),  
 > [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md),  
 > [modifiers-sequential-composition-blueprint.md](modifiers-sequential-composition-blueprint.md),  
@@ -135,6 +135,14 @@ A small domain helper retargets a modifier clone to a chain prefix:
 - New strings (en/es): `promoted_scope_keys_dropped`, `removed_keys_cleared`; `promoted_to_context` is reused.
 - Re-keying was checked with an isolated run (target / phase / scope cases); the UI flow is not verified in game yet.
 
+### 3.11 Ph4 implementation notes
+
+- `ModifierReplayOverlay#applyPropertyOverlays` takes the **root** form: each form walks its own stack with paths relative to itself, and the context stack is walked **once, at the root**, with root-relative paths (`0/transform` reaches a child). It no longer re-applies by name to same-named properties of nested forms.
+- `FilmModifierPlayback#apply` now arms the whole tree (`armTree`: stack sync + playback frames) and calls the overlay **once**. Before, `applyTree` also called it for every nested form on top of the overlay's own recursion, so nested forms were overlaid several times per frame.
+- Pose bindings: `matchesPoseTargetPath(path, hostPath)` accepts `pose` / `pose_overlay` only when the path prefix equals the host's **position path** from the stack owner (`ModifierHostChain#positionPathFrom`, cached and revalidated against positions as well as uids). An empty path means the owner's own pose. Ancestor stacks now evaluate their pose bindings too, with their own position path, so a root binding `1/pose` reaches child 1's pose; before, any `…/pose` binding applied to every pose that was drawn.
+- Behaviour changes to remember: context bindings stop reaching same-named properties of nested forms by name; nested-form properties are overlaid once instead of once per depth; pose bindings stop applying to unrelated forms.
+- Not touched: entity-channel (`NUMERIC_TRACK`) overlays, the replay's own property tracks, `FormProperties`, the state editor. The matcher was checked in an isolated run; film and state playback are not verified in game.
+
 ---
 
 ## 4. Impact (Phase 0)
@@ -162,7 +170,7 @@ One phase per request; each compiles with `./gradlew compileClientJava` and is c
 | **Ph2** ✅ | **Medium** | "Add to a body part…" menu + picker, creation in the nested stack, Form and Limb scopes. Strings en/es. | Menu hidden without body parts; modifier created on the chosen part; Limbs selector rooted at that part. |
 | **Ph2b** ✅ | **High** | **Stable body-part ids, before Ph3.** New persistent id on `BodyPart` (e.g. `uid`): generated on creation, saved in the form data, kept on move and remove, regenerated on paste / duplicate (like modifier ids). Files without it get ids on load. Switch every consumer that uses the position id: Limb targets and `targets/` / `phase/limb/` keys, region fold keys, `FilmModifierPlayback#findNestedSource`, `ModifierHostChain`. `UIBoneTreeList#formNodes` keeps the position id on purpose: its paths are matched against position-based property paths. Property paths of Replay bindings keep positions. | Remove or reorder a body part: other parts keep their id and their modifier targets, keys and timeline groups; copy / paste gives a new id; old files load. |
 | **Ph3** ✅ | **High** | Promotion on remove with retargeting (Form/Limb) and key re-prefixing; notification; no-keys delete. | Remove a keyed nested Shake: it moves to context, moves the same bones, keys keep working; unkeyed one just disappears. |
-| **Ph4** | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
+| **Ph4** ✅ | **High** | Context property overlays absolute from the root; pose-binding path check. Behaviour-change note in docs. | Context binding on the root no longer moves same-named nested properties; existing root bindings unchanged. |
 | **Ph4b** | **Medium–high** | **Stable Replay-binding paths (level 1), before Ph5.** Helper that converts between positional property paths and stable ones (body-part segments as persistent ids), used by every `targetPath` consumer; new bindings store stable paths; old positional ones still resolve. Includes the pose-binding path format. | Create a property binding on a body part, remove / reorder other parts: the binding keeps its part; open an older film: bindings still resolve. |
 | **Ph5** | **High** | Replay scope for body-part modifiers (FORM_VALUE + POSE_TRACK, no NUMERIC_TRACK); promotion retargets binding paths by prefixing the id chain (needs Ph4b). | Nested Replay Shake works keyed; promote keeps the same effect on the same property. |
 | **Ph6b** | **Medium** | **Re-link orphans** (after Ph4b and Ph5, reuses their path rewriting). Limbs: context action on a red row (and a bulk variant) to replace its prefix with the form picked in the tree, renaming the matching `targets/<id>` and `phase/limb/<id>` keys; only ids whose bone / `self` exists on the new part are rewritten. Replay: "Choose again" on an unresolved binding row, reusing the property selector and swapping the prefix. | Delete a body part, add an identical one, re-link: targets, keys and bindings follow; ones whose names differ stay red. |
