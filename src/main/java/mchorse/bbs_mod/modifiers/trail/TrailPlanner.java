@@ -1,0 +1,163 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Decides, for one tick, which instances a Trail draws and what each one shows:
+ * the time it represents, its opacity, whether it exists yet, and its per-copy
+ * values (shadow, anchor, offsets, scale), after the keys and the Variables
+ * rules. Instance 0 is the original (index 0 of {@code count = copies + 1}).
+ *
+ * <p><b>Follow mode</b> (default): copy {@code k} shows the form at
+ * {@code tick - k * delay}; opacity follows the curve over {@code k / copies}.</p>
+ *
+ * <p><b>Freeze mode</b> (the host's keyed switch, read at the instant the copy
+ * would represent when following): copy {@code k} is the snapshot taken at
+ * {@code (floor(tick / X) - (k - 1)) * X}, kept where it was taken; its opacity
+ * follows the curve over its age ({@code age / (copies * X)}), so it fades
+ * continuously and the oldest vanishes. Because the switch is read per copy at
+ * its own instant, copies that existed before a change keep their mode and new
+ * ones use the new one. No extra state is kept: everything is a function of the
+ * tick and the keys.</p>
+ *
+ * <p>A copy whose time is before {@code host.firstTick()} is hidden; once it
+ * has a past it fades in over {@code fadeIn} ticks. Zero-UI.</p>
+ */
+public final class TrailPlanner
+{
+    private TrailPlanner()
+    {
+    }
+
+    /** Opacity of a copy at {@code u} (0 newest, 1 oldest) along the curve, between 1 and the minimum. */
+    public static double opacity(TrailSettings settings, double u)
+    {
+        IInterp interp = Interpolations.MAP.getOrDefault(settings.interpolation(), Interpolations.LINEAR);
+        double curve = interp.interpolate(0D, 1D, clamp(u));
+        double min = clamp(settings.minOpacity());
+
+        return settings.reverseOpacity() ? min + (1D - min) * curve : 1D - (1D - min) * curve;
+    }
+
+    public static List<TrailInstance> plan(TrailSettings settings, TrailHost host, double tick)
+    {
+        return plan(settings, host, tick, InstanceContext.ROOT);
+    }
+
+    /**
+     * @param parent context of an outer generator ({@link InstanceContext#ROOT} when none)
+     */
+    public static List<TrailInstance> plan(TrailSettings settings, TrailHost host, double tick, InstanceContext parent)
+    {
+        int copies = Math.max(0, settings.copies());
+        int count = copies + 1;
+        List<TrailInstance> instances = new ArrayList<>(count);
+
+        instances.add(original(parent, count, tick));
+
+        for (int k = 1; k <= copies; k++)
+        {
+            instances.add(copy(settings, host, tick, parent, k, copies, count));
+        }
+
+        return instances;
+    }
+
+    private static TrailInstance original(InstanceContext parent, int count, double tick)
+    {
+        return new TrailInstance(
+            0, false, tick, true, 1D, true, 0, 0D, 0D, 0D, 1D, 1D, 1D,
+            InstanceContext.builder(parent, 0, count).build()
+        );
+    }
+
+    private static TrailInstance copy(
+        TrailSettings settings,
+        TrailHost host,
+        double tick,
+        InstanceContext parent,
+        int k,
+        int copies,
+        int count
+    )
+    {
+        double delay = k * Math.max(0D, settings.delay());
+        boolean frozen = settings.freezeInterval() > 0D && host.freezeAt(tick - delay);
+        double offset;
+        double u;
+
+        if (frozen)
+        {
+            double interval = settings.freezeInterval();
+            double snapshot = (Math.floor(tick / interval) - (k - 1)) * interval;
+
+            offset = tick - snapshot;
+            u = clamp(offset / (copies * interval));
+        }
+        else
+        {
+            offset = delay;
+            u = (double) k / copies;
+        }
+
+        double alpha = opacity(settings, u);
+        InstanceContext base = InstanceContext.builder(parent, k, count)
+            .timeOffset(offset)
+            .alpha(alpha)
+            .set(TrailVariables.OPACITY.id(), alpha)
+            .set(TrailVariables.DELAY.id(), offset)
+            .set(TrailVariables.SHADOW.id(), settings.shadows() ? 1D : 0D)
+            .set(TrailVariables.ANCHOR.id(), settings.anchor())
+            .build();
+        ModifierOverrides overrides = host.overrides(base, tick);
+        String generator = host.generatorId();
+        double opacity = clamp(value(base, overrides, generator, TrailVariables.OPACITY));
+        double finalDelay = value(base, overrides, generator, TrailVariables.DELAY);
+        double time = tick - finalDelay;
+        boolean visible = time >= host.firstTick();
+        double ramp = settings.fadeIn() > 0D ? clamp((time - host.firstTick()) / settings.fadeIn()) : (visible ? 1D : 0D);
+        double finalAlpha = visible ? opacity * ramp : 0D;
+        boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
+        int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
+        double ox = value(base, overrides, generator, TrailVariables.OFFSET_X);
+        double oy = value(base, overrides, generator, TrailVariables.OFFSET_Y);
+        double oz = value(base, overrides, generator, TrailVariables.OFFSET_Z);
+        double sx = value(base, overrides, generator, TrailVariables.SCALE_X);
+        double sy = value(base, overrides, generator, TrailVariables.SCALE_Y);
+        double sz = value(base, overrides, generator, TrailVariables.SCALE_Z);
+        InstanceContext context = InstanceContext.builder(parent, k, count)
+            .timeOffset(finalDelay)
+            .alpha(finalAlpha)
+            .set(TrailVariables.OPACITY.id(), opacity)
+            .set(TrailVariables.DELAY.id(), finalDelay)
+            .set(TrailVariables.SHADOW.id(), shadow ? 1D : 0D)
+            .set(TrailVariables.ANCHOR.id(), anchor)
+            .set(TrailVariables.OFFSET_X.id(), ox)
+            .set(TrailVariables.OFFSET_Y.id(), oy)
+            .set(TrailVariables.OFFSET_Z.id(), oz)
+            .set(TrailVariables.SCALE_X.id(), sx)
+            .set(TrailVariables.SCALE_Y.id(), sy)
+            .set(TrailVariables.SCALE_Z.id(), sz)
+            .build();
+
+        return new TrailInstance(k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context);
+    }
+
+    private static double value(InstanceContext base, ModifierOverrides overrides, String generator, ExposedVariable variable)
+    {
+        return ModifierParamResolver.resolveInstanceValue(base, overrides, generator, variable);
+    }
+
+    private static double clamp(double value)
+    {
+        return Math.max(0D, Math.min(1D, value));
+    }
+}

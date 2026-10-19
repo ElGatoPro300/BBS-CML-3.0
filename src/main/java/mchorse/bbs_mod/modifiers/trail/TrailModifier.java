@@ -1,0 +1,183 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.IInstanceGenerator;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
+import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
+import mchorse.bbs_mod.resources.Link;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+
+import java.util.function.BiFunction;
+
+/**
+ * Generator that draws the form again as delayed, fading copies (or, in freeze
+ * mode, as fading snapshots). The modifiers before it shape the state that is
+ * copied; the ones after it run once per instance (original included). The
+ * planning, history and time model live in {@link TrailPlanner},
+ * {@link TrailHistory} and {@link TrailSampler}; rendering is an adapter.
+ */
+public class TrailModifier extends Modifier implements IInstanceGenerator
+{
+    /** Copies besides the original. Not keyed (an integer channel). */
+    public final ValueInt copies = new ValueInt("copies", 4, 0, 1000);
+    /** Ticks each copy lags behind the previous one. */
+    public final ValueFloat delay = new ValueFloat("delay", 2F, 0F, 10000F);
+    /** Opacity of the last copy. */
+    public final ValueFloat minOpacity = new ValueFloat("min_opacity", 0.1F, 0F, 1F);
+    public final ValueString interpolation = new ValueString("interpolation", "linear");
+    /** The oldest copies are the most opaque. */
+    public final ValueBoolean reverseOpacity = new ValueBoolean("reverse_opacity", false);
+    /** Freeze mode: copies are snapshots (animatable, held between keys). */
+    public final ValueBoolean freeze = new ValueBoolean("freeze", false);
+    public final ValueFloat freezeInterval = new ValueFloat("freeze_interval", 10F, 0F, 10000F);
+    /** Default {@link TrailAnchor} index of frozen copies. */
+    public final ValueInt anchor = new ValueInt("anchor", 0, 0, 2);
+    public final ValueBoolean shadows = new ValueBoolean("shadows", false);
+    public final ValueFloat fadeIn = new ValueFloat("fade_in", 4F, 0F, 10000F);
+    /** Scope Form: also copy the body parts of the form. */
+    public final ValueBoolean propagate = new ValueBoolean("propagate", true);
+    /** Modifiers after the Trail evaluate at the copy's own time instead of the current tick. */
+    public final ValueBoolean laterUseCopyTime = new ValueBoolean("later_use_copy_time", false);
+
+    public TrailModifier()
+    {
+        this.add(this.copies);
+        this.add(this.delay);
+        this.add(this.minOpacity);
+        this.add(this.interpolation);
+        this.add(this.reverseOpacity);
+        this.add(this.freeze);
+        this.add(this.freezeInterval);
+        this.add(this.anchor);
+        this.add(this.shadows);
+        this.add(this.fadeIn);
+        this.add(this.propagate);
+        this.add(this.laterUseCopyTime);
+    }
+
+    @Override
+    public Link getType()
+    {
+        return TrailModifierType.ID;
+    }
+
+    @Override
+    public void evaluate(ModifierContext context)
+    {
+    }
+
+    /**
+     * Parameters at a tick: keyed values (with the Variables rules in force on
+     * the host) for the animatable ones, the stored value for the rest.
+     */
+    public TrailSettings settings(ModifierKeyframeContext keyContext, ModifierKeyframeMaps maps, float tick)
+    {
+        String id = this.instanceId.get();
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+        int copies = this.copies.get();
+
+        if (overrides != null && overrides.has(id, "copies"))
+        {
+            copies = (int) Math.round(overrides.apply(id, "copies", ExposedVariable.ValueType.INT, copies));
+        }
+
+        return new TrailSettings(
+            Math.max(0, copies),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
+            this.interpolation.get(),
+            ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "freeze_interval", tick, this.freezeInterval.get()),
+            this.anchor.get(),
+            this.shadows.get(),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get())
+        );
+    }
+
+    /**
+     * Host for the planner: the keyed freeze switch read at any instant, and the
+     * rule overrides per copy.
+     *
+     * @param firstTick first time the form existed
+     * @param overrides evaluates the rules for a copy's context and a tick, or {@code null}
+     */
+    public TrailHost host(
+        double firstTick,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        BiFunction<InstanceContext, Double, ModifierOverrides> overrides
+    )
+    {
+        return new TrailHost()
+        {
+            @Override
+            public double firstTick()
+            {
+                return firstTick;
+            }
+
+            @Override
+            public boolean freezeAt(double time)
+            {
+                return ModifierParamResolver.resolveBoolean(
+                    keyContext, maps, null, TrailModifier.this.instanceId.get(), "freeze", (float) time, TrailModifier.this.freeze.get()
+                );
+            }
+
+            @Override
+            public String generatorId()
+            {
+                return TrailModifier.this.instanceId.get();
+            }
+
+            @Override
+            public ModifierOverrides overrides(InstanceContext base, double tick)
+            {
+                return overrides == null ? null : overrides.apply(base, tick);
+            }
+        };
+    }
+
+    @Override
+    public int getInstanceCount()
+    {
+        return Math.max(0, this.copies.get()) + 1;
+    }
+
+    /**
+     * Follow-mode defaults from the stored parameters (no keys, no rules), for
+     * walks that only need contexts. {@link TrailPlanner} is the authority.
+     */
+    @Override
+    public void configureInstance(InstanceContext.Builder instance)
+    {
+        if (instance.index() == 0)
+        {
+            return;
+        }
+
+        int copies = Math.max(1, this.copies.get());
+        double offset = instance.index() * this.delay.get();
+        double alpha = TrailPlanner.opacity(
+            new TrailSettings(
+                copies, this.delay.get(), this.minOpacity.get(), this.interpolation.get(),
+                this.reverseOpacity.get(), this.freezeInterval.get(), this.anchor.get(), this.shadows.get(), this.fadeIn.get()
+            ),
+            (double) instance.index() / copies
+        );
+
+        instance.timeOffset(offset).alpha(alpha)
+            .set(TrailVariables.OPACITY.id(), alpha)
+            .set(TrailVariables.DELAY.id(), offset)
+            .set(TrailVariables.SHADOW.id(), this.shadows.get() ? 1D : 0D)
+            .set(TrailVariables.ANCHOR.id(), this.anchor.get());
+    }
+}
