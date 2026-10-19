@@ -1,0 +1,230 @@
+package mchorse.bbs_mod.modifiers.types.trail;
+
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.utils.InterpolationUtils;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.BiConsumer;
+
+/**
+ * Inspector for {@link TrailModifier}. Animatable parameters (delay, opacity,
+ * freeze, interval, fade-in, reverse) go through the timeline sink when one is
+ * mounted; the rest (copies, interpolation, anchor, shadows, propagate, copy
+ * time) are plain stored values.
+ */
+public class UITrailModifierPanel extends UIModifierPanel
+{
+    public final UITrackpad copies;
+    public final UITrackpad delay;
+    public final UITrackpad minOpacity;
+    public final UICirculate interpolation;
+    public final UIToggle reverseOpacity;
+    public final UIToggle freeze;
+    public final UITrackpad freezeInterval;
+    public final UICirculate anchor;
+    public final UIToggle shadows;
+    public final UITrackpad fadeIn;
+    public final UIToggle propagate;
+    public final UIToggle laterUseCopyTime;
+
+    private final List<String> interpolationKeys = new ArrayList<>();
+
+    private TrailModifier trail;
+
+    public UITrailModifierPanel()
+    {
+        this.copies = new UITrackpad((v) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.copies.set(v.intValue());
+            }
+        });
+        this.copies.limit(0D, 1000D).integer();
+        this.copies.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES_TOOLTIP, Direction.BOTTOM);
+
+        this.delay = this.floatTrackpad("delay", (t, v) -> t.delay.set(v));
+        this.delay.limit(0D);
+        this.delay.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY_TOOLTIP, Direction.BOTTOM);
+
+        this.minOpacity = this.floatTrackpad("min_opacity", (t, v) -> t.minOpacity.set(v));
+        this.minOpacity.limit(0D, 1D);
+
+        this.interpolation = new UICirculate((b) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.interpolation.set(this.interpolationKeys.get(b.getValue()));
+            }
+        });
+
+        for (IInterp interp : Interpolations.MAP.values())
+        {
+            this.interpolationKeys.add(interp.getKey());
+            this.interpolation.addLabel(InterpolationUtils.getName(interp));
+        }
+
+        this.reverseOpacity = this.boolToggle(
+            UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY, "reverse_opacity", (t, v) -> t.reverseOpacity.set(v)
+        );
+        this.reverseOpacity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY_TOOLTIP);
+
+        this.freeze = this.boolToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE, "freeze", (t, v) -> t.freeze.set(v));
+        this.freeze.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_TOOLTIP);
+
+        this.freezeInterval = this.floatTrackpad("freeze_interval", (t, v) -> t.freezeInterval.set(v));
+        this.freezeInterval.limit(0D);
+
+        this.anchor = new UICirculate((b) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.anchor.set(b.getValue());
+            }
+        });
+        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_WORLD);
+        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_POSITION);
+        this.anchor.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR_FOLLOW_ALL);
+
+        this.shadows = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS, (t, v) -> t.shadows.set(v));
+        this.shadows.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SHADOWS_TOOLTIP);
+
+        this.fadeIn = this.floatTrackpad("fade_in", (t, v) -> t.fadeIn.set(v));
+        this.fadeIn.limit(0D);
+        this.fadeIn.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN_TOOLTIP, Direction.BOTTOM);
+
+        this.propagate = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE, (t, v) -> t.propagate.set(v));
+        this.propagate.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_PROPAGATE_TOOLTIP);
+
+        this.laterUseCopyTime = this.plainToggle(
+            UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME, (t, v) -> t.laterUseCopyTime.set(v)
+        );
+        this.laterUseCopyTime.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LATER_COPY_TIME_TOOLTIP);
+
+        this.mountLayout();
+    }
+
+    private UITrackpad floatTrackpad(String param, BiConsumer<TrailModifier, Float> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            if (this.trail == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeFloat(param, v.floatValue());
+            }
+            else
+            {
+                write.accept(this.trail, v.floatValue());
+            }
+        });
+
+        this.wireAnimatableTrackpad(trackpad);
+
+        return trackpad;
+    }
+
+    private UIToggle boolToggle(IKey label, String param, BiConsumer<TrailModifier, Boolean> write)
+    {
+        return new UIToggle(label, false, (b) ->
+        {
+            if (this.trail == null)
+            {
+                return;
+            }
+
+            if (this.animatableSink != null)
+            {
+                this.animatableSink.writeBoolean(param, b.getValue());
+            }
+            else
+            {
+                write.accept(this.trail, b.getValue());
+            }
+        });
+    }
+
+    private UIToggle plainToggle(IKey label, BiConsumer<TrailModifier, Boolean> write)
+    {
+        return new UIToggle(label, false, (b) ->
+        {
+            if (this.trail != null)
+            {
+                write.accept(this.trail, b.getValue());
+            }
+        });
+    }
+
+    @Override
+    protected void addTypeControls()
+    {
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY, this.delay));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY, this.minOpacity));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, this.interpolation));
+        this.addTypeControl(this.reverseOpacity);
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn));
+        this.addTypeControl(this.freeze);
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_INTERVAL, this.freezeInterval));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
+        this.addTypeControl(this.shadows);
+        this.addTypeControl(this.propagate);
+        this.addTypeControl(this.laterUseCopyTime);
+    }
+
+    @Override
+    public void fill(Modifier modifier)
+    {
+        this.trail = modifier instanceof TrailModifier ? (TrailModifier) modifier : null;
+        super.fill(modifier);
+    }
+
+    @Override
+    protected void fillTypeFields()
+    {
+        if (this.trail == null)
+        {
+            return;
+        }
+
+        this.copies.setValue(this.trail.copies.get());
+        this.delay.setValue(this.readFloat("delay", this.trail.delay.get()));
+        this.minOpacity.setValue(this.readFloat("min_opacity", this.trail.minOpacity.get()));
+        this.interpolation.setValue(Math.max(0, this.interpolationKeys.indexOf(this.trail.interpolation.get())));
+        this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.trail.reverseOpacity.get()));
+        this.freeze.setValue(this.readBoolean("freeze", this.trail.freeze.get()));
+        this.freezeInterval.setValue(this.readFloat("freeze_interval", this.trail.freezeInterval.get()));
+        this.anchor.setValue(TrailAnchor.fromIndex(this.trail.anchor.get()).ordinal());
+        this.shadows.setValue(this.trail.shadows.get());
+        this.fadeIn.setValue(this.readFloat("fade_in", this.trail.fadeIn.get()));
+        this.propagate.setValue(this.trail.propagate.get());
+        this.laterUseCopyTime.setValue(this.trail.laterUseCopyTime.get());
+    }
+
+    private float readFloat(String param, float stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readFloat(param, stored) : stored;
+    }
+
+    private boolean readBoolean(String param, boolean stored)
+    {
+        return this.animatableSink != null ? this.animatableSink.readBoolean(param, stored) : stored;
+    }
+}

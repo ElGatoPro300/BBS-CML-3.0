@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.client;
 
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.types.trail.TrailModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierClientDescriptor;
 import mchorse.bbs_mod.resources.Link;
 
@@ -22,6 +23,7 @@ public final class ModifierClientDescriptors
     {
         INSTANCE.register(new ShakeModifierClientDescriptor());
         INSTANCE.register(new VariablesModifierClientDescriptor());
+        INSTANCE.register(new TrailModifierClientDescriptor());
     }
 
     private ModifierClientDescriptors()
