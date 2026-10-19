@@ -15,6 +15,12 @@ public interface TrailHost
     /** Whether freeze mode is on at an instant (keyed, held between keys). */
     boolean freezeAt(double time);
 
+    /** The axis copies are spaced on; plain time unless the host tabulates a warped time or a path. */
+    default TrailAxis axis()
+    {
+        return TrailAxis.IDENTITY;
+    }
+
     /** Instance id of the Trail (owner of the instance variables, target of the rules). */
     String generatorId();
 

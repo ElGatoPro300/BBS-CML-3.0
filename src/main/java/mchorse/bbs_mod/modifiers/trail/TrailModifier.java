@@ -47,6 +47,17 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     /** Modifiers after the Trail evaluate at the copy's own time instead of the current tick. */
     public final ValueBoolean laterUseCopyTime = new ValueBoolean("later_use_copy_time", false);
 
+    /** Spacing of the copies: 0 = time, 1 = path distance. Stored. */
+    public final ValueInt spacing = new ValueInt("spacing", 0, 0, 1);
+    /** Distance spacing: path length between copies (animatable, held per copy). */
+    public final ValueFloat distance = new ValueFloat("distance", 1F, 0F, 100000F);
+    /** Distance spacing: a step longer than this is a cut, not travel. */
+    public final ValueFloat breakDistance = new ValueFloat("break_distance", 8F, 0F, 100000F);
+    /** Distance spacing: ticks a copy may reach back to. */
+    public final ValueFloat lookback = new ValueFloat("lookback", 200F, 0F, 100000F);
+    /** Rate the past is read at (1 = normal); the integral of it is the time axis. Animatable. */
+    public final ValueFloat timeDensity = new ValueFloat("time_density", 1F, 0F, 100F);
+
     public TrailModifier()
     {
         this.add(this.copies);
@@ -61,6 +72,11 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.fadeIn);
         this.add(this.propagate);
         this.add(this.laterUseCopyTime);
+        this.add(this.spacing);
+        this.add(this.distance);
+        this.add(this.breakDistance);
+        this.add(this.lookback);
+        this.add(this.timeDensity);
     }
 
     @Override
@@ -98,7 +114,10 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "freeze_interval", tick, this.freezeInterval.get()),
             this.anchor.get(),
             this.shadows.get(),
-            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get())
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "fade_in", tick, this.fadeIn.get()),
+            this.spacing.get() == 1,
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance", tick, this.distance.get()),
+            this.lookback.get()
         );
     }
 

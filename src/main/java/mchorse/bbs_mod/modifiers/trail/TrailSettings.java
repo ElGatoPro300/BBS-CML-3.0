@@ -13,6 +13,9 @@ package mchorse.bbs_mod.modifiers.trail;
  * @param anchor         default anchor index of frozen copies ({@link TrailAnchor})
  * @param shadows        whether copies cast shadows (the base form always does)
  * @param fadeIn         ticks a copy takes to reach full opacity once it has a past
+ * @param distanceSpacing copies are spaced on the path length instead of time
+ * @param distance       path length between copies (distance spacing)
+ * @param lookback       ticks a copy may reach back to in distance spacing; the history window there
  */
 public record TrailSettings(
     int copies,
@@ -23,14 +26,52 @@ public record TrailSettings(
     double freezeInterval,
     int anchor,
     boolean shadows,
-    double fadeIn
+    double fadeIn,
+    boolean distanceSpacing,
+    double distance,
+    double lookback
 )
 {
+    public static final double DEFAULT_LOOKBACK = 200D;
+
     public static final TrailSettings DEFAULT = new TrailSettings(4, 2D, 0.1D, "linear", false, 10D, 0, false, 4D);
+
+    /** Time spacing (the original behaviour). */
+    public TrailSettings(
+        int copies,
+        double delay,
+        double minOpacity,
+        String interpolation,
+        boolean reverseOpacity,
+        double freezeInterval,
+        int anchor,
+        boolean shadows,
+        double fadeIn
+    )
+    {
+        this(copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn, false, 1D, DEFAULT_LOOKBACK);
+    }
+
+    /** Axis units between sliding copies. */
+    public double followSpacing()
+    {
+        return Math.max(0D, this.distanceSpacing ? this.distance : this.delay);
+    }
+
+    /** Axis units between fixed copies. */
+    public double stampSpacing()
+    {
+        return Math.max(0D, this.distanceSpacing ? this.distance : this.freezeInterval);
+    }
 
     /** Ticks the longest copy reaches back to in follow mode; the history window. */
     public double window()
     {
+        if (this.distanceSpacing)
+        {
+            return Math.max(0D, this.lookback);
+        }
+
         double follow = Math.max(0, this.copies) * Math.max(0D, this.delay);
         double freeze = this.freezeInterval > 0D ? Math.max(0, this.copies) * this.freezeInterval : 0D;
 

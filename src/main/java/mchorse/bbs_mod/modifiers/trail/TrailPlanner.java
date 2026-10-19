@@ -89,25 +89,33 @@ public final class TrailPlanner
         int count
     )
     {
-        double delay = k * Math.max(0D, settings.delay());
-        boolean frozen = settings.freezeInterval() > 0D && host.freezeAt(tick - delay);
-        double offset;
+        TrailAxis axis = host.axis();
+        double first = host.firstTick();
+        double now = axis.value(tick);
+        double notBefore = settings.distanceSpacing() ? Math.max(first, tick - Math.max(0D, settings.lookback())) : first;
+        double follow = k * settings.followSpacing();
+        double followTime = axis.timeAt(now - follow, notBefore, tick);
+        double switchTime = Double.isNaN(followTime) ? axis.fallbackTime(now - follow, tick) : followTime;
+        boolean frozen = settings.stampSpacing() > 0D && host.freezeAt(switchTime);
+        double target;
         double u;
 
         if (frozen)
         {
-            double interval = settings.freezeInterval();
-            double snapshot = (Math.floor(tick / interval) - (k - 1)) * interval;
+            double spacing = settings.stampSpacing();
 
-            offset = tick - snapshot;
-            u = clamp(offset / (copies * interval));
+            target = (Math.floor(now / spacing) - (k - 1)) * spacing;
+            u = clamp((now - target) / (copies * spacing));
         }
         else
         {
-            offset = delay;
+            target = now - follow;
             u = (double) k / copies;
         }
 
+        double found = axis.timeAt(target, notBefore, tick);
+        boolean exists = !Double.isNaN(found);
+        double offset = tick - (exists ? found : axis.fallbackTime(target, tick));
         double alpha = opacity(settings, u);
         InstanceContext base = InstanceContext.builder(parent, k, count)
             .timeOffset(offset)
@@ -122,8 +130,10 @@ public final class TrailPlanner
         double opacity = clamp(value(base, overrides, generator, TrailVariables.OPACITY));
         double finalDelay = value(base, overrides, generator, TrailVariables.DELAY);
         double time = tick - finalDelay;
-        boolean visible = time >= host.firstTick();
-        double ramp = settings.fadeIn() > 0D ? clamp((time - host.firstTick()) / settings.fadeIn()) : (visible ? 1D : 0D);
+        boolean visible = exists && time >= first;
+        double ramp = settings.distanceSpacing() || settings.fadeIn() <= 0D
+            ? (visible ? 1D : 0D)
+            : clamp((time - first) / settings.fadeIn());
         double finalAlpha = visible ? opacity * ramp : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
