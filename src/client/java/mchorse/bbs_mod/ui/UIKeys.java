@@ -843,6 +843,17 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_BOOL = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_bool");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_COLOR = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_color");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_TYPE_ENUM = L10n.lang("bbs.ui.forms.editors.modifiers.variables.type_enum");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_ADD = L10n.lang("bbs.ui.forms.editors.modifiers.variables.add");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_MODIFIER_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.modifier_name");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_PUBLISH = L10n.lang("bbs.ui.forms.editors.modifiers.variables.publish");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_PUBLISH_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.variables.publish_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.value");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.remove");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_NAME_EMPTY = L10n.lang("bbs.ui.forms.editors.modifiers.variables.name_empty");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_NAME_INVALID = L10n.lang("bbs.ui.forms.editors.modifiers.variables.name_invalid");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_NAME_RESERVED = L10n.lang("bbs.ui.forms.editors.modifiers.variables.name_reserved");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_NAME_DUPLICATE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.name_duplicate");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_NAME_DUPLICATE_PUBLISHED = L10n.lang("bbs.ui.forms.editors.modifiers.variables.name_duplicate_published");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.phase");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.phase_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_RESTART = L10n.lang("bbs.ui.forms.editors.modifiers.preview.restart");

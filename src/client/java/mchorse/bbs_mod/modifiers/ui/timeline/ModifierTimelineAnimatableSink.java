@@ -130,7 +130,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             && !paramId.startsWith("scope/")
             && !paramId.startsWith("targets/")
             && !paramId.startsWith("replay/")
-            && !ModifierKeyframePaths.isPerTargetParam(paramId))
+            && !ModifierKeyframePaths.isFloatCompanionParam(paramId))
         {
             return;
         }
@@ -266,7 +266,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
             || paramId.startsWith("replay/")
-            || ModifierKeyframePaths.isPerTargetParam(paramId)))
+            || ModifierKeyframePaths.isFloatCompanionParam(paramId)))
         {
             this.keyframes.ensureCachedChannels(List.of(channel));
         }
@@ -343,7 +343,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             return ModifierKeyframePaths.targetPath(instanceId, bank, paramId.substring("targets/".length()));
         }
 
-        if (ModifierKeyframePaths.isPerTargetParam(paramId))
+        if (ModifierKeyframePaths.isFloatCompanionParam(paramId))
         {
             /* Relative per-target ids (<param>/limb|bindings/…) are already encoded after the bank. */
             return ModifierKeyframePaths.bankPrefix(instanceId, bank) + paramId;
@@ -367,7 +367,7 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
             || paramId.startsWith("scope/")
             || paramId.startsWith("targets/")
             || paramId.startsWith("replay/")
-            || ModifierKeyframePaths.isPerTargetParam(paramId))
+            || ModifierKeyframePaths.isFloatCompanionParam(paramId))
         {
             return this.maps.getOrCreate(path, KeyframeFactories.FLOAT);
         }

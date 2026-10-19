@@ -92,6 +92,7 @@ import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.items.GunItem;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifierType;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.network.ServerNetwork;
 import mchorse.bbs_mod.resources.AssetProvider;
@@ -464,6 +465,7 @@ public class BBSMod implements ModInitializer
         events.post(new RegisterFormsEvent(forms));
         events.post(new RegisterFormModifiersEvent());
         ModifierRegistry.INSTANCE.register(new ShakeModifierType());
+        ModifierRegistry.INSTANCE.register(new VariablesModifierType());
         events.post(new RegisterModifierTypesEvent(ModifierRegistry.INSTANCE));
         ModifierRegistry.INSTANCE.freeze();
         HotbarReplayCapture.register(replayTracks);

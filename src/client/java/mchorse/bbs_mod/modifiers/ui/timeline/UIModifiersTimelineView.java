@@ -30,6 +30,8 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
@@ -1077,6 +1079,14 @@ public class UIModifiersTimelineView extends UIElement
 
             IModifierType modifierType = ModifierRegistry.INSTANCE.get(entry.modifier().getType());
 
+            if (entry.modifier() instanceof VariablesModifier variablesModifier)
+            {
+                for (DeclaredVariable variable : variablesModifier.variables.getAllTyped())
+                {
+                    builder.append('V').append(variable.uid.get()).append(':').append(variable.name.get()).append('\n');
+                }
+            }
+
             for (String param : modifierType == null ? List.<String>of() : modifierType.getPerTargetParams())
             {
                 for (String limbPath : ModifierPerTargetTracks.collectVisibleLimbPaths(
@@ -1341,7 +1351,7 @@ public class UIModifiersTimelineView extends UIElement
             || ModifierKeyframePaths.isScopePath(sheet.id)
             || ModifierKeyframePaths.isTargetPath(sheet.id)
             || ModifierKeyframePaths.isReplayPath(sheet.id)
-            || ModifierKeyframePaths.isPerTargetPath(sheet.id))
+            || ModifierKeyframePaths.isFloatCompanionPath(sheet.id))
         {
             return false;
         }
@@ -1386,7 +1396,7 @@ public class UIModifiersTimelineView extends UIElement
     /** Shake Phase extras ({@code phase/limb/…}, later bindings): unbounded factory-only. */
     private boolean isExpandedPhaseExtraSheet(UIKeyframeSheet sheet)
     {
-        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isPerTargetPath(sheet.id))
+        if (sheet == null || sheet.id == null || !ModifierKeyframePaths.isFloatCompanionPath(sheet.id))
         {
             return false;
         }
@@ -1504,6 +1514,17 @@ public class UIModifiersTimelineView extends UIElement
             this.host.getBindingPickLauncher()
         );
         panel.setCameraClips(this.host::getCameraClips);
+        panel.setHostModifiers(() ->
+        {
+            List<Modifier> all = new ArrayList<>();
+
+            for (ModifierTrackListModel.Entry entry : this.trackModel.getAllEntries())
+            {
+                all.add(entry.modifier());
+            }
+
+            return all;
+        });
         panel.setCommonChromeOnly(commonChromeOnly);
         panel.setNestedOwner(form, LimbTarget.chainPath(this.trackModel.regionPrefixOf(instanceId)));
         panel.setForm(this.trackModel.ownerFormOf(instanceId, form));
@@ -1973,7 +1994,7 @@ public class UIModifiersTimelineView extends UIElement
         if (ModifierKeyframePaths.isMaskPath(sheet.id)
             || ModifierKeyframePaths.isScopePath(sheet.id)
             || ModifierKeyframePaths.isTargetPath(sheet.id)
-            || ModifierKeyframePaths.isPerTargetPath(sheet.id))
+            || ModifierKeyframePaths.isFloatCompanionPath(sheet.id))
         {
             this.ensureParentForCompanionInsert(maps, modifier, instanceId, tick);
             this.host.onModified();
@@ -2053,7 +2074,7 @@ public class UIModifiersTimelineView extends UIElement
             && !ModifierKeyframePaths.isScopePath(sheet.id)
             && !ModifierKeyframePaths.isTargetPath(sheet.id)
             && !ModifierKeyframePaths.isReplayPath(sheet.id)
-            && !ModifierKeyframePaths.isPerTargetPath(sheet.id);
+            && !ModifierKeyframePaths.isFloatCompanionPath(sheet.id);
     }
 
     /**

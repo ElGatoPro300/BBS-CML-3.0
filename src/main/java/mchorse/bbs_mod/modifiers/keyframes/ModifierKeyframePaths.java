@@ -34,6 +34,7 @@ public final class ModifierKeyframePaths
     private static final String BONES_SEGMENT = "bones";
     private static final String PHASE_SEGMENT = "phase";
     private static final String BINDINGS_SEGMENT = "bindings";
+    private static final String VAR_SEGMENT = "var";
     public static final String SCOPE_FORM = "form";
     public static final String SCOPE_LIMB = "limb";
     public static final String SCOPE_REPLAY = "replay";
@@ -479,7 +480,61 @@ public final class ModifierKeyframePaths
     private static boolean isReservedSegment(String segment)
     {
         return MASK_SEGMENT.equals(segment) || SCOPE_SEGMENT.equals(segment)
-            || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment);
+            || TARGETS_SEGMENT.equals(segment) || REPLAY_SEGMENT.equals(segment)
+            || VAR_SEGMENT.equals(segment);
+    }
+
+    /**
+     * Channel of a variable declared by a Variables modifier:
+     * {@code …/var/&lt;uid&gt;} (the uid is the variable's stable identity).
+     */
+    public static String variablePath(String instanceId, ModifierKeyframeBank bank, String uid)
+    {
+        if (uid == null || uid.isEmpty())
+        {
+            return "";
+        }
+
+        return path(instanceId, bank, VAR_SEGMENT + SEPARATOR + uid);
+    }
+
+    /** Relative param: {@code var/&lt;uid&gt;}. */
+    public static String variableParam(String uid)
+    {
+        return uid == null || uid.isEmpty() ? "" : VAR_SEGMENT + SEPARATOR + uid;
+    }
+
+    public static boolean isVariableParam(String relative)
+    {
+        return relative != null && relative.startsWith(VAR_SEGMENT + SEPARATOR)
+            && relative.length() > VAR_SEGMENT.length() + 1;
+    }
+
+    public static boolean isVariablePath(String path)
+    {
+        return isVariableParam(extractParamId(path));
+    }
+
+    /** Uid of a {@code var/<uid>} channel, or an empty string. */
+    public static String extractVariableUid(String path)
+    {
+        String relative = extractParamId(path);
+
+        return isVariableParam(relative) ? relative.substring(VAR_SEGMENT.length() + 1) : "";
+    }
+
+    /**
+     * Float channels that live beside the dope tracks and are edited with the
+     * plain value factory: per-target tracks and declared variables.
+     */
+    public static boolean isFloatCompanionPath(String path)
+    {
+        return isPerTargetPath(path) || isVariablePath(path);
+    }
+
+    public static boolean isFloatCompanionParam(String relative)
+    {
+        return isPerTargetParam(relative) || isVariableParam(relative);
     }
 
     /**

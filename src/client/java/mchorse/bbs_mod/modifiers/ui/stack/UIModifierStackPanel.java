@@ -230,6 +230,7 @@ public class UIModifierStackPanel extends UIElement
         }
 
         panel.setForm(this.form);
+        panel.setHostModifiers(() -> this.form == null ? List.of() : this.form.modifiers.getAllTyped());
         panel.setTrackPickInteraction(null, this.markUndoUnmergeable);
         panel.fill(modifier);
         this.inspector = new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));

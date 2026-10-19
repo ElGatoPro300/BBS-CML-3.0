@@ -81,6 +81,7 @@ public abstract class UIModifierPanel extends UIElement
     protected ModifierReplayBindingPickLauncher bindingPickLauncher;
     /** Marks film undo unmergeable around structural binding writes. */
     protected Runnable markUndoUnmergeable;
+    private Supplier<List<Modifier>> hostModifiers = List::of;
     private boolean suppressTargetSync;
     private boolean suppressLimbWeightSync;
     /** When true, hide type-specific rows (amount/speed, …) — parent multi-track chrome. */
@@ -193,7 +194,15 @@ public abstract class UIModifierPanel extends UIElement
     {
         this.envelopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_ENVELOPE, this.envelope);
         this.scopeRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SCOPE, this.scopeButton);
-        this.add(this.enabled, this.envelopeRow, this.scopeRow);
+        if (this.usesTargetChrome())
+        {
+            this.add(this.enabled, this.envelopeRow, this.scopeRow);
+        }
+        else
+        {
+            this.add(this.enabled);
+        }
+
         this.addTypeControls();
         /* Mask / type / limbs are mounted by {@link #remountFilterChrome(boolean)}. */
         this.remountFilterChrome(false);
@@ -205,6 +214,16 @@ public abstract class UIModifierPanel extends UIElement
      */
     protected void addTypeControls()
     {
+    }
+
+    /**
+     * Whether the envelope, scope, mask and limb rows apply to this type. A
+     * type that only declares data (Variables) returns {@code false}: its
+     * inspector is the enabled toggle plus its own controls.
+     */
+    protected boolean usesTargetChrome()
+    {
+        return true;
     }
 
     protected final void addTypeControl(UIElement element)
@@ -257,6 +276,16 @@ public abstract class UIModifierPanel extends UIElement
         }
 
         this.removeLimbChrome();
+
+        if (!this.usesTargetChrome())
+        {
+            for (UIElement element : this.typeControlElements)
+            {
+                this.add(element);
+            }
+
+            return;
+        }
 
         if (this.envelopeRow == null || this.envelopeRow.getParent() != this)
         {
@@ -518,6 +547,21 @@ public abstract class UIModifierPanel extends UIElement
     public void setAnimatableSink(ModifierAnimatableSink sink)
     {
         this.animatableSink = sink;
+    }
+
+    /**
+     * The modifiers of the host stack (form and film / state, merged), for
+     * checks that look beyond this modifier (published variable names). Empty
+     * until a host wires it.
+     */
+    public void setHostModifiers(Supplier<List<Modifier>> hostModifiers)
+    {
+        this.hostModifiers = hostModifiers == null ? List::of : hostModifiers;
+    }
+
+    protected final List<Modifier> hostModifiers()
+    {
+        return this.hostModifiers.get();
     }
 
     /**

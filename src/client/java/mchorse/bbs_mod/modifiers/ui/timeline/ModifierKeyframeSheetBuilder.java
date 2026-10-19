@@ -17,6 +17,8 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.types.variables.DeclaredVariable;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.limb.ModifierLimbTargetLabels;
@@ -240,6 +242,11 @@ public final class ModifierKeyframeSheetBuilder
             }
         }
 
+        if (modInstance instanceof VariablesModifier variablesModifier)
+        {
+            appendVariableSheets(group, variablesModifier, maps, color);
+        }
+
         for (Map.Entry<String, List<UIKeyframeSheet>> tracks : perTarget.entrySet())
         {
             IKey label = descriptor != null
@@ -257,6 +264,37 @@ public final class ModifierKeyframeSheetBuilder
         }
 
         return group.packageSheet != null || !group.children.isEmpty() ? group : null;
+    }
+
+    /**
+     * One float track per variable declared by a Variables modifier, titled with
+     * the variable's name (data), bound to its uid.
+     */
+    private static void appendVariableSheets(
+        ModifierTrackGroup group,
+        VariablesModifier modifier,
+        ModifierKeyframeMaps maps,
+        int color
+    )
+    {
+        String instanceId = modifier.instanceId.get();
+        ModifierKeyframeBank bank = maps.getActiveBank(instanceId);
+
+        for (DeclaredVariable variable : modifier.variables.getAllTyped())
+        {
+            String name = variable.name.get();
+            UIKeyframeSheet sheet = createFloatSheet(
+                maps,
+                ModifierKeyframePaths.variablePath(instanceId, bank, variable.uid.get()),
+                IKey.constant(name.isEmpty() ? variable.uid.get() : name),
+                color
+            );
+
+            if (sheet != null)
+            {
+                group.add(sheet);
+            }
+        }
     }
 
     /**

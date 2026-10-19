@@ -43,7 +43,7 @@ public final class ModifierKeyframeCompanionRemove
                 && !ModifierKeyframePaths.isMaskPath(path)
                 && !ModifierKeyframePaths.isTargetPath(path)
                 && !ModifierKeyframePaths.isReplayPath(path)
-                && !ModifierKeyframePaths.isPerTargetPath(path))
+                && !ModifierKeyframePaths.isFloatCompanionPath(path))
             {
                 return;
             }
