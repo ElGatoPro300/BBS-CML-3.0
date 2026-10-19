@@ -50,6 +50,32 @@ public class TrailModifierClientDescriptor implements IModifierClientDescriptor
     }
 
     @Override
+    public IKey getAnimatableParamLabel(String paramId)
+    {
+        switch (paramId)
+        {
+            case "delay":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY;
+            case "min_opacity":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY;
+            case "freeze":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE;
+            case "freeze_interval":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_INTERVAL;
+            case "fade_in":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN;
+            case "reverse_opacity":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY;
+            case "distance":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE;
+            case "time_density":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY;
+            default:
+                return IModifierClientDescriptor.super.getAnimatableParamLabel(paramId);
+        }
+    }
+
+    @Override
     public UIModifierPanel createEditorPanel(Modifier modifier)
     {
         return modifier instanceof TrailModifier ? new UITrailModifierPanel() : null;

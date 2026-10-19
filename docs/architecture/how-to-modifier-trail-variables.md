@@ -21,7 +21,9 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Control | Meaning |
 |---|---|
 | Copies | Copies besides the original (0–1000, stored, not keyed; rules may override it). |
-| Delay | Ticks each copy lags behind the previous one (animatable). |
+| Spacing | **Time** (copies lag behind in ticks) or **Distance** (copies are spaced by the path the form travels, see section 2.1). |
+| Delay | Ticks each copy lags behind the previous one (animatable; Time spacing). |
+| Time density | Rate the past is read at, 1 = normal (animatable). Key it below 1 for slow motion so the copies spread out smoothly. |
 | Min opacity / Fade curve / Reverse opacity | Opacity of the last copy, the curve along the copies (linear by default), and whether the oldest copies are the most opaque (animatable except the curve). |
 | Fade in | Ticks a copy takes to appear when it has no past yet (animatable). Copies without enough past stay hidden, then fade in. |
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
@@ -29,6 +31,18 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Shadows | Copies cast shadows (off: only the base form does). |
 | Include body parts | Scope Form: the copies also draw the body parts of the form. |
 | Scope Limbs | The copies show only the selected bones; the limb weight scales each bone's opacity. |
+
+### 2.1 Distance spacing and slow motion
+
+In Distance spacing the controls change: **Distance** (blocks between copies, animatable), **Cut distance** (a jump longer than this in one tick, a teleport or film cut, is not travel) and **Max lookback** (ticks a copy may reach back to, 200 by default). The path is the position of the entity plus the translation of the form transform; moving limbs in place add nothing.
+
+- **Freeze off (sliding copies):** copy `k` is always `k * Distance` of path behind the form and moves with it. A stopped form keeps its copies where they are.
+- **Freeze on (fixed copies):** a copy is left behind each time the form advances `Distance`; it stays where it was taken. A stopped form creates no copies and loses none: the oldest is dropped only when a new one appears, and opacity fades smoothly towards that moment.
+- The pose of a copy is the one the form had when the path reached that point, so limbs match the slow motion.
+- The form-editor preview has no entity, so it uses Time spacing there.
+- With a long film, the path is only computed where the Trail is enabled and only as far as the film has been played.
+
+**Time density** is the manual companion: in Time spacing the time of a copy is found by integrating the density over the past, so a key from 1 to 0.3 spreads the copies without making the existing ones jump (keying Delay does jump them).
 
 Copies come from a history of the real evaluated state (including IK and physics) while playing, in the editor, on live entities and in video export; where the history does not reach, the film is re-evaluated at the copy's time. The history lives in memory only and is emptied when the Trail goes away.
 
@@ -78,7 +92,8 @@ The Variables modifier exposes no instance variables; its declared variables are
 3. **Copies spread sideways.** Rule: target Trail → `offset_x`, mode curve over `t`, from 0 to 2.
 4. **Shake only on the odd copies.** Place a Shake **after** the Trail; rule: target Shake → `enabled`, mode even / odd (odd), op Set, value 1; the Shake itself starts disabled.
 5. **Different bones per copy.** Shake with Limbs scope after the Trail; rule: target Shake → Limbs, mode range 1–2, op Set, limbs `limb/head, limb/arm`.
-6. **Trail inside a Trail.** Two Trails in a row: 3 copies × 2 copies make a grid of 12 trailing instances (the original plus 11 copies); delays add up.
+6. **Flash with slow motion.** Trail: 12 copies, Spacing Distance, Distance 0.8, Freeze on (fixed copies). The streak keeps its spacing when the form slows down and stops growing when it stops. For a sliding streak instead, turn Freeze off.
+7. **Trail inside a Trail.** Two Trails in a row: 3 copies × 2 copies make a grid of 12 trailing instances (the original plus 11 copies); delays add up.
 
 ## 7. Adding exposed variables to a new modifier type
 
@@ -95,6 +110,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 - Live entities and the form-editor preview: copies have no shadows and no rules.
 - The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
+- Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.
 - Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.
