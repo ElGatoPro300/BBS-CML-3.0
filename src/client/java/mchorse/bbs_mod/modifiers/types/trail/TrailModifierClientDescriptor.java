@@ -68,6 +68,8 @@ public class TrailModifierClientDescriptor implements IModifierClientDescriptor
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY;
             case "distance":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE;
+            case "transition":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION;
             case "time_density":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY;
             default:

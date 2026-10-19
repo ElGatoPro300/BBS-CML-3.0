@@ -29,6 +29,7 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
 | Anchor | Where a frozen copy sits: World, Follow position, Follow all. |
 | Shadows | Copies cast shadows (off: only the base form does). |
+| Transition / Entry curve / Exit curve | Fixed copies (Freeze on) fade in when they are created and fade out over the last part of their life, instead of appearing at full opacity and vanishing at the minimum. **Transition** is the length (ticks, or blocks with Distance spacing; 0 = off). Each curve is any interpolation (with its arguments, Bezier included) or, with the **Keyframes** switch, a keyframed curve drawn over the progress (x 0 to 100, y the opacity factor), like the envelope of a clip. |
 | Include body parts | Scope Form: the copies also draw the body parts of the form. |
 | Scope Limbs | The copies show only the selected bones; the limb weight scales each bone's opacity. |
 

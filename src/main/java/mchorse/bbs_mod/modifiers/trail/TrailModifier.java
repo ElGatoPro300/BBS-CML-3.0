@@ -14,7 +14,10 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
 import java.util.function.BiFunction;
 
@@ -62,6 +65,14 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     /** Axis units fixed copies take to enter and leave (0 = off). Animatable. */
     public final ValueFloat transition = new ValueFloat("transition", 0F, 0F, 100000F);
 
+    /** Entry and exit curves of the transition: an interpolation, or the keyframed curve when its flag is on. */
+    public final Interpolation transitionIn = new Interpolation("transition_in", Interpolations.MAP);
+    public final Interpolation transitionOut = new Interpolation("transition_out", Interpolations.MAP);
+    public final ValueBoolean transitionInKeyed = new ValueBoolean("transition_in_keyed", false);
+    public final ValueBoolean transitionOutKeyed = new ValueBoolean("transition_out_keyed", false);
+    public final KeyframeChannel<Double> transitionInChannel = new KeyframeChannel<>("transition_in_channel", KeyframeFactories.DOUBLE);
+    public final KeyframeChannel<Double> transitionOutChannel = new KeyframeChannel<>("transition_out_channel", KeyframeFactories.DOUBLE);
+
     public TrailModifier()
     {
         this.add(this.copies);
@@ -82,6 +93,17 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.lookback);
         this.add(this.timeDensity);
         this.add(this.transition);
+        this.add(this.transitionIn);
+        this.add(this.transitionOut);
+        this.add(this.transitionInKeyed);
+        this.add(this.transitionOutKeyed);
+        this.add(this.transitionInChannel);
+        this.add(this.transitionOutChannel);
+
+        this.transitionInChannel.insert(0, 0D);
+        this.transitionInChannel.insert((float) TrailTransitionCurve.CHANNEL_WIDTH, 1D);
+        this.transitionOutChannel.insert(0, 0D);
+        this.transitionOutChannel.insert((float) TrailTransitionCurve.CHANNEL_WIDTH, 1D);
     }
 
     @Override
@@ -125,8 +147,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             this.lookback.get()
         ).withTransition(
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "transition", tick, this.transition.get()),
-            Interpolations.LINEAR,
-            Interpolations.LINEAR
+            TrailTransitionCurve.of(this.transitionIn, this.transitionInKeyed.get() ? this.transitionInChannel : null),
+            TrailTransitionCurve.of(this.transitionOut, this.transitionOutKeyed.get() ? this.transitionOutChannel : null)
         );
     }
 

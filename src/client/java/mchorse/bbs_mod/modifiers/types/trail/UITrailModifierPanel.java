@@ -6,10 +6,15 @@ import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
 import mchorse.bbs_mod.ui.utils.InterpolationUtils;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
@@ -34,6 +39,11 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad breakDistance;
     public final UITrackpad lookback;
     public final UITrackpad timeDensity;
+    public final UITrackpad transition;
+    public final UIButton entryCurve;
+    public final UIButton exitCurve;
+    public final UIToggle entryKeyed;
+    public final UIToggle exitKeyed;
     public final UITrackpad delay;
     public final UITrackpad minOpacity;
     public final UICirculate interpolation;
@@ -106,6 +116,29 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.timeDensity = this.floatTrackpad("time_density", (t, v) -> t.timeDensity.set(v));
         this.timeDensity.limit(0D, 100D);
         this.timeDensity.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY_TOOLTIP, Direction.BOTTOM);
+
+        this.transition = this.floatTrackpad("transition", (t, v) -> t.transition.set(v));
+        this.transition.limit(0D);
+        this.transition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_TOOLTIP, Direction.BOTTOM);
+
+        this.entryCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY, (b) -> this.editCurve(true));
+        this.entryCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionIn));
+        this.exitCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT, (b) -> this.editCurve(false));
+        this.exitCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionOut));
+        this.entryKeyed = new UIToggle(UIKeys.CAMERA_PANELS_KEYFRAMES, false, (b) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.transitionInKeyed.set(b.getValue());
+            }
+        });
+        this.exitKeyed = new UIToggle(UIKeys.CAMERA_PANELS_KEYFRAMES, false, (b) ->
+        {
+            if (this.trail != null)
+            {
+                this.trail.transitionOutKeyed.set(b.getValue());
+            }
+        });
 
         this.delay = this.floatTrackpad("delay", (t, v) -> t.delay.set(v));
         this.delay.limit(0D);
@@ -245,6 +278,9 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.freezeIntervalRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_INTERVAL, this.freezeInterval);
         this.addTypeControl(this.freezeIntervalRow);
         this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION, this.transition));
+        this.addTypeControl(UI.row(4, this.entryCurve, this.entryKeyed));
+        this.addTypeControl(UI.row(4, this.exitCurve, this.exitKeyed));
         this.addTypeControl(this.shadows);
         this.addTypeControl(this.propagate);
         this.addTypeControl(this.laterUseCopyTime);
@@ -278,11 +314,42 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.propagate.setValue(this.trail.propagate.get());
         this.laterUseCopyTime.setValue(this.trail.laterUseCopyTime.get());
         this.spacing.setValue(this.trail.spacing.get());
+        this.transition.setValue(this.readFloat("transition", this.trail.transition.get()));
+        this.entryKeyed.setValue(this.trail.transitionInKeyed.get());
+        this.exitKeyed.setValue(this.trail.transitionOutKeyed.get());
         this.distance.setValue(this.readFloat("distance", this.trail.distance.get()));
         this.breakDistance.setValue(this.trail.breakDistance.get());
         this.lookback.setValue(this.trail.lookback.get());
         this.timeDensity.setValue(this.readFloat("time_density", this.trail.timeDensity.get()));
         this.refreshSpacingRows();
+    }
+
+    /** Opens the interpolation menu of a curve, or the keyframe editor when the curve is keyframed. */
+    private void editCurve(boolean entry)
+    {
+        UIContext context = this.getContext();
+
+        if (this.trail == null || context == null)
+        {
+            return;
+        }
+
+        boolean keyed = entry ? this.trail.transitionInKeyed.get() : this.trail.transitionOutKeyed.get();
+
+        if (!keyed)
+        {
+            context.replaceContextMenu(new UIInterpolationContextMenu(entry ? this.trail.transitionIn : this.trail.transitionOut));
+
+            return;
+        }
+
+        UITransitionCurvePanel panel = new UITransitionCurvePanel(
+            entry ? UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY : UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT,
+            entry ? this.trail.transitionInChannel : this.trail.transitionOutChannel
+        );
+
+        UIOverlay.addOverlay(context, panel, 420, 260);
+        panel.fit();
     }
 
     /** Distance spacing replaces the delay and the freeze interval with the distance, the cut and the lookback. */

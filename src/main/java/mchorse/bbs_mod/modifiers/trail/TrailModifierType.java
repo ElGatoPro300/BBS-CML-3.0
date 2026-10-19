@@ -45,7 +45,7 @@ public class TrailModifierType implements IModifierType
     @Override
     public List<String> getAnimatableParams()
     {
-        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "distance", "time_density", "enabled");
+        return List.of("delay", "min_opacity", "freeze", "freeze_interval", "fade_in", "reverse_opacity", "distance", "time_density", "transition", "enabled");
     }
 
     @Override

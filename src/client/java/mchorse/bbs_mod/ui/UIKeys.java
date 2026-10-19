@@ -920,6 +920,10 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.lookback_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.time_density");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.time_density_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.transition");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.transition_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.transition_entry");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT = L10n.lang("bbs.ui.forms.editors.modifiers.trail.transition_exit");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.min_opacity");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION = L10n.lang("bbs.ui.forms.editors.modifiers.trail.interpolation");
     public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.reverse_opacity");
