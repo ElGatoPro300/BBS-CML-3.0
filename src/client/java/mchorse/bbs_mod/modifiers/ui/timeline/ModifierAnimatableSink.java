@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 
 /**
@@ -25,6 +26,18 @@ public interface ModifierAnimatableSink
     default ModifierKeyframeMaps getMaps()
     {
         return null;
+    }
+
+    /** Playhead tick the sink reads and writes at; 0 when not timeline-backed. */
+    default float getTick()
+    {
+        return 0F;
+    }
+
+    /** Keyframe context of the host; form defaults when not timeline-backed. */
+    default ModifierKeyframeContext getKeyContext()
+    {
+        return ModifierKeyframeContext.FORM_DEFAULTS;
     }
 
     default void writeBoolean(String paramId, boolean value)

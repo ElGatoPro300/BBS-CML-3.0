@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -33,6 +34,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
     private final UIElement rows;
     private final UIElement ruleRows;
     private final UIButton addRule;
+    private final UIVariablesLiveView live;
     private VariablesModifier variablesModifier;
 
     public UIVariablesModifierPanel()
@@ -51,6 +53,40 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.ruleRows = new UIElement();
         this.ruleRows.column(8).vertical().stretch();
         this.addRule = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_ADD, (b) -> this.addRule());
+        this.live = new UIVariablesLiveView(new UIVariablesLiveView.Source()
+        {
+            @Override
+            public VariablesModifier modifier()
+            {
+                return UIVariablesModifierPanel.this.variablesModifier;
+            }
+
+            @Override
+            public List<Modifier> host()
+            {
+                return UIVariablesModifierPanel.this.hostModifiers();
+            }
+
+            @Override
+            public ModifierKeyframeMaps maps()
+            {
+                return UIVariablesModifierPanel.this.animatableSink == null ? null : UIVariablesModifierPanel.this.animatableSink.getMaps();
+            }
+
+            @Override
+            public ModifierKeyframeContext keyContext()
+            {
+                return UIVariablesModifierPanel.this.animatableSink == null
+                    ? ModifierKeyframeContext.FORM_DEFAULTS
+                    : UIVariablesModifierPanel.this.animatableSink.getKeyContext();
+            }
+
+            @Override
+            public float tick()
+            {
+                return UIVariablesModifierPanel.this.animatableSink == null ? 0F : UIVariablesModifierPanel.this.animatableSink.getTick();
+            }
+        });
 
         this.mountLayout();
     }
@@ -70,6 +106,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.addTypeControl(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TITLE));
         this.addTypeControl(this.ruleRows);
         this.addTypeControl(this.addRule);
+        this.addTypeControl(this.live);
     }
 
     @Override
@@ -91,6 +128,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.colorModifierName();
         this.rebuildRows();
         this.rebuildRules();
+        this.live.rebuild();
     }
 
     private void add()

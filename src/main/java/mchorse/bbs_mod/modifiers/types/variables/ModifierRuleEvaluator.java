@@ -11,7 +11,10 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Turns the rules of the Variables modifiers of a host into the
@@ -46,6 +49,51 @@ public final class ModifierRuleEvaluator
         return false;
     }
 
+    /** What happened to a rule in a trace. */
+    public enum Status
+    {
+        /** The rule is switched off, or its Variables modifier is. */
+        INACTIVE,
+        NO_TARGET,
+        /** An earlier rule with "stop" already ended the chain for its target. */
+        STOPPED,
+        NO_MATCH,
+        MATCH
+    }
+
+    /** @param value the value the rule writes (only meaningful for {@link Status#MATCH}) */
+    public record RuleTrace(VariableRule rule, Status status, double value)
+    {
+    }
+
+    /**
+     * @param variables the variables visible to the traced modifier at the tick, by bare formula name
+     * @param rules     one entry per rule of the traced modifier, in order
+     */
+    public record Trace(Map<String, Double> variables, List<RuleTrace> rules)
+    {
+    }
+
+    /**
+     * Same walk as {@link #evaluate}, recording what the rules of {@code traced}
+     * did for one instance (live values viewer).
+     */
+    public static Trace trace(
+        VariablesModifier traced,
+        List<Modifier> ordered,
+        InstanceContext context,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        List<RuleTrace> rules = new ArrayList<>();
+
+        run(ordered, context, keyContext, maps, tick, traced, rules);
+
+        return new Trace(new LinkedHashMap<>(traced.runtime().values()), rules);
+    }
+
     /**
      * @param ordered the host's modifiers in evaluation order (merged form and film / state)
      * @return the overrides, or {@code null} when no rule applies to anything
@@ -58,10 +106,20 @@ public final class ModifierRuleEvaluator
         float tick
     )
     {
-        if (!hasRules(ordered))
-        {
-            return null;
-        }
+        return hasRules(ordered) ? run(ordered, context, keyContext, maps, tick, null, null) : null;
+    }
+
+    private static ModifierOverrides run(
+        List<Modifier> ordered,
+        InstanceContext context,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        float tick,
+        VariablesModifier traced,
+        List<RuleTrace> trace
+    )
+    {
+        boolean tracedSeen = false;
 
         ModifierOverrides overrides = null;
 
@@ -72,10 +130,22 @@ public final class ModifierRuleEvaluator
                 continue;
             }
 
+            boolean isTraced = variables == traced;
+
+            tracedSeen |= isTraced;
+
             if (!ModifierParamResolver.resolveBoolean(
                 keyContext, maps, null, variables.instanceId.get(), "enabled", tick, variables.enabled.get()
             ))
             {
+                if (isTraced)
+                {
+                    for (VariableRule rule : variables.rules.getAllTyped())
+                    {
+                        trace.add(new RuleTrace(rule, Status.INACTIVE, 0D));
+                    }
+                }
+
                 continue;
             }
 
@@ -86,8 +156,17 @@ public final class ModifierRuleEvaluator
 
             for (VariableRule rule : variables.rules.getAllTyped())
             {
-                if (!rule.enabled.get() || !rule.hasTarget() || find(ordered, rule.targetModifier.get()) == null)
+                if (!rule.enabled.get())
                 {
+                    record(trace, isTraced, rule, Status.INACTIVE, 0D);
+
+                    continue;
+                }
+
+                if (!rule.hasTarget() || find(ordered, rule.targetModifier.get()) == null)
+                {
+                    record(trace, isTraced, rule, Status.NO_TARGET, 0D);
+
                     continue;
                 }
 
@@ -96,6 +175,8 @@ public final class ModifierRuleEvaluator
 
                 if (overrides != null && overrides.isStopped(owner, param))
                 {
+                    record(trace, isTraced, rule, Status.STOPPED, 0D);
+
                     continue;
                 }
 
@@ -103,8 +184,12 @@ public final class ModifierRuleEvaluator
 
                 if (!matches(rule, runtime, context, tick, value))
                 {
+                    record(trace, isTraced, rule, Status.NO_MATCH, 0D);
+
                     continue;
                 }
+
+                record(trace, isTraced, rule, Status.MATCH, value[0]);
 
                 if (overrides == null)
                 {
@@ -120,7 +205,24 @@ public final class ModifierRuleEvaluator
             }
         }
 
+        if (traced != null && !tracedSeen)
+        {
+            /* The traced modifier is not part of this host: nothing was evaluated. */
+            for (VariableRule rule : traced.rules.getAllTyped())
+            {
+                trace.add(new RuleTrace(rule, Status.INACTIVE, 0D));
+            }
+        }
+
         return overrides;
+    }
+
+    private static void record(List<RuleTrace> trace, boolean isTraced, VariableRule rule, Status status, double value)
+    {
+        if (isTraced)
+        {
+            trace.add(new RuleTrace(rule, status, value));
+        }
     }
 
     /**

@@ -64,6 +64,18 @@ public final class ModifierTimelineAnimatableSink implements ModifierAnimatableS
     }
 
     @Override
+    public float getTick()
+    {
+        return (float) this.tickSupplier.getAsDouble();
+    }
+
+    @Override
+    public ModifierKeyframeContext getKeyContext()
+    {
+        return this.context;
+    }
+
+    @Override
     public ModifierKeyframeMaps getMaps()
     {
         return this.maps;

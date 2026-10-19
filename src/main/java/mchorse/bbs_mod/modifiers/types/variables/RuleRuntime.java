@@ -12,6 +12,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -32,7 +33,14 @@ final class RuleRuntime
     private final Map<String, ModifierFormula> formulas = new HashMap<>();
     private final Map<String, double[]> patterns = new HashMap<>();
     private final List<Binding> bindings = new ArrayList<>();
+    private final Map<String, Double> values = new LinkedHashMap<>();
     private String signature = null;
+
+    /** Value of every visible variable at the last {@link #load}, by its bare formula name. */
+    Map<String, Double> values()
+    {
+        return this.values;
+    }
 
     ModifierMathBuilder builder()
     {
@@ -117,6 +125,7 @@ final class RuleRuntime
         float tick
     )
     {
+        this.values.clear();
         this.builder.setInstance(context, tick);
         this.builder.setRandom(ModifierMathBuilder.instanceRandom(
             self.instanceId.get().hashCode(), context.getIndex(), (int) Math.floor(tick)
@@ -139,6 +148,11 @@ final class RuleRuntime
             for (String name : binding.names())
             {
                 this.builder.setDeclared(name, value);
+            }
+
+            if (!binding.names().isEmpty())
+            {
+                this.values.put(binding.names().get(0), value);
             }
         }
     }

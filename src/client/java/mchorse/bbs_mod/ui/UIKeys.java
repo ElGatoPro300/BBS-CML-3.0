@@ -892,6 +892,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_CONDITION = L10n.lang("bbs.ui.forms.editors.modifiers.rules.condition");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_INVALID_EXPRESSION = L10n.lang("bbs.ui.forms.editors.modifiers.rules.invalid_expression");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_INVALID_PATTERN = L10n.lang("bbs.ui.forms.editors.modifiers.rules.invalid_pattern");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.live.title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.live.context");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_MATCH = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.match");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_NO_MATCH = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.no_match");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_STOPPED = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.stopped");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_NO_TARGET = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.no_target");
+    public static final IKey FORMS_EDITORS_MODIFIERS_LIVE_RULE_INACTIVE = L10n.lang("bbs.ui.forms.editors.modifiers.live.rule.inactive");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE = L10n.lang("bbs.ui.forms.editors.modifiers.phase");
     public static final IKey FORMS_EDITORS_MODIFIERS_PHASE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.phase_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_PREVIEW_RESTART = L10n.lang("bbs.ui.forms.editors.modifiers.preview.restart");
