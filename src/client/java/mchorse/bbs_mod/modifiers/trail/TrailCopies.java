@@ -107,10 +107,11 @@ public final class TrailCopies
         }
 
         TrailSettings settings = trail.settings(context, maps, tick);
+        double length = ModifierParamResolver.resolveFloatHost(context, maps, id, "enabled_transition", tick, trail.enabledTransition.get());
 
         return TrailTransition.enabledFactor(
             (t) -> ModifierParamResolver.resolveBoolean(context, maps, null, id, "enabled", (float) t, trail.enabled.get()),
-            tick, settings.transition(), settings.entryCurve(), settings.exitCurve()
+            tick, length, settings.entryCurve(), settings.exitCurve()
         );
     }
 

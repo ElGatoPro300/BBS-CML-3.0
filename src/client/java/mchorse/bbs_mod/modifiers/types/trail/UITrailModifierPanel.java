@@ -40,6 +40,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad lookback;
     public final UITrackpad timeDensity;
     public final UITrackpad transition;
+    public final UITrackpad enabledTransition;
     public final UIButton entryCurve;
     public final UIButton exitCurve;
     public final UIToggle entryKeyed;
@@ -120,6 +121,10 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.transition = this.floatTrackpad("transition", (t, v) -> t.transition.set(v));
         this.transition.limit(0D);
         this.transition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_TOOLTIP, Direction.BOTTOM);
+
+        this.enabledTransition = this.floatTrackpad("enabled_transition", (t, v) -> t.enabledTransition.set(v));
+        this.enabledTransition.limit(0D);
+        this.enabledTransition.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION_TOOLTIP, Direction.BOTTOM);
 
         this.entryCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY, (b) -> this.editCurve(true));
         this.entryCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.transitionIn));
@@ -279,6 +284,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.addTypeControl(this.freezeIntervalRow);
         this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
         this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION, this.transition));
+        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION, this.enabledTransition));
         this.addTypeControl(UI.row(4, this.entryCurve, this.entryKeyed));
         this.addTypeControl(UI.row(4, this.exitCurve, this.exitKeyed));
         this.addTypeControl(this.shadows);
@@ -315,6 +321,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.laterUseCopyTime.setValue(this.trail.laterUseCopyTime.get());
         this.spacing.setValue(this.trail.spacing.get());
         this.transition.setValue(this.readFloat("transition", this.trail.transition.get()));
+        this.enabledTransition.setValue(this.readFloat("enabled_transition", this.trail.enabledTransition.get()));
         this.entryKeyed.setValue(this.trail.transitionInKeyed.get());
         this.exitKeyed.setValue(this.trail.transitionOutKeyed.get());
         this.distance.setValue(this.readFloat("distance", this.trail.distance.get()));

@@ -73,6 +73,9 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     public final KeyframeChannel<Double> transitionInChannel = new KeyframeChannel<>("transition_in_channel", KeyframeFactories.DOUBLE);
     public final KeyframeChannel<Double> transitionOutChannel = new KeyframeChannel<>("transition_out_channel", KeyframeFactories.DOUBLE);
 
+    /** Ticks of the fade after a keyed {@code enabled} changes (0 = a plain switch). Animatable. */
+    public final ValueFloat enabledTransition = new ValueFloat("enabled_transition", 0F, 0F, 100000F);
+
     public TrailModifier()
     {
         this.add(this.copies);
@@ -93,6 +96,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.lookback);
         this.add(this.timeDensity);
         this.add(this.transition);
+        this.add(this.enabledTransition);
         this.add(this.transitionIn);
         this.add(this.transitionOut);
         this.add(this.transitionInKeyed);
