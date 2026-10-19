@@ -1394,6 +1394,8 @@ Prefer one shared engine with capability profiles.
 
 ### Modifier Math profile
 
+*(Implemented as `mchorse.bbs_mod.modifiers.math.ModifierMathBuilder`; see the instances / variables / Trail blueprint, F0. Built-ins live under `var.*`; `random` and string functions are removed in favour of deterministic `rand` and `var.random`.)*
+
 Allowed:
 
 * `math.*`

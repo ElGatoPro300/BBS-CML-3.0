@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** Nothing implemented.  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine, Modifier Math profile); I0–D0 pending. F0 is compile-verified and isolated-tested, not checked in game (it has no UI yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -90,7 +90,7 @@ One phase per request; each compiles and is checked in game before the next. Rea
 
 | Phase | Reasoning | Content | Check |
 |-------|-----------|---------|-------|
-| **F0** | **Medium** | Formula engine with the Modifier Math profile on `mchorse.bbs_mod.math`: capability profile, `var.*` namespace with a context provider interface, `ease(name, t)`, `mod`, `lerp`, deterministic `var.random`, error reporting with a position (for the red mark). Isolated tests. | Expressions parse and evaluate; invalid input reports an error and a position. |
+| **F0** ✅ | **Medium** | Formula engine with the Modifier Math profile on `mchorse.bbs_mod.math`: capability profile, `var.*` namespace with a context provider interface, `ease(name, t)`, `mod`, `lerp`, deterministic `var.random`, error reporting with a position (for the red mark). Isolated tests. | Expressions parse and evaluate; invalid input reports an error and a position. |
 | **I0** | **High** | `InstanceContext`, exposed-variable registry on `IModifierType` (open to addons, localized metadata), evaluation split at a generator, nested contexts, no render yet. Isolated tests with a stub generator. | A stub generator yields N instances with the right `index`, `count`, `t`; nesting composes. |
 | **I1** | **High** | Override layer: resolution order, operations (set / add / multiply / min / max), per-instance overrides, enum / bool / color / float / int, keys under overrides. | A hand-built override changes a parameter of a modifier after the generator for chosen instances only. |
 | **I2** | **Medium** | "?" catalog panel in the parent-keyframe UI (placement that does not cover controls), entries from the registry; the how-to rule is already documented. Strings en / es. | Every type shows its exposed variables; nothing underneath becomes unselectable. |
@@ -103,6 +103,15 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | **T3** | **High** | Nested generators: composed context, nested history, global ordering; examples (Trail inside Trail). | Two Trails compose predictably; variables see the innermost context and the composed path. |
 | **V3** | **Medium–High** | Sets and resources overrides (non-animable): per-instance bone sets and resource links. | A rule changes which bones a Limbs modifier affects per copy. |
 | **D0** | **Low** | Docs: how-to, README, edge cases, mark phases. | Pass over Trail + Variables + a Color grade stand-in. |
+
+### F0 implementation notes ✅
+
+- New package `mchorse.bbs_mod.modifiers.math` on top of the shared `mchorse.bbs_mod.math` engine (no engine change):
+  - `ModifierMathBuilder` (the profile): a `MathBuilder` without the non-deterministic and string functions (`random`, `randomi`, `roll`, `rolli`, `str_*`, `lerprotate`), plus `ease("name", t)` (names of `Interpolations.MAP`, `t` clamped to 0..1) and deterministic `rand(seed[, seed2])`. Built-in variables `var.index`, `var.count`, `var.t`, `var.tick`, `var.copy.time`, `var.random` with setters (`setInstance`, `setTick`, `setCopyTime`, `setRandom`); `var.t` = index / (count - 1), 0 for a single instance. `declare(name)` adds user variables (valid dotted identifier, not built-in, not `bbs.*`, not a duplicate; returns `null` otherwise, which is what the red name mark in V0 uses). `unit(seed)` / `instanceRandom(seed, index, tick)` give the deterministic [0, 1) values for `var.random`.
+  - `ModifierFormula.compile(builder, text)` never throws: it keeps a `ModifierFormula.Error(message, start, end)` for the red mark and evaluates to 0 when invalid; `evaluate()` / `evaluateBoolean()` read the builder's current values.
+  - `ModifierFormulaValidator` (package-private) runs before the engine and reports positions for: empty input, illegal characters, unmatched / unclosed parentheses, unknown functions and variables (string literals are ignored), unknown interpolation names. Engine errors that have no position cover the whole text.
+- One builder per evaluator (it holds the variable values; not thread-safe). The existing camera Math clip keeps its own `MathBuilder`; nothing else changed.
+- Isolated run (`Check18`, 48 checks): built-ins and instance values, ternaries, `mod` / `lerp` / `clamp` / `floor`, `ease` (linear, sine, cubic, quad, clamping), deterministic `rand` and `unit`, declared variables and the reserved / duplicate / invalid names, removed functions, error positions, independent builders.
 
 ## 6. Rule for new modifiers (also in how-to-modifier.md)
 
