@@ -23,6 +23,10 @@ public final class TrailLiveState
     private final TrailHistory<double[]> history = new TrailHistory<>(0);
     private int lastAge = Integer.MIN_VALUE;
     private int firstAge;
+    private TrailAxisTable path;
+    private int pathStart;
+    private int lastPathAge;
+    private double[] lastPoint;
 
     public TrailHistory<double[]> history()
     {
@@ -52,10 +56,41 @@ public final class TrailLiveState
         this.lastAge = age;
     }
 
+    /**
+     * Adds the entity's position of game tick {@code age} to the path length
+     * (call after {@link #record}); a step longer than {@code breakDistance} is a cut.
+     */
+    public void recordPath(int age, double x, double y, double z, double breakDistance)
+    {
+        if (this.path == null || this.pathStart != this.firstAge)
+        {
+            this.path = new TrailAxisTable(this.firstAge, 1D);
+            this.pathStart = this.firstAge;
+            this.lastPathAge = age;
+            this.lastPoint = new double[] {x, y, z};
+
+            return;
+        }
+
+        if (age == this.lastPathAge + 1)
+        {
+            this.path.append(TrailPath.increment(x - this.lastPoint[0], y - this.lastPoint[1], z - this.lastPoint[2], breakDistance));
+            this.lastPathAge = age;
+            this.lastPoint = new double[] {x, y, z};
+        }
+    }
+
+    /** Path length by game tick, or {@code null} before the first record. */
+    public TrailAxis pathAxis()
+    {
+        return this.path;
+    }
+
     /** Forgets everything (the form lost its Trail). */
     public void reset()
     {
         this.history.clear();
         this.lastAge = Integer.MIN_VALUE;
+        this.path = null;
     }
 }

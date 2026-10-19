@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.util.math.MatrixStack;
 import net.minecraft.entity.LivingEntity;
@@ -66,15 +67,21 @@ public final class TrailLiveRenderer
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
         TrailModifier trail = trails.get(0);
+        TrailCopies.AxisProvider axes = (t, distance) -> distance ? state.pathAxis() : constantDensity(t);
         List<TrailNesting.Level> levels = TrailCopies.levels(
-            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now
+            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, axes
         );
         double window = TrailNesting.window(levels);
+        Transform offset = form.transform.get();
 
         state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(window));
+        state.recordPath(
+            living.age, living.getX() + offset.translate.x, living.getY() + offset.translate.y,
+            living.getZ() + offset.translate.z, trail.breakDistance.get()
+        );
 
         /* The first age may have moved with the record: plan with the final one. */
-        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now);
+        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now, true, axes);
         TrailCopies.disarmBake(form);
 
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
@@ -113,6 +120,11 @@ public final class TrailLiveRenderer
         }
 
         TrailCopies.armBake(form, clock, window);
+    }
+
+    private static TrailAxis constantDensity(TrailModifier trail)
+    {
+        return trail.timeDensity.get() == 1F ? null : TrailAxis.scaled(trail.timeDensity.get());
     }
 
     private static void draw(

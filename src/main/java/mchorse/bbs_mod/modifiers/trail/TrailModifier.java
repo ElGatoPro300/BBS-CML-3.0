@@ -135,8 +135,28 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         BiFunction<InstanceContext, Double, ModifierOverrides> overrides
     )
     {
+        return this.host(firstTick, keyContext, maps, overrides, TrailAxis.IDENTITY);
+    }
+
+    /**
+     * @param axis the axis the copies are spaced on (time, warped time or path length)
+     */
+    public TrailHost host(
+        double firstTick,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        BiFunction<InstanceContext, Double, ModifierOverrides> overrides,
+        TrailAxis axis
+    )
+    {
         return new TrailHost()
         {
+            @Override
+            public TrailAxis axis()
+            {
+                return axis;
+            }
+
             @Override
             public double firstTick()
             {

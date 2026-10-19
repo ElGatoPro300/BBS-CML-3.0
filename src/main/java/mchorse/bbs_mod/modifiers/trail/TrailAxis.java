@@ -30,6 +30,29 @@ public interface TrailAxis
         }
     };
 
+    /** Time scaled by a constant rate (a constant time density): the value is {@code rate * time}. */
+    static TrailAxis scaled(double rate)
+    {
+        double r = Math.max(1.0E-3D, rate);
+
+        return new TrailAxis()
+        {
+            @Override
+            public double value(double time)
+            {
+                return time * r;
+            }
+
+            @Override
+            public double timeAt(double value, double notBefore, double now)
+            {
+                double time = value / r;
+
+                return time >= notBefore - 1.0E-9D && time <= now + 1.0E-9D ? time : Double.NaN;
+            }
+        };
+    }
+
     /** Axis value at a time (non-decreasing). */
     double value(double time);
 

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
+import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
@@ -85,7 +86,10 @@ public final class TrailFilmRenderer
         TrailCopies.disarmBake(form);
 
         TrailModifier trail = trails.get(0);
-        List<TrailNesting.Level> levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now);
+        List<TrailNesting.Level> levels = TrailCopies.levels(
+            trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now, true,
+            (t, distance) -> TrailFilmAxes.axis(replay, t, ModifierKeyframeContext.FILM_REPLAY, distance)
+        );
         List<TrailInstance> plan = TrailNesting.plan(levels, now);
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);

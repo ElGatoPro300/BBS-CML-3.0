@@ -52,6 +52,15 @@ public record TrailSettings(
         this(copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn, false, 1D, DEFAULT_LOOKBACK);
     }
 
+    /** The same settings spaced on time (where no path exists, like the form-editor preview). */
+    public TrailSettings withTimeSpacing()
+    {
+        return new TrailSettings(
+            this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
+            this.anchor, this.shadows, this.fadeIn
+        );
+    }
+
     /** Axis units between sliding copies. */
     public double followSpacing()
     {

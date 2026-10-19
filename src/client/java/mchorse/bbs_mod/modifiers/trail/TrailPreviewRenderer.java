@@ -57,7 +57,10 @@ public final class TrailPreviewRenderer
         TrailCopies.disarmBake(form);
 
         TrailModifier trail = trails.get(0);
-        List<TrailNesting.Level> levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now);
+        List<TrailNesting.Level> levels = TrailCopies.levels(
+            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now, false,
+            (t, distance) -> t.timeDensity.get() == 1F ? null : TrailAxis.scaled(t.timeDensity.get())
+        );
         List<TrailInstance> plan = TrailNesting.plan(levels, now);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 

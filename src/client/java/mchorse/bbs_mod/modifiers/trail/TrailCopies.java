@@ -76,25 +76,48 @@ public final class TrailCopies
         return trails;
     }
 
-    /** Planner levels of the nesting: settings and host of each Trail, outermost first. */
+    /** Gives the axis a Trail is spaced on; {@code null} means plain time. */
+    @FunctionalInterface
+    public interface AxisProvider
+    {
+        TrailAxis of(TrailModifier trail, boolean distance);
+    }
+
+    /**
+     * Planner levels of the nesting: settings and host of each Trail, outermost first.
+     *
+     * @param allowDistance whether a path exists (false: Distance spacing falls back to Time)
+     */
     public static List<TrailNesting.Level> levels(
         List<TrailModifier> trails,
         List<Modifier> ordered,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         double firstTick,
-        float tick
+        float tick,
+        boolean allowDistance,
+        AxisProvider axes
     )
     {
         List<TrailNesting.Level> levels = new ArrayList<>();
 
         for (TrailModifier trail : trails)
         {
+            TrailSettings settings = trail.settings(context, maps, tick);
+
+            if (!allowDistance)
+            {
+                settings = settings.withTimeSpacing();
+            }
+
+            TrailAxis axis = axes == null ? null : axes.of(trail, settings.distanceSpacing());
+
             levels.add(new TrailNesting.Level(
-                trail.settings(context, maps, tick),
+                settings,
                 trail.host(
                     firstTick, context, maps,
-                    (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
+                    (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
+                    axis == null ? TrailAxis.IDENTITY : axis
                 )
             ));
         }
