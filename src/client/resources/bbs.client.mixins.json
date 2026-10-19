@@ -13,6 +13,7 @@
         "BipedEntityModelMixin",
         "CameraMixin",
         "GlGpuBufferAccessor",
+        "GlProgramAccessor",
         "GlCommandEncoderAccessor",
         "GpuDeviceAccessor",
         "GlCommandEncoderMixin",
