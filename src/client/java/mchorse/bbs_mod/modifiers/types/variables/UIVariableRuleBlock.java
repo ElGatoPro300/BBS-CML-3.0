@@ -1,0 +1,391 @@
+package mchorse.bbs_mod.modifiers.types.variables;
+
+import mchorse.bbs_mod.l10n.L10n;
+import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
+import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.settings.values.core.ValueString;
+import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
+import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
+import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
+import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
+import mchorse.bbs_mod.ui.utils.UI;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
+import mchorse.bbs_mod.utils.colors.Colors;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
+import java.util.function.Supplier;
+
+/**
+ * Editor of one {@link VariableRule}: mode button (cycles the modes, each shows
+ * its own fields), operation, target picker, stop flag, activation, order and
+ * removal. Formula and pattern fields turn red while invalid.
+ */
+public class UIVariableRuleBlock extends UIElement
+{
+    private final VariableRule rule;
+    private final VariablesModifier owner;
+    private final Supplier<List<Modifier>> host;
+    private final Runnable markUndo;
+    private final Runnable relayout;
+    private final IntConsumer move;
+    private final Runnable remove;
+    private final UIElement fields = new UIElement();
+
+    public UIVariableRuleBlock(
+        VariableRule rule,
+        VariablesModifier owner,
+        Supplier<List<Modifier>> host,
+        Runnable markUndo,
+        Runnable relayout,
+        IntConsumer move,
+        Runnable remove
+    )
+    {
+        super();
+
+        this.rule = rule;
+        this.owner = owner;
+        this.host = host;
+        this.markUndo = markUndo;
+        this.relayout = relayout;
+        this.move = move;
+        this.remove = remove;
+
+        this.column(2).vertical().stretch();
+        this.fields.column(2).vertical().stretch();
+
+        UIButton mode = new UIButton(modeLabel(rule.getMode()), null);
+        UIButton op = new UIButton(opLabel(rule.getOp()), null);
+        UIIcon up = new UIIcon(Icons.MOVE_UP, (b) -> this.move.accept(-1));
+        UIIcon down = new UIIcon(Icons.MOVE_DOWN, (b) -> this.move.accept(1));
+        UIIcon delete = new UIIcon(Icons.REMOVE, (b) -> this.remove.run());
+        UIButton target = new UIButton(this.targetLabel(), null);
+        UIToggle stop = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_STOP, rule.stop.get(), (b) ->
+        {
+            this.markUndo.run();
+            rule.stop.set(b.getValue());
+        });
+        UIToggle active = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_ACTIVE, rule.enabled.get(), (b) ->
+        {
+            this.markUndo.run();
+            rule.enabled.set(b.getValue());
+        });
+
+        mode.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_TOOLTIP);
+        op.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_TOOLTIP);
+        stop.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_STOP_TOOLTIP);
+        up.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_MOVE_UP);
+        down.tooltip(UIKeys.FORMS_EDITOR_CONTEXT_MOVE_DOWN);
+        delete.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_REMOVE);
+        mode.callback = (b) ->
+        {
+            this.markUndo.run();
+            rule.mode.set(rule.getMode().next().id);
+            mode.label = modeLabel(rule.getMode());
+            this.rebuildFields();
+        };
+        op.callback = (b) ->
+        {
+            this.markUndo.run();
+            rule.setOp(VariableRule.nextOp(rule.getOp()));
+            op.label = opLabel(rule.getOp());
+        };
+        target.callback = (b) -> this.pickTarget(target);
+
+        up.w(20);
+        down.w(20);
+        delete.w(20);
+        this.add(UI.row(4, mode, op, up, down, delete));
+        this.add(target);
+        this.add(UI.row(4, stop, active));
+        this.add(this.fields);
+        this.rebuildFields();
+    }
+
+    private static IKey modeLabel(RuleMode mode)
+    {
+        switch (mode)
+        {
+            case EVEN_ODD:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EVEN_ODD;
+            case RANGE:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_RANGE;
+            case CURVE:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_CURVE;
+            case PATTERN:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_PATTERN;
+            case RANDOM:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_RANDOM;
+            case EXPRESSION:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EXPRESSION;
+            default:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EVERY_N;
+        }
+    }
+
+    private static IKey opLabel(OverrideOp op)
+    {
+        switch (op)
+        {
+            case ADD:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_ADD;
+            case MULTIPLY:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_MULTIPLY;
+            case MIN:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_MIN;
+            case MAX:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_MAX;
+            default:
+                return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_SET;
+        }
+    }
+
+    private IKey targetLabel()
+    {
+        if (!this.rule.hasTarget())
+        {
+            return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK;
+        }
+
+        for (ModifierRuleTargets.Target target : ModifierRuleTargets.list(this.host.get()))
+        {
+            if (target.modifierId().equals(this.rule.targetModifier.get()) && target.paramId().equals(this.rule.targetParam.get()))
+            {
+                return this.describe(target, this.host.get().indexOf(this.find(target.modifierId())) + 1);
+            }
+        }
+
+        return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
+    }
+
+    private Modifier find(String instanceId)
+    {
+        for (Modifier modifier : this.host.get())
+        {
+            if (modifier.instanceId.get().equals(instanceId))
+            {
+                return modifier;
+            }
+        }
+
+        return null;
+    }
+
+    private IKey describe(ModifierRuleTargets.Target target, int position)
+    {
+        Modifier modifier = this.find(target.modifierId());
+        IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        IKey type = descriptor == null ? IKey.constant(String.valueOf(position)) : descriptor.getDisplayName();
+        IKey param;
+
+        if (target.instance())
+        {
+            IModifierType modifierType = ModifierRegistry.INSTANCE.get(modifier.getType());
+            ExposedVariable variable = ExposedVariableRegistry.INSTANCE.find(modifierType, target.paramId());
+
+            param = variable == null ? IKey.constant(target.paramId()) : L10n.lang(variable.nameKey());
+        }
+        else
+        {
+            param = descriptor == null ? IKey.constant(target.paramId()) : descriptor.getAnimatableParamLabel(target.paramId());
+        }
+
+        return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, param);
+    }
+
+    private void pickTarget(UIButton button)
+    {
+        UIContext context = this.getContext();
+        List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(this.host.get());
+
+        if (context == null || targets.isEmpty())
+        {
+            return;
+        }
+
+        List<String> labels = new ArrayList<>();
+
+        for (int i = 0; i < targets.size(); i++)
+        {
+            ModifierRuleTargets.Target target = targets.get(i);
+
+            labels.add((i + 1) + ". " + this.describe(target, this.host.get().indexOf(this.find(target.modifierId())) + 1).get());
+        }
+
+        UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_TITLE, (picked) ->
+        {
+            int index = labels.indexOf(picked);
+
+            if (index < 0)
+            {
+                return;
+            }
+
+            this.markUndo.run();
+            this.rule.targetModifier.set(targets.get(index).modifierId());
+            this.rule.targetParam.set(targets.get(index).paramId());
+            button.label = this.targetLabel();
+        });
+
+        panel.addValues(labels);
+        UIOverlay.addOverlay(context, panel, 260, 0.6F);
+    }
+
+    private void rebuildFields()
+    {
+        this.fields.removeAll();
+
+        switch (this.rule.getMode())
+        {
+            case EVERY_N:
+                this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_N, this.rule.n.get(), 1, (v) -> this.rule.n.set(v)));
+                this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OFFSET, this.rule.offset.get(), 0, (v) -> this.rule.offset.set(v)));
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                break;
+            case EVEN_ODD:
+                UIButton parity = new UIButton(parityLabel(), null);
+
+                parity.callback = (b) ->
+                {
+                    this.markUndo.run();
+                    this.rule.parity.set("even".equals(this.rule.parity.get()) ? "odd" : "even");
+                    parity.label = parityLabel();
+                };
+                this.fields.add(parity);
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                break;
+            case RANGE:
+                this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_FROM, this.rule.from.get(), 0, (v) -> this.rule.from.set(v)));
+                this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TO, this.rule.to.get(), 0, (v) -> this.rule.to.set(v)));
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                break;
+            case CURVE:
+                this.fields.add(this.interpolationButton());
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_FROM_VALUE, this.rule.fromValue.get(), (v) -> this.rule.fromValue.set(v.floatValue())));
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TO_VALUE, this.rule.toValue.get(), (v) -> this.rule.toValue.set(v.floatValue())));
+                break;
+            case PATTERN:
+                this.fields.add(this.text(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_PATTERN, this.rule.pattern, false));
+                break;
+            case RANDOM:
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MIN, this.rule.min.get(), (v) -> this.rule.min.set(v.floatValue())));
+                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MAX, this.rule.max.get(), (v) -> this.rule.max.set(v.floatValue())));
+                this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_SEED, this.rule.seed.get(), Integer.MIN_VALUE, (v) -> this.rule.seed.set(v)));
+                break;
+            default:
+                this.fields.add(this.text(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_CONDITION, this.rule.condition, true));
+                this.fields.add(this.text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.expression, true));
+                break;
+        }
+
+        this.relayout.run();
+    }
+
+    private IKey parityLabel()
+    {
+        return "even".equals(this.rule.parity.get())
+            ? UIKeys.FORMS_EDITORS_MODIFIERS_RULES_PARITY_EVEN
+            : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_PARITY_ODD;
+    }
+
+    private UIElement interpolationButton()
+    {
+        UIButton button = new UIButton(IKey.constant(this.rule.interpolation.get()), null);
+
+        button.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INTERPOLATION);
+        button.callback = (b) ->
+        {
+            UIContext context = this.getContext();
+
+            if (context == null)
+            {
+                return;
+            }
+
+            UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INTERPOLATION, (picked) ->
+            {
+                this.markUndo.run();
+                this.rule.interpolation.set(picked);
+                button.label = IKey.constant(picked);
+            });
+
+            panel.addValues(new ArrayList<>(Interpolations.MAP.keySet()));
+            UIOverlay.addOverlay(context, panel, 220, 0.6F);
+        };
+
+        return button;
+    }
+
+    private UIElement number(IKey label, double value, Consumer<Double> write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            this.markUndo.run();
+            write.accept(v);
+        });
+
+        trackpad.setValue(value);
+
+        return UI.labelRow(label, trackpad);
+    }
+
+    private UIElement integer(IKey label, int value, int min, IntConsumer write)
+    {
+        UITrackpad trackpad = new UITrackpad((v) ->
+        {
+            this.markUndo.run();
+            write.accept(v.intValue());
+        });
+
+        trackpad.integer();
+        trackpad.limit(min, Integer.MAX_VALUE, true);
+        trackpad.setValue(value);
+
+        return UI.labelRow(label, trackpad);
+    }
+
+    private UIElement text(IKey label, ValueString value, boolean formula)
+    {
+        UITextbox box = new UITextbox(256, null);
+
+        box.setText(value.get());
+        this.colorText(box, value.get(), formula);
+        box.callback = (text) ->
+        {
+            this.markUndo.run();
+            value.set(text);
+            this.colorText(box, text, formula);
+        };
+
+        return UI.labelRow(label, box);
+    }
+
+    private void colorText(UITextbox box, String text, boolean formula)
+    {
+        boolean valid = formula
+            ? this.owner.validateFormula(text, this.host.get()) == null
+            : VariablesModifier.isValidPattern(text);
+
+        box.setColor(valid ? Colors.WHITE : Colors.RED, true);
+        box.tooltip(valid
+            ? IKey.EMPTY
+            : (formula ? UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INVALID_EXPRESSION : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_INVALID_PATTERN));
+    }
+}

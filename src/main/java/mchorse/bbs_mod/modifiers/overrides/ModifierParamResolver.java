@@ -40,6 +40,36 @@ public final class ModifierParamResolver
         return overrides == null ? keyed : (float) overrides.apply(instanceId, paramId, ValueType.FLOAT, keyed);
     }
 
+    /** {@link #resolveFloat} with the overrides the host evaluation left on {@code maps}. */
+    public static float resolveFloatHost(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String paramId,
+        float tick,
+        float formDefault
+    )
+    {
+        return resolveFloat(
+            context, maps, maps == null ? null : maps.getEvaluationOverrides(), instanceId, paramId, tick, formDefault
+        );
+    }
+
+    /** {@link #resolveBoolean} with the overrides the host evaluation left on {@code maps}. */
+    public static boolean resolveBooleanHost(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        String instanceId,
+        String paramId,
+        float tick,
+        boolean formDefault
+    )
+    {
+        return resolveBoolean(
+            context, maps, maps == null ? null : maps.getEvaluationOverrides(), instanceId, paramId, tick, formDefault
+        );
+    }
+
     public static int resolveInt(
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,

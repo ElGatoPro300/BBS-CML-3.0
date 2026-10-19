@@ -19,6 +19,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.settings.values.base.BaseValueBasic;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
@@ -100,10 +101,10 @@ public final class ModifierReplayOverlay
         }
 
         float[] total = new float[] {0F};
+        List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
 
-        walkNumericTrackDeltas(
-            trackId, ModifierEvaluationOrder.merge(formModifiers, contextModifiers), context, maps, tick, total
-        );
+        ModifierRuleHost.prepare(maps, context, tick, ordered);
+        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total);
 
         return total[0];
     }
@@ -209,6 +210,7 @@ public final class ModifierReplayOverlay
             return;
         }
 
+        ModifierRuleHost.prepare(maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers));
         applyFormOverlays(form, contextModifiers, context, maps, tick);
     }
 

@@ -1,0 +1,91 @@
+package mchorse.bbs_mod.modifiers.types.variables;
+
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.settings.values.base.BaseValue;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
+import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
+import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * What a rule can write to: the animatable numeric / boolean parameters of the
+ * modifiers of the host, and the writable instance variables of their types.
+ * Variables modifiers themselves are not targets (their parameters are only
+ * {@code enabled}). Zero-UI.
+ */
+public final class ModifierRuleTargets
+{
+    /**
+     * @param modifierId instance id of the owner modifier
+     * @param paramId    parameter id, or instance variable id
+     * @param type       how overrides combine with the value
+     * @param instance   whether it is an instance variable of a generator
+     */
+    public record Target(String modifierId, String paramId, ValueType type, boolean instance)
+    {
+    }
+
+    private ModifierRuleTargets()
+    {
+    }
+
+    public static List<Target> list(List<Modifier> host)
+    {
+        List<Target> targets = new ArrayList<>();
+
+        for (Modifier modifier : host)
+        {
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            if (type == null || modifier instanceof VariablesModifier)
+            {
+                continue;
+            }
+
+            for (String param : type.getAnimatableParams())
+            {
+                ValueType valueType = typeOf(modifier, param);
+
+                if (valueType != null)
+                {
+                    targets.add(new Target(modifier.instanceId.get(), param, valueType, false));
+                }
+            }
+
+            for (ExposedVariable variable : ExposedVariableRegistry.INSTANCE.variablesOf(type))
+            {
+                if (variable.isWritable())
+                {
+                    targets.add(new Target(modifier.instanceId.get(), variable.id(), variable.type(), true));
+                }
+            }
+        }
+
+        return targets;
+    }
+
+    /** Value type of a parameter, or {@code null} when it is not a number or boolean. */
+    public static ValueType typeOf(Modifier modifier, String paramId)
+    {
+        BaseValue value = modifier.get(paramId);
+
+        if (value instanceof ValueBoolean)
+        {
+            return ValueType.BOOL;
+        }
+
+        if (value instanceof ValueInt)
+        {
+            return ValueType.INT;
+        }
+
+        return value instanceof ValueFloat ? ValueType.FLOAT : null;
+    }
+}

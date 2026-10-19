@@ -31,6 +31,8 @@ public class UIVariablesModifierPanel extends UIModifierPanel
     private final UITextbox modifierName;
     private final UIButton addVariable;
     private final UIElement rows;
+    private final UIElement ruleRows;
+    private final UIButton addRule;
     private VariablesModifier variablesModifier;
 
     public UIVariablesModifierPanel()
@@ -46,6 +48,9 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.addVariable = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_ADD, (b) -> this.add());
         this.rows = new UIElement();
         this.rows.column(6).vertical().stretch();
+        this.ruleRows = new UIElement();
+        this.ruleRows.column(8).vertical().stretch();
+        this.addRule = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_ADD, (b) -> this.addRule());
 
         this.mountLayout();
     }
@@ -62,6 +67,9 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_MODIFIER_NAME, this.modifierName));
         this.addTypeControl(this.rows);
         this.addTypeControl(this.addVariable);
+        this.addTypeControl(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TITLE));
+        this.addTypeControl(this.ruleRows);
+        this.addTypeControl(this.addRule);
     }
 
     @Override
@@ -82,6 +90,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.modifierName.setText(this.variablesModifier.name.get());
         this.colorModifierName();
         this.rebuildRows();
+        this.rebuildRules();
     }
 
     private void add()
@@ -101,6 +110,56 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         variable.name.set(this.freshName());
         this.variablesModifier.variables.addVariable(variable);
         this.rebuildRows();
+    }
+
+    private void addRule()
+    {
+        if (this.variablesModifier == null)
+        {
+            return;
+        }
+
+        this.markStructural();
+        this.variablesModifier.rules.addRule(new VariableRule());
+        this.rebuildRules();
+    }
+
+    private void rebuildRules()
+    {
+        this.ruleRows.removeAll();
+
+        if (this.variablesModifier != null)
+        {
+            List<VariableRule> rules = this.variablesModifier.rules.getAllTyped();
+
+            for (int i = 0; i < rules.size(); i++)
+            {
+                VariableRule rule = rules.get(i);
+                int index = i;
+
+                this.ruleRows.add(new UIVariableRuleBlock(
+                    rule,
+                    this.variablesModifier,
+                    this::hostModifiers,
+                    this::markStructural,
+                    this::relayoutInspector,
+                    (direction) ->
+                    {
+                        this.markStructural();
+                        this.variablesModifier.rules.moveRule(index, index + direction);
+                        this.rebuildRules();
+                    },
+                    () ->
+                    {
+                        this.markStructural();
+                        this.variablesModifier.rules.removeRule(rule);
+                        this.rebuildRules();
+                    }
+                ));
+            }
+        }
+
+        this.relayoutInspector();
     }
 
     private void remove(DeclaredVariable variable)

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
@@ -21,11 +22,47 @@ public class VariablesModifier extends Modifier
     /** Name used to qualify published variables: {@code var.<name>.<variable>}. */
     public final ValueString name = new ValueString("name", DEFAULT_NAME);
     public final DeclaredVariables variables = new DeclaredVariables("variables");
+    public final VariableRules rules = new VariableRules("rules");
+
+    private RuleRuntime runtime;
 
     public VariablesModifier()
     {
         this.add(this.name);
         this.add(this.variables);
+        this.add(this.rules);
+    }
+
+    /** Evaluation cache (formulas, visible names); created on first use, never saved. */
+    RuleRuntime runtime()
+    {
+        if (this.runtime == null)
+        {
+            this.runtime = new RuleRuntime();
+        }
+
+        return this.runtime;
+    }
+
+    /**
+     * Checks a formula of one of this modifier's rules against the variables
+     * visible in {@code host}, for the red mark in the editor.
+     *
+     * @return the error, or {@code null} when valid
+     */
+    public ModifierFormula.Error validateFormula(String text, List<Modifier> host)
+    {
+        RuleRuntime runtime = this.runtime();
+
+        runtime.sync(this, host);
+
+        return runtime.formula(text).getError();
+    }
+
+    /** Whether every entry of a pattern text is a number. */
+    public static boolean isValidPattern(String text)
+    {
+        return RuleRuntime.isValidPattern(text);
     }
 
     @Override

@@ -1,0 +1,211 @@
+package mchorse.bbs_mod.modifiers.types.variables;
+
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+import mchorse.bbs_mod.modifiers.math.ModifierFormula;
+import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Evaluation cache of one {@link VariablesModifier}: the formula builder with
+ * the variable names visible to its rules (its own, plus the published ones of
+ * the other Variables modifiers of the host), compiled formulas and parsed
+ * patterns. Rebuilt when the visible names change. Not thread-safe; one per
+ * modifier instance, used by the host that evaluates it.
+ */
+final class RuleRuntime
+{
+    private record Binding(VariablesModifier owner, DeclaredVariable variable, List<String> names)
+    {
+    }
+
+    private ModifierMathBuilder builder = new ModifierMathBuilder();
+    private final Map<String, ModifierFormula> formulas = new HashMap<>();
+    private final Map<String, double[]> patterns = new HashMap<>();
+    private final List<Binding> bindings = new ArrayList<>();
+    private String signature = null;
+
+    ModifierMathBuilder builder()
+    {
+        return this.builder;
+    }
+
+    /** Declares the visible variable names for {@code self} among the host's modifiers. */
+    void sync(VariablesModifier self, List<Modifier> ordered)
+    {
+        StringBuilder key = new StringBuilder();
+        List<Binding> next = new ArrayList<>();
+
+        for (Modifier modifier : ordered)
+        {
+            if (!(modifier instanceof VariablesModifier owner))
+            {
+                continue;
+            }
+
+            for (DeclaredVariable variable : owner.variables.getAllTyped())
+            {
+                if (owner != self && !variable.published.get())
+                {
+                    continue;
+                }
+
+                List<String> names = new ArrayList<>();
+                String name = variable.name.get();
+
+                if (name.isEmpty())
+                {
+                    continue;
+                }
+
+                names.add("var." + name);
+
+                if (variable.published.get())
+                {
+                    names.add("var." + owner.name.get() + "." + name);
+                }
+
+                next.add(new Binding(owner, variable, names));
+                key.append(owner.instanceId.get()).append(':').append(variable.uid.get()).append(':')
+                    .append(String.join(",", names)).append(';');
+            }
+        }
+
+        String signature = key.toString();
+
+        if (signature.equals(this.signature))
+        {
+            return;
+        }
+
+        this.signature = signature;
+        this.builder = new ModifierMathBuilder();
+        this.formulas.clear();
+        this.bindings.clear();
+
+        for (Binding binding : next)
+        {
+            List<String> declared = new ArrayList<>();
+
+            for (String name : binding.names())
+            {
+                if (this.builder.declare(name) != null)
+                {
+                    declared.add(name);
+                }
+            }
+
+            this.bindings.add(new Binding(binding.owner(), binding.variable(), declared));
+        }
+    }
+
+    /** Sets the built-ins and every visible variable for one instance at one tick. */
+    void load(
+        VariablesModifier self,
+        InstanceContext context,
+        ModifierKeyframeContext keyContext,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        this.builder.setInstance(context, tick);
+        this.builder.setRandom(ModifierMathBuilder.instanceRandom(
+            self.instanceId.get().hashCode(), context.getIndex(), (int) Math.floor(tick)
+        ));
+
+        for (Binding binding : this.bindings)
+        {
+            String ownerId = binding.owner().instanceId.get();
+            ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(ownerId);
+            DeclaredVariable variable = binding.variable();
+            double raw = ModifierKeyframeResolver.resolveFloat(
+                keyContext,
+                maps,
+                ModifierKeyframePaths.variablePath(ownerId, bank, variable.uid.get()),
+                tick,
+                variable.value.get()
+            );
+            double value = variable.toFormulaValue(raw);
+
+            for (String name : binding.names())
+            {
+                this.builder.setDeclared(name, value);
+            }
+        }
+    }
+
+    ModifierFormula formula(String text)
+    {
+        return this.formulas.computeIfAbsent(text == null ? "" : text, (t) -> ModifierFormula.compile(this.builder, t));
+    }
+
+    /** Numbers of a comma separated pattern; entries that are not numbers count as 0. */
+    double[] pattern(String text)
+    {
+        return this.patterns.computeIfAbsent(text == null ? "" : text, (t) ->
+        {
+            String[] parts = t.split(",");
+            List<Double> values = new ArrayList<>();
+
+            for (String part : parts)
+            {
+                String trimmed = part.trim();
+
+                if (trimmed.isEmpty())
+                {
+                    continue;
+                }
+
+                try
+                {
+                    values.add(Double.parseDouble(trimmed));
+                }
+                catch (NumberFormatException e)
+                {
+                    values.add(0D);
+                }
+            }
+
+            double[] out = new double[values.size()];
+
+            for (int i = 0; i < out.length; i++)
+            {
+                out[i] = values.get(i);
+            }
+
+            return out;
+        });
+    }
+
+    /** Whether every entry of the pattern is a number (for the red mark in the UI). */
+    static boolean isValidPattern(String text)
+    {
+        if (text == null || text.trim().isEmpty())
+        {
+            return false;
+        }
+
+        for (String part : text.split(","))
+        {
+            try
+            {
+                Double.parseDouble(part.trim());
+            }
+            catch (NumberFormatException e)
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+}

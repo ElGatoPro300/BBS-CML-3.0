@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
@@ -33,6 +34,7 @@ public class ModifierKeyframeMaps extends ValueGroup
 
     /* Raw channel map for O(1) lookup; mirrors ValueGroup children for I/O */
     private final Map<String, KeyframeChannel<?>> channels = new HashMap<>();
+    private ModifierOverrides evaluationOverrides;
     /**
      * Per-instance active bank; missing = {@link ModifierKeyframeBank#EXPANDED}
      * (fold UI replaces compact bank; compact paths stay dormant).
@@ -125,6 +127,23 @@ public class ModifierKeyframeMaps extends ValueGroup
         }
 
         return this.channels.get(path);
+    }
+
+    /**
+     * Overrides of the evaluation in progress on this host (rules of the
+     * Variables modifiers), or {@code null}. Per-host scratch set by the
+     * evaluation entry points before the modifiers resolve their parameters
+     * and never saved; replaced by explicit per-instance contexts when
+     * generators arrive.
+     */
+    public ModifierOverrides getEvaluationOverrides()
+    {
+        return this.evaluationOverrides;
+    }
+
+    public void setEvaluationOverrides(ModifierOverrides overrides)
+    {
+        this.evaluationOverrides = overrides;
     }
 
     public void forEachPath(Consumer<String> consumer)

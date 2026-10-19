@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierAmountScopeMti;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierComponentMaskWeights;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
@@ -17,9 +18,12 @@ import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -187,6 +191,8 @@ public final class ModifierPosePlayback
         /* The context stack is owned by the root form of the tree; its anchored
          * modifiers interleave with the root stack, the rest run last. */
         Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
+        ModifierRuleHost.prepare(maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers));
+
         ModifierEvaluationOrder.Split split = ModifierEvaluationOrder.split(
             owner.modifiers.getAllTyped(), contextModifiers == null ? null : contextModifiers.getAllTyped()
         );
@@ -271,12 +277,8 @@ public final class ModifierPosePlayback
             ModifierKeyframeBank bank = maps == null
                 ? ModifierKeyframeBank.COMPACT
                 : maps.getActiveBank(instanceId);
-            boolean enabled = ModifierKeyframeResolver.resolveBoolean(
-                context,
-                maps,
-                ModifierKeyframePaths.path(instanceId, bank, "enabled"),
-                tick,
-                shake.enabled.get()
+            boolean enabled = ModifierParamResolver.resolveBooleanHost(
+                context, maps, instanceId, "enabled", tick, shake.enabled.get()
             );
 
             if (!enabled)
@@ -427,12 +429,8 @@ public final class ModifierPosePlayback
         ModifierKeyframeBank bank = maps == null
             ? ModifierKeyframeBank.COMPACT
             : maps.getActiveBank(instanceId);
-        float envelope = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "envelope"),
-            tick,
-            shake.envelope.get()
+        float envelope = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "envelope", tick, shake.envelope.get()
         );
 
         if (envelope <= 0F)
@@ -452,6 +450,32 @@ public final class ModifierPosePlayback
         float limbStrength = ModifierAmountScopeMti.limbStrength(
             context, maps, instanceId, tick, amountFallback, shake.targetFilter
         ) * envelope;
+
+        /* Rules on the amount: the keyed strengths already embed amount x scope, so rescale them. */
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
+
+        if (overrides != null && overrides.has(instanceId, "amount"))
+        {
+            float raw = ModifierKeyframeResolver.resolveFloat(
+                context, maps, ModifierKeyframePaths.path(instanceId, bank, "amount"), tick, amountFallback
+            );
+            float effective = (float) overrides.apply(instanceId, "amount", ValueType.FLOAT, raw);
+
+            if (Math.abs(raw) > 1.0E-6F)
+            {
+                formStrength *= effective / raw;
+                limbStrength *= effective / raw;
+            }
+            else
+            {
+                formStrength = effective * ModifierScopeWeights.resolveForm(
+                    context, maps, instanceId, bank, tick, shake.targetFilter
+                ) * envelope;
+                limbStrength = effective * ModifierScopeWeights.resolveLimb(
+                    context, maps, instanceId, bank, tick, shake.targetFilter
+                ) * envelope;
+            }
+        }
         float epsilon = ModifierScopeWeights.applyEpsilon();
 
         if (formStrength <= epsilon && limbStrength <= epsilon)
@@ -459,19 +483,11 @@ public final class ModifierPosePlayback
             return null;
         }
 
-        float speed = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "speed"),
-            tick,
-            shake.speed.get()
+        float speed = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "speed", tick, shake.speed.get()
         );
-        float phaseGeneral = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.phasePath(instanceId, bank),
-            tick,
-            shake.phase.get()
+        float phaseGeneral = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "phase", tick, shake.phase.get()
         );
 
         /*

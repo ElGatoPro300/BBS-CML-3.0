@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.clips.Clip;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
@@ -186,6 +187,8 @@ public final class ModifierClipOverlay
         }
 
         float total = 0F;
+
+        ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, stack.getAllTyped());
 
         for (Modifier modifier : stack.getAllTyped())
         {

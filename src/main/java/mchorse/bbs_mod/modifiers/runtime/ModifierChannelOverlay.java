@@ -3,11 +3,10 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierScopeWeights;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTargetFilter;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.utils.keyframes.factories.IOverlayChannelProvider;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeOverlayChannels;
@@ -229,12 +228,8 @@ public final class ModifierChannelOverlay
         ModifierKeyframeBank bank = maps == null
             ? ModifierKeyframeBank.COMPACT
             : maps.getActiveBank(instanceId);
-        boolean enabled = ModifierKeyframeResolver.resolveBoolean(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "enabled"),
-            tick,
-            shake.enabled.get()
+        boolean enabled = ModifierParamResolver.resolveBooleanHost(
+            context, maps, instanceId, "enabled", tick, shake.enabled.get()
         );
 
         if (!enabled)
@@ -242,12 +237,8 @@ public final class ModifierChannelOverlay
             return null;
         }
 
-        float envelope = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "envelope"),
-            tick,
-            shake.envelope.get()
+        float envelope = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "envelope", tick, shake.envelope.get()
         );
 
         if (envelope <= 0F)
@@ -260,12 +251,8 @@ public final class ModifierChannelOverlay
             envelope = 1F;
         }
 
-        float amount = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "amount"),
-            tick,
-            shake.amount.get()
+        float amount = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "amount", tick, shake.amount.get()
         );
         float scopeMul = resolveScopeStrengthMul(
             context, maps, instanceId, bank, tick, shake.targetFilter
@@ -277,19 +264,11 @@ public final class ModifierChannelOverlay
             return null;
         }
 
-        float speed = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.path(instanceId, bank, "speed"),
-            tick,
-            shake.speed.get()
+        float speed = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "speed", tick, shake.speed.get()
         );
-        float phaseGeneral = ModifierKeyframeResolver.resolveFloat(
-            context,
-            maps,
-            ModifierKeyframePaths.phasePath(instanceId, bank),
-            tick,
-            shake.phase.get()
+        float phaseGeneral = ModifierParamResolver.resolveFloatHost(
+            context, maps, instanceId, "phase", tick, shake.phase.get()
         );
         float angleBase = tick * speed + phaseGeneral;
 
