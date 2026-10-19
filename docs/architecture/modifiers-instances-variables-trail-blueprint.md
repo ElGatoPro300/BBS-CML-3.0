@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk); I1–D0 pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer); I2–D0 pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -92,7 +92,7 @@ One phase per request; each compiles and is checked in game before the next. Rea
 |-------|-----------|---------|-------|
 | **F0** ✅ | **Medium** | Formula engine with the Modifier Math profile on `mchorse.bbs_mod.math`: capability profile, `var.*` namespace with a context provider interface, `ease(name, t)`, `mod`, `lerp`, deterministic `var.random`, error reporting with a position (for the red mark). Isolated tests. | Expressions parse and evaluate; invalid input reports an error and a position. |
 | **I0** ✅ | **High** | `InstanceContext`, exposed-variable registry on `IModifierType` (open to addons, localized metadata), evaluation split at a generator, nested contexts, no render yet. Isolated tests with a stub generator. | A stub generator yields N instances with the right `index`, `count`, `t`; nesting composes. |
-| **I1** | **High** | Override layer: resolution order, operations (set / add / multiply / min / max), per-instance overrides, enum / bool / color / float / int, keys under overrides. | A hand-built override changes a parameter of a modifier after the generator for chosen instances only. |
+| **I1** ✅ | **High** | Override layer: resolution order, operations (set / add / multiply / min / max), per-instance overrides, enum / bool / color / float / int, keys under overrides. | A hand-built override changes a parameter of a modifier after the generator for chosen instances only. |
 | **I2** | **Medium** | "?" catalog panel in the parent-keyframe UI (placement that does not cover controls), entries from the registry; the how-to rule is already documented. Strings en / es. | Every type shows its exposed variables; nothing underneath becomes unselectable. |
 | **V0** | **High** | Variables modifier core: declared variables, dynamic tracks, ownership (declaration in owner, keys in replay by id), local / published, name validation (red), qualified names. | A form-owned variable is animated from a film without duplication; a clashing name turns red. |
 | **V1** | **High** | Rules: targets anywhere in the stack (driver model), modes with the mode button, operations, accumulation, "Stop here if it matches", order among Variables. Strings en / es. | Every-N, even / odd, range, curve, pattern, random and expression rules change the intended instances only. |
@@ -125,6 +125,16 @@ One phase per request; each compiles and is checked in game before the next. Rea
 - `ModifierMathBuilder` gains `var.outer.index`, `var.outer.count`, `var.outer.t` (0, 1, 0 without an outer generator), `var.depth`, and `setInstance(InstanceContext, tick)` (also sets `var.tick` and `var.copy.time`).
 - Isolated run (`Check19`): no generator, one generator, generator last, nested order and counts, context values (offsets, alpha, `t`, instance variables, copy time), nested composition (offsets add, alphas multiply, path, parent), host overrides (disabled, keyed counts, disabled generator), count 0, the builder reading the context, the registry (extras, duplicates, enum, clear).
 - Not wired into playback yet: no generator type exists, so `ModifierPosePlayback` / overlays are unchanged. The split joins the playback walk in T0, together with the delayed time model, where the first generator (Trail) appears.
+
+### I1 implementation notes ✅
+
+- New package `mchorse.bbs_mod.modifiers.overrides` (domain):
+  - `OverrideOp`: `SET`, `ADD`, `MULTIPLY`, `MIN`, `MAX`.
+  - `OverrideMath.apply(type, op, base, operand[, optionCount])`: type-aware. FLOAT plain; INT rounded; BOOL (`SET` replaces, `ADD` / `MAX` = OR, `MULTIPLY` / `MIN` = AND); ENUM only `SET`, index clamped to the options (other operations keep the base); COLOR packed ARGB, `SET` replaces and the rest work per channel (add and min / max clamped to 0..255, multiply as a 0..1 factor). Values travel as `double`.
+  - `ModifierOverrides`: the overrides in force for one evaluation (one instance at one tick). Targets are `(owner, id)`: a parameter (owner = modifier instance id) or an instance variable (owner = the generator). Overrides of a target accumulate in insertion order; `stop(owner, id)` makes later ones ignored (the rule flag "Stop here if it matches", used by V1). Mutable, one per evaluation.
+  - `ModifierParamResolver`: effective value = default, then keys, then overrides (`resolveFloat / Int / Boolean / Enum / Color`, plus `resolveInstanceValue(context, overrides, generatorId, variable)` for instance variables: the value the generator put in the context, or the variable's default, then overrides). Keys stay in charge underneath (an `ADD 0.5` rides on the keyed curve). Bools and enums read float channels when keyed; colors have no keyed source yet (the first color parameter wires it; the override path is ready).
+- Isolated run (`Check20`, 70 checks): every operation per type, ordering and accumulation, stop, owner separation, resolver with real keyed channels (interpolation, no maps, form-defaults context, other params untouched), per-instance overrides (every 4th instance set to 10, the others untouched), bool / int / enum / color through the resolver, instance variables with context defaults and enum clamping.
+- Not wired into playback yet (as with I0): the Shake and other consumers still call `ModifierKeyframeResolver` directly. Consumers switch to `ModifierParamResolver` as they get a per-instance `ModifierOverrides` (Variables in V1, the walk in T0); no behaviour changes without overrides.
 
 ## 6. Rule for new modifiers (also in how-to-modifier.md)
 

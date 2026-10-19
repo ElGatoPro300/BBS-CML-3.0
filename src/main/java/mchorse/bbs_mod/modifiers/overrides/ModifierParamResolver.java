@@ -1,0 +1,138 @@
+package mchorse.bbs_mod.modifiers.overrides;
+
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
+
+/**
+ * Effective value of a modifier parameter or instance variable: the default,
+ * then the keys, then the overrides in force ({@link ModifierOverrides}, may be
+ * {@code null}). Keys stay in charge underneath: a rule that adds 0.1 to a keyed
+ * parameter adds it to whatever the keys give at that tick. Zero-UI.
+ *
+ * <p>Enums and bools are read from float channels when keyed (rounded / non-zero,
+ * held between keys by the channel's own interpolation); colors have no keyed
+ * source yet and start from the default (the first color parameter wires it).</p>
+ */
+public final class ModifierParamResolver
+{
+    private ModifierParamResolver()
+    {
+    }
+
+    public static float resolveFloat(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        ModifierOverrides overrides,
+        String instanceId,
+        String paramId,
+        float tick,
+        float formDefault
+    )
+    {
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path(maps, instanceId, paramId), tick, formDefault);
+
+        return overrides == null ? keyed : (float) overrides.apply(instanceId, paramId, ValueType.FLOAT, keyed);
+    }
+
+    public static int resolveInt(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        ModifierOverrides overrides,
+        String instanceId,
+        String paramId,
+        float tick,
+        int formDefault
+    )
+    {
+        float keyed = ModifierKeyframeResolver.resolveFloat(context, maps, path(maps, instanceId, paramId), tick, formDefault);
+        double value = overrides == null ? keyed : overrides.apply(instanceId, paramId, ValueType.INT, keyed);
+
+        return (int) Math.round(value);
+    }
+
+    public static boolean resolveBoolean(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        ModifierOverrides overrides,
+        String instanceId,
+        String paramId,
+        float tick,
+        boolean formDefault
+    )
+    {
+        boolean keyed = ModifierKeyframeResolver.resolveBoolean(
+            context, maps, path(maps, instanceId, paramId), tick, formDefault
+        );
+
+        return overrides == null ? keyed : overrides.apply(instanceId, paramId, ValueType.BOOL, keyed ? 1D : 0D) != 0D;
+    }
+
+    /**
+     * @param optionCount number of options (clamps the index; 0 = unknown)
+     */
+    public static int resolveEnum(
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        ModifierOverrides overrides,
+        String instanceId,
+        String paramId,
+        float tick,
+        int formDefault,
+        int optionCount
+    )
+    {
+        double keyed = Math.round(ModifierKeyframeResolver.resolveFloat(
+            context, maps, path(maps, instanceId, paramId), tick, formDefault
+        ));
+        double value = overrides == null
+            ? keyed
+            : overrides.apply(instanceId, paramId, ValueType.ENUM, keyed, optionCount);
+
+        return (int) value;
+    }
+
+    /** Packed ARGB: the default, then the overrides (no keyed source yet). */
+    public static int resolveColor(ModifierOverrides overrides, String instanceId, String paramId, int formDefault)
+    {
+        return overrides == null
+            ? formDefault
+            : (int) (long) overrides.apply(instanceId, paramId, ValueType.COLOR, formDefault & 0xFFFFFFFFL);
+    }
+
+    /**
+     * Value of an instance variable of a generator for one instance: the
+     * default the generator put in the context (or the variable's own default),
+     * then the overrides. Enum and color variables use their own rules.
+     *
+     * @param generatorInstanceId instance id of the generator that owns the variable
+     */
+    public static double resolveInstanceValue(
+        InstanceContext context,
+        ModifierOverrides overrides,
+        String generatorInstanceId,
+        ExposedVariable variable
+    )
+    {
+        double base = context == null ? variable.defaultValue() : context.get(variable.id(), variable.defaultValue());
+
+        if (overrides == null)
+        {
+            return base;
+        }
+
+        return overrides.apply(generatorInstanceId, variable.id(), variable.type(), base, variable.enumOptions().size());
+    }
+
+    private static String path(ModifierKeyframeMaps maps, String instanceId, String paramId)
+    {
+        ModifierKeyframeBank bank = maps == null ? ModifierKeyframeBank.COMPACT : maps.getActiveBank(instanceId);
+
+        return ModifierKeyframePaths.path(instanceId, bank, paramId);
+    }
+}
