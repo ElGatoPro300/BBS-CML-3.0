@@ -1,0 +1,100 @@
+# How to use and extend: Trail, Variables and exposed variables
+
+> **Status:** Landed (blueprint phases F0–V3). Design and decisions: [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md). Authoring contract for new modifier types: [how-to-modifier.md](how-to-modifier.md) (item 12).
+
+Two modifier types work together:
+
+- **Trail** is a *generator*: it draws the form again as delayed, fading copies (or as frozen snapshots). The original is instance 0; the copies are instances 1…N.
+- **Variables** is a *driver*: it declares variables and holds **rules** that override values of other modifiers, per instance and per tick.
+
+## 1. Order: before and after
+
+The Modifiers timeline lists modifiers in evaluation order. A modifier receives the result of the ones **before** it.
+
+- Modifiers **before** a Trail shape the state that is copied and delayed (a Shake before the Trail trails behind itself).
+- Modifiers **after** a Trail run once per instance, at the **current tick** by default. The Trail toggle **Later modifiers use the copy time** makes the ones after it run at the copy's own time.
+- With several Trails (nesting) a modifier is delayed by every Trail that comes **after** it. Each instance of the outer Trail is the original the inner Trail copies: delays add up, opacities multiply, offsets add, scales multiply.
+- A Variables modifier is not a pipeline step: its rules can target any modifier of the stack whatever its position. Its position only orders it against other Variables modifiers.
+
+## 2. Trail
+
+| Control | Meaning |
+|---|---|
+| Copies | Copies besides the original (0–1000, stored, not keyed; rules may override it). |
+| Delay | Ticks each copy lags behind the previous one (animatable). |
+| Min opacity / Fade curve / Reverse opacity | Opacity of the last copy, the curve along the copies (linear by default), and whether the oldest copies are the most opaque (animatable except the curve). |
+| Fade in | Ticks a copy takes to appear when it has no past yet (animatable). Copies without enough past stay hidden, then fade in. |
+| Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
+| Anchor | Where a frozen copy sits: World, Follow position, Follow all. |
+| Shadows | Copies cast shadows (off: only the base form does). |
+| Include body parts | Scope Form: the copies also draw the body parts of the form. |
+| Scope Limbs | The copies show only the selected bones; the limb weight scales each bone's opacity. |
+
+Copies come from a history of the real evaluated state (including IK and physics) while playing, in the editor, on live entities and in video export; where the history does not reach, the film is re-evaluated at the copy's time. The history lives in memory only and is emptied when the Trail goes away.
+
+## 3. Variables
+
+**Own variables.** A Variables modifier declares variables (name, type float / int / bool, default). A variable is local to its modifier unless **Publish in the stack** is on; published names must be unique in the host and turn red when they clash. Inside formulas: `var.<name>` for the modifier's own variables and `var.<Modifier>.<name>` for published ones.
+
+**Rules** run top to bottom and accumulate (the last rule that sets a value wins; add / multiply / min / max combine). **Stop here if it matches** skips the later rules for that target. Modes: every N (with offset), even / odd, index range, curve over `t`, pattern, random (deterministic from index, tick and seed) and free expression.
+
+**Targets.** Animatable numeric / boolean parameters of any modifier of the host, the writable instance variables of generators (section 5), and **Limbs** (the bone set of a modifier that supports the Limbs scope; operations Set / Add / Remove, applied after the form default and the keyed limb weights).
+
+**Value order.** default → keys → rules.
+
+**Built-in names** (read-only, `var.` prefix): `index`, `count`, `t` (0 to 1 over the instances), `tick`, `copy.time`, `random` (deterministic per instance and tick), `outer.index`, `outer.count`, `outer.t` (0, 1, 0 without an outer generator) and `depth`. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, `ease(name, t)` with the interpolation names, and `rand`.
+
+**Live values.** The Variables panel shows the current `index`, `count`, `t`, the declared variables and the result of each rule at the playhead.
+
+**Where rules apply.** Rules need keyframe maps, so they work in films and animation states. Live entities and the form-editor preview draw their copies without rules.
+
+## 4. The "?" catalog
+
+Each modifier panel has a **?** button (bottom right) that switches to the catalog of its exposed variables: name, kind (context / instance), value type, default and description. It is the reference for what a rule or formula can read or write.
+
+## 5. Exposed variables
+
+### Trail (instance variables, writable)
+
+| Variable | Type | Default | Description |
+|---|---|---|---|
+| `opacity` | float | 1 | Opacity of this copy (1 for the original). |
+| `delay` | float | 0 | Ticks this copy lags behind the present. |
+| `shadow` | bool | 0 | Whether this copy casts a shadow. |
+| `anchor` | enum | World | Where a frozen copy sits (world, follow position, follow all). |
+| `offset_x`, `offset_y`, `offset_z` | float | 0 | Moves this copy along each axis. |
+| `scale_x`, `scale_y`, `scale_z` | float | 1 | Scales this copy along each axis. |
+
+Trail context variables are the built-ins of section 3 (`index`, `count`, `t`, `copy.time`, …).
+
+### Variables
+
+The Variables modifier exposes no instance variables; its declared variables are the ones the user creates.
+
+## 6. Worked examples
+
+1. **Fading afterimage.** Trail: 8 copies, delay 1, min opacity 0.05. Nothing else.
+2. **Every other copy bigger.** Variables rule: target Trail → `scale_x`, mode even / odd (odd), op Multiply, value 1.5.
+3. **Copies spread sideways.** Rule: target Trail → `offset_x`, mode curve over `t`, from 0 to 2.
+4. **Shake only on the odd copies.** Place a Shake **after** the Trail; rule: target Shake → `enabled`, mode even / odd (odd), op Set, value 1; the Shake itself starts disabled.
+5. **Different bones per copy.** Shake with Limbs scope after the Trail; rule: target Shake → Limbs, mode range 1–2, op Set, limbs `limb/head, limb/arm`.
+6. **Trail inside a Trail.** Two Trails in a row: 3 copies × 2 copies make a grid of 12 trailing instances (the original plus 11 copies); delays add up.
+
+## 7. Adding exposed variables to a new modifier type
+
+1. List them in the authoring contract of the proposal (name, kind, type, default, one-line description).
+2. Return them from `IModifierType#getExposedVariables()`; the registry is open to addons, and a variable added later needs no change in the core.
+3. Add the localized name and description keys (`...var.<type>.<id>` and `.description`) to **every** language file in the same change.
+4. If the type generates instances, implement `IInstanceGenerator` and give each instance its context (`InstanceContext.builder(parent, index, count)` with time offset, alpha and instance variables); the render adapter only draws what the plan says.
+5. Parameters meant for rules must be animatable ones (`getAnimatableParams()`); bone sets come from the Limbs scope.
+
+## 8. Limits to know
+
+- Instance counts have no cap: cost is copies × rules, assumed by the user.
+- Sounds and running particles are not delayed in copies.
+- Live entities and the form-editor preview: copies have no shadows and no rules.
+- The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
+- Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
+- Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
+- Limb ids in a Limbs rule are typed by hand.
+- Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.

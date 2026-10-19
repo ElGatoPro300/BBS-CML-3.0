@@ -356,6 +356,7 @@ Use as **starting labels**; revise when implementation proves otherwise.
 |---|---|
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Full system design |
 | [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) | Instance context, exposed variables, Variables modifier, Trail (F0–D0) |
+| [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) | Trail, Variables, rules and exposed variables guide |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay / Properties scope operator guide |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties design + R0–R6 |
 | [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
@@ -377,3 +378,4 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |
 | 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |
 | 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |
+| 2026-10-19 | Trail / Variables operator and author guide linked (D0) |

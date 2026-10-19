@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); D0 pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -104,7 +104,7 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | **T2** ✅ | **Medium** | Trail modifier type and panel: basics (D12), scopes with propagate, curve opacity with reverse check, "Later modifiers use the copy's time", exposed instance variables registered. Strings en / es. | The basic Trail works without Variables; the catalog lists its variables. |
 | **T3** ✅ | **High** | Nested generators: composed context, nested history, global ordering; examples (Trail inside Trail). | Two Trails compose predictably; variables see the innermost context and the composed path. |
 | **V3** ✅ | **Medium–High** | Sets and resources overrides (non-animable): per-instance bone sets and resource links. | A rule changes which bones a Limbs modifier affects per copy. |
-| **D0** | **Low** | Docs: how-to, README, edge cases, mark phases. | Pass over Trail + Variables + a Color grade stand-in. |
+| **D0** ✅ | **Low** | Docs: how-to, README, edge cases, mark phases. | Pass over Trail + Variables + a Color grade stand-in. |
 
 ### F0 implementation notes ✅
 
@@ -236,6 +236,10 @@ From now on, when a modifier is designed, its authoring contract must list its *
 - **Generators in a nested body-part form:** copies are those of that body part's subtree.
 - **Live entity change of form:** the history is per form instance and restarts; copies reappear progressively (D15).
 - **Disabled modifier:** its rules and generator do nothing.
+- **Nested Trails:** instance counts multiply (3 × 2 = 6 instances); a modifier is delayed by every Trail after it.
+- **Rule on a modifier after a Trail:** evaluated per copy with the copy's `var.index` / `var.t`; needs keyframe maps (film / state).
+- **Limbs rule naming a bone the form does not have:** ignored (the id never matches a limb).
+- **Removing the Trail:** its baked pose history is cleared; rules that targeted it turn orphan (red).
 
 ## 8. Open questions
 
@@ -272,3 +276,9 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 - **Rules per copy:** `ModifierPlaybackFrame` now carries the copy's `InstanceContext` (set with the per-modifier ticks, reset by every `set` / `clear`), and `ModifierPosePlayback` / `ModifierReplayOverlay` prepare the rules with it (`ModifierRuleHost.prepare(..., instance)`). So rules on modifiers **after** a Trail (an amount, an `enabled`, a bone set) are evaluated for each copy with its own `var.index` / `var.t`; before, only the Trail itself saw per-copy rules. Needs keyframe maps (film / state): live forms and the form-editor preview still have no rules.
 - **Limits:** the Trail's own Limbs filter reads the host-level overrides, not the copy's, so a rule that changes the bones of the Trail itself applies to all its copies alike; the limb ids are typed by hand (no picker yet).
 - Isolated run (`Check28`): set override accumulation and stop, membership against keyed weights, links (replace, last wins, stop), `isEmpty` / `clear`, the limb list parsing, and the rules evaluated for instances 0, 1 and 2 (original untouched, copy 1 replaces the default set, copy 2 removes a limb and stops). UI compile-verified only: check the rule target list shows "Limbs" for a Shake, the op button cycling Set / Add / Remove, red ids, and a Shake after a Trail changing bones per copy.
+
+### D0 implementation notes ✅
+
+- New guide [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md): order before / after, every Trail control, Variables (own variables, rules, targets, built-in names, live values), the "?" catalog, the exposed-variable tables, six worked examples, how to add exposed variables to a new type, and the known limits.
+- Authoring contract item 12 and the three-level table were already in `how-to-modifier.md` / §2; `how-to-modifier.md` now links the guide, and the README lists it.
+- Documentation only: no code changed in this phase.
