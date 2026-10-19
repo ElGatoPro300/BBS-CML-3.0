@@ -1,0 +1,190 @@
+package mchorse.bbs_mod.modifiers.instances;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * Context of one instance produced by a generator, seen by the modifiers
+ * evaluated after it. Instance 0 is the original (Blender Array logic), so
+ * {@code count} includes it. Contexts nest: the context of an inner generator
+ * keeps its parent, time offsets add up and opacities multiply. Immutable.
+ */
+public final class InstanceContext
+{
+    /** No generator above: a single instance, no offset, full opacity. */
+    public static final InstanceContext ROOT = new InstanceContext(null, 0, 1, 0D, 1D, Map.of());
+
+    private final InstanceContext parent;
+    private final int index;
+    private final int count;
+    private final double timeOffset;
+    private final double alpha;
+    private final Map<String, Double> values;
+
+    private InstanceContext(
+        InstanceContext parent,
+        int index,
+        int count,
+        double timeOffset,
+        double alpha,
+        Map<String, Double> values
+    )
+    {
+        this.parent = parent;
+        this.index = index;
+        this.count = count;
+        this.timeOffset = timeOffset;
+        this.alpha = alpha;
+        this.values = values;
+    }
+
+    /** Builder for the instance {@code index} of {@code count} below {@code parent}. */
+    public static Builder builder(InstanceContext parent, int index, int count)
+    {
+        return new Builder(parent == null ? ROOT : parent, index, count);
+    }
+
+    public InstanceContext getParent()
+    {
+        return this.parent;
+    }
+
+    /** Number of generators above (0 for {@link #ROOT}). */
+    public int getDepth()
+    {
+        return this.parent == null ? 0 : this.parent.getDepth() + 1;
+    }
+
+    /** Index within the innermost generator. */
+    public int getIndex()
+    {
+        return this.index;
+    }
+
+    /** Instances of the innermost generator, the original included. */
+    public int getCount()
+    {
+        return this.count;
+    }
+
+    /** 0 to 1 over the instances of the innermost generator (0 when alone). */
+    public double getT()
+    {
+        return this.count > 1 ? (double) this.index / (this.count - 1) : 0D;
+    }
+
+    /** Ticks this instance lags behind the original, summed over nested generators. */
+    public double getTimeOffset()
+    {
+        return this.timeOffset;
+    }
+
+    /** Opacity multiplier of this instance, multiplied over nested generators. */
+    public double getAlpha()
+    {
+        return this.alpha;
+    }
+
+    /** The time this instance represents at {@code tick}. */
+    public double copyTime(double tick)
+    {
+        return tick - this.timeOffset;
+    }
+
+    /** Value of an instance variable set by the generator, or {@code fallback}. */
+    public double get(String id, double fallback)
+    {
+        return this.values.getOrDefault(id, fallback);
+    }
+
+    public Map<String, Double> getValues()
+    {
+        return this.values;
+    }
+
+    /** Index of every generator, outermost first (empty for {@link #ROOT}). */
+    public List<Integer> getPath()
+    {
+        if (this.parent == null)
+        {
+            return List.of();
+        }
+
+        List<Integer> path = new ArrayList<>(this.parent.getPath());
+
+        path.add(this.index);
+
+        return Collections.unmodifiableList(path);
+    }
+
+    public static final class Builder
+    {
+        private final InstanceContext parent;
+        private final int index;
+        private final int count;
+        private double timeOffset;
+        private double alpha = 1D;
+        private final Map<String, Double> values = new HashMap<>();
+
+        private Builder(InstanceContext parent, int index, int count)
+        {
+            this.parent = parent;
+            this.index = index;
+            this.count = Math.max(1, count);
+        }
+
+        public int index()
+        {
+            return this.index;
+        }
+
+        public int count()
+        {
+            return this.count;
+        }
+
+        public double t()
+        {
+            return this.count > 1 ? (double) this.index / (this.count - 1) : 0D;
+        }
+
+        /** Ticks this instance lags behind its parent instance. */
+        public Builder timeOffset(double ticks)
+        {
+            this.timeOffset = ticks;
+
+            return this;
+        }
+
+        /** Opacity of this instance relative to its parent instance. */
+        public Builder alpha(double alpha)
+        {
+            this.alpha = alpha;
+
+            return this;
+        }
+
+        /** Instance variable (see {@link ExposedVariable.Kind#INSTANCE}). */
+        public Builder set(String id, double value)
+        {
+            this.values.put(id, value);
+
+            return this;
+        }
+
+        public InstanceContext build()
+        {
+            return new InstanceContext(
+                this.parent,
+                this.index,
+                this.count,
+                this.parent.timeOffset + this.timeOffset,
+                this.parent.alpha * this.alpha,
+                Map.copyOf(this.values)
+            );
+        }
+    }
+}

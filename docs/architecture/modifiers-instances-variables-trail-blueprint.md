@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine, Modifier Math profile); I0–D0 pending. F0 is compile-verified and isolated-tested, not checked in game (it has no UI yet).  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk); I1–D0 pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -91,7 +91,7 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | Phase | Reasoning | Content | Check |
 |-------|-----------|---------|-------|
 | **F0** ✅ | **Medium** | Formula engine with the Modifier Math profile on `mchorse.bbs_mod.math`: capability profile, `var.*` namespace with a context provider interface, `ease(name, t)`, `mod`, `lerp`, deterministic `var.random`, error reporting with a position (for the red mark). Isolated tests. | Expressions parse and evaluate; invalid input reports an error and a position. |
-| **I0** | **High** | `InstanceContext`, exposed-variable registry on `IModifierType` (open to addons, localized metadata), evaluation split at a generator, nested contexts, no render yet. Isolated tests with a stub generator. | A stub generator yields N instances with the right `index`, `count`, `t`; nesting composes. |
+| **I0** ✅ | **High** | `InstanceContext`, exposed-variable registry on `IModifierType` (open to addons, localized metadata), evaluation split at a generator, nested contexts, no render yet. Isolated tests with a stub generator. | A stub generator yields N instances with the right `index`, `count`, `t`; nesting composes. |
 | **I1** | **High** | Override layer: resolution order, operations (set / add / multiply / min / max), per-instance overrides, enum / bool / color / float / int, keys under overrides. | A hand-built override changes a parameter of a modifier after the generator for chosen instances only. |
 | **I2** | **Medium** | "?" catalog panel in the parent-keyframe UI (placement that does not cover controls), entries from the registry; the how-to rule is already documented. Strings en / es. | Every type shows its exposed variables; nothing underneath becomes unselectable. |
 | **V0** | **High** | Variables modifier core: declared variables, dynamic tracks, ownership (declaration in owner, keys in replay by id), local / published, name validation (red), qualified names. | A form-owned variable is animated from a film without duplication; a clashing name turns red. |
@@ -112,6 +112,19 @@ One phase per request; each compiles and is checked in game before the next. Rea
   - `ModifierFormulaValidator` (package-private) runs before the engine and reports positions for: empty input, illegal characters, unmatched / unclosed parentheses, unknown functions and variables (string literals are ignored), unknown interpolation names. Engine errors that have no position cover the whole text.
 - One builder per evaluator (it holds the variable values; not thread-safe). The existing camera Math clip keeps its own `MathBuilder`; nothing else changed.
 - Isolated run (`Check18`, 48 checks): built-ins and instance values, ternaries, `mod` / `lerp` / `clamp` / `floor`, `ease` (linear, sine, cubic, quad, clamping), deterministic `rand` and `unit`, declared variables and the reserved / duplicate / invalid names, removed functions, error positions, independent builders.
+
+### I0 implementation notes ✅
+
+- New package `mchorse.bbs_mod.modifiers.instances` (domain, no Minecraft):
+  - `ExposedVariable` (record: id, kind CONTEXT / INSTANCE, value type FLOAT / INT / BOOL / COLOR / ENUM, default, enum options, name and description localization keys; formula name `var.<id>`). `IModifierType#getExposedVariables()` (default none) is the type's own list.
+  - `ExposedVariableRegistry`: **open** extras per type id (`register` rejects duplicate ids, `variablesOf(type)` = own + extras, `find`, `clearExtras`), so forgotten or addon variables are added without touching the type.
+  - `GeneratorVariables.CONTEXT`: the context variables every generator provides (`index`, `count`, `t`, `copy.time`, `outer.index`, `outer.count`, `outer.t`, `depth`); keys under `bbs.ui.forms.editors.modifiers.var.*` (strings come with I2).
+  - `InstanceContext` (immutable, nests): `ROOT`, index / count / t of the innermost generator, `getDepth`, `getPath` (outermost first), `getParent`, time offset (adds up over nested generators), alpha (multiplies), `copyTime(tick)`, instance variables (`get(id, fallback)`). Built with `InstanceContext.builder(parent, index, count)`; instance 0 is the original, so `count` includes it and counts below 1 collapse to the original.
+  - `IInstanceGenerator` (implemented by a `Modifier`): `getInstanceCount()` and `configureInstance(builder)` (time offset, alpha, instance variables; index 0 stays at the defaults).
+  - `InstanceWalk`: walks the merged evaluation order; modifiers before a generator are visited once, the ones after it once per instance with that instance's context, nesting expands again at the next generator (`z[0, 1]` = inner copy 1 of outer copy 0). A `Host` supplies enabled / keyed counts / adjustments; disabled modifiers and generators are skipped; `countInstances` gives the product for cost diagnostics. No cap (D2).
+- `ModifierMathBuilder` gains `var.outer.index`, `var.outer.count`, `var.outer.t` (0, 1, 0 without an outer generator), `var.depth`, and `setInstance(InstanceContext, tick)` (also sets `var.tick` and `var.copy.time`).
+- Isolated run (`Check19`): no generator, one generator, generator last, nested order and counts, context values (offsets, alpha, `t`, instance variables, copy time), nested composition (offsets add, alphas multiply, path, parent), host overrides (disabled, keyed counts, disabled generator), count 0, the builder reading the context, the registry (extras, duplicates, enum, clear).
+- Not wired into playback yet: no generator type exists, so `ModifierPosePlayback` / overlays are unchanged. The split joins the playback walk in T0, together with the delayed time model, where the first generator (Trail) appears.
 
 ## 6. Rule for new modifiers (also in how-to-modifier.md)
 

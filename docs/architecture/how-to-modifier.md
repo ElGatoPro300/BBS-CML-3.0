@@ -142,7 +142,8 @@ comment in the type class) covering:
     - **Instance (writable):** per-instance values a Variables rule may override
       (e.g. a Trail copy's opacity, delay, offset, shadow).
 
-    They are registered with the type (open to later additions and to addons) and
+    They are registered with the type (`IModifierType#getExposedVariables()`, plus
+    `ExposedVariableRegistry` for later additions and addons) and
     must appear in the **"?" catalog** of the modifier's parent-keyframe UI
     (bottom-right icon; it must not cover selectable controls), so users can see
     what each variable does. Think about them while designing the modifier: the

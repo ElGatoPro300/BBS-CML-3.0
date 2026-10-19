@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.registry;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
@@ -35,6 +36,19 @@ public interface IModifierType
      * Expanded dope <em>child</em> rows use {@link #getDopeTrackParams()} instead.
      */
     public default List<String> getAnimatableParams()
+    {
+        return Collections.emptyList();
+    }
+
+    /**
+     * Variables this type exposes to rules and formulas: read-only context
+     * (e.g. a generator's {@code index}) and writable per-instance values (e.g.
+     * a copy's opacity), each with name, type, default and description. More can
+     * be added later without changing the type through
+     * {@link mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry}. Every
+     * new modifier should document them (see how-to-modifier.md). Default: none.
+     */
+    public default List<ExposedVariable> getExposedVariables()
     {
         return Collections.emptyList();
     }
