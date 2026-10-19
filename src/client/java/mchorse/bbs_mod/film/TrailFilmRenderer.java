@@ -135,7 +135,7 @@ public final class TrailFilmRenderer
 
         replay.properties.applyProperties(form, time);
         FilmModifierPlayback.apply(form, replay, time);
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now));
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time);
 
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)

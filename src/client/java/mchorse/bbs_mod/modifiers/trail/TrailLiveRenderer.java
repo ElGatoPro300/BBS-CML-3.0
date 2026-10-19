@@ -132,7 +132,7 @@ public final class TrailLiveRenderer
     )
     {
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock);
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock));
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 

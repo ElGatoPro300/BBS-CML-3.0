@@ -88,7 +88,7 @@ public final class TrailPreviewRenderer
         double offset = now - instance.time();
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now);
 
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now));
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;

@@ -28,11 +28,25 @@ public final class ModifierRuleHost
         List<Modifier> ordered
     )
     {
+        prepare(maps, keyContext, tick, ordered, InstanceContext.ROOT);
+    }
+
+    /**
+     * @param instance the instance of a generator (a Trail copy) the rules are evaluated for
+     */
+    public static void prepare(
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext keyContext,
+        float tick,
+        List<Modifier> ordered,
+        InstanceContext instance
+    )
+    {
         if (maps == null)
         {
             return;
         }
 
-        maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, InstanceContext.ROOT, keyContext, maps, tick));
+        maps.setEvaluationOverrides(ModifierRuleEvaluator.evaluate(ordered, instance, keyContext, maps, tick));
     }
 }

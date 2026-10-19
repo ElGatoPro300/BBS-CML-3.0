@@ -196,7 +196,14 @@ public final class ModifierRuleEvaluator
                     overrides = new ModifierOverrides();
                 }
 
-                overrides.add(owner, param, rule.getOp(), value[0]);
+                if (rule.isSetTarget())
+                {
+                    overrides.addSet(owner, param, rule.getSetOp(), rule.getLimbSet());
+                }
+                else
+                {
+                    overrides.add(owner, param, rule.getOp(), value[0]);
+                }
 
                 if (rule.stop.get())
                 {

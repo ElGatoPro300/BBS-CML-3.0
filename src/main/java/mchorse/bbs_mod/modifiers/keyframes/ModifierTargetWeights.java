@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.keyframes;
 
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -17,6 +18,8 @@ public final class ModifierTargetWeights
 {
     /** Checkbox on/off threshold (matches inspector tree). */
     public static final float ON_THRESHOLD = 0.5F;
+    /** Id of the bone set of a modifier as a rule target. */
+    public static final String TARGETS_PARAM = "targets";
 
     private ModifierTargetWeights()
     {
@@ -103,8 +106,11 @@ public final class ModifierTargetWeights
     {
         float formDefault = formDefaultWeight(formTargets, limbPath);
         String path = ModifierKeyframePaths.targetPath(instanceId, bank, limbPath);
+        float weight = clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+        ModifierOverrides overrides = maps == null ? null : maps.getEvaluationOverrides();
 
-        return clamp01(ModifierKeyframeResolver.resolveFloat(context, maps, path, tick, formDefault));
+        /* Variables rules come last: they decide the membership on top of the default and the keys. */
+        return overrides == null ? weight : overrides.applyMembership(instanceId, TARGETS_PARAM, limbPath, weight);
     }
 
     /**

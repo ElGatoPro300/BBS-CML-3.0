@@ -6,6 +6,7 @@ import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -107,16 +108,17 @@ public final class TrailCopies
         return trail.targetFilter.getScope() == ModifierScope.FORM && !trail.propagate.get();
     }
 
-    /** Evaluates the modifiers of the whole tree at the given ticks while a copy draws; frames reset on the next set. */
-    public static void setModifierTicks(Form root, Map<Modifier, Float> ticks)
+    /** Evaluates the modifiers of the whole tree at the given ticks and for the copy's instance while it draws; frames reset on the next set. */
+    public static void setModifierTicks(Form root, Map<Modifier, Float> ticks, InstanceContext instance)
     {
         root.modifierPlayback.setModifierTicks(ticks);
+        root.modifierPlayback.setInstance(instance);
 
         for (BodyPart part : root.parts.getAllTyped())
         {
             if (part.getForm() != null)
             {
-                setModifierTicks(part.getForm(), ticks);
+                setModifierTicks(part.getForm(), ticks, instance);
             }
         }
     }

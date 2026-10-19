@@ -4,6 +4,7 @@ import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -28,6 +29,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.Supplier;
@@ -47,6 +49,7 @@ public class UIVariableRuleBlock extends UIElement
     private final IntConsumer move;
     private final Runnable remove;
     private final UIElement fields = new UIElement();
+    private UIButton opButton;
 
     public UIVariableRuleBlock(
         VariableRule rule,
@@ -72,7 +75,9 @@ public class UIVariableRuleBlock extends UIElement
         this.fields.column(2).vertical().stretch();
 
         UIButton mode = new UIButton(modeLabel(rule.getMode()), null);
-        UIButton op = new UIButton(opLabel(rule.getOp()), null);
+        UIButton op = new UIButton(this.currentOpLabel(), null);
+
+        this.opButton = op;
         UIIcon up = new UIIcon(Icons.MOVE_UP, (b) -> this.move.accept(-1));
         UIIcon down = new UIIcon(Icons.MOVE_DOWN, (b) -> this.move.accept(1));
         UIIcon delete = new UIIcon(Icons.REMOVE, (b) -> this.remove.run());
@@ -104,8 +109,17 @@ public class UIVariableRuleBlock extends UIElement
         op.callback = (b) ->
         {
             this.markUndo.run();
-            rule.setOp(VariableRule.nextOp(rule.getOp()));
-            op.label = opLabel(rule.getOp());
+
+            if (rule.isSetTarget())
+            {
+                rule.setSetOp(rule.getSetOp().next());
+            }
+            else
+            {
+                rule.setOp(VariableRule.nextOp(rule.getOp()));
+            }
+
+            op.label = this.currentOpLabel();
         };
         target.callback = (b) -> this.pickTarget(target);
 
@@ -138,6 +152,24 @@ public class UIVariableRuleBlock extends UIElement
             default:
                 return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EVERY_N;
         }
+    }
+
+    private IKey currentOpLabel()
+    {
+        if (this.rule.isSetTarget())
+        {
+            switch (this.rule.getSetOp())
+            {
+                case ADD:
+                    return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_ADD;
+                case REMOVE:
+                    return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_REMOVE;
+                default:
+                    return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OP_SET;
+            }
+        }
+
+        return opLabel(this.rule.getOp());
     }
 
     private static IKey opLabel(OverrideOp op)
@@ -195,7 +227,11 @@ public class UIVariableRuleBlock extends UIElement
         IKey type = descriptor == null ? IKey.constant(String.valueOf(position)) : descriptor.getDisplayName();
         IKey param;
 
-        if (target.instance())
+        if (target.isSet())
+        {
+            param = UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_BONES;
+        }
+        else if (target.instance())
         {
             IModifierType modifierType = ModifierRegistry.INSTANCE.get(modifier.getType());
             ExposedVariable variable = ExposedVariableRegistry.INSTANCE.find(modifierType, target.paramId());
@@ -242,6 +278,9 @@ public class UIVariableRuleBlock extends UIElement
             this.rule.targetModifier.set(targets.get(index).modifierId());
             this.rule.targetParam.set(targets.get(index).paramId());
             button.label = this.targetLabel();
+            this.rule.op.set(targets.get(index).isSet() ? this.rule.getSetOp().id() : this.rule.getOp().name().toLowerCase(Locale.ROOT));
+            this.opButton.label = this.currentOpLabel();
+            this.rebuildFields();
         });
 
         panel.addValues(labels);
@@ -295,7 +334,44 @@ public class UIVariableRuleBlock extends UIElement
                 break;
         }
 
+        if (this.rule.isSetTarget())
+        {
+            this.fields.add(this.bones());
+        }
+
         this.relayout.run();
+    }
+
+    private UIElement bones()
+    {
+        UITextbox box = new UITextbox(1024, null);
+
+        box.setText(this.rule.limbs.get());
+        this.colorBones(box, this.rule.limbs.get());
+        box.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_BONES_TOOLTIP);
+        box.callback = (text) ->
+        {
+            this.markUndo.run();
+            this.rule.limbs.set(text);
+            this.colorBones(box, text);
+        };
+
+        return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_BONES, box);
+    }
+
+    private void colorBones(UITextbox box, String text)
+    {
+        boolean valid = true;
+
+        for (String id : text.split(","))
+        {
+            if (!id.trim().isEmpty() && LimbTarget.parse(id.trim()) == null)
+            {
+                valid = false;
+            }
+        }
+
+        box.setColor(valid ? Colors.WHITE : Colors.RED, true);
     }
 
     private IKey parityLabel()
@@ -335,6 +411,11 @@ public class UIVariableRuleBlock extends UIElement
 
     private UIElement number(IKey label, double value, Consumer<Double> write)
     {
+        if (this.rule.isSetTarget() && label == UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE)
+        {
+            return new UIElement();
+        }
+
         UITrackpad trackpad = new UITrackpad((v) ->
         {
             this.markUndo.run();
@@ -363,6 +444,11 @@ public class UIVariableRuleBlock extends UIElement
 
     private UIElement text(IKey label, ValueString value, boolean formula)
     {
+        if (this.rule.isSetTarget() && label == UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE)
+        {
+            return new UIElement();
+        }
+
         UITextbox box = new UITextbox(256, null);
 
         box.setText(value.get());

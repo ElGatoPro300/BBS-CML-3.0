@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -25,6 +26,8 @@ public final class ModifierPlaybackFrame
     private boolean explicit;
     /* Trail copies: modifiers that run at a tick other than {@link #tick}; reset by set / clear. */
     private Map<Modifier, Float> modifierTicks;
+    /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
+    private InstanceContext instance = InstanceContext.ROOT;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
     private ModifierHostChain hostChain;
 
@@ -46,6 +49,7 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = contextModifiers;
         this.explicit = true;
         this.modifierTicks = null;
+        this.instance = InstanceContext.ROOT;
     }
 
     public void clear()
@@ -56,12 +60,24 @@ public final class ModifierPlaybackFrame
         this.tick = 0F;
         this.explicit = false;
         this.modifierTicks = null;
+        this.instance = InstanceContext.ROOT;
     }
 
     /** Per-modifier ticks for the draw of a Trail copy (identity keys); {@code null} for none. */
     public void setModifierTicks(Map<Modifier, Float> modifierTicks)
     {
         this.modifierTicks = modifierTicks == null || modifierTicks.isEmpty() ? null : modifierTicks;
+    }
+
+    public void setInstance(InstanceContext instance)
+    {
+        this.instance = instance == null ? InstanceContext.ROOT : instance;
+    }
+
+    /** Instance the Variables rules are evaluated for. */
+    public InstanceContext getInstance()
+    {
+        return this.instance;
     }
 
     public Map<Modifier, Float> getModifierTicks()

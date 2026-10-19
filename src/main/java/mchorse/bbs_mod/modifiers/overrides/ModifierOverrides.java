@@ -25,7 +25,13 @@ public final class ModifierOverrides
     {
     }
 
+    private record SetEntry(SetOp op, Set<String> members)
+    {
+    }
+
     private final Map<String, List<Entry>> entries = new HashMap<>();
+    private final Map<String, List<SetEntry>> sets = new HashMap<>();
+    private final Map<String, String> links = new HashMap<>();
     private final Set<String> stopped = new HashSet<>();
 
     public static String key(String owner, String id)
@@ -50,6 +56,101 @@ public final class ModifierOverrides
         return true;
     }
 
+    /**
+     * Set override (the bones of a Limbs modifier). Accumulates like the numeric
+     * ones and obeys {@link #stop}.
+     *
+     * @return {@code false} when the target is stopped and the override was ignored
+     */
+    public boolean addSet(String owner, String id, SetOp op, Set<String> members)
+    {
+        String key = key(owner, id);
+
+        if (op == null || members == null || this.stopped.contains(key))
+        {
+            return false;
+        }
+
+        this.sets.computeIfAbsent(key, (k) -> new ArrayList<>()).add(new SetEntry(op, Set.copyOf(members)));
+
+        return true;
+    }
+
+    public boolean hasSet(String owner, String id)
+    {
+        return this.sets.containsKey(key(owner, id));
+    }
+
+    /**
+     * Applies the set overrides of the target to the membership of one member
+     * (a bone): {@code weight} is what the form default and the keys gave
+     * (0..1); the result is that weight, 1 or 0.
+     */
+    public float applyMembership(String owner, String id, String member, float weight)
+    {
+        List<SetEntry> list = this.sets.get(key(owner, id));
+
+        if (list == null)
+        {
+            return weight;
+        }
+
+        float value = weight;
+
+        for (SetEntry entry : list)
+        {
+            boolean contains = entry.members().contains(member);
+
+            switch (entry.op())
+            {
+                case SET:
+                    value = contains ? 1F : 0F;
+
+                    break;
+                case ADD:
+                    value = contains ? 1F : value;
+
+                    break;
+                default:
+                    value = contains ? 0F : value;
+
+                    break;
+            }
+        }
+
+        return value;
+    }
+
+    /**
+     * Resource (link) override: replaces the value; the last one wins and a
+     * stopped target ignores it. No modifier exposes a link parameter yet.
+     *
+     * @return {@code false} when the target is stopped and the override was ignored
+     */
+    public boolean addLink(String owner, String id, String link)
+    {
+        String key = key(owner, id);
+
+        if (link == null || this.stopped.contains(key))
+        {
+            return false;
+        }
+
+        this.links.put(key, link);
+
+        return true;
+    }
+
+    public boolean hasLink(String owner, String id)
+    {
+        return this.links.containsKey(key(owner, id));
+    }
+
+    public String applyLink(String owner, String id, String base)
+    {
+        return this.links.getOrDefault(key(owner, id), base);
+    }
+
     /** Later overrides of this target are ignored from now on. */
     public void stop(String owner, String id)
     {
@@ -68,12 +169,14 @@ public final class ModifierOverrides
 
     public boolean isEmpty()
     {
-        return this.entries.isEmpty();
+        return this.entries.isEmpty() && this.sets.isEmpty() && this.links.isEmpty();
     }
 
     public void clear()
     {
         this.entries.clear();
+        this.sets.clear();
+        this.links.clear();
         this.stopped.clear();
     }
 

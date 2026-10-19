@@ -40,7 +40,9 @@ public record ExposedVariable(
         INT,
         BOOL,
         COLOR,
-        ENUM
+        ENUM,
+        /** A set of members (the bones of a Limbs modifier); only rules over targets use it. */
+        SET
     }
 
     public static final String NAMESPACE = "var.";

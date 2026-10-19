@@ -869,6 +869,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_MULTIPLY = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op.multiply");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_MIN = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op.min");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_MAX = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op.max");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op.remove");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_bones");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.bones_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_missing");

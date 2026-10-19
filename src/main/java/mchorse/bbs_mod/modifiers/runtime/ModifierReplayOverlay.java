@@ -210,7 +210,9 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierRuleHost.prepare(maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers));
+        ModifierRuleHost.prepare(
+            maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), form.modifierPlayback.getInstance()
+        );
         applyFormOverlays(form, contextModifiers, context, maps, tick);
     }
 

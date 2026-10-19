@@ -3,7 +3,9 @@ package mchorse.bbs_mod.modifiers.types.variables;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
@@ -30,6 +32,11 @@ public final class ModifierRuleTargets
      */
     public record Target(String modifierId, String paramId, ValueType type, boolean instance)
     {
+        /** The bone set of a Limbs modifier. */
+        public boolean isSet()
+        {
+            return this.type == ValueType.SET;
+        }
     }
 
     private ModifierRuleTargets()
@@ -57,6 +64,11 @@ public final class ModifierRuleTargets
                 {
                     targets.add(new Target(modifier.instanceId.get(), param, valueType, false));
                 }
+            }
+
+            if (type.supportsScope(ModifierScope.LIMB))
+            {
+                targets.add(new Target(modifier.instanceId.get(), ModifierTargetWeights.TARGETS_PARAM, ValueType.SET, false));
             }
 
             for (ExposedVariable variable : ExposedVariableRegistry.INSTANCE.variablesOf(type))
