@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed; **T4a ✅** (Trail axis, domain), **T4b ✅** (path sources, adapters), **T4c ✅** (panel, docs); all phases landed. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed; **T4a ✅** (Trail axis, domain), **T4b ✅** (path sources, adapters), **T4c ✅** (panel, docs); all phases landed; **T5a–T5c** (opacity transitions with custom curves) designed, pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -108,6 +108,9 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | **T4a** ✅ | **High** | Trail axis (D22–D24), domain only: the monotonic "axis" the copies are spaced on (warped time with the keyed `time_density`, or path distance), the planner on that axis for sliding copies and fixed stamps, the path with cut breaks. Isolated tests. | Time mode with density 1 equals today; a slow-down keeps copies `d` apart; a stop creates no copies; a cut does not count as travel. |
 | **T4b** ✅ | **High** | Path sources and adapters: live entities accumulate the distance per tick; films build a cached table per replay (invalidated when keys change); the three adapters read the axis; editor preview falls back to Time. | In a film, a form that slows down keeps its streak evenly spread; fixed stamps stay put when the form stops. |
 | **T4c** ✅ | **Medium** | Panel and docs: Spacing, Distance, Break distance, Max lookback, Time density; the `delay` field hides in Distance mode; strings en / es; how-to and edge cases. | The Flash shot can be built from the panel alone. |
+| **T5a** | **Medium** | Transition factor in the domain: `transition` length (axis units) and the entry / exit progress of fixed copies, composed with the opacity; planner and settings; isolated tests. | Fixed copies enter and leave with a ramp; length 0 changes nothing. |
+| **T5b** | **Medium** | Panel and curves: `Transition length` (animatable), `Entry curve` and `Exit curve` (custom interpolation objects, Bezier included); strings en / es; guide. | The Flash streak fades its oldest copy out and its newest in with the chosen curves. |
+| **T5c** | **High** | Trail switched on / off by a keyed `enabled`: copies fade in after it is enabled and out after it is disabled (the adapters keep drawing a recently disabled Trail for the transition). | Toggling the Trail with a key no longer pops the whole streak. |
 
 ### F0 implementation notes ✅
 
@@ -344,3 +347,35 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 - **Strings (en_us / es_es):** spacing, its two options, distance, cut distance, max lookback, time density and a tooltip for each.
 - **Guide:** [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md) documents the controls, the Flash recipe and the limits.
 - Compile-verified only. To check in game: the Spacing button swaps the rows; in a film, a form that slows down with Distance spacing keeps copies evenly spread; fixed copies (Freeze on) stay put when the form stops and a new one appears each time it advances `Distance`; a Time density key of 0.3 for a slow-motion stretch spreads the copies smoothly; the three new dope tracks appear and can be keyed; a Trail enabled only for part of a long film does not slow the rest.
+
+### T5 design: opacity transitions with custom curves (decided, not implemented)
+
+**Question.** When does a copy's opacity change at once, and can the change be eased with a length and a curve?
+
+**What happens today.** Sliding copies take their opacity from their slot (`k / copies` through the fade curve), so nothing jumps. Fixed copies fade continuously with their age through the same curve, but they are born at full opacity and the oldest one disappears at the minimum opacity in one frame when a new one is created. The time fade-in is linear, only in Time spacing and only when a copy has no past yet. Switching the Trail on or off (keyed `enabled`) shows or hides every copy at once. Opacity rules that flip per tick or per index (pattern, every N) jump by design.
+
+**Decisions (user, 2026-10-20).**
+
+| # | Decision |
+|---|---|
+| D29 | **One transition length.** `transition` (default 0 = off, so every existing scene is unchanged), in axis units: ticks in Time spacing (warped by the time density), blocks in Distance spacing. Animatable. |
+| D30 | **Progress, never state.** Every transition is a function of one progress value `p` in 0..1 computed from the axis and the keys: entry of a fixed copy `p = clamp(age / T)`; exit of a fixed copy `p = clamp((copies * spacing - age) / T)` (every copy fades over the last `T` of its life, the oldest reaches 0 exactly when it is dropped); enabling / disabling `p = clamp(time since the last change of enabled / T)`. |
+| D31 | **Two custom curves.** `Entry curve` and `Exit curve` map `p` to a factor 0..1. They are interpolation objects with arguments (the kind the camera clips use, Bezier included), default linear, stored in the modifier and separate from the existing fade curve (which spreads opacity along the copies). |
+| D32 | **Composition.** The factor multiplies the final opacity, after the Variables rules and the time fade-in: `alpha = opacity (rules) * ramp * entry * exit`. A copy that is both entering and leaving (a life shorter than `2 * T`) takes both. |
+| D33 | **Where it applies.** Fixed copies (Freeze on; entry and exit) in both spacings, decided per copy at its own instant so a keyed Freeze switch behaves as before; and the whole Trail when `enabled` is keyed (T5c). Sliding copies have no entry or exit, so they only use the enabled transition. |
+| D34 | **Enabled toggles** read only the **last** change of `enabled` within `T`; a second change before the first transition ends restarts from the last one (documented limit). Without keys (live entities, form editor preview) there is no enabled transition. |
+| D35 | **Out of scope.** Transitions for rule-driven opacity jumps (they would need the rule evaluated at several earlier instants, costing copies x rules x samples) and for the existing time fade-in, which keeps its linear ramp. |
+
+**Parameters.** `transition` (animatable float, default 0), `transition_in` and `transition_out` (stored interpolation objects, default linear). `Transition length` is also a rule target like the other animatable numbers.
+
+**Sketch.**
+
+- *T5a (domain):* `TrailTransition` (zero-UI): `entry(age, T)`, `exit(age, life, T)` with a pluggable curve function; `TrailSettings` gains `transition` plus the two curves as `IInterp`; `TrailPlanner` multiplies the factor into `finalAlpha` for frozen copies. The `TrailInstance` already carries the final alpha, so the adapters do not change in this phase.
+- *T5b (panel):* a `UIInterpolationContextMenu`-based button per curve (an `Interpolation` value in the modifier, saved and cloned with it), the `transition` trackpad and track, strings, the guide. First thing to check in this phase: how the interpolation value is stored and cloned (the clips keep it as a `ValueInterpolation`-style value); if it cannot be owned by a modifier directly, store its key and arguments as a small group.
+- *T5c (enabled toggles):* `TrailTransition.enabledProgress(maps, ..., now, T)` finds the last change of the keyed `enabled` by sampling backwards (bounded to `T`, step `max(0.5, T / 64)` ticks); `TrailCopies.active` keeps a Trail that was disabled less than `T` ago so the adapters draw it fading out, and the factor multiplies every copy. Baked poses are cleared when no Trail is active, so a fading-out Trail in a film is re-evaluated, and live entities do not fade out.
+
+**Edge cases.** `T` longer than the life of a copy: both factors apply and the copy never reaches full opacity (clamped, documented). `T` of 0: nothing changes. Changing Freeze while a copy is leaving: each copy reads the switch at its own instant, as before. A very long `T` for the enabled transition costs at most 64 samples per frame.
+
+**Reasoning level.** **Medium** for T5a and T5b (a pure function with a known shape and UI patterned on T2 / T4c; the only unknown, how the interpolation object is owned by a modifier, is checked first in T5b). **High** for T5c, because it changes which Trails the adapters keep drawing and interacts with the baked history and the live path. Leave the effort at medium for the first two and raise it only for T5c.
+
+**Tests planned.** Entry and exit values on the linear curve and on a custom curve; the oldest copy reaches 0 at the moment it is dropped (continuous, no pop); `transition` 0 equals the T4 plan; both factors on a short life; a keyed Freeze switch; a stopped form keeps the factors constant (progress depends on the axis); enabled progress with one change, two changes and none within `T`; sampling is bounded.
