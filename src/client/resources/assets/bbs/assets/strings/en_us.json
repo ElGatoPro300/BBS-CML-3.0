@@ -1552,7 +1552,7 @@
     "bbs.ui.forms.editors.modifiers.trail.transition": "Transition",
     "bbs.ui.forms.editors.modifiers.trail.transition_entry": "Entry curve",
     "bbs.ui.forms.editors.modifiers.trail.transition_exit": "Exit curve",
-    "bbs.ui.forms.editors.modifiers.trail.transition_tooltip": "Length of the fade when a fixed copy appears and when the oldest one leaves (ticks, or blocks with Distance spacing). 0 turns it off.",
+    "bbs.ui.forms.editors.modifiers.trail.transition_tooltip": "Length of the fade when a fixed copy appears and when the oldest one leaves (ticks, or blocks with Distance spacing), and of the fade of the whole Trail after its Enabled key changes (always ticks). 0 turns it off.",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Shake",
     "bbs.ui.forms.editors.modifiers.types.bbs:trail": "Trail",
     "bbs.ui.forms.editors.modifiers.types.bbs:variables": "Variables",

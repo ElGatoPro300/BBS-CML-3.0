@@ -1552,7 +1552,7 @@
     "bbs.ui.forms.editors.modifiers.trail.transition": "Transición",
     "bbs.ui.forms.editors.modifiers.trail.transition_entry": "Curva de entrada",
     "bbs.ui.forms.editors.modifiers.trail.transition_exit": "Curva de salida",
-    "bbs.ui.forms.editors.modifiers.trail.transition_tooltip": "Duración del fundido cuando aparece una copia fija y cuando sale la más antigua (ticks, o bloques con espaciado por Distancia). 0 lo desactiva.",
+    "bbs.ui.forms.editors.modifiers.trail.transition_tooltip": "Duración del fundido cuando aparece una copia fija y cuando sale la más antigua (ticks, o bloques con espaciado por Distancia), y del fundido de todo el Trail tras cambiar su key de Activado (siempre en ticks). 0 lo desactiva.",
     "bbs.ui.forms.editors.modifiers.types.bbs:shake": "Temblor",
     "bbs.ui.forms.editors.modifiers.types.bbs:trail": "Estela",
     "bbs.ui.forms.editors.modifiers.types.bbs:variables": "Variables",

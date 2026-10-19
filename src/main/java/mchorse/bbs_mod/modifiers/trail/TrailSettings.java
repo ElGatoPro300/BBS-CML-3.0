@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
  * @param transition     axis units fixed copies take to enter and to leave (0 = off)
  * @param entryCurve     curve of the entry progress
  * @param exitCurve      curve of the exit progress
+ * @param master         factor on the opacity of every copy (the fade after the Trail is enabled or disabled; 1 = steady)
  */
 public record TrailSettings(
     int copies,
@@ -38,12 +39,38 @@ public record TrailSettings(
     double lookback,
     double transition,
     IInterp entryCurve,
-    IInterp exitCurve
+    IInterp exitCurve,
+    double master
 )
 {
     public static final double DEFAULT_LOOKBACK = 200D;
 
     public static final TrailSettings DEFAULT = new TrailSettings(4, 2D, 0.1D, "linear", false, 10D, 0, false, 4D);
+
+    /** Steady Trail: no fade after being enabled or disabled. */
+    public TrailSettings(
+        int copies,
+        double delay,
+        double minOpacity,
+        String interpolation,
+        boolean reverseOpacity,
+        double freezeInterval,
+        int anchor,
+        boolean shadows,
+        double fadeIn,
+        boolean distanceSpacing,
+        double distance,
+        double lookback,
+        double transition,
+        IInterp entryCurve,
+        IInterp exitCurve
+    )
+    {
+        this(
+            copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn,
+            distanceSpacing, distance, lookback, transition, entryCurve, exitCurve, 1D
+        );
+    }
 
     /** No transitions (linear curves, length 0). */
     public TrailSettings(
@@ -88,7 +115,7 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve
+            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve, this.master
         );
     }
 
@@ -97,7 +124,17 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit, this.master
+        );
+    }
+
+    /** The same settings with a factor on the opacity of every copy. */
+    public TrailSettings withMaster(double factor)
+    {
+        return new TrailSettings(
+            this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
+            this.transition, this.entryCurve, this.exitCurve, factor
         );
     }
 

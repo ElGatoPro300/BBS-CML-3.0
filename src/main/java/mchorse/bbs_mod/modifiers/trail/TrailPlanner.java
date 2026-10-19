@@ -137,7 +137,7 @@ public final class TrailPlanner
         double transition = frozen
             ? TrailTransition.factor(now - target, copies * settings.stampSpacing(), settings.transition(), settings.entryCurve(), settings.exitCurve())
             : 1D;
-        double finalAlpha = visible ? opacity * ramp * transition : 0D;
+        double finalAlpha = visible ? opacity * ramp * transition * settings.master() : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
         double ox = value(base, overrides, generator, TrailVariables.OFFSET_X);
