@@ -35,6 +35,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Draws the copies of a Trail around a replay's form in the film view (adapter
@@ -77,6 +78,8 @@ public final class TrailFilmRenderer
 
         if (trail == null)
         {
+            TrailCopies.clearBake(form);
+
             return;
         }
 
@@ -84,8 +87,13 @@ public final class TrailFilmRenderer
 
         if (settings.copies() <= 0)
         {
+            TrailCopies.clearBake(form);
+
             return;
         }
+
+        /* Copies read the baked poses; only the original's draw (after them) records. */
+        TrailCopies.disarmBake(form);
 
         TrailHost host = trail.host(
             0D,
@@ -97,6 +105,7 @@ public final class TrailFilmRenderer
         );
         List<TrailInstance> plan = TrailPlanner.plan(settings, host, now);
         EntityState saved = EntityState.capture(entity);
+        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
         try
         {
@@ -107,7 +116,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, cx, cy, cz, relative, now);
+                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, cx, cy, cz, relative, now);
                 }
             }
         }
@@ -116,6 +125,7 @@ public final class TrailFilmRenderer
             saved.restore(entity);
             replay.properties.applyProperties(form, now);
             FilmModifierPlayback.apply(form, replay, now);
+            TrailCopies.armBake(form, now, settings.window());
         }
     }
 
@@ -127,6 +137,7 @@ public final class TrailFilmRenderer
         EntityState present,
         TrailModifier trail,
         TrailInstance instance,
+        Map<String, Float> weights,
         double cx,
         double cy,
         double cz,
@@ -200,6 +211,8 @@ public final class TrailFilmRenderer
             .camera(context.camera)
             .animationTick(whole)
             .color(Colors.mulA(context.color, (float) instance.alpha()));
+
+        formContext.bakedPoses = TrailCopies.bakedAt(form, time, weights);
 
         try
         {

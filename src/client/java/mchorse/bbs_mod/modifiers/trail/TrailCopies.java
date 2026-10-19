@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -12,7 +15,9 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 
 import java.util.ArrayList;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Pieces shared by the Trail render adapters (film view, form editor, live
@@ -59,8 +64,108 @@ public final class TrailCopies
         copy.color = source.color;
         copy.modelRenderer = source.modelRenderer;
         copy.matchWorldLookAt = source.matchWorldLookAt;
+        copy.bakedPoses = source.bakedPoses;
 
         return copy;
+    }
+
+    /** Every model form of the tree (root and nested body parts), with its renderer. */
+    private static void collectModels(Form form, List<ModelFormRenderer> out, List<Form> forms)
+    {
+        if (FormUtilsClient.getRenderer(form) instanceof ModelFormRenderer renderer)
+        {
+            out.add(renderer);
+            forms.add(form);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectModels(part.getForm(), out, forms);
+            }
+        }
+    }
+
+    /** The next draw of each model form records its solved pose as the pose of {@code time}. */
+    public static void armBake(Form root, double time, double window)
+    {
+        List<ModelFormRenderer> renderers = new ArrayList<>();
+
+        collectModels(root, renderers, new ArrayList<>());
+
+        for (ModelFormRenderer renderer : renderers)
+        {
+            renderer.poseBake.arm(time, window);
+        }
+    }
+
+    /** Copies draw next: nothing may record until {@link #armBake} runs again. */
+    public static void disarmBake(Form root)
+    {
+        List<ModelFormRenderer> renderers = new ArrayList<>();
+
+        collectModels(root, renderers, new ArrayList<>());
+
+        for (ModelFormRenderer renderer : renderers)
+        {
+            renderer.poseBake.disarm();
+        }
+    }
+
+    /** Forgets every baked pose of the tree: the form has no Trail to feed. */
+    public static void clearBake(Form root)
+    {
+        List<ModelFormRenderer> renderers = new ArrayList<>();
+
+        collectModels(root, renderers, new ArrayList<>());
+
+        for (ModelFormRenderer renderer : renderers)
+        {
+            if (!renderer.poseBake.isEmpty() || renderer.poseBake.isArmed())
+            {
+                renderer.poseBake.clear();
+            }
+        }
+    }
+
+    /**
+     * Baked poses of the tree at {@code time} for a copy's draw, or {@code null}
+     * when none is covered (the copy is then solved the ordinary way).
+     *
+     * @param weights per-bone weights of the Trail's Limbs scope for the root form, or {@code null}
+     */
+    public static Map<Form, BakedPose> bakedAt(Form root, double time, Map<String, Float> weights)
+    {
+        List<ModelFormRenderer> renderers = new ArrayList<>();
+        List<Form> forms = new ArrayList<>();
+        Map<Form, BakedPose> baked = null;
+
+        collectModels(root, renderers, forms);
+
+        for (int i = 0; i < renderers.size(); i++)
+        {
+            BakedPose pose = renderers.get(i).poseBake.at(time);
+
+            if (pose == null)
+            {
+                continue;
+            }
+
+            if (weights != null && forms.get(i) == root)
+            {
+                pose = pose.filtered(weights);
+            }
+
+            if (baked == null)
+            {
+                baked = new IdentityHashMap<>();
+            }
+
+            baked.put(forms.get(i), pose);
+        }
+
+        return baked;
     }
 
     /**

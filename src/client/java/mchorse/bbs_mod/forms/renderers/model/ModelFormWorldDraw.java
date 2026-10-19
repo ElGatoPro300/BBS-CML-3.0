@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.IAnimator;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
@@ -12,6 +13,7 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -49,6 +51,12 @@ public final class ModelFormWorldDraw
 
         Pose getPose();
 
+        /** Where Trail copies read and write baked poses; {@code null} when the host has none. */
+        default TrailPoseBake getPoseBake()
+        {
+            return null;
+        }
+
         ModelFormDrawPipeline getDrawPipeline();
 
         Supplier<ShaderProgram> resolveWorldShader(FormRenderingContext context, Supplier<ShaderProgram> mainShader);
@@ -78,10 +86,27 @@ public final class ModelFormWorldDraw
             color.mul(context.color);
             model.model.resetPose();
 
-            animator.applyActions(context.entity, model, context.getTransition());
-            model.model.applyPose(this.host.getPose());
-            ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
-            ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+            BakedPose baked = context.bakedPoses == null ? null : context.bakedPoses.get(form);
+
+            if (baked != null)
+            {
+                /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
+                baked.apply(model.model.getAllGroups());
+            }
+            else
+            {
+                animator.applyActions(context.entity, model, context.getTransition());
+                model.model.applyPose(this.host.getPose());
+                ModelIKRuntime.apply(model, form, form.ikTargetOverrides, form.poleTargetOverrides);
+                ModelPhysicsRuntime.apply(context.entity, model, form, context.getTransition(), context.stack.peek().getPositionMatrix());
+
+                TrailPoseBake bake = this.host.getPoseBake();
+
+                if (bake != null)
+                {
+                    bake.record(model.model.getAllGroups());
+                }
+            }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
 

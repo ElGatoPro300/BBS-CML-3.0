@@ -79,6 +79,35 @@ public final class TrailLimbFilter
         return filter;
     }
 
+    /**
+     * Bone weights of the Trail's Limbs scope for a model form, or {@code null}
+     * when the scope is not Limbs or the form is not a model.
+     */
+    public static Map<String, Float> weights(
+        TrailModifier trail,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        if (trail.targetFilter.getScope() != ModifierScope.LIMB || !(form instanceof ModelForm))
+        {
+            return null;
+        }
+
+        Map<String, Float> weights = new HashMap<>();
+
+        for (String bone : FormUtilsClient.getBones(form))
+        {
+            weights.put(bone, ModifierTargetWeights.resolve(
+                context, maps, trail.instanceId.get(), LimbTarget.boneId(bone), tick, trail.targetFilter.targets.get()
+            ));
+        }
+
+        return weights;
+    }
+
     public void restore()
     {
         if (this.pose == null)

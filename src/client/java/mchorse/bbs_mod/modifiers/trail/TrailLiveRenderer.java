@@ -17,6 +17,7 @@ import net.minecraft.entity.LivingEntity;
 import net.minecraft.util.math.RotationAxis;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Trail copies on live entities (a morphed player, selector entities). There is
@@ -58,6 +59,7 @@ public final class TrailLiveRenderer
         if (trail == null)
         {
             state.reset();
+            TrailCopies.clearBake(form);
 
             return;
         }
@@ -70,8 +72,12 @@ public final class TrailLiveRenderer
 
         if (settings.copies() <= 0)
         {
+            TrailCopies.clearBake(form);
+
             return;
         }
+
+        TrailCopies.disarmBake(form);
 
         TrailHost host = trail.host(
             state.firstAge(),
@@ -87,6 +93,7 @@ public final class TrailLiveRenderer
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
         double curYaw = Lerps.lerp(living.prevBodyYaw, living.bodyYaw, partial);
+        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
         for (int i = plan.size() - 1; i >= 1; i--)
         {
@@ -112,8 +119,10 @@ public final class TrailLiveRenderer
             double z = frozen && anchor != TrailAnchor.WORLD ? curZ : pose[2];
             double yaw = frozen && anchor == TrailAnchor.FOLLOW_ALL ? curYaw : pose[3];
 
-            draw(form, base, trail, instance, stack, clock, x - curX, y - curY, z - curZ, yaw);
+            draw(form, base, trail, instance, weights, stack, clock, x - curX, y - curY, z - curZ, yaw);
         }
+
+        TrailCopies.armBake(form, clock, settings.window());
     }
 
     private static void draw(
@@ -121,6 +130,7 @@ public final class TrailLiveRenderer
         FormRenderingContext base,
         TrailModifier trail,
         TrailInstance instance,
+        Map<String, Float> weights,
         MatrixStack stack,
         float clock,
         double dx,
@@ -134,6 +144,7 @@ public final class TrailLiveRenderer
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
         copy.color = Colors.mulA(base.color, (float) instance.alpha());
+        copy.bakedPoses = TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights);
 
         stack.push();
         stack.translate(dx + instance.offsetX(), dy + instance.offsetY(), dz + instance.offsetZ());

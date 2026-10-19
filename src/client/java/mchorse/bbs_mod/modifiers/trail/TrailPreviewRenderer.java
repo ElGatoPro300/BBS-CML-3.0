@@ -14,6 +14,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import net.minecraft.client.util.math.MatrixStack;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * Trail copies in the form editor preview. The form has no entity to move, so a
@@ -49,6 +50,8 @@ public final class TrailPreviewRenderer
 
         if (trail == null)
         {
+            TrailCopies.clearBake(form);
+
             return;
         }
 
@@ -56,8 +59,12 @@ public final class TrailPreviewRenderer
 
         if (settings.copies() <= 0)
         {
+            TrailCopies.clearBake(form);
+
             return;
         }
+
+        TrailCopies.disarmBake(form);
 
         TrailHost host = trail.host(
             0D,
@@ -69,18 +76,29 @@ public final class TrailPreviewRenderer
         );
         List<TrailInstance> plan = TrailPlanner.plan(settings, host, now);
 
+        Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+
         for (int i = plan.size() - 1; i >= 1; i--)
         {
             TrailInstance instance = plan.get(i);
 
             if (instance.visible() && instance.alpha() > 0.001D)
             {
-                draw(form, context, trail, instance, now);
+                draw(form, context, trail, instance, weights, now);
             }
         }
+
+        TrailCopies.armBake(form, now, settings.window());
     }
 
-    private static void draw(Form form, FormRenderingContext context, TrailModifier trail, TrailInstance instance, float now)
+    private static void draw(
+        Form form,
+        FormRenderingContext context,
+        TrailModifier trail,
+        TrailInstance instance,
+        Map<String, Float> weights,
+        float now
+    )
     {
         double offset = now - instance.time();
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now);
@@ -89,6 +107,7 @@ public final class TrailPreviewRenderer
         MatrixStack stack = context.stack;
 
         copy.color = Colors.mulA(context.color, (float) instance.alpha());
+        copy.bakedPoses = TrailCopies.bakedAt(form, instance.time(), weights);
 
         if (!Float.isNaN(context.previewTick))
         {

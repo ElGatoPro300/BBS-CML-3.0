@@ -1,0 +1,205 @@
+package mchorse.bbs_mod.cubic;
+
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.pose.Transform;
+
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.util.Collection;
+import java.util.HashMap;
+import java.util.Map;
+
+/**
+ * The final state of every bone of a model after the animation, the pose and
+ * the IK and physics solvers have run: what the renderer reads. Baked once per
+ * tick (or frame), it lets a Trail copy show exactly what the solvers produced
+ * at a past time, without simulating again. Memory only; it is never saved.
+ * Immutable once captured.
+ */
+public final class BakedPose
+{
+    private final String[] ids;
+    private final Transform[] current;
+    private final float[] lighting;
+    private final Color[] color;
+    private final boolean[] visible;
+    private final Quaternionf[] orient;
+    private final Vector3f[] offset;
+    private final Map<String, Integer> index = new HashMap<>();
+
+    private BakedPose(int size)
+    {
+        this.ids = new String[size];
+        this.current = new Transform[size];
+        this.lighting = new float[size];
+        this.color = new Color[size];
+        this.visible = new boolean[size];
+        this.orient = new Quaternionf[size];
+        this.offset = new Vector3f[size];
+    }
+
+    public static BakedPose capture(Collection<ModelGroup> groups)
+    {
+        BakedPose pose = new BakedPose(groups.size());
+        int i = 0;
+
+        for (ModelGroup group : groups)
+        {
+            pose.ids[i] = group.id;
+            pose.current[i] = group.current.copy();
+            pose.lighting[i] = group.lighting;
+            pose.color[i] = new Color(group.color.r, group.color.g, group.color.b, group.color.a);
+            pose.visible[i] = group.visible;
+            pose.orient[i] = group.orient == null ? null : new Quaternionf(group.orient);
+            pose.offset[i] = group.offset == null ? null : new Vector3f(group.offset);
+            pose.index.put(group.id, i);
+            i += 1;
+        }
+
+        return pose;
+    }
+
+    public int size()
+    {
+        return this.ids.length;
+    }
+
+    /**
+     * Writes the baked state onto the groups (matched by id).
+     *
+     * @return {@code true} when every group had a baked entry
+     */
+    public boolean apply(Collection<ModelGroup> groups)
+    {
+        boolean all = true;
+
+        for (ModelGroup group : groups)
+        {
+            Integer found = this.index.get(group.id);
+
+            if (found == null)
+            {
+                all = false;
+
+                continue;
+            }
+
+            int i = found;
+
+            group.current.copy(this.current[i]);
+            group.lighting = this.lighting[i];
+            group.color.copy(this.color[i]);
+            group.visible = this.visible[i];
+            group.orient = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
+            group.offset = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
+        }
+
+        return all;
+    }
+
+    /**
+     * A copy where each bone is weighted: bones with a weight of (almost) 0 are
+     * hidden and the others get the weight as an opacity multiplier. Bones not in
+     * {@code weights} are left alone.
+     */
+    public BakedPose filtered(Map<String, Float> weights)
+    {
+        BakedPose pose = new BakedPose(this.ids.length);
+
+        for (int i = 0; i < this.ids.length; i++)
+        {
+            pose.ids[i] = this.ids[i];
+            pose.current[i] = this.current[i].copy();
+            pose.lighting[i] = this.lighting[i];
+            pose.color[i] = new Color(this.color[i].r, this.color[i].g, this.color[i].b, this.color[i].a);
+            pose.visible[i] = this.visible[i];
+            pose.orient[i] = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
+            pose.offset[i] = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
+            pose.index.put(pose.ids[i], i);
+
+            Float weight = weights.get(this.ids[i]);
+
+            if (weight != null)
+            {
+                pose.visible[i] = pose.visible[i] && weight > 0.001F;
+                pose.color[i].a *= weight;
+            }
+        }
+
+        return pose;
+    }
+
+    /**
+     * Interpolation between two baked poses of the same model; when the bones
+     * differ the nearer pose is returned unchanged.
+     */
+    public static BakedPose blend(BakedPose a, BakedPose b, double t)
+    {
+        if (t <= 0D || a.size() != b.size())
+        {
+            return a;
+        }
+
+        if (t >= 1D)
+        {
+            return b;
+        }
+
+        for (int i = 0; i < a.ids.length; i++)
+        {
+            if (!a.ids[i].equals(b.ids[i]))
+            {
+                return t < 0.5D ? a : b;
+            }
+        }
+
+        BakedPose pose = new BakedPose(a.ids.length);
+        float x = (float) t;
+
+        for (int i = 0; i < a.ids.length; i++)
+        {
+            pose.ids[i] = a.ids[i];
+            pose.current[i] = a.current[i].copy();
+            pose.current[i].lerp(b.current[i], x);
+            pose.lighting[i] = a.lighting[i] + (b.lighting[i] - a.lighting[i]) * x;
+            pose.color[i] = new Color(
+                a.color[i].r + (b.color[i].r - a.color[i].r) * x,
+                a.color[i].g + (b.color[i].g - a.color[i].g) * x,
+                a.color[i].b + (b.color[i].b - a.color[i].b) * x,
+                a.color[i].a + (b.color[i].a - a.color[i].a) * x
+            );
+            pose.visible[i] = t < 0.5D ? a.visible[i] : b.visible[i];
+            pose.orient[i] = blendOrient(a.orient[i], b.orient[i], x, t);
+            pose.offset[i] = blendOffset(a.offset[i], b.offset[i], x, t);
+            pose.index.put(pose.ids[i], i);
+        }
+
+        return pose;
+    }
+
+    private static Quaternionf blendOrient(Quaternionf a, Quaternionf b, float x, double t)
+    {
+        if (a != null && b != null)
+        {
+            return new Quaternionf(a).slerp(b, x);
+        }
+
+        Quaternionf nearer = t < 0.5D ? a : b;
+
+        return nearer == null ? null : new Quaternionf(nearer);
+    }
+
+    private static Vector3f blendOffset(Vector3f a, Vector3f b, float x, double t)
+    {
+        if (a != null && b != null)
+        {
+            return new Vector3f(a).lerp(b, x);
+        }
+
+        Vector3f nearer = t < 0.5D ? a : b;
+
+        return nearer == null ? null : new Vector3f(nearer);
+    }
+}

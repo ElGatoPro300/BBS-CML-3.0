@@ -1,0 +1,69 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+
+import java.util.Collection;
+
+/**
+ * Baked bone poses of one model form for the Trail copies: while the form is
+ * armed, the pose the renderer ends up with (animation, pose, IK and physics
+ * already solved) is recorded once per frame by the time it represents, and the
+ * copies read it back at the time they show instead of simulating again. Lives
+ * in the form's renderer, in memory only, bounded by the Trail's window; it is
+ * emptied as soon as the form has no Trail to feed.
+ */
+public final class TrailPoseBake
+{
+    /** Longest gap between two recorded frames that still counts as one range (ticks). */
+    private static final double MAX_GAP = 4D;
+    private static final int MAX_SAMPLES = 4096;
+
+    private final TimedHistory<BakedPose> history = new TimedHistory<>(0D, MAX_GAP, MAX_SAMPLES);
+    private double armedTime = Double.NaN;
+
+    /** The next draw of the form records its pose as the pose of {@code time}. */
+    public void arm(double time, double window)
+    {
+        this.history.ensureWindow(window + 2D);
+        this.armedTime = time;
+    }
+
+    public void disarm()
+    {
+        this.armedTime = Double.NaN;
+    }
+
+    public boolean isArmed()
+    {
+        return !Double.isNaN(this.armedTime);
+    }
+
+    /** Called by the renderer after the solvers; records once per arming. */
+    public void record(Collection<ModelGroup> groups)
+    {
+        if (this.isArmed())
+        {
+            this.history.record(this.armedTime, BakedPose.capture(groups));
+            this.armedTime = Double.NaN;
+        }
+    }
+
+    /** The baked pose at {@code time}, or {@code null} when the history does not reach it. */
+    public BakedPose at(double time)
+    {
+        return this.history.sample(time, BakedPose::blend);
+    }
+
+    /** Drops everything (the form has no Trail any more). */
+    public void clear()
+    {
+        this.history.clear();
+        this.armedTime = Double.NaN;
+    }
+
+    public boolean isEmpty()
+    {
+        return this.history.isEmpty();
+    }
+}

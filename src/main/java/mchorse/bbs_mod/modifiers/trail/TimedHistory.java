@@ -1,0 +1,143 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * States recorded at arbitrary, increasing times (one per rendered frame, not
+ * one per tick), for hosts whose evaluation happens at fractional times. The
+ * range is contiguous: a rewind, or a gap longer than {@code maxGap}, restarts
+ * it (the states in between are unknown). Bounded to a window of time and a
+ * number of samples, so it never grows. Memory only. Not thread-safe. Zero-UI.
+ */
+public final class TimedHistory<S>
+{
+    private record Entry<S>(double time, S state)
+    {
+    }
+
+    private static final double EPSILON = 1.0E-6D;
+
+    private final List<Entry<S>> entries = new ArrayList<>();
+    private final double maxGap;
+    private final int maxSamples;
+    private double window;
+
+    /**
+     * @param window     how far back, in ticks, the history must reach
+     * @param maxGap     longest time between two samples that is still one range
+     * @param maxSamples hard cap of stored samples
+     */
+    public TimedHistory(double window, double maxGap, int maxSamples)
+    {
+        this.window = Math.max(0D, window);
+        this.maxGap = Math.max(EPSILON, maxGap);
+        this.maxSamples = Math.max(2, maxSamples);
+    }
+
+    /** Grows (never shrinks) the window. */
+    public void ensureWindow(double window)
+    {
+        this.window = Math.max(this.window, window);
+    }
+
+    public void record(double time, S state)
+    {
+        if (!this.entries.isEmpty())
+        {
+            Entry<S> last = this.entries.get(this.entries.size() - 1);
+
+            if (time < last.time - EPSILON || time - last.time > this.maxGap)
+            {
+                this.entries.clear();
+            }
+            else if (Math.abs(time - last.time) <= EPSILON)
+            {
+                this.entries.set(this.entries.size() - 1, new Entry<>(time, state));
+
+                return;
+            }
+        }
+
+        this.entries.add(new Entry<>(time, state));
+
+        /* Keep the sample at or before the oldest time that must stay reachable. */
+        while (this.entries.size() > 2 && this.entries.get(1).time <= time - this.window)
+        {
+            this.entries.remove(0);
+        }
+
+        while (this.entries.size() > this.maxSamples)
+        {
+            this.entries.remove(0);
+        }
+    }
+
+    public boolean isEmpty()
+    {
+        return this.entries.isEmpty();
+    }
+
+    public int size()
+    {
+        return this.entries.size();
+    }
+
+    public double firstTime()
+    {
+        return this.entries.isEmpty() ? Double.NaN : this.entries.get(0).time;
+    }
+
+    public double lastTime()
+    {
+        return this.entries.isEmpty() ? Double.NaN : this.entries.get(this.entries.size() - 1).time;
+    }
+
+    public void clear()
+    {
+        this.entries.clear();
+    }
+
+    public boolean covers(double time)
+    {
+        return !this.entries.isEmpty() && time >= this.firstTime() - EPSILON && time <= this.lastTime() + EPSILON;
+    }
+
+    /** State at {@code time}, interpolated between the two samples around it; {@code null} when not covered. */
+    public S sample(double time, IStateBlend<S> blend)
+    {
+        if (!this.covers(time))
+        {
+            return null;
+        }
+
+        int low = 0;
+        int high = this.entries.size() - 1;
+
+        while (high - low > 1)
+        {
+            int mid = (low + high) >>> 1;
+
+            if (this.entries.get(mid).time <= time)
+            {
+                low = mid;
+            }
+            else
+            {
+                high = mid;
+            }
+        }
+
+        Entry<S> a = this.entries.get(low);
+        Entry<S> b = this.entries.get(high);
+
+        if (low == high || b.time - a.time <= EPSILON)
+        {
+            return a.state;
+        }
+
+        double t = Math.max(0D, Math.min(1D, (time - a.time) / (b.time - a.time)));
+
+        return t <= 0D ? a.state : (t >= 1D ? b.state : blend.blend(a.state, b.state, t));
+    }
+}

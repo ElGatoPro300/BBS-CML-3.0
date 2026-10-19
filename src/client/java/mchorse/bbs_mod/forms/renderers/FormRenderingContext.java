@@ -1,12 +1,16 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.camera.Camera;
+import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
+
+import java.util.Map;
 
 public class FormRenderingContext
 {
@@ -28,6 +32,11 @@ public class FormRenderingContext
      * content (Framebuffer camera-content, etc.) must match the live world ENTITY draw.
      */
     public boolean matchWorldLookAt;
+    /**
+     * Trail copies: baked bone poses to draw instead of solving (animation, IK, physics)
+     * again, by form; {@code null} for an ordinary draw.
+     */
+    public Map<Form, BakedPose> bakedPoses;
 
     public FormRenderingContext()
     {}
@@ -47,6 +56,7 @@ public class FormRenderingContext
         this.color = 0xffffffff;
         this.modelRenderer = false;
         this.matchWorldLookAt = false;
+        this.bakedPoses = null;
 
         return this;
     }

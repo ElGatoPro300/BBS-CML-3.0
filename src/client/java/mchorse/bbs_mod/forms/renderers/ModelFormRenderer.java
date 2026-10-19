@@ -26,6 +26,7 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPosePlayback;
+import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -60,6 +61,8 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     private final ModelFormDrawPipeline drawPipeline;
     private final ModelFormUiPreview uiPreview;
     private final ModelFormWorldDraw worldDraw;
+    /** Baked poses for Trail copies (memory only, see TrailPoseBake). */
+    public final TrailPoseBake poseBake = new TrailPoseBake();
 
     private ActionsConfig lastConfigs;
     private IAnimator animator;
@@ -497,6 +500,12 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
 
     private final class WorldDrawHost implements ModelFormWorldDraw.Host
     {
+        @Override
+        public TrailPoseBake getPoseBake()
+        {
+            return ModelFormRenderer.this.poseBake;
+        }
+
         @Override
         public void ensureAnimator(float transition)
         {
