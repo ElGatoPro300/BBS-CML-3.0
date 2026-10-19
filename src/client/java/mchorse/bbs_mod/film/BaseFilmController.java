@@ -150,6 +150,9 @@ public abstract class BaseFilmController
             .stencilMap(context.map)
             .color(context.color);
 
+        /* Trail copies go behind the original (oldest first). */
+        TrailFilmRenderer.renderCopies(context, form, cx, cy, cz, relative);
+
         stack.push();
 
         if (relative)
