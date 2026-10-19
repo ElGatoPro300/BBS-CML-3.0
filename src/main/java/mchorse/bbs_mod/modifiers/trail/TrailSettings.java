@@ -1,5 +1,8 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolations;
+
 /**
  * The basic parameters of a Trail resolved for one tick (keys and rules
  * already applied). Immutable.
@@ -16,6 +19,9 @@ package mchorse.bbs_mod.modifiers.trail;
  * @param distanceSpacing copies are spaced on the path length instead of time
  * @param distance       path length between copies (distance spacing)
  * @param lookback       ticks a copy may reach back to in distance spacing; the history window there
+ * @param transition     axis units fixed copies take to enter and to leave (0 = off)
+ * @param entryCurve     curve of the entry progress
+ * @param exitCurve      curve of the exit progress
  */
 public record TrailSettings(
     int copies,
@@ -29,12 +35,37 @@ public record TrailSettings(
     double fadeIn,
     boolean distanceSpacing,
     double distance,
-    double lookback
+    double lookback,
+    double transition,
+    IInterp entryCurve,
+    IInterp exitCurve
 )
 {
     public static final double DEFAULT_LOOKBACK = 200D;
 
     public static final TrailSettings DEFAULT = new TrailSettings(4, 2D, 0.1D, "linear", false, 10D, 0, false, 4D);
+
+    /** No transitions (linear curves, length 0). */
+    public TrailSettings(
+        int copies,
+        double delay,
+        double minOpacity,
+        String interpolation,
+        boolean reverseOpacity,
+        double freezeInterval,
+        int anchor,
+        boolean shadows,
+        double fadeIn,
+        boolean distanceSpacing,
+        double distance,
+        double lookback
+    )
+    {
+        this(
+            copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn,
+            distanceSpacing, distance, lookback, 0D, Interpolations.LINEAR, Interpolations.LINEAR
+        );
+    }
 
     /** Time spacing (the original behaviour). */
     public TrailSettings(
@@ -57,7 +88,16 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn
+            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve
+        );
+    }
+
+    /** The same settings with the transition of fixed copies. */
+    public TrailSettings withTransition(double length, IInterp entry, IInterp exit)
+    {
+        return new TrailSettings(
+            this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit
         );
     }
 

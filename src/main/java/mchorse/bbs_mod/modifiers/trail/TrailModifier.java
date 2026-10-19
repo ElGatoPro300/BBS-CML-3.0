@@ -14,6 +14,7 @@ import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
+import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.function.BiFunction;
 
@@ -58,6 +59,9 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     /** Rate the past is read at (1 = normal); the integral of it is the time axis. Animatable. */
     public final ValueFloat timeDensity = new ValueFloat("time_density", 1F, 0F, 100F);
 
+    /** Axis units fixed copies take to enter and leave (0 = off). Animatable. */
+    public final ValueFloat transition = new ValueFloat("transition", 0F, 0F, 100000F);
+
     public TrailModifier()
     {
         this.add(this.copies);
@@ -77,6 +81,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.breakDistance);
         this.add(this.lookback);
         this.add(this.timeDensity);
+        this.add(this.transition);
     }
 
     @Override
@@ -118,6 +123,10 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             this.spacing.get() == 1,
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance", tick, this.distance.get()),
             this.lookback.get()
+        ).withTransition(
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "transition", tick, this.transition.get()),
+            Interpolations.LINEAR,
+            Interpolations.LINEAR
         );
     }
 
