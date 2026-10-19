@@ -3,7 +3,10 @@ package mchorse.bbs_mod.modifiers.runtime;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+
+import java.util.Map;
 
 /**
  * Ephemeral per-form evaluation request for the current render/update frame.
@@ -20,6 +23,8 @@ public final class ModifierPlaybackFrame
     private ModifierStack contextModifiers;
     private float tick;
     private boolean explicit;
+    /* Trail copies: modifiers that run at a tick other than {@link #tick}; reset by set / clear. */
+    private Map<Modifier, Float> modifierTicks;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
     private ModifierHostChain hostChain;
 
@@ -40,6 +45,7 @@ public final class ModifierPlaybackFrame
         this.tick = tick;
         this.contextModifiers = contextModifiers;
         this.explicit = true;
+        this.modifierTicks = null;
     }
 
     public void clear()
@@ -49,6 +55,18 @@ public final class ModifierPlaybackFrame
         this.contextModifiers = null;
         this.tick = 0F;
         this.explicit = false;
+        this.modifierTicks = null;
+    }
+
+    /** Per-modifier ticks for the draw of a Trail copy (identity keys); {@code null} for none. */
+    public void setModifierTicks(Map<Modifier, Float> modifierTicks)
+    {
+        this.modifierTicks = modifierTicks == null || modifierTicks.isEmpty() ? null : modifierTicks;
+    }
+
+    public Map<Modifier, Float> getModifierTicks()
+    {
+        return this.modifierTicks;
     }
 
     /**

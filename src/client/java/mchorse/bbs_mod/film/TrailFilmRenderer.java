@@ -14,13 +14,11 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
-import mchorse.bbs_mod.modifiers.trail.TrailHost;
 import mchorse.bbs_mod.modifiers.trail.TrailInstance;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbFilter;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
-import mchorse.bbs_mod.modifiers.trail.TrailPlanner;
-import mchorse.bbs_mod.modifiers.trail.TrailSettings;
-import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
+import mchorse.bbs_mod.modifiers.trail.TrailNesting;
+import mchorse.bbs_mod.modifiers.trail.TrailTiming;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -74,18 +72,9 @@ public final class TrailFilmRenderer
         float now = context.animationTick + context.transition;
         ModifierKeyframeMaps maps = replay.modifierKeyframes;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, replay.contextModifiers);
-        TrailModifier trail = TrailCopies.find(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);
+        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
-        if (trail == null)
-        {
-            TrailCopies.clearBake(form);
-
-            return;
-        }
-
-        TrailSettings settings = trail.settings(ModifierKeyframeContext.FILM_REPLAY, maps, now);
-
-        if (settings.copies() <= 0)
+        if (trails.isEmpty())
         {
             TrailCopies.clearBake(form);
 
@@ -95,15 +84,9 @@ public final class TrailFilmRenderer
         /* Copies read the baked poses; only the original's draw (after them) records. */
         TrailCopies.disarmBake(form);
 
-        TrailHost host = trail.host(
-            0D,
-            ModifierKeyframeContext.FILM_REPLAY,
-            maps,
-            (instance, tick) -> ModifierRuleEvaluator.evaluate(
-                ordered, instance, ModifierKeyframeContext.FILM_REPLAY, maps, tick.floatValue()
-            )
-        );
-        List<TrailInstance> plan = TrailPlanner.plan(settings, host, now);
+        TrailModifier trail = trails.get(0);
+        List<TrailNesting.Level> levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FILM_REPLAY, maps, 0D, now);
+        List<TrailInstance> plan = TrailNesting.plan(levels, now);
         EntityState saved = EntityState.capture(entity);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FILM_REPLAY, maps, now);
 
@@ -116,7 +99,7 @@ public final class TrailFilmRenderer
 
                 if (instance.visible() && instance.alpha() > 0.001D)
                 {
-                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, cx, cy, cz, relative, now);
+                    drawCopy(context, form, replay, entity, saved, trail, instance, weights, ordered, trails, cx, cy, cz, relative, now);
                 }
             }
         }
@@ -125,7 +108,7 @@ public final class TrailFilmRenderer
             saved.restore(entity);
             replay.properties.applyProperties(form, now);
             FilmModifierPlayback.apply(form, replay, now);
-            TrailCopies.armBake(form, now, settings.window());
+            TrailCopies.armBake(form, now, TrailNesting.window(levels));
         }
     }
 
@@ -138,6 +121,8 @@ public final class TrailFilmRenderer
         TrailModifier trail,
         TrailInstance instance,
         Map<String, Float> weights,
+        List<Modifier> ordered,
+        List<TrailModifier> trails,
         double cx,
         double cy,
         double cz,
@@ -150,6 +135,7 @@ public final class TrailFilmRenderer
 
         replay.properties.applyProperties(form, time);
         FilmModifierPlayback.apply(form, replay, time);
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now));
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time);
 
         if (instance.frozen() && instance.getAnchor() != TrailAnchor.WORLD)
@@ -213,6 +199,7 @@ public final class TrailFilmRenderer
             .color(Colors.mulA(context.color, (float) instance.alpha()));
 
         formContext.bakedPoses = TrailCopies.bakedAt(form, time, weights);
+        formContext.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         try
         {

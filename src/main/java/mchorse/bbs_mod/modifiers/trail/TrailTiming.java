@@ -1,0 +1,97 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.modifiers.model.Modifier;
+
+import java.util.ArrayList;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The time each modifier of the stack is evaluated at while drawing a Trail
+ * instance. A Trail delays the modifiers <em>before</em> it (they shape the
+ * state that is copied); the ones after it run at the current tick unless the
+ * Trail asks for "later modifiers use the copy's time". With nested Trails a
+ * modifier is delayed by every Trail that comes after it. Zero-UI.
+ */
+public final class TrailTiming
+{
+    private TrailTiming()
+    {
+    }
+
+    /** Enabled Trails of the stack in evaluation order. */
+    public static List<TrailModifier> trails(List<Modifier> ordered)
+    {
+        List<TrailModifier> trails = new ArrayList<>();
+
+        for (Modifier modifier : ordered)
+        {
+            if (modifier instanceof TrailModifier trail)
+            {
+                trails.add(trail);
+            }
+        }
+
+        return trails;
+    }
+
+    /**
+     * @param ordered the modifiers in evaluation order
+     * @param trails  the Trails of the nesting, outermost first (a subset of {@code ordered})
+     * @param now     the current tick
+     * @return the tick of every modifier whose time is not the copy's own time ({@code now} minus
+     *         the instance's total age), or an empty map when all of them are
+     */
+    public static Map<Modifier, Float> modifierTicks(List<Modifier> ordered, List<TrailModifier> trails, TrailInstance instance, double now)
+    {
+        Map<Modifier, Float> ticks = new IdentityHashMap<>();
+        List<Double> ages = instance.ages().isEmpty() ? List.of(now - instance.time()) : instance.ages();
+        double total = 0D;
+
+        for (double age : ages)
+        {
+            total += age;
+        }
+
+        int[] positions = new int[trails.size()];
+
+        for (int k = 0; k < positions.length; k++)
+        {
+            positions[k] = indexOf(ordered, trails.get(k));
+        }
+
+        for (int p = 0; p < ordered.size(); p++)
+        {
+            double shift = 0D;
+
+            for (int k = 0; k < positions.length && k < ages.size(); k++)
+            {
+                if (p < positions[k] || trails.get(k).laterUseCopyTime.get())
+                {
+                    shift += ages.get(k);
+                }
+            }
+
+            if (Math.abs(shift - total) > 1.0E-9D)
+            {
+                ticks.put(ordered.get(p), (float) (now - shift));
+            }
+        }
+
+        return ticks;
+    }
+
+    private static int indexOf(List<Modifier> ordered, Modifier modifier)
+    {
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            if (ordered.get(i) == modifier)
+            {
+                return i;
+            }
+        }
+
+        return -1;
+    }
+}

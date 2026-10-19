@@ -286,6 +286,11 @@ public abstract class FormRenderer <T extends Form>
 
     public void renderBodyParts(FormRenderingContext context)
     {
+        if (context.skipBodyParts)
+        {
+            return;
+        }
+
         for (BodyPart part : this.form.parts.getAllTyped())
         {
             this.renderBodyPart(part, context);

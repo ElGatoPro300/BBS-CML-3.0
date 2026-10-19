@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.ModifiersFeatures;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
-import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
@@ -54,9 +53,9 @@ public final class TrailLiveRenderer
         TrailLiveState state = renderer.trailLive;
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
         float clock = living.age + partial;
-        TrailModifier trail = TrailCopies.find(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
 
-        if (trail == null)
+        if (trails.isEmpty())
         {
             state.reset();
             TrailCopies.clearBake(form);
@@ -66,29 +65,20 @@ public final class TrailLiveRenderer
 
         /* The position the original is drawn at is the interpolation up to tick age - 1 + partial. */
         float now = living.age - 1F + partial;
-        TrailSettings settings = trail.settings(ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        TrailModifier trail = trails.get(0);
+        List<TrailNesting.Level> levels = TrailCopies.levels(
+            trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now
+        );
+        double window = TrailNesting.window(levels);
 
-        state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(settings.window()));
+        state.record(living.age, living.getX(), living.getY(), living.getZ(), living.bodyYaw, (int) Math.ceil(window));
 
-        if (settings.copies() <= 0)
-        {
-            TrailCopies.clearBake(form);
-
-            return;
-        }
-
+        /* The first age may have moved with the record: plan with the final one. */
+        levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, state.firstAge(), now);
         TrailCopies.disarmBake(form);
 
-        TrailHost host = trail.host(
-            state.firstAge(),
-            ModifierKeyframeContext.FORM_DEFAULTS,
-            null,
-            (instance, tick) -> ModifierRuleEvaluator.evaluate(
-                ordered, instance, ModifierKeyframeContext.FORM_DEFAULTS, null, tick.floatValue()
-            )
-        );
         TrailSampler<double[]> sampler = new TrailSampler<>(state.history(), TrailLiveState.BLEND, null);
-        List<TrailInstance> plan = TrailPlanner.plan(settings, host, now);
+        List<TrailInstance> plan = TrailNesting.plan(levels, now);
         double curX = Lerps.lerp(living.prevX, living.getX(), partial);
         double curY = Lerps.lerp(living.prevY, living.getY(), partial);
         double curZ = Lerps.lerp(living.prevZ, living.getZ(), partial);
@@ -119,10 +109,10 @@ public final class TrailLiveRenderer
             double z = frozen && anchor != TrailAnchor.WORLD ? curZ : pose[2];
             double yaw = frozen && anchor == TrailAnchor.FOLLOW_ALL ? curYaw : pose[3];
 
-            draw(form, base, trail, instance, weights, stack, clock, x - curX, y - curY, z - curZ, yaw);
+            draw(form, base, trail, instance, weights, ordered, trails, stack, clock, x - curX, y - curY, z - curZ, yaw);
         }
 
-        TrailCopies.armBake(form, clock, settings.window());
+        TrailCopies.armBake(form, clock, window);
     }
 
     private static void draw(
@@ -131,6 +121,8 @@ public final class TrailLiveRenderer
         TrailModifier trail,
         TrailInstance instance,
         Map<String, Float> weights,
+        List<Modifier> ordered,
+        List<TrailModifier> trails,
         MatrixStack stack,
         float clock,
         double dx,
@@ -140,11 +132,13 @@ public final class TrailLiveRenderer
     )
     {
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock);
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock));
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
         copy.color = Colors.mulA(base.color, (float) instance.alpha());
         copy.bakedPoses = TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights);
+        copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         stack.push();
         stack.translate(dx + instance.offsetX(), dy + instance.offsetY(), dz + instance.offsetZ());

@@ -37,6 +37,8 @@ public class FormRenderingContext
      * again, by form; {@code null} for an ordinary draw.
      */
     public Map<Form, BakedPose> bakedPoses;
+    /** Trail copies without propagation: the root form is drawn without its body parts. */
+    public boolean skipBodyParts;
 
     public FormRenderingContext()
     {}
@@ -57,6 +59,7 @@ public class FormRenderingContext
         this.modelRenderer = false;
         this.matchWorldLookAt = false;
         this.bakedPoses = null;
+        this.skipBodyParts = false;
 
         return this;
     }

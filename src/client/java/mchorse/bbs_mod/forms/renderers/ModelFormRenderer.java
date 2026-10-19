@@ -321,6 +321,11 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     @Override
     public void renderBodyParts(FormRenderingContext context)
     {
+        if (context.skipBodyParts)
+        {
+            return;
+        }
+
         context.stack.push();
 
         for (BodyPart part : this.form.parts.getAllTyped())

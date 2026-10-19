@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
-import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
@@ -46,18 +45,9 @@ public final class TrailPreviewRenderer
 
         float now = frame.getTick();
         List<Modifier> ordered = ModifierEvaluationOrder.merge(form.modifiers, null);
-        TrailModifier trail = TrailCopies.find(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        List<TrailModifier> trails = TrailCopies.active(ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
-        if (trail == null)
-        {
-            TrailCopies.clearBake(form);
-
-            return;
-        }
-
-        TrailSettings settings = trail.settings(ModifierKeyframeContext.FORM_DEFAULTS, null, now);
-
-        if (settings.copies() <= 0)
+        if (trails.isEmpty())
         {
             TrailCopies.clearBake(form);
 
@@ -66,16 +56,9 @@ public final class TrailPreviewRenderer
 
         TrailCopies.disarmBake(form);
 
-        TrailHost host = trail.host(
-            0D,
-            ModifierKeyframeContext.FORM_DEFAULTS,
-            null,
-            (instance, tick) -> ModifierRuleEvaluator.evaluate(
-                ordered, instance, ModifierKeyframeContext.FORM_DEFAULTS, null, tick.floatValue()
-            )
-        );
-        List<TrailInstance> plan = TrailPlanner.plan(settings, host, now);
-
+        TrailModifier trail = trails.get(0);
+        List<TrailNesting.Level> levels = TrailCopies.levels(trails, ordered, ModifierKeyframeContext.FORM_DEFAULTS, null, 0D, now);
+        List<TrailInstance> plan = TrailNesting.plan(levels, now);
         Map<String, Float> weights = TrailLimbFilter.weights(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
 
         for (int i = plan.size() - 1; i >= 1; i--)
@@ -84,11 +67,11 @@ public final class TrailPreviewRenderer
 
             if (instance.visible() && instance.alpha() > 0.001D)
             {
-                draw(form, context, trail, instance, weights, now);
+                draw(form, context, trail, instance, weights, ordered, trails, now);
             }
         }
 
-        TrailCopies.armBake(form, now, settings.window());
+        TrailCopies.armBake(form, now, TrailNesting.window(levels));
     }
 
     private static void draw(
@@ -97,17 +80,22 @@ public final class TrailPreviewRenderer
         TrailModifier trail,
         TrailInstance instance,
         Map<String, Float> weights,
+        List<Modifier> ordered,
+        List<TrailModifier> trails,
         float now
     )
     {
         double offset = now - instance.time();
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now);
+
+        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now));
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;
 
         copy.color = Colors.mulA(context.color, (float) instance.alpha());
         copy.bakedPoses = TrailCopies.bakedAt(form, instance.time(), weights);
+        copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         if (!Float.isNaN(context.previewTick))
         {

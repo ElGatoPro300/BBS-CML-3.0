@@ -187,6 +187,7 @@ public final class ModifierPosePlayback
         }
 
         ModifierHostChain chain = form.modifierPlayback.hostChain(form);
+        Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
 
         /* The context stack is owned by the root form of the tree; its anchored
          * modifiers interleave with the root stack, the rest run last. */
@@ -202,7 +203,7 @@ public final class ModifierPosePlayback
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
                 i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
-                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick
+                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks
             );
         }
 
@@ -210,20 +211,20 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
-                form.modifiers.getAllTyped(), "", "", context, maps, tick
+                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks
             );
         }
         else
         {
             walkStack(
                 formTransform, pose, bodyPartTransform, bodyPart,
-                split.head(), "", "", context, maps, tick
+                split.head(), "", "", context, maps, tick, ticks
             );
         }
 
         walkStack(
             formTransform, pose, bodyPartTransform, bodyPart,
-            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick
+            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks
         );
     }
 
@@ -241,7 +242,8 @@ public final class ModifierPosePlayback
         String positionPath,
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
-        float tick
+        float baseTick,
+        Map<Modifier, Float> ticks
     )
     {
         for (Modifier modifier : stack)
@@ -250,6 +252,8 @@ public final class ModifierPosePlayback
             {
                 continue;
             }
+
+            float tick = ticks == null ? baseTick : ticks.getOrDefault(modifier, baseTick);
 
             /* Independent scope weights: Replay overlay and Form/Limb MTI may
              * both apply when their weights are non-zero (crossfade). */

@@ -9,10 +9,12 @@ import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
@@ -50,6 +52,75 @@ public final class TrailCopies
         return null;
     }
 
+    /** Enabled Trails of the stack that make copies, in evaluation order (the nesting, outermost first). */
+    public static List<TrailModifier> active(
+        List<Modifier> ordered,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick
+    )
+    {
+        List<TrailModifier> trails = new ArrayList<>();
+
+        for (Modifier modifier : ordered)
+        {
+            if (modifier instanceof TrailModifier trail
+                && ModifierParamResolver.resolveBooleanHost(context, maps, trail.instanceId.get(), "enabled", tick, trail.enabled.get())
+                && trail.settings(context, maps, tick).copies() > 0)
+            {
+                trails.add(trail);
+            }
+        }
+
+        return trails;
+    }
+
+    /** Planner levels of the nesting: settings and host of each Trail, outermost first. */
+    public static List<TrailNesting.Level> levels(
+        List<TrailModifier> trails,
+        List<Modifier> ordered,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double firstTick,
+        float tick
+    )
+    {
+        List<TrailNesting.Level> levels = new ArrayList<>();
+
+        for (TrailModifier trail : trails)
+        {
+            levels.add(new TrailNesting.Level(
+                trail.settings(context, maps, tick),
+                trail.host(
+                    firstTick, context, maps,
+                    (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue())
+                )
+            ));
+        }
+
+        return levels;
+    }
+
+    /** Scope Form without "propagate": the copies leave the body parts out. */
+    public static boolean skipsBodyParts(TrailModifier trail)
+    {
+        return trail.targetFilter.getScope() == ModifierScope.FORM && !trail.propagate.get();
+    }
+
+    /** Evaluates the modifiers of the whole tree at the given ticks while a copy draws; frames reset on the next set. */
+    public static void setModifierTicks(Form root, Map<Modifier, Float> ticks)
+    {
+        root.modifierPlayback.setModifierTicks(ticks);
+
+        for (BodyPart part : root.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                setModifierTicks(part.getForm(), ticks);
+            }
+        }
+    }
+
     /** A new context with the same fields (the camera is copied), ready to be tinted or shifted. */
     public static FormRenderingContext copyOf(FormRenderingContext source)
     {
@@ -65,6 +136,7 @@ public final class TrailCopies
         copy.modelRenderer = source.modelRenderer;
         copy.matchWorldLookAt = source.matchWorldLookAt;
         copy.bakedPoses = source.bakedPoses;
+        copy.skipBodyParts = source.skipBodyParts;
 
         return copy;
     }
