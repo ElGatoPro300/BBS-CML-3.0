@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.trail.TrailLiveRenderer;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.selectors.ISelectorOwnerProvider;
 import mchorse.bbs_mod.selectors.SelectorOwner;
@@ -64,6 +65,10 @@ public class MorphRenderer
                 float bodyYaw = Lerps.lerp(player.prevBodyYaw, player.bodyYaw, g);
                 int overlay = LivingEntityRenderer.getOverlay(player, 0F);
 
+                TrailLiveRenderer.renderCopies(morph.getForm(), new FormRenderingContext()
+                    .set(FormRenderType.ENTITY, morph.entity, matrixStack, i, overlay, g)
+                    .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), player, matrixStack, g);
+
                 matrixStack.push();
                 matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
 
@@ -117,6 +122,10 @@ public class MorphRenderer
             RenderSystem.enableDepthTest();
 
             float bodyYaw = Lerps.lerp(livingEntity.prevBodyYaw, livingEntity.bodyYaw, g);
+
+            TrailLiveRenderer.renderCopies(form, new FormRenderingContext()
+                .set(FormRenderType.ENTITY, owner.entity, matrixStack, i, o, g)
+                .camera(MinecraftClient.getInstance().gameRenderer.getCamera()), livingEntity, matrixStack, g);
 
             matrixStack.push();
             matrixStack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(-bodyYaw));
