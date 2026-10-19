@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail
 
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed; **T4a–T4c** (spacing by distance and time density) designed, pending. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
@@ -105,6 +105,9 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | **T3** ✅ | **High** | Nested generators: composed context, nested history, global ordering; examples (Trail inside Trail). | Two Trails compose predictably; variables see the innermost context and the composed path. |
 | **V3** ✅ | **Medium–High** | Sets and resources overrides (non-animable): per-instance bone sets and resource links. | A rule changes which bones a Limbs modifier affects per copy. |
 | **D0** ✅ | **Low** | Docs: how-to, README, edge cases, mark phases. | Pass over Trail + Variables + a Color grade stand-in. |
+| **T4a** | **High** | Trail axis (D22–D24), domain only: the monotonic "axis" the copies are spaced on (warped time with the keyed `time_density`, or path distance), the planner on that axis for sliding copies and fixed stamps, the path with cut breaks. Isolated tests. | Time mode with density 1 equals today; a slow-down keeps copies `d` apart; a stop creates no copies; a cut does not count as travel. |
+| **T4b** | **High** | Path sources and adapters: live entities accumulate the distance per tick; films build a cached table per replay (invalidated when keys change); the three adapters read the axis; editor preview falls back to Time. | In a film, a form that slows down keeps its streak evenly spread; fixed stamps stay put when the form stops. |
+| **T4c** | **Medium** | Panel and docs: Spacing, Distance, Break distance, Max lookback, Time density; the `delay` field hides in Distance mode; strings en / es; how-to and edge cases. | The Flash shot can be built from the panel alone. |
 
 ### F0 implementation notes ✅
 
@@ -282,3 +285,35 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 - New guide [how-to-modifier-trail-variables.md](how-to-modifier-trail-variables.md): order before / after, every Trail control, Variables (own variables, rules, targets, built-in names, live values), the "?" catalog, the exposed-variable tables, six worked examples, how to add exposed variables to a new type, and the known limits.
 - Authoring contract item 12 and the three-level table were already in `how-to-modifier.md` / §2; `how-to-modifier.md` now links the guide, and the README lists it.
 - Documentation only: no code changed in this phase.
+
+### T4 design: Trail spacing under changes of speed (decided, not implemented)
+
+**Case.** A "Flash" scene: the Trail makes the streak, then the film slows the form down (edited replay keys). Copies are spaced in **time**, so a slower form covers less ground and the copies bunch up. Keying `delay` is manual and moves every existing copy at once (each copy reads the `delay` of the current tick).
+
+**Decisions (user, 2026-10-19).**
+
+| # | Decision |
+|---|---|
+| D22 | **One axis.** Copies are placed on a monotonic *axis* `A(t)`. *Time* spacing uses the warped time `A(t) = integral of time_density` (density 1 = today's behaviour exactly). *Distance* spacing uses the path length `A(t) = S(t)`. The planner, the freeze rule and the opacity curve only see the axis, so both spacings share the code. |
+| D23 | **Two looks, same switch.** The existing **Freeze** switch keeps its meaning in both spacings. Freeze off: *sliding* copies, copy `k` at axis value `A(now) - k * d`. Freeze on: *fixed* copies (stamps) at the marks `(floor(A(now) / d) - (k - 1)) * d`, kept where they were taken (anchors as today). Fixed copies in Distance mode are what "a copy is created each time the form advances X" means; no state is stored, so scrubbing and exports agree. |
+| D24 | **A stopped form creates nothing and loses nothing.** With the axis not moving, no new mark is crossed and no copy ages out: the oldest copy is dropped only when a new one is created above the maximum. Opacity follows the fraction of progress towards the next mark (`u = (k - 1 + frac) / copies`) so the oldest fades out smoothly instead of popping; a stopped form keeps `frac` constant. Copies not reached yet (path shorter than `k * d`) do not exist: no time-based fade-in in Distance mode. |
+| D25 | **What the path measures.** The world position of the form root: entity position plus the form transform (so a form moved by its own transform counts). Bone positions are not measured in this change (swinging arms would add distance while standing); it can come later as a "measure point" option. |
+| D26 | **Pose of a copy** is the one at the moment the axis reached the copy's value (the earliest moment if the form stood still there), so limbs are consistent with the slow motion. |
+| D27 | **Cuts.** A step larger than *Break distance* in one tick is not travel (teleport, film cut) and adds nothing to `S`. |
+| D28 | **Fallbacks.** The form-editor preview has no entity: Distance falls back to Time there. In Distance mode `delay` is unused (the `delay` instance variable still reports the time offset the copy ended up with, so rules keep working). Copies beyond *Max lookback* ticks are hidden. |
+
+**Time density (C).** `time_density` (animatable, default 1, 0 or more) is the rate at which the Trail's past is read: the time of copy `k` solves "the integral of the density from that time to now equals `k * delay`". Keying 1 to 0.3 for a slow-motion shot spreads the existing copies smoothly instead of moving them all at once, because the past is integrated rather than re-read. It also works in the preview and for forms that do not move. In Time mode it is evaluated with the same numeric step as the path (a quarter tick) and bounded by the lookback.
+
+**New parameters.** `spacing` (stored: Time / Distance), `distance` (animatable, units per copy, default 1), `break_distance` (stored, default 8), `lookback` (stored ticks, default 200; also the history window in Distance mode), `time_density` (animatable, default 1).
+
+**Path sources.**
+
+- *Live entities:* `TrailLiveState` already records the position per tick; the cumulative distance is added to each sample and survives the history window by keeping its running total.
+- *Films:* the replay position (plus form transform) is sampled at a fixed step once and kept as a cumulative table per replay, invalidated when the replay keys change; per frame only a lookup and a bisection are done. No form evaluation is needed for the table.
+- *Pose lookup:* the chosen time is fed to the existing history / re-evaluation path, so baked poses (T1c) keep working.
+
+**Limits.** Distance is the path length, so rotating or moving limbs in place adds nothing; nested Trails keep each level on its own axis (an inner level measures from the outer copy's time); the table is rebuilt when a film is edited, which can take a moment on very long replays.
+
+**Alternatives considered and dropped.** Delay weighted by speed (same per-copy jump as keying `delay`, needs a hand-set reference speed) and reading a film time scale (the film has none; slow motion is made by editing keys).
+
+**Tests planned.** Isolated runs: Time with density 1 equals today's plan; a density change keeps existing copies where they are; constant speed in Distance equals Time; a slow-down keeps copies `d` apart; a stop creates no copies and drops none; a cut is not counted; fixed marks scrub back and forth to the same result; opacity is continuous across a mark.
