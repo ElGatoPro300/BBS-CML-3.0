@@ -134,6 +134,29 @@ comment in the type class) covering:
 9. **Defaults:** form-level static defaults; replay starts without keyframes until animated.
 10. **Compatibility:** old films without this modifier; missing fields → safe defaults.
 11. **Menu presentation:** `getMenuAccentColor()`; picker shows disabled row + red tooltip when form type mismatches.
+12. **Exposed variables (required from now on):** list every variable the modifier
+    exposes, in two kinds, each with name, value type, default and a one-line
+    description (localized keys):
+    - **Context (read-only):** facts the system or the type provides (e.g.
+      `index`, `count`, `t` for a generator).
+    - **Instance (writable):** per-instance values a Variables rule may override
+      (e.g. a Trail copy's opacity, delay, offset, shadow).
+
+    They are registered with the type (open to later additions and to addons) and
+    must appear in the **"?" catalog** of the modifier's parent-keyframe UI
+    (bottom-right icon; it must not cover selectable controls), so users can see
+    what each variable does. Think about them while designing the modifier: the
+    basic parameters are the visible defaults, the exposed variables are how
+    advanced users customise the rest. See
+    [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md).
+
+    **Three levels of variables:**
+
+    | Level | Who can read it |
+    |---|---|
+    | Local (default) | Only the Variables modifier that declares it |
+    | Published in the stack | Any modifier / rule / expression of the same host (one evaluated form); never shared between entities |
+    | Shared / global (timeline of variables) | Several hosts; integrates later |
 
 ---
 
@@ -331,6 +354,7 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | Doc | Use |
 |---|---|
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Full system design |
+| [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) | Instance context, exposed variables, Variables modifier, Trail (F0–D0) |
 | [how-to-modifier-replay-properties.md](how-to-modifier-replay-properties.md) | Replay / Properties scope operator guide |
 | [modifiers-replay-properties-scope-blueprint.md](modifiers-replay-properties-scope-blueprint.md) | Replay/Properties design + R0–R6 |
 | [code-organization.md](code-organization.md) | Domain vs adapter layout in 3.0 |
@@ -351,3 +375,4 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | 2026-04-04 | Mirrored empty modifier tracks; limb bone vs geometry requirements |
 | 2026-04-04 | Film path: replay modifier keys only (option B); pre-implementation status section |
 | 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |
+| 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |

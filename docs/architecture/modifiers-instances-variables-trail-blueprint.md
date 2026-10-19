@@ -1,0 +1,131 @@
+# Modifiers — instance context, exposed variables, Variables modifier and Trail
+
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** Nothing implemented.  
+> **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  
+> [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  
+> [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  
+> [how-to-modifier.md](how-to-modifier.md) (authoring contract; gains the exposed-variables rule in the same change)
+
+---
+
+## 1. Problem and goal
+
+Modifiers are closed boxes: a user can change the parameters a type shows, and nothing else. Two planned modifiers show the limit:
+
+- **Trail** makes delayed, fading copies of the form. Users will ask: "only every 5th copy blue", "every 4th copy at full opacity", "shrink each copy in Y", "even copies only".
+- **Color grade** (and any later modifier) has no way to know which copy it is working on.
+
+Goal: treat a modifier as an **object with internal variables** (Blender-like) and add a **Variables modifier** that bridges the user and those variables with rules and free expressions, without scripting. Every modifier type declares its **exposed variables** (readable context, writable instance values) so the system stays discoverable and extensible.
+
+This is **not** the *timeline of variables* feature (named film / replay values, `bbs.local.*` / `bbs.global.*`). The two meet later (see §7, D18).
+
+## 2. Terms and the three levels of variables
+
+Evaluation order uses **before / after** (rows above / below in the Modifiers timeline, which already shows evaluation order): a modifier receives the result of those before it, as in Blender.
+
+| Level | Who can read it | Status |
+|---|---|---|
+| **Local** (default) | Only the rules and expressions of the Variables modifier that declares it | In this blueprint |
+| **Published in the stack** | Any modifier, rule or expression of the **same host** (one form being evaluated: an entity or a replay, with its form and film / state stacks). It is never shared between entities: two players with the same form asset share the *declaration*, each has its own values and evaluation | In this blueprint |
+| **Shared / global to a film or world** | Several hosts | The *timeline of variables* feature; integrates later |
+
+Exposed variables of a modifier type come in two kinds:
+
+- **Context (read-only):** facts the system provides, e.g. `index`, `count`, `t` (0 to 1), `copy.time`.
+- **Instance (writable):** per-instance values a type lets rules override, e.g. a Trail copy's opacity, delay, offset, shadow, freeze anchor. Each has a default that comes from the type's basic parameters.
+
+## 3. Decisions to lock
+
+| # | Decision |
+|---|----------|
+| D1 | **Instance context.** A generator (first one: Trail) turns the evaluation into N+1 **instances**; the original is instance 0 (Blender Array logic), so `count` includes it and `index` runs 0..N. Modifiers **before** the generator form the state that is copied and delayed; modifiers **after** it run once per instance with its context. |
+| D2 | **Nested generators** are supported from the first version. The context stacks: `index` / `count` refer to the innermost generator, and a composed path (outer index, inner index) is exposed for expressions (`var.outer.index`, depth-qualified names). A global safety valve for runaway counts is a **future setting** (disable modifier processing from the start menu); there is no per-modifier cap now. |
+| D3 | **Exposed variables are an open registry per type.** A type (or an addon) registers variables with id, kind (context / instance), value type, default, and localized name and description; more can be added later without touching the core. Every new modifier must document its exposed variables (how-to rule, §6). |
+| D4 | **Override layer.** Effective value of an animatable parameter or instance variable = default, then keyframes, then Variables rules. Rule operations: set, add, multiply, min, max. |
+| D5 | **Overridable value types:** float, int, bool, color and **enum** in the first version; **sets** (e.g. the bones of a Limb scope) and **resources** (links) in their own later phase (V3). Enum changes are discrete. |
+| D6 | **Variables modifier is a driver, not a pipeline step.** Its rules may target any modifier of the stack (form- and film-owned, in merged order) regardless of position; its position only orders it **against other Variables** modifiers. Rules can **read** only context produced by generators **before the target** modifier. |
+| D7 | **Rules** are listed top to bottom and accumulate (the last rule that sets a value wins over earlier ones; add / multiply combine). Each rule has an optional **"Stop here if it matches"** flag: when it matches, later rules are skipped for that target (`switch` / `break`). |
+| D8 | **Rule modes**, chosen with a mode button (like the scope button of Shake): every N (with offset), even / odd, index range, curve over `t` (interpolation selectable, linear by default), pattern (repeating value list), random (deterministic from index and seed), free expression. Each mode shows its own fields. |
+| D9 | **Own variables.** A Variables modifier declares variables (name, type float / int / bool). Ownership follows modifier parameters: the **declaration and default live in the owner** (form asset or film / state), the **keys live in the replay / state** by variable id. So a form-owned variable is animated from a film without duplicating it. Each variable has a **"Publish in the stack"** check (off by default). |
+| D10 | **Name clashes** between published variables are rejected: the name field turns **red while typing / parsing** when invalid or duplicated (same red mark used for any invalid expression). A published variable can also be referenced with its qualified name `ModifierName.variable`. |
+| D11 | **Formula engine** is the existing `mchorse.bbs_mod.math` engine with a **Modifier Math profile** (capability profile as in the main doc), built first and independently. Built-ins live under `var.*`: `var.index`, `var.count`, `var.t`, `var.tick`, `var.copy.time`, `var.random` (random in [0, 1), deterministic per instance, tick and seed so playback, scrubbing and export agree); `bbs.local.*` / `bbs.global.*` stay reserved for the timeline of variables. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, and `ease(name, t)` with the existing interpolation names. |
+| D12 | **Trail basics (panel):** copies count, delay in **ticks per copy**, opacity curve (linear default) from recent to old with a **"Reverse opacity order"** check, minimum opacity, **Freeze** (animatable enum), **shadows** check (off by default: only the base form casts), scope **Form** with **"Propagate to body parts"** (on by default) or **Limbs**. Forms with no bones offer Form scope, and Limbs when they have body parts. |
+| D13 | **Trail in the stack:** modifiers after the Trail use the **current tick** by default; a Trail toggle **"Later modifiers use the copy's time"** switches them to the copy's own time, and `var.copy.time` is available to expressions. Everything else (spatial offsets, outline per copy, shadow every N copies) is reachable through instance variables + Variables, not through panel parameters. Outline will be its own future modifier (apply before the Trail for all copies, after it for the base only). |
+| D14 | **Time model.** A copy shows the form at `tick - index * delay` including form modifiers before the Trail. Two sources: a **history buffer** (one final evaluated state per tick: transform, pose, form properties; interpolated with the partial tick) used in continuous playback and for live forms; **re-evaluation** at the delayed tick when there is no history (timeline jumps, first ticks). Video export does a **pre-roll** (steps the film through the history window before the first exported frame) and then fills the buffer while exporting, so IK and physics are the real ones. Sounds and running particles are not delayed (accepted). |
+| D15 | **No past yet:** copies without enough past stay hidden and fade in progressively (a configurable clamp mode is a future option). Applies to tick 0 of a replay, to a player who just morphed, and to jumps. |
+| D16 | **Freeze.** In freeze mode a copy is a snapshot taken every X ticks, kept where it was taken and fading with age. Anchor mode as an exposed enum: **world** (default), **follow position** (frozen pose, moves with the form), **follow all**. The freeze enum is animatable: each copy uses the value active at the instant it represents, so previous copies stay as they were and new ones appear with the new mode (deterministic, no extra state). |
+| D17 | **Limbs scope for Trail:** the copies show **only the selected bones**; per-bone weight is a multiplier of that bone's copy opacity; the Form ↔ Limbs weight crossfade mixes those opacities; only the chosen bones get their tracks, as in Shake. |
+| D18 | **Timeline of variables integration** is a later step: a published variable can be linked to or read from the timeline of variables when that feature exists. |
+| D19 | **Catalog panel.** Every modifier's parent-keyframe UI gets a **"?" icon** (bottom right of that UI, placed so it never covers a selectable control) that switches the panel to the catalog of exposed variables: name, kind (context / instance), value type, default, description. Names and descriptions are localized. |
+| D20 | **Live values viewer** inside the Variables modifier: current `index`, `count`, `t`, declared variables and the result of each rule at the current tick. |
+| D21 | **Performance posture.** No allocation per frame in per-instance evaluation; rule conditions and overrides are compiled once per rule change; evaluation cost is copies × rules, assumed by the user (no cap), documented as a risk. |
+
+## 4. Design
+
+### 4.1 Instance context and evaluation (domain)
+
+- New zero-UI value `InstanceContext` (index, count, t, time offset, alpha multiplier, instance transform delta, writable instance variables, parent context for nesting).
+- The evaluation walk (`ModifierEvaluationOrder`, `ModifierPosePlayback`, overlays) splits at a generator: the part before runs once; the part after runs per instance with its `InstanceContext`. The renderer receives a list of instances, each with its alpha, time offset and transform (adapter concern).
+- `IModifierType` gains the exposed-variable registration (`getExposedVariables()`), open to addon extension.
+
+### 4.2 Override layer
+
+- A resolver in front of `ModifierKeyframeResolver`: default, keys, then rule overrides keyed by `(instanceId, paramId)` and by instance-variable id, per instance index.
+- Overrides are computed in a first phase per frame: collect generators and Variables rules, then evaluate each modifier with its overrides.
+
+### 4.3 Variables modifier
+
+- Rules model, mode button, operations, stop flag, own variables with tracks (dynamic channels under the Variables group), local / published, red-name validation, live values panel.
+- Targets are chosen from a picker listing every modifier of the stack and its overridable variables (the same picker style as Replay bindings).
+
+### 4.4 Trail
+
+- Domain: instance generation, time model (history buffer + re-evaluation + pre-roll), freeze snapshots, opacity curve.
+- Adapter: draws instances (N draws), alpha, Limbs-only rendering (bone visibility per copy), shadow toggle, order of drawing (oldest behind).
+- Panel and scopes follow Shake's structure.
+
+## 5. Phases
+
+One phase per request; each compiles and is checked in game before the next. Reasoning levels: **low / medium / high / very high** (very high only where the risk is exceptional).
+
+| Phase | Reasoning | Content | Check |
+|-------|-----------|---------|-------|
+| **F0** | **Medium** | Formula engine with the Modifier Math profile on `mchorse.bbs_mod.math`: capability profile, `var.*` namespace with a context provider interface, `ease(name, t)`, `mod`, `lerp`, deterministic `var.random`, error reporting with a position (for the red mark). Isolated tests. | Expressions parse and evaluate; invalid input reports an error and a position. |
+| **I0** | **High** | `InstanceContext`, exposed-variable registry on `IModifierType` (open to addons, localized metadata), evaluation split at a generator, nested contexts, no render yet. Isolated tests with a stub generator. | A stub generator yields N instances with the right `index`, `count`, `t`; nesting composes. |
+| **I1** | **High** | Override layer: resolution order, operations (set / add / multiply / min / max), per-instance overrides, enum / bool / color / float / int, keys under overrides. | A hand-built override changes a parameter of a modifier after the generator for chosen instances only. |
+| **I2** | **Medium** | "?" catalog panel in the parent-keyframe UI (placement that does not cover controls), entries from the registry; the how-to rule is already documented. Strings en / es. | Every type shows its exposed variables; nothing underneath becomes unselectable. |
+| **V0** | **High** | Variables modifier core: declared variables, dynamic tracks, ownership (declaration in owner, keys in replay by id), local / published, name validation (red), qualified names. | A form-owned variable is animated from a film without duplication; a clashing name turns red. |
+| **V1** | **High** | Rules: targets anywhere in the stack (driver model), modes with the mode button, operations, accumulation, "Stop here if it matches", order among Variables. Strings en / es. | Every-N, even / odd, range, curve, pattern, random and expression rules change the intended instances only. |
+| **V2** | **Medium** | Variables panel polish: rule list UI, live values viewer, red parse errors in expression fields. | Values match what the rules do at the playhead. |
+| **T0** | **Very high** | Trail domain: instance generation, time model (history buffer, re-evaluation fallback, pre-roll in export, live forms, hidden-until-past), freeze snapshots with the animatable enum. Isolated tests for the time model; verification of the export path. | Deterministic copies in playback, scrubbing and export; no copies pile up at the start. |
+| **T1** | **High** | Trail render adapter: N draws with alpha, oldest behind, Limbs-only copies with per-bone weight opacity, shadow toggle. | Copies look right in the film view, the form editor and live; shadows only when enabled. |
+| **T2** | **Medium** | Trail modifier type and panel: basics (D12), scopes with propagate, curve opacity with reverse check, "Later modifiers use the copy's time", exposed instance variables registered. Strings en / es. | The basic Trail works without Variables; the catalog lists its variables. |
+| **T3** | **High** | Nested generators: composed context, nested history, global ordering; examples (Trail inside Trail). | Two Trails compose predictably; variables see the innermost context and the composed path. |
+| **V3** | **Medium–High** | Sets and resources overrides (non-animable): per-instance bone sets and resource links. | A rule changes which bones a Limbs modifier affects per copy. |
+| **D0** | **Low** | Docs: how-to, README, edge cases, mark phases. | Pass over Trail + Variables + a Color grade stand-in. |
+
+## 6. Rule for new modifiers (also in how-to-modifier.md)
+
+From now on, when a modifier is designed, its authoring contract must list its **exposed variables** (read-only context and writable instance values) with name, type, default and a one-line description. They are registered with the type, shown in the **"?" catalog**, and are what users will see when they write rules. A variable that was forgotten can be added later through the registry without changing the core.
+
+## 7. Edge cases
+
+- **Rule targets a modifier that was removed:** the rule shows as orphan (red) and does nothing; it can be re-targeted.
+- **A rule reads a context variable of a generator that is after its target:** invalid; the field turns red with the reason.
+- **Same variable name in form- and film-owned Variables:** published names must be unique across the host's stack; the second name turns red.
+- **Duplicated replays and forms:** variables and rules are ids inside the modifier, so copies stay valid.
+- **Instance count 0 or 1:** a Trail with no copies is the plain form.
+- **Generators in a nested body-part form:** copies are those of that body part's subtree.
+- **Live entity change of form:** the history is per form instance and restarts; copies reappear progressively (D15).
+- **Disabled modifier:** its rules and generator do nothing.
+
+## 8. Open questions
+
+None at sign-off. Decisions recorded: names `var.*`, parser first, nested generators in v1, sets and resources as a phase, global means "published in the stack", no per-modifier cap.
+
+## 9. Unverified assumptions
+
+- The current film export advances the film sequentially, so a pre-roll plus continuous buffer is possible (T0 verifies it).
+- The existing `mchorse.bbs_mod.math` engine can host capability profiles and report error positions without a rewrite (F0 verifies it).
+- Per-bone copies can be drawn by hiding other bones in the model renderers (T1 verifies which form types support it; others offer only Form scope).
+- IK / physics results can be captured in the per-tick state snapshot (T0 verifies what the final evaluated state contains).
