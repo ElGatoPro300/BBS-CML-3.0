@@ -35,6 +35,7 @@ import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.modifiers.ui.limb.UIBodyPartPickerOverlayPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierReplayBindingRow;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
@@ -1511,7 +1512,7 @@ public class UIModifiersTimelineView extends UIElement
         this.lastInspectorSyncTick = this.resolveAnimatableTick(modifier);
         this.lastInspectorSyncToken = this.inspectorSyncToken(modifier);
 
-        return panel;
+        return new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));
     }
 
     /**

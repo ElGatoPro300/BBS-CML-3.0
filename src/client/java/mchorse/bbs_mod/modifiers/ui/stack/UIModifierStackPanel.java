@@ -10,6 +10,7 @@ import mchorse.bbs_mod.modifiers.ui.ModifierKeyframeUiCleanup;
 import mchorse.bbs_mod.modifiers.ui.ModifierOwnershipUi;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierInspectorFrame;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.picker.UIModifierPickerMenu;
 import mchorse.bbs_mod.resources.Link;
@@ -41,7 +42,7 @@ public class UIModifierStackPanel extends UIElement
     public final UIModifierPreviewControls previewControls;
 
     private Form form;
-    private UIModifierPanel inspector;
+    private UIElement inspector;
     /** Optional: mark form undo unmergeable around structural binding writes. */
     private Runnable markUndoUnmergeable;
 
@@ -231,8 +232,8 @@ public class UIModifierStackPanel extends UIElement
         panel.setForm(this.form);
         panel.setTrackPickInteraction(null, this.markUndoUnmergeable);
         panel.fill(modifier);
-        this.inspector = panel;
-        this.add(panel);
+        this.inspector = new UIModifierInspectorFrame(panel, ModifierRegistry.INSTANCE.get(modifier.getType()));
+        this.add(this.inspector);
         this.updateEmptyHint();
 
         if (this.getParent() != null)
