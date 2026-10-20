@@ -1,6 +1,6 @@
 # Modifiers — effects architecture (let each modifier decide how it takes part)'
 '
-> **Status:** **Blueprint, signed off in conversation (2026-10-21), nothing implemented.** Phases **X0–X4** pending. Scope is the refactor only: **no new modifier** (color grade, outline and the rest of the pending modifiers come afterwards, on top of this).'
+> **Status:** **Blueprint, signed off in conversation (2026-10-21), nothing implemented.** Phases **X0–X4**: **X0 ✅**, the rest pending. Scope is the refactor only: **no new modifier** (color grade, outline and the rest of the pending modifiers come afterwards, on top of this).'
 > Related: [modifiers-instances-variables-trail-blueprint.md](modifiers-instances-variables-trail-blueprint.md) (instances, Variables, Trail), [how-to-modifier.md](how-to-modifier.md), [code-organization.md](code-organization.md).'
 '
 ## 1. Problem'
@@ -31,7 +31,7 @@ The consumers (the pose walk, the overlays, the shared copy renderer) iterate th
 | X-D2 | **Own time, own overrides.** Each call receives what the modifier needs resolved for itself: its own tick (the per-modifier tick that Trail timing already computes), the instance context of the copy, and the rule overrides in force. Modifiers do not read the planner or the adapters. |'
 | X-D3 | **One draw state per copy** (`InstanceDrawState`, zero-UI, no Minecraft types): opacity, tint, whole-copy translation / rotation / scale / pivot, per-bone deltas, shadow flag, body-part switch. It is created from the Trail's plan, then each `ICopyModifier` after the generator edits it in stack order. Composition rules live in the state (opacity and tint multiply, translations add, rotations and scales compose), so a modifier writes "my contribution" and never inspects the others. |'
 | X-D4 | **One shared copy renderer** (client). The film, live and preview adapters stop assembling copies: they supply what differs (entity position and yaw, the time of the copy, the light, the anchor) and a shared `CopyRenderer` turns an `InstanceDrawState` into the render context and the matrix stack. Every per-copy effect is then written once. |'
-| X-D5 | **Behaviour first, then new things.** Each phase keeps the output identical (golden tests against the old path) before anything new is added. The first consumer of the new contract is the existing Shake, then what the adapters do by hand today. |'
+| X-D5 | **Behaviour first, then new things.** Each phase keeps the output identical (checked against the code it replaces) before anything new is added. The first consumer of the new contract is the existing Shake, then what the adapters do by hand today. No migrations or compatibility layers: the old code is replaced, since nobody has used this version yet. |'
 | X-D6 | **Order stays the stack order,** with the same before / after rule as now: modifiers before a generator shape what is copied, the ones after run per copy; per-modifier ticks keep working. |'
 | X-D7 | **Out of scope:** the color grade, the outline, a per-copy `color` variable and any other new modifier or variable; shader-based effects get their extension point defined (X3) but no concrete effect. |'
 '
@@ -60,9 +60,9 @@ One phase per request; each compiles and keeps the output identical until the en
 '
 | Phase | Level | Content | Done when |'
 |---|---|---|---|'
-| **X0** | **Medium** | Contracts only, no behaviour change: the three capability interfaces, `ModifierEnv`, `PoseTarget`, `InstanceDrawState` with its composition rules, unit tests of the rules, how-to draft. Nothing is wired. | The contracts compile and the draw state composes as specified. |'
+| **X0** ✅ | **Medium** | Contracts only, no behaviour change: the three capability interfaces, `ModifierEnv`, `PoseTarget`, `InstanceDrawState` with its composition rules, unit tests of the rules, how-to draft. Nothing is wired. | The contracts compile and the draw state composes as specified. |'
 | **X1** | **High** | Pose and channel capabilities: Shake implements them; `ModifierPosePlayback`, `ModifierReplayOverlay` and `ModifierClipOverlay` iterate capabilities instead of `instanceof ShakeModifier` (the four sites). Golden tests: the same Shake produces the same pose, overlay and clip deltas as before. | No `instanceof ShakeModifier` is left in the runtime walks; output unchanged. |'
-| **X2** | **High** | Draw state and shared renderer: `TrailInstance` to `InstanceDrawState`; `CopyRenderer` in the client; the film adapter first, then live and preview, each checked to draw the same copy (position, alpha, transform, bone deltas, baked poses, shadows, body parts) before moving to the next. | The three adapters only supply position, time and light; the copy is assembled in one place. |'
+| **X2** | **High** | Draw state and shared renderer: `TrailInstance` to `InstanceDrawState`; `CopyRenderer` in the client; the three adapters are rewritten onto it (film first, then live and preview) and the hand-written assembly is deleted, with no compatibility layer or migration (nobody has used this version yet). The same plan is checked to draw the same copy (position, alpha, transform, bone deltas, baked poses, shadows, body parts). | The three adapters only supply position, time and light; the copy is assembled in one place. |'
 | **X3** | **Medium** | Copy capability in the stack: after the generator, every `ICopyModifier` edits the state of each copy in stack order with its own tick and the copy's instance and overrides; composition rules enforced by the state; the optional draw-effect hook on the state. A test modifier (test code only) proves a new effect works without touching an adapter. | A new modifier can change how copies draw by implementing `ICopyModifier` alone. |'
 | **X4** | **Medium** | Cleanup and docs: remove the unused generic hook (`ModifierEvaluator`, `ModifierContext` and `RenderModifierState` if still unused), update `how-to-modifier.md` (the capabilities, what a new modifier implements, what it must not touch) and its checklist, mark the phases. | One documented way to add a modifier; no dead code from the old hook. |'
 '
@@ -82,3 +82,11 @@ Isolated tests for the contracts and the composition rules (X0), golden comparis
 ## 8. Open questions'
 '
 None at sign-off. Decisions recorded: capabilities over one interface, one draw state composed by rules, one shared copy renderer, refactor before any new modifier.'
+
+## 9. X0 implementation notes ✅
+
+- **Package `modifiers/effects`** (domain, no Minecraft types): `IPoseModifier#applyPose(PoseTarget, ModifierEnv)`, `IChannelModifier#channelDelta(channelId, base, env)` (shape to be refined in X1 if the Shake needs it), `ICopyModifier#applyToCopy(InstanceDrawState, ModifierEnv)`, the marker `ICopyDrawEffect`, and the records `ModifierEnv` and `PoseTarget`. Nothing is wired yet: no walk calls them and no modifier implements them.
+- **`ModifierEnv(tick, keyContext, maps, instance)`** is what a modifier is given, already resolved for it (its own tick, where its keys live, the instance of the generator, and the rule overrides through `overrides()`); `withTick` and `withInstance` derive the env for the next modifier or copy.
+- **`PoseTarget`** carries the three things the pose walk writes to today (form transform, bone pose, body-part transform) plus the form, the body-part chain and the position path, with `isForm` / `isPose` / `isBodyPart`.
+- **`InstanceDrawState`** composes contributions by fixed rules: opacity and tint multiply, translations add, rotations add (degrees, X then Y then Z) and scales multiply around the pivot (the last pivot set wins), bone deltas compose per bone (`TrailLimbDeltas#compose`), shadow is on if anyone asks, body parts are left out if anyone asks, and a list of draw-effect requests. `of(TrailInstance)` / `load(...)` build it from a Trail plan and `reset()` reuses it (no allocation per copy). The bone deltas still use the Trail-package type; X2 may rename or move it.
+- Isolated run (`Check41`): the state from a plan, every composition rule, `reset` and reuse, nested contributions in order, `ModifierEnv` derivation and `overrides()`, and the effect list.
