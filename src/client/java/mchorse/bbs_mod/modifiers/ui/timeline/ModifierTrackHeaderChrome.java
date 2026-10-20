@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
+import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.IKeyframeTrackHeaderChrome;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeElement;
@@ -119,6 +120,76 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     }
 
     @Override
+    public int extraButtons(UIKeyframeElement element)
+    {
+        return this.applies(element) && this.modifierOf(element) != null ? 2 : 0;
+    }
+
+    @Override
+    public Icon extraButtonIcon(UIKeyframeElement element, int index)
+    {
+        Modifier modifier = this.modifierOf(element);
+
+        if (modifier == null)
+        {
+            return null;
+        }
+
+        if (index == 0)
+        {
+            return modifier.muted.get() ? Icons.INVISIBLE : Icons.VISIBLE;
+        }
+
+        return modifier.locked.get() ? Icons.LOCKED : Icons.UNLOCKED;
+    }
+
+    @Override
+    public boolean extraButtonActive(UIKeyframeElement element, int index)
+    {
+        Modifier modifier = this.modifierOf(element);
+
+        return modifier != null && (index == 0 ? modifier.muted.get() : modifier.locked.get());
+    }
+
+    @Override
+    public boolean onExtraButton(UIKeyframeElement element, int index)
+    {
+        Modifier modifier = this.modifierOf(element);
+
+        if (modifier == null || index < 0 || index > 1)
+        {
+            return false;
+        }
+
+        this.writeGuard.accept(() ->
+        {
+            if (index == 0)
+            {
+                modifier.muted.set(!modifier.muted.get());
+            }
+            else
+            {
+                modifier.locked.set(!modifier.locked.get());
+            }
+        });
+
+        if (this.onReorderCommitted != null)
+        {
+            this.onReorderCommitted.run();
+        }
+
+        return true;
+    }
+
+    private Modifier modifierOf(UIKeyframeElement element)
+    {
+        String id = this.instanceId(element);
+        ModifierTrackListModel trackModel = this.model.get();
+
+        return id == null || trackModel == null ? null : trackModel.findModifier(id);
+    }
+
+    @Override
     public Icon dragIcon()
     {
         return Icons.ALL_DIRECTIONS;
@@ -140,6 +211,13 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
     public boolean onBeginDrag(UIKeyframeElement element, int mouseY, int listOriginY)
     {
         if (!this.hasDragHandle(element))
+        {
+            return false;
+        }
+
+        Modifier locked = this.modifierOf(element);
+
+        if (locked != null && locked.locked.get())
         {
             return false;
         }
@@ -252,6 +330,25 @@ public class ModifierTrackHeaderChrome implements IKeyframeTrackHeaderChrome
         if (highlight >= 0 && index == highlight)
         {
             context.batcher.box(lx, y, lx + w, y + th, Colors.setA(Colors.ACTIVE, 0.35F));
+        }
+
+        /* The eye and padlock stay visible when they are on, even without hover. */
+        Modifier state = this.modifierOf(element);
+
+        if (state != null && th >= 12)
+        {
+            int stateX = lx + w - (element instanceof ModifierTrackGroup group2 && !group2.children.isEmpty() ? 52 : 34);
+
+            if (state.muted.get())
+            {
+                context.batcher.icon(Icons.INVISIBLE, Colors.setA(Colors.WHITE, 0.7F), stateX, y + th / 2 - 8);
+                stateX -= 16;
+            }
+
+            if (state.locked.get())
+            {
+                context.batcher.icon(Icons.LOCKED, Colors.setA(Colors.WHITE, 0.7F), stateX, y + th / 2 - 8);
+            }
         }
 
         /* Groups need ownership icon here; shift left for the fold arrow. */

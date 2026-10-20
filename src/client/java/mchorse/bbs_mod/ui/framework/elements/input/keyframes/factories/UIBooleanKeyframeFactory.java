@@ -24,6 +24,19 @@ public class UIBooleanKeyframeFactory extends UIKeyframeFactory<Boolean>
     }
 
     /**
+     * Removes the primary toggle: the modifier inspector already has the
+     * Enabled switch for a parent key, so it would be a second control for the
+     * same value.
+     */
+    public void hidePrimaryValueField()
+    {
+        if (this.toggle != null && this.toggle.hasParent())
+        {
+            this.toggle.removeFromParent();
+        }
+    }
+
+    /**
      * Ensures the primary toggle is visible with a descriptive label above it
      * (expanded modifier param tracks such as {@code enabled}).
      */

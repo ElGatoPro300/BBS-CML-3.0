@@ -49,7 +49,7 @@ public final class ModifierBodyPartPromotion
      */
     public static boolean canRetarget(Modifier modifier)
     {
-        if (modifier == null)
+        if (modifier == null || modifier.locked.get())
         {
             return false;
         }

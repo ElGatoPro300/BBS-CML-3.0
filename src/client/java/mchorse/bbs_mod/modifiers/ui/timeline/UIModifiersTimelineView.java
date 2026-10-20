@@ -1222,6 +1222,10 @@ public class UIModifiersTimelineView extends UIElement
         {
             numeric.hidePrimaryValueField();
         }
+        else if (factory instanceof UIBooleanKeyframeFactory bool)
+        {
+            bool.hidePrimaryValueField();
+        }
 
         UIElement inspector = this.createModifierInspector(keyframe);
 
@@ -2381,6 +2385,12 @@ public class UIModifiersTimelineView extends UIElement
 
     private void moveToForm(Form form, Modifier modifier, ModifierStack contextStack)
     {
+        /* A locked modifier keeps its owner. */
+        if (modifier.locked.get())
+        {
+            return;
+        }
+
         /* A track aimed at one body part goes to that part's form; any other to the base form. */
         if (!ModifierBodyPartDemotion.demote(form, contextStack, modifier, this.host.getModifierKeyframes()))
         {

@@ -283,7 +283,7 @@ public final class ModifierPosePlayback
             ModifierKeyframeBank bank = maps == null
                 ? ModifierKeyframeBank.COMPACT
                 : maps.getActiveBank(instanceId);
-            boolean enabled = ModifierParamResolver.resolveBooleanHost(
+            boolean enabled = !shake.muted.get() && ModifierParamResolver.resolveBooleanHost(
                 context, maps, instanceId, "enabled", tick, shake.enabled.get()
             );
 

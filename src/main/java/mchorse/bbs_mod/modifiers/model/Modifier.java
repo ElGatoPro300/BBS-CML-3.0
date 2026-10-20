@@ -20,6 +20,17 @@ public abstract class Modifier extends ValueGroup
     public final ValueBoolean enabled = new ValueBoolean("enabled", true);
     public final ValueFloat envelope = new ValueFloat("envelope", 1F, 0F, 1F);
     /**
+     * Master switch (the eye button): a muted modifier does nothing, whatever
+     * the keys of {@link #enabled} say. Not animatable.
+     */
+    public final ValueBoolean muted = new ValueBoolean("muted", false);
+    /**
+     * Lock (the padlock button): a locked modifier cannot be dragged, and no
+     * modifier can be moved between two locked ones. Not animatable.
+     * See {@link ModifierLockRules}.
+     */
+    public final ValueBoolean locked = new ValueBoolean("locked", false);
+    /**
      * Order anchor, read only for context-owned modifiers: instance id of the
      * form modifier this one runs right before (empty = none). See
      * {@link mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder}.
@@ -48,6 +59,8 @@ public abstract class Modifier extends ValueGroup
         this.add(this.instanceId);
         this.add(this.enabled);
         this.add(this.envelope);
+        this.add(this.muted);
+        this.add(this.locked);
         this.add(this.runsBefore);
         this.add(this.runsAfter);
         this.add(this.targetFilter);

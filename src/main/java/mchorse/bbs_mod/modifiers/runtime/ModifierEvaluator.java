@@ -13,7 +13,7 @@ public final class ModifierEvaluator
     {
         for (Modifier modifier : stack.getAllTyped())
         {
-            if (!modifier.enabled.get())
+            if (modifier.muted.get() || !modifier.enabled.get())
             {
                 continue;
             }

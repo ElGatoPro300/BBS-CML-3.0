@@ -150,7 +150,7 @@ public final class TrailFilmAxes
 
     private static boolean isEnabled(ModifierKeyframeMaps maps, ModifierKeyframeContext context, TrailModifier trail, double time)
     {
-        return ModifierParamResolver.resolveBoolean(
+        return !trail.muted.get() && ModifierParamResolver.resolveBoolean(
             context, maps, null, trail.instanceId.get(), "enabled", (float) time, trail.enabled.get()
         );
     }

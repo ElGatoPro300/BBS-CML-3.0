@@ -922,7 +922,8 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         int relX = context.mouseX - lx;
         boolean hasDrag = chrome.hasDragHandle(element);
         boolean hasExpand = chrome.hasExpandToggle(element);
-        int chromeW = (hasDrag ? 18 : 0) + (hasExpand ? 18 : 0);
+        int extras = chrome.extraButtons(element);
+        int chromeW = (hasDrag ? 18 : 0) + (hasExpand ? 18 : 0) + extras * 18;
 
         if (chromeW <= 0 || relX < 0 || relX >= chromeW)
         {
@@ -942,6 +943,13 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             {
                 return chrome.onToggleExpand(element);
             }
+        }
+
+        int extraStart = (hasDrag ? 18 : 0) + (hasExpand ? 18 : 0);
+
+        if (extras > 0 && relX >= extraStart)
+        {
+            return chrome.onExtraButton(element, (relX - extraStart) / 18);
         }
 
         return false;
@@ -1468,7 +1476,7 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
             pad += 18;
         }
 
-        return pad;
+        return pad + chrome.extraButtons(element) * 18;
     }
 
     private void renderChromeIcons(UIContext context, IKeyframeTrackHeaderChrome chrome, UIKeyframeElement element, int lx, int my, boolean rowHover)
@@ -1491,6 +1499,22 @@ public class UIKeyframeDopeSheet implements IUIKeyframeGraph
         if (hasExpand)
         {
             context.batcher.icon(chrome.expandIcon(chrome.isExpanded(element)), expandTint, expandX, my - 8);
+        }
+
+        int extras = chrome.extraButtons(element);
+        int extraX = lx + (hasDrag ? 18 : 0) + (hasExpand ? 18 : 0);
+
+        for (int i = 0; i < extras; i++)
+        {
+            int x = extraX + i * 18;
+            boolean hover = rowHover && context.mouseX >= x && context.mouseX < x + 18;
+            int tint = hover ? Colors.WHITE : (chrome.extraButtonActive(element, i) ? Colors.ACTIVE | Colors.A100 : muted);
+            Icon icon = chrome.extraButtonIcon(element, i);
+
+            if (icon != null)
+            {
+                context.batcher.icon(icon, tint, x, my - 8);
+            }
         }
     }
 

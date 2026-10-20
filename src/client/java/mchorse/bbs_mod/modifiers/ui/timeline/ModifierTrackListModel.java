@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.timeline;
 
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierLockRules;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 
@@ -136,6 +137,11 @@ public class ModifierTrackListModel
             return false;
         }
 
+        if (!ModifierLockRules.allowsMove(stack.getAllTyped(), from, to))
+        {
+            return false;
+        }
+
         stack.moveModifier(from, to);
 
         return true;
@@ -185,6 +191,18 @@ public class ModifierTrackListModel
         }
 
         if (this.formStack == null && this.contextStack == null)
+        {
+            return false;
+        }
+
+        List<Modifier> visual = new ArrayList<>();
+
+        for (Entry entry : entries)
+        {
+            visual.add(entry.modifier());
+        }
+
+        if (!ModifierLockRules.allowsMove(visual, fromVisual, toVisual))
         {
             return false;
         }

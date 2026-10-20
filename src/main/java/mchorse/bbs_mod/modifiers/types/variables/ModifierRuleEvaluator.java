@@ -134,7 +134,7 @@ public final class ModifierRuleEvaluator
 
             tracedSeen |= isTraced;
 
-            if (!ModifierParamResolver.resolveBoolean(
+            if (variables.muted.get() || !ModifierParamResolver.resolveBoolean(
                 keyContext, maps, null, variables.instanceId.get(), "enabled", tick, variables.enabled.get()
             ))
             {

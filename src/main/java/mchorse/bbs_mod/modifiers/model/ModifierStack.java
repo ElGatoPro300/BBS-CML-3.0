@@ -84,6 +84,11 @@ public class ModifierStack extends ValueList<Modifier>
             return;
         }
 
+        if (!ModifierLockRules.allowsMove(this.list, from, to))
+        {
+            return;
+        }
+
         this.preNotify();
         this.list.add(to, this.list.remove(from));
         this.sync();

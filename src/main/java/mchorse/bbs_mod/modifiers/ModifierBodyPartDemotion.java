@@ -98,6 +98,7 @@ public final class ModifierBodyPartDemotion
     public static boolean canDemote(Modifier modifier)
     {
         return modifier != null
+            && !modifier.locked.get()
             && modifier.targetFilter.getScope() == ModifierScope.LIMB
             && commonPrefix(modifier.targetFilter.targets.get()) != null;
     }

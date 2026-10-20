@@ -65,7 +65,7 @@ public class UIModifierList extends UIList<Modifier>
     {
         int rowH = this.scroll.scrollItemSize;
         int midY = y + rowH / 2;
-        boolean enabled = element.enabled.get();
+        boolean enabled = element.enabled.get() && !element.muted.get();
         int dotColor = enabled
             ? (Colors.A100 | BBSSettings.primaryColor.get())
             : Colors.GRAY;

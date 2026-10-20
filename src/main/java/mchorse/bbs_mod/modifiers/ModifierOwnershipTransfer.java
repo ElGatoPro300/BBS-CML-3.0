@@ -50,7 +50,8 @@ public final class ModifierOwnershipTransfer
      */
     public static boolean promoteFormToContexts(Form form, Modifier source, List<PromoteTarget> targets)
     {
-        if (form == null || source == null || targets == null || targets.isEmpty())
+        /* A locked modifier does not change owner (the padlock). */
+        if (form == null || source == null || source.locked.get() || targets == null || targets.isEmpty())
         {
             return false;
         }
@@ -132,7 +133,7 @@ public final class ModifierOwnershipTransfer
         float tick
     )
     {
-        if (form == null || contextStack == null || modifier == null)
+        if (form == null || contextStack == null || modifier == null || modifier.locked.get())
         {
             return;
         }
@@ -150,7 +151,7 @@ public final class ModifierOwnershipTransfer
      */
     public static void moveContextToForm(Form form, ModifierStack contextStack, Modifier modifier)
     {
-        if (form == null || contextStack == null || modifier == null)
+        if (form == null || contextStack == null || modifier == null || modifier.locked.get())
         {
             return;
         }

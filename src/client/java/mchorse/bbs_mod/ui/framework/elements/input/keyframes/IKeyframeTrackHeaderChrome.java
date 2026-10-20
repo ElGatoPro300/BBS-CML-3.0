@@ -42,6 +42,29 @@ public interface IKeyframeTrackHeaderChrome
 
     public int topLevelIndex(UIKeyframeElement element);
 
+    /** Extra icon buttons after the drag / expand icons (visible on hover), in order. */
+    public default int extraButtons(UIKeyframeElement element)
+    {
+        return 0;
+    }
+
+    public default Icon extraButtonIcon(UIKeyframeElement element, int index)
+    {
+        return null;
+    }
+
+    /** Lit when the state the button toggles is on (e.g. the padlock is closed). */
+    public default boolean extraButtonActive(UIKeyframeElement element, int index)
+    {
+        return false;
+    }
+
+    /** @return true if the click was consumed */
+    public default boolean onExtraButton(UIKeyframeElement element, int index)
+    {
+        return false;
+    }
+
     public default void renderExtras(UIContext context, UIKeyframeElement element, int lx, int y, int w, int th)
     {
     }

@@ -8,16 +8,15 @@ import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
-import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
-import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
+import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
-
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
 import java.util.ArrayList;
@@ -47,6 +46,7 @@ public final class TrailCopies
         for (Modifier modifier : ordered)
         {
             if (modifier instanceof TrailModifier trail
+                && !trail.muted.get()
                 && ModifierParamResolver.resolveBooleanHost(context, maps, trail.instanceId.get(), "enabled", tick, trail.enabled.get()))
             {
                 return trail;
@@ -92,6 +92,13 @@ public final class TrailCopies
     public static double master(TrailModifier trail, ModifierKeyframeContext context, ModifierKeyframeMaps maps, float tick)
     {
         String id = trail.instanceId.get();
+
+        /* The eye button wins over the keys of enabled, with no fade. */
+        if (trail.muted.get())
+        {
+            return 0D;
+        }
+
         boolean enabled = ModifierParamResolver.resolveBooleanHost(context, maps, id, "enabled", tick, trail.enabled.get());
 
         if (maps == null)
