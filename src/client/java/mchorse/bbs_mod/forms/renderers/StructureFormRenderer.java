@@ -12,6 +12,8 @@ import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
 import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.forms.structure.StructureWorld;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -280,10 +282,24 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         Color set = this.form.color.get();
         int tint = set.getARGBColor();
 
+        /* The preview has no world render to flush a queue, so a soft structure is drawn right here the way the
+         * queue would (blocks back to front, then the depth stamp); a fully transparent one is not drawn at all. */
+        SoftClass opacity = SoftOpacityPolicy.classify(set.a);
+
         consumers.setUI(true);
-        this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
-        this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
-        consumers.draw();
+
+        if (opacity == SoftClass.SOFT)
+        {
+            this.softDraw.draw(this.baked, matrices, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint, false,
+                () -> this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set));
+        }
+        else if (opacity == SoftClass.OPAQUE)
+        {
+            this.baked.render(matrices.peek(), consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, tint);
+            this.renderBlockEntities(matrices, consumers, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, OverlayTexture.DEFAULT_UV, set);
+            consumers.draw();
+        }
+
         consumers.setUI(false);
 
         matrices.pop();
@@ -367,6 +383,16 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             tintColor.mul(set);
 
             int tint = tintColor.getARGBColor();
+
+            /* A fully transparent structure is not drawn: the solid layers do not blend, so their alpha is ignored and
+             * the blocks would show opaque (2.2 skips it too; picking and the shadow pass still draw it). */
+            if (!isPicking && !BBSRendering.isIrisShadowPass() && SoftOpacityPolicy.classify(tintColor.a) == SoftClass.HIDDEN)
+            {
+                context.stack.pop();
+                RenderSystem.enableDepthTest();
+
+                return;
+            }
 
             if (!isPicking && this.deferSoft(context, tintColor, light, tint))
             {

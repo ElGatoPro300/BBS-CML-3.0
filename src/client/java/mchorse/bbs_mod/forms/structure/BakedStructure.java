@@ -344,8 +344,8 @@ public class BakedStructure
     }
 
     /**
-     * Draws the structure for the soft transparency queue: every layer goes to
-     * the entity translucent layer (cutout and solid layers do not blend), the
+     * Draws the structure for the soft transparency queue: the layers are chosen by
+     * {@link #softTarget} (a hijack hook turns blending on for all of them), the
      * blocks are sorted back to front by their eye-space distance, and with
      * {@code stamp} only the solid blocks are drawn, unsorted, for the depth stamp.
      *
@@ -380,12 +380,54 @@ public class BakedStructure
                 .thenComparingInt(BlockGroup::layer));
         }
 
-        VertexConsumer out = consumers.getBuffer(TexturedRenderLayers.getEntityTranslucentCull());
+        RenderLayer current = null;
+        VertexConsumer out = null;
 
         for (BlockGroup group : ordered)
         {
+            RenderLayer target = softTarget(this.layers.get(group.layer()).layer());
+
+            /* The sorted order crosses layers, so a buffer is drawn before the next layer starts. */
+            if (target != current)
+            {
+                if (current != null)
+                {
+                    consumers.draw();
+                }
+
+                out = consumers.getBuffer(target);
+                current = target;
+            }
+
             replay(out, this.layers.get(group.layer()), pose, normalMatrix, contextBlock, contextSky, tint, false, group.first(), group.count());
         }
+    }
+
+    /**
+     * The layer a block layer is drawn with while the structure is soft. The lighting must stay the one of the
+     * opaque structure, so only the alpha changes: the entity translucent layer would shade a block by its normal
+     * on top of the shade its vertex colours already carry, and darken it.
+     * <ul>
+     *     <li>With Iris, solid and cutout blocks use the entity cutout layer the opaque structure uses (it only
+     *     discards below 10 % alpha, and blending is turned on by the draw).</li>
+     *     <li>Without Iris, solid blocks keep the terrain solid layer; cutout blocks (leaves) use the terrain
+     *     translucent layer, because the terrain cutout one discards them below half opacity.</li>
+     *     <li>Translucent blocks (glass) use the entity translucent layer, as the opaque structure does.</li>
+     * </ul>
+     */
+    private static RenderLayer softTarget(RenderLayer blockLayer)
+    {
+        if (isTranslucent(blockLayer))
+        {
+            return TexturedRenderLayers.getEntityTranslucentCull();
+        }
+
+        if (usesEntityLayers())
+        {
+            return TexturedRenderLayers.getEntityCutout();
+        }
+
+        return blockLayer == RenderLayer.getSolid() ? blockLayer : RenderLayer.getTranslucent();
     }
 
     public void renderOverlay(MatrixStack.Entry entry, CustomVertexConsumerProvider consumers, int contextLight, float strength)
