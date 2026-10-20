@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
@@ -33,7 +34,6 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
-import org.lwjgl.opengl.GL30;
 
 /** Captures the item adapter's placement and hosts the shared gizmo in that coordinate frame. */
 public final class ItemEditorGizmo implements GizmoViewport
@@ -154,9 +154,6 @@ public final class ItemEditorGizmo implements GizmoViewport
 
         Area area = this.getGizmoArea();
         PoseStack matrices = new PoseStack();
-        Matrix4f projection = new Matrix4f(BBSRendering.getProjectionMatrix());
-        int[] viewport = UIUtils.currentViewport();
-        boolean scissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
 
         if (this.corner)
         {
@@ -169,14 +166,20 @@ public final class ItemEditorGizmo implements GizmoViewport
         context.batcher.flush();
         RenderSystem.getModelViewStack().pushMatrix().identity();
 
-        try
+        try (RenderPassState state = new RenderPassState())
         {
             BBSRendering.setProjectionMatrix(this.camera.projection, ProjectionType.PERSPECTIVE);
             context.batcher.clip(area, context);
-            UIUtils.viewportArea(area);
-            GlStateManager._disableDepthTest();
-            Gizmo.INSTANCE.render(matrices);
-            context.batcher.unclip(context);
+            try
+            {
+                UIUtils.viewportArea(area);
+                GlStateManager._disableDepthTest();
+                Gizmo.INSTANCE.render(matrices);
+            }
+            finally
+            {
+                context.batcher.unclip(context);
+            }
 
             if (area.isInside(context))
             {
@@ -184,9 +187,15 @@ public final class ItemEditorGizmo implements GizmoViewport
                 this.stencil.setup(Link.bbs("item_editor_gizmo"));
                 this.stencil.resizeGUI(area.w, area.h);
                 this.stencil.apply();
-                Gizmo.INSTANCE.renderStencil(matrices);
-                this.stencil.pickGUI(context, area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
-                this.stencil.unbind();
+                try
+                {
+                    Gizmo.INSTANCE.renderStencil(matrices);
+                    this.stencil.pickGUI(context, area, BBSSettings.gizmoHoverTolerance.get(), Gizmo.STENCIL_MAX);
+                }
+                finally
+                {
+                    this.stencil.unbind();
+                }
             }
             else
             {
@@ -195,21 +204,7 @@ public final class ItemEditorGizmo implements GizmoViewport
         }
         finally
         {
-            GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, 0);
-            UIUtils.restoreViewport(viewport);
-            BBSRendering.setProjectionMatrix(projection, ProjectionType.ORTHOGRAPHIC);
             RenderSystem.getModelViewStack().popMatrix();
-            if (scissor)
-            {
-                GL11.glEnable(GL11.GL_SCISSOR_TEST);
-            }
-            else
-            {
-                GL11.glDisable(GL11.GL_SCISSOR_TEST);
-            }
-
-            GlStateManager._enableDepthTest();
-            GlStateManager._depthFunc(GL11.GL_ALWAYS);
         }
 
         this.interaction.update(context);
