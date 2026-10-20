@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.physics.ModelPhysicsRuntime;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
 import mchorse.bbs_mod.modifiers.trail.TrailPoseBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -106,6 +107,14 @@ public final class ModelFormWorldDraw
                 {
                     bake.record(model.model.getAllGroups());
                 }
+            }
+
+            TrailLimbDeltas limbs = context.limbDeltas == null ? null : context.limbDeltas.get(form);
+
+            if (limbs != null)
+            {
+                /* A Trail copy: per-bone changes on top of the final pose, solved or baked alike. */
+                limbs.applyTo(model.model.getAllGroups());
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));

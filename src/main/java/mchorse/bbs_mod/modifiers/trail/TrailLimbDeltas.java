@@ -1,8 +1,12 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 
+import org.joml.Quaternionf;
+
+import java.util.Collection;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
@@ -108,6 +112,44 @@ public final class TrailLimbDeltas
         bones.values().removeIf(Bone::isIdentity);
 
         return bones.isEmpty() ? NONE : new TrailLimbDeltas(bones);
+    }
+
+    /**
+     * Applies the deltas to the final state of a model's bones (after the
+     * animation, the pose, IK and physics, or a baked pose read back), matched
+     * by bone name; bones without a delta are untouched. Translation is added
+     * to the bone's pose translation (the units of the pose editor, 1/16 of a
+     * block), scale is multiplied, and rotation (degrees, Z then Y then X as the
+     * renderer applies them) is composed after the bone's own rotation, also
+     * when IK or physics replaced it with a solved orientation.
+     */
+    public void applyTo(Collection<ModelGroup> groups)
+    {
+        if (this.bones.isEmpty())
+        {
+            return;
+        }
+
+        for (ModelGroup group : groups)
+        {
+            Bone delta = this.bones.get(group.id);
+
+            if (delta == null)
+            {
+                continue;
+            }
+
+            group.current.translate.add((float) delta.translate(0), (float) delta.translate(1), (float) delta.translate(2));
+            group.current.scale.mul((float) delta.scale(0), (float) delta.scale(1), (float) delta.scale(2));
+
+            if (delta.rotate(0) != 0D || delta.rotate(1) != 0D || delta.rotate(2) != 0D)
+            {
+                group.composeOrient(new Quaternionf()
+                    .rotateZ((float) Math.toRadians(delta.rotate(2)))
+                    .rotateY((float) Math.toRadians(delta.rotate(1)))
+                    .rotateX((float) Math.toRadians(delta.rotate(0))));
+            }
+        }
     }
 
     /** Nested Trails: translations and rotations of the same bone add, scales multiply. */

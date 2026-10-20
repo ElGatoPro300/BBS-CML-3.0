@@ -200,6 +200,7 @@ public final class TrailFilmRenderer
             .color(Colors.mulA(context.color, (float) instance.alpha()));
 
         formContext.bakedPoses = TrailCopies.bakedAt(form, time, weights);
+        formContext.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
         formContext.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         try

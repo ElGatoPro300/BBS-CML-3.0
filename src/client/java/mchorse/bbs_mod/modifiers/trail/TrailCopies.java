@@ -227,6 +227,21 @@ public final class TrailCopies
         stack.translate(-px, -py, -pz);
     }
 
+    /** The per-bone changes of a copy for the form it draws, or {@code null} when it has none. */
+    public static Map<Form, TrailLimbDeltas> limbDeltasOf(Form form, TrailInstance instance)
+    {
+        if (instance.limbs().isEmpty())
+        {
+            return null;
+        }
+
+        Map<Form, TrailLimbDeltas> map = new IdentityHashMap<>();
+
+        map.put(form, instance.limbs());
+
+        return map;
+    }
+
     /** A new context with the same fields (the camera is copied), ready to be tinted or shifted. */
     public static FormRenderingContext copyOf(FormRenderingContext source)
     {
@@ -242,6 +257,7 @@ public final class TrailCopies
         copy.modelRenderer = source.modelRenderer;
         copy.matchWorldLookAt = source.matchWorldLookAt;
         copy.bakedPoses = source.bakedPoses;
+        copy.limbDeltas = source.limbDeltas;
         copy.skipBodyParts = source.skipBodyParts;
 
         return copy;

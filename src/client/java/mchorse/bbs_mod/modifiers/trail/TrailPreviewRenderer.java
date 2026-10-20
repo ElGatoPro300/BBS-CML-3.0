@@ -98,6 +98,7 @@ public final class TrailPreviewRenderer
 
         copy.color = Colors.mulA(context.color, (float) instance.alpha());
         copy.bakedPoses = TrailCopies.bakedAt(form, instance.time(), weights);
+        copy.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
         copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         if (!Float.isNaN(context.previewTick))

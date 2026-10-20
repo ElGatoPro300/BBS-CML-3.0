@@ -150,6 +150,7 @@ public final class TrailLiveRenderer
 
         copy.color = Colors.mulA(base.color, (float) instance.alpha());
         copy.bakedPoses = TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights);
+        copy.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
         copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
 
         stack.push();
