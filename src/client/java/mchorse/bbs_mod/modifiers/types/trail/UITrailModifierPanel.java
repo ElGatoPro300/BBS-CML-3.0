@@ -362,19 +362,30 @@ public class UITrailModifierPanel extends UIModifierPanel
     /** Distance spacing replaces the delay and the freeze interval with the distance, the cut and the lookback. */
     private void refreshSpacingRows()
     {
-        boolean distanceMode = this.trail != null && this.trail.spacing.get() == 1;
-
         if (this.delayRow == null)
         {
             return;
         }
 
-        this.delayRow.setVisible(!distanceMode);
-        this.freezeIntervalRow.setVisible(!distanceMode);
-        this.distanceRow.setVisible(distanceMode);
-        this.breakRow.setVisible(distanceMode);
-        this.lookbackRow.setVisible(distanceMode);
-        this.relayoutInspector();
+        this.remountTypeControls();
+    }
+
+    @Override
+    protected boolean isTypeControlMounted(UIElement element)
+    {
+        boolean distanceMode = this.trail != null && this.trail.spacing.get() == 1;
+
+        if (element == this.delayRow || element == this.freezeIntervalRow)
+        {
+            return !distanceMode;
+        }
+
+        if (element == this.distanceRow || element == this.breakRow || element == this.lookbackRow)
+        {
+            return distanceMode;
+        }
+
+        return true;
     }
 
     private float readFloat(String param, float stored)
