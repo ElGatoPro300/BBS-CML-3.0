@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
+import net.minecraft.block.BlockState;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -59,46 +61,81 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
     @Override
     protected void render3D(FormRenderingContext context)
     {
-        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-        int light = context.light;
+        boolean picking = context.isPicking();
+        Color tint = new Color().set(context.color);
+        BlockState state = this.form.blockState.get();
+        int light = picking ? 0 : context.light;
+        int overlay = context.overlay;
+
+        tint.mul(this.form.color.get());
 
         context.stack.push();
         context.stack.translate(-0.5F, 0F, -0.5F);
 
-        try
+        if (picking)
         {
-            if (context.isPicking())
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
-                });
-
-                light = 0;
-            }
-            else
-            {
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            }
-
-            Color set = this.form.color.get();
-            Color tint = new Color().set(context.color);
-
-            tint.mul(set);
-
-            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
-            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(this.form.blockState.get(), context.stack, consumers, light, context.overlay);
-            consumers.draw();
-            consumers.setSubstitute(null);
+            this.drawBlock(state, context.stack, tint, light, overlay, context, false);
         }
-        finally
+        else
         {
-            CustomVertexConsumerProvider.clearRunnables();
+            MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+
+            /* A soft block is drawn later, back to front, sorted by its center, like any other soft form. */
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F), () -> this.drawBlock(state, drawStack, tint, light, overlay, null, true)))
+            {
+                this.drawBlock(state, context.stack, tint, light, overlay, null, false);
+            }
         }
 
         context.stack.pop();
 
         RenderSystem.enableDepthTest();
+    }
+
+    /**
+     * @param picking the picking context, or {@code null} when it is not a picking draw
+     * @param queued  whether this is the replay of a soft draw, which must not leave blend, colour or depth
+     *                state to the entry that follows it
+     */
+    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, boolean queued)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        try
+        {
+            if (picking != null)
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+                });
+            }
+            else
+            {
+                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
+                {
+                    RenderSystem.enableBlend();
+
+                    if (queued)
+                    {
+                        /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
+                        RenderSystem.defaultBlendFunc();
+                        RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+                        RenderSystem.depthMask(true);
+                    }
+                });
+            }
+
+            consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+            MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(state, stack, consumers, light, overlay);
+            consumers.draw();
+            consumers.setSubstitute(null);
+        }
+        finally
+        {
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
     }
 }

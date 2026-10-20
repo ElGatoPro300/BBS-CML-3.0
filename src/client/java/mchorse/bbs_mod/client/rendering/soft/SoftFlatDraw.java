@@ -62,6 +62,25 @@ public final class SoftFlatDraw
         return SoftSortKey.lengthSq(position.x, position.y, position.z);
     }
 
+    /** Same as {@link #eyeDistanceSq(MatrixStack)} for a point given in the local space of the stack. */
+    public static double eyeDistanceSq(MatrixStack stack, float x, float y, float z)
+    {
+        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()).transformPosition(new Vector3f(x, y, z));
+
+        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+    }
+
+    /** A stack of its own with the matrices of the top of {@code stack}, safe to keep after the caller moves on. */
+    public static MatrixStack copyOf(MatrixStack stack)
+    {
+        MatrixStack copy = new MatrixStack();
+
+        copy.peek().getPositionMatrix().set(stack.peek().getPositionMatrix());
+        copy.peek().getNormalMatrix().set(stack.peek().getNormalMatrix());
+
+        return copy;
+    }
+
     private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
     {
         boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
