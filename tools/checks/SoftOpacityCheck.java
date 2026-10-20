@@ -1,3 +1,4 @@
+import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftMatrixMode;
@@ -78,6 +79,21 @@ public class SoftOpacityCheck
         /* Looking parallel to the face: the point of the face closest to the camera is used. */
         double parallel = SoftSortKey.faceLookDepth(o, u, v, camera, new double[] {1D, 0D, 0D});
         check(near(parallel, 0D), "parallel ray uses the closest point");
+
+        /* The batch drains once, back to front, stable for equal keys. */
+        SoftBatch<String> batch = new SoftBatch<>();
+
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 1D), SoftMatrixMode.BBS_BAKED), "near");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 9D), SoftMatrixMode.BBS_BAKED), "far");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.BBS_BAKED), "first");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.BBS_BAKED), "second");
+
+        List<SoftBatch.Entry<String>> drained = batch.drain();
+
+        check(drained.size() == 4 && batch.isEmpty(), "drain empties the batch");
+        check(drained.get(0).payload().equals("far") && drained.get(3).payload().equals("near"), "far first, near last");
+        check(drained.get(1).payload().equals("first") && drained.get(2).payload().equals("second"), "equal keys keep submit order");
+        check(batch.drain().isEmpty(), "second drain is empty");
 
         System.out.println(failures == 0 ? "ALL OK" : failures + " failures");
     }

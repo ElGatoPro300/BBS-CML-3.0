@@ -41,6 +41,7 @@ import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
+import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
 import mchorse.bbs_mod.film.Film;
@@ -120,6 +121,7 @@ public class BBSModClient implements ClientModInitializer
     private static final TrackPresentationRegistry trackPresentations = new TrackPresentationRegistry();
 
     private static TextureManager textures;
+    private static final SoftTransparency softTransparency = new SoftTransparency();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -186,6 +188,11 @@ public class BBSModClient implements ClientModInitializer
     public static TextureManager getTextures()
     {
         return textures;
+    }
+
+    public static SoftTransparency getSoftTransparency()
+    {
+        return softTransparency;
     }
 
     public static FramebufferManager getFramebuffers()
@@ -736,6 +743,7 @@ public class BBSModClient implements ClientModInitializer
         });
 
         BBSRendering.setup();
+        softTransparency.getScheduler().register();
 
         /* Network */
         ClientNetwork.setup();

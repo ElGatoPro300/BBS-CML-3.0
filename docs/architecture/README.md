@@ -21,7 +21,7 @@ Agent / contributor reference for the greenfield rewrite. Always-on orientation:
 | [film-clips-alignment-plan.md](film-clips-alignment-plan.md) | F7b clips timeline waves C0–C4 (landed) |
 | [film-actor-alignment-plan.md](film-actor-alignment-plan.md) | F7c actor/onion waves A0–A5 (landed) |
 | [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) | F7d Iris/Sodium + Phase D hygiene (D0–D5 Done; D6 skipped; D7 checklist closed) |
-| [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) | Port of 2.2 soft transparency (post-deferred queue, sorting, per-bone soft, shadow dither) to 3.0; fixes soft Trail copies hiding opaque forms; phases S0–S7; **S0 ✅ (domain, settings)** |
+| [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) | Port of 2.2 soft transparency (post-deferred queue, sorting, per-bone soft, shadow dither) to 3.0; fixes soft Trail copies hiding opaque forms; phases S0–S7; **S0 ✅ (domain, settings), S1 ✅ (queue, flush)** |
 | [shell-hygiene-plan.md](shell-hygiene-plan.md) | **Closed:** dock unify + gizmo peels (5 commits; see `shared-dock.md`) |
 | [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) | Future Modifiers and Variables timelines |
 | [how-to-modifier.md](how-to-modifier.md) | Prototype checklist: add a modifier type (feasibility, API layers, QA) |
