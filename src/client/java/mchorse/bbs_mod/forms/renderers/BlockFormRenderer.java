@@ -12,6 +12,7 @@ import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.block.BlockTintSource;
 import net.minecraft.client.renderer.Sheets;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
 import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
@@ -20,6 +21,7 @@ import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.resources.model.geometry.BakedQuad;
 import net.minecraft.core.Direction;
+import net.minecraft.util.ARGB;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -149,10 +151,10 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
         RenderType renderType = layer == ChunkSectionLayer.TRANSLUCENT ? Sheets.translucentBlockItemSheet() : Sheets.cutoutBlockItemSheet();
         VertexConsumer buffer = consumers.getBuffer(renderType);
         QuadInstance instance = new QuadInstance();
+        int[] tints = getTints(blockState);
 
         instance.setLightCoords(light);
         instance.setOverlayCoords(overlay);
-        instance.setColor(0xFFFFFFFF);
 
         for (BlockStateModelPart part : parts)
         {
@@ -160,14 +162,36 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
             {
                 for (BakedQuad quad : part.getQuads(direction))
                 {
-                    buffer.putBakedQuad(stack.last(), quad, instance);
+                    putQuad(buffer, stack, quad, instance, tints);
                 }
             }
 
             for (BakedQuad quad : part.getQuads(null))
             {
-                buffer.putBakedQuad(stack.last(), quad, instance);
+                putQuad(buffer, stack, quad, instance, tints);
             }
         }
+    }
+
+    /** Default (out of world) colors of the block's tint layers, such as the green of grass. */
+    private static int[] getTints(BlockState blockState)
+    {
+        List<BlockTintSource> sources = Minecraft.getInstance().getBlockColors().getTintSources(blockState);
+        int[] tints = new int[sources.size()];
+
+        for (int i = 0; i < tints.length; i++)
+        {
+            tints[i] = ARGB.opaque(sources.get(i).color(blockState));
+        }
+
+        return tints;
+    }
+
+    private static void putQuad(VertexConsumer buffer, PoseStack stack, BakedQuad quad, QuadInstance instance, int[] tints)
+    {
+        int tint = quad.materialInfo().tintIndex();
+
+        instance.setColor(tint >= 0 && tint < tints.length ? tints[tint] : 0xFFFFFFFF);
+        buffer.putBakedQuad(stack.last(), quad, instance);
     }
 }

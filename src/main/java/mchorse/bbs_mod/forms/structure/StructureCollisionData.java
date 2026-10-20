@@ -152,6 +152,8 @@ public final class StructureCollisionData
             return empty();
         }
 
+        root = StructureNbt.upgrade(root);
+
         ListTag sizeList = root.getListOrEmpty("size");
         Vec3i size = sizeList.size() >= 3
             ? new Vec3i(sizeList.getInt(0).orElse(0), sizeList.getInt(1).orElse(0), sizeList.getInt(2).orElse(0))

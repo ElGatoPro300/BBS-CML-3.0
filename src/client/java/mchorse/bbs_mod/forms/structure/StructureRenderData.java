@@ -79,8 +79,9 @@ public class StructureRenderData
         return this.blocks.isEmpty();
     }
 
-    public static StructureRenderData parse(String id, CompoundTag root)
+    public static StructureRenderData parse(String id, CompoundTag nbt)
     {
+        CompoundTag root = StructureNbt.upgrade(nbt);
         ListTag sizeList = root.getListOrEmpty("size");
         Vec3i size = new Vec3i(sizeList.getIntOr(0, 0), sizeList.getIntOr(1, 0), sizeList.getIntOr(2, 0));
 
