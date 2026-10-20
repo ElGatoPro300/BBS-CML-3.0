@@ -3,14 +3,22 @@ package mchorse.bbs_mod.modifiers.trail;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.effects.ICopyModifier;
 import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Quaternionf;
 
+import java.util.ArrayList;
 import java.util.IdentityHashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -41,6 +49,63 @@ public final class CopyRenderer
     }
 
     /**
+     * The draw state of a copy after the modifiers that come behind the
+     * generator had their say: every {@link ICopyModifier} placed after the
+     * outermost Trail runs, in stack order, with its own tick (the Trail timing
+     * applies), the instance of the copy and the rule overrides of that copy.
+     * The state composes what they write, so they never look at each other.
+     *
+     * @param trails the Trails of the nesting, outermost first
+     * @param now    the current time the Trails were planned at
+     */
+    public static InstanceDrawState stateOf(
+        TrailModifier trail,
+        TrailInstance instance,
+        List<Modifier> ordered,
+        List<TrailModifier> trails,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        double now
+    )
+    {
+        InstanceDrawState state = stateOf(trail, instance);
+        int from = -1;
+
+        for (int i = 0; i < ordered.size(); i++)
+        {
+            if (ordered.get(i) == trail)
+            {
+                from = i;
+
+                break;
+            }
+        }
+
+        Map<Modifier, Float> ticks = null;
+        float copyTime = (float) instance.time();
+        ModifierEnv env = new ModifierEnv(copyTime, context, maps, instance.context());
+
+        for (int i = from + 1; from >= 0 && i < ordered.size(); i++)
+        {
+            if (!(ordered.get(i) instanceof ICopyModifier effect))
+            {
+                continue;
+            }
+
+            if (ticks == null)
+            {
+                /* The rules are evaluated once for this copy, then every modifier reads them. */
+                ModifierRuleHost.prepare(maps, context, copyTime, ordered, instance.context());
+                ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
+            }
+
+            effect.applyToCopy(state, env.withTick(ticks.getOrDefault(ordered.get(i), copyTime)));
+        }
+
+        return state;
+    }
+
+    /**
      * Fills the render context of a copy from its state.
      *
      * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
@@ -59,6 +124,7 @@ public final class CopyRenderer
         copy.bakedPoses = baked;
         copy.limbDeltas = limbDeltas(form, state);
         copy.skipBodyParts = state.skipBodyParts();
+        copy.drawEffects = state.effects().isEmpty() ? null : new ArrayList<>(state.effects());
     }
 
     /**

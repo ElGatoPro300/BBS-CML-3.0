@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.Camera;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -11,6 +12,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.util.math.MatrixStack;
 
+import java.util.List;
 import java.util.Map;
 
 public class FormRenderingContext
@@ -42,6 +44,8 @@ public class FormRenderingContext
     public boolean skipBodyParts;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
     public Map<Form, TrailLimbDeltas> limbDeltas;
+    /** Trail copies: extra draw steps modifiers asked for (a renderer that knows them runs them); {@code null} for none. */
+    public List<ICopyDrawEffect> drawEffects;
 
     public FormRenderingContext()
     {}
@@ -64,6 +68,7 @@ public class FormRenderingContext
         this.bakedPoses = null;
         this.skipBodyParts = false;
         this.limbDeltas = null;
+        this.drawEffects = null;
 
         return this;
     }

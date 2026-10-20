@@ -93,7 +93,7 @@ public final class TrailPreviewRenderer
 
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
-        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
+        InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;
 

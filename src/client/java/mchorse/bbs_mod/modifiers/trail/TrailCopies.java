@@ -214,6 +214,7 @@ public final class TrailCopies
         copy.bakedPoses = source.bakedPoses;
         copy.limbDeltas = source.limbDeltas;
         copy.skipBodyParts = source.skipBodyParts;
+        copy.drawEffects = source.drawEffects;
 
         return copy;
     }

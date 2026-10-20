@@ -135,7 +135,9 @@ public final class TrailFilmRenderer
         float now
     )
     {
-        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
+        InstanceDrawState state = CopyRenderer.stateOf(
+            trail, instance, ordered, trails, ModifierKeyframeContext.FILM_REPLAY, replay.modifierKeyframes, now
+        );
         float time = (float) instance.time();
         int whole = (int) Math.floor(time);
 

@@ -146,7 +146,7 @@ public final class TrailLiveRenderer
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock);
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
-        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
+        InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
         CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights));
