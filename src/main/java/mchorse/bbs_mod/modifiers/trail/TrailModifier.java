@@ -76,6 +76,13 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     /** Ticks of the fade after a keyed {@code enabled} changes (0 = a plain switch). Animatable. */
     public final ValueFloat enabledTransition = new ValueFloat("enabled_transition", 0F, 0F, 100000F);
 
+    /** Minimum path (blocks) the form must move before copies show; 0 = off. Animatable. */
+    public final ValueFloat minDistance = new ValueFloat("min_distance", 0F, 0F, 100000F);
+    /** Blocks over which a copy reaches full opacity after the minimum. Animatable. */
+    public final ValueFloat distanceFade = new ValueFloat("distance_fade", (float) TrailThreshold.DEFAULT_FADE, 0F, 100000F);
+    /** Copies vanish again when the form stops; off keeps them once they have shown. */
+    public final ValueBoolean hideWhenStill = new ValueBoolean("hide_when_still", true);
+
     public TrailModifier()
     {
         this.add(this.copies);
@@ -97,6 +104,9 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.timeDensity);
         this.add(this.transition);
         this.add(this.enabledTransition);
+        this.add(this.minDistance);
+        this.add(this.distanceFade);
+        this.add(this.hideWhenStill);
         this.add(this.transitionIn);
         this.add(this.transitionOut);
         this.add(this.transitionInKeyed);
@@ -153,7 +163,11 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "transition", tick, this.transition.get()),
             TrailTransitionCurve.of(this.transitionIn, this.transitionInKeyed.get() ? this.transitionInChannel : null),
             TrailTransitionCurve.of(this.transitionOut, this.transitionOutKeyed.get() ? this.transitionOutChannel : null)
-        );
+        ).withThreshold(new TrailThreshold(
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_distance", tick, this.minDistance.get()),
+            ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
+            this.hideWhenStill.get()
+        ));
     }
 
     /**

@@ -43,8 +43,13 @@ public final class TrailVariables
     public static final ExposedVariable PIVOT_Y = instance("transform.pivot_y", ValueType.FLOAT, 0D);
     public static final ExposedVariable PIVOT_Z = instance("transform.pivot_z", ValueType.FLOAT, 0D);
 
+    /* Minimum travel before this copy shows (see TrailThreshold). */
+    public static final ExposedVariable MIN_DISTANCE = instance("threshold.min_distance", ValueType.FLOAT, 0D);
+    public static final ExposedVariable FADE_DISTANCE = instance("threshold.fade_distance", ValueType.FLOAT, TrailThreshold.DEFAULT_FADE);
+    public static final ExposedVariable HIDE_WHEN_STILL = instance("threshold.hide_when_still", ValueType.BOOL, 1D);
+
     public static final List<ExposedVariable> INSTANCE = List.of(
-        OPACITY, DELAY, SHADOW, ANCHOR,
+        OPACITY, DELAY, SHADOW, ANCHOR, MIN_DISTANCE, FADE_DISTANCE, HIDE_WHEN_STILL,
         TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z,
         SCALE_X, SCALE_Y, SCALE_Z, PIVOT_X, PIVOT_Y, PIVOT_Z
     );

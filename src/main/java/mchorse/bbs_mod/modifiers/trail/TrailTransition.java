@@ -91,7 +91,8 @@ public final class TrailTransition
         return enabled ? 1D : 0D;
     }
 
-    private static double shape(IInterp curve, double progress)
+    /** The curve at a progress clamped to 0..1, clamped to 0..1 itself. */
+    public static double shape(IInterp curve, double progress)
     {
         double p = Math.max(0D, Math.min(1D, progress));
 

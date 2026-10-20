@@ -21,6 +21,16 @@ public interface TrailHost
         return TrailAxis.IDENTITY;
     }
 
+    /**
+     * The path length the form has travelled, for the minimum-travel threshold
+     * (independent of the axis the copies are spaced on); {@code null} when
+     * there is no path (the threshold is then ignored).
+     */
+    default TrailAxis pathAxis()
+    {
+        return null;
+    }
+
     /** Instance id of the Trail (owner of the instance variables, target of the rules). */
     String generatorId();
 

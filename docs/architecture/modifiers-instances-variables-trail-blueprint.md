@@ -1,6 +1,6 @@
 # Modifiers — instance context, exposed variables, Variables modifier and Trail''
 ''
-> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed; **L0 ✅** (limb deltas in the domain, formulas read instance variables), **L1 ✅** (render), **L2 ✅** (rule picker, catalog); all phases landed; **T4a ✅** (Trail axis, domain), **T4b ✅** (path sources, adapters), **T4c ✅** (panel, docs); all phases landed; **T5a ✅** (transition factor, domain), **T5b ✅** (panel and curves), **T5c ✅** (enabled toggles); all phases landed. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  ''
+> **Status:** **Blueprint, signed off in conversation (2026-10-19).** **F0 ✅** (formula engine), **I0 ✅** (instance context, exposed variables, walk), **I1 ✅** (override layer), **I2 ✅** ("?" catalog), **V0 ✅** (Variables modifier core), **V1 ✅** (rules), **V2 ✅** (live values viewer), **T0 ✅** (Trail domain and time model), **T1 ✅** (film-view render adapter), **T1b ✅** (live forms, form editor, film anchors), **T1c ✅** (baked IK / physics poses), **T2 ✅** (Trail modifier type and panel), **T3 ✅** (nested Trails, per-modifier time, propagate), **V3 ✅** (set and resource overrides, rules per copy); **D0 ✅** (operator / author guide); all phases landed; **M0–M3** (minimum travel and opacity curves) designed, **M0 ✅**; **L0 ✅** (limb deltas in the domain, formulas read instance variables), **L1 ✅** (render), **L2 ✅** (rule picker, catalog); all phases landed; **T4a ✅** (Trail axis, domain), **T4b ✅** (path sources, adapters), **T4c ✅** (panel, docs); all phases landed; **T5a ✅** (transition factor, domain), **T5b ✅** (panel and curves), **T5c ✅** (enabled toggles); all phases landed. F0 and I0 are compile-verified and isolated-tested, not checked in game (no UI or generator type yet).  ''
 > **Related:** [bbs-3.0-modifiers-and-variables.md](bbs-3.0-modifiers-and-variables.md) (stack model, timeline of variables, formula profiles),  ''
 > [modifiers-order-anchors-blueprint.md](modifiers-order-anchors-blueprint.md) (merged evaluation order),  ''
 > [modifiers-multi-extras-params-blueprint.md](modifiers-multi-extras-params-blueprint.md) (per-target tracks),  ''
@@ -114,6 +114,10 @@ One phase per request; each compiles and is checked in game before the next. Rea
 | **L0** ✅ | **Medium** | Limb transform deltas of a copy in the domain: dynamic variable ids `limb.<bone>.transform.<kind>_<axis>`, the planner reads them from the rule overrides (sparse), `TrailInstance` carries a bone to delta map, nesting composes. Isolated tests. | A rule on a bone variable shows up in the copy's plan; other copies and the original have no deltas. |'
 | **L1** ✅ | **High** | Render: apply the deltas to the copy's pose, both on the live pose (`TrailLimbFilter`) and on baked poses (`BakedPose`), including bones driven by IK / physics (their solved rotation and offset), in the three adapters. | A bone of some copies rotates / moves / scales while the original and the other copies stay as they were. |'
 | **L2** ✅ | **Medium–High** | Rule targets and catalog: dynamic variables from the form's bones (`IModifierType` provider), bone then channel picker in the rule block, labels with the bone name, orphan handling, strings en / es, guide. | The whole thing can be built from the Variables panel. |'
+| **M0** ✅ | **Medium** | Minimum-travel threshold in the domain: `min_distance`, `distance_fade`, `hide_when_still` (also exposed instance variables `threshold.*`), the planner multiplies a travel factor through the entry curve, tests. | A copy shows only after the form has moved the minimum, and hides again when it stops (or stays, per the toggle). |
+| **M1** | **Medium–High** | Path sources for the threshold: the film table and the live path are built also in Time spacing when `min_distance` is above 0, independent of the copies' axis; adapters and nesting pass `pathAxis`. | The threshold works in a film and on a live entity. |
+| **M2** | **Medium–High** | General opacity curve (the one along the copies) becomes a custom curve (interpolation with arguments or keyframes) with migration of the saved name; the shared entry curve also shapes the no-past fade-in. | Scenes keep their look; the curve is editable like the transition curves. |
+| **M3** | **Medium** | Panel, strings and guide: the three threshold controls in the Copies section, the opacity curve button with Keyframes in the Opacity section, the new exposed variables in the catalog, guide. | Everything reachable from the panel, grouped in its sections. |
 ''
 ### F0 implementation notes ✅''
 ''
@@ -476,3 +480,32 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 - **Strings (en_us / es_es):** the entry of the picker, the two overlay titles and the catalog row.
 - **Limits:** only the bones of the root form (D40); a model with many bones makes the bone list long (it is searchable); the picker offers limb variables to writers only, reading in formulas needs the id typed by hand (the red mark checks it); the translation is in the pose editor's units.
 - Isolated run (`Check38`): the Trail supports limb transforms and the Shake does not; only the Trail is offered; a target is valid for an existing bone and an orphan for a missing bone, a modifier that does not support it, a removed modifier, or an id that is not a limb id; the channel name keys reuse the whole-copy strings. The picker and catalog are compile-verified only: check in game the extra entry, the bone then channel steps, the label, the orphan text, and the catalog row.
+
+### M0–M3 design: minimum travel and opacity curves (decided, M0 implemented)
+
+**Goal.** Use the Trail with its defaults but show no copies while the form is still, and let the user choose how far it must move before copies start to show; make the way copies fade in (and the opacity along the copies) configurable with the same curves as the other transitions.
+
+**Decisions (user, 2026-10-21).**
+
+| # | Decision |
+|---|---|
+| D42 | **Minimum distance** (`min_distance`, blocks, animatable, default 0 = off) measured as **accumulated path**, the same measure as the Distance spacing, and independent of the axis the copies are spaced on (it works in Time spacing). |
+| D43 | **Fade** (`distance_fade`, blocks, animatable, default 0.25): after the minimum, a copy reaches full opacity over this many blocks, shaped by the **shared entry curve**. One curve (the entry curve) serves every appearance: the threshold, fixed-copy birth, the enabled fade and the no-past fade-in (M2). No separate curve for the threshold. |
+| D44 | **Hide when still** (`hide_when_still`, default on). On: the distance of a copy is the path between its time and now, so copies hide again when the form stops. Off: the distance is the path from the start of the Trail to the copy's time, so once the form has moved the minimum the copies stay (stateless, so scrubbing and exports agree). |
+| D45 | **Exposed variables.** `threshold.min_distance`, `threshold.fade_distance` and `threshold.hide_when_still` are instance variables of the Trail (rules can override them per copy; formulas read them), with the three parameters as defaults. |
+| D46 | **General opacity curve** (M2): the curve that gives each copy its opacity along the copies becomes a custom curve (interpolation with arguments or keyframes, like the transition curves); the saved interpolation name is migrated, linear stays linear. |
+| D47 | **UI grouping.** Every new control goes in the `UISection` that fits it: the threshold controls in **Copies**, the opacity curve in **Opacity**, the new variables in the catalog's groups. |
+
+**Simplification in M0.** The factor uses the entry curve in both directions (a copy that is hiding again follows the same curve backwards). A separate exit curve would need to know whether the copy is appearing or leaving, which a stateless plan does not know; if it matters, a later change can pick the curve by the sign of the form's current speed.
+
+**Phases.** M0 domain (done below), M1 path sources and adapters, M2 general opacity curve with migration and the shared entry curve for the fade-in, M3 panel, strings and guide. Levels: medium, medium-high, medium-high, medium.
+
+**Risks.** The migration in M2 must keep existing scenes looking the same; in M1 the threshold path and the Distance spacing path must not overwrite each other's table.
+
+### M0 implementation notes ✅
+
+- **`TrailThreshold(minDistance, fade, hideWhenStill)`** with `factor(path, first, tick, time, effective, curve)`: travelled = `path(now) - path(copy time)` with the toggle on, `path(copy time) - path(first)` with it off; progress = `(travelled - min) / fade` (a cut when the fade is 0), shaped by the entry curve through `TrailTransition#shape` (now public). Minimum 0 or no path axis: factor 1.
+- **Settings and host:** `TrailSettings` gained `threshold` (older constructors default to off; `withThreshold`; the other `with*` keep it); `TrailHost#pathAxis()` (default `null`) is where M1 will plug the path.
+- **Planner:** the three values are instance variables (`TrailVariables#MIN_DISTANCE`, `FADE_DISTANCE`, `HIDE_WHEN_STILL`), seeded from the settings and overridable per copy, and the factor multiplies the final alpha after the other factors; the final context carries them for the modifiers after the Trail.
+- **Modifier:** `TrailModifier` stores `min_distance`, `distance_fade` (both read through the keyed resolver) and `hide_when_still`; none is listed as animatable or has a control yet (M3), and no host provides a path (M1), so nothing changes in game.
+- **Strings:** the names and descriptions of the three variables in en_us / es_es.

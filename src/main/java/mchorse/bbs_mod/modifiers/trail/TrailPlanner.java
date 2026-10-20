@@ -126,6 +126,9 @@ public final class TrailPlanner
             .set(TrailVariables.DELAY.id(), offset)
             .set(TrailVariables.SHADOW.id(), settings.shadows() ? 1D : 0D)
             .set(TrailVariables.ANCHOR.id(), settings.anchor())
+            .set(TrailVariables.MIN_DISTANCE.id(), settings.threshold().minDistance())
+            .set(TrailVariables.FADE_DISTANCE.id(), settings.threshold().fade())
+            .set(TrailVariables.HIDE_WHEN_STILL.id(), settings.threshold().hideWhenStill() ? 1D : 0D)
             .build();
         ModifierOverrides overrides = host.overrides(base, tick);
         String generator = host.generatorId();
@@ -139,7 +142,13 @@ public final class TrailPlanner
         double transition = frozen
             ? TrailTransition.factor(now - target, copies * settings.stampSpacing(), settings.transition(), settings.entryCurve(), settings.exitCurve())
             : 1D;
-        double finalAlpha = visible ? opacity * ramp * transition * settings.master() : 0D;
+        TrailThreshold threshold = new TrailThreshold(
+            Math.max(0D, value(base, overrides, generator, TrailVariables.MIN_DISTANCE)),
+            Math.max(0D, value(base, overrides, generator, TrailVariables.FADE_DISTANCE)),
+            value(base, overrides, generator, TrailVariables.HIDE_WHEN_STILL) != 0D
+        );
+        double travel = threshold.factor(host.pathAxis(), first, tick, time, settings.entryCurve());
+        double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
         double ox = value(base, overrides, generator, TrailVariables.TRANSLATE_X);
@@ -165,6 +174,9 @@ public final class TrailPlanner
             .set(TrailVariables.DELAY.id(), finalDelay)
             .set(TrailVariables.SHADOW.id(), shadow ? 1D : 0D)
             .set(TrailVariables.ANCHOR.id(), anchor)
+            .set(TrailVariables.MIN_DISTANCE.id(), threshold.minDistance())
+            .set(TrailVariables.FADE_DISTANCE.id(), threshold.fade())
+            .set(TrailVariables.HIDE_WHEN_STILL.id(), threshold.hideWhenStill() ? 1D : 0D)
             .set(TrailVariables.TRANSLATE_X.id(), ox)
             .set(TrailVariables.TRANSLATE_Y.id(), oy)
             .set(TrailVariables.TRANSLATE_Z.id(), oz)
