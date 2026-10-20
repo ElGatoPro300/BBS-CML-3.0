@@ -9,6 +9,11 @@ public final class SoftOpacityPolicy
 {
     /** At or below this alpha nothing is visible: no draw, no depth. */
     public static final float MIN_VISIBLE = 0.001F;
+    /**
+     * From this alpha up a soft draw is nearly opaque: what is behind its own front surface cannot be seen anyway,
+     * so it keeps the depth write (the nearest surface wins, in any draw order) instead of being sorted surface by surface.
+     */
+    public static final float NEARLY_OPAQUE = 0.9F;
     /** From this alpha up a draw is treated as opaque and keeps the live path. */
     public static final float LIVE_DEPTH_WRITE = 0.999F;
 
@@ -23,6 +28,11 @@ public final class SoftOpacityPolicy
         }
 
         return alpha >= LIVE_DEPTH_WRITE ? SoftClass.OPAQUE : SoftClass.SOFT;
+    }
+
+    public static boolean isNearlyOpaque(float alpha)
+    {
+        return alpha >= NEARLY_OPAQUE;
     }
 
     public static boolean isSoft(float alpha)

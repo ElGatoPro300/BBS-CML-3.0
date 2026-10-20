@@ -8,6 +8,7 @@ import net.fabricmc.fabric.api.client.rendering.v1.WorldRenderEvents;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.Framebuffer;
+import net.minecraft.client.render.GameRenderer;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -103,10 +104,23 @@ public class SoftFlushScheduler
         finally
         {
             this.postComposite.endFlush();
+            this.releaseLightmap();
             RenderSystem.enableDepthTest();
             RenderSystem.depthMask(true);
             RenderSystem.colorMask(true, true, true, true);
             RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
+    }
+
+    /** The entries enable the lightmap and the overlay for their draw; the live pipeline switches them off after it, and so does a flush. */
+    private void releaseLightmap()
+    {
+        GameRenderer gameRenderer = MinecraftClient.getInstance().gameRenderer;
+
+        if (gameRenderer != null)
+        {
+            gameRenderer.getLightmapTextureManager().disable();
+            gameRenderer.getOverlayTexture().teardownOverlayColor();
         }
     }
 
@@ -167,6 +181,7 @@ public class SoftFlushScheduler
         finally
         {
             this.queue.endFlush();
+            this.releaseLightmap();
             /* A soft flush must not leave depth writes or colour masks dirty for later world draws. */
             RenderSystem.depthMask(true);
             RenderSystem.colorMask(true, true, true, true);

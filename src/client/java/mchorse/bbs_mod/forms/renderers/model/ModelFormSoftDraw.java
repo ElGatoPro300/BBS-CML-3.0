@@ -10,7 +10,9 @@ import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
@@ -113,9 +115,10 @@ public final class ModelFormSoftDraw
             return false;
         }
 
-        if (SoftOpacityPolicy.isSoft(request.alpha()))
+        /* A nearly opaque soft form is one entry that writes depth (the nearest surface wins in any order); a more
+         * translucent one is sorted limb by limb below, so its inner surfaces stay visible. */
+        if (SoftOpacityPolicy.isSoft(request.alpha()) && SoftOpacityPolicy.isNearlyOpaque(request.alpha()))
         {
-            /* A soft form is one entry; with no shading it goes to the post-composite queue instead. */
             if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
             {
                 this.deferForm(soft.getPostComposite(), request, cubic, request.bbsProgram(), true);
@@ -262,7 +265,12 @@ public final class ModelFormSoftDraw
         }
     }
 
-    /** Eye-space squared distance of the pivot of every bone, which stands for where the bone is. */
+    /**
+     * Eye-space squared distance of the center of the geometry of every bone, which stands for where the bone is.
+     * The center of its cubes is used, not its pivot: a head pivots at the neck and a torso near it, so their
+     * pivots tie or swap with the viewing angle, while their centers do not. A bone without cubes (a mesh)
+     * falls back to its pivot.
+     */
     private Map<String, Double> boneDistances(Model cubic, List<ModelGroup> bones, MatrixStack stack)
     {
         Set<String> wanted = new HashSet<>();
@@ -276,26 +284,57 @@ public final class ModelFormSoftDraw
         Map<String, Double> distances = new HashMap<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
         double fallback = SoftFlatDraw.eyeDistanceSq(stack);
+        CubicMatrixRenderer matrices = new CubicMatrixRenderer(cubic);
 
         CubicRenderer.collectPivotFrames(cubic, wanted, frames, null);
+        CubicRenderer.processRenderModel(matrices, null, new MatrixStack(), cubic);
 
         for (ModelGroup bone : bones)
         {
+            Vector3f center = this.geometryCenter(bone);
             CubicRenderer.PivotFrame frame = frames.get(bone.id);
+            Vector3f position;
 
-            if (frame == null)
+            if (center != null && bone.index >= 0 && bone.index < matrices.matrices.size())
+            {
+                /* The matrix of the bone is what the vertices of its cubes are multiplied by when it is drawn. */
+                position = eye.transformPosition(matrices.matrices.get(bone.index).transformPosition(center));
+            }
+            else if (frame != null)
+            {
+                position = eye.transformPosition(new Vector3f(frame.position()));
+            }
+            else
             {
                 distances.put(bone.id, fallback);
 
                 continue;
             }
 
-            Vector3f position = eye.transformPosition(new Vector3f(frame.position()));
-
             distances.put(bone.id, SoftSortKey.lengthSq(position.x, position.y, position.z));
         }
 
         return distances;
+    }
+
+    /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */
+    private Vector3f geometryCenter(ModelGroup bone)
+    {
+        if (bone.cubes.isEmpty())
+        {
+            return null;
+        }
+
+        Vector3f min = new Vector3f(Float.MAX_VALUE);
+        Vector3f max = new Vector3f(-Float.MAX_VALUE);
+
+        for (ModelCube cube : bone.cubes)
+        {
+            min.min(new Vector3f(cube.origin).div(16F));
+            max.max(new Vector3f(cube.origin).add(cube.size).div(16F));
+        }
+
+        return min.add(max).mul(0.5F);
     }
 
     /**

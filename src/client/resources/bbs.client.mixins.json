@@ -40,7 +40,7 @@
         "KeyboardInputMixin",
         "EntityRendererMixin",
         "ClientPlayerEntityAccessor",
-        "ShaderProgramMixin",
+        "GlStateManagerMixin",
         "iris.IrisRenderingPipelineAccessor",
         "iris.CustomUniformsBuilderMixin",
         "iris.CustomUniformsAccessor",

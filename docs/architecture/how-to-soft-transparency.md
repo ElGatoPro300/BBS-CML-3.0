@@ -10,7 +10,7 @@
 | Shadow patches (pure Java) | `mchorse.bbs_mod.rendering.shadow` | `PackShadowPatches` registry: one class per shader pack |
 | Queues and scheduler | `mchorse.bbs_mod.client.rendering.soft` | `SoftTransparency` (holder, `BBSModClient#getSoftTransparency()`), the soft queue and the post-composite queue, `SoftFlushScheduler`, `SoftEntryRunner`, `SoftDrawGate` |
 | Entry points for renderers | same package | `SoftFlatDraw` (any form that is one self-contained draw), `ModelFormSoftDraw` (cubic model forms, with limbs) |
-| Shadow state | `client.rendering.shadow.ShadowCasters` + `ShaderProgramMixin` | tells the shadow programs a fragment comes from a form |
+| Shadow state | `client.rendering.shadow.ShadowCasters` + `GlStateManagerMixin` | tells the shadow programs a fragment comes from a form |
 
 Two queues, two reasons:
 
@@ -75,3 +75,4 @@ New user-facing text needs `UIKeys` and the language files (`organize_lang.py`, 
 - Drawing a soft form with depth writes in the middle of the entity pass (it hides what is drawn after it).
 - Repeating the thresholds (`0.001`, `0.999`) in a renderer instead of asking the policy.
 - Putting a label or other text-provider draw in the queues without isolating the provider's state (2.2 broke soft limbs this way).
+- Writing GL state with raw `GL11.glEnable` / `glDisable` / `glBlendFunc` in the form pipeline: Minecraft's `GlStateManager` caches that state, so later `RenderSystem` calls are skipped and the rest of the frame (chat, sky, HUD) is drawn wrong. Use `RenderSystem` only; raw GL is fine for reading.
