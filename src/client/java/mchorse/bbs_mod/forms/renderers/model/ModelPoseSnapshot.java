@@ -44,7 +44,22 @@ public final class ModelPoseSnapshot
 
         for (GroupState state : this.states)
         {
-            snapshot.states.add(new GroupState(state, state.visible && visibleWhen.test(state.group)));
+            snapshot.states.add(new GroupState(state, state.visible && visibleWhen.test(state.group), state.piece));
+        }
+
+        return snapshot;
+    }
+
+    /** The same pose with only one piece of one limb drawn. */
+    public ModelPoseSnapshot onlyPiece(ModelGroup limb, int piece)
+    {
+        ModelPoseSnapshot snapshot = new ModelPoseSnapshot();
+
+        for (GroupState state : this.states)
+        {
+            boolean target = state.group == limb;
+
+            snapshot.states.add(new GroupState(state, state.visible && target, target ? piece : state.piece));
         }
 
         return snapshot;
@@ -86,6 +101,7 @@ public final class ModelPoseSnapshot
     {
         private final ModelGroup group;
         private final boolean visible;
+        private final int piece;
         private final float lighting;
         private final Color color;
         private final Transform current;
@@ -96,6 +112,7 @@ public final class ModelPoseSnapshot
         {
             this.group = group;
             this.visible = group.visible;
+            this.piece = group.piece;
             this.lighting = group.lighting;
             this.color = group.color.copy();
             this.current = group.current.copy();
@@ -103,10 +120,11 @@ public final class ModelPoseSnapshot
             this.offset = group.offset == null ? null : new Vector3f(group.offset);
         }
 
-        private GroupState(GroupState source, boolean visible)
+        private GroupState(GroupState source, boolean visible, int piece)
         {
             this.group = source.group;
             this.visible = visible;
+            this.piece = piece;
             this.lighting = source.lighting;
             this.color = source.color;
             this.current = source.current;
@@ -117,6 +135,7 @@ public final class ModelPoseSnapshot
         private void apply()
         {
             this.group.visible = this.visible;
+            this.group.piece = this.piece;
             this.group.lighting = this.lighting;
             this.group.color.copy(this.color);
             this.group.current.copy(this.current);

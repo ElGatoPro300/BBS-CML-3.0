@@ -119,7 +119,7 @@ public final class ModelFormDrawPipeline
          * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
          * keys are copied then, since the form states are undone before the queues are flushed. */
         ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
-            this.form.noshadingOpacity.get(), program, BBSShaders::getModel,
+            this.form.noshadingOpacity.get(), effects.isNeutral(), program, BBSShaders::getModel,
             (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy()),
             (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy()));
 

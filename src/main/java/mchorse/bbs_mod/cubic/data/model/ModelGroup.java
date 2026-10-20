@@ -28,6 +28,8 @@ public class ModelGroup implements IMapSerializable, RigBone
 
     public float lighting = 0F;
     public boolean noshadingOpacity;
+    /** Draws only this piece of the limb (a cube; the meshes together are the last one); -1 draws all of it. Used by the soft queue. */
+    public int piece = -1;
     public Color color = new Color().set(1F, 1F, 1F);
     public Transform initial = new Transform();
     public Transform current = new Transform();
@@ -120,6 +122,7 @@ public class ModelGroup implements IMapSerializable, RigBone
     {
         this.lighting = 0F;
         this.noshadingOpacity = false;
+        this.piece = -1;
         this.color.set(1F, 1F, 1F);
         this.current.copy(this.initial);
         this.orient = null;

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
@@ -62,6 +63,11 @@ import java.util.function.UnaryOperator;
  */
 public final class ModelFormSoftDraw
 {
+    /** The most pieces one limb may be split into; a limb with more is sorted as a whole, the others are not affected. */
+    private static final int MAX_PIECES_PER_LIMB = 256;
+    /** The most pieces all the limbs of one form may add up to, so a very detailed model cannot flood the queue; limbs beyond it are sorted as a whole. */
+    private static final int MAX_PIECES_PER_FORM = 1024;
+
     /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
     @FunctionalInterface
     public interface MeshDraw
@@ -75,6 +81,7 @@ public final class ModelFormSoftDraw
      * form states change.
      *
      * @param formNoshading whether the form asks for no shading (its limbs may ask on their own too)
+     * @param pieceSort     whether a limb with several cubes may be sorted cube by cube (off when the colour effects are not neutral: they repeat per entry)
      * @param program       the program of the live path (the pack entity program under Iris)
      * @param bbsProgram    the BBS model shader, used by the no shading draws
      * @param mesh          builds the mesh draw (with the colour effects) for a program
@@ -87,6 +94,7 @@ public final class ModelFormSoftDraw
         boolean ui,
         boolean picking,
         boolean formNoshading,
+        boolean pieceSort,
         Supplier<ShaderProgram> program,
         Supplier<ShaderProgram> bbsProgram,
         Function<Supplier<ShaderProgram>, MeshDraw> mesh,
@@ -220,9 +228,15 @@ public final class ModelFormSoftDraw
         return true;
     }
 
+    /** One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance. */
+    private record Unit(ModelGroup bone, int piece, double distance)
+    {}
+
     /**
-     * One entry per soft bone, sorted by the bone; with several, the colour leaves depth alone and a
-     * depth-only stamp follows the nearest one.
+     * One entry per soft unit, sorted by the unit. A limb with several cubes is split into one unit per cube (and
+     * one for its meshes) when the effects allow it, the limb has at most {@link #MAX_PIECES_PER_LIMB} pieces and the form
+     * budget {@link #MAX_PIECES_PER_FORM} is not spent; otherwise the
+     * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
     private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program)
     {
@@ -233,15 +247,15 @@ public final class ModelFormSoftDraw
 
         Set<ModelGroup> soft = new HashSet<>(bones);
         Replay replay = this.replayOf(request.model(), request.stack(), true);
-        Map<String, Double> distances = this.boneDistances(cubic, bones, request.stack());
-        boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(bones.size());
+        List<Unit> units = this.units(request, cubic, bones);
+        boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
 
-        for (ModelGroup bone : bones)
+        for (Unit unit : units)
         {
-            float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), bone.color.a);
-            SoftSortKey key = SoftSortKey.of(0D, distances.get(bone.id));
-            ModelPoseSnapshot only = pose.restrictVisible((group) -> group == bone);
+            float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), unit.bone().color.a);
+            SoftSortKey key = SoftSortKey.of(0D, unit.distance());
+            ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
@@ -255,66 +269,85 @@ public final class ModelFormSoftDraw
             );
         }
 
-        if (SoftOpacityPolicy.needsDepthStamp(bones.size()))
+        if (SoftOpacityPolicy.needsDepthStamp(units.size()))
         {
             ModelPoseSnapshot all = pose.restrictVisible(soft::contains);
             Runnable draw = request.stamp().apply(program);
 
-            /* The same position as the nearest bone but after it: the stamp is the last soft draw of the actor. */
+            /* The same position as the nearest unit but after it: the stamp is the last soft draw of the actor. */
             queue.submit(new SoftDrawSpec(nearest.withTieBreak(1), true), () -> all.during(() -> replay.runStamp(draw)));
         }
     }
 
     /**
-     * Eye-space squared distance of the center of the geometry of every bone, which stands for where the bone is.
-     * The center of its cubes is used, not its pivot: a head pivots at the neck and a torso near it, so their
-     * pivots tie or swap with the viewing angle, while their centers do not. A bone without cubes (a mesh)
-     * falls back to its pivot.
+     * The units to sort. A unit's key is the eye-space squared distance of the center of its geometry, not of a
+     * pivot: a head pivots at the neck and a torso near it, so their pivots tie or swap with the viewing angle,
+     * while their centers do not. A limb without cubes or meshes falls back to its pivot.
      */
-    private Map<String, Double> boneDistances(Model cubic, List<ModelGroup> bones, MatrixStack stack)
+    private List<Unit> units(Request request, Model cubic, List<ModelGroup> bones)
     {
+        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix());
+        CubicMatrixRenderer matrices = new CubicMatrixRenderer(cubic);
+        Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
         Set<String> wanted = new HashSet<>();
+        int budget = request.pieceSort() ? MAX_PIECES_PER_FORM : 0;
+        List<Unit> units = new ArrayList<>();
 
         for (ModelGroup bone : bones)
         {
             wanted.add(bone.id);
         }
 
-        Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
-        Map<String, Double> distances = new HashMap<>();
-        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
-        double fallback = SoftFlatDraw.eyeDistanceSq(stack);
-        CubicMatrixRenderer matrices = new CubicMatrixRenderer(cubic);
-
         CubicRenderer.collectPivotFrames(cubic, wanted, frames, null);
         CubicRenderer.processRenderModel(matrices, null, new MatrixStack(), cubic);
 
         for (ModelGroup bone : bones)
         {
-            Vector3f center = this.geometryCenter(bone);
-            CubicRenderer.PivotFrame frame = frames.get(bone.id);
-            Vector3f position;
+            ModelVAO vao = request.model().getVaos().get(bone);
+            Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
-            if (center != null && bone.index >= 0 && bone.index < matrices.matrices.size())
+            int count = vao == null ? 0 : vao.getPieceCount();
+
+            if (count > 1 && count <= MAX_PIECES_PER_LIMB && count <= budget && boneMatrix != null)
             {
-                /* The matrix of the bone is what the vertices of its cubes are multiplied by when it is drawn. */
-                position = eye.transformPosition(matrices.matrices.get(bone.index).transformPosition(center));
-            }
-            else if (frame != null)
-            {
-                position = eye.transformPosition(new Vector3f(frame.position()));
-            }
-            else
-            {
-                distances.put(bone.id, fallback);
+                budget -= count;
+
+                for (int i = 0; i < count; i++)
+                {
+                    units.add(new Unit(bone, i, this.distance(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f()))));
+                }
 
                 continue;
             }
 
-            distances.put(bone.id, SoftSortKey.lengthSq(position.x, position.y, position.z));
+            Vector3f center = this.geometryCenter(bone);
+            CubicRenderer.PivotFrame frame = frames.get(bone.id);
+
+            if (center != null && boneMatrix != null)
+            {
+                units.add(new Unit(bone, -1, this.distance(eye, boneMatrix, center)));
+            }
+            else if (frame != null)
+            {
+                Vector3f position = eye.transformPosition(new Vector3f(frame.position()));
+
+                units.add(new Unit(bone, -1, SoftSortKey.lengthSq(position.x, position.y, position.z)));
+            }
+            else
+            {
+                units.add(new Unit(bone, -1, SoftFlatDraw.eyeDistanceSq(request.stack())));
+            }
         }
 
-        return distances;
+        return units;
+    }
+
+    /** Squared eye-space distance of a point given in the space of a limb, moved by the matrix of that limb. */
+    private double distance(Matrix4f eye, Matrix4f boneMatrix, Vector3f point)
+    {
+        Vector3f position = eye.transformPosition(boneMatrix.transformPosition(point));
+
+        return SoftSortKey.lengthSq(position.x, position.y, position.z);
     }
 
     /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */
