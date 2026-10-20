@@ -27,6 +27,7 @@ public class ModelGroup implements IMapSerializable, RigBone
     public int index = -1;
 
     public float lighting = 0F;
+    public boolean noshadingOpacity;
     public Color color = new Color().set(1F, 1F, 1F);
     public Transform initial = new Transform();
     public Transform current = new Transform();
@@ -118,6 +119,7 @@ public class ModelGroup implements IMapSerializable, RigBone
     public void reset()
     {
         this.lighting = 0F;
+        this.noshadingOpacity = false;
         this.color.set(1F, 1F, 1F);
         this.current.copy(this.initial);
         this.orient = null;

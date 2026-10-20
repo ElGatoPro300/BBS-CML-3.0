@@ -244,7 +244,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 
 | Phase | Content | Reasoning |
 |---|---|---|
-| **S5b-0** | Data and domain: `Form.noshadingOpacity` (hidden), colour keyframe flag + `FormProperties` runtime value, `PoseTransform` field (copy / lerp / equals / serialize), `ModelGroup` + `BOBJBone` + `Model#applyPose`; `NoshadingPolicy` + check; wire the `noshading_opaque_forms` setting. No rendering change. | Medium |
+| **S5b-0** ✅ | Data and domain: `Form.noshadingOpacity` (hidden), colour keyframe flag + `FormProperties` runtime value, `PoseTransform` field (copy / lerp / equals / serialize), `ModelGroup` + `BOBJBone` + `Model#applyPose`; `NoshadingPolicy` + check; wire the `noshading_opaque_forms` setting. No rendering change. | Medium |
 | **S5b-1** | UI and languages: general form panel toggle, colour keyframe and transform keyframe toggles, pose editor toggle with "apply to children / category"; three strings (en_us and es_es written; the others reuse the 2.2 translations). | Medium |
 | **S5b-2** | Post-composite queue + depth spike: `PostCompositeQueue`, the second flush hook, the BBS-program runner, and the depth source chosen after a short in-game check; a debug-only test draw. No form uses it yet. | **Extra** |
 | **S5b-3** | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
@@ -260,8 +260,16 @@ Where it lives in 2.2 (to be re-organised, not copied):
 | Iris versions inject the hand differently | One injection point in one adapter; the gate stays in `BBSRendering`. |
 | Data format growth in films | Same keys and defaults as 2.2; the flag is only written when true. |
 
-### 17.6 Open points for the user
+### 17.6 Decisions taken
 
-1. Per-limb noshading and all form types: the plan stages ModelForm (form + limbs) first and flats later; Label, Shape and Framebuffer are not planned. Agree?
-2. The colour keyframe as the carrier of the form flag (as 2.2) rather than a new property. Agree?
-3. Depth after composite: do the spike (S5b-2) first and choose between the stash and depth test off from what it shows?
+1. **All form types, form and limbs:** the same set as 2.2 (Model with limbs, Billboard, Extruded, Block, Item, Structure; Label, Shape and Framebuffer are added at the end of S5b-4 with the same two lines).
+2. **The colour keyframe carries the form flag**, as in 2.2.
+3. **Depth after composite:** the user does not want the spike now, and the hidden 2.2 depth track/property (removed for its bugs) is **out of scope** and is not ported. What S5b-2 needs is only the scene depth for occlusion of the noshading draws, which is internal and invisible to the user. Without the spike the plan is: implement the **minimal stash** (option a, the approach 2.2 shipped for this queue) in one isolated adapter class, with a single switch to fall back to depth test off (option b) if it misbehaves in a test.
+
+## 18. S5b-0 implementation notes ✅
+
+- **Data (same keys and defaults as 2.2, so 2.2 films keep working):** `Form.noshadingOpacity` (hidden `ValueBoolean "noshading_opacity"`, never edited as a property); `Keyframe#isNoshadingOpacity` with key `noshading_opacity` (written only when true, reset on read, copied by `copy` and `copyOverExtra`); `FormProperties` syncs the form runtime flag from the **colour track** keyframe (true and false, and cleared when no keyframe applies, for the form track and for `.../color` body part tracks); `PoseTransform.noshadingOpacity` (identity, the three lerps at 0.5, equals, hash, copy, add as OR, serialization only when true); `ModelGroup.noshadingOpacity` (reset), `Model#applyPose` and `BOBJBone` + `BOBJModel#applyPose` carry it to the bones.
+- **Domain:** `NoshadingPolicy#needsPostComposite(alpha, flag, allowOpaque, irisWorld, shadowPass)` (2.2 rules: flag, Iris world pass, never in the shadow pass, alpha above the minimum, and 100 % only if `noshading_opaque_forms` allows it) and `effectiveFlag(form, anyLimb)`. The setting is read by the renderer helper in S5b-3, which passes it as `allowOpaque`.
+- **Check:** `tools/checks/NoshadingCheck.java` (`python tools/check_noshading.py`, needs `compileJava`; its classpath also takes the Minecraft common jar for `MapType`) covers the policy and the pose flag (equals, copy, add, lerp, serialization): ALL OK.
+- **Differences from 2.2 on purpose:** 3.0 has no paint/glow fields in `PoseTransform` and no pose merge in `FormProperties`, so only the flag is added there; the pose-track merge of the flag happens through `PoseTransform#add`. No rendering or UI changed.
+- **Verified:** `compileJava` and `compileClientJava` pass; both checks ALL OK; not run in game.

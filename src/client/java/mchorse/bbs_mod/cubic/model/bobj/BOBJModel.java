@@ -145,6 +145,7 @@ public class BOBJModel implements IModel
                 bone.transform.lerp(Transform.DEFAULT, transform.fix);
             }
 
+            bone.noshadingOpacity = transform.noshadingOpacity;
             // TODO: bone.lighting = transform.lighting;
             // TODO: bone.color.copy(transform.color);
             bone.transform.translate.add(transform.translate);
