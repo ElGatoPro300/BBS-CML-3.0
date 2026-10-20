@@ -110,6 +110,13 @@ public class SoftOpacityCheck
         check(SoftFacePolicy.decide(false, true, false) == SoftFaceMode.TWO_SIDED, "no shaders, culling off shows back faces");
         check(SoftFacePolicy.decide(false, false, true) == SoftFaceMode.ONE_SIDED, "no shaders, culling on");
 
+        /* Face key: comparable with a model root distance, pulled toward the camera by the bias. */
+        double direct = SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 0D);
+
+        check(near(direct, 100D), "face straight ahead is at distance 10");
+        check(near(SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 0.5D), 9.5D * 9.5D), "bias pulls toward the camera");
+        check(SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 20D) == 0D, "bias never passes the camera");
+
         System.out.println(failures == 0 ? "ALL OK" : failures + " failures");
     }
 }

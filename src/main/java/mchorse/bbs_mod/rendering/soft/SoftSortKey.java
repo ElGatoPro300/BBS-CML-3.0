@@ -51,6 +51,41 @@ public record SoftSortKey(double renderDepth, double distanceSq, int tieBreak)
      */
     public static double faceLookDepth(double[] o, double[] u, double[] v, double[] c, double[] l)
     {
+        double[] hit = faceHit(o, u, v, c, l);
+
+        return lookDepth(hit[0], hit[1], hit[2], c[0], c[1], c[2], l[0], l[1], l[2]);
+    }
+
+    /**
+     * Squared distance from the camera to the same face point as
+     * {@link #faceLookDepth}, pulled {@code nearBias} toward the camera so a
+     * soft mesh nearly coplanar with the face is drawn before it. Unlike the
+     * look depth it is comparable with the key of a model root, so a billboard
+     * and a model sort against each other.
+     */
+    public static double faceDistanceSq(double[] o, double[] u, double[] v, double[] c, double[] l, double nearBias)
+    {
+        double[] hit = faceHit(o, u, v, c, l);
+        double dx = hit[0] - c[0];
+        double dy = hit[1] - c[1];
+        double dz = hit[2] - c[2];
+        double length = Math.sqrt(lengthSq(dx, dy, dz));
+
+        if (length > 1.0E-6D)
+        {
+            double scale = Math.max(0D, length - nearBias) / length;
+
+            dx *= scale;
+            dy *= scale;
+            dz *= scale;
+        }
+
+        return lengthSq(dx, dy, dz);
+    }
+
+    /** The point of the face the look ray reaches, clamped to the face. */
+    private static double[] faceHit(double[] o, double[] u, double[] v, double[] c, double[] l)
+    {
         double[] normal = cross(u, v);
         double denominator = dot(normal, l);
         double s;
@@ -75,12 +110,7 @@ public record SoftSortKey(double renderDepth, double distanceSq, int tieBreak)
         s = clamp01(s);
         t = clamp01(t);
 
-        return lookDepth(
-            o[0] + u[0] * s + v[0] * t,
-            o[1] + u[1] * s + v[1] * t,
-            o[2] + u[2] * s + v[2] * t,
-            c[0], c[1], c[2], l[0], l[1], l[2]
-        );
+        return new double[] {o[0] + u[0] * s + v[0] * t, o[1] + u[1] * s + v[1] * t, o[2] + u[2] * s + v[2] * t};
     }
 
     private static double project(double[] point, double[] edge)

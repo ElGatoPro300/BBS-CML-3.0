@@ -1,0 +1,93 @@
+package mchorse.bbs_mod.client.rendering.soft;
+
+import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import org.lwjgl.opengl.GL11;
+
+import java.util.function.DoubleSupplier;
+
+/**
+ * Soft queue entry point for forms that are one self-contained draw (a
+ * billboard, an extruded texture, ...): the draw is replayed with the textures
+ * and culling it had when it was submitted, and anything else it needs (shader,
+ * lightmap, blend) it sets itself, as it does live.
+ */
+public final class SoftFlatDraw
+{
+    private SoftFlatDraw()
+    {}
+
+    /**
+     * @param distanceSq the squared eye-space distance used for sorting, only asked for when the draw is queued
+     * @param draw       the whole draw; it must not depend on state the caller changes after returning
+     * @return {@code true} if the draw was queued and must not be drawn live
+     */
+    public static boolean tryDefer(float alpha, boolean ui, boolean picking, boolean depthWrite, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDefer(alpha, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        SoftDrawSpec spec = new SoftDrawSpec(
+            SoftSortKey.of(0D, distanceSq.getAsDouble()),
+            depthWrite && SoftOpacityPolicy.writesDepth(alpha),
+            SoftOpacityPolicy.flushesAfterFluids(alpha)
+        );
+
+        soft.getQueue().submit(spec, () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
+    /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
+    public static double eyeDistanceSq(MatrixStack stack)
+    {
+        Vector3f position = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix()).getTranslation(new Vector3f());
+
+        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+    }
+
+    private static void replay(SoftTextureState textures, boolean cull, Runnable draw)
+    {
+        boolean previousCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        textures.apply();
+        setCull(cull);
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            setCull(previousCull);
+        }
+    }
+
+    private static void setCull(boolean enabled)
+    {
+        if (enabled)
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
+        }
+    }
+}

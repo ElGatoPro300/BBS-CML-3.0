@@ -5,6 +5,8 @@ import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
+import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
@@ -51,8 +53,6 @@ import java.util.function.Supplier;
  */
 public final class ModelFormSoftDraw
 {
-    private static final int TEXTURE_SLOTS = 12;
-
     /**
      * @param mesh  builds the mesh draw, called when a draw is queued (or drawn live) so it can snapshot what
      *              the form states change; it is replayed later with the model in its pose of now
@@ -89,7 +89,7 @@ public final class ModelFormSoftDraw
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         Replay replay = this.replayOf(model, stack);
-        SoftSortKey key = SoftSortKey.of(0D, this.eyeDistanceSq(stack));
+        SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(stack));
         Runnable draw = mesh.get();
 
         queue.submit(SoftDrawSpec.forAlpha(alpha, key), () -> pose.during(() -> replay.run(draw)));
@@ -177,7 +177,7 @@ public final class ModelFormSoftDraw
         Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
         Map<String, Double> distances = new HashMap<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
-        double fallback = this.eyeDistanceSq(stack);
+        double fallback = SoftFlatDraw.eyeDistanceSq(stack);
 
         CubicRenderer.collectPivotFrames(cubic, wanted, frames, null);
 
@@ -200,33 +200,17 @@ public final class ModelFormSoftDraw
         return distances;
     }
 
-    /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
-    private double eyeDistanceSq(MatrixStack stack)
-    {
-        Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(stack.peek().getPositionMatrix());
-        Vector3f position = eye.getTranslation(new Vector3f());
-
-        return SoftSortKey.lengthSq(position.x, position.y, position.z);
-    }
-
     private Replay replayOf(ModelInstance model, MatrixStack stack)
     {
-        int[] textures = new int[TEXTURE_SLOTS];
-
-        for (int i = 0; i < TEXTURE_SLOTS; i++)
-        {
-            textures[i] = RenderSystem.getShaderTexture(i);
-        }
-
         boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
         SoftFaceMode faces = SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling);
         boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
 
-        return new Replay(textures, faces, flip);
+        return new Replay(SoftTextureState.capture(), faces, flip);
     }
 
     /** What the live path had set when it would have drawn: textures, faces, lightmap and overlay. */
-    private record Replay(int[] textures, SoftFaceMode faces, boolean flipWinding)
+    private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding)
     {
         private void run(Runnable mesh)
         {
@@ -253,10 +237,7 @@ public final class ModelFormSoftDraw
 
         private void prepare()
         {
-            for (int i = 0; i < this.textures.length; i++)
-            {
-                RenderSystem.setShaderTexture(i, this.textures[i]);
-            }
+            this.textures.apply();
 
             MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
             MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
