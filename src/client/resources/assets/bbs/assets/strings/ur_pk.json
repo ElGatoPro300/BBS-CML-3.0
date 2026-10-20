@@ -1378,6 +1378,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "جھکڑ کی رفتار",
     "bbs.ui.forms.editors.model.pose": "پوز",
     "bbs.ui.forms.editors.model.title": "ماڈل",
+    "bbs.ui.forms.editors.noshading_shaders": "کوئی شیڈنگ نہیں (شیڈر)",
     "bbs.ui.forms.editors.structure.fluid": "رینڈر سیال",
     "bbs.ui.forms.editors.structure.hitbox": "ٹھوس ہٹ باکس",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "ماڈل بلاک پر فعال ہونے پر، ساخت کے بلاکس سے مماثل ٹھوس تصادم خانہ بناتا ہے۔",

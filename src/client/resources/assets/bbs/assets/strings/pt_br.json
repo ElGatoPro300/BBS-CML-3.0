@@ -1378,6 +1378,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Velocidade de rajadas",
     "bbs.ui.forms.editors.model.pose": "Pose",
     "bbs.ui.forms.editors.model.title": "Modelo",
+    "bbs.ui.forms.editors.noshading_shaders": "Sem sombreamento (shaders)",
     "bbs.ui.forms.editors.structure.fluid": "Renderizar fluidos",
     "bbs.ui.forms.editors.structure.hitbox": "Hitbox sólido",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Quando ativo em um Bloco Modelo, cria uma caixa de colisão sólida correspondente aos blocos da estrutura.",

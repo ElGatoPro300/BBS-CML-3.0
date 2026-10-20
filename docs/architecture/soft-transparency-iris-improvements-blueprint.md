@@ -245,7 +245,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 | Phase | Content | Reasoning |
 |---|---|---|
 | **S5b-0** ✅ | Data and domain: `Form.noshadingOpacity` (hidden), colour keyframe flag + `FormProperties` runtime value, `PoseTransform` field (copy / lerp / equals / serialize), `ModelGroup` + `BOBJBone` + `Model#applyPose`; `NoshadingPolicy` + check; wire the `noshading_opaque_forms` setting. No rendering change. | Medium |
-| **S5b-1** | UI and languages: general form panel toggle, colour keyframe and transform keyframe toggles, pose editor toggle with "apply to children / category"; three strings (en_us and es_es written; the others reuse the 2.2 translations). | Medium |
+| **S5b-1** ✅ | UI and languages: general form panel toggle, colour keyframe and transform keyframe toggles, pose editor toggle with "apply to children / category"; three strings (en_us and es_es written; the others reuse the 2.2 translations). | Medium |
 | **S5b-2** | Post-composite queue + depth spike: `PostCompositeQueue`, the second flush hook, the BBS-program runner, and the depth source chosen after a short in-game check; a debug-only test draw. No form uses it yet. | **Extra** |
 | **S5b-3** | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
 | **S5b-4** | Billboard, Extruded, Block, Item, Structure through the noshading variant of `SoftFlatDraw`. | Medium |
@@ -273,3 +273,11 @@ Where it lives in 2.2 (to be re-organised, not copied):
 - **Check:** `tools/checks/NoshadingCheck.java` (`python tools/check_noshading.py`, needs `compileJava`; its classpath also takes the Minecraft common jar for `MapType`) covers the policy and the pose flag (equals, copy, add, lerp, serialization): ALL OK.
 - **Differences from 2.2 on purpose:** 3.0 has no paint/glow fields in `PoseTransform` and no pose merge in `FormProperties`, so only the flag is added there; the pose-track merge of the flag happens through `PoseTransform#add`. No rendering or UI changed.
 - **Verified:** `compileJava` and `compileClientJava` pass; both checks ALL OK; not run in game.
+
+## 19. S5b-1 implementation notes ✅
+
+- **Where the toggle is** (label "No shading (shaders)", one tooltip): the general form panel (`UIGeneralFormPanel`, edits the hidden `Form.noshadingOpacity`); the **colour keyframe** of a form track (new `UIFormColorKeyframeFactory`, registered as a property factory for the property name `color`, applies to the selected keyframes like the other keyframe controls); the **limb** keyframe (`UIPoseTransformKeyframeFactory`, under colour and lighting, hidden for mob forms like them); and the **pose editor** (`UIPoseEditor`, under colour and lighting, with the "apply to children" context menu; `UIModelPoseEditor` and `UIPoseKeyframeFactory` override `setNoshadingOpacity` for undo and keyframe editing exactly like lighting).
+- **Property factories made safer:** `UIKeyframeFactory#createPanel` now falls back to the type factory when a property factory declines a keyframe (the `color` factory only takes `Color` keyframes, so another property that happens to be named `color` keeps its old panel).
+- **Languages:** `noshading_shaders` reuses the 2.2 project translation in the 20 languages that had it (`az_az` falls back to English); the tooltip is written for `en_us` and `es_es` only, because the 2.2 text promised a redraw "after paint overlays", which does not exist in 3.0; the other languages show the English tooltip. `organize_lang.py` run; `--parity` reports only these intended gaps (plus the S0 master keys).
+- **Not done:** the toggles have no visible effect yet (S5b-3 and S5b-4); `UITransformKeyframeFactory` (plain transforms) has no toggle because 3.0 limb tracks use the pose transform factory.
+- **Verified:** `compileClientJava` passes, no unused imports; not run in game. Test: toggle in the general panel, in a colour keyframe (select two keyframes and toggle), in a limb keyframe and in the pose editor (apply to children); save, reload and undo.

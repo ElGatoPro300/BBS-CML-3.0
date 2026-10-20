@@ -1378,6 +1378,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "돌풍 속도",
     "bbs.ui.forms.editors.model.pose": "포즈",
     "bbs.ui.forms.editors.model.title": "모델",
+    "bbs.ui.forms.editors.noshading_shaders": "음영 없음(셰이더)",
     "bbs.ui.forms.editors.structure.fluid": "렌더링 유체",
     "bbs.ui.forms.editors.structure.hitbox": "견고한 히트박스",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "모델 블록에서 활성화되면 구조의 블록과 일치하는 견고한 충돌 상자를 만듭니다.",

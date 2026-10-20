@@ -26,6 +26,7 @@ public class UIGeneralFormPanel extends UIFormPanel
     public UITextbox trackName;
     public UIToggle lighting;
     public UIToggle shaderShadow;
+    public UIToggle noShading;
     public UITrackpad uiScale;
     public UITextbox name;
     public UIPropTransform transform;
@@ -68,6 +69,8 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.lighting = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_LIGHTING, (b) -> this.form.lighting.set(b.getValue() ? 1F : 0F));
         this.lighting.tooltip(UIKeys.FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP);
         this.shaderShadow = new UIToggle(UIKeys.FORMS_EDITORS_GENERAL_SHADER_SHADOW, (b) -> this.form.shaderShadow.set(b.getValue()));
+        this.noShading = new UIToggle(UIKeys.FORMS_EDITORS_NOSHADING_SHADERS, (b) -> this.form.noshadingOpacity.set(b.getValue()));
+        this.noShading.tooltip(UIKeys.FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP);
         this.uiScale = new UITrackpad((v) -> this.form.uiScale.set(v.floatValue()));
         this.uiScale.limit(0.01D, 100D);
         this.name = new UITextbox(120, (t) -> this.form.name.set(t));
@@ -103,7 +106,8 @@ public class UIGeneralFormPanel extends UIFormPanel
             UI.label(UIKeys.FORMS_EDITORS_GENERAL_UI_SCALE),
             this.uiScale,
             this.lighting,
-            this.shaderShadow
+            this.shaderShadow,
+            this.noShading
         );
         this.displaySection = new UISection(UIKeys.FORMS_EDITORS_GENERAL, displayContent);
 
@@ -158,6 +162,7 @@ public class UIGeneralFormPanel extends UIFormPanel
         this.trackName.setText(form.trackName.get());
         this.lighting.setValue(form.lighting.get() > 0F);
         this.shaderShadow.setValue(form.shaderShadow.get());
+        this.noShading.setValue(form.noshadingOpacity.get());
         this.uiScale.setValue(form.uiScale.get());
         this.name.setText(form.name.get());
         this.transform.setTransform(form.transform.get());

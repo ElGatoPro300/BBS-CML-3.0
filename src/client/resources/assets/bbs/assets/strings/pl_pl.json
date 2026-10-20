@@ -1378,6 +1378,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Prędkość porywów",
     "bbs.ui.forms.editors.model.pose": "Poza",
     "bbs.ui.forms.editors.model.title": "Model",
+    "bbs.ui.forms.editors.noshading_shaders": "Brak cieniowania (shadery)",
     "bbs.ui.forms.editors.structure.fluid": "Renderuj płyny",
     "bbs.ui.forms.editors.structure.hitbox": "Solidny hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Gdy jest aktywny w bloku modelu, tworzy solidną skrzynkę kolizyjną pasującą do bloków konstrukcji.",

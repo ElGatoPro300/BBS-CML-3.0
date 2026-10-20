@@ -71,6 +71,15 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         register(KeyframeFactories.ACTIONS_CONFIG, UIActionsConfigKeyframeFactory::new);
         register(KeyframeFactories.SHAPE_KEYS, UIShapeKeysKeyframeFactory::new);
         register(KeyframeFactories.PARTICLE_SETTINGS, UIParticleSettingsKeyframeFactory::new);
+
+        /* The colour track of a form carries the no shading flag. */
+        registerProperty("color", UIKeyframeFactory::createFormColor);
+    }
+
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    private static UIKeyframeFactory createFormColor(Keyframe keyframe, UIKeyframes editor)
+    {
+        return keyframe.getFactory() == KeyframeFactories.COLOR ? new UIFormColorKeyframeFactory(keyframe, editor) : null;
     }
 
     public static <T> void register(IKeyframeFactory<T> clazz, IUIKeyframeFactoryFactory<T> factory)
@@ -101,6 +110,12 @@ public abstract class UIKeyframeFactory <T> extends UIElement
         }
 
         UIKeyframeFactory uiEditor = factory == null ? null : factory.create(keyframe, editor);
+
+        /* A property factory may decline a keyframe of another type that shares the property name. */
+        if (uiEditor == null && FACTORIES.get(keyframe.getFactory()) != null)
+        {
+            uiEditor = FACTORIES.get(keyframe.getFactory()).create(keyframe, editor);
+        }
 
         if (uiEditor != null)
         {

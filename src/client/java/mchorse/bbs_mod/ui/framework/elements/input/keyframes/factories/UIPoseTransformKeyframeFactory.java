@@ -30,6 +30,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    public UIToggle noShading;
     public UIPropTransform transform;
 
     public UIPoseTransformKeyframeFactory(Keyframe<PoseTransform> keyframe, UIKeyframes editor)
@@ -73,6 +74,17 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.lighting.h(UIConstants.CONTROL_HEIGHT);
         this.lighting.setValue(keyframe.getValue().lighting == 0F);
 
+        this.noShading = new UIToggle(UIKeys.FORMS_EDITORS_NOSHADING_SHADERS, (b) ->
+        {
+            if (this.transform.getTransform() instanceof PoseTransform)
+            {
+                UIPoseTransforms.apply(editor, keyframe, (poseT) -> poseT.noshadingOpacity = b.getValue());
+            }
+        });
+        this.noShading.tooltip(UIKeys.FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP);
+        this.noShading.h(UIConstants.CONTROL_HEIGHT);
+        this.noShading.setValue(keyframe.getValue().noshadingOpacity);
+
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
 
@@ -81,6 +93,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         if (!mob)
         {
             this.scroll.add(UI.row(this.color, this.lighting));
+            this.scroll.add(this.noShading.marginTop(4));
         }
 
         this.scroll.add(this.transform.marginTop(4));

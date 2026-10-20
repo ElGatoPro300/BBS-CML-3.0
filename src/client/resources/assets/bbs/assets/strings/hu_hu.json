@@ -1378,6 +1378,7 @@
     "bbs.ui.forms.editors.model.physics.wind_turbulence_speed": "Széllökések sebessége",
     "bbs.ui.forms.editors.model.pose": "Póz",
     "bbs.ui.forms.editors.model.title": "Modell",
+    "bbs.ui.forms.editors.noshading_shaders": "Nincs árnyékolás (árnyékolók)",
     "bbs.ui.forms.editors.structure.fluid": "Rendeljen folyadékokat",
     "bbs.ui.forms.editors.structure.hitbox": "Szilárd hitbox",
     "bbs.ui.forms.editors.structure.hitbox-tooltip": "Ha aktív egy modellblokkon, egy tömör ütközési dobozt épít fel, amely illeszkedik a szerkezet blokkjaihoz.",

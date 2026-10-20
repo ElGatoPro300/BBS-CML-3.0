@@ -40,6 +40,7 @@ public class UIPoseEditor extends UIElement
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    public UIToggle noShading;
     public UIPropTransform transform;
 
     private String group = "";
@@ -97,13 +98,23 @@ public class UIPoseEditor extends UIElement
                 this.applyChildren((p) -> this.setLighting(p, this.lighting.getValue()));
             });
         });
+        this.noShading = new UIToggle(UIKeys.FORMS_EDITORS_NOSHADING_SHADERS, (b) -> this.applyNoshadingToSelection(b.getValue()));
+        this.noShading.tooltip(UIKeys.FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP);
+        this.noShading.h(UIConstants.CONTROL_HEIGHT);
+        this.noShading.context((menu) ->
+        {
+            menu.action(Icons.DOWNLOAD, UIKeys.POSE_CONTEXT_APPLY, () ->
+            {
+                this.applyChildren((p) -> this.setNoshadingOpacity(p, this.noShading.getValue()));
+            });
+        });
         this.transform = this.createTransformEditor();
         this.transform.setModel();
 
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.transform.marginTop(4));
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.noShading.marginTop(4), this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -209,6 +220,7 @@ public class UIPoseEditor extends UIElement
         this.fix.setVisible(hasBones);
         this.color.setVisible(hasBones);
         this.lighting.setVisible(hasBones);
+        this.noShading.setVisible(hasBones);
         this.transform.setVisible(hasBones);
 
         List<String> list = this.groups.getList();
@@ -305,6 +317,7 @@ public class UIPoseEditor extends UIElement
             this.fix.setValue(0F);
             this.color.setColor(Colors.WHITE);
             this.lighting.setValue(false);
+            this.noShading.setValue(false);
             this.transform.setTransform(null);
 
             return;
@@ -319,6 +332,7 @@ public class UIPoseEditor extends UIElement
         this.fix.setValue(poseTransform.fix);
         this.color.setColor(poseTransform.color.getARGBColor());
         this.lighting.setValue(poseTransform.lighting == 0F);
+        this.noShading.setValue(poseTransform.noshadingOpacity);
         this.transform.setTransform(poseTransform);
     }
 
@@ -378,6 +392,12 @@ public class UIPoseEditor extends UIElement
         this.lighting.setValue(value);
     }
 
+    private void applyNoshadingToSelection(boolean value)
+    {
+        this.forEachSelectedPose((pt) -> this.setNoshadingOpacity(pt, value));
+        this.noShading.setValue(value);
+    }
+
     private void toggleFix()
     {
         if (this.groups.getCurrent().isEmpty())
@@ -403,5 +423,10 @@ public class UIPoseEditor extends UIElement
     protected void setLighting(PoseTransform poseTransform, boolean value)
     {
         poseTransform.lighting = value ? 0F : 1F;
+    }
+
+    protected void setNoshadingOpacity(PoseTransform poseTransform, boolean value)
+    {
+        poseTransform.noshadingOpacity = value;
     }
 }
