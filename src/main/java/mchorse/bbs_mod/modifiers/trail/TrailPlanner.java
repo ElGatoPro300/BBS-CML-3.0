@@ -42,7 +42,9 @@ public final class TrailPlanner
     /** Opacity of a copy at {@code u} (0 newest, 1 oldest) along the curve, between 1 and the minimum. */
     public static double opacity(TrailSettings settings, double u)
     {
-        IInterp interp = Interpolations.MAP.getOrDefault(settings.interpolation(), Interpolations.LINEAR);
+        IInterp interp = settings.opacityCurve() != null
+            ? settings.opacityCurve()
+            : Interpolations.MAP.getOrDefault(settings.interpolation(), Interpolations.LINEAR);
         double curve = interp.interpolate(0D, 1D, clamp(u));
         double min = clamp(settings.minOpacity());
 
@@ -138,7 +140,7 @@ public final class TrailPlanner
         boolean visible = exists && time >= first;
         double ramp = settings.distanceSpacing() || settings.fadeIn() <= 0D
             ? (visible ? 1D : 0D)
-            : clamp((time - first) / settings.fadeIn());
+            : TrailTransition.shape(settings.entryCurve(), (time - first) / settings.fadeIn());
         double transition = frozen
             ? TrailTransition.factor(now - target, copies * settings.stampSpacing(), settings.transition(), settings.entryCurve(), settings.exitCurve())
             : 1D;

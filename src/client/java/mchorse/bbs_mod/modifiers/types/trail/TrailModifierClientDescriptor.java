@@ -72,6 +72,10 @@ public class TrailModifierClientDescriptor implements IModifierClientDescriptor
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION;
             case "enabled_transition":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION;
+            case "min_distance":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE;
+            case "distance_fade":
+                return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE;
             case "time_density":
                 return UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY;
             default:

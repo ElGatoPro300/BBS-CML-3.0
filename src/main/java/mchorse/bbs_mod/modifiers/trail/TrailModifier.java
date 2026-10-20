@@ -10,7 +10,6 @@ import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
 import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
-import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
@@ -36,7 +35,10 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     public final ValueFloat delay = new ValueFloat("delay", 2F, 0F, 10000F);
     /** Opacity of the last copy. */
     public final ValueFloat minOpacity = new ValueFloat("min_opacity", 0.1F, 0F, 1F);
-    public final ValueString interpolation = new ValueString("interpolation", "linear");
+    /** The opacity along the copies: an interpolation with arguments, or the keyframed curve when its flag is on. */
+    public final Interpolation fadeCurve = new Interpolation("fade_curve", Interpolations.MAP);
+    public final ValueBoolean fadeCurveKeyed = new ValueBoolean("fade_curve_keyed", false);
+    public final KeyframeChannel<Double> fadeCurveChannel = new KeyframeChannel<>("fade_curve_channel", KeyframeFactories.DOUBLE);
     /** The oldest copies are the most opaque. */
     public final ValueBoolean reverseOpacity = new ValueBoolean("reverse_opacity", false);
     /** Freeze mode: copies are snapshots (animatable, held between keys). */
@@ -88,7 +90,9 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.copies);
         this.add(this.delay);
         this.add(this.minOpacity);
-        this.add(this.interpolation);
+        this.add(this.fadeCurve);
+        this.add(this.fadeCurveKeyed);
+        this.add(this.fadeCurveChannel);
         this.add(this.reverseOpacity);
         this.add(this.freeze);
         this.add(this.freezeInterval);
@@ -114,6 +118,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         this.add(this.transitionInChannel);
         this.add(this.transitionOutChannel);
 
+        this.fadeCurveChannel.insert(0, 0D);
+        this.fadeCurveChannel.insert((float) TrailTransitionCurve.CHANNEL_WIDTH, 1D);
         this.transitionInChannel.insert(0, 0D);
         this.transitionInChannel.insert((float) TrailTransitionCurve.CHANNEL_WIDTH, 1D);
         this.transitionOutChannel.insert(0, 0D);
@@ -150,7 +156,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             Math.max(0, copies),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "delay", tick, this.delay.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_opacity", tick, this.minOpacity.get()),
-            this.interpolation.get(),
+            this.fadeCurve.getKey(),
             ModifierParamResolver.resolveBooleanHost(keyContext, maps, id, "reverse_opacity", tick, this.reverseOpacity.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "freeze_interval", tick, this.freezeInterval.get()),
             this.anchor.get(),
@@ -163,6 +169,8 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "transition", tick, this.transition.get()),
             TrailTransitionCurve.of(this.transitionIn, this.transitionInKeyed.get() ? this.transitionInChannel : null),
             TrailTransitionCurve.of(this.transitionOut, this.transitionOutKeyed.get() ? this.transitionOutChannel : null)
+        ).withOpacityCurve(
+            TrailTransitionCurve.of(this.fadeCurve, this.fadeCurveKeyed.get() ? this.fadeCurveChannel : null)
         ).withThreshold(new TrailThreshold(
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "min_distance", tick, this.minDistance.get()),
             ModifierParamResolver.resolveFloatHost(keyContext, maps, id, "distance_fade", tick, this.distanceFade.get()),
@@ -264,7 +272,7 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         double offset = instance.index() * this.delay.get();
         double alpha = TrailPlanner.opacity(
             new TrailSettings(
-                copies, this.delay.get(), this.minOpacity.get(), this.interpolation.get(),
+                copies, this.delay.get(), this.minOpacity.get(), this.fadeCurve.getKey(),
                 this.reverseOpacity.get(), this.freezeInterval.get(), this.anchor.get(), this.shadows.get(), this.fadeIn.get()
             ),
             (double) instance.index() / copies

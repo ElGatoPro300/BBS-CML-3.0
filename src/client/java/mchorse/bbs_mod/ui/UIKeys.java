@@ -887,6 +887,13 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_LIVE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.live");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.context");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_VALUES = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.values");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRAVEL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.travel");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.min_distance");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.min_distance_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.distance_fade");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.distance_fade_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL = L10n.lang("bbs.ui.forms.editors.modifiers.trail.hide_when_still");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.trail.hide_when_still_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_missing");

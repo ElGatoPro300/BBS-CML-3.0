@@ -24,7 +24,8 @@ The Modifiers timeline lists modifiers in evaluation order. A modifier receives 
 | Spacing | **Time** (copies lag behind in ticks) or **Distance** (copies are spaced by the path the form travels, see section 2.1). |
 | Delay | Ticks each copy lags behind the previous one (animatable; Time spacing). |
 | Time density | Rate the past is read at, 1 = normal (animatable). Key it below 1 for slow motion so the copies spread out smoothly. |
-| Min opacity / Fade curve / Reverse opacity | Opacity of the last copy, the curve along the copies (linear by default), and whether the oldest copies are the most opaque (animatable except the curve). |
+| Min opacity / Fade curve / Reverse opacity | Opacity of the last copy, the curve along the copies, and whether the oldest copies are the most opaque. The curve is any interpolation (with its arguments) or, with **Keyframes**, a drawn curve; linear by default. |
+| Minimum travel: Minimum distance / Distance fade / Hide when still | Copies show only after the form has moved **Minimum distance** blocks of path away from them (0 = off) and reach full opacity over **Distance fade** blocks, shaped by the entry curve (the exit curve while they hide again). With **Hide when still** on they hide again when the form stops; off, once the form has moved that far from the start they stay. Works in Time spacing; needs a film or a live entity (the editor preview has no path). The three are also instance variables (`threshold.*`). |
 | Fade in | Ticks a copy takes to appear when it has no past yet (animatable). Copies without enough past stay hidden, then fade in. |
 | Freeze mode / interval | Copies are snapshots taken every *interval* ticks, kept where they were taken and fading with age. The switch is animatable: each copy uses the value active at the instant it represents. |
 | Anchor | Where a frozen copy sits: World, Follow position, Follow all. |

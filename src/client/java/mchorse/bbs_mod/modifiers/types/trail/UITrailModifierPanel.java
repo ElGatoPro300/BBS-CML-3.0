@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
+import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -17,14 +18,12 @@ import mchorse.bbs_mod.ui.framework.elements.context.UIInterpolationContextMenu;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIOverlay;
 import mchorse.bbs_mod.ui.framework.tooltips.InterpolationTooltip;
-import mchorse.bbs_mod.ui.utils.InterpolationUtils;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.utils.Direction;
-import mchorse.bbs_mod.utils.interps.IInterp;
+import mchorse.bbs_mod.utils.interps.Interpolation;
 import mchorse.bbs_mod.utils.interps.Interpolations;
+import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import java.util.ArrayList;
-import java.util.List;
 import java.util.function.BiConsumer;
 
 /**
@@ -49,7 +48,11 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UIToggle exitKeyed;
     public final UITrackpad delay;
     public final UITrackpad minOpacity;
-    public final UICirculate interpolation;
+    public final UIButton fadeCurve;
+    public final UIToggle fadeKeyed;
+    public final UITrackpad minDistance;
+    public final UITrackpad distanceFade;
+    public final UIToggle hideWhenStill;
     public final UIToggle reverseOpacity;
     public final UIToggle freeze;
     public final UITrackpad freezeInterval;
@@ -58,8 +61,6 @@ public class UITrailModifierPanel extends UIModifierPanel
     public final UITrackpad fadeIn;
     public final UIToggle propagate;
     public final UIToggle laterUseCopyTime;
-
-    private final List<String> interpolationKeys = new ArrayList<>();
 
     private TrailModifier trail;
     private UIElement delayRow;
@@ -71,6 +72,7 @@ public class UITrailModifierPanel extends UIModifierPanel
     private UISection opacitySection;
     private UISection freezeSection;
     private UISection transitionSection;
+    private UISection travelSection;
 
     public UITrailModifierPanel()
     {
@@ -158,19 +160,26 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.minOpacity = this.floatTrackpad("min_opacity", (t, v) -> t.minOpacity.set(v));
         this.minOpacity.limit(0D, 1D);
 
-        this.interpolation = new UICirculate((b) ->
+        this.fadeCurve = new UIButton(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, (b) -> this.editFade());
+        this.fadeCurve.tooltip(new InterpolationTooltip(0F, 0.5F, () -> this.trail == null ? Interpolations.LINEAR : this.trail.fadeCurve));
+        this.fadeKeyed = new UIToggle(UIKeys.CAMERA_PANELS_KEYFRAMES, false, (b) ->
         {
             if (this.trail != null)
             {
-                this.trail.interpolation.set(this.interpolationKeys.get(b.getValue()));
+                this.trail.fadeCurveKeyed.set(b.getValue());
             }
         });
 
-        for (IInterp interp : Interpolations.MAP.values())
-        {
-            this.interpolationKeys.add(interp.getKey());
-            this.interpolation.addLabel(InterpolationUtils.getName(interp));
-        }
+        this.minDistance = this.floatTrackpad("min_distance", (t, v) -> t.minDistance.set(v));
+        this.minDistance.limit(0D);
+        this.minDistance.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE_TOOLTIP, Direction.BOTTOM);
+
+        this.distanceFade = this.floatTrackpad("distance_fade", (t, v) -> t.distanceFade.set(v));
+        this.distanceFade.limit(0D);
+        this.distanceFade.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE_TOOLTIP, Direction.BOTTOM);
+
+        this.hideWhenStill = this.plainToggle(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL, (t, v) -> t.hideWhenStill.set(v));
+        this.hideWhenStill.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_HIDE_WHEN_STILL_TOOLTIP);
 
         this.reverseOpacity = this.boolToggle(
             UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_REVERSE_OPACITY, "reverse_opacity", (t, v) -> t.reverseOpacity.set(v)
@@ -280,9 +289,15 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.opacitySection = UIModifierSections.section(
             "trail.opacity", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY, true,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY, this.minOpacity),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, this.interpolation),
+            UI.row(4, this.fadeCurve, this.fadeKeyed),
             this.reverseOpacity,
             UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn)
+        );
+        this.travelSection = UIModifierSections.section(
+            "trail.travel", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRAVEL, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_DISTANCE, this.minDistance),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE_FADE, this.distanceFade),
+            this.hideWhenStill
         );
         this.freezeSection = UIModifierSections.section("trail.freeze", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE, true);
         this.transitionSection = UIModifierSections.section(
@@ -295,6 +310,7 @@ public class UITrailModifierPanel extends UIModifierPanel
 
         this.addTypeControl(this.copiesSection);
         this.addTypeControl(this.opacitySection);
+        this.addTypeControl(this.travelSection);
         this.addTypeControl(this.freezeSection);
         this.addTypeControl(this.transitionSection);
         this.rebuildSpacingSections();
@@ -318,7 +334,10 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.copies.setValue(this.trail.copies.get());
         this.delay.setValue(this.readFloat("delay", this.trail.delay.get()));
         this.minOpacity.setValue(this.readFloat("min_opacity", this.trail.minOpacity.get()));
-        this.interpolation.setValue(Math.max(0, this.interpolationKeys.indexOf(this.trail.interpolation.get())));
+        this.fadeKeyed.setValue(this.trail.fadeCurveKeyed.get());
+        this.minDistance.setValue(this.readFloat("min_distance", this.trail.minDistance.get()));
+        this.distanceFade.setValue(this.readFloat("distance_fade", this.trail.distanceFade.get()));
+        this.hideWhenStill.setValue(this.trail.hideWhenStill.get());
         this.reverseOpacity.setValue(this.readBoolean("reverse_opacity", this.trail.reverseOpacity.get()));
         this.freeze.setValue(this.readBoolean("freeze", this.trail.freeze.get()));
         this.freezeInterval.setValue(this.readFloat("freeze_interval", this.trail.freezeInterval.get()));
@@ -339,29 +358,47 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.rebuildSpacingSections();
     }
 
-    /** Opens the interpolation menu of a curve, or the keyframe editor when the curve is keyframed. */
     private void editCurve(boolean entry)
+    {
+        if (this.trail != null)
+        {
+            this.openCurve(
+                entry ? UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY : UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT,
+                entry ? this.trail.transitionIn : this.trail.transitionOut,
+                entry ? this.trail.transitionInKeyed : this.trail.transitionOutKeyed,
+                entry ? this.trail.transitionInChannel : this.trail.transitionOutChannel
+            );
+        }
+    }
+
+    private void editFade()
+    {
+        if (this.trail != null)
+        {
+            this.openCurve(
+                UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, this.trail.fadeCurve, this.trail.fadeCurveKeyed, this.trail.fadeCurveChannel
+            );
+        }
+    }
+
+    /** Opens the interpolation menu of a curve, or the keyframe editor when the curve is keyframed. */
+    private void openCurve(IKey title, Interpolation interpolation, ValueBoolean keyed, KeyframeChannel<Double> channel)
     {
         UIContext context = this.getContext();
 
-        if (this.trail == null || context == null)
+        if (context == null)
         {
             return;
         }
 
-        boolean keyed = entry ? this.trail.transitionInKeyed.get() : this.trail.transitionOutKeyed.get();
-
-        if (!keyed)
+        if (!keyed.get())
         {
-            context.replaceContextMenu(new UIInterpolationContextMenu(entry ? this.trail.transitionIn : this.trail.transitionOut));
+            context.replaceContextMenu(new UIInterpolationContextMenu(interpolation));
 
             return;
         }
 
-        UITransitionCurvePanel panel = new UITransitionCurvePanel(
-            entry ? UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_ENTRY : UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION_EXIT,
-            entry ? this.trail.transitionInChannel : this.trail.transitionOutChannel
-        );
+        UITransitionCurvePanel panel = new UITransitionCurvePanel(title, channel);
 
         UIOverlay.addOverlay(context, panel, 420, 260);
         panel.fit();

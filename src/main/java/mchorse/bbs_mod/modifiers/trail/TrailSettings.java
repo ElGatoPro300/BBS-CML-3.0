@@ -22,6 +22,7 @@ import mchorse.bbs_mod.utils.interps.Interpolations;
  * @param transition     axis units fixed copies take to enter and to leave (0 = off)
  * @param entryCurve     curve of the entry progress
  * @param exitCurve      curve of the exit progress
+ * @param opacityCurve  curve of the opacity along the copies, or {@code null} to use {@code interpolation}
  * @param threshold      minimum travel before copies show ({@link TrailThreshold#OFF} for none)
  * @param master         factor on the opacity of every copy (the fade after the Trail is enabled or disabled; 1 = steady)
  */
@@ -42,12 +43,40 @@ public record TrailSettings(
     IInterp entryCurve,
     IInterp exitCurve,
     double master,
-    TrailThreshold threshold
+    TrailThreshold threshold,
+    IInterp opacityCurve
 )
 {
     public static final double DEFAULT_LOOKBACK = 200D;
 
     public static final TrailSettings DEFAULT = new TrailSettings(4, 2D, 0.1D, "linear", false, 10D, 0, false, 4D);
+
+    /** The opacity along the copies follows the named interpolation. */
+    public TrailSettings(
+        int copies,
+        double delay,
+        double minOpacity,
+        String interpolation,
+        boolean reverseOpacity,
+        double freezeInterval,
+        int anchor,
+        boolean shadows,
+        double fadeIn,
+        boolean distanceSpacing,
+        double distance,
+        double lookback,
+        double transition,
+        IInterp entryCurve,
+        IInterp exitCurve,
+        double master,
+        TrailThreshold threshold
+    )
+    {
+        this(
+            copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn,
+            distanceSpacing, distance, lookback, transition, entryCurve, exitCurve, master, threshold, null
+        );
+    }
 
     /** No minimum travel (the threshold is off). */
     public TrailSettings(
@@ -71,7 +100,7 @@ public record TrailSettings(
     {
         this(
             copies, delay, minOpacity, interpolation, reverseOpacity, freezeInterval, anchor, shadows, fadeIn,
-            distanceSpacing, distance, lookback, transition, entryCurve, exitCurve, master, TrailThreshold.OFF
+            distanceSpacing, distance, lookback, transition, entryCurve, exitCurve, master, TrailThreshold.OFF, null
         );
     }
 
@@ -143,7 +172,7 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold
+            this.anchor, this.shadows, this.fadeIn, false, 1D, DEFAULT_LOOKBACK, this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, this.opacityCurve
         );
     }
 
@@ -152,7 +181,7 @@ public record TrailSettings(
     {
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
-            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit, this.master, this.threshold
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback, length, entry, exit, this.master, this.threshold, this.opacityCurve
         );
     }
 
@@ -162,7 +191,7 @@ public record TrailSettings(
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
             this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
-            this.transition, this.entryCurve, this.exitCurve, factor, this.threshold
+            this.transition, this.entryCurve, this.exitCurve, factor, this.threshold, this.opacityCurve
         );
     }
 
@@ -172,7 +201,17 @@ public record TrailSettings(
         return new TrailSettings(
             this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
             this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
-            this.transition, this.entryCurve, this.exitCurve, this.master, value
+            this.transition, this.entryCurve, this.exitCurve, this.master, value, this.opacityCurve
+        );
+    }
+
+    /** The same settings with the curve that gives each copy its opacity along the trail. */
+    public TrailSettings withOpacityCurve(IInterp curve)
+    {
+        return new TrailSettings(
+            this.copies, this.delay, this.minOpacity, this.interpolation, this.reverseOpacity, this.freezeInterval,
+            this.anchor, this.shadows, this.fadeIn, this.distanceSpacing, this.distance, this.lookback,
+            this.transition, this.entryCurve, this.exitCurve, this.master, this.threshold, curve
         );
     }
 
