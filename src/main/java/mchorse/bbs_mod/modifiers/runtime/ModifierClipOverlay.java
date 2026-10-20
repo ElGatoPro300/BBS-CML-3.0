@@ -2,6 +2,9 @@ package mchorse.bbs_mod.modifiers.runtime;
 
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -190,87 +193,99 @@ public final class ModifierClipOverlay
 
         ModifierRuleHost.prepare(maps, ModifierKeyframeContext.FILM_CLIP, filmTick, stack.getAllTyped());
 
+        ModifierEnv env = new ModifierEnv(filmTick, ModifierKeyframeContext.FILM_CLIP, maps, InstanceContext.ROOT);
+
         for (Modifier modifier : stack.getAllTyped())
         {
-            if (!(modifier instanceof ShakeModifier shake))
+            if (modifier instanceof IChannelModifier effect)
+            {
+                total += (float) effect.clipTrackDelta(clipUid, trackId, env);
+            }
+        }
+
+        return total;
+    }
+
+    /** The Shake's contribution to a numeric channel of a clip: its clip-track bindings aimed at it (Clip scope only). */
+    public static double shakeClipDelta(ShakeModifier shake, String clipUid, String trackId, ModifierEnv env)
+    {
+        ModifierKeyframeMaps maps = env.maps();
+        float filmTick = env.tick();
+        double total = 0D;
+
+        if (shake.targetFilter.getScope() != ModifierScope.CLIP)
+        {
+            return 0D;
+        }
+
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
+            shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick
+        );
+
+        if (sample == null)
+        {
+            return 0D;
+        }
+
+        String instanceId = shake.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+        {
+            if (binding.getKind() != ModifierReplayBindingKind.CLIP_NUMERIC_TRACK)
             {
                 continue;
             }
 
-            if (shake.targetFilter.getScope() != ModifierScope.CLIP)
+            if (!clipUid.equals(binding.clipId.get()))
             {
                 continue;
             }
 
-            ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, ModifierKeyframeContext.FILM_CLIP, maps, filmTick
+            if (!ModifierClipBindingEligibility.matchesTrack(binding.targetPath.get(), trackId))
+            {
+                continue;
+            }
+
+            Set<String> selected = binding.channels.get();
+
+            if (selected == null || selected.isEmpty())
+            {
+                continue;
+            }
+
+            if (!selected.contains(KeyframeOverlayChannels.SCALAR)
+                && !selected.contains(trackId))
+            {
+                continue;
+            }
+
+            String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
+                ? KeyframeOverlayChannels.SCALAR
+                : trackId;
+            float weight = resolveChannelWeight(
+                binding, maps, instanceId, bank, filmTick, weightChannel
             );
 
-            if (sample == null)
+            if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
             {
                 continue;
             }
 
-            String instanceId = shake.instanceId.get();
-            ModifierKeyframeBank bank = maps == null
-                ? ModifierKeyframeBank.COMPACT
-                : maps.getActiveBank(instanceId);
+            float phaseExtra = ModifierPhaseExtras.resolveBinding(
+                ModifierKeyframeContext.FILM_CLIP,
+                maps,
+                instanceId,
+                binding.bindingId.get(),
+                filmTick
+            );
+            ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
 
-            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-            {
-                if (binding.getKind() != ModifierReplayBindingKind.CLIP_NUMERIC_TRACK)
-                {
-                    continue;
-                }
-
-                if (!clipUid.equals(binding.clipId.get()))
-                {
-                    continue;
-                }
-
-                if (!ModifierClipBindingEligibility.matchesTrack(binding.targetPath.get(), trackId))
-                {
-                    continue;
-                }
-
-                Set<String> selected = binding.channels.get();
-
-                if (selected == null || selected.isEmpty())
-                {
-                    continue;
-                }
-
-                if (!selected.contains(KeyframeOverlayChannels.SCALAR)
-                    && !selected.contains(trackId))
-                {
-                    continue;
-                }
-
-                String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
-                    ? KeyframeOverlayChannels.SCALAR
-                    : trackId;
-                float weight = resolveChannelWeight(
-                    binding, maps, instanceId, bank, filmTick, weightChannel
-                );
-
-                if (weight <= ModifierChannelOverlay.APPLY_EPSILON)
-                {
-                    continue;
-                }
-
-                float phaseExtra = ModifierPhaseExtras.resolveBinding(
-                    ModifierKeyframeContext.FILM_CLIP,
-                    maps,
-                    instanceId,
-                    binding.bindingId.get(),
-                    filmTick
-                );
-                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-
-                total += ModifierChannelOverlay.scaledDelta(
-                    local.scalarWave(), local.strength, weight
-                );
-            }
+            total += ModifierChannelOverlay.scaledDelta(
+                local.scalarWave(), local.strength, weight
+            );
         }
 
         return total;

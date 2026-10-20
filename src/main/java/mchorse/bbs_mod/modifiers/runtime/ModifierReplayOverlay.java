@@ -5,6 +5,9 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.IChannelModifier;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -324,6 +327,42 @@ public final class ModifierReplayOverlay
         }
     }
 
+    /** The Shake's part of the form-property overlay: its form-value and numeric bindings. */
+    public static void applyShakeProperties(ShakeModifier shake, Form form, ModifierEnv env)
+    {
+        ModifierKeyframeContext context = env.keyContext();
+        ModifierKeyframeMaps maps = env.maps();
+        float tick = env.tick();
+
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
+            shake, context, maps, tick
+        );
+
+        if (sample == null)
+        {
+            return;
+        }
+
+        String instanceId = shake.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+        {
+            ModifierReplayBindingKind kind = binding.getKind();
+
+            if (kind != ModifierReplayBindingKind.NUMERIC_TRACK
+                && kind != ModifierReplayBindingKind.FORM_VALUE)
+            {
+                /* Pose bindings apply via ModifierPosePlayback. */
+                continue;
+            }
+
+            applyNumericBinding(form, binding, sample, context, maps, instanceId, bank, tick);
+        }
+    }
+
     private static void walkPropertyStack(
         Form form,
         List<Modifier> stack,
@@ -332,39 +371,13 @@ public final class ModifierReplayOverlay
         float tick
     )
     {
+        ModifierEnv env = new ModifierEnv(tick, context, maps, form.modifierPlayback.getInstance());
+
         for (Modifier modifier : stack)
         {
-            if (!(modifier instanceof ShakeModifier shake))
+            if (modifier instanceof IChannelModifier effect)
             {
-                continue;
-            }
-
-            ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick
-            );
-
-            if (sample == null)
-            {
-                continue;
-            }
-
-            String instanceId = shake.instanceId.get();
-            ModifierKeyframeBank bank = maps == null
-                ? ModifierKeyframeBank.COMPACT
-                : maps.getActiveBank(instanceId);
-
-            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-            {
-                ModifierReplayBindingKind kind = binding.getKind();
-
-                if (kind != ModifierReplayBindingKind.NUMERIC_TRACK
-                    && kind != ModifierReplayBindingKind.FORM_VALUE)
-                {
-                    /* Pose bindings apply via ModifierPosePlayback. */
-                    continue;
-                }
-
-                applyNumericBinding(form, binding, sample, context, maps, instanceId, bank, tick);
+                effect.overlayFormProperties(form, env);
             }
         }
     }
@@ -549,6 +562,77 @@ public final class ModifierReplayOverlay
         return false;
     }
 
+    /** The Shake's contribution to a numeric replay track: its numeric-track bindings aimed at it. */
+    public static double shakeTrackDelta(ShakeModifier shake, String trackId, ModifierEnv env)
+    {
+        ModifierKeyframeContext context = env.keyContext();
+        ModifierKeyframeMaps maps = env.maps();
+        float tick = env.tick();
+        double total = 0D;
+
+        ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
+            shake, context, maps, tick
+        );
+
+        if (sample == null)
+        {
+            return 0D;
+        }
+
+        String instanceId = shake.instanceId.get();
+        ModifierKeyframeBank bank = maps == null
+            ? ModifierKeyframeBank.COMPACT
+            : maps.getActiveBank(instanceId);
+
+        for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+        {
+            if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
+            {
+                continue;
+            }
+
+            if (!trackId.equals(binding.targetPath.get()))
+            {
+                continue;
+            }
+
+            Set<String> selected = binding.channels.get();
+
+            if (selected == null || selected.isEmpty())
+            {
+                continue;
+            }
+
+            if (!selected.contains(KeyframeOverlayChannels.SCALAR) && !selected.contains(trackId))
+            {
+                continue;
+            }
+
+            String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
+                ? KeyframeOverlayChannels.SCALAR
+                : trackId;
+            float weight = resolveChannelWeight(
+                binding, context, maps, instanceId, bank, tick, weightChannel
+            );
+
+            if (weight <= APPLY_EPSILON)
+            {
+                continue;
+            }
+
+            float phaseExtra = ModifierPhaseExtras.resolveBinding(
+                context, maps, instanceId, binding.bindingId.get(), tick
+            );
+            ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
+
+            total += ModifierChannelOverlay.scaledDelta(
+                local.scalarWave(), local.strength, weight
+            );
+        }
+
+        return total;
+    }
+
     private static void walkNumericTrackDeltas(
         String trackId,
         List<Modifier> stack,
@@ -563,71 +647,13 @@ public final class ModifierReplayOverlay
             return;
         }
 
+        ModifierEnv env = new ModifierEnv(tick, context, maps, InstanceContext.ROOT);
+
         for (Modifier modifier : stack)
         {
-            if (!(modifier instanceof ShakeModifier shake))
+            if (modifier instanceof IChannelModifier effect)
             {
-                continue;
-            }
-
-            ModifierReplayShakeSample sample = ModifierReplayShakeSample.resolve(
-                shake, context, maps, tick
-            );
-
-            if (sample == null)
-            {
-                continue;
-            }
-
-            String instanceId = shake.instanceId.get();
-            ModifierKeyframeBank bank = maps == null
-                ? ModifierKeyframeBank.COMPACT
-                : maps.getActiveBank(instanceId);
-
-            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
-            {
-                if (binding.getKind() != ModifierReplayBindingKind.NUMERIC_TRACK)
-                {
-                    continue;
-                }
-
-                if (!trackId.equals(binding.targetPath.get()))
-                {
-                    continue;
-                }
-
-                Set<String> selected = binding.channels.get();
-
-                if (selected == null || selected.isEmpty())
-                {
-                    continue;
-                }
-
-                if (!selected.contains(KeyframeOverlayChannels.SCALAR) && !selected.contains(trackId))
-                {
-                    continue;
-                }
-
-                String weightChannel = selected.contains(KeyframeOverlayChannels.SCALAR)
-                    ? KeyframeOverlayChannels.SCALAR
-                    : trackId;
-                float weight = resolveChannelWeight(
-                    binding, context, maps, instanceId, bank, tick, weightChannel
-                );
-
-                if (weight <= APPLY_EPSILON)
-                {
-                    continue;
-                }
-
-                float phaseExtra = ModifierPhaseExtras.resolveBinding(
-                    context, maps, instanceId, binding.bindingId.get(), tick
-                );
-                ModifierReplayShakeSample local = sample.withPhaseExtra(phaseExtra);
-
-                total[0] += ModifierChannelOverlay.scaledDelta(
-                    local.scalarWave(), local.strength, weight
-                );
+                total[0] += (float) effect.replayTrackDelta(trackId, env);
             }
         }
     }

@@ -1,17 +1,32 @@
 package mchorse.bbs_mod.modifiers.effects;
 
+import mchorse.bbs_mod.forms.forms.Form;
+
 /**
- * Capability of a modifier that adds to numeric replay or clip channels (the
- * position, angles and form properties of a replay, the channels of a clip).
- * The overlay walks run it in stack order and sum the deltas. The exact shape
- * may be refined in the phase that moves the Shake onto it.
+ * Capability of a modifier that adds to replay or clip channels. The overlay
+ * walks run it, in stack order, for whichever of the three overlays they are
+ * computing; a modifier implements the ones it takes part in (the others keep
+ * their default and contribute nothing).
  */
 public interface IChannelModifier
 {
+    /** Overlays the runtime values of the form's properties (replay form-value bindings). */
+    default void overlayFormProperties(Form form, ModifierEnv env)
+    {
+    }
+
     /**
-     * @param channelId the channel, as the overlay names it
-     * @param base      the value before this modifier
-     * @return the amount this modifier adds (0 for none)
+     * What this modifier adds to a numeric replay track (position, angles,
+     * sticks); the walk sums the answers of the stack.
      */
-    double channelDelta(String channelId, double base, ModifierEnv env);
+    default double replayTrackDelta(String trackId, ModifierEnv env)
+    {
+        return 0D;
+    }
+
+    /** What this modifier adds to a numeric channel of a clip. */
+    default double clipTrackDelta(String clipUid, String trackId, ModifierEnv env)
+    {
+        return 0D;
+    }
 }
