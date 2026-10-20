@@ -208,3 +208,60 @@ Without shaders (Fancy and Fabulous) and with Iris (at least Complementary and B
 - **Fix made:** the two-sided face replay (S3) used to wrap the whole mesh draw, so a soft model with colour effects would have run the offscreen grade and the glow capture **twice** (double halo, double cost). The face passes now wrap only the geometry (`ModelFormSoftDraw.MeshDraw#wrap`, applied inside the colour pass); the effects run once.
 - **S5b, not done: noshading.** In 2.2 "No Shading" is a whole feature that does not exist in 3.0: the form property `noshadingOpacity` (general form panel toggle), the per-limb `PoseTransform.noshadingOpacity` (pose editor and film limb keyframes, serialization, BOBJ bones), the `noshading_opaque_forms` setting behaviour, and a renderer path that draws the form with the BBS model shader instead of the pack lighting in the Iris world pass (`needsIrisNoshadingOpacityDeferral`). It is a data-format and UI feature of its own, not a part of transparency sorting, so it is held back until it is decided how it should look in 3.0 (see the open question). The `noshading_opaque_forms` setting added in S0 stays inert until then.
 - **Verified:** compiles; not run in game. Test: a soft model with a paint, a glow and a grade effect (Iris on and off): one halo (not two), colours as the opaque form, two-sided shells still correct.
+
+
+## 17. S5b plan — "No Shading" (not implemented; awaiting sign-off)
+
+### 17.1 What it is in 2.2
+
+An opt-in switch that makes a form (or a limb) look **unlit by the shader pack**: no pack lighting, no pack shadows, "vanilla unshaded" colours. It only matters **with Iris**: without shaders the BBS model shader already draws unlit. Under Iris the form is **withheld from the pack gbuffer pass** and redrawn **after the pack has composed the frame**, with the BBS model shader (`BBSShaders::getModel`) instead of the pack entity program (`needsIrisNoshadingOpacityDeferral`: Iris world pass, not the shadow pass, alpha > 0.001, and either `noshading_opaque_forms` is on or the alpha is below 100 %).
+
+Where it lives in 2.2 (to be re-organised, not copied):
+
+| Piece | 2.2 location |
+|---|---|
+| Form flag `noshadingOpacity` (hidden `ValueBoolean "noshading_opacity"`) | `Form`; set at runtime from the **colour keyframe** flag (`Keyframe#isNoshadingOpacity`, key `noshading_opacity`) in `FormProperties` |
+| Limb flag | `PoseTransform.noshadingOpacity` (copy, lerp at 0.5, equals, serialize), `ModelGroup`, `BOBJBone`, `Model#applyPose`, `FormProperties` pose merge |
+| UI | toggle in `UIGeneralFormPanel`, the colour keyframe factory, `UITransformKeyframeFactory` and `UIPoseEditor` (with an "apply to children / category" context menu); three strings in 22 languages |
+| Gate | `BBSRendering#needsIrisNoshadingOpacityDeferral` + setting `noshading_opaque_forms` |
+| Render | each renderer builds a deferred draw and calls `ModelVAORenderer.submitDeferredTranslucentModel`; a **paint-overlay queue** is flushed before the hand is rendered (Iris, after composite) and at world render end, with identity model-view, captured matrices, the BBS model shader, blend, depth test and a **depth sync/stash** (`syncPaintOverlayDepth`, `stashIrisOpaqueDepthForPaint`, about 400 lines in `ShaderOpacityPatch`) because the composited framebuffer has no usable scene depth |
+| Per limb | `limbOnlySoft` also triggers for a noshading limb: only that bone goes to the BBS queue, the other soft bones stay on the Iris post-deferred path |
+
+### 17.2 What 3.0 has today and what is missing
+
+- Has: `BBSShaders.getModel()`, `BBSRendering.isIrisShadersEnabled()` / `isIrisShadowPass()`, the soft queue and its per-bone machinery (S1–S4), the inert setting `noshading_opaque_forms`. (The billboard / extruded `shading` property is a different, unrelated switch.)
+- Missing: the form flag and its colour-keyframe carrier, the limb flag, the UI, the languages, the post-composite queue, the depth source after composite, and the renderer paths. There is no paint-overlay queue in 3.0 (its colour effects are drawn in the model pass), so the post-composite queue is **new infrastructure**.
+
+### 17.3 Design
+
+- **N-D1 One flag, one policy.** A pure domain `NoshadingPolicy`: `needsPostComposite(alpha, formFlag, anyBoneFlag, allowOpaque, irisWorldPass, shadowPass)`, the 2.2 rules, unit-tested like the soft policy.
+- **N-D2 A second queue, same shape.** `PostCompositeQueue` (adapter, owned by `SoftTransparency`) reuses `SoftBatch`, `SoftSortOrder` and `SoftEntryRunner`; only the **flush point** and the **program** differ. `SoftFlushScheduler` gets a second hook: Iris, after the pack composite and before the hand (the injection 2.2 uses in `GameRenderer`), plus the world-end safety net.
+- **N-D3 The depth question (the real risk).** After the pack composite the main framebuffer depth is not the scene depth. Options: (a) a minimal stash of Iris opaque depth taken when translucents begin, owned by an adapter class with no static state; (b) depth test off and accept wrong occlusion; (c) ask Iris for its depth texture through `IrisUtils`. Decided after a short in-game spike; (a) is the expected answer.
+- **N-D4 Staged renderers.** ModelForm first (form flag, then per limb), then Billboard / Extruded / Block / Item / Structure through a noshading variant of `SoftFlatDraw`. Label, Shape and Framebuffer later.
+- **N-D5 No migration, same data keys** as 2.2 (`noshading_opacity` in the form, the colour keyframe and the pose transform), so 2.2 films keep working.
+
+### 17.4 Phases
+
+| Phase | Content | Reasoning |
+|---|---|---|
+| **S5b-0** | Data and domain: `Form.noshadingOpacity` (hidden), colour keyframe flag + `FormProperties` runtime value, `PoseTransform` field (copy / lerp / equals / serialize), `ModelGroup` + `BOBJBone` + `Model#applyPose`; `NoshadingPolicy` + check; wire the `noshading_opaque_forms` setting. No rendering change. | Medium |
+| **S5b-1** | UI and languages: general form panel toggle, colour keyframe and transform keyframe toggles, pose editor toggle with "apply to children / category"; three strings (en_us and es_es written; the others reuse the 2.2 translations). | Medium |
+| **S5b-2** | Post-composite queue + depth spike: `PostCompositeQueue`, the second flush hook, the BBS-program runner, and the depth source chosen after a short in-game check; a debug-only test draw. No form uses it yet. | **Extra** |
+| **S5b-3** | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
+| **S5b-4** | Billboard, Extruded, Block, Item, Structure through the noshading variant of `SoftFlatDraw`. | Medium |
+| **S5b-5** | Docs, checklist, 2.2 film compatibility check. | Low |
+
+### 17.5 Risks
+
+| Risk | Mitigation |
+|---|---|
+| Depth after composite (occlusion, z-fighting of thin meshes) | The S5b-2 spike decides before any form uses the queue; thin flats keep depth test off as in 2.2. |
+| Fog: the BBS shader needs the enqueue-time fog | `SoftFogSnapshot` already captures it; the BBS shader fog handling is checked in the spike. |
+| Iris versions inject the hand differently | One injection point in one adapter; the gate stays in `BBSRendering`. |
+| Data format growth in films | Same keys and defaults as 2.2; the flag is only written when true. |
+
+### 17.6 Open points for the user
+
+1. Per-limb noshading and all form types: the plan stages ModelForm (form + limbs) first and flats later; Label, Shape and Framebuffer are not planned. Agree?
+2. The colour keyframe as the carrier of the form flag (as 2.2) rather than a new property. Agree?
+3. Depth after composite: do the spike (S5b-2) first and choose between the stash and depth test off from what it shows?
