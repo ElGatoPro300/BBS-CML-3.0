@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeBank;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -9,6 +11,9 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeResolver;
 import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.math.ModifierMathBuilder;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -88,6 +93,26 @@ final class RuleRuntime
             }
         }
 
+        Map<String, Double> instanceDefaults = new LinkedHashMap<>();
+
+        for (Modifier modifier : ordered)
+        {
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            if (type == null)
+            {
+                continue;
+            }
+
+            for (ExposedVariable variable : ExposedVariableRegistry.INSTANCE.variablesOf(type))
+            {
+                if (variable.isWritable() && instanceDefaults.putIfAbsent(variable.id(), variable.defaultValue()) == null)
+                {
+                    key.append('i').append(variable.id()).append(';');
+                }
+            }
+        }
+
         String signature = key.toString();
 
         if (signature.equals(this.signature))
@@ -97,6 +122,15 @@ final class RuleRuntime
 
         this.signature = signature;
         this.builder = new ModifierMathBuilder();
+        this.builder.setInstanceNames(
+            (id) -> instanceDefaults.containsKey(id) || TrailLimbVariable.isLimbId(id),
+            (id) ->
+            {
+                TrailLimbVariable.Parsed limb = TrailLimbVariable.parse(id);
+
+                return limb != null ? TrailLimbVariable.defaultValue(limb.kindIndex()) : instanceDefaults.getOrDefault(id, 0D);
+            }
+        );
         this.formulas.clear();
         this.bindings.clear();
 
@@ -127,6 +161,7 @@ final class RuleRuntime
     {
         this.values.clear();
         this.builder.setInstance(context, tick);
+        this.builder.setInstanceValues(context);
         this.builder.setRandom(ModifierMathBuilder.instanceRandom(
             self.instanceId.get().hashCode(), context.getIndex(), (int) Math.floor(tick)
         ));

@@ -8,7 +8,9 @@ import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Interpolations;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Decides, for one tick, which instances a Trail draws and what each one shows:
@@ -154,7 +156,9 @@ public final class TrailPlanner
             value(base, overrides, generator, TrailVariables.PIVOT_Y),
             value(base, overrides, generator, TrailVariables.PIVOT_Z)
         );
-        InstanceContext context = InstanceContext.builder(parent, k, count)
+        Map<String, Double> limbValues = new LinkedHashMap<>();
+        TrailLimbDeltas limbs = TrailLimbDeltas.read(overrides, generator, limbValues);
+        InstanceContext.Builder builder = InstanceContext.builder(parent, k, count)
             .timeOffset(finalDelay)
             .alpha(finalAlpha)
             .set(TrailVariables.OPACITY.id(), opacity)
@@ -172,11 +176,17 @@ public final class TrailPlanner
             .set(TrailVariables.ROTATE_Z.id(), rotation.z())
             .set(TrailVariables.PIVOT_X.id(), rotation.pivotX())
             .set(TrailVariables.PIVOT_Y.id(), rotation.pivotY())
-            .set(TrailVariables.PIVOT_Z.id(), rotation.pivotZ())
-            .build();
+            .set(TrailVariables.PIVOT_Z.id(), rotation.pivotZ());
+
+        for (Map.Entry<String, Double> entry : limbValues.entrySet())
+        {
+            builder.set(entry.getKey(), entry.getValue());
+        }
+
+        InstanceContext context = builder.build();
 
         return new TrailInstance(
-            k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation
+            k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation, limbs
         );
     }
 

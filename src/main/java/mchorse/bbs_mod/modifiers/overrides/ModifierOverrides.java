@@ -76,6 +76,23 @@ public final class ModifierOverrides
         return true;
     }
 
+    /** Ids of the numeric targets of {@code owner} that start with {@code prefix}, in the order they were first set. */
+    public List<String> ids(String owner, String prefix)
+    {
+        String start = key(owner, prefix);
+        List<String> ids = new ArrayList<>();
+
+        for (String key : this.entries.keySet())
+        {
+            if (key.startsWith(start))
+            {
+                ids.add(key.substring(owner.length() + 1));
+            }
+        }
+
+        return ids;
+    }
+
     public boolean hasSet(String owner, String id)
     {
         return this.sets.containsKey(key(owner, id));

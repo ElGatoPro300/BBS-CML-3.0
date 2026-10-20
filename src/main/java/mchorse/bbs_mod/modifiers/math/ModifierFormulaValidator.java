@@ -131,7 +131,7 @@ final class ModifierFormulaValidator
                 return new ModifierFormula.Error("Unknown function '" + name + "'", start, matcher.end());
             }
 
-            if (!call && !builder.variables.containsKey(name))
+            if (!call && !builder.hasVariable(name))
             {
                 return new ModifierFormula.Error("Unknown variable '" + name + "'", start, matcher.end());
             }

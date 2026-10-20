@@ -14,6 +14,7 @@ import java.util.List;
  * @param alpha   final opacity (curve, rules and fade-in applied)
  * @param anchor  index of the {@link TrailAnchor} (frozen copies)
  * @param context the instance context the modifiers after the Trail see
+ * @param limbs    per-bone transform changes of the copy ({@link TrailLimbDeltas#NONE} for none)
  * @param rotation rotation and pivot of the copy ({@link TrailRotation#NONE} for none)
  * @param ages    ticks each Trail of the nesting (outermost first) moved this instance back; empty for a single Trail
  */
@@ -33,7 +34,8 @@ public record TrailInstance(
     double scaleZ,
     InstanceContext context,
     List<Double> ages,
-    TrailRotation rotation
+    TrailRotation rotation,
+    TrailLimbDeltas limbs
 )
 {
     public TrailInstance(
@@ -53,7 +55,7 @@ public record TrailInstance(
         InstanceContext context
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of(), TrailRotation.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of(), TrailRotation.NONE, TrailLimbDeltas.NONE);
     }
 
     public TrailInstance(
@@ -74,7 +76,29 @@ public record TrailInstance(
         List<Double> ages
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, TrailRotation.NONE);
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, TrailRotation.NONE, TrailLimbDeltas.NONE);
+    }
+
+    public TrailInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages,
+        TrailRotation rotation
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, rotation, TrailLimbDeltas.NONE);
     }
 
     /** Whether the copy needs a rotation, scale or pivot on top of its position. */

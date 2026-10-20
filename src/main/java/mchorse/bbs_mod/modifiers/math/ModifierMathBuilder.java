@@ -4,7 +4,11 @@ import mchorse.bbs_mod.math.MathBuilder;
 import mchorse.bbs_mod.math.Variable;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.function.Predicate;
+import java.util.function.ToDoubleFunction;
 import java.util.regex.Pattern;
 
 /**
@@ -48,6 +52,12 @@ public class ModifierMathBuilder extends MathBuilder
     private final Variable outerCount = this.register(OUTER_COUNT);
     private final Variable outerT = this.register(OUTER_T);
     private final Variable depth = this.register(DEPTH);
+
+    /* Instance variables of the host's generators (var.opacity, var.limb.<bone>...): created when a formula names them. */
+    private final Map<String, Variable> instanceVariables = new LinkedHashMap<>();
+    private Predicate<String> instanceNames = (id) -> false;
+    private ToDoubleFunction<String> instanceDefaults = (id) -> 0D;
+    private InstanceContext currentInstance;
 
     public ModifierMathBuilder()
     {
@@ -121,6 +131,62 @@ public class ModifierMathBuilder extends MathBuilder
         this.outerT.set(has ? outer.getT() : 0D);
         this.tick.set(tick);
         this.copyTime.set(context.copyTime(tick));
+    }
+
+    /**
+     * Makes the instance variables of a host readable in formulas as
+     * {@code var.<id>}. Only names the formula uses are created.
+     *
+     * @param isInstance whether an id (without {@code var.}) is an instance variable
+     * @param defaultOf  value of an id when the instance has none set
+     */
+    public void setInstanceNames(Predicate<String> isInstance, ToDoubleFunction<String> defaultOf)
+    {
+        this.instanceNames = isInstance;
+        this.instanceDefaults = defaultOf;
+    }
+
+    /** Loads the values the instance carries (a missing one reads its default). */
+    public void setInstanceValues(InstanceContext context)
+    {
+        this.currentInstance = context;
+
+        for (Map.Entry<String, Variable> entry : this.instanceVariables.entrySet())
+        {
+            entry.getValue().set(context.get(entry.getKey(), this.instanceDefaults.applyAsDouble(entry.getKey())));
+        }
+    }
+
+    @Override
+    protected Variable getVariable(String name)
+    {
+        Variable variable = super.getVariable(name);
+
+        if (variable != null || !name.startsWith("var."))
+        {
+            return variable;
+        }
+
+        String id = name.substring(4);
+
+        if (!this.instanceNames.test(id))
+        {
+            return null;
+        }
+
+        variable = this.register(name);
+        this.instanceVariables.put(id, variable);
+        double fallback = this.instanceDefaults.applyAsDouble(id);
+
+        variable.set(this.currentInstance == null ? fallback : this.currentInstance.get(id, fallback));
+
+        return variable;
+    }
+
+    /** Whether a formula may name the variable (created on demand for instance variables). */
+    public boolean hasVariable(String name)
+    {
+        return this.getVariable(name) != null;
     }
 
     public void setTick(double tick)
