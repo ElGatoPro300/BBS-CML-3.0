@@ -1,6 +1,6 @@
 # Soft transparency and Iris improvements — port blueprint (2.2 → 3.0)
 
-> **Status:** **Signed off; S0 ✅, S1 ✅, S2 ✅, S3 ✅, S4a ✅, S4b ✅, S4c ✅, S5 ✅ (colour effects)**, S5b (noshading), S6, S7 pending. Phases **S0–S7**.
+> **Status:** **Signed off; S0 ✅, S1 ✅, S2 ✅, S3 ✅, S4a ✅, S4b ✅, S4c ✅, S5 ✅, S5b ✅ (S5b-0 to S5b-5)**, **S6 and S7 pending**. Phases **S0–S7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris gates, hygiene only), [master_color_masks_plan.md](master_color_masks_plan.md) (paint / glow / tint / grade passes and their Iris deferral), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (Trail copies), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (rows "Shader / opacity / gamma world prefs" and "Soft transparency backfaces / noshading opaque").
 > Functional spec (2.2, read only): `docs/SOFT_OPACITY_FLAT_FORMS.md`, `SOFT_LIMB_BONE_SORT.md`, `LIMB_TRANSPARENCY.md`, `SOFT_OPACITY_FABULOUS.md` and `utils/iris/ShaderOpacityPatch.java` in BBS-CML-EDITION.
 
@@ -249,7 +249,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 | **S5b-2** ✅ | Post-composite queue + depth spike: `PostCompositeQueue`, the second flush hook, the BBS-program runner, and the depth source chosen after a short in-game check; a debug-only test draw. No form uses it yet. | **Extra** |
 | **S5b-3** ✅ | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
 | **S5b-4** ✅ | Billboard, Extruded, Block, Item, Structure through the noshading variant of `SoftFlatDraw`. | Medium |
-| **S5b-5** | Docs, checklist, 2.2 film compatibility check. | Low |
+| **S5b-5** ✅ | Docs, checklist, 2.2 film compatibility check. | Low |
 
 ### 17.5 Risks
 
@@ -260,7 +260,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 | Iris versions inject the hand differently | One injection point in one adapter; the gate stays in `BBSRendering`. |
 | Data format growth in films | Same keys and defaults as 2.2; the flag is only written when true. |
 
-### 17.6 Decisions taken
+### 17.6 Decisions taken (all of S5b implemented; see sections 18 to 23)
 
 1. **All form types, form and limbs:** the same set as 2.2 (Model with limbs, Billboard, Extruded, Block, Item, Structure; Label, Shape and Framebuffer are added at the end of S5b-4 with the same two lines).
 2. **The colour keyframe carries the form flag**, as in 2.2.
@@ -312,3 +312,36 @@ Where it lives in 2.2 (to be re-organised, not copied):
 - **Order:** No shading takes precedence over the soft queue for the same form.
 - **Not done, on purpose:** **Label** (text provider, decision S-D10 for the soft queue as well) and **Shape** (the form does not exist in 3.0); the **block entities of a No shading structure** keep the pack render layers (other vertex formats than the BBS shader) and are drawn live, lit by the pack; items and armor held by a No shading model stay live (S5b-3). Opaque No shading structures pay the soft cost (sorting per block) because the same replay is reused.
 - **Verified:** `compileJava` and `compileClientJava` pass, no unused imports, domain check ALL OK; not run in game. Test (Iris on): the toggle on a billboard, an extruded item, a block, an item, a structure and a framebuffer form at 100 % and at 50 %: unlit by the pack, hidden behind walls (billboards and framebuffers do not depth test, so they can show through walls: that is the 2.2 trade-off), correct order against a soft model; with `post_composite_depth` off nothing is hidden by depth.
+
+## 23. S5b-5 closure ✅
+
+### 23.1 2.2 film compatibility (checked by reading both code bases)
+
+| Data | 2.2 key | 3.0 key | Same |
+|---|---|---|---|
+| Form flag | `noshading_opacity` (hidden `ValueBoolean` on `Form`) | same | yes |
+| Colour keyframe flag | `noshading_opacity` (only when true) | same | yes |
+| Limb flag in a pose / pose keyframe | `noshading_opacity` (only when true) | same | yes |
+| Settings | `shader_curves.noshading_opaque_forms`, `soft_transparency_backfaces`, `shader_shadow_dither`, `shader_shadow_opacity` | `iris_improvements.*` | **no**: the category is new, a user setting from 2.2 is not carried over (no migration, by decision) |
+
+### 23.2 In-game checklist (everything implemented so far, S0 to S5b)
+
+Run each with Iris off, Iris on (Complementary or BSL), and Sodium on; compare against the same scene on `master`.
+
+1. **Startup:** the game starts (the new `GameRenderer` injection applies); settings screen shows the "Iris improvements" category and the developer setting.
+2. **Reported bug (soft form in front of an opaque one):** the opaque form behind stays visible; two soft forms sort correctly; water, lava and clouds are not erased.
+3. **Soft limbs:** one soft limb, two overlapping soft limbs (far one stays), an alpha-0 limb does not occlude.
+4. **Faces:** `soft_transparency_backfaces` on and off (Iris), and model culling on and off (no shaders).
+5. **Flats and blocks:** billboard, video, framebuffer, extruded, block, item and structure at 50 %: visible, ordered, not vanishing; structure with glass and leaves; opaque versions unchanged.
+6. **Colour effects on soft models:** paint, glow (one halo), grade, mask.
+7. **No shading (Iris):** form toggle, limb toggle, colour keyframe toggle, pose editor "apply to children"; at 100 % and 50 %; `noshading_opaque_forms` off; hidden behind walls; `post_composite_depth` off; film save and reload; 2.2 film opens with the flag kept.
+8. **Must not change:** form editor preview, model block preview, inventory GUI, picking, shadow pass, opaque forms without the flag, performance with 30 or more soft entries.
+9. **After merging with `feature/modifiers-and-variables`:** Trail copies at partial opacity in front of an opaque form (the original report), and the nested-Trail case.
+
+### 23.3 Known limits (carried to the user-facing notes)
+
+BOBJ and scene models are not queued (soft or No shading); Label is not queued; items and armor of a model, and the block entities of a structure, keep the pack render path; Fabulous graphics without shaders can wash soft-through-soft (accepted, S-D9); film look-axis depth keys are not ported; the masks of the colour effects with the BBS program on a No shading form are unchecked.
+
+### 23.4 Where the main blueprint resumes
+
+S0 to S5 and S5b are implemented (not yet verified in game). **Remaining in the main plan: S6 (shadow casters with dither) and S7 (hardening and docs).** Resume at **S6** once S0 to S5b have been tried in game, because S6 builds on the Iris behaviour verified there.

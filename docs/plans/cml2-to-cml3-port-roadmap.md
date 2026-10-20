@@ -463,7 +463,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Discord presence settings | `discordPresence`, `discordApplicationId` | Missing (see Block G) |
 | 🔳 | In-memory clipboard / save-as-compatible | `usingInMemoryClipboard`, `saveAsCompatible` | Missing |
 | 🔳 | Texture picker item size / default path | `texturePickerItemSize`, `textureDefaultPath` | Missing |
-| 🔳 | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Missing — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
+| ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
 | 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
 | 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
 | 🔳 | Model PBR panel controls | `modelPbrPanelControls` | Missing |
