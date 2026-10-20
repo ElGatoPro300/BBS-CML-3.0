@@ -25,6 +25,37 @@ final class SoftFaceReplay
         return new Matrix4f(modelView).mul(position).determinant() < 0F;
     }
 
+    /** One draw with the culling of the model, as the live path does it. */
+    static void runPlain(boolean culling, Runnable draw)
+    {
+        boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        if (culling)
+        {
+            RenderSystem.enableCull();
+        }
+        else
+        {
+            RenderSystem.disableCull();
+        }
+
+        try
+        {
+            draw.run();
+        }
+        finally
+        {
+            if (cullWasEnabled)
+            {
+                RenderSystem.enableCull();
+            }
+            else
+            {
+                RenderSystem.disableCull();
+            }
+        }
+    }
+
     static void run(SoftFaceMode mode, boolean flipWinding, Runnable draw)
     {
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);

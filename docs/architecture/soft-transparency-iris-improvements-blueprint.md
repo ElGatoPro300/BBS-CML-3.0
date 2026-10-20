@@ -247,7 +247,7 @@ Where it lives in 2.2 (to be re-organised, not copied):
 | **S5b-0** ✅ | Data and domain: `Form.noshadingOpacity` (hidden), colour keyframe flag + `FormProperties` runtime value, `PoseTransform` field (copy / lerp / equals / serialize), `ModelGroup` + `BOBJBone` + `Model#applyPose`; `NoshadingPolicy` + check; wire the `noshading_opaque_forms` setting. No rendering change. | Medium |
 | **S5b-1** ✅ | UI and languages: general form panel toggle, colour keyframe and transform keyframe toggles, pose editor toggle with "apply to children / category"; three strings (en_us and es_es written; the others reuse the 2.2 translations). | Medium |
 | **S5b-2** ✅ | Post-composite queue + depth spike: `PostCompositeQueue`, the second flush hook, the BBS-program runner, and the depth source chosen after a short in-game check; a debug-only test draw. No form uses it yet. | **Extra** |
-| **S5b-3** | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
+| **S5b-3** ✅ | ModelForm: form-level noshading (skip the Iris draw, enqueue the BBS draw), then per-limb noshading on the S3 per-bone path. | High |
 | **S5b-4** | Billboard, Extruded, Block, Item, Structure through the noshading variant of `SoftFlatDraw`. | Medium |
 | **S5b-5** | Docs, checklist, 2.2 film compatibility check. | Low |
 
@@ -290,3 +290,16 @@ Where it lives in 2.2 (to be re-organised, not copied):
 - **Not carried from 2.2 on purpose:** the AAA Particles depth paste, the beginTranslucents stash, the paint-overlay queue sort and the framebuffer-restore logic for the old overlay passes.
 - **Risk to check first in game:** the new mixin injection must apply at startup (a wrong target would fail at launch, not silently); then, once S5b-3 lands, a no shading form behind a wall must be hidden and one in front visible.
 - **Verified:** `compileJava` and `compileClientJava` pass, no unused imports, `organize_lang.py` run; not run in game.
+
+## 21. S5b-3 implementation notes ✅
+
+- **Where:** `ModelFormSoftDraw` (now a single `submit(Request)`; `Request` carries the live program, the BBS model program, the form flag and two factories that build the mesh draw and the depth stamp for the program they are given). `ModelFormDrawPipeline` passes `form.noshadingOpacity` and `BBSShaders::getModel`.
+- **Rules (2.2 behaviour, reorganised):** with Iris, outside previews, picking and the shadow pass, a form or limb with the flag and an alpha that `NoshadingPolicy` accepts leaves the pack pass and goes to the **post-composite queue** with the BBS model shader.
+  - A **soft form** with the flag is one entry (faces by the soft policy).
+  - An **opaque form** sorts its bones: limbs without the flag stay live (or go to the soft queue when soft, as in S3); **opaque flagged limbs go together in one entry** drawn first (render depth -1, with depth write); **soft flagged limbs one entry each**, sorted by the limb, with the depth-only stamp when there are several (the S3 rules, on the other queue). A form flag makes every limb flagged.
+  - Fully transparent limbs are hidden as in S3. If no limb is left for the live path, the live draw is skipped (it also saves a colour pass).
+- **Replays:** an opaque no shading entry keeps the model's own culling like the live path (`SoftFaceReplay#runPlain`); soft entries use the two-sided / one-sided policy. Pose, textures, lightmap and overlay are restored as for soft entries, so forms sharing a model do not leak poses.
+- **Gate:** `SoftDrawGate#canDeferPostComposite` is now also false without a shader pack and in the shadow pass, so an opaque form without the flag pays nothing extra when the soft setting is off.
+- **Independence:** no shading does not depend on the "Iris improvements" master toggle (that one governs only the soft queue); it depends on `noshading_opaque_forms` for 100 % opacity, as in 2.2.
+- **Not done / to watch:** the colour effect masks are written for the pack programs; their behaviour with the BBS program on a no shading form is checked in game. Items and armor of a no shading model are still drawn live (lit by the pack). BOBJ and scene models keep their old path. Other form types are S5b-4.
+- **Verified:** `compileClientJava` passes, no unused imports; not run in game. Test (Iris on): a model with the form toggle on (looks unlit by the pack, no pack shadows on it, hidden behind a wall, visible in front of it); a model with a single limb toggled; the same at 50 % opacity and with two soft limbs; `noshading_opaque_forms` off (100 % forms go back to the pack); the form editor preview and picking unchanged; toggling off restores the pack look.

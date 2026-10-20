@@ -12,6 +12,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
@@ -20,6 +21,7 @@ import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix4f;
@@ -33,24 +35,28 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 
 /**
- * Sends the mesh of a soft (translucent) model form to the soft draw queue
- * instead of drawing it in the middle of the entity pass. The queue draws it
- * later, back to front, so a soft form no longer writes depth over opaque
- * geometry that is drawn after it.
+ * Sends the mesh of a model form to a queue instead of drawing it in the
+ * middle of the entity pass. Two queues, two reasons:
  * <ul>
- *     <li>A soft form is one entry.</li>
- *     <li>An opaque form with soft bones draws its opaque bones live and sends
- *     each soft bone as its own entry, sorted by the bone. With several soft
- *     bones their colour leaves depth alone and a depth-only stamp follows, so
- *     a far soft bone is not erased by a near one.</li>
+ *     <li><b>Soft queue</b> (translucent): drawn later, back to front, so a soft
+ *     form no longer writes depth over opaque geometry drawn after it. A soft
+ *     form is one entry; an opaque form with soft bones sends each soft bone as
+ *     its own entry, with a depth-only stamp when there are several.</li>
+ *     <li><b>Post-composite queue</b> (No shading, Iris only): the form, or only
+ *     the limbs that ask for it, is withheld from the shader pack pass and drawn
+ *     after the pack composed the frame with the BBS model shader, so the pack
+ *     lighting and shadows do not touch it. Opaque limbs go in one entry, soft
+ *     limbs one each.</li>
  * </ul>
- * Only cubic models are deferred: they can be put back into the exact pose of
- * the moment (several forms share one model instance, see
- * {@link ModelPoseSnapshot}). Other model kinds keep drawing live.
+ * Limbs that are in neither queue stay on the live path. Only cubic models are
+ * deferred: they can be put back into the exact pose of the moment (several
+ * forms share one model instance, see {@link ModelPoseSnapshot}). Other model
+ * kinds keep drawing live.
  */
 public final class ModelFormSoftDraw
 {
@@ -62,51 +68,93 @@ public final class ModelFormSoftDraw
     }
 
     /**
-     * @param mesh  builds the mesh draw, called when a draw is queued (or drawn live) so it can snapshot what
-     *              the form states change; it is replayed later with the model in its pose of now
-     * @param stamp builds a draw of the whole mesh without effects, used as the depth-only stamp
-     * @return {@code true} if the mesh was handled here (queued, or drawn live for the opaque part) and the
-     *         caller must not draw it
+     * What the pipeline asks the queues to draw. The two factories build the draw for the shader program
+     * they are given and are called when a draw is queued (or drawn live), so they can snapshot what the
+     * form states change.
+     *
+     * @param formNoshading whether the form asks for no shading (its limbs may ask on their own too)
+     * @param program       the program of the live path (the pack entity program under Iris)
+     * @param bbsProgram    the BBS model shader, used by the no shading draws
+     * @param mesh          builds the mesh draw (with the colour effects) for a program
+     * @param stamp         builds a draw of the whole mesh without effects, the depth-only stamp
      */
-    public boolean submit(ModelInstance model, MatrixStack stack, float alpha, boolean ui, boolean picking, Supplier<MeshDraw> mesh, Supplier<Runnable> stamp)
+    public record Request(
+        ModelInstance model,
+        MatrixStack stack,
+        float alpha,
+        boolean ui,
+        boolean picking,
+        boolean formNoshading,
+        Supplier<ShaderProgram> program,
+        Supplier<ShaderProgram> bbsProgram,
+        Function<Supplier<ShaderProgram>, MeshDraw> mesh,
+        Function<Supplier<ShaderProgram>, Runnable> stamp
+    )
+    {}
+
+    /**
+     * @return {@code true} if the mesh was handled here (queued, plus the live part drawn) and the caller
+     *         must not draw it
+     */
+    public boolean submit(Request request)
     {
-        if (!(model.model instanceof Model cubic))
+        if (!(request.model().model instanceof Model cubic))
         {
             return false;
         }
 
         SoftTransparency soft = BBSModClient.getSoftTransparency();
         SoftDrawGate gate = soft.getGate();
+        boolean softPossible = gate.canDefer(request.ui(), request.picking());
+        boolean noshadingPossible = gate.canDeferPostComposite(request.ui(), request.picking());
 
-        if (!gate.canDefer(ui, picking))
+        if (!softPossible && !noshadingPossible)
         {
             return false;
         }
 
-        if (SoftOpacityPolicy.isSoft(alpha))
+        if (SoftOpacityPolicy.isSoft(request.alpha()))
         {
-            this.deferForm(soft.getQueue(), model, cubic, stack, alpha, mesh);
+            /* A soft form is one entry; with no shading it goes to the post-composite queue instead. */
+            if (noshadingPossible && request.formNoshading() && gate.shouldDeferPostComposite(request.alpha(), true, request.ui(), request.picking()))
+            {
+                this.deferForm(soft.getPostComposite(), request, cubic, request.bbsProgram(), true);
 
-            return true;
+                return true;
+            }
+
+            if (softPossible)
+            {
+                this.deferForm(soft.getQueue(), request, cubic, request.program(), true);
+
+                return true;
+            }
+
+            return false;
         }
 
-        return this.deferBones(soft.getQueue(), model, cubic, stack, alpha, mesh, stamp);
+        return this.deferBones(soft, request, cubic, softPossible, noshadingPossible);
     }
 
-    private void deferForm(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<MeshDraw> mesh)
+    private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        Replay replay = this.replayOf(model, stack);
-        SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(stack));
-        MeshDraw draw = mesh.get();
+        Replay replay = this.replayOf(request.model(), request.stack(), soft);
+        SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
+        MeshDraw draw = request.mesh().apply(program);
 
-        queue.submit(SoftDrawSpec.forAlpha(alpha, key), () -> pose.during(() -> replay.run(draw)));
+        queue.submit(SoftDrawSpec.forAlpha(request.alpha(), key), () -> pose.during(() -> replay.run(draw)));
     }
 
-    private boolean deferBones(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<MeshDraw> mesh, Supplier<Runnable> stamp)
+    /** The bones of an opaque form, sorted into the live path, the soft queue and the post-composite queue. */
+    private boolean deferBones(SoftTransparency queues, Request request, Model cubic, boolean softPossible, boolean noshadingPossible)
     {
+        SoftDrawGate gate = queues.getGate();
         List<ModelGroup> softBones = new ArrayList<>();
+        List<ModelGroup> noshadingSoft = new ArrayList<>();
+        List<ModelGroup> noshadingOpaque = new ArrayList<>();
         Set<ModelGroup> hidden = new HashSet<>();
+        Set<ModelGroup> live = new HashSet<>();
 
         for (ModelGroup group : cubic.getAllGroups())
         {
@@ -115,39 +163,83 @@ public final class ModelFormSoftDraw
                 continue;
             }
 
-            SoftClass bone = SoftOpacityPolicy.classifyBone(alpha, group.color.a);
+            float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), group.color.a);
+            SoftClass bone = SoftOpacityPolicy.classifyBone(request.alpha(), group.color.a);
 
-            if (bone == SoftClass.SOFT)
-            {
-                softBones.add(group);
-            }
-            else if (bone == SoftClass.HIDDEN)
+            if (bone == SoftClass.HIDDEN)
             {
                 hidden.add(group);
             }
+            else if (noshadingPossible && gate.shouldDeferPostComposite(boneAlpha, NoshadingPolicy.effectiveFlag(request.formNoshading(), group.noshadingOpacity), request.ui(), request.picking()))
+            {
+                (bone == SoftClass.SOFT ? noshadingSoft : noshadingOpaque).add(group);
+            }
+            else if (softPossible && bone == SoftClass.SOFT)
+            {
+                softBones.add(group);
+            }
+            else
+            {
+                live.add(group);
+            }
         }
 
-        if (softBones.isEmpty())
+        if (softBones.isEmpty() && noshadingSoft.isEmpty() && noshadingOpaque.isEmpty())
         {
             return false;
         }
 
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        Set<ModelGroup> soft = new HashSet<>(softBones);
-        Replay replay = this.replayOf(model, stack);
-        Map<String, Double> distances = this.boneDistances(cubic, softBones, stack);
-        boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(softBones.size());
+
+        /* The bones that stay on the live path are drawn now; the others leave it. */
+        if (!live.isEmpty())
+        {
+            pose.restrictVisible(live::contains).during(request.mesh().apply(request.program()).wrap(UnaryOperator.identity()));
+        }
+
+        this.submitSoftBones(queues.getQueue(), request, cubic, pose, softBones, request.program());
+        this.submitSoftBones(queues.getPostComposite(), request, cubic, pose, noshadingSoft, request.bbsProgram());
+
+        if (!noshadingOpaque.isEmpty())
+        {
+            Set<ModelGroup> only = new HashSet<>(noshadingOpaque);
+            ModelPoseSnapshot snapshot = pose.restrictVisible(only::contains);
+            Replay replay = this.replayOf(request.model(), request.stack(), false);
+            MeshDraw draw = request.mesh().apply(request.bbsProgram());
+
+            /* Opaque no shading limbs first (lower render depth), so the soft ones are drawn over them. */
+            queues.getPostComposite().submit(
+                new SoftDrawSpec(new SoftSortKey(-1D, SoftFlatDraw.eyeDistanceSq(request.stack()), 0), true, false),
+                () -> snapshot.during(() -> replay.run(draw))
+            );
+        }
+
+        return true;
+    }
+
+    /**
+     * One entry per soft bone, sorted by the bone; with several, the colour leaves depth alone and a
+     * depth-only stamp follows the nearest one.
+     */
+    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program)
+    {
+        if (bones.isEmpty())
+        {
+            return;
+        }
+
+        Set<ModelGroup> soft = new HashSet<>(bones);
+        Replay replay = this.replayOf(request.model(), request.stack(), true);
+        Map<String, Double> distances = this.boneDistances(cubic, bones, request.stack());
+        boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(bones.size());
         SoftSortKey nearest = null;
 
-        /* The opaque bones stay on the live path; soft and fully transparent bones leave it. */
-        pose.restrictVisible((group) -> !soft.contains(group) && !hidden.contains(group)).during(mesh.get().wrap(UnaryOperator.identity()));
-
-        for (ModelGroup bone : softBones)
+        for (ModelGroup bone : bones)
         {
-            float boneAlpha = SoftOpacityPolicy.effectiveAlpha(alpha, bone.color.a);
+            float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), bone.color.a);
             SoftSortKey key = SoftSortKey.of(0D, distances.get(bone.id));
             ModelPoseSnapshot only = pose.restrictVisible((group) -> group == bone);
-            MeshDraw draw = mesh.get();
+            MeshDraw draw = request.mesh().apply(program);
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
             {
@@ -160,16 +252,14 @@ public final class ModelFormSoftDraw
             );
         }
 
-        if (SoftOpacityPolicy.needsDepthStamp(softBones.size()))
+        if (SoftOpacityPolicy.needsDepthStamp(bones.size()))
         {
             ModelPoseSnapshot all = pose.restrictVisible(soft::contains);
-            Runnable draw = stamp.get();
+            Runnable draw = request.stamp().apply(program);
 
             /* The same position as the nearest bone but after it: the stamp is the last soft draw of the actor. */
             queue.submit(new SoftDrawSpec(nearest.withTieBreak(1), true, true), () -> all.during(() -> replay.runStamp(draw)));
         }
-
-        return true;
     }
 
     /** Eye-space squared distance of the pivot of every bone, which stands for where the bone is. */
@@ -208,24 +298,35 @@ public final class ModelFormSoftDraw
         return distances;
     }
 
-    private Replay replayOf(ModelInstance model, MatrixStack stack)
+    /**
+     * @param soft whether the faces follow the soft policy (back faces first when the setting asks for it);
+     *             otherwise the draw keeps the culling of the model, as the live path does
+     */
+    private Replay replayOf(ModelInstance model, MatrixStack stack, boolean soft)
     {
         boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
-        SoftFaceMode faces = SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling);
+        SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling) : null;
         boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
 
-        return new Replay(SoftTextureState.capture(), faces, flip);
+        return new Replay(SoftTextureState.capture(), faces, flip, model.culling);
     }
 
     /** What the live path had set when it would have drawn: textures, faces, lightmap and overlay. */
-    private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding)
+    private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling)
     {
         private void run(MeshDraw mesh)
         {
             this.prepare();
 
             /* Only the geometry is drawn once per face pass; the colour effects around it run once. */
-            mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
+            if (this.faces == null)
+            {
+                mesh.wrap((geometry) -> () -> SoftFaceReplay.runPlain(this.modelCulling, geometry)).run();
+            }
+            else
+            {
+                mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
+            }
         }
 
         /** The depth-only stamp: no colour, one-sided. */

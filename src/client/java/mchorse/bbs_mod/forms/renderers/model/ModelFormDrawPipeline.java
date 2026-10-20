@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
@@ -115,10 +116,14 @@ public final class ModelFormDrawPipeline
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
         /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
-         * after it. The shape keys are copied then, since the form states are undone before the queue is flushed. */
-        if (!this.softDraw.submit(model, newStack, color.a, ui, stencilMap != null,
-            () -> this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys.copy()),
-            () -> this.stampDraw(model, newStack, program, color, light, overlay, shapeKeys.copy())))
+         * after it; a form or limb with No shading is drawn after the shader pack composed the frame. The shape
+         * keys are copied then, since the form states are undone before the queues are flushed. */
+        ModelFormSoftDraw.Request request = new ModelFormSoftDraw.Request(model, newStack, color.a, ui, stencilMap != null,
+            this.form.noshadingOpacity.get(), program, BBSShaders::getModel,
+            (shader) -> this.meshDraw(model, newStack, shader, color, light, overlay, stencilMap, effects, shapeKeys.copy()),
+            (shader) -> this.stampDraw(model, newStack, shader, color, light, overlay, shapeKeys.copy()));
+
+        if (!this.softDraw.submit(request))
         {
             this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys).wrap(UnaryOperator.identity()).run();
         }

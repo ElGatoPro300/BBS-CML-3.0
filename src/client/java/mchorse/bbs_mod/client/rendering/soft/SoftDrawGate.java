@@ -40,7 +40,7 @@ public class SoftDrawGate
      */
     public boolean shouldDeferPostComposite(float alpha, boolean flag, boolean preview, boolean picking)
     {
-        if (preview || picking || this.postComposite.isFlushing() || !BBSRendering.isRenderingWorld())
+        if (!this.canDeferPostComposite(preview, picking))
         {
             return false;
         }
@@ -48,6 +48,16 @@ public class SoftDrawGate
         boolean allowOpaque = BBSSettings.noshadingOpaqueForms == null || BBSSettings.noshadingOpaqueForms.get();
 
         return NoshadingPolicy.needsPostComposite(alpha, flag, allowOpaque, BBSRendering.isIrisShadersEnabled(), BBSRendering.isIrisShadowPass());
+    }
+
+    /**
+     * The frame-level part of the no shading decision: an Iris world draw that is not a preview, a picking
+     * pass, the shadow pass or a flush. Without a shader pack there is nothing to opt out of.
+     */
+    public boolean canDeferPostComposite(boolean preview, boolean picking)
+    {
+        return !preview && !picking && !this.postComposite.isFlushing() && BBSRendering.isRenderingWorld()
+            && BBSRendering.isIrisShadersEnabled() && !BBSRendering.isIrisShadowPass();
     }
 
     /** The frame-level part of the decision, for callers that check several alphas (the bones of a model). */
