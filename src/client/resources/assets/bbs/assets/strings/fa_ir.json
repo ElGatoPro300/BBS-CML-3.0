@@ -242,8 +242,6 @@
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "هنگامی که فعال است (پیش‌فرض)، تغییر حالت بدون سایه روی فرم‌ها و پوزها، نور سایه‌زن را دور می‌زند و سایه‌ها را حتی در شفافیت 100٪ (ظاهر بدون سایه وانیلی) دور می‌زند. هنگامی که غیرفعال است، No Shading تنها زمانی فعال می شود که کدورت زیر 100٪ باشد (رفتار قدیمی).",
     "bbs.config.iris_improvements.shader_shadow_dither": "پراکندگی سایه سایه (تجربی)",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "تجربی. بایر 4x4 تزریق به برنامه‌های سایه مکمل/BSL برای موجودیت‌های دارای شفافیت دستور داد که محو شدن تدریجی سایه را ممکن می‌سازد. اخطار: در برخی از نسخه‌های سایه‌بان، پراکندگی ممکن است باعث نشت نور/پرتوهای خدا از طریق زمین یا سایبان شود. سایه‌زن‌ها را با جابجایی مجدد بارگیری می‌کند.",
-    "bbs.config.iris_improvements.shader_shadow_opacity": "اوپسیتی سایه شیدر",
-    "bbs.config.iris_improvements.shader_shadow_opacity-comment": "قدرت سایه جهان وقتی رفع اوپسیتی Iris روشن است و Complementary/BSL لود است (۱ = سایه کامل، ۰ = بدون سایه). با کلیپ Curve هم قابل انیمیت است. شیدر را reload نمی‌کند.",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "شفافیت نرم صفحه های پشتی",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "فقط شیدرهای عنبیه. برای شفافیت نرم در سطح گسترده و هر اندام اعمال می شود. روشن (پیش‌فرض): صفحه‌های پشتی را بکشید تا پوسته‌های شفاف داخلی خود را نشان دهند (ممکن است زیر بسته‌ها تیره‌تر به نظر برسند). OFF: بک فیس برای رنگ های تمیزتر. بدون سایه زن، به جای آن از گزینه Culling خود مدل استفاده می شود.",
     "bbs.config.model_blocks.click": "قابل کلیک بودن",

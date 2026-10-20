@@ -195,8 +195,6 @@ public class BBSSettings {
 	public static ValueBoolean noshadingOpaqueForms;
 	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
 	public static ValueBoolean shaderShadowDither;
-	/** Default opacity of the shadow curve variable of shader packs. */
-	public static ValueFloat shaderShadowOpacity;
 
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
@@ -586,7 +584,6 @@ public class BBSSettings {
 		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
 		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
-		shaderShadowOpacity = builder.getFloat("shader_shadow_opacity", 1F, 0F, 1F);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);

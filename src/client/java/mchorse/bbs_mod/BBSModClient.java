@@ -41,6 +41,7 @@ import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.client.renderer.entity.GunProjectileEntityRenderer;
 import mchorse.bbs_mod.client.renderer.item.GunItemRenderer;
 import mchorse.bbs_mod.client.renderer.item.ModelBlockItemRenderer;
+import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.ModelManager;
 import mchorse.bbs_mod.film.BaseFilmController;
@@ -85,6 +86,7 @@ import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.ScreenshotRecorder;
 import mchorse.bbs_mod.utils.VideoRecorder;
 import mchorse.bbs_mod.utils.WorldExportWindowSession;
+import mchorse.bbs_mod.utils.iris.IrisUtils;
 import mchorse.bbs_mod.utils.resources.MinecraftSourcePack;
 import mchorse.bbs_mod.video.VideoManager;
 
@@ -122,6 +124,7 @@ public class BBSModClient implements ClientModInitializer
 
     private static TextureManager textures;
     private static final SoftTransparency softTransparency = new SoftTransparency();
+    private static final ShadowCasters shadowCasters = new ShadowCasters();
     private static FramebufferManager framebuffers;
     private static SoundManager sounds;
     private static VideoManager videos;
@@ -188,6 +191,11 @@ public class BBSModClient implements ClientModInitializer
     public static TextureManager getTextures()
     {
         return textures;
+    }
+
+    public static ShadowCasters getShadowCasters()
+    {
+        return shadowCasters;
     }
 
     public static SoftTransparency getSoftTransparency()
@@ -466,6 +474,14 @@ public class BBSModClient implements ClientModInitializer
         BBSMod.events.post(new RegisterClientSettingsEvent());
 
         BBSSettings.language.postCallback((v, f) -> reloadLanguage(getLanguageKey()));
+        BBSSettings.shaderShadowDither.postCallback((v, f) ->
+        {
+            /* The patches are applied when the pack sources are read, so the pack is read again. */
+            if (BBSRendering.isIrisPresent())
+            {
+                IrisUtils.reloadShaders();
+            }
+        });
         BBSSettings.editorDisplayTime.postCallback((v, f) ->
         {
             if (dashboard != null && dashboard.getPanels().panel instanceof UIFilmPanel panel)

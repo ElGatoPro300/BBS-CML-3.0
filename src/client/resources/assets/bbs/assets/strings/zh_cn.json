@@ -242,8 +242,6 @@
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "启用（默认）后，即使在 100% 不透明度（普通无阴影外观）下，形状和姿势上的“无阴影”切换也会绕过着色器照明并打包阴影。禁用后，“无着色”仅在不透明度低于 100% 时激活（旧行为）。",
     "bbs.config.iris_improvements.shader_shadow_dither": "着色器阴影抖动（实验）",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "实验性的。将 Bayer 4x4 有序抖动注入到具有透明度的实体的 Complementary/BSL 阴影程序中，从而实现逐渐的阴影淡入淡出。警告：在某些着色器版本中，抖动可能会导致光线/上帝光线穿过地形或天篷泄漏。切换时重新加载着色器。",
-    "bbs.config.iris_improvements.shader_shadow_opacity": "着色器阴影不透明度",
-    "bbs.config.iris_improvements.shader_shadow_opacity-comment": "启用不透明度修复时缩放补充/BSL 世界阴影强度（1 = 全阴影，0 = 无阴影）。也可以使用曲线剪辑进行动画处理。不重新加载着色器。",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "软透明背面",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "仅虹膜着色器。适用于整个窗体和每个肢体的软透明度。 ON（默认）：绘制背面，以便半透明的外壳显示其内部（在包装下可能看起来更暗）。关闭：剔除背面以获得更清晰的颜色。如果没有着色器，则使用模型自己的剔除选项。",
     "bbs.config.model_blocks.click": "允许点击",

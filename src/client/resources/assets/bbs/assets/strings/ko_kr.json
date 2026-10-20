@@ -242,8 +242,6 @@
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "활성화되면(기본값) 양식 및 포즈의 음영 없음 토글은 100% 불투명도(바닐라 음영 처리되지 않은 모양)에서도 셰이더 조명 및 팩 그림자를 우회합니다. 비활성화되면 음영 없음은 불투명도가 100% 미만인 경우에만 활성화됩니다(기존 동작).",
     "bbs.config.iris_improvements.shader_shadow_dither": "셰이더 그림자 디더링(실험적)",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "실험적입니다. 투명도가 있는 엔터티에 대한 보완/BSL 섀도우 프로그램에 Bayer 4x4 순서 디더링을 주입하여 점진적인 섀도우 페이딩을 가능하게 합니다. 경고: 일부 셰이더 버전에서는 디더링으로 인해 빛/신 광선이 지형이나 캐노피를 통해 누출될 수 있습니다. 전환되면 셰이더를 다시 로드합니다.",
-    "bbs.config.iris_improvements.shader_shadow_opacity": "셰이더 그림자 불투명도",
-    "bbs.config.iris_improvements.shader_shadow_opacity-comment": "불투명도 수정이 활성화된 경우 보완/BSL 세계 그림자 강도를 조정합니다(1 = 전체 그림자, 0 = 그림자 없음). 곡선 클립을 사용하여 애니메이션을 적용할 수도 있습니다. 셰이더를 다시 로드하지 않습니다.",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "부드러운 투명 뒷면",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "아이리스 셰이더에만 해당됩니다. 양식 전체 및 팔다리별 소프트 투명도에 적용됩니다. ON(기본값): 반투명 쉘의 내부가 보이도록 뒷면을 그립니다(팩 아래에서는 더 어둡게 보일 수 있음). OFF: 더 깔끔한 색상을 위해 뒷면을 컬링합니다. 셰이더가 없으면 모델 자체의 컬링 옵션이 대신 사용됩니다.",
     "bbs.config.model_blocks.click": "클릭 가능",
