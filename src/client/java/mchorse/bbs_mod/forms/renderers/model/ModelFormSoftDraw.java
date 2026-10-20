@@ -34,6 +34,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Sends the mesh of a soft (translucent) model form to the soft draw queue
@@ -53,6 +54,13 @@ import java.util.function.Supplier;
  */
 public final class ModelFormSoftDraw
 {
+    /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
+    @FunctionalInterface
+    public interface MeshDraw
+    {
+        Runnable wrap(UnaryOperator<Runnable> geometry);
+    }
+
     /**
      * @param mesh  builds the mesh draw, called when a draw is queued (or drawn live) so it can snapshot what
      *              the form states change; it is replayed later with the model in its pose of now
@@ -60,7 +68,7 @@ public final class ModelFormSoftDraw
      * @return {@code true} if the mesh was handled here (queued, or drawn live for the opaque part) and the
      *         caller must not draw it
      */
-    public boolean submit(ModelInstance model, MatrixStack stack, float alpha, boolean ui, boolean picking, Supplier<Runnable> mesh, Supplier<Runnable> stamp)
+    public boolean submit(ModelInstance model, MatrixStack stack, float alpha, boolean ui, boolean picking, Supplier<MeshDraw> mesh, Supplier<Runnable> stamp)
     {
         if (!(model.model instanceof Model cubic))
         {
@@ -85,17 +93,17 @@ public final class ModelFormSoftDraw
         return this.deferBones(soft.getQueue(), model, cubic, stack, alpha, mesh, stamp);
     }
 
-    private void deferForm(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<Runnable> mesh)
+    private void deferForm(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<MeshDraw> mesh)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
         Replay replay = this.replayOf(model, stack);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(stack));
-        Runnable draw = mesh.get();
+        MeshDraw draw = mesh.get();
 
         queue.submit(SoftDrawSpec.forAlpha(alpha, key), () -> pose.during(() -> replay.run(draw)));
     }
 
-    private boolean deferBones(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<Runnable> mesh, Supplier<Runnable> stamp)
+    private boolean deferBones(SoftDrawQueue queue, ModelInstance model, Model cubic, MatrixStack stack, float alpha, Supplier<MeshDraw> mesh, Supplier<Runnable> stamp)
     {
         List<ModelGroup> softBones = new ArrayList<>();
         Set<ModelGroup> hidden = new HashSet<>();
@@ -132,14 +140,14 @@ public final class ModelFormSoftDraw
         SoftSortKey nearest = null;
 
         /* The opaque bones stay on the live path; soft and fully transparent bones leave it. */
-        pose.restrictVisible((group) -> !soft.contains(group) && !hidden.contains(group)).during(mesh.get());
+        pose.restrictVisible((group) -> !soft.contains(group) && !hidden.contains(group)).during(mesh.get().wrap(UnaryOperator.identity()));
 
         for (ModelGroup bone : softBones)
         {
             float boneAlpha = SoftOpacityPolicy.effectiveAlpha(alpha, bone.color.a);
             SoftSortKey key = SoftSortKey.of(0D, distances.get(bone.id));
             ModelPoseSnapshot only = pose.restrictVisible((group) -> group == bone);
-            Runnable draw = mesh.get();
+            MeshDraw draw = mesh.get();
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
             {
@@ -212,10 +220,12 @@ public final class ModelFormSoftDraw
     /** What the live path had set when it would have drawn: textures, faces, lightmap and overlay. */
     private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding)
     {
-        private void run(Runnable mesh)
+        private void run(MeshDraw mesh)
         {
             this.prepare();
-            SoftFaceReplay.run(this.faces, this.flipWinding, mesh);
+
+            /* Only the geometry is drawn once per face pass; the colour effects around it run once. */
+            mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
         }
 
         /** The depth-only stamp: no colour, one-sided. */

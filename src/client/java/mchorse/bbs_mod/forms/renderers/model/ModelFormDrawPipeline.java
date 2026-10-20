@@ -44,6 +44,7 @@ import org.lwjgl.opengl.GL11;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * Shared model mesh / item / armor draw used by UI preview and world paths.
@@ -119,7 +120,7 @@ public final class ModelFormDrawPipeline
             () -> this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys.copy()),
             () -> this.stampDraw(model, newStack, program, color, light, overlay, shapeKeys.copy())))
         {
-            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys).run();
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys).wrap(UnaryOperator.identity()).run();
         }
 
         if (stencilMap == null)
@@ -153,10 +154,10 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private Runnable meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys)
+    private ModelFormSoftDraw.MeshDraw meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys)
     {
-        return () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys));
+        return (geometry) -> () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
+            (selected, tint, illumination) -> geometry.apply(() -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys)).run());
     }
 
     /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
