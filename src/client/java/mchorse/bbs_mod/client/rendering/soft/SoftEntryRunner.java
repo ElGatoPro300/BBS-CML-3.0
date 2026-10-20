@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
-import mchorse.bbs_mod.rendering.soft.SoftMatrixMode;
 
 import net.minecraft.client.MinecraftClient;
 
@@ -32,16 +31,10 @@ public class SoftEntryRunner
         {
             RenderSystem.setProjectionMatrix(entry.projection(), VertexSorter.BY_Z);
 
-            /* The model-view stack is only set, never pushed or popped: an unbalanced pose stack trips the world renderer. */
-            if (spec.matrixMode() == SoftMatrixMode.IRIS_CAMERA)
-            {
-                modelViewStack.set(entry.modelView());
-            }
-            else
-            {
-                modelViewStack.identity();
-            }
-
+            /* The matrices of the moment of the submit reproduce the live draw in both the Iris and the BBS
+             * model shader. The model-view stack is only set, never pushed or popped: an unbalanced pose
+             * stack trips the world renderer. */
+            modelViewStack.set(entry.modelView());
             RenderSystem.applyModelViewMatrix();
             entry.fog().apply();
             RenderSystem.enableDepthTest();

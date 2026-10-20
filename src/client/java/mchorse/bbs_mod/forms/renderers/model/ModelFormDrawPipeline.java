@@ -11,6 +11,7 @@ import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
+import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -18,6 +19,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -51,6 +53,7 @@ public final class ModelFormDrawPipeline
     private final ModelForm form;
     private final MatrixCache bones;
     private final ElytraRenderer elytra = new ElytraRenderer();
+    private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private PlayerAnimationEntity itemEntity;
 
     public ModelFormDrawPipeline(ModelForm form, MatrixCache bones)
@@ -107,8 +110,16 @@ public final class ModelFormDrawPipeline
             newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
         }
 
-        ModelSurfaceColorPass.render(this.form.colorEffects.get(), stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, this.form.shapeKeys.get()));
+        ColorEffects effects = this.form.colorEffects.get();
+        ShapeKeys shapeKeys = this.form.shapeKeys.get();
+
+        /* A soft form is drawn later, back to front, instead of writing depth over what is drawn after it.
+         * The shape keys are copied then, since the form states are undone before the queue is flushed. */
+        if (!this.softDraw.tryDefer(model, newStack, color.a, ui, stencilMap != null,
+            () -> this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys.copy())))
+        {
+            this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys).run();
+        }
 
         if (stencilMap == null)
         {
@@ -139,6 +150,12 @@ public final class ModelFormDrawPipeline
                 this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
             }
         }
+    }
+
+    private Runnable meshDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, StencilMap stencilMap, ColorEffects effects, ShapeKeys shapeKeys)
+    {
+        return () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
+            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys));
     }
 
     public void captureMatrices(ModelInstance model)

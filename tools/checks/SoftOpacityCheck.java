@@ -1,7 +1,6 @@
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
-import mchorse.bbs_mod.rendering.soft.SoftMatrixMode;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.rendering.soft.SoftSortOrder;
@@ -43,9 +42,9 @@ public class SoftOpacityCheck
         check(SoftOpacityPolicy.writesDepth(0.2F) && !SoftOpacityPolicy.writesDepth(0F), "depth only when visible");
         check(SoftOpacityPolicy.flushesAfterFluids(0.5F) && !SoftOpacityPolicy.flushesAfterFluids(1F), "after fluids only when soft");
 
-        SoftDrawSpec spec = SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.IRIS_CAMERA);
+        SoftDrawSpec spec = SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D));
 
-        check(spec.depthWrite() && spec.afterFluids() && spec.matrixMode() == SoftMatrixMode.IRIS_CAMERA, "spec follows the policy");
+        check(spec.depthWrite() && spec.afterFluids(), "spec follows the policy");
 
         check(near(SoftSortKey.lengthSq(1D, 2D, 2D), 9D), "length squared");
         check(near(SoftSortKey.lookDepth(0D, 0D, 5D, 0D, 0D, 1D, 0D, 0D, 1D), 4D), "look depth along z");
@@ -83,10 +82,10 @@ public class SoftOpacityCheck
         /* The batch drains once, back to front, stable for equal keys. */
         SoftBatch<String> batch = new SoftBatch<>();
 
-        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 1D), SoftMatrixMode.BBS_BAKED), "near");
-        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 9D), SoftMatrixMode.BBS_BAKED), "far");
-        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.BBS_BAKED), "first");
-        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.BBS_BAKED), "second");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 1D)), "near");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 9D)), "far");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D)), "first");
+        batch.add(SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D)), "second");
 
         List<SoftBatch.Entry<String>> drained = batch.drain();
 
