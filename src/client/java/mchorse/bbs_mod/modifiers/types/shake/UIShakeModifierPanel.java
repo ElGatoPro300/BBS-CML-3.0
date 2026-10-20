@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.shake;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -117,9 +118,12 @@ public class UIShakeModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SPEED, this.speed));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, this.phase));
+        this.addTypeControl(UIModifierSections.section(
+            "shake.motion", UIKeys.FORMS_EDITORS_MODIFIERS_SHAKE_SECTION_MOTION, true,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_AMOUNT, this.amount),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_SPEED, this.speed),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_PHASE, this.phase)
+        ));
     }
 
     @Override

@@ -33,6 +33,7 @@ public class UISection extends UIElement
     private String restoredStatePath;
     private UIElement restoredParent;
     private IKey restoredTitle;
+    private boolean plain;
 
     public UISection()
     {
@@ -186,8 +187,11 @@ public class UISection extends UIElement
         int bg = BBSSettings.isSurfaceBlur() ? 0x25000000 : BBSSettings.surfaceRecessed();
         int outline = BBSSettings.outlineFor(bg);
 
-        context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
-        context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+        if (!this.plain)
+        {
+            context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), bg);
+            context.batcher.outline(this.area.x, this.area.y, this.area.ex(), this.area.ey(), outline);
+        }
 
         if (this.animation.isAnimating())
         {
@@ -199,6 +203,17 @@ public class UISection extends UIElement
         {
             super.render(context);
         }
+    }
+
+    /**
+     * No recessed fill and no outline: the section sits on whatever surface it
+     * is placed on, with only a faint header wash (a Blender-style panel group).
+     */
+    public UISection plain()
+    {
+        this.plain = true;
+
+        return this;
     }
 
     public UISection title(IKey title)
@@ -371,7 +386,11 @@ public class UISection extends UIElement
 
         int headerBg;
 
-        if (blur)
+        if (this.plain)
+        {
+            headerBg = hover ? 0x30FFFFFF : 0x18FFFFFF;
+        }
+        else if (blur)
         {
             headerBg = hover ? 0x40000000 : 0x20000000;
         }

@@ -878,6 +878,15 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_name");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_title");
     public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_description");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.copies");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.opacity");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.freeze");
+    public static final IKey FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRANSITIONS = L10n.lang("bbs.ui.forms.editors.modifiers.trail.section.transitions");
+    public static final IKey FORMS_EDITORS_MODIFIERS_SHAKE_SECTION_MOTION = L10n.lang("bbs.ui.forms.editors.modifiers.shake.section.motion");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_DECLARED = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.declared");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_LIVE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.live");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_CONTEXT = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.context");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_VALUES = L10n.lang("bbs.ui.forms.editors.modifiers.variables.section.values");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_missing");

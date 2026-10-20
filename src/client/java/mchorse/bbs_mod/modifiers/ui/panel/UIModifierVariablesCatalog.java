@@ -7,10 +7,16 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.utils.colors.Colors;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Read-only catalog of the variables a modifier type exposes (context and
@@ -20,6 +26,7 @@ import java.util.List;
 public class UIModifierVariablesCatalog extends UIElement
 {
     private static final int GAP = 6;
+    private static final Pattern AXIS = Pattern.compile("(.+)_[xyz]");
 
     public UIModifierVariablesCatalog(IModifierType type)
     {
@@ -38,49 +45,123 @@ public class UIModifierVariablesCatalog extends UIElement
             return;
         }
 
+        String typeId = type.getId().toString();
+        UISection context = UIModifierSections.section(
+            "catalog." + typeId + ".context", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_CONTEXT, false
+        );
+        UISection single = UIModifierSections.section(
+            "catalog." + typeId + ".values", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_VALUES, true
+        );
+        Map<String, List<ExposedVariable>> groups = new LinkedHashMap<>();
+
         for (ExposedVariable variable : variables)
         {
-            this.addEntry(variable);
+            Matcher axis = AXIS.matcher(variable.id());
+
+            if (variable.isWritable() && axis.matches())
+            {
+                groups.computeIfAbsent(axis.group(1), (key) -> new ArrayList<>()).add(variable);
+            }
+        }
+
+        List<UISection> sections = new ArrayList<>();
+
+        for (ExposedVariable variable : variables)
+        {
+            Matcher axis = AXIS.matcher(variable.id());
+            boolean grouped = variable.isWritable() && axis.matches() && groups.get(axis.group(1)).size() > 1;
+
+            if (!grouped)
+            {
+                (variable.isWritable() ? single : context).fields.add(this.entry(variable));
+            }
+        }
+
+        for (Map.Entry<String, List<ExposedVariable>> group : groups.entrySet())
+        {
+            if (group.getValue().size() < 2)
+            {
+                continue;
+            }
+
+            /* "Translate X" -> "Translate": the title of the group is the name without its axis. */
+            String title = L10n.lang(group.getValue().get(0).nameKey()).get().replaceAll(" +[XYZxyz]$", "");
+            UISection section = UIModifierSections.section("catalog." + typeId + "." + group.getKey(), IKey.constant(title), false);
+
+            for (ExposedVariable variable : group.getValue())
+            {
+                section.fields.add(this.entry(variable));
+            }
+
+            sections.add(section);
+        }
+
+        this.addIfFilled(context);
+        this.addIfFilled(single);
+
+        for (UISection section : sections)
+        {
+            this.add(section);
         }
 
         if (type.supportsLimbTransforms())
         {
-            this.addLimbEntry();
+            this.add(UIModifierSections.section(
+                "catalog." + typeId + ".limbs", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE, true, this.limbEntry()
+            ));
         }
     }
 
-    /** One row for the per-limb variables, whose names depend on the bones of the form. */
-    private void addLimbEntry()
+    private void addIfFilled(UISection section)
     {
-        int gray = Colors.setA(Colors.WHITE, 0.6F);
-
-        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME).color(Colors.WHITE, true));
-        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE).color(gray, true));
-        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
-        this.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
-        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION).color(gray, true).marginBottom(GAP));
+        if (!section.fields.getChildren().isEmpty())
+        {
+            this.add(section);
+        }
     }
 
-    private void addEntry(ExposedVariable variable)
+    /** The rows of one variable, grouped so a section can hold them. */
+    private UIElement entry(ExposedVariable variable)
     {
+        UIElement box = new UIElement();
+
+        box.column(2).vertical().stretch();
+
         int gray = Colors.setA(Colors.WHITE, 0.6F);
         boolean writable = variable.isWritable();
 
-        this.add(new UIText().text(IKey.constant(variable.formulaName())).color(Colors.WHITE, true));
-        this.add(new UIText().text(L10n.lang(variable.nameKey())).color(gray, true));
-        this.add(new UIText().text(writable
+        box.add(new UIText().text(IKey.constant(variable.formulaName())).color(Colors.WHITE, true));
+        box.add(new UIText().text(L10n.lang(variable.nameKey())).color(gray, true));
+        box.add(new UIText().text(writable
             ? UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE
             : UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_CONTEXT).color(writable ? Colors.ACTIVE : gray, true));
-        this.add(new UIText().text(typeLabel(variable.type())).color(gray, true));
+        box.add(new UIText().text(typeLabel(variable.type())).color(gray, true));
 
         if (writable)
         {
-            this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT.format(
+            box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_DEFAULT.format(
                 IKey.constant(defaultLabel(variable))
             )).color(gray, true));
         }
 
-        this.add(new UIText().text(L10n.lang(variable.descriptionKey())).color(gray, true).marginBottom(GAP));
+        box.add(new UIText().text(L10n.lang(variable.descriptionKey())).color(gray, true));
+
+        return box;
+    }
+
+    /** One row for the per-limb variables, whose names depend on the bones of the form. */
+    private UIElement limbEntry()
+    {
+        UIElement box = new UIElement();
+        int gray = Colors.setA(Colors.WHITE, 0.6F);
+
+        box.column(2).vertical().stretch();
+        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME).color(Colors.WHITE, true));
+        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
+        box.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
+        box.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION).color(gray, true));
+
+        return box;
     }
 
     private static IKey typeLabel(ExposedVariable.ValueType type)

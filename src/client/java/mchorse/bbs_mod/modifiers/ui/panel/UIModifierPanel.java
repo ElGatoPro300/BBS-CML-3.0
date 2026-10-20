@@ -237,40 +237,6 @@ public abstract class UIModifierPanel extends UIElement
     }
 
     /**
-     * Whether a type row is part of the column right now. A hidden row must not
-     * be mounted at all: a column keeps the room of an invisible child.
-     */
-    protected boolean isTypeControlMounted(UIElement element)
-    {
-        return true;
-    }
-
-    private List<UIElement> mountedTypeControls()
-    {
-        List<UIElement> mounted = new ArrayList<>();
-
-        for (UIElement element : this.typeControlElements)
-        {
-            if (this.isTypeControlMounted(element))
-            {
-                mounted.add(element);
-            }
-        }
-
-        return mounted;
-    }
-
-    /** Rebuilds the column after {@link #isTypeControlMounted} changed its answer for some row. */
-    protected final void remountTypeControls()
-    {
-        ModifierScope scope = this.modifier == null ? null : this.modifier.targetFilter.getScope();
-        boolean channelOverlay = scope != null && scope.isChannelOverlay();
-
-        this.remountFilterChrome(scope == ModifierScope.LIMB && !channelOverlay, channelOverlay);
-        this.relayoutInspector();
-    }
-
-    /**
      * Parent multi-track inspector: common mask/scope/limbs only (no amount/speed rows).
      */
     public void setCommonChromeOnly(boolean commonChromeOnly)
@@ -313,7 +279,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (!this.usesTargetChrome())
         {
-            for (UIElement element : this.mountedTypeControls())
+            for (UIElement element : this.typeControlElements)
             {
                 this.add(element);
             }
@@ -394,7 +360,7 @@ public abstract class UIModifierPanel extends UIElement
 
         if (!this.commonChromeOnly)
         {
-            for (UIElement element : this.mountedTypeControls())
+            for (UIElement element : this.typeControlElements)
             {
                 element.setVisible(true);
                 this.addAfter(after, element);
@@ -403,7 +369,7 @@ public abstract class UIModifierPanel extends UIElement
         }
         else
         {
-            for (UIElement element : this.mountedTypeControls())
+            for (UIElement element : this.typeControlElements)
             {
                 element.setVisible(false);
             }

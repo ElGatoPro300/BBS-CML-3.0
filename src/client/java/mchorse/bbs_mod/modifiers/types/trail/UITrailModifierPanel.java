@@ -5,9 +5,11 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UICirculate;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -65,6 +67,10 @@ public class UITrailModifierPanel extends UIModifierPanel
     private UIElement distanceRow;
     private UIElement breakRow;
     private UIElement lookbackRow;
+    private UISection copiesSection;
+    private UISection opacitySection;
+    private UISection freezeSection;
+    private UISection transitionSection;
 
     public UITrailModifierPanel()
     {
@@ -83,7 +89,7 @@ public class UITrailModifierPanel extends UIModifierPanel
             if (this.trail != null)
             {
                 this.trail.spacing.set(b.getValue());
-                this.refreshSpacingRows();
+                this.rebuildSpacingSections();
             }
         });
         this.spacing.addLabel(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING_TIME);
@@ -264,32 +270,34 @@ public class UITrailModifierPanel extends UIModifierPanel
     @Override
     protected void addTypeControls()
     {
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING, this.spacing));
         this.delayRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DELAY, this.delay);
         this.distanceRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_DISTANCE, this.distance);
         this.breakRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_BREAK_DISTANCE, this.breakDistance);
         this.lookbackRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_LOOKBACK, this.lookback);
-        this.addTypeControl(this.delayRow);
-        this.addTypeControl(this.distanceRow);
-        this.addTypeControl(this.breakRow);
-        this.addTypeControl(this.lookbackRow);
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY, this.minOpacity));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, this.interpolation));
-        this.addTypeControl(this.reverseOpacity);
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn));
-        this.addTypeControl(this.freeze);
         this.freezeIntervalRow = UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FREEZE_INTERVAL, this.freezeInterval);
-        this.addTypeControl(this.freezeIntervalRow);
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION, this.transition));
-        this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION, this.enabledTransition));
-        this.addTypeControl(UI.row(4, this.entryCurve, this.entryKeyed));
-        this.addTypeControl(UI.row(4, this.exitCurve, this.exitKeyed));
-        this.addTypeControl(this.shadows);
-        this.addTypeControl(this.propagate);
-        this.addTypeControl(this.laterUseCopyTime);
+
+        this.copiesSection = UIModifierSections.section("trail.copies", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_COPIES, true);
+        this.opacitySection = UIModifierSections.section(
+            "trail.opacity", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_OPACITY, true,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_MIN_OPACITY, this.minOpacity),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_INTERPOLATION, this.interpolation),
+            this.reverseOpacity,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_FADE_IN, this.fadeIn)
+        );
+        this.freezeSection = UIModifierSections.section("trail.freeze", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_FREEZE, true);
+        this.transitionSection = UIModifierSections.section(
+            "trail.transitions", UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SECTION_TRANSITIONS, false,
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TRANSITION, this.transition),
+            UI.row(4, this.entryCurve, this.entryKeyed),
+            UI.row(4, this.exitCurve, this.exitKeyed),
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ENABLED_TRANSITION, this.enabledTransition)
+        );
+
+        this.addTypeControl(this.copiesSection);
+        this.addTypeControl(this.opacitySection);
+        this.addTypeControl(this.freezeSection);
+        this.addTypeControl(this.transitionSection);
+        this.rebuildSpacingSections();
     }
 
     @Override
@@ -328,7 +336,7 @@ public class UITrailModifierPanel extends UIModifierPanel
         this.breakDistance.setValue(this.trail.breakDistance.get());
         this.lookback.setValue(this.trail.lookback.get());
         this.timeDensity.setValue(this.readFloat("time_density", this.trail.timeDensity.get()));
-        this.refreshSpacingRows();
+        this.rebuildSpacingSections();
     }
 
     /** Opens the interpolation menu of a curve, or the keyframe editor when the curve is keyframed. */
@@ -359,33 +367,46 @@ public class UITrailModifierPanel extends UIModifierPanel
         panel.fit();
     }
 
-    /** Distance spacing replaces the delay and the freeze interval with the distance, the cut and the lookback. */
-    private void refreshSpacingRows()
-    {
-        if (this.delayRow == null)
-        {
-            return;
-        }
-
-        this.remountTypeControls();
-    }
-
-    @Override
-    protected boolean isTypeControlMounted(UIElement element)
+    /**
+     * Time spacing shows the delay and the freeze interval; Distance spacing
+     * shows the distance, the cut and the lookback instead. The rows of the
+     * two groups that depend on it are put together again (a hidden row would
+     * keep its room in the column).
+     */
+    private void rebuildSpacingSections()
     {
         boolean distanceMode = this.trail != null && this.trail.spacing.get() == 1;
 
-        if (element == this.delayRow || element == this.freezeIntervalRow)
+        this.copiesSection.fields.removeAll();
+        this.copiesSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_COPIES, this.copies));
+        this.copiesSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_SPACING, this.spacing));
+
+        if (distanceMode)
         {
-            return !distanceMode;
+            this.copiesSection.fields.add(this.distanceRow, this.breakRow, this.lookbackRow);
+        }
+        else
+        {
+            this.copiesSection.fields.add(this.delayRow);
         }
 
-        if (element == this.distanceRow || element == this.breakRow || element == this.lookbackRow)
+        this.copiesSection.fields.add(
+            UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_TIME_DENSITY, this.timeDensity),
+            this.shadows,
+            this.propagate,
+            this.laterUseCopyTime
+        );
+
+        this.freezeSection.fields.removeAll();
+        this.freezeSection.fields.add(this.freeze);
+
+        if (!distanceMode)
         {
-            return distanceMode;
+            this.freezeSection.fields.add(this.freezeIntervalRow);
         }
 
-        return true;
+        this.freezeSection.fields.add(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_TRAIL_ANCHOR, this.anchor));
+        this.relayoutInspector();
     }
 
     private float readFloat(String param, float stored)

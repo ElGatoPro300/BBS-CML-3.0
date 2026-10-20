@@ -7,6 +7,7 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframePaths;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.ui.panel.UIModifierPanel;
+import mchorse.bbs_mod.modifiers.ui.panel.UIModifierSections;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -102,12 +103,15 @@ public class UIVariablesModifierPanel extends UIModifierPanel
     protected void addTypeControls()
     {
         this.addTypeControl(UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_MODIFIER_NAME, this.modifierName));
-        this.addTypeControl(this.rows);
-        this.addTypeControl(this.addVariable);
-        this.addTypeControl(UI.label(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TITLE));
-        this.addTypeControl(this.ruleRows);
-        this.addTypeControl(this.addRule);
-        this.addTypeControl(this.live);
+        this.addTypeControl(UIModifierSections.section(
+            "variables.declared", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_DECLARED, true, this.rows, this.addVariable
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "variables.rules", UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TITLE, true, this.ruleRows, this.addRule
+        ));
+        this.addTypeControl(UIModifierSections.section(
+            "variables.live", UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_SECTION_LIVE, false, this.live
+        ));
     }
 
     @Override
