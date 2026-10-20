@@ -147,7 +147,7 @@ public final class TrailPlanner
             Math.max(0D, value(base, overrides, generator, TrailVariables.FADE_DISTANCE)),
             value(base, overrides, generator, TrailVariables.HIDE_WHEN_STILL) != 0D
         );
-        double travel = threshold.factor(host.pathAxis(), first, tick, time, settings.entryCurve());
+        double travel = threshold.factor(host.pathAxis(), first, tick, time, frozen ? 0D : 1D, settings.entryCurve(), settings.exitCurve());
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() * travel : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);

@@ -184,18 +184,20 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
         BiFunction<InstanceContext, Double, ModifierOverrides> overrides
     )
     {
-        return this.host(firstTick, keyContext, maps, overrides, TrailAxis.IDENTITY);
+        return this.host(firstTick, keyContext, maps, overrides, TrailAxis.IDENTITY, null);
     }
 
     /**
-     * @param axis the axis the copies are spaced on (time, warped time or path length)
+     * @param axis     the axis the copies are spaced on (time, warped time or path length)
+     * @param pathAxis the path length of the form for the minimum-travel threshold, or {@code null}
      */
     public TrailHost host(
         double firstTick,
         ModifierKeyframeContext keyContext,
         ModifierKeyframeMaps maps,
         BiFunction<InstanceContext, Double, ModifierOverrides> overrides,
-        TrailAxis axis
+        TrailAxis axis,
+        TrailAxis pathAxis
     )
     {
         return new TrailHost()
@@ -204,6 +206,12 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
             public TrailAxis axis()
             {
                 return axis;
+            }
+
+            @Override
+            public TrailAxis pathAxis()
+            {
+                return pathAxis;
             }
 
             @Override

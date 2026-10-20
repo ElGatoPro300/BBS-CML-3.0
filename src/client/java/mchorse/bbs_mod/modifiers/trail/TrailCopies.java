@@ -163,13 +163,16 @@ public final class TrailCopies
             settings = settings.withMaster(master(trail, context, maps, tick));
 
             TrailAxis axis = axes == null ? null : axes.of(trail, settings.distanceSpacing());
+            /* The path the minimum-travel threshold reads; lazy, so it costs nothing while the threshold is off. */
+            TrailAxis path = axes == null || !allowDistance ? null : axes.of(trail, true);
 
             levels.add(new TrailNesting.Level(
                 settings,
                 trail.host(
                     firstTick, context, maps,
                     (instance, at) -> ModifierRuleEvaluator.evaluate(ordered, instance, context, maps, at.floatValue()),
-                    axis == null ? TrailAxis.IDENTITY : axis
+                    axis == null ? TrailAxis.IDENTITY : axis,
+                    path
                 )
             ));
         }
