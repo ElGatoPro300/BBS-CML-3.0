@@ -19,10 +19,6 @@ import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 
-import net.minecraft.client.util.math.MatrixStack;
-
-import org.joml.Quaternionf;
-
 import java.util.ArrayList;
 import java.util.IdentityHashMap;
 import java.util.List;
@@ -199,50 +195,6 @@ public final class TrailCopies
                 setModifierTicks(part.getForm(), ticks, instance);
             }
         }
-    }
-
-    /**
-     * Rotation, scale and pivot of a copy, applied after its position: the
-     * form turns and grows around the pivot (a point of the form, in blocks).
-     */
-    public static void applyLocalTransform(MatrixStack stack, TrailInstance instance)
-    {
-        if (!instance.hasLocalTransform())
-        {
-            return;
-        }
-
-        TrailRotation rotation = instance.rotation();
-        float px = (float) rotation.pivotX();
-        float py = (float) rotation.pivotY();
-        float pz = (float) rotation.pivotZ();
-
-        stack.translate(px, py, pz);
-
-        if (rotation.isRotated())
-        {
-            stack.multiply(new Quaternionf().rotationXYZ(
-                (float) Math.toRadians(rotation.x()), (float) Math.toRadians(rotation.y()), (float) Math.toRadians(rotation.z())
-            ));
-        }
-
-        stack.scale((float) instance.scaleX(), (float) instance.scaleY(), (float) instance.scaleZ());
-        stack.translate(-px, -py, -pz);
-    }
-
-    /** The per-bone changes of a copy for the form it draws, or {@code null} when it has none. */
-    public static Map<Form, TrailLimbDeltas> limbDeltasOf(Form form, TrailInstance instance)
-    {
-        if (instance.limbs().isEmpty())
-        {
-            return null;
-        }
-
-        Map<Form, TrailLimbDeltas> map = new IdentityHashMap<>();
-
-        map.put(form, instance.limbs());
-
-        return map;
     }
 
     /** A new context with the same fields (the camera is copied), ready to be tinted or shifted. */

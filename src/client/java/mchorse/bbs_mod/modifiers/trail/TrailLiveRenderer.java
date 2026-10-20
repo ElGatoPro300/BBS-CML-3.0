@@ -5,10 +5,10 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderer;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
-import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.Lerps;
 import mchorse.bbs_mod.utils.pose.Transform;
 
@@ -146,18 +146,16 @@ public final class TrailLiveRenderer
         TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock);
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
+        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
-        copy.color = Colors.mulA(base.color, (float) instance.alpha());
-        copy.bakedPoses = TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights);
-        copy.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
-        copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
+        CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights));
 
         stack.push();
-        stack.translate(dx + instance.offsetX(), dy + instance.offsetY(), dz + instance.offsetZ());
+        stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
 
-        TrailCopies.applyLocalTransform(stack, instance);
+        CopyRenderer.applyLocalTransform(stack, state);
 
         try
         {

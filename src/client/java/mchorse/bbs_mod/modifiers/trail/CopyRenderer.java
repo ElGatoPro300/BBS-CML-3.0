@@ -1,0 +1,115 @@
+package mchorse.bbs_mod.modifiers.trail;
+
+import mchorse.bbs_mod.cubic.BakedPose;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
+import mchorse.bbs_mod.utils.colors.Colors;
+
+import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Quaternionf;
+
+import java.util.IdentityHashMap;
+import java.util.Map;
+
+/**
+ * The one place that turns the draw state of a copy into what the renderer
+ * reads: the colour (opacity and tint), the baked poses, the per-bone changes,
+ * the body-part switch and the local transform on the matrix stack. The film,
+ * live and preview adapters only decide where the copy goes, which time it
+ * shows and how it is lit; everything else about how a copy looks is written
+ * here, once.
+ */
+public final class CopyRenderer
+{
+    private CopyRenderer()
+    {
+    }
+
+    /** The draw state of a copy as the Trail planned it. */
+    public static InstanceDrawState stateOf(TrailModifier trail, TrailInstance instance)
+    {
+        InstanceDrawState state = InstanceDrawState.of(instance);
+
+        if (TrailCopies.skipsBodyParts(trail))
+        {
+            state.hideBodyParts();
+        }
+
+        return state;
+    }
+
+    /**
+     * Fills the render context of a copy from its state.
+     *
+     * @param baseColor the colour the original is drawn with (opacity and tint multiply onto it)
+     * @param baked     the baked poses to draw instead of solving again, or {@code null}
+     */
+    public static void configure(FormRenderingContext copy, int baseColor, Form form, InstanceDrawState state, Map<Form, BakedPose> baked)
+    {
+        int color = Colors.mulA(baseColor, (float) state.alpha());
+
+        if (state.isTinted())
+        {
+            color = tint(color, state);
+        }
+
+        copy.color = color;
+        copy.bakedPoses = baked;
+        copy.limbDeltas = limbDeltas(form, state);
+        copy.skipBodyParts = state.skipBodyParts();
+    }
+
+    /**
+     * Rotation, scale and pivot of a copy, applied after its position: the
+     * form turns and grows around the pivot (a point of the form, in blocks).
+     */
+    public static void applyLocalTransform(MatrixStack stack, InstanceDrawState state)
+    {
+        if (!state.hasLocalTransform())
+        {
+            return;
+        }
+
+        float px = (float) state.pivotX();
+        float py = (float) state.pivotY();
+        float pz = (float) state.pivotZ();
+
+        stack.translate(px, py, pz);
+
+        if (state.rotateX() != 0D || state.rotateY() != 0D || state.rotateZ() != 0D)
+        {
+            stack.multiply(new Quaternionf().rotationXYZ(
+                (float) Math.toRadians(state.rotateX()), (float) Math.toRadians(state.rotateY()), (float) Math.toRadians(state.rotateZ())
+            ));
+        }
+
+        stack.scale((float) state.scaleX(), (float) state.scaleY(), (float) state.scaleZ());
+        stack.translate(-px, -py, -pz);
+    }
+
+    private static Map<Form, TrailLimbDeltas> limbDeltas(Form form, InstanceDrawState state)
+    {
+        if (state.limbs().isEmpty())
+        {
+            return null;
+        }
+
+        Map<Form, TrailLimbDeltas> map = new IdentityHashMap<>();
+
+        map.put(form, state.limbs());
+
+        return map;
+    }
+
+    private static int tint(int color, InstanceDrawState state)
+    {
+        int a = color >>> 24 & 255;
+        int r = Math.round((color >> 16 & 255) * (float) Math.max(0D, Math.min(1D, state.tintR())));
+        int g = Math.round((color >> 8 & 255) * (float) Math.max(0D, Math.min(1D, state.tintG())));
+        int b = Math.round((color & 255) * (float) Math.max(0D, Math.min(1D, state.tintB())));
+
+        return a << 24 | r << 16 | g << 8 | b;
+    }
+}

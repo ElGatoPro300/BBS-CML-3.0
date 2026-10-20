@@ -8,10 +8,12 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
+import mchorse.bbs_mod.modifiers.trail.CopyRenderer;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 import mchorse.bbs_mod.modifiers.trail.TrailFilmAxes;
@@ -22,7 +24,6 @@ import mchorse.bbs_mod.modifiers.trail.TrailNesting;
 import mchorse.bbs_mod.modifiers.trail.TrailTiming;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Pair;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.render.LightmapTextureManager;
 import net.minecraft.client.render.OverlayTexture;
@@ -134,6 +135,7 @@ public final class TrailFilmRenderer
         float now
     )
     {
+        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
         float time = (float) instance.time();
         int whole = (int) Math.floor(time);
 
@@ -148,16 +150,16 @@ public final class TrailFilmRenderer
             present.follow(entity, instance.getAnchor() == TrailAnchor.FOLLOW_ALL);
         }
 
-        double x = entity.getX() + instance.offsetX();
-        double y = entity.getY() + instance.offsetY();
-        double z = entity.getZ() + instance.offsetZ();
+        double x = entity.getX() + state.translateX();
+        double y = entity.getY() + state.translateY();
+        double z = entity.getZ() + state.translateZ();
         BlockPos pos = BlockPos.ofFloored(x, y + 0.5D, z);
         int sky = entity.getWorld().getLightLevel(LightType.SKY, pos);
         int torch = entity.getWorld().getLightLevel(LightType.BLOCK, pos);
         int light = LightmapTextureManager.pack(torch, sky);
         int overlay = OverlayTexture.packUv(OverlayTexture.getU(0F), OverlayTexture.getV(entity.getHurtTimer() > 0));
         Matrix4f target = BaseFilmController.getMatrixForRenderWithRotation(
-            entity, cx - instance.offsetX(), cy - instance.offsetY(), cz - instance.offsetZ(), 0F
+            entity, cx - state.translateX(), cy - state.translateY(), cz - state.translateZ(), 0F
         );
 
         if (!relative)
@@ -191,17 +193,14 @@ public final class TrailFilmRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
-        TrailCopies.applyLocalTransform(stack, instance);
+        CopyRenderer.applyLocalTransform(stack, state);
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, time - whole)
             .camera(context.camera)
-            .animationTick(whole)
-            .color(Colors.mulA(context.color, (float) instance.alpha()));
+            .animationTick(whole);
 
-        formContext.bakedPoses = TrailCopies.bakedAt(form, time, weights);
-        formContext.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
-        formContext.skipBodyParts = TrailCopies.skipsBodyParts(trail);
+        CopyRenderer.configure(formContext, context.color, form, state, TrailCopies.bakedAt(form, time, weights));
 
         try
         {
@@ -214,12 +213,12 @@ public final class TrailFilmRenderer
 
         stack.pop();
 
-        if (!relative && instance.shadow() && context.shadowRadius > 0F)
+        if (!relative && state.shadow() && context.shadowRadius > 0F)
         {
             stack.push();
             stack.translate(x - cx, y - cy, z - cz);
             ModelBlockEntityRenderer.renderShadow(
-                context.consumers, stack, context.transition, x, y, z, 0F, 0F, 0F, context.shadowRadius, (float) instance.alpha()
+                context.consumers, stack, context.transition, x, y, z, 0F, 0F, 0F, context.shadowRadius, (float) state.alpha()
             );
             stack.pop();
         }

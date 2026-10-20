@@ -4,11 +4,11 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.modifiers.ModifiersFeatures;
+import mchorse.bbs_mod.modifiers.effects.InstanceDrawState;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.runtime.ModifierEvaluationOrder;
 import mchorse.bbs_mod.modifiers.runtime.ModifierPlaybackFrame;
-import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -93,13 +93,11 @@ public final class TrailPreviewRenderer
 
         TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
+        InstanceDrawState state = CopyRenderer.stateOf(trail, instance);
         FormRenderingContext copy = TrailCopies.copyOf(context);
         MatrixStack stack = context.stack;
 
-        copy.color = Colors.mulA(context.color, (float) instance.alpha());
-        copy.bakedPoses = TrailCopies.bakedAt(form, instance.time(), weights);
-        copy.limbDeltas = TrailCopies.limbDeltasOf(form, instance);
-        copy.skipBodyParts = TrailCopies.skipsBodyParts(trail);
+        CopyRenderer.configure(copy, context.color, form, state, TrailCopies.bakedAt(form, instance.time(), weights));
 
         if (!Float.isNaN(context.previewTick))
         {
@@ -107,9 +105,9 @@ public final class TrailPreviewRenderer
         }
 
         stack.push();
-        stack.translate(instance.offsetX(), instance.offsetY(), instance.offsetZ());
+        stack.translate(state.translateX(), state.translateY(), state.translateZ());
 
-        TrailCopies.applyLocalTransform(stack, instance);
+        CopyRenderer.applyLocalTransform(stack, state);
 
         try
         {
