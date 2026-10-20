@@ -54,6 +54,32 @@ public final class SoftFlatDraw
         return true;
     }
 
+    /**
+     * Same as {@link #tryDefer} for a draw with No shading: under Iris it is replayed after the shader pack
+     * composed the frame, so the pack lighting and shadows do not touch it. The caller builds the draw with
+     * the BBS model shader.
+     *
+     * @param flag      whether the form asks for no shading
+     * @param depthTest false for zero-thickness flats, whose captured depth does not match the pack depth
+     */
+    public static boolean tryDeferPostComposite(float alpha, boolean flag, boolean ui, boolean picking, boolean depthWrite, boolean depthTest, DoubleSupplier distanceSq, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDeferPostComposite(alpha, flag, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+        SoftDrawSpec spec = new SoftDrawSpec(SoftSortKey.of(0D, distanceSq.getAsDouble()), depthWrite && SoftOpacityPolicy.writesDepth(alpha), false, depthTest);
+
+        soft.getPostComposite().submit(spec, () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
     /** Squared distance from the camera to the draw root, in eye space (valid for both shader paths). */
     public static double eyeDistanceSq(MatrixStack stack)
     {

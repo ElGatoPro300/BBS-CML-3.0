@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftDrawMode;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -20,6 +21,8 @@ import net.minecraft.client.util.math.MatrixStack;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.function.DoubleSupplier;
 
 public class BlockFormRenderer extends FormRenderer<BlockForm>
 {
@@ -74,16 +77,27 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
         if (picking)
         {
-            this.drawBlock(state, context.stack, tint, light, overlay, context, false);
+            this.drawBlock(state, context.stack, tint, light, overlay, context, SoftDrawMode.LIVE);
         }
         else
         {
             MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
 
-            /* A soft block is drawn later, back to front, sorted by its center, like any other soft form. */
-            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F), () -> this.drawBlock(state, drawStack, tint, light, overlay, null, true)))
+            DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, 0.5F, 0.5F, 0.5F);
+
+            /* With No shading the block is drawn after the shader pack composed the frame; a soft block is drawn
+             * later, back to front, sorted by its center, like any other soft form. */
+            if (SoftFlatDraw.tryDeferPostComposite(tint.a, this.form.noshadingOpacity.get(), context.ui, false, true, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.NOSHADING)))
             {
-                this.drawBlock(state, context.stack, tint, light, overlay, null, false);
+                context.stack.pop();
+                RenderSystem.enableDepthTest();
+
+                return;
+            }
+
+            if (!SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, distance, () -> this.drawBlock(state, drawStack, tint, light, overlay, null, SoftDrawMode.SOFT)))
+            {
+                this.drawBlock(state, context.stack, tint, light, overlay, null, SoftDrawMode.LIVE);
             }
         }
 
@@ -94,10 +108,10 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
 
     /**
      * @param picking the picking context, or {@code null} when it is not a picking draw
-     * @param queued  whether this is the replay of a soft draw, which must not leave blend, colour or depth
-     *                state to the entry that follows it
+     * @param mode    how the draw is made: a queued replay must not leave blend, colour or depth state to the
+     *                entry that follows it, and No shading draws with the BBS model shader
      */
-    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, boolean queued)
+    private void drawBlock(BlockState state, MatrixStack stack, Color tint, int light, int overlay, FormRenderingContext picking, SoftDrawMode mode)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
 
@@ -117,12 +131,17 @@ public class BlockFormRenderer extends FormRenderer<BlockForm>
                 {
                     RenderSystem.enableBlend();
 
-                    if (queued)
+                    if (mode.queued())
                     {
                         /* The render layer sets its own state; a soft draw wants default blending, no leftover tint and depth on. */
                         RenderSystem.defaultBlendFunc();
                         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
                         RenderSystem.depthMask(true);
+                    }
+
+                    if (mode == SoftDrawMode.NOSHADING)
+                    {
+                        RenderSystem.setShader(BBSShaders::getModel);
                     }
                 });
             }

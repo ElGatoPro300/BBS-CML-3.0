@@ -44,7 +44,7 @@ public class SoftEntryRunner
             modelViewStack.set(entry.modelView());
             RenderSystem.applyModelViewMatrix();
             entry.fog().apply();
-            if (depthTest)
+            if (depthTest && spec.depthTest())
             {
                 RenderSystem.enableDepthTest();
             }

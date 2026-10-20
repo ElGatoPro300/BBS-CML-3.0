@@ -40,6 +40,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.DoubleSupplier;
 
 /**
  * StructureFormRenderer
@@ -301,12 +302,23 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         BakedStructure baked = this.baked;
         int overlay = context.overlay;
         Runnable blockEntities = () -> this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor);
+        DoubleSupplier distance = () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F);
 
-        return SoftFlatDraw.tryDefer(
-            tintColor.a, context.ui, false, false,
-            () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F),
-            () -> this.softDraw.draw(baked, drawStack, light, tint, blockEntities)
-        );
+        /* With No shading the blocks are drawn after the shader pack composed the frame, whatever the opacity.
+         * The block entities keep their own render layers (other vertex formats than the BBS model shader), so
+         * they stay on the live path, lit by the pack. */
+        if (SoftFlatDraw.tryDeferPostComposite(tintColor.a, this.form.noshadingOpacity.get(), context.ui, false, false, true, distance,
+            () -> this.softDraw.draw(baked, drawStack, light, tint, true, () -> {})))
+        {
+            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+            this.renderBlockEntities(context.stack, consumers, light, overlay, tintColor);
+            consumers.draw();
+
+            return true;
+        }
+
+        return SoftFlatDraw.tryDefer(tintColor.a, context.ui, false, false, distance, () -> this.softDraw.draw(baked, drawStack, light, tint, false, blockEntities));
     }
 
     @Override

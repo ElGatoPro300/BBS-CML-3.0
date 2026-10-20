@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.structure;
 
+import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 
@@ -24,14 +25,18 @@ import com.mojang.blaze3d.systems.RenderSystem;
  */
 public final class StructureSoftDraw
 {
-    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, Runnable blockEntities)
+    /**
+     * @param noshading whether the structure is drawn after the shader pack composed the frame, with the BBS
+     *                  model shader (it is sorted and stamped like a soft one, whatever its opacity)
+     */
+    public void draw(BakedStructure baked, MatrixStack stack, int light, int tint, boolean noshading, Runnable blockEntities)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
         Matrix4f view = new Matrix4f(RenderSystem.getModelViewMatrix());
 
         try
         {
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false));
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(false, noshading));
             baked.renderSoft(stack.peek(), consumers, light, tint, view, false);
             consumers.draw();
 
@@ -39,7 +44,7 @@ public final class StructureSoftDraw
             blockEntities.run();
             consumers.draw();
 
-            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true));
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) -> this.prepareLayer(true, noshading));
             RenderSystem.colorMask(false, false, false, false);
             baked.renderSoft(stack.peek(), consumers, light, tint, view, true);
             consumers.draw();
@@ -52,11 +57,16 @@ public final class StructureSoftDraw
         }
     }
 
-    private void prepareLayer(boolean depthWrite)
+    private void prepareLayer(boolean depthWrite, boolean noshading)
     {
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
         RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
         RenderSystem.depthMask(depthWrite);
+
+        if (noshading)
+        {
+            RenderSystem.setShader(BBSShaders::getModel);
+        }
     }
 }

@@ -113,6 +113,13 @@ public class ExtrudedFormRenderer extends FormRenderer<ExtrudedForm>
 
             Runnable draw = () -> this.drawModel(shader, data, drawStack, r, g, b, a, light, overlay);
 
+            /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader. */
+            if (SoftFlatDraw.tryDeferPostComposite(a, this.form.noshadingOpacity.get(), ui, picking, true, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack),
+                () -> this.drawModel(BBSShaders::getModel, data, drawStack, r, g, b, a, light, overlay)))
+            {
+                return;
+            }
+
             /* A soft extruded form is drawn later, back to front, like any other soft form. */
             if (!SoftFlatDraw.tryDefer(a, ui, picking, true, () -> SoftFlatDraw.eyeDistanceSq(drawStack), draw))
             {

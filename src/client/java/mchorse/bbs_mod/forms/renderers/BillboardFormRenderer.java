@@ -203,6 +203,14 @@ public class BillboardFormRenderer<T extends BillboardForm> extends FormRenderer
 
         Runnable draw = () -> this.drawQuad(format, texture, shader, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap);
 
+        /* With No shading it is drawn after the shader pack composed the frame, with the BBS model shader and no
+         * depth test: a zero-thickness quad does not match the pack depth and would show stippled. */
+        if (SoftFlatDraw.tryDeferPostComposite(color.a, this.form.noshadingOpacity.get(), ui, picking, false, false, () -> this.faceDistanceSq(drawStack, quadXY),
+            () -> this.drawQuad(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, texture, BBSShaders::getModel, drawStack, color, quadXY, uvXY, overlay, light, linear, mipmap)))
+        {
+            return;
+        }
+
         /* A soft billboard is drawn later, back to front, sorted by where the camera looks at its face. It does
          * not write depth, so it never hides a soft form that is almost at the same distance. */
         if (!SoftFlatDraw.tryDefer(color.a, ui, picking, false, () -> this.faceDistanceSq(drawStack, quadXY), draw))
