@@ -2,6 +2,7 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.StructureForm;
@@ -9,6 +10,7 @@ import mchorse.bbs_mod.forms.structure.BakedStructure;
 import mchorse.bbs_mod.forms.structure.StructureManager;
 import mchorse.bbs_mod.forms.structure.StructureRenderData;
 import mchorse.bbs_mod.forms.structure.StructureRenderWorld;
+import mchorse.bbs_mod.forms.structure.StructureSoftDraw;
 import mchorse.bbs_mod.forms.structure.StructureWorld;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -63,6 +65,7 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
     private World structureWorld;
 
     private final Vector3f offset = new Vector3f();
+    private final StructureSoftDraw softDraw = new StructureSoftDraw();
 
     public StructureFormRenderer(StructureForm form)
     {
@@ -285,6 +288,27 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
         matrices.pop();
     }
 
+    /**
+     * A soft structure is drawn later, block by block back to front, so it neither hides its own blocks
+     * nor the forms behind it. Sorted by the center of the structure as a whole.
+     *
+     * @return {@code true} if the draw was queued
+     */
+    private boolean deferSoft(FormRenderingContext context, Color tintColor, int light, int tint)
+    {
+        MatrixStack drawStack = SoftFlatDraw.copyOf(context.stack);
+        Vec3i size = this.data.size;
+        BakedStructure baked = this.baked;
+        int overlay = context.overlay;
+        Runnable blockEntities = () -> this.renderBlockEntities(drawStack, FormUtilsClient.getProvider(), light, overlay, tintColor);
+
+        return SoftFlatDraw.tryDefer(
+            tintColor.a, context.ui, false, false,
+            () -> SoftFlatDraw.eyeDistanceSq(drawStack, size.getX() / 2F, size.getY() / 2F, size.getZ() / 2F),
+            () -> this.softDraw.draw(baked, drawStack, light, tint, blockEntities)
+        );
+    }
+
     @Override
     protected void render3D(FormRenderingContext context)
     {
@@ -331,6 +355,14 @@ public class StructureFormRenderer extends FormRenderer<StructureForm>
             tintColor.mul(set);
 
             int tint = tintColor.getARGBColor();
+
+            if (!isPicking && this.deferSoft(context, tintColor, light, tint))
+            {
+                context.stack.pop();
+                RenderSystem.enableDepthTest();
+
+                return;
+            }
 
             this.baked.render(context.stack.peek(), consumers, light, tint, isPicking);
             this.renderBlockEntities(context.stack, consumers, light, context.overlay, tintColor);
