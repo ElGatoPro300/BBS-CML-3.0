@@ -3,6 +3,7 @@ package mchorse.bbs_mod.graphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.DynamicGpuDataStorage;
 import net.minecraft.client.renderer.DynamicGpuDataStorageMapped;
+import net.minecraft.util.Mth;
 
 import org.joml.Matrix4fc;
 import org.joml.Vector3f;
@@ -67,7 +68,10 @@ public final class FormLighting implements AutoCloseable
     {
         if (this.storage == null)
         {
-            this.storage = new DynamicGpuDataStorageMapped<>("BBS preview lighting", Lighting.UBO_SIZE, 16, GpuBuffer.USAGE_UNIFORM);
+            /* Each entry is bound as its own slice; 26.3 rejects offsets below the device alignment. */
+            int alignment = RenderSystem.getDevice().getDeviceInfo().limits().minUniformOffsetAlignment();
+
+            this.storage = new DynamicGpuDataStorageMapped<>("BBS preview lighting", Mth.roundToward(Lighting.UBO_SIZE, alignment), 16, GpuBuffer.USAGE_UNIFORM);
         }
 
         RenderSystem.setShaderLights(this.storage.writeData(new Lights(first, second)));
