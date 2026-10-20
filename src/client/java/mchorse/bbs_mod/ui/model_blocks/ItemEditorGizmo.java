@@ -48,12 +48,14 @@ public final class ItemEditorGizmo implements GizmoViewport
     private boolean captured;
     private boolean corner;
 
-    public static void capture(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
+    public static Transform capture(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
     {
         if (!BBSRendering.isIrisShadowPass() && UIScreen.getCurrentMenu() instanceof UIModelBlockEditorMenu menu)
         {
-            menu.captureItemGizmo(stack, mode, transform, matrices);
+            return menu.captureItemGizmo(stack, mode, transform, matrices);
         }
+
+        return transform;
     }
 
     public ItemEditorGizmo(UIItemEditorPreview preview)

@@ -29,7 +29,7 @@ import java.util.Iterator;
 import java.util.Map;
 import java.util.function.Consumer;
 
-public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
+public class GunItemRenderer implements SpecialModelRenderer<GunItemRenderer.Item>
 {
     private Map<ItemStack, Item> map = new HashMap<>();
 
@@ -53,9 +53,9 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
     }
 
     @Override
-    public ItemStack extractArgument(ItemStack stack)
+    public Item extractArgument(ItemStack stack)
     {
-        return stack;
+        return this.get(stack);
     }
 
     @Override
@@ -65,10 +65,8 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
     }
 
     @Override
-    public void submit(ItemStack stack, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
+    public void submit(Item item, PoseStack matrices, SubmitNodeCollector queue, int light, int overlay, boolean glint, int glintColor)
     {
-        Item item = this.get(stack);
-
         if (item != null)
         {
             ItemDisplayContext mode = ItemDisplayContextTracker.resolve();
@@ -96,7 +94,7 @@ public class GunItemRenderer implements SpecialModelRenderer<ItemStack>
 
                 matrices.pushPose();
                 matrices.translate(0.5F, 0F, 0.5F);
-                ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
+                transform = ItemEditorGizmo.capture(item.stack, mode, transform, matrices);
                 MatrixStackUtils.applyTransform(matrices, transform);
 
                 FormRenderCommands.submitForm(queue, form, item.formEntity, mode, matrices, light, overlay,

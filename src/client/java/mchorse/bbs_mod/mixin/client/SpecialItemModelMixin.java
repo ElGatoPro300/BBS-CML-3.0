@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.client.render.FormItemBounds;
-import mchorse.bbs_mod.client.renderer.item.ItemDisplayContextTracker;
 
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.item.ItemModelResolver;
@@ -26,7 +25,6 @@ public class SpecialItemModelMixin
         ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext mode, ClientLevel world, ItemOwner held, int seed)
     {
         layer.setupSpecialModel(renderer, data);
-        ItemDisplayContextTracker.set(mode);
 
         if (mode == ItemDisplayContext.GUI)
         {

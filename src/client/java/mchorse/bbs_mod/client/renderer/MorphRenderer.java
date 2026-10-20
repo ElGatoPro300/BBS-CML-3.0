@@ -3,10 +3,12 @@ package mchorse.bbs_mod.client.renderer;
 import mchorse.bbs_mod.client.render.DeferredWorldDraws;
 import mchorse.bbs_mod.client.render.MultiBufferSource;
 import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.graphics.OffscreenTarget;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 import mchorse.bbs_mod.morphing.Morph;
 import mchorse.bbs_mod.selectors.ISelectorOwnerProvider;
@@ -18,7 +20,6 @@ import mchorse.bbs_mod.ui.framework.UIScreen;
 import mchorse.bbs_mod.ui.morphing.UIMorphingPanel;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -62,11 +63,12 @@ public class MorphRenderer
         {
             if (canRender())
             {
-                /* Captured now: whether the GUI submits this player in inventory. */
-                boolean inventory = Minecraft.getInstance().gui.screen() instanceof InventoryScreen;
+                /* GUI entity pictures include creative inventory and embedded previews. */
+                IEntity entity = OffscreenTarget.current() != null ? new InventoryMorphEntity(morph.entity, state) : morph.entity;
+                float bodyYaw = state.bodyRot;
 
                 /* Forms draw immediately, which must happen inside the main pass since 26.2. */
-                DeferredWorldDraws.run(matrixStack, (stack) -> renderPlayerMorph(player, morph, state, stack, i, g, inventory));
+                DeferredWorldDraws.run(matrixStack, (stack) -> renderPlayerMorph(player, morph, entity, bodyYaw, stack, i, g));
             }
 
             return true;
@@ -75,7 +77,7 @@ public class MorphRenderer
         return false;
     }
 
-    private static void renderPlayerMorph(AbstractClientPlayer player, Morph morph, LivingEntityRenderState state, PoseStack matrixStack, int light, float transition, boolean inventory)
+    private static void renderPlayerMorph(AbstractClientPlayer player, Morph morph, IEntity entity, float bodyYaw, PoseStack matrixStack, int light, float transition)
     {
         try (WorldRenderScope scope = new WorldRenderScope())
         {
@@ -86,9 +88,9 @@ public class MorphRenderer
             matrixStack.pushPose();
             try
             {
-                matrixStack.rotate(Axis.YP.rotationDegrees(-state.bodyRot));
+                matrixStack.rotate(Axis.YP.rotationDegrees(-bodyYaw));
                 FormUtilsClient.render(morph.getForm(), new FormRenderingContext()
-                    .set(FormRenderType.ENTITY, inventory ? new InventoryMorphEntity(morph.entity, state) : morph.entity, matrixStack, light, overlay, transition)
+                    .set(FormRenderType.ENTITY, entity, matrixStack, light, overlay, transition)
                     .camera(Minecraft.getInstance().gameRenderer.mainCamera()));
             }
             finally

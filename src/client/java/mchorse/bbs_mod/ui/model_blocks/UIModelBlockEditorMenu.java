@@ -149,7 +149,7 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
         return this.gunProperties;
     }
 
-    public void captureItemGizmo(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
+    public Transform captureItemGizmo(ItemStack stack, ItemDisplayContext mode, Transform transform, PoseStack matrices)
     {
         boolean inventory = this.currentSection == this.sectionInventory;
         boolean thirdPerson = this.currentSection == this.sectionTp;
@@ -159,8 +159,15 @@ public class UIModelBlockEditorMenu extends UIBaseMenu
 
         if (matchingMode && this.preview.isEditedStack(stack) && this.main.getChildren(UIFormPalette.class).isEmpty())
         {
+            if (this.currentSection == this.sectionDefault)
+            {
+                transform = this.properties.getTransform();
+            }
+
             this.preview.getGizmo().capture(transform, matrices, inventory, mode.firstPerson(), this.context);
         }
+
+        return transform;
     }
 
     private void createUI()
