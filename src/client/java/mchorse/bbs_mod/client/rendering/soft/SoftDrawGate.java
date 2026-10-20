@@ -26,7 +26,13 @@ public class SoftDrawGate
      */
     public boolean shouldDefer(float alpha, boolean preview, boolean picking)
     {
-        if (preview || picking || this.queue.isFlushing() || !SoftOpacityPolicy.isSoft(alpha))
+        return SoftOpacityPolicy.isSoft(alpha) && this.canDefer(preview, picking);
+    }
+
+    /** The frame-level part of the decision, for callers that check several alphas (the bones of a model). */
+    public boolean canDefer(boolean preview, boolean picking)
+    {
+        if (preview || picking || this.queue.isFlushing())
         {
             return false;
         }

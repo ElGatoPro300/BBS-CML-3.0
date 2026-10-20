@@ -1,6 +1,8 @@
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
+import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.rendering.soft.SoftSortOrder;
@@ -93,6 +95,20 @@ public class SoftOpacityCheck
         check(drained.get(0).payload().equals("far") && drained.get(3).payload().equals("near"), "far first, near last");
         check(drained.get(1).payload().equals("first") && drained.get(2).payload().equals("second"), "equal keys keep submit order");
         check(batch.drain().isEmpty(), "second drain is empty");
+
+        /* Bones: the class is the product of form and bone alpha. */
+        check(SoftOpacityPolicy.classifyBone(1F, 0.5F) == SoftClass.SOFT, "soft bone in an opaque form");
+        check(SoftOpacityPolicy.classifyBone(1F, 1F) == SoftClass.OPAQUE, "opaque bone");
+        check(SoftOpacityPolicy.classifyBone(1F, 0F) == SoftClass.HIDDEN, "transparent bone is hidden");
+        check(SoftOpacityPolicy.classifyBone(0.5F, 0.0015F) == SoftClass.HIDDEN, "product below the minimum is hidden");
+        check(SoftOpacityPolicy.boneColorWritesDepth(1) && !SoftOpacityPolicy.boneColorWritesDepth(2), "a single soft bone writes depth");
+        check(!SoftOpacityPolicy.needsDepthStamp(1) && SoftOpacityPolicy.needsDepthStamp(3), "several soft bones need the stamp");
+
+        /* Faces: Iris follows the setting, no shaders follows the model culling. */
+        check(SoftFacePolicy.decide(true, true, true) == SoftFaceMode.TWO_SIDED, "Iris with backfaces on");
+        check(SoftFacePolicy.decide(true, false, false) == SoftFaceMode.ONE_SIDED, "Iris with backfaces off ignores culling");
+        check(SoftFacePolicy.decide(false, true, false) == SoftFaceMode.TWO_SIDED, "no shaders, culling off shows back faces");
+        check(SoftFacePolicy.decide(false, false, true) == SoftFaceMode.ONE_SIDED, "no shaders, culling on");
 
         System.out.println(failures == 0 ? "ALL OK" : failures + " failures");
     }

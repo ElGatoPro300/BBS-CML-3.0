@@ -10,6 +10,7 @@ import org.joml.Vector3f;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.function.Predicate;
 
 /**
  * The pose of a cubic model at one moment. Several forms (or several copies of
@@ -31,6 +32,19 @@ public final class ModelPoseSnapshot
         for (ModelGroup group : groups)
         {
             snapshot.states.add(new GroupState(group));
+        }
+
+        return snapshot;
+    }
+
+    /** The same pose with only the groups that pass {@code visibleWhen} (and were visible) drawn. */
+    public ModelPoseSnapshot restrictVisible(Predicate<ModelGroup> visibleWhen)
+    {
+        ModelPoseSnapshot snapshot = new ModelPoseSnapshot();
+
+        for (GroupState state : this.states)
+        {
+            snapshot.states.add(new GroupState(state, state.visible && visibleWhen.test(state.group)));
         }
 
         return snapshot;
@@ -87,6 +101,17 @@ public final class ModelPoseSnapshot
             this.current = group.current.copy();
             this.orient = group.orient == null ? null : new Quaternionf(group.orient);
             this.offset = group.offset == null ? null : new Vector3f(group.offset);
+        }
+
+        private GroupState(GroupState source, boolean visible)
+        {
+            this.group = source.group;
+            this.visible = visible;
+            this.lighting = source.lighting;
+            this.color = source.color;
+            this.current = source.current;
+            this.orient = source.orient;
+            this.offset = source.offset;
         }
 
         private void apply()

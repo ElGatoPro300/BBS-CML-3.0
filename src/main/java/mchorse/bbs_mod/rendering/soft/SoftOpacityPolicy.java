@@ -60,6 +60,30 @@ public final class SoftOpacityPolicy
         return min;
     }
 
+    /**
+     * The class of one bone of a model: form alpha times bone alpha, the same
+     * value the vertices end up with.
+     */
+    public static SoftClass classifyBone(float formAlpha, float boneAlpha)
+    {
+        return classify(effectiveAlpha(formAlpha, boneAlpha));
+    }
+
+    /**
+     * With several soft bones the colour pass of each one leaves depth alone (so
+     * a far soft bone is not erased by a near one) and a separate depth-only
+     * stamp follows; a single soft bone writes depth with its colour.
+     */
+    public static boolean boneColorWritesDepth(int softBoneCount)
+    {
+        return softBoneCount < 2;
+    }
+
+    public static boolean needsDepthStamp(int softBoneCount)
+    {
+        return softBoneCount >= 2;
+    }
+
     /** A deferred draw writes depth whenever it is visible, so it does not see through itself. */
     public static boolean writesDepth(float alpha)
     {

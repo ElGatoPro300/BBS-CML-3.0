@@ -113,10 +113,11 @@ public final class ModelFormDrawPipeline
         ColorEffects effects = this.form.colorEffects.get();
         ShapeKeys shapeKeys = this.form.shapeKeys.get();
 
-        /* A soft form is drawn later, back to front, instead of writing depth over what is drawn after it.
-         * The shape keys are copied then, since the form states are undone before the queue is flushed. */
-        if (!this.softDraw.tryDefer(model, newStack, color.a, ui, stencilMap != null,
-            () -> this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys.copy())))
+        /* A soft form (or soft bone) is drawn later, back to front, instead of writing depth over what is drawn
+         * after it. The shape keys are copied then, since the form states are undone before the queue is flushed. */
+        if (!this.softDraw.submit(model, newStack, color.a, ui, stencilMap != null,
+            () -> this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys.copy()),
+            () -> this.stampDraw(model, newStack, program, color, light, overlay, shapeKeys.copy())))
         {
             this.meshDraw(model, newStack, program, color, light, overlay, stencilMap, effects, shapeKeys).run();
         }
@@ -156,6 +157,12 @@ public final class ModelFormDrawPipeline
     {
         return () -> ModelSurfaceColorPass.render(effects, stencilMap != null, newStack, program, color, light,
             (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, shapeKeys));
+    }
+
+    /** The mesh without colour effects, used as the depth-only stamp of several soft bones. */
+    private Runnable stampDraw(ModelInstance model, MatrixStack newStack, Supplier<ShaderProgram> program, Color color, int light, int overlay, ShapeKeys shapeKeys)
+    {
+        return () -> model.render(newStack, program, color, light, overlay, null, shapeKeys);
     }
 
     public void captureMatrices(ModelInstance model)
