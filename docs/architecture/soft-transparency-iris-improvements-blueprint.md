@@ -1,6 +1,6 @@
 # Soft transparency and Iris improvements — port blueprint (2.2 → 3.0)
 
-> **Status:** **Blueprint, awaiting sign-off; nothing implemented.** Phases **S0–S7**.
+> **Status:** **Signed off; S0 ✅**, S1–S7 pending. Phases **S0–S7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris gates, hygiene only), [master_color_masks_plan.md](master_color_masks_plan.md) (paint / glow / tint / grade passes and their Iris deferral), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (Trail copies), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (rows "Shader / opacity / gamma world prefs" and "Soft transparency backfaces / noshading opaque").
 > Functional spec (2.2, read only): `docs/SOFT_OPACITY_FLAT_FORMS.md`, `SOFT_LIMB_BONE_SORT.md`, `LIMB_TRANSPARENCY.md`, `SOFT_OPACITY_FABULOUS.md` and `utils/iris/ShaderOpacityPatch.java` in BBS-CML-EDITION.
 
@@ -92,7 +92,7 @@ Each phase is one request: implement, stop, wait for commit and in-game verifica
 
 | Phase | Name | Content | Fixes / delivers | Reasoning |
 |---|---|---|---|---|
-| **S0** | Domain + settings + harness | `SoftOpacityPolicy`, `SoftSortKey`, `SoftSortOrder`, the immutable plan spec, a plain-Java check harness (like the Trail ones). `BBSSettings` entries (master "Iris improvements", backfaces, dither, shadow opacity, noshading-opaque) with `UIKeys` + language files and the settings panel rows. No renderer change. | Foundation, testable math. | Low |
+| **S0** ✅ | Domain + settings + harness | `SoftOpacityPolicy`, `SoftSortKey`, `SoftSortOrder`, the immutable plan spec, a plain-Java check harness (like the Trail ones). `BBSSettings` entries (master "Iris improvements", backfaces, dither, shadow opacity, noshading-opaque) with `UIKeys` + language files and the settings panel rows. No renderer change. | Foundation, testable math. | Low |
 | **S1** | Queue core + flush | `SoftDrawQueue`, `SoftEntryRunner`, `SoftFlushScheduler` with the three flush targets, frame reset, state isolation, `SoftDrawGate`. A debug-only self test draws nothing visible but proves the flush order. Nothing is enqueued by a form yet. | Infrastructure. | High |
 | **S2** | Whole-form soft ModelForm (and Trail copies) | `ModelFormWorldDraw` classifies; soft → plan + `renderGeometry` callback; Iris camera vs BBS matrices; depth write on for the single draw; skip live draw; preview / UI / shadow / picking stay live. Sort key = length² on the draw root (+ film look-axis depth). Trail copies use the same path with the instance index as tie-break. | **The reported bug** (opaque form behind a soft copy; copies hiding each other); soft actors no longer erase fluids / clouds. | Extra |
 | **S3** | Per-bone soft | `effectiveAlpha = form x min(bone)`; limb-only soft (form opaque, some bones soft): opaque bones live, each soft bone a separate entry; multi soft = colour without depth write then depth stamp; hide bones at alpha ≤ 0.001 from the stamp; backfaces setting (`soft_transparency_backfaces`). | Correct soft bones, soft-vs-soft in one actor. | High |
@@ -138,3 +138,11 @@ Without shaders (Fancy and Fabulous) and with Iris (at least Complementary and B
 2. **Languages:** AGENTS.md asks for all supported languages for each new key; the previous preview work relaxed this (en_us fallback). Which rule applies to S0?
 3. **Scope of S4/S5:** do Block / Item / Structure and the colour-effect overlays go in this blueprint run, or only after the ModelForm + Trail result (S0–S3) is verified in game? (Recommended: stop after S3, then decide.)
 4. **Package names** `rendering.soft` (domain) and `client.rendering.soft` (adapter), or a different tree?
+
+## 9. S0 implementation notes ✅
+
+- **Domain** (`mchorse.bbs_mod.rendering.soft`, `src/main`, no engine imports): `SoftOpacityPolicy` (thresholds `0.001` / `0.999`, `classify`, `effectiveAlpha`, `minVisibleBoneAlpha` that ignores fully transparent bones, depth and after-fluids rules), `SoftClass`, `SoftMatrixMode`, `SoftSortKey` (record with look depth and the look-ray / face key for billboards), `SoftSortOrder` (the single comparator), `SoftDrawSpec`.
+- **Settings:** new category `iris_improvements` (icon `LIGHT`) in `BBSSettings`: `irisImprovements` (master, `enabled`), `softTransparencyBackfaces`, `noshadingOpaqueForms`, `shaderShadowDither`, `shaderShadowOpacity`. **Nothing reads them yet**: they are wired in S2 (master), S3 (backfaces), S5 (noshading) and S6 (dither, shadow opacity), so until then they have no effect.
+- **Languages:** the master toggle, the category title and tooltip are written in `en_us` and `es_es` (other languages fall back to English, the relaxed rule). The four sub-options reuse the 2.2 project translations (same wording, new key prefix) in the 19 languages that had them; `az_az` and `he_il` fall back to English. `organize_lang.py` was run; `--parity` reports only the four master keys missing in the other languages, on purpose.
+- **Check:** `tools/checks/SoftOpacityCheck.java` (run with `python tools/check_soft_opacity.py` after `compileJava`) covers the policy, the order (render depth, farthest first, tie-break) and the face key (ray hit, clamped, parallel). ALL OK.
+- **Not changed:** no renderer, queue or GL code.

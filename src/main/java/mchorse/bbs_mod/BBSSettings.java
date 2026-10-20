@@ -187,6 +187,17 @@ public class BBSSettings {
 
 	public static ValueBoolean shaderCurvesEnabled;
 
+	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
+	public static ValueBoolean irisImprovements;
+	/** Soft forms and limbs draw their back faces (ON) or cull them (OFF, cleaner colors). */
+	public static ValueBoolean softTransparencyBackfaces;
+	/** The No Shading toggle also applies at 100% opacity; OFF limits it to forms below 100%. */
+	public static ValueBoolean noshadingOpaqueForms;
+	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
+	public static ValueBoolean shaderShadowDither;
+	/** Default opacity of the shadow curve variable of shader packs. */
+	public static ValueFloat shaderShadowOpacity;
+
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
 	public static ValueInt audioWaveformDensity;
@@ -567,6 +578,13 @@ public class BBSSettings {
 
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
+
+		builder.category("iris_improvements");
+		irisImprovements = builder.getBoolean("enabled", true);
+		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
+		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		shaderShadowOpacity = builder.getFloat("shader_shadow_opacity", 1F, 0F, 1F);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);

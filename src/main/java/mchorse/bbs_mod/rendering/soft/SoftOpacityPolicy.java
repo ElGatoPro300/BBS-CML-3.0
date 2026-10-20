@@ -1,0 +1,74 @@
+package mchorse.bbs_mod.rendering.soft;
+
+/**
+ * Domain policy of soft (translucent) opacity: which alpha is hidden, soft or
+ * opaque, and the rules that follow from it. Pure Java, no engine types, so
+ * every renderer shares one set of thresholds.
+ */
+public final class SoftOpacityPolicy
+{
+    /** At or below this alpha nothing is visible: no draw, no depth. */
+    public static final float MIN_VISIBLE = 0.001F;
+    /** From this alpha up a draw is treated as opaque and keeps the live path. */
+    public static final float LIVE_DEPTH_WRITE = 0.999F;
+
+    private SoftOpacityPolicy()
+    {}
+
+    public static SoftClass classify(float alpha)
+    {
+        if (alpha <= MIN_VISIBLE)
+        {
+            return SoftClass.HIDDEN;
+        }
+
+        return alpha >= LIVE_DEPTH_WRITE ? SoftClass.OPAQUE : SoftClass.SOFT;
+    }
+
+    public static boolean isSoft(float alpha)
+    {
+        return classify(alpha) == SoftClass.SOFT;
+    }
+
+    /**
+     * The alpha the soft gate decides with: the form alpha times the lowest
+     * alpha of the bones that are visible at all. The vertices still multiply
+     * form and bone alpha once; this value is only for the gate.
+     */
+    public static float effectiveAlpha(float formAlpha, float minBoneAlpha)
+    {
+        return formAlpha * minBoneAlpha;
+    }
+
+    /**
+     * The lowest alpha among the given bone alphas, ignoring bones that are
+     * fully transparent (an anchor bone at alpha 0 must not force a soft path).
+     * Returns 1 when no bone counts.
+     */
+    public static float minVisibleBoneAlpha(float... boneAlphas)
+    {
+        float min = 1F;
+
+        for (float alpha : boneAlphas)
+        {
+            if (alpha > MIN_VISIBLE && alpha < min)
+            {
+                min = alpha;
+            }
+        }
+
+        return min;
+    }
+
+    /** A deferred draw writes depth whenever it is visible, so it does not see through itself. */
+    public static boolean writesDepth(float alpha)
+    {
+        return alpha > MIN_VISIBLE;
+    }
+
+    /** Soft draws wait until after water, lava and portals so depth stamps cannot erase them. */
+    public static boolean flushesAfterFluids(float alpha)
+    {
+        return isSoft(alpha);
+    }
+}

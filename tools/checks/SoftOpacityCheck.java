@@ -1,0 +1,84 @@
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftMatrixMode;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+import mchorse.bbs_mod.rendering.soft.SoftSortKey;
+import mchorse.bbs_mod.rendering.soft.SoftSortOrder;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/** Checks the pure soft transparency domain: policy, sort keys and order. */
+public class SoftOpacityCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static boolean near(double a, double b)
+    {
+        return Math.abs(a - b) < 1.0E-9D;
+    }
+
+    public static void main(String[] args)
+    {
+        check(SoftOpacityPolicy.classify(0F) == SoftClass.HIDDEN, "alpha 0 is hidden");
+        check(SoftOpacityPolicy.classify(0.001F) == SoftClass.HIDDEN, "min visible is still hidden");
+        check(SoftOpacityPolicy.classify(0.5F) == SoftClass.SOFT, "half is soft");
+        check(SoftOpacityPolicy.classify(0.998F) == SoftClass.SOFT, "just under live is soft");
+        check(SoftOpacityPolicy.classify(0.999F) == SoftClass.OPAQUE, "live threshold is opaque");
+        check(SoftOpacityPolicy.classify(1F) == SoftClass.OPAQUE, "one is opaque");
+        check(near(SoftOpacityPolicy.effectiveAlpha(0.5F, 0.5F), 0.25D), "effective alpha multiplies");
+        check(near(SoftOpacityPolicy.minVisibleBoneAlpha(1F, 0.4F, 0.8F), 0.4F), "lowest bone alpha");
+        check(near(SoftOpacityPolicy.minVisibleBoneAlpha(1F, 0F, 0.0005F), 1D), "transparent anchors do not count");
+        check(near(SoftOpacityPolicy.minVisibleBoneAlpha(), 1D), "no bones means one");
+        check(SoftOpacityPolicy.writesDepth(0.2F) && !SoftOpacityPolicy.writesDepth(0F), "depth only when visible");
+        check(SoftOpacityPolicy.flushesAfterFluids(0.5F) && !SoftOpacityPolicy.flushesAfterFluids(1F), "after fluids only when soft");
+
+        SoftDrawSpec spec = SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D), SoftMatrixMode.IRIS_CAMERA);
+
+        check(spec.depthWrite() && spec.afterFluids() && spec.matrixMode() == SoftMatrixMode.IRIS_CAMERA, "spec follows the policy");
+
+        check(near(SoftSortKey.lengthSq(1D, 2D, 2D), 9D), "length squared");
+        check(near(SoftSortKey.lookDepth(0D, 0D, 5D, 0D, 0D, 1D, 0D, 0D, 1D), 4D), "look depth along z");
+        check(near(SoftSortKey.lookDepth(3D, 0D, 1D, 0D, 0D, 1D, 0D, 0D, 1D), 0D), "sideways point has no depth");
+
+        List<SoftSortKey> keys = new ArrayList<>(List.of(
+            SoftSortKey.of(1D, 1D),
+            SoftSortKey.of(0D, 1D),
+            SoftSortKey.of(0D, 9D),
+            SoftSortKey.of(0D, 4D).withTieBreak(2),
+            SoftSortKey.of(0D, 4D).withTieBreak(1)
+        ));
+
+        keys.sort(SoftSortOrder.comparator());
+
+        check(keys.get(0).distanceSq() == 9D && keys.get(0).renderDepth() == 0D, "farthest of the lowest depth first");
+        check(keys.get(1).tieBreak() == 1 && keys.get(2).tieBreak() == 2, "tie-break lower first");
+        check(keys.get(3).distanceSq() == 1D && keys.get(3).renderDepth() == 0D, "nearest of the lowest depth last");
+        check(keys.get(4).renderDepth() == 1D, "higher render depth after everything");
+
+        /* A 2x2 face in the plane z = 10, facing the camera at the origin, looking along z. */
+        double[] o = {-1D, -1D, 10D};
+        double[] u = {2D, 0D, 0D};
+        double[] v = {0D, 2D, 0D};
+        double[] camera = {0D, 0D, 0D};
+
+        check(near(SoftSortKey.faceLookDepth(o, u, v, camera, new double[] {0D, 0D, 1D}), 10D), "ray through the face");
+        /* The ray hits the plane far to the side: the point is clamped to the edge x = 1, y = 0. */
+        check(near(SoftSortKey.faceLookDepth(o, u, v, camera, new double[] {1D, 0D, 0.2D}), 1D + 10D * 0.2D), "oblique ray clamps to the edge");
+        check(near(SoftSortKey.faceLookDepth(o, u, v, camera, new double[] {0.5D, 0D, 0.5D}), 0.5D + 10D * 0.5D), "second clamped ray");
+        /* Looking parallel to the face: the point of the face closest to the camera is used. */
+        double parallel = SoftSortKey.faceLookDepth(o, u, v, camera, new double[] {1D, 0D, 0D});
+        check(near(parallel, 0D), "parallel ray uses the closest point");
+
+        System.out.println(failures == 0 ? "ALL OK" : failures + " failures");
+    }
+}
