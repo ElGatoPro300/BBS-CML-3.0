@@ -63,6 +63,12 @@ public final class TrailVariables
     {
     }
 
+    /** Localization key of the name of a whole-copy transform channel, reused for the per-limb ones. */
+    public static String channelNameKey(int kindIndex, int axisIndex)
+    {
+        return PREFIX + "transform." + TrailLimbVariable.KINDS.get(kindIndex) + "_" + TrailLimbVariable.AXES.get(axisIndex);
+    }
+
     /** The current id of a variable that may have been saved under an older one. */
     public static String migrate(String id)
     {

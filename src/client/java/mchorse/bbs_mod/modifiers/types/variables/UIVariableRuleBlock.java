@@ -9,6 +9,8 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
+import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.modifiers.ui.client.IModifierClientDescriptor;
 import mchorse.bbs_mod.modifiers.ui.client.ModifierClientDescriptors;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -44,6 +46,7 @@ public class UIVariableRuleBlock extends UIElement
     private final VariableRule rule;
     private final VariablesModifier owner;
     private final Supplier<List<Modifier>> host;
+    private final Supplier<List<String>> bones;
     private final Runnable markUndo;
     private final Runnable relayout;
     private final IntConsumer move;
@@ -55,6 +58,7 @@ public class UIVariableRuleBlock extends UIElement
         VariableRule rule,
         VariablesModifier owner,
         Supplier<List<Modifier>> host,
+        Supplier<List<String>> bones,
         Runnable markUndo,
         Runnable relayout,
         IntConsumer move,
@@ -66,6 +70,7 @@ public class UIVariableRuleBlock extends UIElement
         this.rule = rule;
         this.owner = owner;
         this.host = host;
+        this.bones = bones;
         this.markUndo = markUndo;
         this.relayout = relayout;
         this.move = move;
@@ -196,6 +201,16 @@ public class UIVariableRuleBlock extends UIElement
             return UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK;
         }
 
+        TrailLimbVariable.Parsed limb = TrailLimbVariable.parse(this.rule.targetParam.get());
+
+        if (limb != null)
+        {
+            /* A limb variable is valid while its modifier is in the host and the form still has the bone. */
+            return ModifierRuleTargets.isLimbTarget(this.host.get(), this.rule.targetModifier.get(), this.rule.targetParam.get(), this.bones.get())
+                ? this.describeLimb(this.find(this.rule.targetModifier.get()), limb)
+                : UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING;
+        }
+
         for (ModifierRuleTargets.Target target : ModifierRuleTargets.list(this.host.get()))
         {
             if (target.modifierId().equals(this.rule.targetModifier.get()) && target.paramId().equals(this.rule.targetParam.get()))
@@ -246,12 +261,71 @@ public class UIVariableRuleBlock extends UIElement
         return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, param);
     }
 
+    private IKey describeLimb(Modifier modifier, TrailLimbVariable.Parsed limb)
+    {
+        IModifierClientDescriptor descriptor = modifier == null ? null : ModifierClientDescriptors.INSTANCE.get(modifier.getType());
+        IKey type = descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
+        IKey channel = L10n.lang(TrailVariables.channelNameKey(limb.kindIndex(), limb.axisIndex()));
+
+        return UIKeys.FILM_MODIFIERS_TRACK_PARAM.format(type, IKey.constant(limb.bone() + " \u00b7 " + channel.get()));
+    }
+
+    /** Second and third step of a limb target: the bone, then the channel. */
+    private void pickLimb(UIButton button, Modifier modifier)
+    {
+        UIContext context = this.getContext();
+        List<String> bones = this.bones.get();
+
+        if (context == null || bones.isEmpty())
+        {
+            return;
+        }
+
+        UIListOverlayPanel bonePanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_LIMB_BONE_TITLE, (bone) ->
+        {
+            List<String> labels = new ArrayList<>();
+
+            for (int kind = 0; kind < TrailLimbVariable.KINDS.size(); kind++)
+            {
+                for (int axis = 0; axis < TrailLimbVariable.AXES.size(); axis++)
+                {
+                    labels.add(L10n.lang(TrailVariables.channelNameKey(kind, axis)).get());
+                }
+            }
+
+            UIListOverlayPanel channelPanel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_LIMB_CHANNEL_TITLE, (picked) ->
+            {
+                int index = labels.indexOf(picked);
+
+                if (index < 0)
+                {
+                    return;
+                }
+
+                this.markUndo.run();
+                this.rule.targetModifier.set(modifier.instanceId.get());
+                this.rule.targetParam.set(TrailLimbVariable.id(bone, index / 3, index % 3));
+                this.rule.op.set(this.rule.getOp().name().toLowerCase(Locale.ROOT));
+                button.label = this.targetLabel();
+                this.opButton.label = this.currentOpLabel();
+                this.rebuildFields();
+            });
+
+            channelPanel.addValues(labels);
+            UIOverlay.addOverlay(context, channelPanel, 220, 0.6F);
+        });
+
+        bonePanel.addValues(new ArrayList<>(bones));
+        UIOverlay.addOverlay(context, bonePanel, 220, 0.6F);
+    }
+
     private void pickTarget(UIButton button)
     {
         UIContext context = this.getContext();
         List<ModifierRuleTargets.Target> targets = ModifierRuleTargets.list(this.host.get());
+        List<Modifier> limbOwners = this.bones.get().isEmpty() ? List.of() : ModifierRuleTargets.limbModifiers(this.host.get());
 
-        if (context == null || targets.isEmpty())
+        if (context == null || (targets.isEmpty() && limbOwners.isEmpty()))
         {
             return;
         }
@@ -265,12 +339,32 @@ public class UIVariableRuleBlock extends UIElement
             labels.add((i + 1) + ". " + this.describe(target, this.host.get().indexOf(this.find(target.modifierId())) + 1).get());
         }
 
+        List<String> limbLabels = new ArrayList<>();
+
+        for (Modifier owner : limbOwners)
+        {
+            IModifierClientDescriptor descriptor = ModifierClientDescriptors.INSTANCE.get(owner.getType());
+            IKey type = descriptor == null ? IKey.constant("?") : descriptor.getDisplayName();
+            String label = (labels.size() + limbLabels.size() + 1) + ". " + UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_LIMBS.format(type).get();
+
+            limbLabels.add(label);
+        }
+
+        labels.addAll(limbLabels);
+
         UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TARGET_TITLE, (picked) ->
         {
             int index = labels.indexOf(picked);
 
             if (index < 0)
             {
+                return;
+            }
+
+            if (index >= targets.size())
+            {
+                this.pickLimb(button, limbOwners.get(index - targets.size()));
+
                 return;
             }
 

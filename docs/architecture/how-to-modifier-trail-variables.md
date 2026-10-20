@@ -83,7 +83,9 @@ Each modifier panel has a **?** button (bottom right) that switches to the catal
 | `transform.scale_x`, `_y`, `_z` | float | 1 | Scales this copy along each axis, around its pivot. |
 | `transform.pivot_x`, `_y`, `_z` | float | 0 | Point of the form, in blocks, that the rotation and the scale keep fixed. A pivot alone changes nothing. |
 
-The transform variables were `offset_*` and `scale_*` before; rules saved with those names are renamed when they load. They transform the **whole copy**. Transforms of single limbs per copy are not exposed (see the limits).
+The transform variables were `offset_*` and `scale_*` before; rules saved with those names are renamed when they load. They transform the **whole copy**.
+
+**Per-limb transforms.** A rule can also change single bones of a copy: in the rule block, pick the Trail, choose **Limbs...**, then a bone and a channel. The variables are `limb.<bone>.transform.<kind>_<axis>` (formula `var.limb.<bone>.transform.<kind>_<axis>`), kinds `translate` (pose editor units, 1/16 of a block), `rotate` (degrees, composed after the bone's own rotation) and `scale` (multiplied), axes x, y and z, defaults 0, 0 and 1. They apply to the final pose of the copy, so they also work on bones driven by IK or physics, and they do not depend on the Limbs scope. Formulas can read any of them, and the whole-copy ones, as `var.<id>`; they read the value the copy has before the rules of that pass.
 
 Trail context variables are the built-ins of section 3 (`index`, `count`, `t`, `copy.time`, …).
 
@@ -117,7 +119,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 - The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
 - Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.
-- Per-limb transforms of a copy are not variables: the Limbs scope of the Trail only shows or fades bones, and the limb variables would depend on each model. A Shake with Limbs scope after the Trail can still be driven per copy by rules.
+- Per-limb transforms cover the bones of the root form only (not body parts), and a rule on a bone the form no longer has does nothing (its target shows as missing).
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.
 - Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.

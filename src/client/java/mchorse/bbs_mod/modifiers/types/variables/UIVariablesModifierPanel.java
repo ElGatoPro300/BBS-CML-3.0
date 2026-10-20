@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -162,6 +163,12 @@ public class UIVariablesModifierPanel extends UIModifierPanel
         this.rebuildRules();
     }
 
+    /** Bones of the form being edited, for the per-limb rule targets. */
+    private List<String> formBones()
+    {
+        return this.form == null ? List.of() : FormUtilsClient.getBones(this.form);
+    }
+
     private void rebuildRules()
     {
         this.ruleRows.removeAll();
@@ -179,6 +186,7 @@ public class UIVariablesModifierPanel extends UIModifierPanel
                     rule,
                     this.variablesModifier,
                     this::hostModifiers,
+                    this::formBones,
                     this::markStructural,
                     this::relayoutInspector,
                     (direction) ->

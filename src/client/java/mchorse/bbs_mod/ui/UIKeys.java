@@ -872,6 +872,12 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_REMOVE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op.remove");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_BONES = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_bones");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.bones_tooltip");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_LIMBS = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_limbs");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_BONE_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_bone_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_RULES_LIMB_CHANNEL_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.rules.limb_channel_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_name");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_title");
+    public static final IKey FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION = L10n.lang("bbs.ui.forms.editors.modifiers.variables.limb_description");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_OP_TOOLTIP = L10n.lang("bbs.ui.forms.editors.modifiers.rules.op_tooltip");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_PICK = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_pick");
     public static final IKey FORMS_EDITORS_MODIFIERS_RULES_TARGET_MISSING = L10n.lang("bbs.ui.forms.editors.modifiers.rules.target_missing");

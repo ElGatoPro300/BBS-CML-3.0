@@ -42,6 +42,23 @@ public class UIModifierVariablesCatalog extends UIElement
         {
             this.addEntry(variable);
         }
+
+        if (type.supportsLimbTransforms())
+        {
+            this.addLimbEntry();
+        }
+    }
+
+    /** One row for the per-limb variables, whose names depend on the bones of the form. */
+    private void addLimbEntry()
+    {
+        int gray = Colors.setA(Colors.WHITE, 0.6F);
+
+        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_NAME).color(Colors.WHITE, true));
+        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_TITLE).color(gray, true));
+        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_KIND_INSTANCE).color(Colors.ACTIVE, true));
+        this.add(new UIText().text(typeLabel(ExposedVariable.ValueType.FLOAT)).color(gray, true));
+        this.add(new UIText().text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_LIMB_DESCRIPTION).color(gray, true).marginBottom(GAP));
     }
 
     private void addEntry(ExposedVariable variable)

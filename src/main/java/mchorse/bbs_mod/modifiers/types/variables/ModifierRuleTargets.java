@@ -8,12 +8,14 @@ import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.trail.TrailLimbVariable;
 import mchorse.bbs_mod.settings.values.base.BaseValue;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 import mchorse.bbs_mod.settings.values.numeric.ValueInt;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 /**
@@ -81,6 +83,45 @@ public final class ModifierRuleTargets
         }
 
         return targets;
+    }
+
+    /** Modifiers of the host whose instances accept per-limb transform variables. */
+    public static List<Modifier> limbModifiers(List<Modifier> host)
+    {
+        List<Modifier> out = new ArrayList<>();
+
+        for (Modifier modifier : host)
+        {
+            IModifierType type = ModifierRegistry.INSTANCE.get(modifier.getType());
+
+            if (type != null && type.supportsLimbTransforms() && !(modifier instanceof VariablesModifier))
+            {
+                out.add(modifier);
+            }
+        }
+
+        return out;
+    }
+
+    /** Whether {@code paramId} is a per-limb variable of a modifier of the host on a bone the form has. */
+    public static boolean isLimbTarget(List<Modifier> host, String modifierId, String paramId, Collection<String> bones)
+    {
+        TrailLimbVariable.Parsed parsed = TrailLimbVariable.parse(paramId);
+
+        if (parsed == null || !bones.contains(parsed.bone()))
+        {
+            return false;
+        }
+
+        for (Modifier modifier : limbModifiers(host))
+        {
+            if (modifier.instanceId.get().equals(modifierId))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /** Value type of a parameter, or {@code null} when it is not a number or boolean. */

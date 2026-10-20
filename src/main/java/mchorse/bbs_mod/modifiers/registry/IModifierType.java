@@ -117,6 +117,16 @@ public interface IModifierType
     }
 
     /**
+     * Whether rules may write per-limb transform variables of this type's
+     * instances ({@code limb.<bone>.transform.<kind>_<axis>}, offered per bone
+     * of the form). Default {@code false}.
+     */
+    public default boolean supportsLimbTransforms()
+    {
+        return false;
+    }
+
+    /**
      * Whether this type may be added in the film <em>Clip modifiers</em> workspace.
      * Default: same as supporting {@link ModifierScope#REPLAY}. Override to
      * {@code false} for documented exceptions (see how-to-modifier).
