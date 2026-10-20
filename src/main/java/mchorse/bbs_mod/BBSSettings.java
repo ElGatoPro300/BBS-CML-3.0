@@ -109,8 +109,6 @@ public class BBSSettings {
 	public static ValueBoolean poseMirrorEdit;
 	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
-	public static ValueBoolean editorResizablePanels;
-	public static ValueBoolean interfaceShadows;
 
 	public static ValueBoolean enableCursorRendering;
 	public static ValueBoolean enableMouseButtonRendering;
@@ -533,8 +531,6 @@ public class BBSSettings {
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
-		editorResizablePanels = builder.getBoolean("resizable_panels", true);
-		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
