@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
+import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
@@ -26,6 +27,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.backend.opengl.GlStateManager;
+
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL30;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -138,6 +143,34 @@ public final class FormRenderCommands implements AutoCloseable
             client.font, client.gameRenderer.gameRenderState());
     }
 
+    /**
+     * Routed and batched geometry draws outside any render pass, where 26.3 leaves the default
+     * framebuffer bound and the scissor of the last pass (another UI cell), so bring back the
+     * caller's framebuffer (the main target when none was bound) and the pass scissor.
+     */
+    private static void bindTarget(RenderTarget target, int framebuffer, int[] viewport, ScissorState scissor)
+    {
+        if (framebuffer == 0)
+        {
+            Framebuffer.bindMinecraft(target);
+        }
+        else
+        {
+            GlStateManager._glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, framebuffer);
+            GlStateManager._viewport(viewport[0], viewport[1], viewport[2], viewport[3]);
+        }
+
+        if (scissor.enabled())
+        {
+            GlStateManager._enableScissorTest();
+            GlStateManager._scissorBox(scissor.x(), scissor.y(), scissor.width(), scissor.height());
+        }
+        else
+        {
+            GlStateManager._disableScissorTest();
+        }
+    }
+
     /** Whether a BBS feature dispatcher is executing, so vanilla features draw through the form provider. */
     public boolean isRenderingFeatures()
     {
@@ -191,10 +224,15 @@ public final class FormRenderCommands implements AutoCloseable
              * would otherwise keep that state and draw without its depth test. */
             RenderPassState.invalidateEncoderState();
             this.featureDepth++;
+            RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+            int framebuffer = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
+            int[] viewport = new int[4];
+
+            GL11.glGetIntegerv(GL11.GL_VIEWPORT, viewport);
             try
             {
-                RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
                 /* Preparing draws routed geometry and uploads textures, which 26.3 rejects inside a render pass. */
+                bindTarget(target, framebuffer, viewport, scissor);
                 FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(storage);
 
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
@@ -220,6 +258,8 @@ public final class FormRenderCommands implements AutoCloseable
             {
                 this.featureDepth--;
             }
+            /* Closing the pass binds the default framebuffer; batched geometry belongs to the target. */
+            bindTarget(target, framebuffer, viewport, scissor);
             FormUtilsClient.getProvider().endBatch();
             renderBuffers.endFrame();
         }
