@@ -17,8 +17,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.MeshData;
 import com.mojang.renderpearl.api.GpuFormat;
 import com.mojang.renderpearl.api.buffers.GpuBuffer;
+import com.mojang.renderpearl.api.buffers.GpuBufferSlice;
 import com.mojang.renderpearl.api.pipeline.BlendFunction;
 import com.mojang.renderpearl.api.pipeline.ColorTargetState;
+import com.mojang.renderpearl.api.pipeline.CompiledRenderPipeline;
 import com.mojang.renderpearl.api.pipeline.DepthStencilState;
 import com.mojang.renderpearl.api.pipeline.IndexType;
 import com.mojang.renderpearl.api.pipeline.PrimitiveTopology;
@@ -27,7 +29,10 @@ import com.mojang.renderpearl.api.vertex.VertexFormat;
 import com.mojang.renderpearl.api.vertex.VertexFormatElement;
 import com.mojang.renderpearl.backend.opengl.GlConst;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
+import com.mojang.renderpearl.backend.opengl.GlRenderPipeline;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
+import com.mojang.renderpearl.backend.opengl.VertexArray;
+import com.mojang.renderpearl.frontend.FrontendRenderPipeline;
 
 import org.lwjgl.opengl.GL11;
 import org.lwjgl.opengl.GL15;
@@ -170,6 +175,24 @@ public final class ImmediateDraw
                 }
                 MeshData.DrawState parameters = buffer.drawState();
                 VertexFormat format = parameters.format();
+                VertexArray engineArray = engineVertexArray(pipeline, shader);
+
+                if (engineArray != null)
+                {
+                    try (GpuBuffer vbo = RenderSystem.getDevice().createBuffer(() -> "bbs:immediate", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer()))
+                    {
+                        engineArray.bind(new GpuBufferSlice[] {vbo.slice()});
+                        scope.flushUniforms();
+                        drawElements(parameters);
+                    }
+                    finally
+                    {
+                        GlStateManager._glBindVertexArray(0);
+                    }
+
+                    return;
+                }
+
                 int vao = GL30.glGenVertexArrays();
                 try (GpuBuffer vbo = RenderSystem.getDevice().createBuffer(() -> "bbs:immediate", GpuBuffer.USAGE_VERTEX, buffer.vertexBuffer()))
                 {
@@ -208,6 +231,25 @@ public final class ImmediateDraw
                 }
             }
         }
+    }
+
+    /**
+     * The engine's vertex array for the pipeline when the shader is that pipeline's program.
+     * Since 26.3 attribute locations depend on the shader's defines (e.g. item shaders move
+     * Normal after UV3), so only the engine's own reflection binds them reliably.
+     */
+    private static VertexArray engineVertexArray(RenderPipeline pipeline, GlProgram shader)
+    {
+        CompiledRenderPipeline compiled = RenderSystem.getCompiledPipelineNullable(pipeline);
+
+        if (compiled instanceof FrontendRenderPipeline frontend
+            && frontend.backendRenderPipeline() instanceof GlRenderPipeline gl
+            && gl.program() == shader)
+        {
+            return gl.vertexArray();
+        }
+
+        return null;
     }
 
     /**
