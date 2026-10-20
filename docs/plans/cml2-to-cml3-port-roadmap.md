@@ -453,7 +453,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Recording auto-capture (mobs / projectiles / conditions) | `recordingAutoCapture*`, `recordingMobCapture*` | Missing (see Block N) |
 | 🔳 | Recording camera preview future count | `recordingCameraPreviewFutureCount` | Missing |
 | 🔳 | Recording pose transform overlays (2.2 naming) | `recordingPoseTransformOverlays` | 3.0 has `recordingPoseOverlays` / `recordingTransformOverlays` — verify parity |
-| 🔳 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Missing / deferred polish |
+| 🟨 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Partial: the "Iris improvements" group (`irisImprovements`, `softTransparencyBackfaces`, `noshadingOpaqueForms`, `shaderShadowDither`) and the post-composite depth developer setting are in (not yet verified in game); `shaderShadowOpacity` was dropped (inert in 2.2); `worldGamma*`, `worldSunPathRotation` still missing |
 | 🔳 | Global assets path / enable | `globalAssetsEnabled`, `globalAssetsPath` | Missing |
 | 🔳 | UI font / font size / link UI scale | `uiFont`, `uiFontSize`, `linkUiScaleToGame` | Missing |
 | 🔳 | Presets grid prefs | `presetsGrid*` | Missing (see Block M) |

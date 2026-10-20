@@ -89,10 +89,4 @@ public final class SoftOpacityPolicy
     {
         return alpha > MIN_VISIBLE;
     }
-
-    /** Soft draws wait until after water, lava and portals so depth stamps cannot erase them. */
-    public static boolean flushesAfterFluids(float alpha)
-    {
-        return isSoft(alpha);
-    }
 }

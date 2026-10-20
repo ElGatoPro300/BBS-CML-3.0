@@ -209,7 +209,7 @@ public final class ModelFormSoftDraw
 
             /* Opaque no shading limbs first (lower render depth), so the soft ones are drawn over them. */
             queues.getPostComposite().submit(
-                new SoftDrawSpec(new SoftSortKey(-1D, SoftFlatDraw.eyeDistanceSq(request.stack()), 0), true, false),
+                new SoftDrawSpec(new SoftSortKey(-1D, SoftFlatDraw.eyeDistanceSq(request.stack()), 0), true),
                 () -> snapshot.during(() -> replay.run(draw))
             );
         }
@@ -247,7 +247,7 @@ public final class ModelFormSoftDraw
             }
 
             queue.submit(
-                new SoftDrawSpec(key, writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha), SoftOpacityPolicy.flushesAfterFluids(boneAlpha)),
+                new SoftDrawSpec(key, writesDepth && SoftOpacityPolicy.writesDepth(boneAlpha)),
                 () -> only.during(() -> replay.run(draw))
             );
         }
@@ -258,7 +258,7 @@ public final class ModelFormSoftDraw
             Runnable draw = request.stamp().apply(program);
 
             /* The same position as the nearest bone but after it: the stamp is the last soft draw of the actor. */
-            queue.submit(new SoftDrawSpec(nearest.withTieBreak(1), true, true), () -> all.during(() -> replay.runStamp(draw)));
+            queue.submit(new SoftDrawSpec(nearest.withTieBreak(1), true), () -> all.during(() -> replay.runStamp(draw)));
         }
     }
 

@@ -42,11 +42,10 @@ public class SoftOpacityCheck
         check(near(SoftOpacityPolicy.minVisibleBoneAlpha(1F, 0F, 0.0005F), 1D), "transparent anchors do not count");
         check(near(SoftOpacityPolicy.minVisibleBoneAlpha(), 1D), "no bones means one");
         check(SoftOpacityPolicy.writesDepth(0.2F) && !SoftOpacityPolicy.writesDepth(0F), "depth only when visible");
-        check(SoftOpacityPolicy.flushesAfterFluids(0.5F) && !SoftOpacityPolicy.flushesAfterFluids(1F), "after fluids only when soft");
 
         SoftDrawSpec spec = SoftDrawSpec.forAlpha(0.5F, SoftSortKey.of(0D, 4D));
 
-        check(spec.depthWrite() && spec.afterFluids(), "spec follows the policy");
+        check(spec.depthWrite() && spec.depthTest(), "spec follows the policy");
 
         check(near(SoftSortKey.lengthSq(1D, 2D, 2D), 9D), "length squared");
         check(near(SoftSortKey.lookDepth(0D, 0D, 5D, 0D, 0D, 1D, 0D, 0D, 1D), 4D), "look depth along z");
