@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.effects.PoseTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
-import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -19,11 +18,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
  */
 public class ShakeModifier extends Modifier implements IPoseModifier, IChannelModifier
 {
-    /** Stub channel until a shared transform layout is defined. */
-    public static final int DELTA_AMOUNT = 0;
-    public static final int DELTA_SPEED = 1;
-    public static final int DELTA_COMPONENT_COUNT = 2;
-
     public final ValueFloat amount = new ValueFloat("amount", 0F);
     public final ValueFloat speed = new ValueFloat("speed", 1F);
     /** Additive wave offset (radians-ish); default 0 matches pre-phase motion. */
@@ -65,17 +59,5 @@ public class ShakeModifier extends Modifier implements IPoseModifier, IChannelMo
     public Link getType()
     {
         return ShakeModifierType.ID;
-    }
-
-    @Override
-    public void evaluate(ModifierContext context)
-    {
-        if (context.getComponentCount() < DELTA_COMPONENT_COUNT)
-        {
-            return;
-        }
-
-        context.addDelta(DELTA_AMOUNT, this.amount.get());
-        context.addDelta(DELTA_SPEED, this.speed.get());
     }
 }

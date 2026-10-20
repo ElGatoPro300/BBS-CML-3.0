@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -17,12 +16,6 @@ public class VariablesModifierType implements IModifierType
     public Link getId()
     {
         return ID;
-    }
-
-    @Override
-    public ModifierPipelineCategory getPipelineCategory()
-    {
-        return ModifierPipelineCategory.EXTRA;
     }
 
     @Override

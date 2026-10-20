@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.shake;
 
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierTransformComponent;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
@@ -23,12 +22,6 @@ public class ShakeModifierType implements IModifierType
     public Link getId()
     {
         return ID;
-    }
-
-    @Override
-    public ModifierPipelineCategory getPipelineCategory()
-    {
-        return ModifierPipelineCategory.DATA;
     }
 
     @Override

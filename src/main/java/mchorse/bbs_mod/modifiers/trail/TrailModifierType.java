@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.trail;
 
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
@@ -22,12 +21,6 @@ public class TrailModifierType implements IModifierType
     public Link getId()
     {
         return ID;
-    }
-
-    @Override
-    public ModifierPipelineCategory getPipelineCategory()
-    {
-        return ModifierPipelineCategory.RENDER;
     }
 
     @Override

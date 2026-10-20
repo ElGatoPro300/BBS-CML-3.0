@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.types.variables;
 
 import mchorse.bbs_mod.modifiers.math.ModifierFormula;
 import mchorse.bbs_mod.modifiers.model.Modifier;
-import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 
@@ -69,11 +68,6 @@ public class VariablesModifier extends Modifier
     public Link getType()
     {
         return VariablesModifierType.ID;
-    }
-
-    @Override
-    public void evaluate(ModifierContext context)
-    {
     }
 
     /**

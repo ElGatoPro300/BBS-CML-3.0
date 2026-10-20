@@ -2,7 +2,6 @@ package mchorse.bbs_mod.modifiers.model;
 
 import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.data.types.MapType;
-import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
 
 /**
@@ -24,10 +23,6 @@ public class UnknownModifier extends Modifier
     {
         return this.type;
     }
-
-    @Override
-    public void evaluate(ModifierContext context)
-    {}
 
     @Override
     public BaseType toData()

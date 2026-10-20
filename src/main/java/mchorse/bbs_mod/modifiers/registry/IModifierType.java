@@ -4,7 +4,6 @@ import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.model.FormCapabilities;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierCompatibility;
-import mchorse.bbs_mod.modifiers.model.ModifierPipelineCategory;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
 import mchorse.bbs_mod.resources.Link;
@@ -19,8 +18,6 @@ import java.util.List;
 public interface IModifierType
 {
     public Link getId();
-
-    public ModifierPipelineCategory getPipelineCategory();
 
     public ModifierUiCategory getUiCategory();
 

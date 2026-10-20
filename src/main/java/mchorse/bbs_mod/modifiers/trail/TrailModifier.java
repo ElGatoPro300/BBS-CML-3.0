@@ -8,7 +8,6 @@ import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.overrides.ModifierParamResolver;
-import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -130,11 +129,6 @@ public class TrailModifier extends Modifier implements IInstanceGenerator
     public Link getType()
     {
         return TrailModifierType.ID;
-    }
-
-    @Override
-    public void evaluate(ModifierContext context)
-    {
     }
 
     /**

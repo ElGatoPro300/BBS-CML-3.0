@@ -1,6 +1,5 @@
 package mchorse.bbs_mod.modifiers.model;
 
-import mchorse.bbs_mod.modifiers.runtime.ModifierContext;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
@@ -69,12 +68,6 @@ public abstract class Modifier extends ValueGroup
     }
 
     public abstract Link getType();
-
-    /**
-     * Must stay free of engine calls; DATA modifiers write through
-     * {@link ModifierContext#addDelta(int, float)}.
-     */
-    public abstract void evaluate(ModifierContext context);
 
     public void regenerateInstanceId()
     {

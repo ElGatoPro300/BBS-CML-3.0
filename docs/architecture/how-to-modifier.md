@@ -65,7 +65,7 @@ Copy this block into your proposal and fill it in:
 ```markdown
 ### Modifier proposal: <Name>
 
-- **Pipeline category:** DATA | RENDER | EXTRA
+- **Capabilities** it will implement: pose (`IPoseModifier`), channel (`IChannelModifier`), per-copy draw (`ICopyModifier`), or none (a driver such as Variables)
 - **UI category:** Transform | Deform | Appearance | Timing/Value | Generate | Shaders/Extra
 - **Difficulty tier:** S | M | L | R
 - **Supported scopes:** FORM | LIMB | REPLAY | CLIP (list which; REPLAY = film Replay / form Properties; CLIP = film Clip-modifiers workspace)
@@ -104,7 +104,7 @@ Each registered `IModifierType` should have a short spec (wiki section, PR, or
 comment in the type class) covering:
 
 1. **Identity:** `getId()`, display name keys, icon.
-2. **Categories:** `ModifierPipelineCategory` + UI category id.
+2. **Capabilities and UI category:** which of `IPoseModifier` / `IChannelModifier` / `ICopyModifier` it implements, and the UI category id.
 3. **Scopes and targets:** `getSupportedScopes()` — public scopes are **FORM**,
    **LIMB**, opt-in **REPLAY**, and opt-in **CLIP** (planned).
    - **REPLAY** — UI label **Replay** on film/state, **Properties** on the form
@@ -123,7 +123,7 @@ comment in the type class) covering:
    addons do not call that API — they register an `IModifierType` and write
    through evaluate / compose helpers.
 4. **Compatibility:** `getCompatibleFormTypeIds()` + `evaluateCompatibility(FormCapabilities)`; tooltip keys for rig/scope failures.
-5. **Evaluation:** what `evaluate(ModifierContext)` does each tick.
+5. **Evaluation:** what each capability method it implements does (`applyPose`, the channel deltas, `applyToCopy`), and what state it writes to.
 6. **Composition:** sequential local transform compose vs additive numeric
    `deltaBuffer` vs multiply vs render-state only; non-commutative pairs.
    Procedural types (Shake) bind sample phase to **stack index** (auto desync)
@@ -171,12 +171,12 @@ Exact package names may change as 3.0 lands; layers must not.
 MyModifier extends Modifier (ValueGroup)
   ├─ targetFilter, enabled, envelope (inherited)
   ├─ Value* fields for parameters (serialization via Value system)
-  └─ evaluate(ModifierContext ctx)  // no Minecraft / UI imports
+  └─ capability methods (below)      // no Minecraft / UI imports
 ```
 
 ```text
 MyModifierType implements IModifierType
-  ├─ getId(), getPipelineCategory(), getUiCategoryId()
+  ├─ getId(), getUiCategoryId()
   ├─ getSupportedScopes(), getSupportedTargetTypes()
   └─ createInstance()
 ```
@@ -184,11 +184,39 @@ MyModifierType implements IModifierType
 **Rules:**
 
 * No `net.minecraft.*`, Iris, Sodium, or UI imports in domain classes.
-* Use `ModifierContext.addDelta` / documented ops for DATA modifiers.
-* RENDER modifiers update `RenderModifierState` (or context pipeline fields)
-  in **stack order**, not in a separate ignore-order phase.
+* A modifier takes part by **implementing capabilities** (next section), never by
+  being listed in a walk: the pose walk, the channel overlays and the copy
+  renderer iterate the stack in **stack order** and call whatever implements
+  the capability. Do not add an `instanceof MyModifier` to any of them.
 
 Register on common: `ModifierRegistry.register(new MyModifierType());`
+
+### 1b. Domain — capabilities (how a modifier takes part)
+
+All in `mchorse.bbs_mod.modifiers.effects`; a modifier implements any subset:
+
+| Capability | Method | Use it to |
+|---|---|---|
+| `IPoseModifier` | `applyPose(PoseTarget, ModifierEnv)` | Move a form, a body part or the bones of a model (the Shake). |
+| `IChannelModifier` | `overlayFormProperties`, `replayTrackDelta`, `clipTrackDelta` (each defaults to nothing) | Add to form properties, replay tracks or clip channels. |
+| `ICopyModifier` | `applyToCopy(InstanceDrawState, ModifierEnv)` | Change how each copy of a generator (a Trail) is drawn. |
+
+* `ModifierEnv` is what the modifier is given, already resolved for it: **its own
+  tick** (stack position and generator timing applied), where its keys live
+  (`keyContext`, `maps`), the **instance** of the copy it runs for, and the rule
+  overrides (`overrides()`). Read nothing else from the caller.
+* `InstanceDrawState` is the draw state of one copy. Write only **your own
+  contribution**; it composes by fixed rules (opacity and tint multiply,
+  translations add, rotations add and scales multiply around the pivot, bone
+  deltas compose per bone, the shadow is on if anyone asks, the body parts are
+  left out if anyone asks). Never look at what another modifier wrote. A draw
+  step the renderer must run (a shader pass) goes through `addEffect`.
+* Muted, enabled, envelope and scope are **your** business: check them inside
+  the method (resolve `enabled` with `ModifierParamResolver`, honour `muted` and
+  `envelope`).
+* Order is the contract: two effects that do not commute (a scale before a
+  rotation) depend on the stack order, as in Blender.
+* An `ICopyModifier` is evaluated for the copies, not for the original form.
 
 ### 2. Domain — keyframes (when parameters animate)
 
@@ -214,14 +242,13 @@ MyModifierClientDescriptor implements IModifierClientDescriptor
 
 Register: `ModifierClientRegistry.register(...)`
 
-### 4. Client — rendering (RENDER pipeline only)
+### 4. Client — rendering (only for effects that need a draw pass)
 
-```text
-MyModifierRenderer implements IModifierRenderer
-  beforeRender / afterRender using RenderModifierState + RenderContext
-```
-
-Register: `ModifierRendererRegistry.register(typeId, renderer)`
+Most per-copy effects need no renderer code: they write the draw state
+(`ICopyModifier`) and the shared `CopyRenderer` draws it. Only an effect that
+needs its own pass (a shader, an offscreen step) asks for it with
+`InstanceDrawState#addEffect`; the renderer that knows that effect runs it
+(`FormRenderingContext#drawEffects`). Nothing is registered per type for this.
 
 Follow Iris/shadow constraints (see 2.2 [rendering-iris](https://github.com/ElGatoPro300/BBS-CML-EDITION/blob/master/docs/architecture/rendering-iris.md) until 3.0 documents its own pass).
 
@@ -295,7 +322,7 @@ UI-only work does not change domain `evaluate()` semantics.
 ### Domain
 
 - [ ] `MyModifier` + `Value*` fields; serializes with form/replay data model.
-- [ ] `evaluate()` respects `enabled`, `envelope`, `ModifierTargetFilter`.
+- [ ] Each capability method respects `enabled`, `muted`, `envelope` and `ModifierTargetFilter`.
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] No forbidden imports in domain.
@@ -306,7 +333,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Formula fields use correct parser profile (Modifier Math vs camera-only).
 - [ ] Descriptor registered on client.
 
-### Render (if RENDER)
+### Render (if the effect needs its own draw pass)
 
 - [ ] Renderer registered; tested shaders on/off.
 - [ ] No mutable static render state; parameters via context/state objects.
@@ -317,7 +344,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Reorder tracks; confirm visual/behavior change when order matters.
 - [ ] Fold package vs unfolded multi-track for animatable params.
 - [ ] Old film/replay without modifier: no behavior change.
-- [ ] Export/preview if modifier affects pixels (RENDER).
+- [ ] Export/preview if the modifier affects pixels (copy state or a draw effect).
 
 ---
 
@@ -341,7 +368,9 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ## Anti-patterns
 
-* Putting Minecraft or OpenGL calls inside `Modifier.evaluate()`.
+* Putting Minecraft or OpenGL calls inside a capability method (the domain stays pure; drawing is the renderer's).
+* Adding an `instanceof` of your modifier to a walk or an adapter instead of implementing the capability.
+* Reading another modifier's output from the state instead of writing your own contribution.
 * Assuming all modifiers run in a DATA-then-RENDER batch (breaks Blender-like order).
 * Hardcoding English in timeline or panels.
 * Raw fields without `Value` for persistent modifier parameters.

@@ -1,5 +1,7 @@
 # BBS 3.0 — Modifiers and Variables Timelines
 
+> **Superseded in part (2026-10-21):** the generic hook described below (`Modifier#evaluate(ModifierContext)`, `RenderModifierState`, `ModifierPipelineCategory`) was never wired and has been removed. Modifiers take part through **capabilities**: see [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) and [how-to-modifier.md](how-to-modifier.md).
+
 This document defines the design for two BBS 3.0 timeline systems to be
 implemented in this greenfield repository:
 
