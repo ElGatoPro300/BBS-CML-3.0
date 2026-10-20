@@ -7,11 +7,13 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.utils.Area;
+import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -21,7 +23,7 @@ import java.util.function.Consumer;
  * UICreatorCanvas — Visual viewport for the UI Creator.
  *
  * <p>Handles pan and zoom transforms, pixel rulers, aspect ratio framing,
- * grid alignment, and event routing to children and the 2D transform gizmo.</p>
+ * grid alignment, context menus, and event routing to children and gizmo.</p>
  */
 public class UICreatorCanvas extends UIElement
 {
@@ -58,6 +60,7 @@ public class UICreatorCanvas extends UIElement
     private int lastMouseX;
     private int lastMouseY;
 
+    public boolean panMode = false;
     public int ratioIndex = 0;
     public int gridSize = 5;
     public boolean showGrid = true;
@@ -66,6 +69,8 @@ public class UICreatorCanvas extends UIElement
     private UIElement selectedElement;
     private final Set<UIElement> multiSelection = new LinkedHashSet<>();
     private Consumer<UIElement> onSelectionChanged;
+    private Consumer<UIElement> onElementSpawned;
+    private Runnable onSceneModified;
 
     public UICreatorCanvas()
     {
@@ -85,6 +90,26 @@ public class UICreatorCanvas extends UIElement
     public void setOnSelectionChanged(Consumer<UIElement> onSelectionChanged)
     {
         this.onSelectionChanged = onSelectionChanged;
+    }
+
+    public void setOnElementSpawned(Consumer<UIElement> onElementSpawned)
+    {
+        this.onElementSpawned = onElementSpawned;
+    }
+
+    public void setOnSceneModified(Runnable onSceneModified)
+    {
+        this.onSceneModified = onSceneModified;
+    }
+
+    public void setPanMode(boolean panMode)
+    {
+        this.panMode = panMode;
+    }
+
+    public boolean isPanMode()
+    {
+        return this.panMode;
     }
 
     public UIElement getSelectedElement()
@@ -173,10 +198,49 @@ public class UICreatorCanvas extends UIElement
         }
     }
 
+    public void selectAll()
+    {
+        this.multiSelection.clear();
+
+        for (IUIElement child : this.content.getChildren())
+        {
+            if (child instanceof UIElement uie && uie.isVisible())
+            {
+                this.multiSelection.add(uie);
+            }
+        }
+
+        this.selectedElement = this.multiSelection.isEmpty() ? null : this.multiSelection.iterator().next();
+        this.gizmo.setTarget(this.selectedElement, this.multiSelection);
+
+        if (this.onSelectionChanged != null)
+        {
+            this.onSelectionChanged.accept(this.selectedElement);
+        }
+    }
+
+    public UIElement getContent()
+    {
+        return this.content;
+    }
+
+    public int getGridSize()
+    {
+        return this.gridSize;
+    }
+
     public void setGridSize(int gridSize)
     {
         this.gridSize = Math.max(1, gridSize);
         this.gizmo.setGridSize(this.gridSize);
+    }
+
+    public void clearCanvas()
+    {
+        this.notifyModified();
+        this.content.removeAll();
+        this.select(null);
+        this.notifyChanged();
     }
 
     public void setRatioIndex(int index)
@@ -194,6 +258,64 @@ public class UICreatorCanvas extends UIElement
         this.resize();
     }
 
+    public void zoomIn()
+    {
+        this.setZoom(this.zoom * 1.25F, this.area.mx(), this.area.my());
+    }
+
+    public void zoomOut()
+    {
+        this.setZoom(this.zoom / 1.25F, this.area.mx(), this.area.my());
+    }
+
+    public void fitAll()
+    {
+        List<IUIElement> children = this.content.getChildren();
+
+        if (children.isEmpty())
+        {
+            this.resetView();
+
+            return;
+        }
+
+        int minX = Integer.MAX_VALUE;
+        int minY = Integer.MAX_VALUE;
+        int maxX = Integer.MIN_VALUE;
+        int maxY = Integer.MIN_VALUE;
+
+        for (IUIElement child : children)
+        {
+            if (child instanceof UIElement uie && uie.isVisible())
+            {
+                minX = Math.min(minX, uie.getFlex().x.offset);
+                minY = Math.min(minY, uie.getFlex().y.offset);
+                maxX = Math.max(maxX, uie.getFlex().x.offset + uie.area.w);
+                maxY = Math.max(maxY, uie.getFlex().y.offset + uie.area.h);
+            }
+        }
+
+        if (minX == Integer.MAX_VALUE)
+        {
+            this.resetView();
+
+            return;
+        }
+
+        int totalW = Math.max(10, maxX - minX);
+        int totalH = Math.max(10, maxY - minY);
+
+        float zoomX = (float) (this.area.w - 80) / totalW;
+        float zoomY = (float) (this.area.h - 80) / totalH;
+        float targetZoom = MathUtils.clamp(Math.min(zoomX, zoomY), 0.25F, 2.5F);
+
+        this.zoom = targetZoom;
+        this.gizmo.setZoom(this.zoom);
+        this.panX = 0;
+        this.panY = 0;
+        this.resize();
+    }
+
     @Override
     public void resize()
     {
@@ -203,7 +325,6 @@ public class UICreatorCanvas extends UIElement
 
         if (preset.width > 0 && preset.height > 0)
         {
-            /* Fit preset aspect ratio into canvas viewport */
             float targetAspect = (float) preset.width / (float) preset.height;
             float maxW = this.area.w - 60;
             float maxH = this.area.h - 60;
@@ -226,7 +347,6 @@ public class UICreatorCanvas extends UIElement
         }
         else
         {
-            /* Freeform: occupy available area with padding */
             int padding = 30;
             int baseW = Math.max(100, this.area.w - padding * 2);
             int baseH = Math.max(100, this.area.h - padding * 2);
@@ -252,30 +372,12 @@ public class UICreatorCanvas extends UIElement
     }
 
     @Override
-    protected IUIElement childrenMouseReleased(UIContext context)
-    {
-        return null;
-    }
-
-    @Override
-    protected boolean subMouseScrolled(UIContext context)
+    public boolean subMouseScrolled(UIContext context)
     {
         if (this.area.isInside(context))
         {
             float factor = context.mouseWheel > 0 ? 1.15F : 0.85F;
-            float newZoom = Math.max(0.25F, Math.min(4F, this.zoom * factor));
-
-            if (newZoom != this.zoom)
-            {
-                float centerX = this.area.mx();
-                float centerY = this.area.my();
-                float zoomRatio = newZoom / this.zoom;
-
-                this.panX = context.mouseX - centerX - (context.mouseX - centerX - this.panX) * zoomRatio;
-                this.panY = context.mouseY - centerY - (context.mouseY - centerY - this.panY) * zoomRatio;
-                this.zoom = newZoom;
-                this.gizmo.setZoom(this.zoom);
-            }
+            this.setZoom(this.zoom * factor, context.mouseX, context.mouseY);
 
             return true;
         }
@@ -283,20 +385,39 @@ public class UICreatorCanvas extends UIElement
         return super.subMouseScrolled(context);
     }
 
-    @Override
-    protected boolean subMouseClicked(UIContext context)
+    private void setZoom(float targetZoom, int pivotScreenX, int pivotScreenY)
     {
-        /* Middle-click or Space + Left-click initiates viewport pan */
-        if (context.mouseButton == 2 || (context.mouseButton == 0 && Window.isKeyPressed(GLFW.GLFW_KEY_SPACE)))
-        {
-            this.panning = true;
-            this.lastMouseX = context.mouseX;
-            this.lastMouseY = context.mouseY;
+        targetZoom = MathUtils.clamp(targetZoom, 0.15F, 8.0F);
 
-            return true;
+        float centerX = this.area.mx();
+        float centerY = this.area.my();
+
+        float canvasPivotX = (pivotScreenX - centerX - this.panX) / this.zoom;
+        float canvasPivotY = (pivotScreenY - centerY - this.panY) / this.zoom;
+
+        this.zoom = targetZoom;
+        this.gizmo.setZoom(this.zoom);
+
+        this.panX = pivotScreenX - centerX - (canvasPivotX * this.zoom);
+        this.panY = pivotScreenY - centerY - (canvasPivotY * this.zoom);
+    }
+
+    @Override
+    public boolean subMouseClicked(UIContext context)
+    {
+        if (this.area.isInside(context))
+        {
+            if (context.mouseButton == 2 || (context.mouseButton == 0 && Window.isKeyPressed(GLFW.GLFW_KEY_SPACE)) || (this.panMode && context.mouseButton == 0))
+            {
+                this.panning = true;
+                this.lastMouseX = context.mouseX;
+                this.lastMouseY = context.mouseY;
+
+                return true;
+            }
         }
 
-        if (this.area.isInside(context))
+        if (this.content.area.isInside(context.mouseX, context.mouseY))
         {
             int origX = context.mouseX;
             int origY = context.mouseY;
@@ -310,18 +431,36 @@ public class UICreatorCanvas extends UIElement
 
             try
             {
-                /* Forward click to gizmo first */
                 if (this.gizmo.mouseClicked(context))
                 {
                     handled = true;
                 }
                 else if (context.mouseButton == 0)
                 {
-                    /* Check for direct selection on child elements */
                     UIElement hit = this.hitTestElement(this.content, localX, localY);
                     boolean shift = Window.isKeyPressed(GLFW.GLFW_KEY_LEFT_SHIFT) || Window.isKeyPressed(GLFW.GLFW_KEY_RIGHT_SHIFT);
 
                     this.select(hit, shift);
+                    handled = true;
+                }
+                else if (context.mouseButton == 1)
+                {
+                    UIElement hit = this.hitTestElement(this.content, localX, localY);
+
+                    if (hit != null)
+                    {
+                        if (!this.multiSelection.contains(hit))
+                        {
+                            this.select(hit);
+                        }
+
+                        this.openElementContextMenu(context, localX, localY, hit);
+                    }
+                    else
+                    {
+                        this.openCanvasContextMenu(context, localX, localY);
+                    }
+
                     handled = true;
                 }
             }
@@ -370,12 +509,10 @@ public class UICreatorCanvas extends UIElement
         return super.subMouseReleased(context);
     }
 
-
     private UIElement hitTestElement(UIElement parent, int mx, int my)
     {
         List<IUIElement> children = parent.getChildren();
 
-        /* Search top-to-bottom (newest drawn first) */
         for (int i = children.size() - 1; i >= 0; i--)
         {
             IUIElement child = children.get(i);
@@ -402,16 +539,89 @@ public class UICreatorCanvas extends UIElement
         return parent != this.content && parent.area.isInside(mx, my) ? parent : null;
     }
 
+    /* Context Menus */
+
+    private void openElementContextMenu(UIContext context, int localX, int localY, UIElement hit)
+    {
+        UICreatorContextMenu.openElement(context, this, hit, localX, localY);
+    }
+
+    private void openCanvasContextMenu(UIContext context, int localX, int localY)
+    {
+        UICreatorContextMenu.openCanvas(context, this, localX, localY);
+    }
+
+    public void spawnElementAt(UIElement element, int localX, int localY, UIElement targetContainer)
+    {
+        if (element == null) return;
+
+        this.notifyModified();
+
+        if (targetContainer == null)
+        {
+            targetContainer = this.content;
+        }
+
+        int ew = element.getFlex().w.offset > 0 ? element.getFlex().w.offset : (element.area.w > 0 ? element.area.w : 80);
+        int eh = element.getFlex().h.offset > 0 ? element.getFlex().h.offset : (element.area.h > 0 ? element.area.h : 20);
+
+        int targetOriginX = targetContainer.area.x;
+        int targetOriginY = targetContainer.area.y;
+
+        int posX = localX >= 0 ? (localX - targetOriginX) : Math.max(10, (targetContainer.area.w - ew) / 2);
+        int posY = localY >= 0 ? (localY - targetOriginY) : Math.max(10, (targetContainer.area.h - eh) / 2);
+
+        element.relative(targetContainer).xy(posX, posY);
+        targetContainer.add(element);
+
+        this.select(element);
+        this.resize();
+
+        if (this.onElementSpawned != null)
+        {
+            this.onElementSpawned.accept(element);
+        }
+    }
+
+    public void deleteSelectedElements()
+    {
+        this.notifyModified();
+
+        for (UIElement elem : new ArrayList<>(this.multiSelection))
+        {
+            elem.removeFromParent();
+        }
+
+        this.select(null);
+        this.notifyChanged();
+    }
+
+    public void notifyModified()
+    {
+        if (this.onSceneModified != null)
+        {
+            this.onSceneModified.run();
+        }
+    }
+
+    public void notifyChanged()
+    {
+        this.resize();
+
+        if (this.onSelectionChanged != null)
+        {
+            this.onSelectionChanged.accept(this.selectedElement);
+        }
+    }
+
     @Override
     public void render(UIContext context)
     {
-        /* Dark backdrop for workspace */
         context.batcher.box(this.area.x, this.area.y, this.area.ex(), this.area.ey(), 0xFF111114);
 
-        /* Handle active panning updates */
         if (this.panning)
         {
-            if (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_MIDDLE) || (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT) && Window.isKeyPressed(GLFW.GLFW_KEY_SPACE)))
+            if (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_MIDDLE) || (Window.isMouseButtonPressed(GLFW.GLFW_MOUSE_BUTTON_LEFT) && (Window.isKeyPressed(GLFW.GLFW_KEY_SPACE) || this.panMode)))
             {
                 int dx = context.mouseX - this.lastMouseX;
                 int dy = context.mouseY - this.lastMouseY;
@@ -427,7 +637,6 @@ public class UICreatorCanvas extends UIElement
             }
         }
 
-        /* Update active gizmo drag */
         if (this.gizmo.isDragging())
         {
             int origX = context.mouseX;
@@ -447,7 +656,6 @@ public class UICreatorCanvas extends UIElement
             }
         }
 
-        /* Clip workspace to prevent elements from bleeding outside the canvas viewport */
         context.batcher.clip(this.area, context);
 
         MatrixStack matrices = context.batcher.getContext().getMatrices();
@@ -459,13 +667,11 @@ public class UICreatorCanvas extends UIElement
         matrices.scale(this.zoom, this.zoom, 1F);
         matrices.translate(-cx, -cy, 0F);
 
-        /* Draw content frame backdrop */
         Area ca = this.content.area;
         context.batcher.dropShadow(ca.x, ca.y, ca.ex(), ca.ey(), 8, 0x66000000, 0x00000000);
         context.batcher.box(ca.x, ca.y, ca.ex(), ca.ey(), 0xFF18181F);
         context.batcher.outline(ca.x, ca.y, ca.ex(), ca.ey(), 0xFF353545, 1);
 
-        /* Draw grid lines */
         if (this.showGrid && this.gridSize > 1)
         {
             int step = this.gridSize;
@@ -486,17 +692,14 @@ public class UICreatorCanvas extends UIElement
             }
         }
 
-        /* Render content children (user elements) */
         super.render(context);
 
-        /* Render gizmo handles and guides on top of everything */
         this.gizmo.render(context);
 
         matrices.pop();
 
         context.batcher.unclip(context);
 
-        /* Rulers */
         if (this.showRulers)
         {
             this.renderRulers(context);
@@ -511,15 +714,12 @@ public class UICreatorCanvas extends UIElement
         int rh = this.area.h;
         int rSize = 14;
 
-        /* Corner origin */
         context.batcher.box(rx, ry, rx + rSize, ry + rSize, 0xFF18181E);
         context.batcher.text("px", rx + 2, ry + 3, 0xFF666677);
 
-        /* Top horizontal ruler bar */
         context.batcher.box(rx + rSize, ry, rx + rw, ry + rSize, 0xEE1E1E26);
         context.batcher.box(rx + rSize, ry + rSize - 1, rx + rw, ry + rSize, 0xFF353545);
 
-        /* Left vertical ruler bar */
         context.batcher.box(rx, ry + rSize, rx + rSize, ry + rh, 0xEE1E1E26);
         context.batcher.box(rx + rSize - 1, ry + rSize, rx + rSize, ry + rh, 0xFF353545);
 
@@ -528,7 +728,6 @@ public class UICreatorCanvas extends UIElement
         int screenOriginY = this.toScreenY(ca.y);
         int step = Math.max(20, Math.round(50 * this.zoom));
 
-        /* Top ruler tick marks */
         int startX = screenOriginX;
 
         while (startX > rx + rSize)
@@ -550,7 +749,6 @@ public class UICreatorCanvas extends UIElement
             }
         }
 
-        /* Left ruler tick marks */
         int startY = screenOriginY;
 
         while (startY > ry + rSize)

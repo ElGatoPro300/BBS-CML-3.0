@@ -3,6 +3,7 @@ package mchorse.bbs_mod;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -40,6 +41,8 @@ public class BBSSettings {
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
+	public static ValueList<ValueLink> texturePins;
+	public static ValueBoolean texturePinsMigrated;
 	public static ValueInt settingsWindowWidth;
 	public static ValueInt settingsWindowHeight;
 	public static ValueBoolean enableTrackpadIncrements;
@@ -392,6 +395,18 @@ public class BBSSettings {
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+        texturePins = new ValueList<ValueLink>("texture_pins")
+        {
+            @Override
+            protected ValueLink create(String id)
+            {
+                return new ValueLink(id, null);
+            }
+        };
+        texturePins.invisible();
+        builder.register(texturePins);
+        texturePinsMigrated = builder.getBoolean("texture_pins_migrated", false);
+        texturePinsMigrated.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);

@@ -22,7 +22,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(ServerWorld.class)
 public class ServerWorldMixin
 {
-    @Inject(method = "playSound", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "playSound(Lnet/minecraft/entity/player/PlayerEntity;DDDLnet/minecraft/registry/entry/RegistryEntry;Lnet/minecraft/sound/SoundCategory;FFJ)V", at = @At("HEAD"), cancellable = true)
     private void bbs$recordSound(PlayerEntity excluded, double x, double y, double z, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed, CallbackInfo info)
     {
         ServerWorld world = (ServerWorld) (Object) this;
@@ -36,7 +36,7 @@ public class ServerWorldMixin
         BBSMod.getActions().playedSound(world, x, y, z, sound.value(), category, volume, pitch, seed);
     }
 
-    @Inject(method = "playSoundFromEntity", at = @At("HEAD"), cancellable = true)
+    @Inject(method = "playSoundFromEntity(Lnet/minecraft/entity/player/PlayerEntity;Lnet/minecraft/entity/Entity;Lnet/minecraft/registry/entry/RegistryEntry;Lnet/minecraft/sound/SoundCategory;FFJ)V", at = @At("HEAD"), cancellable = true)
     private void bbs$recordEntitySound(PlayerEntity excluded, Entity entity, RegistryEntry<SoundEvent> sound, SoundCategory category, float volume, float pitch, long seed, CallbackInfo info)
     {
         ServerWorld world = (ServerWorld) (Object) this;

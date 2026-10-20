@@ -559,7 +559,7 @@ public class FilmDockLayout
             return true;
         }
 
-        return !this.host.isLayoutLocked();
+        return !this.host.isLayoutLocked() && this.host.showStandalonePanelHeaders();
     }
 
     private void rebuildDockStackTabs(List<DockStackInfo> stackInfos)

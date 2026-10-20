@@ -36,15 +36,14 @@ public class IntArrayType extends BaseType
     public void read(DataStorageContext context) throws IOException
     {
         int c = context.in.readInt();
+        if (c < 0 || c > Integer.MAX_VALUE / 4)
+        {
+            throw new IOException("Invalid integer array length");
+        }
         this.value = new int[c];
 
         byte[] bytes = new byte[c * 4];
-        int counter = 0;
-
-        while (counter < bytes.length)
-        {
-            counter += context.in.read(bytes, counter, bytes.length - counter);
-        }
+        context.in.readFully(bytes);
 
         for (int i = 0; i < c; i++)
         {
