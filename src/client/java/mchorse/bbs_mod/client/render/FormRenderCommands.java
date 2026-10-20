@@ -9,6 +9,7 @@ import mchorse.bbs_mod.forms.renderers.FormRenderType;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
 import mchorse.bbs_mod.graphics.Draw;
 import mchorse.bbs_mod.graphics.Framebuffer;
+import mchorse.bbs_mod.graphics.OffscreenTarget;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.WorldRenderScope;
 
@@ -27,6 +28,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.systems.ScissorState;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.renderpearl.api.commands.RenderPass;
+import com.mojang.renderpearl.api.textures.GpuTextureView;
 import com.mojang.renderpearl.backend.opengl.GlStateManager;
 
 import org.lwjgl.opengl.GL11;
@@ -146,11 +148,17 @@ public final class FormRenderCommands implements AutoCloseable
     /**
      * Routed and batched geometry draws outside any render pass, where 26.3 leaves the default
      * framebuffer bound and the scissor of the last pass (another UI cell), so bring back the
-     * caller's framebuffer (the main target when none was bound) and the pass scissor.
+     * caller's framebuffer (the GUI picture or main target when none was bound) and the pass scissor.
      */
     private static void bindTarget(RenderTarget target, int framebuffer, int[] viewport, ScissorState scissor)
     {
-        if (framebuffer == 0)
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null)
+        {
+            offscreen.bind();
+        }
+        else if (framebuffer == 0)
         {
             Framebuffer.bindMinecraft(target);
         }
@@ -235,8 +243,12 @@ public final class FormRenderCommands implements AutoCloseable
                 bindTarget(target, framebuffer, viewport, scissor);
                 FeatureRenderDispatcher.PreparedFrame frame = dispatcher.prepareFrame(storage);
 
+                OffscreenTarget offscreen = OffscreenTarget.current();
+                GpuTextureView color = offscreen == null ? target.getColorTextureView() : offscreen.colorView();
+                GpuTextureView depth = offscreen == null ? target.getDepthTextureView() : offscreen.depthView();
+
                 try (RenderPass renderPass = RenderSystem.getDevice().createCommandEncoder().createRenderPass(
-                    () -> "BBS form features", target.getColorTextureView(), Optional.empty(), target.getDepthTextureView(), OptionalDouble.empty()))
+                    () -> "BBS form features", color, Optional.empty(), depth, OptionalDouble.empty()))
                 {
                     RenderSystem.bindDefaultUniforms(renderPass);
                     FeatureRenderDispatcher.renderAllFeatures(renderPass, frame);

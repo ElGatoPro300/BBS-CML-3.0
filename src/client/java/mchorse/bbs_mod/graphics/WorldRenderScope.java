@@ -10,7 +10,13 @@ public final class WorldRenderScope implements AutoCloseable
 
     public WorldRenderScope()
     {
-        if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
+        OffscreenTarget offscreen = OffscreenTarget.current();
+
+        if (offscreen != null)
+        {
+            offscreen.bind();
+        }
+        else if (!BBSRendering.isIrisShadersEnabled() && !BBSRendering.isRenderingOffscreen())
         {
             Framebuffer.bindMinecraft(Minecraft.getInstance().gameRenderer.mainRenderTarget());
         }
