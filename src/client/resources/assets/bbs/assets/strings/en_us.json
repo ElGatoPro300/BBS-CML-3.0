@@ -246,6 +246,8 @@
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "When enabled (default), the No Shading toggle on forms and poses bypasses shader lighting and pack shadows even at 100% opacity (vanilla unshaded appearance). When disabled, No Shading only activates when opacity is below 100% (legacy behavior).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Shader shadow dithering (Experimental)",
     "bbs.config.iris_improvements.shader_shadow_dither-comment": "Experimental. Injects Bayer 4x4 ordered dithering into Complementary/BSL shadow programs for entities with transparency, enabling gradual shadow fading. Warning: in some shader versions, dithering may cause light/god rays to leak through terrain or canopies. Reloads shaders when toggled.",
+    "bbs.config.iris_improvements.soft_sort_pieces": "Soft sort pieces per form",
+    "bbs.config.iris_improvements.soft_sort_pieces-comment": "How many cube pieces the soft limbs of one form may be sorted by (each cube is drawn and sorted on its own, which orders translucent forms better). A limb with more than 256 cubes, or the limbs after this budget is spent, are sorted as a whole. Lower it if translucent models with many cubes cost frames; 0 sorts every limb as a whole.",
     "bbs.config.iris_improvements.soft_transparency_backfaces": "Soft transparency backfaces",
     "bbs.config.iris_improvements.soft_transparency_backfaces-comment": "Iris shaders only. Applies to form-wide and per-limb soft transparency. ON (default): draw backfaces so translucent shells show their interior (may look darker under packs). OFF: cull backfaces for cleaner colors. Without shaders, the model's own Culling option is used instead.",
     "bbs.config.iris_improvements.title": "Iris improvements",

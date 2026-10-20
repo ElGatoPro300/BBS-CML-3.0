@@ -195,6 +195,8 @@ public class BBSSettings {
 	public static ValueBoolean noshadingOpaqueForms;
 	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
 	public static ValueBoolean shaderShadowDither;
+	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
+	public static ValueInt softSortPieces;
 
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
@@ -584,6 +586,7 @@ public class BBSSettings {
 		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
 		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
 		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);

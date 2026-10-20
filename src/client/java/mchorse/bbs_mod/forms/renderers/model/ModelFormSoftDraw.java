@@ -65,8 +65,6 @@ public final class ModelFormSoftDraw
 {
     /** The most pieces one limb may be split into; a limb with more is sorted as a whole, the others are not affected. */
     private static final int MAX_PIECES_PER_LIMB = 256;
-    /** The most pieces all the limbs of one form may add up to, so a very detailed model cannot flood the queue; limbs beyond it are sorted as a whole. */
-    private static final int MAX_PIECES_PER_FORM = 1024;
 
     /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
     @FunctionalInterface
@@ -235,7 +233,7 @@ public final class ModelFormSoftDraw
     /**
      * One entry per soft unit, sorted by the unit. A limb with several cubes is split into one unit per cube (and
      * one for its meshes) when the effects allow it, the limb has at most {@link #MAX_PIECES_PER_LIMB} pieces and the form
-     * budget {@link #MAX_PIECES_PER_FORM} is not spent; otherwise the
+     * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
      * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
     private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program)
@@ -290,7 +288,7 @@ public final class ModelFormSoftDraw
         CubicMatrixRenderer matrices = new CubicMatrixRenderer(cubic);
         Map<String, CubicRenderer.PivotFrame> frames = new HashMap<>();
         Set<String> wanted = new HashSet<>();
-        int budget = request.pieceSort() ? MAX_PIECES_PER_FORM : 0;
+        int budget = request.pieceSort() && BBSSettings.softSortPieces != null ? BBSSettings.softSortPieces.get() : 0;
         List<Unit> units = new ArrayList<>();
 
         for (ModelGroup bone : bones)
