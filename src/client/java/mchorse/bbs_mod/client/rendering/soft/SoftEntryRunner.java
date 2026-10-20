@@ -21,6 +21,13 @@ public class SoftEntryRunner
 {
     public void run(SoftDrawSpec spec, SoftDrawEntry entry)
     {
+        this.run(spec, entry, true);
+    }
+
+    /** @param depthTest whether the entry is tested against the depth buffer (off when no scene depth is available) */
+    public void run(SoftDrawSpec spec, SoftDrawEntry entry, boolean depthTest)
+    {
+        boolean savedDepthTest = GL11.glIsEnabled(GL11.GL_DEPTH_TEST);
         Matrix4f savedProjection = new Matrix4f(RenderSystem.getProjectionMatrix());
         Matrix4fStack modelViewStack = RenderSystem.getModelViewStack();
         Matrix4f savedModelView = new Matrix4f(modelViewStack);
@@ -37,7 +44,15 @@ public class SoftEntryRunner
             modelViewStack.set(entry.modelView());
             RenderSystem.applyModelViewMatrix();
             entry.fog().apply();
-            RenderSystem.enableDepthTest();
+            if (depthTest)
+            {
+                RenderSystem.enableDepthTest();
+            }
+            else
+            {
+                RenderSystem.disableDepthTest();
+            }
+
             RenderSystem.depthFunc(GL11.GL_LEQUAL);
             RenderSystem.depthMask(spec.depthWrite());
             RenderSystem.enableBlend();
@@ -48,6 +63,15 @@ public class SoftEntryRunner
         finally
         {
             this.restore(savedProjection, modelViewStack, savedModelView, savedDepthMask, savedFog);
+
+            if (savedDepthTest)
+            {
+                RenderSystem.enableDepthTest();
+            }
+            else
+            {
+                RenderSystem.disableDepthTest();
+            }
         }
     }
 

@@ -95,6 +95,8 @@
     "bbs.config.dc.tooltip": "Options related to damage control",
     "bbs.config.developer.dev_mode": "Developer mode",
     "bbs.config.developer.dev_mode-comment": "When enabled, developer tools including the visual UI Creator are displayed on the dashboard taskbar",
+    "bbs.config.developer.post_composite_depth": "No shading depth",
+    "bbs.config.developer.post_composite_depth-comment": "Draws forms with No shading against the scene depth of the shader pack, so terrain and forms in front hide them. Turn it off if they show through walls or flicker; they are then drawn without a depth test.",
     "bbs.config.developer.title": "Developer",
     "bbs.config.developer.tooltip": "Developer tools and debugging options",
     "bbs.config.editor.angle_speed": "Angle speed",

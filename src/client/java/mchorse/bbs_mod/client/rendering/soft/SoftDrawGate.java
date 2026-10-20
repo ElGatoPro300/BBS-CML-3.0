@@ -2,6 +2,7 @@ package mchorse.bbs_mod.client.rendering.soft;
 
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 
 /**
@@ -12,10 +13,12 @@ import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 public class SoftDrawGate
 {
     private final SoftDrawQueue queue;
+    private final SoftDrawQueue postComposite;
 
-    public SoftDrawGate(SoftDrawQueue queue)
+    public SoftDrawGate(SoftDrawQueue queue, SoftDrawQueue postComposite)
     {
         this.queue = queue;
+        this.postComposite = postComposite;
     }
 
     /**
@@ -27,6 +30,24 @@ public class SoftDrawGate
     public boolean shouldDefer(float alpha, boolean preview, boolean picking)
     {
         return SoftOpacityPolicy.isSoft(alpha) && this.canDefer(preview, picking);
+    }
+
+    /**
+     * Whether a draw that asks for no shading must go to the post-composite queue instead of the Iris pass.
+     * The alpha rules are {@link NoshadingPolicy}'s; this adds the frame context.
+     *
+     * @param flag whether the form (or one of its limbs) asks for no shading
+     */
+    public boolean shouldDeferPostComposite(float alpha, boolean flag, boolean preview, boolean picking)
+    {
+        if (preview || picking || this.postComposite.isFlushing() || !BBSRendering.isRenderingWorld())
+        {
+            return false;
+        }
+
+        boolean allowOpaque = BBSSettings.noshadingOpaqueForms == null || BBSSettings.noshadingOpaqueForms.get();
+
+        return NoshadingPolicy.needsPostComposite(alpha, flag, allowOpaque, BBSRendering.isIrisShadersEnabled(), BBSRendering.isIrisShadowPass());
     }
 
     /** The frame-level part of the decision, for callers that check several alphas (the bones of a model). */

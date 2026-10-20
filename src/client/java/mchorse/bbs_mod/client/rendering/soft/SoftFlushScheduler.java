@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.soft;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.rendering.soft.SoftBatch;
 
@@ -29,12 +30,16 @@ import java.util.List;
 public class SoftFlushScheduler
 {
     private final SoftDrawQueue queue;
+    private final SoftDrawQueue postComposite;
     private final SoftEntryRunner runner;
+    private final PostCompositeDepth depth;
 
-    public SoftFlushScheduler(SoftDrawQueue queue, SoftEntryRunner runner)
+    public SoftFlushScheduler(SoftDrawQueue queue, SoftDrawQueue postComposite, SoftEntryRunner runner, PostCompositeDepth depth)
     {
         this.queue = queue;
+        this.postComposite = postComposite;
         this.runner = runner;
+        this.depth = depth;
     }
 
     /** Hooks the world render events. Call once at client setup. */
@@ -47,11 +52,62 @@ public class SoftFlushScheduler
     public void onWorldRenderBegin()
     {
         this.queue.beginFrame();
+        this.postComposite.beginFrame();
     }
 
     public void onWorldRenderEnd()
     {
         this.flush(null);
+        this.flushPostComposite();
+    }
+
+    /** Called right before the hand is rendered: with Iris the pack has composed the frame by now. */
+    public void onBeforeHand()
+    {
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            this.flushPostComposite();
+        }
+    }
+
+    /**
+     * Draws the no shading queue into the framebuffer the pack composed: first the scene depth is put back
+     * (unless the developer setting turns it off, or it cannot be restored, and then the draws go without
+     * a depth test), then the entries run back to front like the soft ones.
+     */
+    private void flushPostComposite()
+    {
+        if (this.postComposite.isEmpty() || this.postComposite.isFlushing())
+        {
+            return;
+        }
+
+        Framebuffer target = MinecraftClient.getInstance().getFramebuffer();
+        boolean useDepth = BBSSettings.postCompositeDepth == null || BBSSettings.postCompositeDepth.get();
+
+        target.beginWrite(false);
+
+        boolean depthTest = useDepth && this.depth.restoreInto(target);
+        List<SoftBatch.Entry<SoftDrawEntry>> entries = this.postComposite.beginFlush();
+
+        try
+        {
+            RenderSystem.enableBlend();
+            RenderSystem.defaultBlendFunc();
+
+            for (SoftBatch.Entry<SoftDrawEntry> entry : entries)
+            {
+                this.runner.run(entry.spec(), entry.payload(), depthTest);
+            }
+        }
+        finally
+        {
+            this.postComposite.endFlush();
+            RenderSystem.enableDepthTest();
+            RenderSystem.depthMask(true);
+            RenderSystem.colorMask(true, true, true, true);
+            RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
+        }
     }
 
     private void onAfterTranslucentTerrain()
