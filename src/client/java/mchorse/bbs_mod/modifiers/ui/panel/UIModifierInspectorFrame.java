@@ -2,6 +2,7 @@ package mchorse.bbs_mod.modifiers.ui.panel;
 
 import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.ui.UIKeys;
+import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
@@ -20,6 +21,8 @@ public class UIModifierInspectorFrame extends UIElement
     private final UIElement helpRow;
     private final UIIcon help;
     private boolean showingCatalog;
+    /* Height of the content the last time the frame laid itself out. */
+    private int laidOutHeight = -1;
 
     public UIModifierInspectorFrame(UIModifierPanel panel, IModifierType type)
     {
@@ -49,7 +52,31 @@ public class UIModifierInspectorFrame extends UIElement
             ? UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_BACK
             : UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_TOOLTIP);
         this.mount();
+        this.relayout();
+    }
 
+    /**
+     * The content can change height after the frame was laid out (foldable
+     * sections measure themselves while they render), which would leave the "?"
+     * row where the old height put it. When the content height changes, the
+     * frame and its ancestors are laid out again.
+     */
+    @Override
+    public void render(UIContext context)
+    {
+        UIElement content = this.showingCatalog ? this.catalog : this.panel;
+
+        if (content.area.h != this.laidOutHeight)
+        {
+            this.laidOutHeight = content.area.h;
+            this.relayout();
+        }
+
+        super.render(context);
+    }
+
+    private void relayout()
+    {
         UIElement node = this;
         int depth = 0;
 
