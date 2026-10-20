@@ -6,6 +6,7 @@ import mchorse.bbs_mod.modifiers.instances.GeneratorVariables;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 /**
  * The variables a Trail exposes: the generator context plus the per-copy values
@@ -24,19 +25,48 @@ public final class TrailVariables
     public static final ExposedVariable ANCHOR = ExposedVariable.instanceEnum(
         "anchor", TrailAnchor.OPTIONS, 0, PREFIX + "anchor", PREFIX + "anchor.description"
     );
-    public static final ExposedVariable OFFSET_X = instance("offset_x", ValueType.FLOAT, 0D);
-    public static final ExposedVariable OFFSET_Y = instance("offset_y", ValueType.FLOAT, 0D);
-    public static final ExposedVariable OFFSET_Z = instance("offset_z", ValueType.FLOAT, 0D);
-    public static final ExposedVariable SCALE_X = instance("scale_x", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Y = instance("scale_y", ValueType.FLOAT, 1D);
-    public static final ExposedVariable SCALE_Z = instance("scale_z", ValueType.FLOAT, 1D);
+    /*
+     * Transform of the whole copy, as var.transform.<kind>_<axis>. Translation
+     * moves the copy in the world (entity space), pivot is the local point the
+     * rotation (degrees, X then Y then Z) and the scale turn and grow around.
+     */
+    public static final ExposedVariable TRANSLATE_X = instance("transform.translate_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable TRANSLATE_Y = instance("transform.translate_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable TRANSLATE_Z = instance("transform.translate_z", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_X = instance("transform.rotate_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_Y = instance("transform.rotate_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable ROTATE_Z = instance("transform.rotate_z", ValueType.FLOAT, 0D);
+    public static final ExposedVariable SCALE_X = instance("transform.scale_x", ValueType.FLOAT, 1D);
+    public static final ExposedVariable SCALE_Y = instance("transform.scale_y", ValueType.FLOAT, 1D);
+    public static final ExposedVariable SCALE_Z = instance("transform.scale_z", ValueType.FLOAT, 1D);
+    public static final ExposedVariable PIVOT_X = instance("transform.pivot_x", ValueType.FLOAT, 0D);
+    public static final ExposedVariable PIVOT_Y = instance("transform.pivot_y", ValueType.FLOAT, 0D);
+    public static final ExposedVariable PIVOT_Z = instance("transform.pivot_z", ValueType.FLOAT, 0D);
 
     public static final List<ExposedVariable> INSTANCE = List.of(
-        OPACITY, DELAY, SHADOW, ANCHOR, OFFSET_X, OFFSET_Y, OFFSET_Z, SCALE_X, SCALE_Y, SCALE_Z
+        OPACITY, DELAY, SHADOW, ANCHOR,
+        TRANSLATE_X, TRANSLATE_Y, TRANSLATE_Z, ROTATE_X, ROTATE_Y, ROTATE_Z,
+        SCALE_X, SCALE_Y, SCALE_Z, PIVOT_X, PIVOT_Y, PIVOT_Z
+    );
+
+    /** Ids used before the transform variables were grouped, and what they became. */
+    private static final Map<String, String> RENAMED = Map.of(
+        "offset_x", "transform.translate_x",
+        "offset_y", "transform.translate_y",
+        "offset_z", "transform.translate_z",
+        "scale_x", "transform.scale_x",
+        "scale_y", "transform.scale_y",
+        "scale_z", "transform.scale_z"
     );
 
     private TrailVariables()
     {
+    }
+
+    /** The current id of a variable that may have been saved under an older one. */
+    public static String migrate(String id)
+    {
+        return RENAMED.getOrDefault(id, id);
     }
 
     /** Context variables of a generator followed by the Trail's instance variables. */

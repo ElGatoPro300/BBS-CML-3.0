@@ -140,12 +140,20 @@ public final class TrailPlanner
         double finalAlpha = visible ? opacity * ramp * transition * settings.master() : 0D;
         boolean shadow = value(base, overrides, generator, TrailVariables.SHADOW) != 0D;
         int anchor = (int) value(base, overrides, generator, TrailVariables.ANCHOR);
-        double ox = value(base, overrides, generator, TrailVariables.OFFSET_X);
-        double oy = value(base, overrides, generator, TrailVariables.OFFSET_Y);
-        double oz = value(base, overrides, generator, TrailVariables.OFFSET_Z);
+        double ox = value(base, overrides, generator, TrailVariables.TRANSLATE_X);
+        double oy = value(base, overrides, generator, TrailVariables.TRANSLATE_Y);
+        double oz = value(base, overrides, generator, TrailVariables.TRANSLATE_Z);
         double sx = value(base, overrides, generator, TrailVariables.SCALE_X);
         double sy = value(base, overrides, generator, TrailVariables.SCALE_Y);
         double sz = value(base, overrides, generator, TrailVariables.SCALE_Z);
+        TrailRotation rotation = new TrailRotation(
+            value(base, overrides, generator, TrailVariables.ROTATE_X),
+            value(base, overrides, generator, TrailVariables.ROTATE_Y),
+            value(base, overrides, generator, TrailVariables.ROTATE_Z),
+            value(base, overrides, generator, TrailVariables.PIVOT_X),
+            value(base, overrides, generator, TrailVariables.PIVOT_Y),
+            value(base, overrides, generator, TrailVariables.PIVOT_Z)
+        );
         InstanceContext context = InstanceContext.builder(parent, k, count)
             .timeOffset(finalDelay)
             .alpha(finalAlpha)
@@ -153,15 +161,23 @@ public final class TrailPlanner
             .set(TrailVariables.DELAY.id(), finalDelay)
             .set(TrailVariables.SHADOW.id(), shadow ? 1D : 0D)
             .set(TrailVariables.ANCHOR.id(), anchor)
-            .set(TrailVariables.OFFSET_X.id(), ox)
-            .set(TrailVariables.OFFSET_Y.id(), oy)
-            .set(TrailVariables.OFFSET_Z.id(), oz)
+            .set(TrailVariables.TRANSLATE_X.id(), ox)
+            .set(TrailVariables.TRANSLATE_Y.id(), oy)
+            .set(TrailVariables.TRANSLATE_Z.id(), oz)
             .set(TrailVariables.SCALE_X.id(), sx)
             .set(TrailVariables.SCALE_Y.id(), sy)
             .set(TrailVariables.SCALE_Z.id(), sz)
+            .set(TrailVariables.ROTATE_X.id(), rotation.x())
+            .set(TrailVariables.ROTATE_Y.id(), rotation.y())
+            .set(TrailVariables.ROTATE_Z.id(), rotation.z())
+            .set(TrailVariables.PIVOT_X.id(), rotation.pivotX())
+            .set(TrailVariables.PIVOT_Y.id(), rotation.pivotY())
+            .set(TrailVariables.PIVOT_Z.id(), rotation.pivotZ())
             .build();
 
-        return new TrailInstance(k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context);
+        return new TrailInstance(
+            k, frozen, time, visible, finalAlpha, shadow, anchor, ox, oy, oz, sx, sy, sz, context, List.of(), rotation
+        );
     }
 
     private static double value(InstanceContext base, ModifierOverrides overrides, String generator, ExposedVariable variable)

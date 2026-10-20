@@ -78,8 +78,12 @@ Each modifier panel has a **?** button (bottom right) that switches to the catal
 | `delay` | float | 0 | Ticks this copy lags behind the present. |
 | `shadow` | bool | 0 | Whether this copy casts a shadow. |
 | `anchor` | enum | World | Where a frozen copy sits (world, follow position, follow all). |
-| `offset_x`, `offset_y`, `offset_z` | float | 0 | Moves this copy along each axis. |
-| `scale_x`, `scale_y`, `scale_z` | float | 1 | Scales this copy along each axis. |
+| `transform.translate_x`, `_y`, `_z` | float | 0 | Moves this copy along each axis (world / entity space). |
+| `transform.rotate_x`, `_y`, `_z` | float | 0 | Rotates this copy, in degrees (X, then Y, then Z), around its pivot. |
+| `transform.scale_x`, `_y`, `_z` | float | 1 | Scales this copy along each axis, around its pivot. |
+| `transform.pivot_x`, `_y`, `_z` | float | 0 | Point of the form, in blocks, that the rotation and the scale keep fixed. A pivot alone changes nothing. |
+
+The transform variables were `offset_*` and `scale_*` before; rules saved with those names are renamed when they load. They transform the **whole copy**. Transforms of single limbs per copy are not exposed (see the limits).
 
 Trail context variables are the built-ins of section 3 (`index`, `count`, `t`, `copy.time`, …).
 
@@ -113,6 +117,7 @@ The Variables modifier exposes no instance variables; its declared variables are
 - The Limbs filter, limb weights and body-part switch of nested Trails come from the outermost Trail.
 - Freeze snapshots of an inner Trail are taken relative to the outer copy's time (approximate).
 - Distance spacing: the path is the entity position plus the form transform translation, not rotated by the entity yaw and without bones; with a Time density below 1 the history window is not stretched, so very old copies may hide.
+- Per-limb transforms of a copy are not variables: the Limbs scope of the Trail only shows or fades bones, and the limb variables would depend on each model. A Shake with Limbs scope after the Trail can still be driven per copy by rules.
 - Resource (link) overrides exist in the override layer, but no modifier exposes a link parameter yet.
 - Limb ids in a Limbs rule are typed by hand.
 - Modifiers inside nested body-part forms use the copy's whole time and are not rule targets.

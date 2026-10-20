@@ -95,7 +95,19 @@ public final class TrailNesting
             outer.scaleY() * inner.scaleY(),
             outer.scaleZ() * inner.scaleZ(),
             inner.context(),
-            ages
+            ages,
+            compose(outer.rotation(), inner.rotation())
+        );
+    }
+
+    /** Angles add up; the pivot of the inner copy wins when it rotates, else the outer one stays. */
+    private static TrailRotation compose(TrailRotation outer, TrailRotation inner)
+    {
+        TrailRotation pivot = inner.isRotated() || inner.hasPivot() ? inner : outer;
+
+        return new TrailRotation(
+            outer.x() + inner.x(), outer.y() + inner.y(), outer.z() + inner.z(),
+            pivot.pivotX(), pivot.pivotY(), pivot.pivotZ()
         );
     }
 
@@ -104,7 +116,7 @@ public final class TrailNesting
         return new TrailInstance(
             instance.index(), instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
             instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
-            instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), ages
+            instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), ages, instance.rotation()
         );
     }
 
@@ -142,7 +154,7 @@ public final class TrailNesting
             indexed.add(new TrailInstance(
                 i, instance.frozen(), instance.time(), instance.visible(), instance.alpha(), instance.shadow(),
                 instance.anchor(), instance.offsetX(), instance.offsetY(), instance.offsetZ(),
-                instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), instance.ages()
+                instance.scaleX(), instance.scaleY(), instance.scaleZ(), instance.context(), instance.ages(), instance.rotation()
             ));
         }
 

@@ -14,6 +14,7 @@ import java.util.List;
  * @param alpha   final opacity (curve, rules and fade-in applied)
  * @param anchor  index of the {@link TrailAnchor} (frozen copies)
  * @param context the instance context the modifiers after the Trail see
+ * @param rotation rotation and pivot of the copy ({@link TrailRotation#NONE} for none)
  * @param ages    ticks each Trail of the nesting (outermost first) moved this instance back; empty for a single Trail
  */
 public record TrailInstance(
@@ -31,7 +32,8 @@ public record TrailInstance(
     double scaleY,
     double scaleZ,
     InstanceContext context,
-    List<Double> ages
+    List<Double> ages,
+    TrailRotation rotation
 )
 {
     public TrailInstance(
@@ -51,7 +53,34 @@ public record TrailInstance(
         InstanceContext context
     )
     {
-        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of());
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, List.of(), TrailRotation.NONE);
+    }
+
+    public TrailInstance(
+        int index,
+        boolean frozen,
+        double time,
+        boolean visible,
+        double alpha,
+        boolean shadow,
+        int anchor,
+        double offsetX,
+        double offsetY,
+        double offsetZ,
+        double scaleX,
+        double scaleY,
+        double scaleZ,
+        InstanceContext context,
+        List<Double> ages
+    )
+    {
+        this(index, frozen, time, visible, alpha, shadow, anchor, offsetX, offsetY, offsetZ, scaleX, scaleY, scaleZ, context, ages, TrailRotation.NONE);
+    }
+
+    /** Whether the copy needs a rotation, scale or pivot on top of its position. */
+    public boolean hasLocalTransform()
+    {
+        return this.scaleX != 1D || this.scaleY != 1D || this.scaleZ != 1D || this.rotation.isRotated();
     }
 
     public TrailAnchor getAnchor()

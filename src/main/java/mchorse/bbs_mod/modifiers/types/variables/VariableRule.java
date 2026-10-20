@@ -1,8 +1,10 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
 import mchorse.bbs_mod.modifiers.overrides.SetOp;
+import mchorse.bbs_mod.modifiers.trail.TrailVariables;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -152,6 +154,15 @@ public class VariableRule extends ValueGroup
         }
 
         return set;
+    }
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        /* Rules saved before the transform variables were grouped keep working. */
+        this.targetParam.set(TrailVariables.migrate(this.targetParam.get()));
     }
 
     public boolean hasTarget()

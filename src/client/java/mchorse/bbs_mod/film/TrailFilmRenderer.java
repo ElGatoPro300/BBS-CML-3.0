@@ -191,10 +191,7 @@ public final class TrailFilmRenderer
 
         MatrixStackUtils.multiply(stack, target);
 
-        if (instance.scaleX() != 1D || instance.scaleY() != 1D || instance.scaleZ() != 1D)
-        {
-            stack.scale((float) instance.scaleX(), (float) instance.scaleY(), (float) instance.scaleZ());
-        }
+        TrailCopies.applyLocalTransform(stack, instance);
 
         FormRenderingContext formContext = new FormRenderingContext()
             .set(FormRenderType.ENTITY, entity, stack, light, overlay, time - whole)

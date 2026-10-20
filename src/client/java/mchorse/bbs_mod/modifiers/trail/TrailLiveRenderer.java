@@ -156,10 +156,7 @@ public final class TrailLiveRenderer
         stack.translate(dx + instance.offsetX(), dy + instance.offsetY(), dz + instance.offsetZ());
         stack.multiply(RotationAxis.POSITIVE_Y.rotationDegrees((float) -yaw));
 
-        if (instance.scaleX() != 1D || instance.scaleY() != 1D || instance.scaleZ() != 1D)
-        {
-            stack.scale((float) instance.scaleX(), (float) instance.scaleY(), (float) instance.scaleZ());
-        }
+        TrailCopies.applyLocalTransform(stack, instance);
 
         try
         {

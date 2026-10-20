@@ -108,10 +108,7 @@ public final class TrailPreviewRenderer
         stack.push();
         stack.translate(instance.offsetX(), instance.offsetY(), instance.offsetZ());
 
-        if (instance.scaleX() != 1D || instance.scaleY() != 1D || instance.scaleZ() != 1D)
-        {
-            stack.scale((float) instance.scaleX(), (float) instance.scaleY(), (float) instance.scaleZ());
-        }
+        TrailCopies.applyLocalTransform(stack, instance);
 
         try
         {
