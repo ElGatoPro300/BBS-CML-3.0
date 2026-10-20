@@ -1,0 +1,140 @@
+# Soft transparency and Iris improvements — port blueprint (2.2 → 3.0)
+
+> **Status:** **Blueprint, awaiting sign-off; nothing implemented.** Phases **S0–S7**.
+> Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris gates, hygiene only), [master_color_masks_plan.md](master_color_masks_plan.md) (paint / glow / tint / grade passes and their Iris deferral), [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (Trail copies), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md) (rows "Shader / opacity / gamma world prefs" and "Soft transparency backfaces / noshading opaque").
+> Functional spec (2.2, read only): `docs/SOFT_OPACITY_FLAT_FORMS.md`, `SOFT_LIMB_BONE_SORT.md`, `LIMB_TRANSPARENCY.md`, `SOFT_OPACITY_FABULOUS.md` and `utils/iris/ShaderOpacityPatch.java` in BBS-CML-EDITION.
+
+## 1. Problem (the reported bug)
+
+A soft (alpha < 1) form, for example a Trail copy, placed in front of a 100 % opaque form makes the opaque form behind it disappear, and nearby copies hide each other.
+
+**Cause in 3.0** (checked in `ModelFormWorldDraw`, `ModelFormDrawPipeline`, `CubicVAORenderer`): the alpha of a form only reaches the vertex color. The draw is the ordinary one, in the middle of the entity pass: depth test on, **depth write on**, blend on, in whatever order the callers happen to draw. So a translucent mesh stamps depth over its whole silhouette; anything drawn **afterwards** that is behind it fails the depth test and is never seen. Trail copies are drawn oldest first and the original last, so the original (and the other copies) vanish behind the nearer soft ones. There is no queue, no sort, no depth policy, and nothing in `src/` mentions post-deferred drawing (`ShaderOpacityPatch` does not exist in 3.0). With Iris there is a second effect: the entity gbuffer pass runs before translucent terrain, fluids and clouds, so soft actors also erase those.
+
+This is not Trail-specific: any soft form, any bone with alpha < 1, and soft Billboard / Block / Structure forms have the same flaw. Trail makes it visible because it creates many overlapping soft meshes.
+
+## 2. How 2.2 solves it (summary of the investigation)
+
+One idea, split over a very large class:
+
+1. **Gate by effective alpha** (`ShaderOpacityPatch.shouldDelayUntilPostDeferred`): soft means `0.001 < alpha < 0.999`, never in the shadow pass, never in UI / inventory / model-block preview (`FormRenderingContext.isLocalPreview`). For a model the alpha used by the gate is `form alpha x min(bone alpha)` (`LIMB_TRANSPARENCY.md`), while the vertices still multiply `form x bone` once.
+2. **Do not draw live; enqueue a `Runnable`** with the projection / model-view matrices and fog captured at enqueue time, a **sort key** and a **depth-write flag**.
+3. **Flush later**, when the world around it already exists: Iris → `AFTER_TRANSLUCENT` (after fluids; pack clouds already composed); vanilla Fancy → `LAST` (after clouds); vanilla Fabulous → into the translucent framebuffer before the combine; a frame-end safety net.
+4. **Sort**: lower `renderDepth` first (film entity order), inside the same depth the farthest first (`distanceSq`, or a look-axis depth in film).
+5. **Isolate each entry** (`runEntry`): set matrices (Iris camera or identity for the BBS model shader), depth mask, fog; after it restore blend, color mask, lightmap, shader color, depth mask. Entries must not leak GL state into the next one (this was the cause of the "dark soft limbs" regressions in 2.2).
+6. **Per-bone soft** (`limbOnlySoft`): each soft bone is its own entry (sorted back to front). With several soft bones: color pass with depth write off, then a depth-only stamp (color mask off) so fog / overlays still see them.
+7. **Flat and block forms** join the same queue with a granularity that matches their cost: Billboard = the face (look-ray hit key), Block = the form, Structure = per block (far to near) plus a solid depth stamp, Extruded = the form. Label and Shape stay live on purpose (a deferred try was reverted: shared text provider state leaked).
+8. **Shadow pass**: soft forms are real shadow casters through a Bayer 4x4 **dither discard** in the pack's shadow shader, driven by a `bbs_is_shadow_form` uniform and a per-pack GLSL patch (Complementary, BSL, Photon, Bliss), plus a `shader_shadow_opacity` curve variable. The older pack patches (alpha test, `separateEntityDraws`, properties rewrite) were turned off because they leaked light shafts.
+9. **Settings** (category `shader_curves`): `iris_opacity_fix`, `soft_transparency_backfaces`, `noshading_opaque_forms`, `shader_shadow_dither`, `shader_shadow_opacity`.
+10. **Accepted limits**: Fabulous without shaders can wash soft-through-soft; no OIT; interpenetrating soft meshes can still sort wrong.
+
+### 2.1 What is wrong with the 2.2 code (do not copy)
+
+| 2.2 problem | 3.0 answer |
+|---|---|
+| `ShaderOpacityPatch` is 1353 lines and mixes queue, flush scheduling, Iris depth stash for paint, pack name detection, GLSL patching and uniform upload; everything is `static` mutable state | Split by responsibility (see §4); the queue is an **instance** owned by the client, not a static. |
+| The same gate / matrix / sort / depth code is repeated inside `ModelFormRenderer` (~3800 lines), `BillboardFormRenderer`, `BlockFormRenderer`, `StructureFormRenderer`, `ItemFormRenderer` | One `SoftDrawPlan` built by one helper; renderers only provide "how to draw me" as a callback. |
+| Legacy settings kept "invisible for migration" (`complementaryOpacityFix`, `bslOpacityFix`, `opacity_patches_default_on_migrated`); `isActive()` consults them | None of it is ported; no migration (same rule as X2). |
+| `shouldSuppressDepthWrite`, `shouldApplyPackGlslPatches`, `patchPropertiesContents`, `applyAlphaTestOverrides`, `applySeparateEntityDraws` are dead / no-ops | Not ported. |
+| Pack GLSL patching is one big `if (contains(...))` chain with string `replace` | Table of small `PackShadowPatch` entries (detect + apply + test sample), one file each or one registry. |
+| Depth stash / paint overlay depth sync (≈400 lines) lives in the same class | Belongs to the color-pass executor ([master_color_masks_plan.md](master_color_masks_plan.md)), not to soft opacity. Out of this blueprint unless S5 needs a hook. |
+| `LIVE_DEPTH_WRITE_ALPHA = 0.999F` and other magic numbers scattered | One domain `SoftOpacityPolicy`. |
+
+## 3. Decisions
+
+| # | Decision | Recommendation |
+|---|---|---|
+| S-D1 | **Queue + sort + flush, not "turn depth write off".** Switching depth write off for soft draws alone would stop the disappearing, but gives wrong soft-over-soft order, lets soft actors erase fluids / clouds under Iris and has no per-bone story. The 2.2 model is proven; port its behaviour, not its code. | Port the model. |
+| S-D2 | **Domain / adapter split.** Alpha thresholds, effective alpha, sort keys and the comparator are pure Java (no `net.minecraft.*`), testable like the Trail harness. The queue, GL state, matrices, flush events and shaders are client adapters. | As described. |
+| S-D3 | **No mutable global state.** The queue and its phase flags live in one `SoftDrawQueue` owned by `BBSModClient` (same pattern as `getTextures()`); renderers receive it through the render context or a getter, not a `static` field. Per-frame reset is called from the world-render events. | Instance, one per client. |
+| S-D4 | **One entry point for renderers.** A renderer asks `SoftDrawGate.classify(context, alpha)` → `LIVE | DEFER | SKIP`. On `DEFER` it hands a `SoftDrawPlan` (sort key, depth write, after-fluids, matrix mode Iris/BBS, draw callback) to the queue and returns without drawing. Nothing else about the policy is known by the renderer. | As described. |
+| S-D5 | **Iris gates only through `BBSRendering`** (alignment-plan rule). Flush timing for Iris vs vanilla Fancy vs Fabulous is one adapter class (`SoftFlushScheduler`), the only one that knows the three targets. | As described. |
+| S-D6 | **Trail copies are not special.** A copy is a form drawn with a lower alpha; the same gate handles it. The copy's instance index may be used as a tie-break key (older copies first) when two entries have the same distance. | As described. |
+| S-D7 | **Settings** are a small group, default on: one master "Iris improvements" toggle (the soft queue and its Iris behaviour; replaces 2.2 `iris_opacity_fix`), `soft_transparency_backfaces`, `shader_shadow_dither`, `shader_shadow_opacity`, `noshading_opaque_forms`. All strings in `UIKeys` + language JSON. | Confirm names / grouping (§8). |
+| S-D8 | **Ports of pack GLSL patches only for the shadow dither.** The other 2.2 pack rewrites stay dead. | As described. |
+| S-D9 | **Fabulous without shaders keeps the 2.2 accepted limitation** (documented; no new compositor). | Accept. |
+| S-D10 | **Label and Shape stay live** until a concrete bug is filed (2.2 evidence). | Accept. |
+
+## 4. Design
+
+### 4.1 Domain (`mchorse.bbs_mod.rendering.soft` — name to confirm; pure Java)
+
+| Type | Responsibility |
+|---|---|
+| `SoftOpacityPolicy` | Constants (`MIN_VISIBLE = 0.001`, `LIVE_DEPTH_WRITE = 0.999`); `classify(alpha)` → `HIDDEN | SOFT | OPAQUE`; `effectiveAlpha(formAlpha, minBoneAlpha)`; "depth write for this alpha". |
+| `SoftSortKey` | Value: `renderDepth`, `distanceSq`, `tieBreak`. Static helpers for the keys 2.2 uses: length² on the draw root; `(point − camera) · look`; look-ray ∩ quad (clamped) for billboards. |
+| `SoftSortOrder` | The comparator: `renderDepth` ascending, then `distanceSq` descending, then `tieBreak`. One place, unit-tested. |
+| `SoftDrawPlan` (domain part) | Immutable data: key, `depthWrite`, `afterFluids`, matrix mode (`IRIS_CAMERA`/`BBS_BAKED`). The draw callback is an adapter field, so the type is split (`SoftDrawSpec` in domain, the callback in the adapter record). |
+
+### 4.2 Adapter (`mchorse.bbs_mod.client.rendering.soft` — client only)
+
+| Type | Responsibility |
+|---|---|
+| `SoftDrawQueue` | Holds entries of the frame; `submit(plan, draw)`, `drainAfterFluids()`, `drainAll()`; frame begin / end reset. No GL knowledge. |
+| `SoftDrawGate` | Context checks the policy cannot know: shadow pass, `isLocalPreview`, picking, flushing-in-progress, setting on/off. Returns the classification. |
+| `SoftEntryRunner` | The `runEntry` equivalent: captures matrices / fog at submit, sets them for the entry, depth mask, colour mask, blend, lightmap; always restores (try/finally). One class, ≤ 150 lines. |
+| `SoftFlushScheduler` | Hooks the world events and decides **when / where** to flush: Iris after translucent terrain; vanilla Fancy at `LAST`; Fabulous translucent framebuffer before the combine; frame-end safety net. Uses `BBSRendering` gates only. |
+| `SoftMatrixMode` | The Iris-camera vs BBS-baked matrix choice (`useIrisWorldEntityShader` already decides this for the live draw; the soft path must make the same choice). |
+| `SoftBoneSubmitter` (S3) | Collects soft bones of a model, one entry per bone, multi-bone depth-stamp policy. |
+| `SoftShadowDither` (S6) | Uniform `bbs_is_shadow_form` upload and the shadow GLSL patch registry (`PackShadowPatch` implementations). |
+
+Renderers (`ModelFormWorldDraw`, `BillboardFormRenderer`, `BlockFormRenderer`, …) keep their draw code and gain only the three lines "classify → build plan → submit → return".
+
+### 4.3 Where it plugs in the current 3.0 code
+
+- **Gate and callback:** `ModelFormWorldDraw#render3D` (before `renderModel`) and `ModelFormDrawPipeline#renderGeometry` (the matrix copy and colour pass). The colour effects (`ModelSurfaceColorPass`, `ModelColorEffectsPass`, glow) already set `depthMask(false)`; the deferred callback must run the same passes, so S2 reuses `renderGeometry` as the callback instead of a second draw path.
+- **Settings:** `BBSSettings` + the settings overlay panel; the client listeners that reload shaders live in `BBSModClient` (the 2.2 `IrisUtils.reloadShaders()` callback for the dither toggle).
+- **GLSL:** `JcppProcessorMixin` already routes `ShaderCurves.processSource`; the dither patch is one more pure `String → String` step in that chain, in its own class.
+- **World events:** `BBSModClient` already registers `WorldRenderEvents.AFTER_ENTITIES`; `AFTER_TRANSLUCENT` and `LAST` are added by `SoftFlushScheduler` (one registration method), not inline.
+
+## 5. Phases
+
+Each phase is one request: implement, stop, wait for commit and in-game verification (project rule). Phases are ordered so that the reported bug is fixed as early as possible (**S2**) and every phase leaves the game working.
+
+| Phase | Name | Content | Fixes / delivers | Reasoning |
+|---|---|---|---|---|
+| **S0** | Domain + settings + harness | `SoftOpacityPolicy`, `SoftSortKey`, `SoftSortOrder`, the immutable plan spec, a plain-Java check harness (like the Trail ones). `BBSSettings` entries (master "Iris improvements", backfaces, dither, shadow opacity, noshading-opaque) with `UIKeys` + language files and the settings panel rows. No renderer change. | Foundation, testable math. | Low |
+| **S1** | Queue core + flush | `SoftDrawQueue`, `SoftEntryRunner`, `SoftFlushScheduler` with the three flush targets, frame reset, state isolation, `SoftDrawGate`. A debug-only self test draws nothing visible but proves the flush order. Nothing is enqueued by a form yet. | Infrastructure. | High |
+| **S2** | Whole-form soft ModelForm (and Trail copies) | `ModelFormWorldDraw` classifies; soft → plan + `renderGeometry` callback; Iris camera vs BBS matrices; depth write on for the single draw; skip live draw; preview / UI / shadow / picking stay live. Sort key = length² on the draw root (+ film look-axis depth). Trail copies use the same path with the instance index as tie-break. | **The reported bug** (opaque form behind a soft copy; copies hiding each other); soft actors no longer erase fluids / clouds. | Extra |
+| **S3** | Per-bone soft | `effectiveAlpha = form x min(bone)`; limb-only soft (form opaque, some bones soft): opaque bones live, each soft bone a separate entry; multi soft = colour without depth write then depth stamp; hide bones at alpha ≤ 0.001 from the stamp; backfaces setting (`soft_transparency_backfaces`). | Correct soft bones, soft-vs-soft in one actor. | High |
+| **S4a** | Extruded + Billboard | Same contract; Billboard sort key = look-ray hit on the face, no depth write for flats. | Flats and extruded sorted with models. | Medium |
+| **S4b** | Block + Item | Form-level key; glass morph does not punch holes; inventory GUI stays live. | Soft block / item forms. | Medium |
+| **S4c** | Structure | Translucent blocks as a separate layer (VAO cache version bump), soft Structure = per-block back-to-front colour + solid depth stamp, leaves / cutout fixes. Largest phase; may be split in two. | Soft Structure (glass, leaves). | High |
+| **S5** | Colour effects and noshading | Paint / glow / tint / grade overlays for soft forms follow the deferred path (coordination with [master_color_masks_plan.md](master_color_masks_plan.md)); `noshading_opaque_forms` and per-limb noshading (`PoseTransform` field + UI + serialization). | Overlays correct on soft forms; Iris lighting trade-off. | High |
+| **S6** | Shadow casters (Iris) | `bbs_is_shadow_form` uniform, Bayer dither GLSL patch via a `PackShadowPatch` registry (Complementary, BSL, Photon, Bliss), `shader_shadow_dither` toggle with shader reload, `shader_shadow_opacity` curve variable, shadow-pass behaviour of `BBSRendering.shouldSkipFormInShadowPass`. | Soft forms cast dithered shadows. | High |
+| **S7** | Hardening + docs | Fabulous limitation documented, `how-to` note for form-renderer authors ("how to add a renderer to the soft queue"), smoke checklist run, README / roadmap rows closed, dead-flag audit. | Closure. | Low |
+
+### 5.1 Reasoning level per phase
+
+The last column of the table is the suggested level: **Low** (mechanical, small), **Medium** (clear pattern from an earlier phase), **High** (GL state, timing or cross-system risk), **Extra** (only S2: the central change, where a wrong design costs every later phase).
+
+## 6. Risks and mitigations
+
+| Risk | Mitigation |
+|---|---|
+| GL state leaks between entries (2.2 "dark soft limbs") | `SoftEntryRunner` restores everything in `finally`; no entry may use the shared text / consumer provider (Label and Shape stay live). |
+| Iris `beginTranslucents` flush throws on an unbalanced pose stack | Flush only at `AFTER_TRANSLUCENT` / `LAST`; never push / pop the model-view stack during flush (set / restore). |
+| Trail copies enqueue many entries per frame | Entries are small records; sort once per flush; measure with 30+ copies before closing S2. |
+| Preview / UI / model block editor draws nothing | `SoftDrawGate` skips deferral for local preview, exactly like the 2.2 contract; checklist item. |
+| Fabulous wash | Accepted (S-D9). |
+| Pack updates break a dither patch | Each `PackShadowPatch` detects its anchor and returns the source unchanged when absent; documented sample per pack. |
+| Colour passes assume live draw | S5 is separate and after S2–S4; until then the existing behaviour for soft forms with paint / glow is verified, not changed. |
+| 2.2 quirks copied by accident | Every phase starts from the 2.2 doc rule it ports and states which quirk it deliberately does not carry. |
+
+## 7. Verification (per phase, in game)
+
+Without shaders (Fancy and Fabulous) and with Iris (at least Complementary and BSL; Photon / Bliss for S6), Sodium on:
+
+- Soft Trail copy in front of an opaque form: the opaque form stays visible; copies sort correctly among themselves.
+- Soft form in front of / behind water, lava, clouds, other actors: no erasing.
+- Opaque forms: unchanged output (depth, lighting).
+- Form editor, model-block preview, inventory GUI: still drawn (no queue).
+- Shadow pass: no crash, no queue entries (S6: dithered casters).
+- Film replay and live; 30+ Trail copies frame time.
+- Language switch for new settings (en_us / es_es).
+
+## 8. Open points for the user
+
+1. **Where the settings live and their names:** proposal is the "Iris improvements" master toggle plus the four sub-options listed in S-D7, in the existing shader category of the settings panel. Fine, or another grouping?
+2. **Languages:** AGENTS.md asks for all supported languages for each new key; the previous preview work relaxed this (en_us fallback). Which rule applies to S0?
+3. **Scope of S4/S5:** do Block / Item / Structure and the colour-effect overlays go in this blueprint run, or only after the ModelForm + Trail result (S0–S3) is verified in game? (Recommended: stop after S3, then decide.)
+4. **Package names** `rendering.soft` (domain) and `client.rendering.soft` (adapter), or a different tree?
