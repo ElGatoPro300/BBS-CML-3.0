@@ -98,6 +98,7 @@ public final class TrailPreviewRenderer
         MatrixStack stack = context.stack;
 
         CopyRenderer.configure(copy, context.color, form, state, TrailCopies.bakedAt(form, instance.time(), weights));
+        copy.mobStates = TrailCopies.mobStatesAt(form, instance.time());
 
         if (!Float.isNaN(context.previewTick))
         {

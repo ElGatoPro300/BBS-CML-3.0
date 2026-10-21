@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.forms.BodyPart;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.renderers.FormRenderingContext;
+import mchorse.bbs_mod.forms.renderers.MobFormRenderer;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
@@ -212,11 +213,30 @@ public final class TrailCopies
         copy.modelRenderer = source.modelRenderer;
         copy.matchWorldLookAt = source.matchWorldLookAt;
         copy.bakedPoses = source.bakedPoses;
+        copy.mobStates = source.mobStates;
         copy.limbDeltas = source.limbDeltas;
         copy.skipBodyParts = source.skipBodyParts;
         copy.drawEffects = source.drawEffects;
 
         return copy;
+    }
+
+    /** Every mob form of the tree (root and nested body parts), with its renderer. */
+    private static void collectMobs(Form form, List<MobFormRenderer> out, List<Form> forms)
+    {
+        if (FormUtilsClient.getRenderer(form) instanceof MobFormRenderer renderer)
+        {
+            out.add(renderer);
+            forms.add(form);
+        }
+
+        for (BodyPart part : form.parts.getAllTyped())
+        {
+            if (part.getForm() != null)
+            {
+                collectMobs(part.getForm(), out, forms);
+            }
+        }
     }
 
     /** Every model form of the tree (root and nested body parts), with its renderer. */
@@ -237,16 +257,23 @@ public final class TrailCopies
         }
     }
 
-    /** The next draw of each model form records its solved pose as the pose of {@code time}. */
+    /** The next draw of each model form and mob form records its solved pose, or its animation state, as the one of {@code time}. */
     public static void armBake(Form root, double time, double window)
     {
         List<ModelFormRenderer> renderers = new ArrayList<>();
+        List<MobFormRenderer> mobs = new ArrayList<>();
 
         collectModels(root, renderers, new ArrayList<>());
+        collectMobs(root, mobs, new ArrayList<>());
 
         for (ModelFormRenderer renderer : renderers)
         {
             renderer.poseBake.arm(time, window);
+        }
+
+        for (MobFormRenderer renderer : mobs)
+        {
+            renderer.stateBake.arm(time, window);
         }
     }
 
@@ -254,21 +281,30 @@ public final class TrailCopies
     public static void disarmBake(Form root)
     {
         List<ModelFormRenderer> renderers = new ArrayList<>();
+        List<MobFormRenderer> mobs = new ArrayList<>();
 
         collectModels(root, renderers, new ArrayList<>());
+        collectMobs(root, mobs, new ArrayList<>());
 
         for (ModelFormRenderer renderer : renderers)
         {
             renderer.poseBake.disarm();
         }
+
+        for (MobFormRenderer renderer : mobs)
+        {
+            renderer.stateBake.disarm();
+        }
     }
 
-    /** Forgets every baked pose of the tree: the form has no Trail to feed. */
+    /** Forgets every baked pose and state of the tree: the form has no Trail to feed. */
     public static void clearBake(Form root)
     {
         List<ModelFormRenderer> renderers = new ArrayList<>();
+        List<MobFormRenderer> mobs = new ArrayList<>();
 
         collectModels(root, renderers, new ArrayList<>());
+        collectMobs(root, mobs, new ArrayList<>());
 
         for (ModelFormRenderer renderer : renderers)
         {
@@ -277,6 +313,46 @@ public final class TrailCopies
                 renderer.poseBake.clear();
             }
         }
+
+        for (MobFormRenderer renderer : mobs)
+        {
+            if (!renderer.stateBake.isEmpty() || renderer.stateBake.isArmed())
+            {
+                renderer.stateBake.clear();
+            }
+        }
+    }
+
+    /**
+     * The animation states of the mob forms of the tree at {@code time} for a copy's draw, or {@code null} when none is
+     * covered (the copy then shows the live mob).
+     */
+    public static Map<Form, MobAnimationState> mobStatesAt(Form root, double time)
+    {
+        List<MobFormRenderer> mobs = new ArrayList<>();
+        List<Form> forms = new ArrayList<>();
+        Map<Form, MobAnimationState> states = null;
+
+        collectMobs(root, mobs, forms);
+
+        for (int i = 0; i < mobs.size(); i++)
+        {
+            MobAnimationState state = mobs.get(i).stateBake.at(time);
+
+            if (state == null)
+            {
+                continue;
+            }
+
+            if (states == null)
+            {
+                states = new IdentityHashMap<>();
+            }
+
+            states.put(forms.get(i), state);
+        }
+
+        return states;
     }
 
     /**

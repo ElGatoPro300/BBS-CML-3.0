@@ -150,6 +150,7 @@ public final class TrailLiveRenderer
         FormRenderingContext copy = TrailCopies.copyOf(base);
 
         CopyRenderer.configure(copy, base.color, form, state, TrailCopies.bakedAt(form, clock - instance.context().getTimeOffset(), weights));
+        copy.mobStates = TrailCopies.mobStatesAt(form, clock - instance.context().getTimeOffset());
 
         stack.push();
         stack.translate(dx + state.translateX(), dy + state.translateY(), dz + state.translateZ());

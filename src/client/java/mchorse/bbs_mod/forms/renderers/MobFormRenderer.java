@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -9,16 +10,20 @@ import mchorse.bbs_mod.forms.ITickable;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
+import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
+import mchorse.bbs_mod.modifiers.trail.MobStateBake;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
+import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
@@ -52,6 +57,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 {
     public static final GameProfile WIDE = new GameProfile(UUID.fromString("b99a2400-28a8-4288-92dc-924beafbf756"), "McHorseYT");
     public static final GameProfile SLIM = new GameProfile(UUID.fromString("5477bd28-e672-4f87-a209-c03cf75f3606"), "osmiq");
+
+    /** Animation states for Trail copies (memory only, see MobStateBake). */
+    public final MobStateBake stateBake = new MobStateBake();
 
     private Entity entity;
 
@@ -287,6 +295,13 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
             int light = context.light;
             BooleanHolder first = new BooleanHolder();
+            LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
+            Runnable restoreState = null;
+
+            /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
+            Color tint = new Color().set(context.color);
+            boolean tinted = !context.isPicking() && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
+            boolean translucent = tinted && tint.a < 1F;
 
             if (context.isPicking())
             {
@@ -314,12 +329,37 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                         first.bool = true;
                     }
+
+                    if (translucent)
+                    {
+                        /* The layers of a mob are mostly cutouts, which do not blend; the translucent copy must not write depth either. */
+                        RenderSystem.enableBlend();
+                        RenderSystem.defaultBlendFunc();
+                        RenderSystem.depthMask(false);
+                    }
                 });
             }
 
             try
             {
+                if (tinted)
+                {
+                    consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+                }
+
                 context.stack.push();
+
+                MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
+
+                if (mob != null && baked != null)
+                {
+                    /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
+                    restoreState = MobAnimationCapture.apply(mob, baked);
+                }
+                else if (mob != null && this.stateBake.isArmed())
+                {
+                    this.stateBake.record(MobAnimationCapture.capture(mob));
+                }
 
                 if (this.form.mobID.get().equals("minecraft:ender_dragon"))
                 {
@@ -368,6 +408,21 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             }
             finally
             {
+                if (restoreState != null)
+                {
+                    restoreState.run();
+                }
+
+                if (tinted)
+                {
+                    consumers.setSubstitute(null);
+                }
+
+                if (translucent)
+                {
+                    RenderSystem.depthMask(true);
+                }
+
                 CustomVertexConsumerProvider.clearRunnables();
             }
 

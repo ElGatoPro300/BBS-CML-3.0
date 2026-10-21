@@ -5,6 +5,7 @@ import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.effects.ICopyDrawEffect;
+import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.TrailLimbDeltas;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -40,6 +41,8 @@ public class FormRenderingContext
      * again, by form; {@code null} for an ordinary draw.
      */
     public Map<Form, BakedPose> bakedPoses;
+    /** Trail copies: the animation state of each mob form at the time of the copy (walk cycle, swing, head); {@code null} for an ordinary draw. */
+    public Map<Form, MobAnimationState> mobStates;
     /** Trail copies without propagation: the root form is drawn without its body parts. */
     public boolean skipBodyParts;
     /** Trail copies: per-bone transform changes to apply to the final pose, by model form. */
@@ -66,6 +69,7 @@ public class FormRenderingContext
         this.modelRenderer = false;
         this.matchWorldLookAt = false;
         this.bakedPoses = null;
+        this.mobStates = null;
         this.skipBodyParts = false;
         this.limbDeltas = null;
         this.drawEffects = null;
