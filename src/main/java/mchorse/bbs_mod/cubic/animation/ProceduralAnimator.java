@@ -230,6 +230,8 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
+            ItemUseArms.apply(target, leftArm, rightArm, pitch, yaw, transition);
+
             if (handSwingProgress > 0F && torso != null && leftArm != null && rightArm != null)
             {
                 ModelGroup group;
