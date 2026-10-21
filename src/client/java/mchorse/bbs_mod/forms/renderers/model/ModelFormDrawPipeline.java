@@ -290,9 +290,22 @@ public final class ModelFormDrawPipeline
             {
                 if (bone.name.equals(slot.group))
                 {
+                    BOBJBone geometry = null;
+
                     for (BOBJBone parent = bone; parent != null; parent = parent.parentBone)
                     {
                         limbApplies |= parent.armorOpacity;
+
+                        if (geometry == null && bobj.boneDeformsMesh(parent.index))
+                        {
+                            geometry = parent;
+                        }
+                    }
+
+                    /* The limb is the nearest bone that deforms the mesh, as the nearest group with geometry is for a cubic model. */
+                    if (geometry != null)
+                    {
+                        limbAlpha = geometry.alpha;
                     }
                 }
             }

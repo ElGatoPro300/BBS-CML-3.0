@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
@@ -17,7 +18,8 @@ import java.util.function.Supplier;
 /**
  * The soft and the post-composite queues for a BOBJ (emoticon) model. A BOBJ is one skinned mesh drawn in one call,
  * with the bones blended per vertex, so no bone can be queued on its own: the whole form is one entry, sorted by the
- * distance of its draw root against everything else in the queue. Inside the entry the faces follow the soft policy
+ * distance of its draw root against everything else in the queue. A translucent bone makes the mesh translucent where its
+ * weights reach (see {@link mchorse.bbs_mod.bobj.BOBJVertexAlpha}); the entry is then soft as a whole. Inside the entry the faces follow the soft policy
  * (back faces first when the setting asks for it), as for a cubic form drawn as a whole.
  */
 final class BobjSoftDraw
@@ -29,18 +31,21 @@ final class BobjSoftDraw
     {
         SoftTransparency queues = BBSModClient.getSoftTransparency();
         SoftDrawGate gate = queues.getGate();
-        float alpha = request.alpha();
+        BOBJModelVAO vao = bobj.getVao();
+
+        /* The gate decides with the form alpha times the lowest alpha the translucent bones give the mesh. */
+        float alpha = request.alpha() * (vao == null ? 1F : vao.updateVertexAlpha());
 
         if (gate.shouldDeferPostComposite(alpha, request.formNoshading(), request.ui(), request.picking()))
         {
-            this.defer(queues.getPostComposite(), request, bobj, request.bbsProgram());
+            this.defer(queues.getPostComposite(), request, bobj, request.bbsProgram(), alpha);
 
             return true;
         }
 
         if (gate.shouldDefer(alpha, request.ui(), request.picking()))
         {
-            this.defer(queues.getQueue(), request, bobj, request.program());
+            this.defer(queues.getQueue(), request, bobj, request.program(), alpha);
 
             return true;
         }
@@ -48,9 +53,8 @@ final class BobjSoftDraw
         return false;
     }
 
-    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderProgram> program)
+    private void defer(SoftDrawQueue queue, ModelFormSoftDraw.Request request, BOBJModel bobj, Supplier<ShaderProgram> program, float alpha)
     {
-        float alpha = request.alpha();
         boolean soft = SoftOpacityPolicy.isSoft(alpha);
         double distance = SoftFlatDraw.eyeDistanceSq(request.stack());
 

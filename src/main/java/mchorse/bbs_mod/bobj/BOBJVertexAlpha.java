@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.bobj;
 
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
+
 import java.util.Arrays;
 
 /**
@@ -12,6 +14,9 @@ public final class BOBJVertexAlpha
 {
     /** Bone slots per vertex in the compiled data. */
     public static final int SLOTS = 4;
+
+    /** The alpha a mesh with hidden vertices counts as for the soft gate: any translucent value, it only has to keep depth writes off. */
+    public static final float HIDDEN_ZONE_ALPHA = 0.5F;
 
     private BOBJVertexAlpha()
     {}
@@ -83,6 +88,40 @@ public final class BOBJVertexAlpha
         }
 
         return Math.max(0F, Math.min(1F, alpha / sum));
+    }
+
+    /** @return the lowest alpha among the vertices that are not hidden (1 when none is translucent or every vertex is hidden) */
+    public static float lowestVisible(float[] vertexAlphas)
+    {
+        float lowest = 1F;
+
+        for (float alpha : vertexAlphas)
+        {
+            if (alpha > SoftOpacityPolicy.MIN_VISIBLE)
+            {
+                lowest = Math.min(lowest, alpha);
+            }
+        }
+
+        return lowest;
+    }
+
+    /**
+     * The alpha the soft gate decides with. Vertices that are hidden are not skipped by the draw, they are drawn with
+     * alpha 0, and in a draw that writes depth they would punch holes in what is behind: a mesh with hidden vertices
+     * therefore counts as translucent.
+     *
+     * @param lowest        the lowest alpha of all vertices
+     * @param lowestVisible the lowest alpha of the visible ones
+     */
+    public static float gateAlpha(float lowest, float lowestVisible)
+    {
+        if (lowest > SoftOpacityPolicy.MIN_VISIBLE)
+        {
+            return lowest;
+        }
+
+        return Math.min(lowestVisible, HIDDEN_ZONE_ALPHA);
     }
 
     /**

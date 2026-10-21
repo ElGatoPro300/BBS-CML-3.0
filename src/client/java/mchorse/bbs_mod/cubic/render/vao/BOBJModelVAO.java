@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
+import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
@@ -15,9 +16,12 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.BufferUtils;
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
 
+import java.nio.ByteBuffer;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -37,6 +41,7 @@ public class BOBJModelVAO
     public int lightBuffer;
     public int texCoordBuffer;
     public int tangentBuffer;
+    private int colorBuffer;
 
     private float[] tmpVertices;
     private float[] tmpNormals;
@@ -47,6 +52,17 @@ public class BOBJModelVAO
     private boolean gpuAttempted;
     private boolean geometryOnGPU;
     private boolean geometryDirty = true;
+
+    /* Per-vertex alpha: the alpha of the bones reaches the vertices through their weights, see BOBJVertexAlpha */
+    private float[] boneAlphas;
+    private float[] lastBoneAlphas;
+    private float[] vertexAlphas;
+    private float lowestAlpha = 1F;
+    private float lowestVisibleAlpha = 1F;
+    private boolean vertexAlphaActive;
+    private ByteBuffer colorBytes;
+    private final float[] lastColor = new float[4];
+    private boolean colorValid;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -103,6 +119,13 @@ public class BOBJModelVAO
         GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.texCoordBuffer);
         GL30.glVertexAttribPointer(IrisVertexAttributes.MID_TEXTURE_UV, 2, GL30.GL_FLOAT, false, 0, 0);
 
+        /* The color array is only enabled for a draw with translucent bones; otherwise the color is a constant */
+        this.colorBuffer = GL30.glGenBuffers();
+
+        GL30.glBindBuffer(GL30.GL_ARRAY_BUFFER, this.colorBuffer);
+        GL30.glBufferData(GL30.GL_ARRAY_BUFFER, (long) this.count * 4, GL30.GL_DYNAMIC_DRAW);
+        GL30.glVertexAttribPointer(Attributes.COLOR, 4, GL30.GL_UNSIGNED_BYTE, true, 0, 0);
+
         GL30.glBindVertexArray(previousVAO);
         GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
     }
@@ -124,6 +147,7 @@ public class BOBJModelVAO
         GL15.glDeleteBuffers(this.lightBuffer);
         GL15.glDeleteBuffers(this.texCoordBuffer);
         GL15.glDeleteBuffers(this.tangentBuffer);
+        GL15.glDeleteBuffers(this.colorBuffer);
     }
 
     /**
@@ -197,6 +221,92 @@ public class BOBJModelVAO
         }
     }
 
+    /**
+     * Reads the alpha of the bones of the armature (the pose it has now) and updates the alpha of the vertices, which
+     * is only recomputed when a bone alpha changed.
+     *
+     * @return the alpha the soft gate decides with: 1 when no bone is translucent, otherwise the lowest alpha of the
+     *         vertices that are visible, and a translucent value when some vertices are hidden (they must not write depth)
+     */
+    public float updateVertexAlpha()
+    {
+        this.boneAlphas = BOBJVertexAlpha.boneAlphas(this.armature, this.boneAlphas);
+
+        if (BOBJVertexAlpha.isNeutral(this.boneAlphas))
+        {
+            this.vertexAlphaActive = false;
+
+            return 1F;
+        }
+
+        if (!Arrays.equals(this.boneAlphas, this.lastBoneAlphas))
+        {
+            if (this.vertexAlphas == null)
+            {
+                this.vertexAlphas = new float[this.count];
+            }
+
+            this.lowestAlpha = BOBJVertexAlpha.fill(this.data.weightData, this.data.boneIndexData, this.boneAlphas, this.vertexAlphas);
+            this.lowestVisibleAlpha = BOBJVertexAlpha.lowestVisible(this.vertexAlphas);
+            this.lastBoneAlphas = this.boneAlphas.clone();
+            this.colorValid = false;
+        }
+
+        this.vertexAlphaActive = true;
+
+        return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
+    }
+
+    /** Uploads the color of every vertex: the tint of the draw, with the alpha of the draw times the alpha of the vertex. */
+    private void uploadColors(float r, float g, float b, float a)
+    {
+        if (this.colorValid && this.lastColor[0] == r && this.lastColor[1] == g && this.lastColor[2] == b && this.lastColor[3] == a)
+        {
+            return;
+        }
+
+        if (this.colorBytes == null)
+        {
+            this.colorBytes = BufferUtils.createByteBuffer(this.count * 4);
+        }
+
+        byte red = toByte(r);
+        byte green = toByte(g);
+        byte blue = toByte(b);
+
+        this.colorBytes.clear();
+
+        for (int vertex = 0; vertex < this.count; vertex++)
+        {
+            this.colorBytes.put(red).put(green).put(blue).put(toByte(a * this.vertexAlphas[vertex]));
+        }
+
+        this.colorBytes.flip();
+
+        int previousBuffer = GL15.glGetInteger(GL15.GL_ARRAY_BUFFER_BINDING);
+
+        try
+        {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, this.colorBuffer);
+            GL15.glBufferData(GL15.GL_ARRAY_BUFFER, this.colorBytes, GL15.GL_DYNAMIC_DRAW);
+        }
+        finally
+        {
+            GL15.glBindBuffer(GL15.GL_ARRAY_BUFFER, previousBuffer);
+        }
+
+        this.lastColor[0] = r;
+        this.lastColor[1] = g;
+        this.lastColor[2] = b;
+        this.lastColor[3] = a;
+        this.colorValid = true;
+    }
+
+    private static byte toByte(float value)
+    {
+        return (byte) Math.round(Math.max(0F, Math.min(1F, value)) * 255F);
+    }
+
     /** Extra deformation hooks may depend on state outside the armature matrices. */
     protected boolean supportsPoseReuse()
     {
@@ -226,7 +336,20 @@ public class BOBJModelVAO
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
 
-        GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
+        /* Bone picking keeps the plain color: it reads ids, not alpha */
+        this.updateVertexAlpha();
+
+        boolean perVertexColor = this.vertexAlphaActive && stencilMap == null;
+
+        if (perVertexColor)
+        {
+            this.uploadColors(r, g, b, a);
+        }
+        else
+        {
+            GL30.glVertexAttrib4f(Attributes.COLOR, r, g, b, a);
+        }
+
         GL30.glVertexAttribI2i(Attributes.OVERLAY_UV, overlay & '\uffff', overlay >> 16 & '\uffff');
         GL30.glVertexAttribI2i(Attributes.LIGHTMAP_UV, stencilMap == null ? light & '\uffff' : 0, stencilMap == null ? light >> 16 & '\uffff' : 0);
 
@@ -243,6 +366,8 @@ public class BOBJModelVAO
         GL30.glEnableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glEnableVertexAttribArray(Attributes.NORMAL);
 
+        if (perVertexColor) GL30.glEnableVertexAttribArray(Attributes.COLOR);
+
         if (bonePicking) GL30.glEnableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
@@ -252,6 +377,8 @@ public class BOBJModelVAO
         GL30.glDisableVertexAttribArray(Attributes.POSITION);
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
         GL30.glDisableVertexAttribArray(Attributes.NORMAL);
+
+        if (perVertexColor) GL30.glDisableVertexAttribArray(Attributes.COLOR);
 
         if (bonePicking) GL30.glDisableVertexAttribArray(Attributes.LIGHTMAP_UV);
         if (hasShaders) GL30.glDisableVertexAttribArray(IrisVertexAttributes.TANGENTS);

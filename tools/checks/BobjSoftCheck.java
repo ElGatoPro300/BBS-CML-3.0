@@ -58,6 +58,10 @@ public class BobjSoftCheck
         check(near(BOBJVertexAlpha.of(new float[] {1F, 0F, 0F, 0F}, new int[] {7, -1, -1, -1}, 0, translucent), 1F), "a bone index outside the list is opaque");
         check(near(BOBJVertexAlpha.of(new float[] {1F, 0F, 0F, 0F}, new int[] {0, -1, -1, -1}, 0, new float[] {2F}), 1F) && near(BOBJVertexAlpha.of(new float[] {1F, 0F, 0F, 0F}, new int[] {0, -1, -1, -1}, 0, new float[] {-1F}), 0F), "the result stays between 0 and 1");
 
+        check(near(BOBJVertexAlpha.lowestVisible(new float[] {0F, 0.4F, 1F}), 0.4F) && near(BOBJVertexAlpha.lowestVisible(new float[] {0F, 0F}), 1F), "hidden vertices are ignored when looking for the lowest visible alpha");
+        check(near(BOBJVertexAlpha.gateAlpha(0.3F, 0.3F), 0.3F) && near(BOBJVertexAlpha.gateAlpha(1F, 1F), 1F), "the gate uses the lowest alpha when nothing is hidden");
+        check(BOBJVertexAlpha.gateAlpha(0F, 1F) < 0.9F && near(BOBJVertexAlpha.gateAlpha(0F, 0.2F), 0.2F), "a mesh with hidden vertices counts as translucent and never writes depth");
+
         BOBJArmature armature = new BOBJArmature("rig");
         BOBJBone first = new BOBJBone(0, "root", "", new Matrix4f());
         BOBJBone second = new BOBJBone(1, "arm", "root", new Matrix4f());
