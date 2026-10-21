@@ -1,6 +1,6 @@
 # Soft transparency for BOBJ (emoticon) models — blueprint
 
-> **Status:** **B0 ✅ (read-only, section 8), B1 ✅ (section 9, in-game verification pending); B2–B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
+> **Status:** **B0 ✅ (read-only, section 8), B1 ✅ (section 9, in-game verification pending), B2 ✅ (section 10); B3–B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
 > Related: [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queue, gate, flush), [how-to-soft-transparency.md](how-to-soft-transparency.md), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (limb pieces, armor), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md).
 
 ## 1. Problem
@@ -45,7 +45,7 @@ One phase per request.
 |---|---|---|---|
 | **B0** ✅ | **Medium** | Read-only: is the BOBJ VAO per form; can the armature change between submit and flush; Iris attribute format for a per-vertex color; which models and loaders exist (`BOBJModelLoader`, emoticons `_simple`); the draw path of each (`ModelInstance#render`, `ModelFormDrawPipeline`). Fix D-B4 and the pose capture in this file. | The risks above are answered with the code. |
 | **B1** ✅ | **High** | (a) Pure refactor: move the private `Replay` record out of `ModelFormSoftDraw` into its own class so both draws share it (cubic output unchanged). (b) `BobjPoseSnapshot`. (c) `BobjSoftDraw`: whole-form BOBJ entry (D-B1) with the live draw skipped, the nearly-opaque rule, the face passes of D-B4 and the same gate; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it, sorts against Trail copies and armor, and two forms sharing one emoticon keep their own poses. |
-| **B2** | **Medium** | Bone alpha without drawing yet: `BOBJBone` gets an alpha, `BOBJModel#applyPose` copies it from the pose (the existing TODO), `BOBJVertexAlpha` (domain) + `tools/check_bobj_soft.py`. | The check passes; no visible change. |
+| **B2** ✅ | **Medium** | Bone alpha without drawing yet: `BOBJBone` gets an alpha, `BOBJModel#applyPose` copies it from the pose (the existing TODO), `BOBJVertexAlpha` (domain) + `tools/check_bobj_soft.py`. | The check passes; no visible change. |
 | **B3** | **High** | Per-vertex alpha in `BOBJModelVAO` (a buffer on the `COLOR` attribute used only when some bone is translucent), classification with the minimum bone alpha, `armorAlpha` for BOBJ limbs, test with and without a shader pack. | One bone translucent, the rest opaque, smooth seams, nothing behind erased. |
 | **B4** | **Low** | Closure: checklist below, docs rows, translations if any string is added. | Checklist verified. |
 
@@ -94,3 +94,10 @@ Read-only phase; no code changed. What the code says:
 - **Verified:** compiles (`compileClientJava`), the soft opacity, No shading, shadow dither and soft armor checks pass. Not tested in game (no BOBJ-specific automated check exists in this phase; the pure alpha check comes with B2).
 - **To check in game (subset of the B4 list):** an emoticon at alpha 0.5 in front of and behind another soft form; two copies (Trail) or two forms of the same emoticon in different poses (the snapshot case); alpha 0.95 and 1 with No shading on; the form editor preview and picking unchanged; with and without a shader pack.
 - **Not done yet:** per-bone alpha (B2, B3); armor alpha for BOBJ limbs is still the form alpha.
+
+## 10. B2 implementation notes ✅
+
+- **`BOBJBone#alpha`** (main, default 1, reset by `reset()`): the alpha of the bone. `BOBJModel#applyPose` copies it from the color alpha of the pose transform, which replaces the old `// TODO: bone.color.copy(...)`; only the alpha is used (a per-vertex tint has no path). `BobjPoseSnapshot` captures and restores it with the rest of the bone state, so a deferred draw sees the alpha of its own pose.
+- **`BOBJVertexAlpha`** (main, `bobj` package, pure Java): `boneAlphas(armature, into)` lists the bone alphas by bone index (reusing the array), `isNeutral` says whether any work is needed, `of` gives the alpha of one vertex as `sum(weight * alpha(bone)) / sum(weight)` (weights are normalized because tiny ones are dropped on load; a vertex with no bone, or a bone index outside the list, stays opaque; the result is clamped to 0..1), and `fill` fills a per-vertex array and returns the lowest alpha of the mesh. The lowest vertex alpha, not the lowest bone alpha, is what B3 will give the gate: a translucent bone that deforms no vertex must not turn the form soft.
+- **Check:** `tools/check_bobj_soft.py` runs `tools/checks/BobjSoftCheck.java` (needs the full class path, like the skinning check; run after `./gradlew compileClientJava`): opaque bones keep the mesh opaque, one bone, two bones mixed by weight, weights that do not add up to one, a translucent bone that deforms nothing, no bone, an index outside the list, clamping, the bone list from a small armature, and `reset()`. It passes.
+- **Visible effect:** none yet. The alpha set on a BOBJ bone in the pose editor now reaches the bone but nothing reads it until B3 (per-vertex alpha in `BOBJModelVAO`, classification and armor).

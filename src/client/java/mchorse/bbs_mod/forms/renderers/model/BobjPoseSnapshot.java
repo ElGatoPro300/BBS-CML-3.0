@@ -67,6 +67,7 @@ final class BobjPoseSnapshot
         private final boolean visible;
         private final boolean noshadingOpacity;
         private final boolean armorOpacity;
+        private final float alpha;
         private final Transform transform;
         private final Quaternionf orient;
         private final Vector3f offset;
@@ -77,6 +78,7 @@ final class BobjPoseSnapshot
             this.visible = bone.visible;
             this.noshadingOpacity = bone.noshadingOpacity;
             this.armorOpacity = bone.armorOpacity;
+            this.alpha = bone.alpha;
             this.transform = bone.transform.copy();
             this.orient = bone.orient == null ? null : new Quaternionf(bone.orient);
             this.offset = bone.offset == null ? null : new Vector3f(bone.offset);
@@ -87,6 +89,7 @@ final class BobjPoseSnapshot
             this.bone.visible = this.visible;
             this.bone.noshadingOpacity = this.noshadingOpacity;
             this.bone.armorOpacity = this.armorOpacity;
+            this.bone.alpha = this.alpha;
             this.bone.transform.copy(this.transform);
             this.bone.orient = this.orient == null ? null : new Quaternionf(this.orient);
             this.bone.offset = this.offset == null ? null : new Vector3f(this.offset);

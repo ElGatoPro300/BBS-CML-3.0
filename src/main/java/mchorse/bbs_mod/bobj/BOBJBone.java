@@ -17,6 +17,8 @@ public class BOBJBone implements RigBone
     public boolean visible = true;
     public boolean noshadingOpacity;
     public boolean armorOpacity;
+    /** The alpha of the bone, from the color alpha of its pose; the vertices it deforms blend it by weight, see {@link BOBJVertexAlpha}. */
+    public float alpha = 1F;
 
     /* Transformations */
     public final Transform transform = new Transform();
@@ -198,6 +200,7 @@ public class BOBJBone implements RigBone
         this.visible = true;
         this.noshadingOpacity = false;
         this.armorOpacity = false;
+        this.alpha = 1F;
         this.transform.identity();
         this.orient = null;
         this.offset = null;
