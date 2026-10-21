@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **Blueprint, awaiting sign-off; nothing implemented.** Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**; A1–A7 pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -37,7 +37,7 @@ The armor path of 3.0 is `ModelFormDrawPipeline#renderArmor` → `ActorEntityRen
 
 | Phase | Content | Reasoning |
 |---|---|---|
-| **A0** | **Read-only inventory.** Confirm where each target gets its equipment: world model form, `ModelBlockEntity`, the inventory and hotbar item (`ModelBlockItemRenderer`, `FormRenderType.ITEM_INVENTORY`), hand and ground, the form editor preview (`ui`), and the film actor. Compare `ElytraRenderer` with the 2.2 elytra and the glint code of both armor renderers line by line. Output: a short table in this document with the exact call sites and what each target does when the equipment is empty. No code. | Medium |
+| **A0** ✅ | **Read-only inventory.** Confirm where each target gets its equipment: world model form, `ModelBlockEntity`, the inventory and hotbar item (`ModelBlockItemRenderer`, `FormRenderType.ITEM_INVENTORY`), hand and ground, the form editor preview (`ui`), and the film actor. Compare `ElytraRenderer` with the 2.2 elytra and the glint code of both armor renderers line by line. Output: a short table in this document with the exact call sites and what each target does when the equipment is empty. No code. | Medium |
 | **A1** | **Trim and glint fidelity (no Iris).** `rendering.armor` constants for the two shells; `ArmorRenderer#renderTrim` draws the outer and inner shell with the scale baked in the vertices; the trim glint is a `VertexConsumers.union` of the trim consumer and the glint layer; base armor keeps its own glint at scale 1. | Medium |
 | **A2** | **Iris armor hooks.** `utils.iris.IrisArmorHooks` + `IrisEntityArmorContext` (entity id with the player fallback for stub entities, item id, rendered item id, trim id, block entity id for skulls; scope that restores the previous state), the `isActive` gate (Iris on, rendering the world, not the shadow pass), calls in `ArmorRenderer` (per piece, per trim) and `ElytraRenderer`. | **High** |
 | **A3** | **Elytra parity.** From A0: wing pivots, fly progress, glint, Iris ids, placement on non-player bodies. | Medium |
@@ -66,3 +66,44 @@ Iris off, Iris on (Complementary or BSL), Sodium on: dyed, enchanted and trimmed
 1. **Spyglass (A7):** in or out of this port?
 2. **MobForm:** `MobFormRenderer` equips stacks on a real entity and uses vanilla renderers; is its armor and head already correct in 3.0, so only `ModelForm` needs this work?
 3. **Order:** A0 first (read-only), then A1 (no Iris), A2, A4, A5. Fine, or move the Iris hooks later?
+
+## 7. A0 results (read-only inventory, 3.0 call sites)
+
+### 7.1 Where armor and held items are drawn
+
+`ModelFormDrawPipeline#renderGeometry` (only when not picking): `renderItems` for main and off hand, then `renderArmor` for each `ModelInstance.armorSlots` entry. `renderArmor` multiplies the bone matrix and the slot transform, draws the elytra through `ElytraRenderer` (not in the form editor, `ui`) or any other piece through `ActorEntityRenderer.armorRenderer.renderArmorSlot`. There is **no head-slot item path**, and the draws are live (never queued), with `consumers.draw()` per piece.
+
+### 7.2 Where each target gets its equipment
+
+| Target | Entity the form is drawn with | Equipment source | State in 3.0 |
+|---|---|---|---|
+| Players and mobs in the world drawn as a model form | `MCEntity` | the real entity | armor, held items: yes; head items and skulls: **no path** |
+| Film actor / replay | `ActorEntity` / replay entity | `ReplayKeyframes` sets the six slots from keyframes | armor, held items: yes; head: no path |
+| **Model block in the world** | `ModelBlockEntity#getEntity()` | **`ModelProperties` has no equipment fields in 3.0** (2.2 has `itemMainHand`, `itemOffHand`, `armorHead/Chest/Legs/Feet` and `update(entity)` copies them into the entity) | **nothing can be equipped**, so no armor, no held item, no head item |
+| **Model block item** (inventory, hotbar, slots, hand, ground) | `ModelBlockItemRenderer.Item#formEntity`, a `StubEntity`, refreshed by `properties.update(formEntity)` | same as above | **empty** for the same reason |
+| Form editor preview | `previewEntity` (`StubEntity`) | the editor | armor yes only if the editor equips it |
+| `MobForm` | a real `LivingEntity` copy | `MobFormRenderer` equips main hand, off hand and head on it and uses the vanilla renderers | uses vanilla for armor and heads; **not part of this port** |
+| Item and Block forms, billboards | none | none | not applicable |
+
+So the "model blocks and inventory" requirement is **not only rendering**: the model block must first be able to hold equipment (data, save format, the editor panel `UIModelBlockPanel` of 2.2 that sets the six slots, network) before any armor or head can show there. 2.2 has all of that; 3.0 has none of it.
+
+### 7.3 Corrections to section 1
+
+- **Elytra:** the 3.0 `ElytraRenderer` is **more complete** than the 2.2 elytra inside `ArmorRenderer`: it animates the wings from a `PlayerAnimationEntity` (pitch, yaw, roll and age), picks the player's wing or cape texture, and draws the glint with `ItemRenderer.getArmorGlintConsumer`. The 2.2 one pins static wing pivots. **Nothing to port**; only the Iris hooks of A2 apply to it. Phase A3 is removed.
+- **Armor glint:** both versions glint the base armor; the difference is only the trim glint (A1).
+- **`MobForm`** needs nothing: it already uses the vanilla layers.
+- **Head bone:** `View.headBone` exists in 3.0; `ModelInstance` lacks the `getHeadBone()` accessor, and the model block renderer reads `model.view.headBone` directly (`ModelBlockEntityRenderer` line 222).
+
+### 7.4 Phases after A0 (revised)
+
+| Phase | Content | Reasoning |
+|---|---|---|
+| A1 | Trim shells and trim glint in `ArmorRenderer` (unchanged) | Medium |
+| A2 | Iris armor hooks, applied to armor and the elytra (unchanged) | High |
+| ~~A3~~ | removed (3.0 elytra is already ahead) | none |
+| A4 | Head slot items and skulls for `ModelForm` (unchanged) | High |
+| **A5a** | **Model block equipment: data.** `ModelProperties` item and armor fields, save and load, `update(entity)` copying them, network sync (copy the 2.2 fields and keys; no migration) | Medium |
+| **A5b** | **Model block equipment: editor panel** in `UIModelBlockPanel` (six slots, as in 2.2; strings; `organize_lang.py`) | Medium |
+| **A5c** | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
+| A6 | Interplay, checklist, docs (unchanged) | Medium |
+| A7 | Spyglass (optional, unchanged) | High |
