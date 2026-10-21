@@ -76,6 +76,7 @@ Copy this block into your proposal and fill it in:
 - **Animatable types:** float/int channels; boolean params (hold keyframes) if any
 - **Stack behavior:** What it reads/writes in ModifierContext; order-sensitive pairs (e.g. vs Array)
 - **Instance-aware:** yes/no — if yes, how instance index affects evaluation
+- **Rules and variables:** which of its animatable parameters make sense to drive from a Variables rule (every id of `getAnimatableParams()` is a rule target with no declaration), which **instance variables** it should declare (writable per-instance values, only for generators) and which **context variables** (read-only facts), what a rule cannot reach (a color is four float channels, a packed color needs a declared variable), and how a Limb scope reads its set (through `ModifierTargetWeights#resolve`, or rules and keyed per-limb weights are ignored)
 - **Technical risks:** rendering (Iris), performance, export, multiplayer sync, etc.
 - **Blocked on:** (API gaps, ModifierContext fields, renderer hooks — or "none")
 - **MVP vs stretch:** what ships first vs later
@@ -396,6 +397,25 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ---
 
+## Decide the variables when you design the modifier
+
+Every new modifier must consider, **before writing code**, what a rule of the Variables modifier could want from it, and say so in
+the proposal (the "Rules and variables" line of the checklist). The questions, in order:
+
+1. **Which parameters are animatable?** Everything in `getAnimatableParams()` is keyed in the timeline **and** is a target of the
+   Variables rules (floats, ints and booleans; the stored value is the default, then the keys, then the rule). Choose them with
+   both uses in mind; a value that is not a number or a boolean (a color, a set) needs its own channels or a declared variable.
+2. **Is it a generator?** Only then do per-instance variables make sense (`index`, `count`, a value per copy). A modifier that is
+   not a generator has one value per modifier and frame; a rule cannot make it differ by limb, so one modifier per limb is the
+   way to differ (the Outline), unless there is a real per-limb need like the per-copy limb transforms of the Trail.
+3. **Which variables to declare?** Declare an instance variable for what cannot be a parameter, and context variables for facts
+   the type provides; each needs a name and a description in the 22 languages, so do not declare one for a mere convenience of
+   one write. List them in `getExposedVariables()` so they appear in the "?" catalog; a type with none says so in its notes.
+4. **Does a rule reach everything the scope promises?** A Limb scope must read its limb set through `ModifierTargetWeights#resolve`,
+   so the limb target of a rule and the keyed per-limb weights work; reading the stored set directly ignores them.
+5. **Where do rules apply?** Only where the host passes keyframe maps (films and animation states); in the form editor and for
+   live entities there are no maps and no rule is evaluated. Document it if the modifier is useful there.
+
 ## Turning a form property into a modifier (migration pattern)
 
 The Outline modifier replaced six properties of `ModelForm`; its migration is the reference
@@ -431,3 +451,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |
 | 2026-10-19 | Trail / Variables operator and author guide linked (D0) |
 | 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |
+| 2026-10-22 | Design step: decide the variables a rule could want (parameters, instance and context variables, limb set) |
