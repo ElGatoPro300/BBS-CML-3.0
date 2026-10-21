@@ -45,6 +45,8 @@ if (!SoftFlatDraw.tryDefer(alpha, context.ui, picking, true, distance, softDraw)
 
 Cubic models go through `ModelFormSoftDraw#submit(Request)`, called by `ModelFormDrawPipeline`. It sorts the limbs into live, soft and No shading, restores the pose of the moment for each queued draw (`ModelPoseSnapshot`: forms share one model instance), and draws the colour effects once around the geometry (`MeshDraw#wrap`). BOBJ and scene models are not queued yet. If you add a model kind, give it a pose snapshot first.
 
+Armor, trims, the glint, the elytra, held items and head items of a soft model form are queued too, by `ArmorRenderer` (per cube, one render layer per draw) and `SoftItemDraw` (one entry per item), with the rules of `SoftArmorPolicy`. Rules for that code: never switch render layers in the middle of a mesh (draw each layer on its own), use the private `Immediate` of `FormUtilsClient#getProvider` and register new fixed layers in its pre-allocated buffers, keep the armor `ModelPart`s private to the renderer, and put the state back with `RenderStateGuard` at replay. No shading does not apply to them (they use vanilla entity programs).
+
 ## 4. Settings
 
 | Setting (`iris_improvements`) | Effect |

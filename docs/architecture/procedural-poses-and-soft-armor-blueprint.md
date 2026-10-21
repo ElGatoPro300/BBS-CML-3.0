@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**, **S3 ✅ (queued per cube)**, **S4 ✅ (held and head items)**; S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **Both tracks implemented** (P0–P3 and S0–S5, sections 6 to 15); in-game verification of P1–P2 and S2–S4 pending. **P** = procedural poses, **S** = soft armor.
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -10,7 +10,7 @@
 |---|---|---|
 | Arm poses for bow, crossbow (hold and charge), spear/trident, spyglass, horn, brush, eat/drink on **procedural rigs** (cubic and BOBJ) | `ProceduralItemUsePoses` | **missing**; `ProceduralAnimator` only has the riptide tilt |
 | Same poses on **vanilla player forms** | vanilla biped `ArmPose` | present (`PlayerItemPose`) |
-| Armor, trims, glint, elytra, held items and head items with the form opacity | opaque (live) | opaque (live, A6 documented limit) |
+| Armor, trims, glint, elytra, held items and head items with the form opacity | opaque (live) | follow the opacity and sort in the soft queue (S3, S4); at 100 % the live path |
 
 ## 2. Track P — procedural item-use poses
 
@@ -68,7 +68,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 | **S2** ✅ | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** ✅ | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
 | **S4** ✅ | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
-| **S5** | Closure: Trail copies from the other branch, checklist, docs, remove the "armor stays opaque" limit from the A6 notes. | Medium |
+| **S5** ✅ | Closure: Trail copies from the other branch, checklist, docs, remove the "armor stays opaque" limit from the A6 notes. | Medium |
 
 ### 3.5 Risks
 
@@ -272,3 +272,18 @@ The pieces are drawn **live and unsorted**: this is the verification step for th
 3. A soft Trail copy carries them.
 4. With a pack: held items now get the item ids (check an emissive or metal item); no leftover state after them.
 5. 100 % form: unchanged live behavior.
+
+## 15. S5 results (closure) and the combined checklist
+
+- All checks pass after `./gradlew compileJava`: `tools/check_soft_opacity.py`, `check_noshading.py`, `check_shadow_dither.py`, `check_item_use_poses.py`, `check_soft_armor.py`.
+- Docs: the "armor stays opaque" limit is lifted in [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (section 16) and the renderer rules are added to [how-to-soft-transparency.md](how-to-soft-transparency.md) (section 3). The README row says both tracks are implemented.
+- **Known limits that stay:** No shading does not apply to armor, elytra, held items or head items; mob heads and cutout blocks are expected not to fade (to confirm); the glint of a soft armor is scaled by the shader color and cut under 5 % opacity; the winding of the inner trim shell is verified only in game (one-place swap in `SoftArmorPolicy.Layer`); the `soft_sort_pieces` budget does not apply to armor cubes.
+
+### Combined in-game checklist (in this order)
+
+1. Section 12.4 (S2): trim once from outside and inside, glint, dyed leather, real-player armor not darkened.
+2. Section 13 (S3): sorting of armor and elytra with limbs and other forms; 95 % and 100 % cases; chat, F3 and sky unaffected.
+3. Section 14 (S4): held items, block and skull on a 50 % form; spyglass.
+4. A soft Trail copy from the other branch with armor.
+5. Sections 7 to 9 (P1, P2, P3): the item-use arm poses on cubic and BOBJ rigs; the eating setting.
+6. Everything above once with Complementary (or another pack) and once without.
