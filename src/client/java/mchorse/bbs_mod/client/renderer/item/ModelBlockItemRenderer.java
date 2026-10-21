@@ -122,6 +122,9 @@ public class ModelBlockItemRenderer implements BuiltinItemRendererRegistry.Dynam
             entity.readNbt(nbtComponent.getNbt(), world.getRegistryManager());
         }
 
+        /* The equipment is copied to the form entity now, not at the next tick: the first frame already wears it. */
+        entity.getProperties().update(item.formEntity);
+
         return item;
     }
 

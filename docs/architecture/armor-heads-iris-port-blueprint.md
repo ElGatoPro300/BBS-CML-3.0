@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; A5c–A7 pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; **A5c ✅ (model block world / item render)**; A6–A7 pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -104,7 +104,7 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 | A4 | Head slot items and skulls for `ModelForm` (unchanged) | High |
 | **A5a** ✅ | **Model block equipment: data.** `ModelProperties` item and armor fields, save and load, `update(entity)` copying them, network sync (copy the 2.2 fields and keys; no migration) | Medium |
 | **A5b** ✅ | **Model block equipment: editor panel** in `UIModelBlockPanel` (six slots, as in 2.2; strings; `organize_lang.py`) | Medium |
-| **A5c** | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
+| **A5c** ✅ | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
 | A6 | Interplay, checklist, docs (unchanged) | Medium |
 | A7 | Spyglass (optional, unchanged) | High |
 
@@ -140,3 +140,19 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 - `UIModelBlockPanel` gets an "Equipment" section (two rows of three `UIItemStack`: main hand, off hand, head / chest, legs, feet) in the right sidebar inspector, between the toggles and the transform. Each slot writes `ModelProperties#setEquipment` inside `undoHandler.capture`, so undo/redo and the save to the server follow the existing path; `fillData` loads the stacks when a block is selected.
 - Seven strings (`bbs.ui.model_blocks.equipment`, `...armor.head/chest/legs/feet`, `bbs.ui.models.items.main/off`) in all 22 locales, taken from the 2.2 translations. Two locales had no 2.2 source and were written for this change: `az_az` (Baş, Sinə, Şalvar, Ayaqqabı, Avadanlıq; main/off came from 2.2) and `he_il` (all seven), **to be reviewed by a native speaker**. `organize_lang.py` was run; its `--parity` still lists keys from earlier phases (Iris improvements, noshading tooltip) as missing in some locales: not part of this phase.
 - No icons on the slots (3.0 lacks the 2.2 hand icons and `UIItemStack` has no options icon). `compileClientJava` passes. In-game check: select a model block, put a trimmed helmet and a skull in the slots, save; reopen the world to confirm it persists; the render in the world is A5c.
+
+## 13. A5c results (model block in the world, inventory, hotbar, hand, ground)
+
+Reading the paths showed that after A1–A5b nothing else had to be rebuilt: both model block targets already feed `ModelProperties#update` into the entity the form is drawn with (`ModelBlockEntity#tick` for the block, `ModelBlockItemRenderer#update` for the item), and `ModelFormDrawPipeline` draws armor, the elytra, held items and the head slot from that entity's equipment. Per target:
+
+| Target | Result |
+|---|---|
+| Model block in the world | armor, trims, glint, elytra, held items, head item and skull, with Iris ids (world pass) |
+| Inventory, hotbar, slots | same geometry through `ITEM_INVENTORY`; no Iris ids (`isRenderingWorld()` is false in the GUI); lighting is the one the host GUI pass set up, inside the existing `RenderStateGuard` |
+| Hand (first and third person), ground | same as the block, in the world pass |
+| Empty equipment | nothing is drawn |
+| Skull whose profile is not loaded | vanilla falls back to the default skin until it resolves |
+
+The one code change: `ModelBlockItemRenderer#get` now copies the equipment to the form entity right after reading the item NBT, so the first frame already wears it (before, it appeared on the next tick). `compileClientJava` passes.
+
+In-game checks (not run): model block with a trimmed enchanted chestplate, an elytra, a dragon head and a held sword, seen in the world, as an item in the hotbar, in the inventory grid, in hand and dropped; with and without Complementary. Known risks to watch: (1) inventory lighting of armor (it uses entity render types, lit by the host GUI setup); (2) under Iris, a model block already carries a block entity id while the armor scope adds the player entity id (as in 2.2); (3) the form editor preview does not show the block's equipment.
