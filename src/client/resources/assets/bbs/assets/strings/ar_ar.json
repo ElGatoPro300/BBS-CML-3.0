@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "تبديل إظهار حدود الكاميرا في محرر الأفلام.",
     "bbs.config.recording.countdown": "ضبط العد التنازلي",
     "bbs.config.recording.countdown-comment": "ﺿﺒﻂ ﺍﻟﻌﺪ ﺍﻟﺘﻨﺎﺯﻟﻲ (ﺑﺎﻟﺜﻮﺍﻧﻲ)",
+    "bbs.config.recording.eating_arm_animation": "أكل الرسوم المتحركة الذراع",
+    "bbs.config.recording.eating_arm_animation-comment": "عند التمكين، يقوم اللاعب ModelForms برفع ذراعه القابضة وهزها أثناء الأكل أو الشرب (باستخدام مسارات وقت استخدام العنصر/العنصر). يتم إيقافه افتراضيًا لمطابقة لاعبي الفانيليا من منظور الشخص الثالث، الذين لا يقومون بتحريك ذراعهم أثناء تناول الطعام",
     "bbs.config.recording.overlays": "الطبقات الإضافية",
     "bbs.config.recording.overlays-comment": "ﻣﺎ ﺇﺫﺍ ﻛﺎﻥ ﺳﻴﺘﻢ ﻋﺮﺽ ﺗﺮﺍﻛﺒﺎﺕ ﺍﻟﺘﺴﺠﻴﻞ (ﺍﻟﻌﺪﺍﺩ، ﻣﻌﺎﻳﻨﺔ ﺍﻟﻘﺮﺍﺩ ﻭﺍﻟﻜﺎﻣﻴﺮﺍ ﺍﻟﺤﺎﻟﻴﺔ)",
     "bbs.config.recording.pose_overlays": "طبقات الوضعيات الإضافية",

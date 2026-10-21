@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "امکان تغییر رندر مرزهای دوربین در ویرایشگر فیلم را فراهم می‌کند (زمانی که حالت دوربین \"دوربین\" نیست)",
     "bbs.config.recording.countdown": "شمارش معکوس ضبط",
     "bbs.config.recording.countdown-comment": "شمارش معکوس ضبط (بر حسب ثانیه)",
+    "bbs.config.recording.eating_arm_animation": "انیمیشن بازو خوردن",
+    "bbs.config.recording.eating_arm_animation-comment": "وقتی فعال باشد، پخش کننده ModelForms بازوی نگهدارنده را هنگام خوردن یا نوشیدن بالا می برد و باب می کند (استفاده از مسیرهای زمانی استفاده از آیتم / آیتم). به طور پیش‌فرض خاموش است تا با بازیکنان سوم شخص وانیلی مطابقت داشته باشد، که در حین غذا خوردن دست را متحرک نمی‌کنند",
     "bbs.config.recording.overlays": "لایه‌ها",
     "bbs.config.recording.overlays-comment": "اینکه آیا لایه‌های ضبط نمایش داده شوند (شمارنده، تیک فعلی و پیش‌نمایش دوربین نمایش داده خواهد شد)",
     "bbs.config.recording.pose_overlays": "لایه‌های حالت اضافی",

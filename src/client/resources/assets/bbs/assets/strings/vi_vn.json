@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Hiển thị khung viền camera trong film editor (khi chế độ không phải 'Camera')",
     "bbs.config.recording.countdown": "Đếm ngược ghi hình",
     "bbs.config.recording.countdown-comment": "Thời gian đếm ngược ghi hình (tính bằng giây)",
+    "bbs.config.recording.eating_arm_animation": "Hoạt hình ăn cánh tay",
+    "bbs.config.recording.eating_arm_animation-comment": "Khi được bật, ModelForms của người chơi sẽ nâng và lắc cánh tay cầm trong khi ăn hoặc uống (Sử dụng vật phẩm / Theo dõi thời gian sử dụng vật phẩm). Tắt theo mặc định để phù hợp với những người chơi ở góc nhìn thứ ba thông thường, những người không cử động cánh tay khi đang ăn",
     "bbs.config.recording.overlays": "Lớp phủ",
     "bbs.config.recording.overlays-comment": "Hiển thị các thông tin (đếm ngược, tick và camera) khi đang ghi hình",
     "bbs.config.recording.pose_overlays": "Overlay pose bổ sung",

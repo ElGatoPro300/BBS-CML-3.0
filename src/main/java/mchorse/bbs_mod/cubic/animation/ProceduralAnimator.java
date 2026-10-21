@@ -369,6 +369,8 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
+            ItemUseArms.apply(target, bobjLeftArm, bobjRightArm, pitch, yaw, transition);
+
             if (handSwingProgress > 0F && bobjLeftArm != null && bobjRightArm != null)
             {
                 BOBJBone group;

@@ -1,11 +1,14 @@
 package mchorse.bbs_mod.cubic.animation;
 
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.animation.ItemUsePoses.ArmRotations;
 import mchorse.bbs_mod.cubic.animation.ItemUsePoses.Kind;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
 import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
+import mchorse.bbs_mod.utils.MathUtils;
 
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.entity.LivingEntity;
@@ -28,14 +31,20 @@ public final class ItemUseArms
     private ItemUseArms()
     {}
 
-    /** @return whether an item pose was applied */
+    /** @return whether an item pose was applied to the arms of a cubic model */
     public static boolean apply(IEntity target, ModelGroup left, ModelGroup right, float pitch, float yaw, float transition)
     {
-        if (left == null || right == null)
-        {
-            return false;
-        }
+        return left != null && right != null && apply(target, new ModelArm(left), new ModelArm(right), pitch, yaw, transition);
+    }
 
+    /** @return whether an item pose was applied to the arms of a BOBJ model */
+    public static boolean apply(IEntity target, BOBJBone left, BOBJBone right, float pitch, float yaw, float transition)
+    {
+        return left != null && right != null && apply(target, new BobjArm(left), new BobjArm(right), pitch, yaw, transition);
+    }
+
+    private static boolean apply(IEntity target, ArmRotations leftArm, ArmRotations rightArm, float pitch, float yaw, float transition)
+    {
         PlayerAnimationState state = target.getPlayerAnimationState();
 
         /* Riding, flying and swimming have their own poses. */
@@ -46,8 +55,6 @@ public final class ItemUseArms
 
         ItemStack main = target.getEquipmentStack(EquipmentSlot.MAINHAND);
         ItemStack offhand = target.getEquipmentStack(EquipmentSlot.OFFHAND);
-        ArmRotations leftArm = new ModelArm(left);
-        ArmRotations rightArm = new ModelArm(right);
         float age = target.getAge() + transition;
 
         if (state.has(PlayerAnimationState.USING_ITEM))
@@ -61,7 +68,7 @@ public final class ItemUseArms
                 return false;
             }
 
-            ItemUsePoses.apply(kind, leftArm, rightArm, rightHand, pitch, yaw, age, pull(target, active, state, transition), target.isSneaking());
+            ItemUsePoses.apply(kind, leftArm, rightArm, rightHand, pitch, yaw, age, pull(target, active, state, transition), state.useTicks() + transition, target.isSneaking());
 
             return true;
         }
@@ -76,7 +83,7 @@ public final class ItemUseArms
 
         if (rightHeld || isChargedCrossbow(offhand))
         {
-            ItemUsePoses.apply(Kind.CROSSBOW_HOLD, leftArm, rightArm, rightHeld, pitch, yaw, age, 0F, false);
+            ItemUsePoses.apply(Kind.CROSSBOW_HOLD, leftArm, rightArm, rightHeld, pitch, yaw, age, 0F, 0F, false);
 
             return true;
         }
@@ -92,6 +99,9 @@ public final class ItemUseArms
             case CROSSBOW -> Kind.CROSSBOW_CHARGE;
             case SPEAR -> Kind.SPEAR;
             case SPYGLASS -> Kind.SPYGLASS;
+            case TOOT_HORN -> Kind.HORN;
+            case BRUSH -> Kind.BRUSH;
+            case EAT, DRINK -> (BBSSettings.eatingArmAnimation != null && BBSSettings.eatingArmAnimation.get()) ? Kind.CONSUME : null;
             default -> null;
         };
     }
@@ -135,6 +145,31 @@ public final class ItemUseArms
         public void lock(float xDeg, float yDeg, float zDeg)
         {
             this.group.current.rotate.set(xDeg, yDeg, zDeg);
+        }
+    }
+
+    /** BOBJ bones keep radians. */
+    private static final class BobjArm implements ArmRotations
+    {
+        private final BOBJBone bone;
+
+        private BobjArm(BOBJBone bone)
+        {
+            this.bone = bone;
+        }
+
+        @Override
+        public void set(float xDeg, float yDeg, float zDeg)
+        {
+            this.bone.transform.rotate.x = MathUtils.toRad(xDeg);
+            this.bone.transform.rotate.y = MathUtils.toRad(yDeg);
+            this.bone.transform.rotate.z += MathUtils.toRad(zDeg);
+        }
+
+        @Override
+        public void lock(float xDeg, float yDeg, float zDeg)
+        {
+            this.bone.transform.rotate.set(MathUtils.toRad(xDeg), MathUtils.toRad(yDeg), MathUtils.toRad(zDeg));
         }
     }
 }

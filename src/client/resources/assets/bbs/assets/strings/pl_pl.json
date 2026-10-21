@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Umożliwia przełączanie renderowania granic kamery w edytorze filmów (gdy tryb kamery nie jest ustawiony na „Kamera”).",
     "bbs.config.recording.countdown": "Odliczanie nagrywania",
     "bbs.config.recording.countdown-comment": "Odliczanie nagrywania (w sekundach)",
+    "bbs.config.recording.eating_arm_animation": "Animacja ramienia jedzenia",
+    "bbs.config.recording.eating_arm_animation-comment": "Gdy ta opcja jest włączona, gracz ModelForms podnosi i kołysze trzymającą rękę podczas jedzenia lub picia (Ślady używania przedmiotu / czasu użycia przedmiotu). Domyślnie wyłączone, aby dopasować graczy z perspektywy trzeciej osoby, którzy nie animują ramienia podczas jedzenia",
     "bbs.config.recording.overlays": "Nakładki",
     "bbs.config.recording.overlays-comment": "Czy będą wyświetlane nakładki nagrywania (licznik, bieżący tik i podgląd z kamery)",
     "bbs.config.recording.pose_overlays": "Dodatkowe nakładki pozycji",

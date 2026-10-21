@@ -22,7 +22,7 @@ public final class ItemUsePoses
 
     public enum Kind
     {
-        BOW, CROSSBOW_CHARGE, CROSSBOW_HOLD, SPEAR, SPYGLASS
+        BOW, CROSSBOW_CHARGE, CROSSBOW_HOLD, SPEAR, SPYGLASS, HORN, BRUSH, CONSUME
     }
 
     /**
@@ -31,9 +31,10 @@ public final class ItemUsePoses
      * @param yawDeg    head yaw relative to the body
      * @param age       entity age in ticks plus the transition (drives the idle sway)
      * @param pull      crossbow charge progress, 0 to 1
+     * @param elapsed   ticks the item has been in use plus the transition (brush stroke, chewing)
      * @param sneaking  whether the entity sneaks (spyglass)
      */
-    public static void apply(Kind kind, ArmRotations left, ArmRotations right, boolean rightHand, float pitchDeg, float yawDeg, float age, float pull, boolean sneaking)
+    public static void apply(Kind kind, ArmRotations left, ArmRotations right, boolean rightHand, float pitchDeg, float yawDeg, float age, float pull, float elapsed, boolean sneaking)
     {
         ArmRotations active = rightHand ? right : left;
 
@@ -44,6 +45,9 @@ public final class ItemUsePoses
             case CROSSBOW_CHARGE -> crossbowCharge(left, right, rightHand, pull);
             case SPEAR -> active.set(180F + idlePitch(rightHand, age), 0F, 0F);
             case SPYGLASS -> spyglass(active, rightHand, pitchDeg, yawDeg, sneaking);
+            case HORN -> horn(active, rightHand, pitchDeg, yawDeg);
+            case BRUSH -> brush(active, rightHand, elapsed);
+            case CONSUME -> consume(active, rightHand, elapsed);
         }
     }
 
@@ -90,6 +94,28 @@ public final class ItemUsePoses
         float vanillaPitch = Math.max(-137.5F, Math.min(189F, pitchDeg - 110F - (sneaking ? 15F : 0F)));
 
         arm.lock(-vanillaPitch, (rightHand ? 15F : -15F) - yawDeg, 0F);
+    }
+
+    private static void horn(ArmRotations arm, boolean rightHand, float pitchDeg, float yawDeg)
+    {
+        float pitch = 85F - Math.max(-68.75F, Math.min(68.75F, pitchDeg));
+
+        arm.set(pitch, (rightHand ? 30F : -30F) - yawDeg, 0F);
+    }
+
+    private static void brush(ArmRotations arm, boolean rightHand, float elapsed)
+    {
+        float stroke = (float) Math.sin(elapsed * 1.2F) * 22F;
+
+        arm.set(36F + stroke, rightHand ? 10F : -10F, rightHand ? 25F : -25F);
+    }
+
+    /** Eating and drinking: the holding arm goes up to the mouth and bobs. */
+    private static void consume(ArmRotations arm, boolean rightHand, float elapsed)
+    {
+        float chew = (float) Math.sin(elapsed * 1.8F) * 8F;
+
+        arm.set(72F + chew, rightHand ? 22F : -22F, rightHand ? 40F : -40F);
     }
 
     private static float idlePitch(boolean rightHand, float age)

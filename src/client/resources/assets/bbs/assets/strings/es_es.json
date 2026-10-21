@@ -266,6 +266,8 @@
     "bbs.config.recording.camera_preview-comment": "Permite alternar el renderizado de los límites de la cámara en el editor de películas (cuando el modo de la cámara no es \"Cámara\")",
     "bbs.config.recording.countdown": "Cuenta regresiva de grabación",
     "bbs.config.recording.countdown-comment": "Cuenta regresiva de grabación (en segundos)",
+    "bbs.config.recording.eating_arm_animation": "Animación del brazo al comer",
+    "bbs.config.recording.eating_arm_animation-comment": "Si está activo, los ModelForm de jugador suben y mueven el brazo que sujeta el ítem al comer o beber (tracks Usando item / Tiempo del uso del item). Desactivado por defecto, igual que en vanilla en tercera persona",
     "bbs.config.recording.overlays": "Superposiciones",
     "bbs.config.recording.overlays-comment": "Si se mostrarán overlays de grabaciones (se mostrarán el contador, el tick actual y la vista previa de la cámara)",
     "bbs.config.recording.pose_overlays": "Overlays adicionales de Pose",

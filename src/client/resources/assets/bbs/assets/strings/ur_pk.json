@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "فلم ایڈیٹر میں کیمرہ کی حدیں دکھانے کی اجازت دیتا ہے (جب موڈ \"Camera\" نہ ہو)",
     "bbs.config.recording.countdown": "ریکارڈنگ کی الٹی گنتی",
     "bbs.config.recording.countdown-comment": "ریکارڈنگ کی الٹی گنتی (سیکنڈز میں)",
+    "bbs.config.recording.eating_arm_animation": "بازو حرکت پذیری کھانا",
+    "bbs.config.recording.eating_arm_animation-comment": "فعال ہونے پر، کھلاڑی ModelForms کھاتے یا پیتے وقت پکڑے ہوئے بازو کو اٹھاتے اور بوب کرتے ہیں (آئٹم / آئٹم کا استعمال ٹائم ٹریکس)۔ ونیلا تھرڈ پرسن پلیئرز سے میچ کرنے کے لیے بطور ڈیفالٹ آف، جو کھاتے وقت بازو کو متحرک نہیں کرتے",
     "bbs.config.recording.overlays": "اوورلیز",
     "bbs.config.recording.overlays-comment": "کیا ریکارڈنگ اوورلے (کاؤنٹر، موجودہ ٹک اور کیمرہ پیش منظر) دکھائے جائیں",
     "bbs.config.recording.pose_overlays": "اضافی پوز اوورلے",

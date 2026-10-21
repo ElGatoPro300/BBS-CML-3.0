@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Дозволяє вмикати/вимикати відображення меж камери в редакторі фільмів (коли режим камери не є «Камера»).",
     "bbs.config.recording.countdown": "Відлік запису",
     "bbs.config.recording.countdown-comment": "Відлік до початку запису (в секундах)",
+    "bbs.config.recording.eating_arm_animation": "Анімація їдять руку",
+    "bbs.config.recording.eating_arm_animation-comment": "Коли ввімкнено, гравець ModelForms піднімає та крутить рукою, коли їсть або п’є (використання предмета / відстеження часу використання предмета). За замовчуванням вимкнено, щоб відповідати ванільним гравцям від третьої особи, які не анімують руку під час їжі",
     "bbs.config.recording.overlays": "Накладення",
     "bbs.config.recording.overlays-comment": "Чи будуть відображатися накладення запису (будуть відображатися лічильник, поточний тик і попередній перегляд камери)",
     "bbs.config.recording.pose_overlays": "Додаткове накладання поз",

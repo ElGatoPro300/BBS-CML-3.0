@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "允許在影片編輯器中切換攝像機線框的渲染（當攝像機模式不“攝像機”時生效）",
     "bbs.config.recording.countdown": "錄製倒計時",
     "bbs.config.recording.countdown-comment": "錄製倒計時（以秒為單位）",
+    "bbs.config.recording.eating_arm_animation": "吃手臂動畫",
+    "bbs.config.recording.eating_arm_animation-comment": "啟用後，玩家模型形式會在進食或喝水時舉起並擺動支撐臂（使用物品/物品使用時間軌跡）。預設關閉以匹配原版第三人稱玩家，他們在吃飯時不會動畫手臂",
     "bbs.config.recording.overlays": "覆盖层 (Overlays)",
     "bbs.config.recording.overlays-comment": "是否顯示錄製提示（顯示倒計時、當前刻，以及攝像機預覽）",
     "bbs.config.recording.pose_overlays": "額外 Pose 附加層",

@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Lehetővé teszi a kamerakeretek megjelenítésének váltását a filmszerkesztőben (amikor a kameramód nem „Kamera”).",
     "bbs.config.recording.countdown": "Felvétel visszaszámlálás",
     "bbs.config.recording.countdown-comment": "Felvétel visszaszámlálás (másodpercben)",
+    "bbs.config.recording.eating_arm_animation": "Evés kar animáció",
+    "bbs.config.recording.eating_arm_animation-comment": "Ha engedélyezve van, a ModelForms játékos evés vagy ivás közben felemeli és megbillenti a tartó karját (Használati cikk / Tárgyhasználati idősáv). Alapértelmezés szerint kikapcsolva, hogy megfeleljen a vanília harmadik személyű játékosoknak, akik evés közben nem animálják a kart",
     "bbs.config.recording.overlays": "Átfedések",
     "bbs.config.recording.overlays-comment": "Megjelenjenek-e a felvételi felületek (számláló, aktuális tick és kamera előnézet)",
     "bbs.config.recording.pose_overlays": "Kiegészítő pózrétegek",

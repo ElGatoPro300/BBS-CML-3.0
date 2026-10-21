@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Permet d’activer ou de désactiver l’affichage des limites de la caméra dans l’éditeur de film (lorsque le mode caméra n’est pas “Camera”).",
     "bbs.config.recording.countdown": "Compte à rebours d'enregistrement",
     "bbs.config.recording.countdown-comment": "Compte à rebours d'enregistrement (en secondes)",
+    "bbs.config.recording.eating_arm_animation": "Animation du bras mangeant",
+    "bbs.config.recording.eating_arm_animation-comment": "Lorsqu'il est activé, le joueur ModelForms lève et bouge le bras de maintien tout en mangeant ou en buvant (Utilisation de l'objet / Pistes de temps d'utilisation de l'objet). Désactivé par défaut pour correspondre aux joueurs à la troisième personne de Vanilla, qui n'animent pas le bras en mangeant",
     "bbs.config.recording.overlays": "Superpositions",
     "bbs.config.recording.overlays-comment": "Indique si les superpositions d'enregistrement seront affichées (compteur, tick actuel et aperçu de la caméra seront visibles).",
     "bbs.config.recording.pose_overlays": "Overlays de pose additionnels",

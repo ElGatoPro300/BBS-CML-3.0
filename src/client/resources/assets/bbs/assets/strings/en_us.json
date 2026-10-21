@@ -266,6 +266,8 @@
     "bbs.config.recording.camera_preview-comment": "Allows to toggle rendering of camera boundaries in the film editor (when the camera mode isn't \"Camera\")",
     "bbs.config.recording.countdown": "Recording countdown",
     "bbs.config.recording.countdown-comment": "Recording countdown (in seconds)",
+    "bbs.config.recording.eating_arm_animation": "Eating arm animation",
+    "bbs.config.recording.eating_arm_animation-comment": "When enabled, player ModelForms raise and bob the holding arm while eating or drinking (Using item / Item use time tracks). Off by default to match vanilla third-person players, who do not animate the arm while eating",
     "bbs.config.recording.overlays": "Overlays",
     "bbs.config.recording.overlays-comment": "Whether recording overlays will be displayed (counter, current tick and camera preview will be displayed)",
     "bbs.config.recording.pose_overlays": "Pose overlays",

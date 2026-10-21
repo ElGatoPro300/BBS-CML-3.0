@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Erlaubt das aktivieren des Renders von Kamera-Grenzen im Film-Editor (wenn der Kameramodus nicht \"Kamera\" ist)",
     "bbs.config.recording.countdown": "Aufnahme Countdown",
     "bbs.config.recording.countdown-comment": "Aufnahme Countdown (in Sekunden)",
+    "bbs.config.recording.eating_arm_animation": "Essarm-Animation",
+    "bbs.config.recording.eating_arm_animation-comment": "Wenn diese Option aktiviert ist, heben und bewegen die ModelForms des Spielers den Haltearm beim Essen oder Trinken (unter Verwendung von Gegenständen/Gegenstandsnutzungszeit-Tracks). Standardmäßig deaktiviert, um Vanilla-Third-Person-Spielern zu entsprechen, die den Arm beim Essen nicht animieren",
     "bbs.config.recording.overlays": "Overlays",
     "bbs.config.recording.overlays-comment": "Ob Aufzeichnungs-Überlagen angezeigt werden sollen (Zähler, aktueller Tick und Kamera-Vorschau werden angezeigt)",
     "bbs.config.recording.pose_overlays": "Zusätzliche Posen-Überlagerungen",

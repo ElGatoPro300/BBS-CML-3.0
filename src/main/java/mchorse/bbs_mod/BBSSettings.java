@@ -198,6 +198,9 @@ public class BBSSettings {
 	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
 	public static ValueInt softSortPieces;
 
+	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
+	public static ValueBoolean eatingArmAnimation;
+
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
 	public static ValueInt audioWaveformDensity;
@@ -567,6 +570,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);

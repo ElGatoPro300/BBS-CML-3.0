@@ -252,6 +252,8 @@
     "bbs.config.recording.camera_preview-comment": "Film redaktorunda kamera sərhədlərinin göstərilməsini dəyişdirməyə imkan verir (kamera rejimi \"Kamera\" olmadıqda)",
     "bbs.config.recording.countdown": "Qeyd geri sayımı",
     "bbs.config.recording.countdown-comment": "Qeyd geri sayımı (saniyə ilə)",
+    "bbs.config.recording.eating_arm_animation": "Yemək zamanı qol animasiyası",
+    "bbs.config.recording.eating_arm_animation-comment": "Aktiv olduqda, oyunçu ModelForm-ları yemək və ya içmək zamanı tutan qolu qaldırır və yelləyir (Using item / Item use time trackləri). Vanilla üçüncü şəxs oyunçularına uyğun olması üçün standart olaraq söndürülüb, çünki onlar yemək zamanı qolu animasiya etmir",
     "bbs.config.recording.overlays": "Əlavə göstəricilər",
     "bbs.config.recording.overlays-comment": "Qeyd əlavə göstəricilərinin göstərilib-göstərilməyəcəyini müəyyən edir (sayğac, tik və kamera önizləməsi kimi)",
     "bbs.config.recording.pose_overlays": "Əlavə poza xətləri",

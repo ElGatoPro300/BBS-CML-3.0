@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "เปิด–ปิดการแสดงขอบเขตกล้องในตัวแก้ไขฟิล์มได้ (เมื่อโหมดกล้องไม่ได้ตั้งเป็น ‘Camera’)",
     "bbs.config.recording.countdown": "การนับถอยหลังก่อนการบันทึก",
     "bbs.config.recording.countdown-comment": "การนับถอยหลังก่อนการบันทึก (เป็นวินาที)",
+    "bbs.config.recording.eating_arm_animation": "แอนิเมชั่นกินแขน",
+    "bbs.config.recording.eating_arm_animation-comment": "เมื่อเปิดใช้งาน ผู้เล่น ModelForms จะยกและเหวี่ยงแขนขณะรับประทานอาหารหรือดื่ม (โดยใช้ไอเท็ม / แทร็กเวลาการใช้ไอเท็ม) ปิดโดยค่าเริ่มต้นเพื่อจับคู่ผู้เล่นบุคคลที่สามของ Vanilla ที่ไม่ทำให้แขนเคลื่อนไหวขณะรับประทานอาหาร",
     "bbs.config.recording.overlays": "โอเวอร์เลย์",
     "bbs.config.recording.overlays-comment": "เลือกว่าจะแสดงการซ้อนทับระหว่างบันทึกหรือไม่ (ตัวนับ, เวลาปัจจุบัน, และตัวอย่างกล้องจะถูกแสดง)",
     "bbs.config.recording.pose_overlays": "การแสดงผลซ้อนท่าทางเพิ่มเติม",

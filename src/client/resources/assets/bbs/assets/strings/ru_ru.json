@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Позволяет включить отрисовку границ камеры в редакторе фильма (когда режим камеры не \"Камеры\")",
     "bbs.config.recording.countdown": "Отсчёт записи",
     "bbs.config.recording.countdown-comment": "Отсчёт начала записи (в секундах)",
+    "bbs.config.recording.eating_arm_animation": "Анимация поедания руки",
+    "bbs.config.recording.eating_arm_animation-comment": "Если эта функция включена, модельные формы игрока поднимают и покачивают удерживающую руку во время еды или питья (Использование предмета / Предмет использует временные шкалы). По умолчанию отключено, чтобы соответствовать ванильным игрокам от третьего лица, которые не анимируют руку во время еды.",
     "bbs.config.recording.overlays": "Оверлеи",
     "bbs.config.recording.overlays-comment": "Будут ли отображаться оверлеи записи (отсчёт, данный тик записи и предпросмотр границ камеры)",
     "bbs.config.recording.pose_overlays": "Доп. оверлеи pose",

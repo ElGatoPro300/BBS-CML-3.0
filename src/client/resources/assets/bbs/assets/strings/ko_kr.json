@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "필름 편집기에서 카메라 경계선 렌더링을 전환합니다.",
     "bbs.config.recording.countdown": "녹화 카운트다운",
     "bbs.config.recording.countdown-comment": "녹화 카운트다운 (초 단위)",
+    "bbs.config.recording.eating_arm_animation": "팔 먹는 애니메이션",
+    "bbs.config.recording.eating_arm_animation-comment": "활성화되면 플레이어 ModelForms는 먹거나 마시는 동안 잡고 있는 팔을 올리고 흔들립니다(아이템 사용/아이템 사용 시간 트랙). 먹는 동안 팔을 애니메이션하지 않는 바닐라 3인칭 플레이어와 일치하도록 기본적으로 꺼져 있습니다.",
     "bbs.config.recording.overlays": "오버레이",
     "bbs.config.recording.overlays-comment": "녹화 오버레이가 표시될지 여부 (카운터, 현재 틱, 카메라 미리보기가 표시됩니다)",
     "bbs.config.recording.pose_overlays": "추가 포즈 오버레이",

@@ -258,6 +258,8 @@
     "bbs.config.recording.camera_preview-comment": "Mengalihkan rendering batas kamera di editor film",
     "bbs.config.recording.countdown": "Hitung mundur perekaman",
     "bbs.config.recording.countdown-comment": "Hitung mundur perekaman (dalam detik)",
+    "bbs.config.recording.eating_arm_animation": "Animasi lengan makan",
+    "bbs.config.recording.eating_arm_animation-comment": "Saat diaktifkan, ModelForms pemain mengangkat dan mengayunkan lengan yang memegang sambil makan atau minum (Menggunakan item / Trek waktu penggunaan item). Dinonaktifkan secara default untuk mencocokkan pemain orang ketiga vanilla, yang tidak menganimasikan lengan saat makan",
     "bbs.config.recording.overlays": "Hamparan",
     "bbs.config.recording.overlays-comment": "Whether recording overlays will be displayed (counter, current tick and camera preview will be displayed)",
     "bbs.config.recording.pose_overlays": "Hamparan pose tambahan",
