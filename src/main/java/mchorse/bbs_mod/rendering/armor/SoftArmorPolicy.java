@@ -16,22 +16,30 @@ public final class SoftArmorPolicy
     private SoftArmorPolicy()
     {}
 
-    /** The faces of a surface that a soft draw keeps. */
+    /**
+     * Whether the winding of the model quads, under the matrices the armor is drawn with, makes the faces that
+     * look away from the viewer the ones a culled layer keeps. Found in game: true.
+     */
+    public static final boolean MODEL_WINDING_FLIPPED = true;
+
+    /** The faces of a surface that a soft draw keeps: the ones toward the viewer, or the ones away from it. */
     public enum Faces
     {
-        FRONT, BACK, BOTH
+        FRONT, BACK
     }
 
     /**
-     * The surfaces of one armor cube, in the order they are drawn at the same
-     * sort position: far to near, so the trim seen from inside goes first.
+     * The surfaces of one armor cube in draw order, far to near, around the limb the armor encloses: the far
+     * faces of the armor and of the trim first, then (in the queue) the limb, then the near faces. Splitting the
+     * armor by face side is what keeps the limb from being drawn over the near faces or under the far ones.
      */
     public enum Layer
     {
+        BASE_BACK(Faces.BACK, 1F),
         TRIM_INNER(Faces.BACK, ArmorTrimShells.INNER_SCALE),
-        BASE(Faces.BOTH, 1F),
+        BASE_FRONT(Faces.FRONT, 1F),
         TRIM_OUTER(Faces.FRONT, ArmorTrimShells.OUTER_SCALE),
-        GLINT(Faces.BOTH, 1F);
+        GLINT(Faces.FRONT, 1F);
 
         private final Faces faces;
         private final float scale;
@@ -52,11 +60,45 @@ public final class SoftArmorPolicy
             return this.scale;
         }
 
+        public boolean isTrim()
+        {
+            return this == TRIM_INNER || this == TRIM_OUTER;
+        }
+
+        public boolean isBase()
+        {
+            return this == BASE_BACK || this == BASE_FRONT;
+        }
+
+        /** Whether the layer sorts behind the limb inside the cube (its far faces). */
+        public boolean isFar()
+        {
+            return this.faces == Faces.BACK;
+        }
+
+        /** Whether the quads are written backwards, so that a culled layer keeps the faces this layer wants. */
+        public boolean reversesWinding()
+        {
+            return (this.faces == Faces.BACK) != MODEL_WINDING_FLIPPED;
+        }
+
         /** The tie-break of the sort key: later layers are drawn after earlier ones of the same cube. */
         public int tieBreak()
         {
             return this.ordinal();
         }
+    }
+
+    /**
+     * The distance a layer of a cube sorts at, given the distance of its center and the half size of the cube:
+     * the far faces sit behind the center and the near faces in front of it, so a limb with the same center is
+     * drawn between them.
+     */
+    public static double sortDistance(Layer layer, double centerDistance, double halfSize)
+    {
+        double distance = centerDistance + (layer.isFar() ? halfSize : -halfSize);
+
+        return Math.max(0D, distance);
     }
 
     /** Whether the armor of a form with this opacity is drawn through the soft queue. */

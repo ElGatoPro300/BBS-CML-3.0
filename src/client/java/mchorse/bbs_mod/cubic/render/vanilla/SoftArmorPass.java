@@ -16,6 +16,7 @@ import net.minecraft.util.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -42,22 +43,19 @@ final class SoftArmorPass
     {
         boolean depth = SoftArmorPolicy.writesDepth(alpha);
 
-        if (trim != null)
+        for (SoftArmorPolicy.Layer layer : SoftArmorPolicy.Layer.values())
         {
-            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.TRIM_INNER, consumers, null, trim, alpha, depth), light, SoftArmorPolicy.Layer.TRIM_INNER);
-            consumers.draw();
-        }
+            if (layer == SoftArmorPolicy.Layer.GLINT || (layer.isTrim() && trim == null))
+            {
+                continue;
+            }
 
-        for (Surface surface : surfaces)
-        {
-            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.BASE, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.BASE);
-            consumers.draw();
-        }
-
-        if (trim != null)
-        {
-            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.TRIM_OUTER, consumers, null, trim, alpha, depth), light, SoftArmorPolicy.Layer.TRIM_OUTER);
-            consumers.draw();
+            for (Surface surface : layer.isBase() ? surfaces : Collections.<Surface>singletonList(null))
+            {
+                drawShell(part, matrices, consumer(layer, consumers, surface, trim, alpha, depth), light, layer);
+                consumers.draw();
+                RecolorVertexConsumer.clearActiveColor();
+            }
         }
 
         if (glint && SoftArmorPolicy.glintVisible(alpha))
@@ -66,8 +64,11 @@ final class SoftArmorPass
 
             try
             {
-                drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, null, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
-                consumers.draw();
+                for (Surface surface : surfaces)
+                {
+                    drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
+                    consumers.draw();
+                }
             }
             finally
             {
@@ -79,13 +80,20 @@ final class SoftArmorPass
     /** The consumer that writes the vertices of {@code layer} into its own render layer. */
     static VertexConsumer consumer(SoftArmorPolicy.Layer layer, VertexConsumerProvider.Immediate consumers, Surface surface, Sprite trim, float alpha, boolean depthWrite)
     {
-        return switch (layer)
+        VertexConsumer consumer = switch (layer)
         {
-            case TRIM_INNER -> new ReversedWindingConsumer(tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha));
-            case TRIM_OUTER -> tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha);
-            case BASE -> tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture(), depthWrite)), surface.red(), surface.green(), surface.blue(), alpha);
-            case GLINT -> consumers.getBuffer(SoftArmorLayers.glint());
+            case TRIM_INNER, TRIM_OUTER -> tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha);
+            case BASE_BACK, BASE_FRONT -> tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture(), depthWrite)), surface.red(), surface.green(), surface.blue(), alpha);
+            case GLINT -> consumers.getBuffer(SoftArmorLayers.glint(surface.texture()));
         };
+
+        return layer != SoftArmorPolicy.Layer.GLINT && layer.reversesWinding() ? new ReversedWindingConsumer(consumer) : consumer;
+    }
+
+    /** Whether a layer is drawn once per texture of the armor (the base and the glint, which uses the texture as its mask). */
+    static boolean perSurface(SoftArmorPolicy.Layer layer)
+    {
+        return layer.isBase() || layer == SoftArmorPolicy.Layer.GLINT;
     }
 
     /** The glint layer has no vertex color: its strength is the shader color at the draw. Restore it after. */

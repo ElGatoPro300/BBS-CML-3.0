@@ -20,6 +20,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -210,6 +211,8 @@ public final class ModelFormDrawPipeline
             }
             finally
             {
+                /* The armor tints its vertices with a RecolorVertexConsumer, which leaves its color as the active one. */
+                RecolorVertexConsumer.clearActiveColor();
                 CustomVertexConsumerProvider.clearRunnables();
             }
 

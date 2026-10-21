@@ -6,6 +6,7 @@ import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
@@ -32,10 +33,10 @@ import java.util.Map;
 
 /**
  * Armor of a soft form in the soft queue, sorted per cube. Every cube of the
- * parts becomes one queue entry per layer of {@link SoftArmorPolicy.Layer},
- * all at the eye distance of the center of the cube and told apart by the
- * tie-break, so a cube is drawn inner trim, armor, outer trim, glint and the
- * cubes are drawn far to near together with the limbs of the form.
+ * parts becomes one queue entry per layer of {@link SoftArmorPolicy.Layer}.
+ * The far faces (armor and inner trim) sort behind the center of the cube and
+ * the near faces (armor, outer trim, glint) in front of it, so the limb the
+ * armor encloses, which has the same center, is drawn between them.
  */
 final class SoftArmorDeferred
 {
@@ -50,25 +51,27 @@ final class SoftArmorDeferred
     private record Cube(String id, ModelPart.Cuboid cuboid, Matrix4f position, Matrix3f normal)
     {}
 
+    /** The eye distance of the center of a cube and the half of its largest side, in eye units. */
+    private record Extent(double distance, double halfSize)
+    {}
+
     /** @return whether the piece was queued and must not be drawn live */
     static boolean tryDefer(List<ModelPart> parts, MatrixStack matrices, Piece piece)
     {
         boolean depthWrite = SoftArmorPolicy.writesDepth(piece.alpha());
-        Map<String, Double> distances = new HashMap<>();
+        Map<String, Extent> extents = new HashMap<>();
         Map<SoftArmorPolicy.Layer, List<Cube>> layers = new HashMap<>();
 
         for (SoftArmorPolicy.Layer layer : SoftArmorPolicy.Layer.values())
         {
-            if (!hasLayer(layer, piece))
+            if (hasLayer(layer, piece))
             {
-                continue;
+                layers.put(layer, collect(parts, matrices, layer, layer == SoftArmorPolicy.Layer.BASE_FRONT ? extents : null));
             }
-
-            layers.put(layer, collect(parts, matrices, layer, layer == SoftArmorPolicy.Layer.BASE ? distances : null));
         }
 
-        /* The base is always there, and it holds the distances. */
-        if (distances.isEmpty())
+        /* The near base is always there, and it holds the extents. */
+        if (extents.isEmpty())
         {
             return false;
         }
@@ -81,7 +84,9 @@ final class SoftArmorDeferred
 
             for (Cube cube : entry.getValue())
             {
-                SoftSortKey key = SoftSortKey.of(0D, distances.getOrDefault(cube.id(), 0D)).withTieBreak(layer.tieBreak());
+                Extent extent = extents.get(cube.id());
+                double distance = SoftArmorPolicy.sortDistance(layer, extent.distance(), extent.halfSize());
+                SoftSortKey key = SoftSortKey.of(0D, distance * distance).withTieBreak(layer.tieBreak());
                 boolean writes = depthWrite && layer != SoftArmorPolicy.Layer.GLINT;
 
                 queued |= SoftFlatDraw.tryDefer(piece.alpha(), piece.ui(), false, writes, key, () -> replay(layer, cube, piece, depthWrite));
@@ -96,13 +101,13 @@ final class SoftArmorDeferred
         return switch (layer)
         {
             case TRIM_INNER, TRIM_OUTER -> piece.trim() != null;
-            case BASE -> !piece.surfaces().isEmpty();
+            case BASE_BACK, BASE_FRONT -> !piece.surfaces().isEmpty();
             case GLINT -> piece.glint() && SoftArmorPolicy.glintVisible(piece.alpha());
         };
     }
 
-    /** The cubes of the parts at the scale of a layer; for the base also their eye distance. */
-    private static List<Cube> collect(List<ModelPart> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Double> distances)
+    /** The cubes of the parts at the scale of a layer; for the near base also their extents in the eye space. */
+    private static List<Cube> collect(List<ModelPart> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents)
     {
         List<Cube> cubes = new ArrayList<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -119,18 +124,26 @@ final class SoftArmorDeferred
 
                 cubes.add(new Cube(id, cuboid, new Matrix4f(entry.getPositionMatrix()), new Matrix3f(entry.getNormalMatrix())));
 
-                if (distances != null)
+                if (extents != null)
                 {
-                    Vector3f center = new Vector3f((cuboid.minX + cuboid.maxX) / 32F, (cuboid.minY + cuboid.maxY) / 32F, (cuboid.minZ + cuboid.maxZ) / 32F);
-                    Vector3f position = new Matrix4f(eye).mul(entry.getPositionMatrix()).transformPosition(center);
-
-                    distances.put(id, SoftSortKey.lengthSq(position.x, position.y, position.z));
+                    extents.put(id, extent(new Matrix4f(eye).mul(entry.getPositionMatrix()), cuboid));
                 }
             });
             matrices.pop();
         }
 
         return cubes;
+    }
+
+    private static Extent extent(Matrix4f toEye, ModelPart.Cuboid cuboid)
+    {
+        float hx = (cuboid.maxX - cuboid.minX) / 32F;
+        float hy = (cuboid.maxY - cuboid.minY) / 32F;
+        float hz = (cuboid.maxZ - cuboid.minZ) / 32F;
+        Vector3f center = toEye.transformPosition(new Vector3f((cuboid.minX + cuboid.maxX) / 32F, (cuboid.minY + cuboid.maxY) / 32F, (cuboid.minZ + cuboid.maxZ) / 32F));
+        double half = Math.max(toEye.transformDirection(new Vector3f(hx, 0F, 0F)).length(), Math.max(toEye.transformDirection(new Vector3f(0F, hy, 0F)).length(), toEye.transformDirection(new Vector3f(0F, 0F, hz)).length()));
+
+        return new Extent(Math.sqrt(SoftSortKey.lengthSq(center.x, center.y, center.z)), half);
     }
 
     /** Draws one layer of one cube when the queue is flushed. */
@@ -151,16 +164,14 @@ final class SoftArmorDeferred
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-            boolean trim = layer == SoftArmorPolicy.Layer.TRIM_INNER || layer == SoftArmorPolicy.Layer.TRIM_OUTER;
-
-            if (trim)
+            if (layer.isTrim())
             {
                 IrisArmorHooks.beginTrim(piece.trimData());
             }
 
             try
             {
-                for (SoftArmorPass.Surface surface : layer == SoftArmorPolicy.Layer.BASE ? piece.surfaces() : Collections.<SoftArmorPass.Surface>singletonList(null))
+                for (SoftArmorPass.Surface surface : SoftArmorPass.perSurface(layer) ? piece.surfaces() : Collections.<SoftArmorPass.Surface>singletonList(null))
                 {
                     VertexConsumer consumer = SoftArmorPass.consumer(layer, consumers, surface, piece.trim(), piece.alpha(), depthWrite);
 
@@ -175,7 +186,7 @@ final class SoftArmorDeferred
             }
             finally
             {
-                if (trim)
+                if (layer.isTrim())
                 {
                     IrisArmorHooks.endTrim();
                 }
@@ -183,6 +194,8 @@ final class SoftArmorDeferred
         }
         finally
         {
+            /* The color of the last consumer must not reach the vertices that other draws write. */
+            RecolorVertexConsumer.clearActiveColor();
             CustomVertexConsumerProvider.clearRunnables();
         }
     }

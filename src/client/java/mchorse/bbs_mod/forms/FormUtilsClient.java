@@ -1,7 +1,6 @@
 package mchorse.bbs_mod.forms;
 
 import mchorse.bbs_mod.api.client.events.FormRenderEvents;
-import mchorse.bbs_mod.client.rendering.armor.SoftArmorLayers;
 import mchorse.bbs_mod.forms.forms.AnchorForm;
 import mchorse.bbs_mod.forms.forms.BillboardForm;
 import mchorse.bbs_mod.forms.forms.BlockForm;
@@ -90,7 +89,6 @@ public class FormUtilsClient
             assignAllocator(layers, TexturedRenderLayers.getHangingSign());
             assignAllocator(layers, TexturedRenderLayers.getChest());
             assignAllocator(layers, RenderLayer.getArmorEntityGlint());
-            assignAllocator(layers, SoftArmorLayers.glint());
             assignAllocator(layers, RenderLayer.getGlint());
             assignAllocator(layers, RenderLayer.getGlintTranslucent());
             assignAllocator(layers, RenderLayer.getEntityGlint());

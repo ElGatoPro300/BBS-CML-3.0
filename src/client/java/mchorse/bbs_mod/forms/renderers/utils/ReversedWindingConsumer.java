@@ -114,8 +114,14 @@ public class ReversedWindingConsumer implements VertexConsumer
         {
             Vertex v = this.quad[i];
 
-            this.consumer.vertex(v.x, v.y, v.z).color(v.red, v.green, v.blue, v.alpha).texture(v.u, v.v)
-                .overlay(v.overlayU, v.overlayV).light(v.lightU, v.lightV).normal(-v.nx, -v.ny, -v.nz);
+            /* One statement per call, never a chain: the consumers this wraps (the color consumer, the sprite consumer of the
+             * trim atlas) return their delegate from vertex(), so a chain would skip them (no alpha, no atlas mapping). */
+            this.consumer.vertex(v.x, v.y, v.z);
+            this.consumer.color(v.red, v.green, v.blue, v.alpha);
+            this.consumer.texture(v.u, v.v);
+            this.consumer.overlay(v.overlayU, v.overlayV);
+            this.consumer.light(v.lightU, v.lightV);
+            this.consumer.normal(-v.nx, -v.ny, -v.nz);
         }
 
         this.count = 0;

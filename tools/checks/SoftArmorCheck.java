@@ -26,10 +26,13 @@ public class SoftArmorCheck
 
         SoftArmorPolicy.Layer[] order = SoftArmorPolicy.Layer.values();
 
-        check(order[0] == SoftArmorPolicy.Layer.TRIM_INNER && order[1] == SoftArmorPolicy.Layer.BASE && order[2] == SoftArmorPolicy.Layer.TRIM_OUTER && order[3] == SoftArmorPolicy.Layer.GLINT, "layers far to near, glint last");
-        check(SoftArmorPolicy.Layer.TRIM_INNER.faces() == SoftArmorPolicy.Faces.BACK && SoftArmorPolicy.Layer.TRIM_OUTER.faces() == SoftArmorPolicy.Faces.FRONT && SoftArmorPolicy.Layer.BASE.faces() == SoftArmorPolicy.Faces.BOTH, "faces per layer");
+        check(order[0] == SoftArmorPolicy.Layer.BASE_BACK && order[1] == SoftArmorPolicy.Layer.TRIM_INNER && order[2] == SoftArmorPolicy.Layer.BASE_FRONT && order[3] == SoftArmorPolicy.Layer.TRIM_OUTER && order[4] == SoftArmorPolicy.Layer.GLINT, "layers far to near, glint last");
+        check(SoftArmorPolicy.Layer.BASE_BACK.isFar() && SoftArmorPolicy.Layer.TRIM_INNER.isFar() && !SoftArmorPolicy.Layer.BASE_FRONT.isFar() && !SoftArmorPolicy.Layer.TRIM_OUTER.isFar() && !SoftArmorPolicy.Layer.GLINT.isFar(), "far and near layers");
         check(SoftArmorPolicy.Layer.TRIM_INNER.scale() < 1F && SoftArmorPolicy.Layer.TRIM_OUTER.scale() > 1F, "shell scales");
-        check(SoftArmorPolicy.Layer.TRIM_INNER.tieBreak() < SoftArmorPolicy.Layer.GLINT.tieBreak(), "tie-break follows the order");
+        check(SoftArmorPolicy.Layer.BASE_BACK.tieBreak() < SoftArmorPolicy.Layer.GLINT.tieBreak(), "tie-break follows the order");
+        check(SoftArmorPolicy.Layer.BASE_BACK.reversesWinding() != SoftArmorPolicy.Layer.BASE_FRONT.reversesWinding(), "exactly one side is written backwards");
+        check(SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_BACK, 10D, 1D) > 10D && SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 1D) < 10D, "far faces sort behind the center, near faces in front");
+        check(SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_FRONT, 0.5D, 1D) == 0D, "the distance never goes negative");
 
         if (failures > 0)
         {

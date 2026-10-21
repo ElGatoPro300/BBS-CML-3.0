@@ -591,9 +591,18 @@ public class BBSModClient implements ClientModInitializer
             ChromaSkyRenderer.renderBillboard();
         });
 
+        /* Item stacks with enchantments or armor trims only survive saving and loading with the registries of the world. */
+        ClientPlayConnectionEvents.JOIN.register((handler, sender, client) ->
+        {
+            BBSMod.setRegistryManager(handler.getRegistryManager());
+            BBSMod.setClientRegistryManager(handler.getRegistryManager());
+        });
+
         /* Disconnect can arrive on Netty; resource cleanup requires the client OpenGL context. */
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() ->
         {
+            BBSMod.setRegistryManager(null);
+            BBSMod.setClientRegistryManager(null);
             dashboard = null;
             films = new Films();
             this.stopVideoRecording();
@@ -629,6 +638,13 @@ public class BBSModClient implements ClientModInitializer
         ClientTickEvents.END_CLIENT_TICK.register((client) ->
         {
             MinecraftClient mc = MinecraftClient.getInstance();
+
+            /* The join event can be missed after a resource reload or a dimension change. */
+            if (BBSMod.getRegistryManager() == null && client.world != null)
+            {
+                BBSMod.setRegistryManager(client.world.getRegistryManager());
+                BBSMod.setClientRegistryManager(client.world.getRegistryManager());
+            }
 
             if (mc.currentScreen instanceof UIScreen screen)
             {

@@ -1,5 +1,7 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
+import mchorse.bbs_mod.client.BBSShaders;
+
 import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.RenderPhase;
 import net.minecraft.client.render.TexturedRenderLayers;
@@ -23,20 +25,20 @@ public final class SoftArmorLayers
 {
     private static final Map<Identifier, RenderLayer> BASE_NO_DEPTH = new HashMap<>();
     private static RenderLayer trimNoDepth;
-    private static RenderLayer glint;
+    private static final Map<Identifier, RenderLayer> GLINT = new HashMap<>();
 
     private SoftArmorLayers()
     {}
 
-    /** The armor surface, both faces. */
+    /** The armor surface; the faces it keeps are picked by culling, the far ones through reversed winding. */
     public static RenderLayer base(Identifier texture, boolean depthWrite)
     {
         if (depthWrite)
         {
-            return RenderLayer.getEntityTranslucent(texture);
+            return RenderLayer.getEntityTranslucentCull(texture);
         }
 
-        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", RenderPhase.ENTITY_TRANSLUCENT_PROGRAM, id, RenderPhase.DISABLE_CULLING));
+        return BASE_NO_DEPTH.computeIfAbsent(texture, (id) -> translucent("bbs_soft_armor", RenderPhase.ENTITY_TRANSLUCENT_CULL_PROGRAM, id, RenderPhase.ENABLE_CULLING));
     }
 
     /** The trim shells, which pick the faces they keep by culling. */
@@ -55,26 +57,27 @@ public final class SoftArmorLayers
         return trimNoDepth;
     }
 
-    /** Armor glint with the depth test of the soft pass. */
-    public static RenderLayer glint()
+    /**
+     * The enchantment glint, drawn only where the texture of the armor is not transparent. The vanilla glint gets
+     * that from a depth test equal to what the armor wrote, which a soft armor (no depth write) cannot offer, so the
+     * program of BBS samples the armor texture as a mask. It draws additively and tests depth less-or-equal.
+     */
+    public static RenderLayer glint(Identifier armorTexture)
     {
-        if (glint == null)
+        return GLINT.computeIfAbsent(armorTexture, (id) ->
         {
             RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
-                .program(RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
-                .texture(new RenderPhase.Texture(ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
+                .program(new RenderPhase.ShaderProgram(BBSShaders::getSoftArmorGlint))
+                .texture(RenderPhase.Textures.create().add(ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false).add(id, false, false).build())
                 .writeMaskState(RenderPhase.COLOR_MASK)
                 .cull(RenderPhase.DISABLE_CULLING)
                 .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
                 .transparency(RenderPhase.GLINT_TRANSPARENCY)
                 .texturing(RenderPhase.ENTITY_GLINT_TEXTURING)
-                .layering(RenderPhase.VIEW_OFFSET_Z_LAYERING)
                 .build(false);
 
-            glint = RenderLayer.of("bbs_soft_armor_glint", VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS, 1536, parameters);
-        }
-
-        return glint;
+            return RenderLayer.of("bbs_soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, parameters);
+        });
     }
 
     /** The vanilla translucent entity layer with the depth write turned off. */
