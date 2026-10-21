@@ -2,9 +2,14 @@ package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.StubEntity;
+import mchorse.bbs_mod.forms.forms.BodyPart;
+import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.FramebufferForm;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCacheEntry;
 import mchorse.bbs_mod.graphics.Framebuffer;
 import mchorse.bbs_mod.graphics.FramebufferPool;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -13,6 +18,7 @@ import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.Quad;
+import mchorse.bbs_mod.utils.StringUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.joml.Vectors;
@@ -46,6 +52,7 @@ import org.lwjgl.opengl.GL30;
 import org.lwjgl.system.MemoryStack;
 
 import java.nio.IntBuffer;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
@@ -58,6 +65,98 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
     public FramebufferFormRenderer(FramebufferForm form)
     {
         super(form);
+    }
+
+    /**
+     * Maps a point from offscreen ortho space ({@code setOrtho(-1, 1, 1, -1, …)}) to the
+     * textured quad's local XY used in {@link #renderModel} — must match gizmo origins.
+     */
+    private Matrix4f createFboToQuadLocalMatrix()
+    {
+        float w = MathUtils.clamp(this.form.width.get(), 2, 4096);
+        float h = MathUtils.clamp(this.form.height.get(), 2, 4096);
+        float scale = this.form.scale.get() * 2F;
+        float ratioX = (w > h ? h / w : 1F) * scale;
+        float ratioY = (h > w ? w / h : 1F) * scale;
+        Matrix4f matrix = new Matrix4f();
+
+        matrix.identity();
+        matrix.scale(ratioY * 0.5F, ratioX * 0.5F, 0F);
+
+        return matrix;
+    }
+
+    @Override
+    public void collectMatrices(IEntity entity, MatrixStack stack, MatrixCache matrices, String prefix, float transition)
+    {
+        Matrix4f mm = new Matrix4f();
+        Matrix4f oo = new Matrix4f();
+
+        stack.push();
+        this.applyTransforms(stack, true, transition);
+        oo.set(stack.peek().getPositionMatrix());
+        stack.pop();
+
+        stack.push();
+        this.applyTransforms(stack, false, transition);
+        mm.set(stack.peek().getPositionMatrix());
+
+        matrices.put(prefix, mm, oo);
+
+        Matrix4f fboToQuad = this.createFboToQuadLocalMatrix();
+        Matrix4f composer = new Matrix4f(mm).mul(fboToQuad);
+
+        int i = 0;
+
+        for (BodyPart part : this.form.parts.getAllTyped())
+        {
+            Form form = part.getForm();
+
+            if (form != null)
+            {
+                MatrixCache childMatrices = new MatrixCache();
+                MatrixStack fboStack = new MatrixStack();
+
+                fboStack.push();
+                MatrixStackUtils.applyTransform(fboStack, part.transform.get());
+
+                FormUtilsClient.getRenderer(form).collectMatrices(entity, fboStack, childMatrices, "", transition);
+
+                fboStack.pop();
+
+                String partPrefix = StringUtils.combinePaths(prefix, String.valueOf(i));
+
+                for (Map.Entry<String, MatrixCacheEntry> entry : childMatrices.entrySet())
+                {
+                    MatrixCacheEntry child = entry.getValue();
+                    Matrix4f childM = child.matrix();
+
+                    if (childM == null)
+                    {
+                        continue;
+                    }
+
+                    String childKey = entry.getKey();
+                    String fullPath = childKey.isEmpty() ? partPrefix : StringUtils.combinePaths(partPrefix, childKey);
+                    Matrix4f mappedM = new Matrix4f(composer).mul(childM);
+                    Matrix4f childO = child.origin();
+                    Matrix4f mappedO = childO != null ? new Matrix4f(composer).mul(childO) : mappedM;
+
+                    if (child.evaluatedRotation() != null)
+                    {
+                        matrices.put(fullPath, mappedM, mappedO, child.evaluatedRotation());
+                    }
+                    else
+                    {
+                        matrices.put(fullPath, mappedM, mappedO);
+                    }
+                }
+            }
+
+            i += 1;
+        }
+
+        stack.pop();
     }
 
     @Override

@@ -27,6 +27,8 @@ public final class UIAddonsOverlayPanel extends UIOverlayPanel
     public UIAddonsOverlayPanel(List<AddonCatalog.Entry> entries)
     {
         super(UIKeys.ADDONS_TITLE);
+
+        this.resizable(360, 220);
         this.addons = new UISearchList<>(new UIAddonList(selected ->
         {
             if (!selected.isEmpty())

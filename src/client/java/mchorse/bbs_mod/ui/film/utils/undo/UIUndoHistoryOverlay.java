@@ -17,6 +17,8 @@ public class UIUndoHistoryOverlay extends UIOverlayPanel
     {
         super(UIKeys.FILM_HISTORY_TITLE);
 
+        this.resizable(260, 180);
+
         this.panel = panel;
 
         this.list = new UIUndoList((l) ->

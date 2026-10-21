@@ -1,19 +1,18 @@
 package mchorse.bbs_mod.ui.film;
 
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.camera.utils.TimeUtils;
-import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.utils.EventPropagation;
+import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
+import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.TimeUtilsClient;
 import mchorse.bbs_mod.utils.colors.Colors;
-import mchorse.bbs_mod.utils.joml.Vectors;
-
-import org.joml.Vector2i;
 
 import org.lwjgl.glfw.GLFW;
 
@@ -21,7 +20,6 @@ public class UIExportMovieOverlay extends UIElement
 {
     private final UIFilmRecorder recorder;
     private final UIButton cancel;
-    private final UIHomeBackground background = new UIHomeBackground();
 
     public UIExportMovieOverlay(UIFilmRecorder recorder)
     {
@@ -53,95 +51,31 @@ public class UIExportMovieOverlay extends UIElement
     public void resize()
     {
         super.resize();
-
-        int centerX = this.area.mx();
-        int centerY = this.area.my();
-
-        int maxCardW = Math.max(120, Math.min(this.area.w - 80, 420));
-        int maxCardH = Math.max(70, Math.min(this.area.h - 180, 236));
-
-        int texW = this.recorder.getPendingWidth();
-        int texH = this.recorder.getPendingHeight();
-        float aspect = (texW > 0 && texH > 0) ? (texW / (float) texH) : (16F / 9F);
-
-        Vector2i previewSize = Vectors.resize(aspect, maxCardW, maxCardH);
-        int cardH = previewSize.y;
-
-        int totalContentH = 14 + 14 + 18 + cardH + 10 + 28 + 6 + 14 + 20;
-        int startY = centerY - totalContentH / 2;
-
-        int subtitleY = startY + 14;
-        int cardY = subtitleY + 18;
-        int infoY = cardY + cardH + 10;
-        int barY = infoY + 14;
-        int btnY = barY + 6 + 14;
-
-        this.cancel.area.set(centerX - 40, btnY, 80, 20);
+        UIContext context = this.getContext();
+        if (context != null && context.batcher != null)
+        {
+            this.updateLayout(context.batcher.getFont());
+        }
     }
 
-    @Override
-    public void render(UIContext context)
+    private ExportMovieLayout updateLayout(FontRenderer font)
     {
-        /* 1. Atmospheric Home Aurora Background */
-        this.background.render(context, this.area);
-
-        int centerX = this.area.mx();
-        int centerY = this.area.my();
-
-        int maxCardW = Math.max(120, Math.min(this.area.w - 80, 420));
-        int maxCardH = Math.max(70, Math.min(this.area.h - 180, 236));
-
-        int texW = this.recorder.getPendingWidth();
-        int texH = this.recorder.getPendingHeight();
-        float aspect = (texW > 0 && texH > 0) ? (texW / (float) texH) : (16F / 9F);
-
-        Vector2i previewSize = Vectors.resize(aspect, maxCardW, maxCardH);
-        int cardW = previewSize.x;
-        int cardH = previewSize.y;
-
-        int totalContentH = 14 + 14 + 18 + cardH + 10 + 14 + 6 + 14 + 20;
-        int startY = centerY - totalContentH / 2;
-
-        /* 2. Header: Title & Subtitle */
-        IKey title = UIKeys.FILM_EXPORTING_TITLE;
-        IKey subtitle = UIKeys.FILM_EXPORTING_SUBTITLE;
-
-        int titleY = startY;
-        int subtitleY = titleY + 14;
-        String titleStr = title.get();
-        String subtitleStr = subtitle.get();
-
-        context.batcher.text(titleStr, centerX - context.batcher.getFont().getWidth(titleStr) / 2, titleY, Colors.ACTIVE, true);
-        context.batcher.text(subtitleStr, centerX - context.batcher.getFont().getWidth(subtitleStr) / 2, subtitleY, Colors.LIGHTER_GRAY, true);
-
-        /* 3. Centered Live Frame Preview Card */
-        int cardX = centerX - cardW / 2;
-        int cardY = subtitleY + 18;
-
-        /* Card drop shadow, dark background & outline */
-        context.batcher.dropShadow(cardX - 2, cardY - 2, cardX + cardW + 2, cardY + cardH + 2, 10, Colors.A50, 0);
-        context.batcher.box(cardX - 2, cardY - 2, cardX + cardW + 2, cardY + cardH + 2, 0xff101014);
-        context.batcher.outline(cardX - 2, cardY - 2, cardX + cardW + 2, cardY + cardH + 2, 0x55ffffff);
-
-        int textureId = this.recorder.getPendingTextureId();
-
-        if (textureId > 0 && texW > 0 && texH > 0)
-        {
-            /* Render flipped texture to match OpenGL framebuffer orientation */
-            context.batcher.texturedBox(textureId, Colors.WHITE, cardX, cardY, cardW, cardH, 0, texH, texW, 0, texW, texH);
-        }
-        else
-        {
-            /* Placeholder if no frame texture yet */
-            context.batcher.box(cardX, cardY, cardX + cardW, cardY + cardH, 0xff101010);
-        }
-
-        /* 4. Progress calculations */
         int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
         int currentTick = MathUtils.clamp(this.recorder.editor.getCursor() - this.recorder.getStart(), 0, totalTicks);
-        float progress = currentTick / (float) totalTicks;
-        float percent = progress * 100F;
+        String remaining = UIKeys.FILM_EXPORTING_REMAINING.format(
+            TimeUtilsClient.formatTime(this.getRemainingSeconds(currentTick, totalTicks) * 20D)).get();
+        String progress = UIKeys.FILM_EXPORTING_PROGRESS.format(TimeUtils.formatTime(currentTick),
+            TimeUtilsClient.formatTime(totalTicks), String.format("%.1f", currentTick * 100F / totalTicks)).get();
+        ExportMovieLayout layout = ExportMovieLayout.measure(this.area, font,
+            this.recorder.getPendingWidth(), this.recorder.getPendingHeight(),
+            UIKeys.FILM_EXPORTING_TITLE.get(), UIKeys.FILM_EXPORTING_SUBTITLE.get(), remaining, progress);
+        this.cancel.area.copy(layout.cancel());
 
+        return layout;
+    }
+
+    private int getRemainingSeconds(int currentTick, int totalTicks)
+    {
         int remainingSeconds = 0;
 
         if (this.recorder.isPreparing())
@@ -161,42 +95,70 @@ public class UIExportMovieOverlay extends UIElement
             }
         }
 
-        int infoY = cardY + cardH + 10;
-        int barW = cardW;
-        int barX = cardX;
+        return remainingSeconds;
+    }
 
-        /* Display both the estimate and timeline progress in the selected time mode. */
-        IKey remainingKey = UIKeys.FILM_EXPORTING_REMAINING.format(TimeUtilsClient.formatTime(remainingSeconds * 20D));
-        IKey progressKey = UIKeys.FILM_EXPORTING_PROGRESS.format(
-            TimeUtils.formatTime(currentTick),
-            TimeUtilsClient.formatTime(totalTicks),
-            String.format("%.1f", percent));
-
-        String remStr = remainingKey.get();
-        String progressStr = progressKey.get();
-
-        context.batcher.text(remStr, barX, infoY, Colors.WHITE, true);
-        context.batcher.text(progressStr, barX + barW - context.batcher.getFont().getWidth(progressStr), infoY + 14, Colors.LIGHTER_GRAY, true);
-
-        /* 5. Progress bar */
-        int barY = infoY + 28;
-        int barH = 6;
-
-        context.batcher.box(barX, barY, barX + barW, barY + barH, 0x77000000);
-        context.batcher.outline(barX, barY, barX + barW, barY + barH, 0x33ffffff);
-
-        int fillW = (int) (barW * MathUtils.clamp(progress, 0F, 1F));
-
-        if (fillW > 0)
+    @Override
+    public void render(UIContext context)
+    {
+        if (BBSSettings.isSurfaceBlur())
         {
-            context.batcher.box(barX, barY, barX + fillW, barY + barH, Colors.ACTIVE);
+            UIHomeBackground.renderAuroraSurface(context, this.area);
+        }
+        else
+        {
+            this.area.render(context.batcher, BBSSettings.surfaceDark());
         }
 
-        /* 6. Cancel Button position */
-        int btnY = barY + barH + 14;
-        this.cancel.area.set(centerX - 40, btnY, 80, 20);
+        ExportMovieLayout layout = this.updateLayout(context.batcher.getFont());
+        this.renderText(context, layout.title(), layout.lineHeight(), Colors.ACTIVE, 0.5F);
+        this.renderText(context, layout.subtitle(), layout.lineHeight(), Colors.LIGHTER_GRAY, 0.5F);
+        this.renderPreview(context, layout.preview());
+        this.renderText(context, layout.remaining(), layout.lineHeight(), Colors.WHITE, 0F);
+        this.renderText(context, layout.progress(), layout.lineHeight(), Colors.LIGHTER_GRAY, 1F);
 
-        /* Render child elements (cancel button) */
+        Area bar = layout.bar();
+        bar.render(context.batcher, 0x77000000);
+        context.batcher.outline(bar.x, bar.y, bar.ex(), bar.ey(), 0x33ffffff);
+        int totalTicks = Math.max(1, this.recorder.getEnd() - this.recorder.getStart());
+        float progress = MathUtils.clamp((this.recorder.editor.getCursor() - this.recorder.getStart()) / (float) totalTicks, 0F, 1F);
+        int fillWidth = (int) (bar.w * progress);
+        if (fillWidth > 0)
+        {
+            context.batcher.box(bar.x, bar.y, bar.x + fillWidth, bar.ey(), Colors.ACTIVE);
+        }
+
         super.render(context);
+    }
+
+    private void renderText(UIContext context, ExportMovieLayout.TextBlock block, int lineHeight, int color, float anchor)
+    {
+        int y = block.area().y;
+        for (String line : block.lines())
+        {
+            float x = block.area().x + (block.area().w - context.batcher.getFont().getWidth(line)) * anchor;
+            context.batcher.text(line, x, y, color, true);
+            y += lineHeight;
+        }
+    }
+
+    private void renderPreview(UIContext context, Area card)
+    {
+        if (card.w <= 0 || card.h <= 0) return;
+        context.batcher.dropShadow(card.x - 2, card.y - 2, card.ex() + 2, card.ey() + 2, 10, Colors.A50, 0);
+        context.batcher.box(card.x - 2, card.y - 2, card.ex() + 2, card.ey() + 2, BBSSettings.surfaceRecessed());
+        context.batcher.outline(card.x - 2, card.y - 2, card.ex() + 2, card.ey() + 2, 0x55ffffff);
+        int texture = this.recorder.getPendingTextureId();
+        int width = this.recorder.getPendingWidth();
+        int height = this.recorder.getPendingHeight();
+        if (texture > 0 && width > 0 && height > 0)
+        {
+            /* Flip the framebuffer texture without changing its aspect ratio. */
+            context.batcher.texturedBox(texture, Colors.WHITE, card.x, card.y, card.w, card.h, 0, height, width, 0, width, height);
+        }
+        else
+        {
+            card.render(context.batcher, BBSSettings.surfaceRecessed());
+        }
     }
 }

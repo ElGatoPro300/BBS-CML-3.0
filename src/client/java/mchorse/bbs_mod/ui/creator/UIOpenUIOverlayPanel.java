@@ -103,6 +103,8 @@ public class UIOpenUIOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.UI_CREATOR_OPEN_IMPORT_UI);
 
+        this.resizable(320, 200);
+
         this.creator = creator;
 
         /* Tab Switcher Bar */

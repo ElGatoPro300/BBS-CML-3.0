@@ -6,6 +6,7 @@ import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 
@@ -18,6 +19,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.Map;
 
 /** GameRenderer-owned lifetime; a scope carries the root's style through all attached forms. */
 public final class ModelOutlineRenderer implements AutoCloseable
@@ -93,6 +95,11 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
     {
+        this.captureModel(model, stack, color, light, overlay, keys, Map.of(), true);
+    }
+
+    public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
         this.capture(() ->
         {
             if (model.culling)
@@ -103,7 +110,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 RenderSystem.disableCull();
             }
-            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys);
+            model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
         });
     }
 

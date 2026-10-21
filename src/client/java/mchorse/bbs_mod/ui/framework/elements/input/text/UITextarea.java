@@ -157,6 +157,11 @@ public class UITextarea <T extends TextLine> extends UIElement implements IFocus
 
     public void setText(String text)
     {
+        if (!this.text.isEmpty() && this.getText().equals(text))
+        {
+            return;
+        }
+
         this.text.clear();
 
         for (String line : text.split("\n"))
