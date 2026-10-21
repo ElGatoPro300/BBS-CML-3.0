@@ -2,7 +2,6 @@ package mchorse.bbs_mod.ui.framework.elements.utils;
 
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
-import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
 import mchorse.bbs_mod.graphics.PickerPreviewRenderState;
@@ -370,11 +369,6 @@ public class Batcher2D
         }
 
         this.box(x1, y1, x2, y2, fill);
-
-        if (!BBSSettings.interfaceShadows.get())
-        {
-            return;
-        }
 
         int light = Colors.lerp(fill, Colors.WHITE, 0.35F);
 
