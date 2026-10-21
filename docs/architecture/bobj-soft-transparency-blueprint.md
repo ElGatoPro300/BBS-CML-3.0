@@ -1,6 +1,6 @@
 # Soft transparency for BOBJ (emoticon) models — blueprint
 
-> **Status:** **Blueprint, awaiting sign-off; nothing implemented.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
+> **Status:** **B0 ✅ (read-only, section 8); B1–B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
 > Related: [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queue, gate, flush), [how-to-soft-transparency.md](how-to-soft-transparency.md), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (limb pieces, armor), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md).
 
 ## 1. Problem
@@ -22,7 +22,7 @@ A BOBJ is **one skinned mesh** (`BOBJModelVAO`, one draw). Every vertex carries 
 | D-B1 | **One queue entry per BOBJ form** (Trail copies included, with the instance index as tie-break). Key = distance of the draw root, as for the whole-form cubic entry. Same gate (`SoftDrawGate`): UI, picking and the shadow pass stay on their current paths. |
 | D-B2 | **Bone alpha becomes a per-vertex alpha:** `alpha(v) = sum(weight_i * alpha(bone_i))` over the (up to 4) bones of the vertex; weights of a vertex sum to 1, so overlapping zones blend instead of conflicting and a seam between two bones fades smoothly. The final alpha is the form alpha times that value, with the same `effectiveAlpha` rule as cubic limbs. |
 | D-B3 | **Source of the bone alpha:** the color alpha of the pose transform of the bone. Today `BOBJModel#applyPose` has `// TODO: bone.color.copy(transform.color)`; wiring it (and `BOBJBone#color`) is part of B3. The No shading and armor flags already reach `BOBJBone`. |
-| D-B4 | **Order inside the same model.** A single mesh has no order of its own, so: nearly opaque (>= 0.9) draws once with depth writes (the nearest surface wins, as for cubic forms); more translucent draws **back faces first, then front faces** (inverted culling), as the armor layers do, which is correct for the usual closed/convex parts. Concave overlaps (arm in front of torso) stay approximate; documented limit. |
+| D-B4 | **Order inside the same model.** A single mesh has no order of its own, so it reuses what the cubic whole-form entry already does: nearly opaque (>= 0.9) draws once with depth writes (the nearest surface wins); more translucent goes through `SoftFaceReplay` (back faces first, then front faces, `SoftFacePolicy`, setting `softTransparencyBackfaces`). Nothing new to write for this (B0). Concave overlaps (arm in front of torso) stay approximate; documented limit. |
 | D-B5 | **No shading per bone is out of scope:** it needs a separate draw per zone. A BOBJ follows the flag of the form. |
 | D-B6 | **Hidden vertices:** a vertex whose alpha is ~0 contributes nothing (discarded by alpha), it does not stamp depth. |
 | D-B7 | **Only the data that changes is rebuilt:** the per-vertex alpha buffer is recomputed when a bone alpha changes, not every frame; the GPU skinning path is untouched (alpha is a separate attribute buffer, computed on the CPU from the cached per-vertex bone lists that `BOBJSkinning` already builds). |
@@ -33,7 +33,7 @@ A BOBJ is **one skinned mesh** (`BOBJModelVAO`, one draw). Every vertex carries 
 
 **Client.**
 - `BobjSoftDraw` (new, beside `ModelFormSoftDraw`, which is already 460 lines): the BOBJ branch of `submit`. Builds the entry, captures what the deferred callback needs, runs the back/front passes.
-- **Deferred pose.** The callback runs when the queue is flushed, after the form states are undone. Cubic forms capture `ModelPoseSnapshot` (groups only). For BOBJ the armature matrices must still be the ones of this draw at flush time; B0 checks whether the VAO is per form (2.2 notes `BOBJModel.copy()` builds its own armature VAO) and whether anything re-poses it between submit and flush. If not guaranteed, the entry captures the matrices (`armature.matrices`) and `updateMesh` runs inside the callback.
+- **Deferred pose (settled in B0).** The model instance, and with it the armature and the VAO, is **shared by every form that uses the same model id**, so at flush time the bones hold whatever the last form posed. `BobjPoseSnapshot` (new, the BOBJ twin of `ModelPoseSnapshot`) captures the transform and flags of every bone at submit and puts them back around the callback, restoring what it found. `armature.setupMatrices()` and `updateMesh` already run inside `ModelInstance#render`, i.e. inside the callback, so nothing else has to be captured.
 - `BOBJModelVAO`: an optional per-vertex color/alpha attribute (a buffer bound to `Attributes.COLOR`) used in place of the constant `glVertexAttrib4f(COLOR, ...)` only when the alpha array exists. Check the format under Iris (the VAO already sets Iris attributes).
 - `ModelFormRenderer`/pipeline: classification `SoftOpacityPolicy` with the form alpha and the minimum bone alpha, as for cubic.
 
@@ -44,14 +44,14 @@ One phase per request.
 | Phase | Level | Content | Done when |
 |---|---|---|---|
 | **B0** | **Medium** | Read-only: is the BOBJ VAO per form; can the armature change between submit and flush; Iris attribute format for a per-vertex color; which models and loaders exist (`BOBJModelLoader`, emoticons `_simple`); the draw path of each (`ModelInstance#render`, `ModelFormDrawPipeline`). Fix D-B4 and the pose capture in this file. | The risks above are answered with the code. |
-| **B1** | **High** | Whole-form BOBJ entry (D-B1) with the live draw skipped, nearly-opaque rule, Trail tie-break; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it and sorts against Trail copies and armor. |
-| **B2** | **Medium** | Inner order (D-B4): back faces, then front faces for the translucent case. | A translucent emoticon shows its inner surfaces plausibly. |
-| **B3** | **High** | Bone alpha: wire `BOBJBone` color from the pose, `BOBJVertexAlpha` + check, per-vertex alpha buffer in `BOBJModelVAO`, classification with the bone alpha, armor alpha uses it for BOBJ limbs (`armorAlpha`). | One bone translucent, the rest opaque, with smooth seams. |
+| **B1** | **High** | (a) Pure refactor: move the private `Replay` record out of `ModelFormSoftDraw` into its own class so both draws share it (cubic output unchanged). (b) `BobjPoseSnapshot`. (c) `BobjSoftDraw`: whole-form BOBJ entry (D-B1) with the live draw skipped, the nearly-opaque rule, the face passes of D-B4 and the same gate; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it, sorts against Trail copies and armor, and two forms sharing one emoticon keep their own poses. |
+| **B2** | **Medium** | Bone alpha without drawing yet: `BOBJBone` gets an alpha, `BOBJModel#applyPose` copies it from the pose (the existing TODO), `BOBJVertexAlpha` (domain) + `tools/check_bobj_soft.py`. | The check passes; no visible change. |
+| **B3** | **High** | Per-vertex alpha in `BOBJModelVAO` (a buffer on the `COLOR` attribute used only when some bone is translucent), classification with the minimum bone alpha, `armorAlpha` for BOBJ limbs, test with and without a shader pack. | One bone translucent, the rest opaque, smooth seams, nothing behind erased. |
 | **B4** | **Low** | Closure: checklist below, docs rows, translations if any string is added. | Checklist verified. |
 
 ## 6. Risks and limits
 
-- **Pose at flush time** (B0). If the armature is shared or re-posed, the deferred draw would show a wrong pose: the one point that can silently look right in a test and wrong in a film.
+- **Pose at flush time.** The armature is shared (section 8), so skipping `BobjPoseSnapshot` would look right with one emoticon and wrong with two copies or two forms of the same model: test with copies.
 - **Concave self-overlap** (D-B4): inner order is approximate.
 - **Per-vertex alpha at low vertex density:** a large triangle between two zones interpolates alpha linearly; sharp bone edges need geometry there.
 - **Iris/Sodium:** the extra attribute must work with the pack's vertex format; if it cannot, B3 falls back to the form alpha only.
@@ -69,3 +69,18 @@ One phase per request.
 8. Armor on a BOBJ rig with the armor toggles.
 9. UI preview, picking and the shadow pass unchanged.
 10. With and without a shader pack.
+
+## 8. B0 findings ✅
+
+Read-only phase; no code changed. What the code says:
+
+1. **One BOBJ model per model id, shared.** `ModelFormRenderer.getModel(form)` returns `BBSModClient.getModels().getModel(id)`; `BOBJModel` holds one `BOBJArmature` and one `BOBJModelVAO`, and there is no `copy()` in 3.0 (the per-form copy of 2.2 was not ported). Every form, Trail copy and model block using `emoticons/x` poses the same armature (`resetPose` + `applyPose` before each draw). A deferred draw therefore needs its own pose captured: `BobjPoseSnapshot` (bone `transform` plus the flags), restored around the callback.
+2. **The mesh update is already inside the draw.** `ModelInstance#render` (BOBJ branch) runs `armature.setupMatrices()`, `updateMesh` and `vao.render(...)`, so restoring the bones before the callback is enough. `BOBJModelSimpleVAO` (the `_simple` emoticons) deforms through `processData` with state outside the matrices; it reports no pose reuse, so it recomputes every call and works with the same restore. GPU skinning (>= 2048 vertices, not with Iris) is unaffected.
+3. **Face passes exist.** `Replay` (private in `ModelFormSoftDraw`), `SoftFaceReplay` and `SoftFacePolicy` already draw back faces then front faces under the setting `softTransparencyBackfaces`, and `ModelInstance` has `culling`. D-B4 reuses them; B1 extracts `Replay` so the 463-line `ModelFormSoftDraw` does not grow.
+4. **The draw callbacks are model-agnostic.** `ModelFormDrawPipeline` builds `MeshDraw` / stamp lambdas over `ModelInstance#render`, which already handles BOBJ with the per-bone textures. Only `ModelFormSoftDraw#submit` is cubic-only (`instanceof Model`), so the BOBJ branch is a second implementation behind the same `Request`.
+5. **Bone alpha does not exist for BOBJ.** `BOBJBone` has `noshadingOpacity` and `armorOpacity` but no color; `BOBJModel#applyPose` has `// TODO: bone.color.copy(transform.color)`. Cubic `ModelGroup` has `color.a`. B2 adds it.
+6. **Vertex data for the alpha is ready.** `CompiledData` stores `boneIndexData` and `weightData` (4 per vertex, -1 / 0 for unused); `BOBJSkinning` already compacts them into per-vertex bone lists. The alpha is one float per vertex computed on the CPU, whichever path skins the geometry.
+7. **Per-vertex color is new for these VAOs.** `BOBJModelVAO#render` and the cubic `ModelVAO` set `Attributes.COLOR` (location 1) as a constant with `glVertexAttrib4f`; none of them uses a color array. Iris reads the entity color from the same slot as far as the code shows (the VAO already sets Iris-only attributes next to it), but this cannot be confirmed without running a pack: B3 tests it and falls back to the form alpha if the pack ignores the array.
+8. **Loader and variants.** `BOBJModelLoader` builds `BOBJModel(armature, compiledData, simple)` from the first mesh bound to the first armature (`id.startsWith("emoticons")` and `_simple` pick the simple VAO); emoticon animations come from `actions.bobj` and `emotes/*.bobj`. Models with several Blender objects are merged into one mesh, so the per-object split mentioned as an alternative would also need `loadMeshes`.
+
+**Consequence for the plan.** The inner order (old B2) needed no work, so the phases were regrouped: B1 is the form-level entry with the extraction and the snapshot, B2 the bone alpha data, B3 the per-vertex alpha in the VAO. Decisions D-B1 to D-B7 stand; D-B4 and the deferred pose paragraph were updated above.
