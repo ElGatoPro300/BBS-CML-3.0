@@ -1,11 +1,20 @@
 package mchorse.bbs_mod.forms.renderers.outline;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.forms.renderers.model.ModelPoseSnapshot;
+import mchorse.bbs_mod.modifiers.model.LimbTarget;
+import mchorse.bbs_mod.modifiers.outline.OutlinePart;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
+import mchorse.bbs_mod.modifiers.outline.OutlineTable;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -18,8 +27,11 @@ import net.minecraft.client.util.math.MatrixStack;
 import com.mojang.blaze3d.systems.RenderSystem;
 
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /** GameRenderer-owned lifetime; a scope carries the root's style through all attached forms. */
 public final class ModelOutlineRenderer implements AutoCloseable
@@ -73,25 +85,20 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return new Scope(previous, null);
         }
 
-        /* An Outline modifier on this form: it takes over the forms below it, even inside an outlined root (nearest owner wins) */
-        OutlineStyle own = OutlineModifiers.formStyle(form);
+        /* Outline modifiers on this form: they take over the forms below it, even inside an outlined root (nearest owner wins) */
+        OutlineTable table = OutlineModifiers.tableOf(form);
         boolean nested = previous != null && previous.offscreen == offscreen;
 
-        if (nested && own == null)
+        if (nested && table == null)
         {
             return new Scope(previous, null);
         }
 
         this.active = null;
 
-        OutlineStyle style = own != null ? own : propertyStyle(form);
+        List<Entry> entries = table != null ? entriesOf(table, opacity) : propertyEntries(form, opacity);
 
-        if (style != null)
-        {
-            style = style.withOpacity(opacity);
-        }
-
-        if (style == null || !style.isVisible())
+        if (entries.isEmpty())
         {
             return new Scope(previous, null);
         }
@@ -116,26 +123,42 @@ public final class ModelOutlineRenderer implements AutoCloseable
             local = inWorld ? null : view;
         }
 
-        this.active = new Group(view, style, offscreen, inWorld);
+        ModelInstance owner = form instanceof ModelForm model ? ModelFormRenderer.getModel(model) : null;
+
+        this.active = new Group(view, owner, offscreen, inWorld, entries);
 
         return new Scope(previous, local);
     }
 
-    /** The style the outline properties of a model form give it (the form scope that the modifier replaces), or {@code null} when it is off. */
-    private static OutlineStyle propertyStyle(Form form)
+    private static List<Entry> entriesOf(OutlineTable table, float opacity)
+    {
+        List<Entry> entries = new ArrayList<>();
+
+        for (OutlinePart part : table.parts(opacity))
+        {
+            entries.add(new Entry(part.style(), part.only(), part.except(), part.covers()));
+        }
+
+        return entries;
+    }
+
+    /** The outline properties of a model form (the form scope that the modifier replaces), as an entry; none when it is off. */
+    private static List<Entry> propertyEntries(Form form, float opacity)
     {
         if (!(form instanceof ModelForm model) || !model.outline.get())
         {
-            return null;
+            return List.of();
         }
 
-        return OutlineStyle.of(
+        OutlineStyle style = OutlineStyle.of(
             model.outlineColor.get().getARGBColor(),
             model.outlineThickness.get(),
             model.outlineRainbow.get(),
             model.outlineRainbowSpeed.get(),
             model.outlineRainbowScale.get()
-        );
+        ).withOpacity(opacity);
+
+        return style.isVisible() ? List.of(new Entry(style, null, null, true)) : List.of();
     }
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
@@ -145,7 +168,14 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
     {
-        this.capture(() ->
+        Group group = this.active;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        Runnable full = () ->
         {
             if (model.culling)
             {
@@ -155,18 +185,90 @@ public final class ModelOutlineRenderer implements AutoCloseable
             {
                 RenderSystem.disableCull();
             }
+
             model.render(stack, BBSShaders::getOutlineMask, color, light, overlay, null, keys, textures, originalMaterials);
-        });
+        };
+        boolean owner = model == group.owner;
+
+        for (Entry entry : group.entries)
+        {
+            if (owner)
+            {
+                this.capture(group, entry, () -> this.restricted(model, entry, full));
+            }
+            else if (entry.layers)
+            {
+                /* The model of a form attached to the owner: outlined with the style that covers the form, not by limb */
+                this.capture(group, entry, full);
+            }
+        }
+    }
+
+    /** Draws the mask of the model restricted to the limbs the entry reaches: the groups of a cubic model, the bones of a BOBJ one. */
+    private void restricted(ModelInstance model, Entry entry, Runnable full)
+    {
+        if (entry.only == null && entry.except == null)
+        {
+            full.run();
+        }
+        else if (model.model instanceof Model cubic)
+        {
+            ModelPoseSnapshot.capture(cubic.getAllGroups()).restrictVisible((group) -> entry.reaches(LimbTarget.boneId(group.id))).during(full);
+        }
+        else if (model.model instanceof BOBJModel bobj && bobj.getVao() != null)
+        {
+            BOBJModelVAO vao = bobj.getVao();
+            boolean[] filter = new boolean[bobj.getArmature().orderedBones.size()];
+
+            for (BOBJBone bone : bobj.getArmature().orderedBones)
+            {
+                if (bone.index >= 0 && bone.index < filter.length)
+                {
+                    filter[bone.index] = entry.reaches(LimbTarget.boneId(bone.name));
+                }
+            }
+
+            vao.setBoneFilter(filter);
+
+            try
+            {
+                full.run();
+            }
+            finally
+            {
+                vao.setBoneFilter(null);
+            }
+        }
+        else if (entry.only == null)
+        {
+            /* A model with no limbs to tell apart: only the entry that covers the form draws it */
+            full.run();
+        }
     }
 
     public void captureLayer(BuiltBuffer buffer)
     {
-        this.capture(() -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+        Group group = this.active;
+
+        if (group == null)
+        {
+            return;
+        }
+
+        for (Entry entry : group.entries)
+        {
+            if (entry.layers)
+            {
+                this.capture(group, entry, () -> this.layers.draw(buffer, BBSShaders.getOutlineMask()));
+
+                return;
+            }
+        }
     }
 
-    private void capture(Runnable draw)
+    private void capture(Group group, Entry entry, Runnable draw)
     {
-        if (this.active == null || this.capturing || BBSRendering.isIrisShadowPass())
+        if (this.capturing || BBSRendering.isIrisShadowPass())
         {
             return;
         }
@@ -175,9 +277,9 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         try
         {
-            this.active.view.capture(() ->
+            group.view.capture(() ->
             {
-                this.active.uniforms(BBSShaders.getOutlineMask());
+                entry.uniforms(BBSShaders.getOutlineMask(), group.depthSampleRadius);
                 draw.run();
             });
         }
@@ -231,34 +333,62 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
     }
 
-    private static final class Group
+    /** One style of an outline and what it draws: only some limbs, or everything except some limbs (and the vanilla layers). */
+    private static final class Entry
     {
-        private final OutlineView view;
-        private final boolean offscreen;
         private final Color color;
-        private final int id;
         private final float thickness;
         private final float speed;
         private final float scale;
-        private final float depthSampleRadius;
+        private final Set<String> only;
+        private final Set<String> except;
+        private final boolean layers;
+        private int id;
 
-        private Group(OutlineView view, OutlineStyle style, boolean offscreen, boolean inWorld)
+        private Entry(OutlineStyle style, Set<String> only, Set<String> except, boolean layers)
         {
-            this.view = view;
-            this.offscreen = offscreen;
             this.color = new Color().set(style.color());
             this.thickness = style.thickness();
             this.speed = style.rainbow() ? style.rainbowSpeed() : -1F;
             this.scale = style.rainbowScale();
-            this.depthSampleRadius = inWorld && BBSRendering.isIrisShadersEnabled() ? 0.5F : 0F;
-            this.id = view.addGroup(this.thickness, this.depthSampleRadius > 0F);
+            this.only = only;
+            this.except = except;
+            this.layers = layers;
         }
 
-        private void uniforms(ShaderProgram shader)
+        private boolean reaches(String limb)
+        {
+            return this.only != null ? this.only.contains(limb) : this.except == null || !this.except.contains(limb);
+        }
+
+        private void uniforms(ShaderProgram shader, float depthSampleRadius)
         {
             shader.getUniform("OutlineColor").set(this.color.r, this.color.g, this.color.b, this.color.a);
             shader.getUniform("OutlineStyle").set((float) this.id, this.thickness, this.speed, this.scale);
-            shader.getUniform("DepthSampleRadius").set(this.depthSampleRadius);
+            shader.getUniform("DepthSampleRadius").set(depthSampleRadius);
+        }
+    }
+
+    private static final class Group
+    {
+        private final OutlineView view;
+        private final ModelInstance owner;
+        private final boolean offscreen;
+        private final List<Entry> entries;
+        private final float depthSampleRadius;
+
+        private Group(OutlineView view, ModelInstance owner, boolean offscreen, boolean inWorld, List<Entry> entries)
+        {
+            this.view = view;
+            this.owner = owner;
+            this.offscreen = offscreen;
+            this.entries = entries;
+            this.depthSampleRadius = inWorld && BBSRendering.isIrisShadersEnabled() ? 0.5F : 0F;
+
+            for (Entry entry : entries)
+            {
+                entry.id = view.addGroup(entry.thickness, this.depthSampleRadius > 0F);
+            }
         }
     }
 }

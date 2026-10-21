@@ -106,6 +106,61 @@ public final class OutlineTable
         return distinct;
     }
 
+    /**
+     * The parts the renderer draws, one per distinct style that still shows after {@code opacity}. The style that covers the
+     * form draws everything except the limbs that have a different style of their own; the others draw only their limbs.
+     */
+    public List<OutlinePart> parts(float opacity)
+    {
+        List<OutlinePart> parts = new ArrayList<>();
+
+        for (OutlineStyle style : this.distinctStyles())
+        {
+            OutlineStyle faded = style.withOpacity(opacity);
+
+            if (!faded.isVisible())
+            {
+                continue;
+            }
+
+            Set<String> only = new LinkedHashSet<>();
+            boolean form = false;
+
+            for (String target : this.targetsOf(style))
+            {
+                if (target.equals(FORM))
+                {
+                    form = true;
+                }
+                else
+                {
+                    only.add(target);
+                }
+            }
+
+            if (!form)
+            {
+                parts.add(new OutlinePart(faded, only, null, false));
+
+                continue;
+            }
+
+            Set<String> except = new LinkedHashSet<>();
+
+            for (String limb : this.limbs())
+            {
+                if (!style.equals(this.styleOf(limb)))
+                {
+                    except.add(limb);
+                }
+            }
+
+            parts.add(new OutlinePart(faded, null, except.isEmpty() ? null : except, true));
+        }
+
+        return parts;
+    }
+
     /** @return the limbs (and the form, as {@link #FORM}) outlined with exactly {@code style} */
     public List<String> targetsOf(OutlineStyle style)
     {

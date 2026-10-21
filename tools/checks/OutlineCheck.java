@@ -74,6 +74,30 @@ public class OutlineCheck
 
         check(table.distinctStyles().equals(List.of(blue, red)) && table.targetsOf(blue).equals(List.of(OutlineTable.FORM)), "one group per distinct style, with the targets of each");
 
+        /* The parts the renderer draws */
+        OutlineTable layered = new OutlineTable();
+
+        layered.contribute(red, List.of(), true);
+        layered.contribute(blue, List.of("limb/arm"), false);
+
+        List<mchorse.bbs_mod.modifiers.outline.OutlinePart> parts = layered.parts(1F);
+
+        check(parts.size() == 2 && parts.get(0).covers() && parts.get(0).except().equals(java.util.Set.of("limb/arm")) && !parts.get(0).reaches("limb/arm") && parts.get(0).reaches("limb/head"), "the style of the form draws everything except the limbs that have their own");
+        check(!parts.get(1).covers() && parts.get(1).only().equals(java.util.Set.of("limb/arm")) && parts.get(1).reaches("limb/arm") && !parts.get(1).reaches("limb/head"), "a limb style draws only its limbs");
+
+        OutlineTable same = new OutlineTable();
+
+        same.contribute(red, List.of(), true);
+        same.contribute(red, List.of("limb/arm"), false);
+
+        check(same.parts(1F).size() == 1 && same.parts(1F).get(0).except() == null, "a limb with the same style as the form is not left out");
+
+        OutlineTable onlyLimbs = new OutlineTable();
+
+        onlyLimbs.contribute(red, List.of("limb/head"), false);
+
+        check(onlyLimbs.parts(1F).size() == 1 && !onlyLimbs.parts(1F).get(0).covers() && onlyLimbs.parts(0F).isEmpty(), "limbs without the form are not drawn with the layers, and a hidden opacity draws nothing");
+
         table.clear();
 
         check(table.isEmpty(), "clear empties the table for the next frame");
