@@ -141,7 +141,7 @@ public abstract class FormRenderer <T extends Form>
             shadowCasters.enter();
         }
 
-        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
+        try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking, (context.color >>> 24) / 255F))
         {
             this.render3D(context);
 

@@ -37,7 +37,7 @@ public class OutlineModifierType implements IModifierType
     @Override
     public List<String> getAnimatableParams()
     {
-        return List.of("thickness", "rainbow", "rainbow_speed", "rainbow_scale", "enabled");
+        return List.of("color_r", "color_g", "color_b", "color_a", "thickness", "rainbow", "rainbow_speed", "rainbow_scale", "enabled");
     }
 
     @Override

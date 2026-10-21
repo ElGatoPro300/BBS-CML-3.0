@@ -1,11 +1,13 @@
 import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
+import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.modifiers.outline.OutlineTable;
-import mchorse.bbs_mod.utils.colors.Color;
 
 import java.util.List;
 
@@ -36,6 +38,8 @@ public class OutlineCheck
         check(clamped.thickness() == OutlineStyle.MAX_THICKNESS && clamped.rainbowSpeed() == 0F && clamped.rainbowScale() == OutlineStyle.MAX_SCALE, "numbers are clamped to the range of the renderer");
         check(OutlineStyle.of(0xFFFFFFFF, Float.NaN, false, Float.POSITIVE_INFINITY, Float.NaN).thickness() == OutlineStyle.DEFAULT_THICKNESS, "a non-finite number falls back to its default");
         check(OutlineStyle.DEFAULT.isVisible() && !style(0x00FFFFFF, 2F).isVisible() && !style(0xFFFFFFFF, 0F).isVisible(), "a transparent or zero-thickness style draws nothing");
+
+        check(((OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 128 || (OutlineStyle.DEFAULT.withOpacity(0.5F).color() >>> 24) == 127) && !OutlineStyle.DEFAULT.withOpacity(0F).isVisible() && OutlineStyle.DEFAULT.withOpacity(1F).equals(OutlineStyle.DEFAULT) && (OutlineStyle.DEFAULT.withOpacity(0.5F).color() & 0xFFFFFF) == 0xFFFFFF, "an opacity scales only the alpha of the outline, and a hidden one draws nothing");
 
         /* Table: masks add, the last style per limb wins, a form modifier touches every limb */
         OutlineStyle red = style(0xFFFF0000, 2F);
@@ -81,7 +85,7 @@ public class OutlineCheck
         check(type.getId().equals(modifier.getType()) && type.supportsScope(ModifierScope.FORM) && type.supportsScope(ModifierScope.LIMB) && !type.supportsScope(ModifierScope.REPLAY), "the type creates the modifier and supports form and limb scope");
         check(modifier.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).equals(OutlineStyle.DEFAULT), "a new modifier has the style the old properties defaulted to");
 
-        modifier.color.set(new Color(1F, 0F, 0F, 0.5F));
+        modifier.setColor(0x80FF0000);
         modifier.thickness.set(6F);
         modifier.rainbow.set(true);
         modifier.rainbowSpeed.set(3F);
@@ -95,7 +99,46 @@ public class OutlineCheck
         OutlineStyle style = loaded.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
 
         check(style.thickness() == 6F && style.rainbow() && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && Math.abs((style.color() >>> 24) - 128) <= 1 && ((style.color() >> 16) & 255) == 255, "the parameters survive saving and loading");
-        check(type.getAnimatableParams().contains("thickness") && type.getAnimatableParams().contains("enabled"), "the numeric parameters can be keyed");
+        check(type.getAnimatableParams().contains("thickness") && type.getAnimatableParams().contains("color_a") && type.getAnimatableParams().contains("enabled"), "the numeric parameters can be keyed");
+
+        /* What a modifier contributes by scope, for the form being drawn and for the one it is nested in */
+        ModifierEnv env = new ModifierEnv(0F, ModifierKeyframeContext.FORM_DEFAULTS, null, InstanceContext.ROOT);
+        OutlineModifier byForm = new OutlineModifier();
+        OutlineTable owned = new OutlineTable();
+        OutlineTable nested = new OutlineTable();
+
+        byForm.contributeOutline(new OutlineTarget(null, owned, ""), env);
+        byForm.contributeOutline(new OutlineTarget(null, nested, "bp/3/"), env);
+
+        check(owned.coversForm() && nested.isEmpty(), "a form scope modifier outlines its own form, and what hangs from it follows the group of the owner");
+
+        OutlineModifier byLimb = new OutlineModifier();
+        OutlineTable limbs = new OutlineTable();
+        OutlineTable inside = new OutlineTable();
+
+        byLimb.targetFilter.scope.set(ModifierScope.LIMB.id);
+        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head", "bp/3/limb/arm", "bp/3/bp/5/limb/hand")));
+        byLimb.contributeOutline(new OutlineTarget(null, limbs, ""), env);
+        byLimb.contributeOutline(new OutlineTarget(null, inside, "bp/3/"), env);
+
+        check(limbs.limbs().equals(java.util.Set.of("limb/head")) && !limbs.coversForm(), "a limb scope modifier reaches the limbs of the form it is asked for");
+        check(inside.limbs().equals(java.util.Set.of("limb/arm")), "in a nested form only its own limbs count, relative to the form, not the ones of the forms below it");
+
+        byLimb.targetFilter.targets.set(new java.util.HashSet<>(List.of("self")));
+
+        OutlineTable whole = new OutlineTable();
+
+        byLimb.contributeOutline(new OutlineTarget(null, whole, ""), env);
+
+        check(whole.coversForm(), "the base transform of a form (self) outlines the whole form");
+
+        byForm.muted.set(true);
+
+        OutlineTable muted = new OutlineTable();
+
+        byForm.contributeOutline(new OutlineTarget(null, muted, ""), env);
+
+        check(muted.isEmpty(), "a muted modifier contributes nothing");
 
         if (failures > 0)
         {

@@ -40,6 +40,15 @@ public record OutlineStyle(int color, float thickness, boolean rainbow, float ra
         return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
     }
 
+    /** The same style with its alpha multiplied by an opacity (0 to 1): the outline of a copy that is fading. */
+    public OutlineStyle withOpacity(float opacity)
+    {
+        float factor = Float.isFinite(opacity) ? Math.max(0F, Math.min(1F, opacity)) : 1F;
+        int alpha = Math.round((this.color >>> 24) * factor);
+
+        return new OutlineStyle(alpha << 24 | this.color & 0xFFFFFF, this.thickness, this.rainbow, this.rainbowSpeed, this.rainbowScale);
+    }
+
     /** Whether it draws anything: not fully transparent and not zero pixels thick. */
     public boolean isVisible()
     {

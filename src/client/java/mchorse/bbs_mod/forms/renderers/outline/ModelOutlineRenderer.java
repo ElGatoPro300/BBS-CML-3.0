@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.ModelForm;
+import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -56,6 +57,12 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
     public Scope begin(Form form, boolean ui, boolean picking)
     {
+        return this.begin(form, ui, picking, 1F);
+    }
+
+    /** @param opacity the opacity the form is drawn with (a fading Trail copy): the outline fades with it and a hidden form has none */
+    public Scope begin(Form form, boolean ui, boolean picking, float opacity)
+    {
         Group previous = this.active;
         boolean offscreen = BBSRendering.isRenderingOffscreen();
 
@@ -66,30 +73,69 @@ public final class ModelOutlineRenderer implements AutoCloseable
             return new Scope(previous, null);
         }
 
-        if (previous != null && previous.offscreen == offscreen)
+        /* An Outline modifier on this form: it takes over the forms below it, even inside an outlined root (nearest owner wins) */
+        OutlineStyle own = OutlineModifiers.formStyle(form);
+        boolean nested = previous != null && previous.offscreen == offscreen;
+
+        if (nested && own == null)
         {
             return new Scope(previous, null);
         }
 
         this.active = null;
 
-        if (!(form instanceof ModelForm model) || !model.outline.get()
-            || model.outlineThickness.get() <= 0F || model.outlineColor.get().a <= 0F)
+        OutlineStyle style = own != null ? own : propertyStyle(form);
+
+        if (style != null)
+        {
+            style = style.withOpacity(opacity);
+        }
+
+        if (style == null || !style.isVisible())
         {
             return new Scope(previous, null);
         }
 
         boolean inWorld = this.worldFrame && !ui && !offscreen;
-        OutlineView view = inWorld ? this.world : this.previews.pollFirst();
+        OutlineView view;
+        OutlineView local = null;
 
-        if (view == null)
+        if (nested)
         {
-            view = new OutlineView();
+            view = previous.view;
+        }
+        else
+        {
+            view = inWorld ? this.world : this.previews.pollFirst();
+
+            if (view == null)
+            {
+                view = new OutlineView();
+            }
+
+            local = inWorld ? null : view;
         }
 
-        this.active = new Group(view, model, offscreen, inWorld);
+        this.active = new Group(view, style, offscreen, inWorld);
 
-        return new Scope(previous, inWorld ? null : view);
+        return new Scope(previous, local);
+    }
+
+    /** The style the outline properties of a model form give it (the form scope that the modifier replaces), or {@code null} when it is off. */
+    private static OutlineStyle propertyStyle(Form form)
+    {
+        if (!(form instanceof ModelForm model) || !model.outline.get())
+        {
+            return null;
+        }
+
+        return OutlineStyle.of(
+            model.outlineColor.get().getARGBColor(),
+            model.outlineThickness.get(),
+            model.outlineRainbow.get(),
+            model.outlineRainbowSpeed.get(),
+            model.outlineRainbowScale.get()
+        );
     }
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)
@@ -196,23 +242,17 @@ public final class ModelOutlineRenderer implements AutoCloseable
         private final float scale;
         private final float depthSampleRadius;
 
-        private static float finite(float value, float fallback, float min, float max)
-        {
-            return Float.isFinite(value) ? Math.clamp(value, min, max) : fallback;
-        }
-
-        private Group(OutlineView view, ModelForm form, boolean offscreen, boolean inWorld)
+        private Group(OutlineView view, OutlineStyle style, boolean offscreen, boolean inWorld)
         {
             this.view = view;
             this.offscreen = offscreen;
-            this.color = form.outlineColor.get().copy();
-            this.thickness = finite(form.outlineThickness.get(), 2F, 0F, 16F);
-            this.speed = form.outlineRainbow.get() ? finite(form.outlineRainbowSpeed.get(), 1F, 0F, 10F) : -1F;
-            this.scale = finite(form.outlineRainbowScale.get(), 1F, 0.1F, 10F);
+            this.color = new Color().set(style.color());
+            this.thickness = style.thickness();
+            this.speed = style.rainbow() ? style.rainbowSpeed() : -1F;
+            this.scale = style.rainbowScale();
             this.depthSampleRadius = inWorld && BBSRendering.isIrisShadersEnabled() ? 0.5F : 0F;
             this.id = view.addGroup(this.thickness, this.depthSampleRadius > 0F);
         }
-
 
         private void uniforms(ShaderProgram shader)
         {

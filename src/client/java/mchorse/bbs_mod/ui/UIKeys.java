@@ -720,6 +720,16 @@ public class UIKeys
     public static final IKey MODEL_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.model.outline.rainbow");
     public static final IKey MODEL_OUTLINE_SPEED = L10n.lang("bbs.ui.forms.editors.model.outline.speed");
     public static final IKey MODEL_OUTLINE_SCALE = L10n.lang("bbs.ui.forms.editors.model.outline.scale");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_SECTION = L10n.lang("bbs.ui.forms.editors.modifiers.outline.section");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_R = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_r");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_G = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_g");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_B = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_b");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_COLOR_A = L10n.lang("bbs.ui.forms.editors.modifiers.outline.color_a");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_THICKNESS = L10n.lang("bbs.ui.forms.editors.modifiers.outline.thickness");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SPEED = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_speed");
+    public static final IKey FORMS_EDITORS_MODIFIERS_OUTLINE_RAINBOW_SCALE = L10n.lang("bbs.ui.forms.editors.modifiers.outline.rainbow_scale");
     public static final IKey FORMS_EDITORS_MODEL_IK = L10n.lang("bbs.ui.forms.editors.model.ik");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES = L10n.lang("bbs.ui.forms.editors.model.ik.bones");
     public static final IKey FORMS_EDITORS_MODEL_IK_BONES_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.ik.bones_tooltip");
