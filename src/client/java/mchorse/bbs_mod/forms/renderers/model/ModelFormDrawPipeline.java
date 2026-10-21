@@ -18,10 +18,13 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.BoneTextures;
+import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
@@ -50,13 +53,15 @@ public final class ModelFormDrawPipeline
 {
     private final ModelForm form;
     private final MatrixCache bones;
+    private final Supplier<Pose> pose;
     private final ElytraRenderer elytra = new ElytraRenderer();
     private PlayerAnimationEntity itemEntity;
 
-    public ModelFormDrawPipeline(ModelForm form, MatrixCache bones)
+    public ModelFormDrawPipeline(ModelForm form, MatrixCache bones, Supplier<Pose> pose)
     {
         this.form = form;
         this.bones = bones;
+        this.pose = pose;
     }
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
@@ -107,12 +112,14 @@ public final class ModelFormDrawPipeline
             newStack.peek().getNormalMatrix().scale(1F / Vectors.EMPTY_3F.x, -1F / Vectors.EMPTY_3F.y, 1F / Vectors.EMPTY_3F.z);
         }
 
+        Map<String, Link> textures = BoneTextures.resolve(model.model, this.pose.get(), model.materialOwners);
+        boolean originalMaterials = this.form.texture.get() == null || this.form.texture.get().equals(model.texture);
         ModelSurfaceColorPass.render(this.form.colorEffects.get(), stencilMap != null, newStack, program, color, light,
-            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, this.form.shapeKeys.get()));
+            (selected, tint, illumination) -> model.render(newStack, selected, tint, illumination, overlay, stencilMap, this.form.shapeKeys.get(), textures, originalMaterials));
 
         if (stencilMap == null)
         {
-            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get());
+            ModelOutlineRenderer.get().captureModel(model, newStack, color, light, overlay, this.form.shapeKeys.get(), textures, originalMaterials);
         }
 
         if (stencilMap == null && this.form != null && model.model != null)

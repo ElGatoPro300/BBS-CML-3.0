@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.utils.pose;
 
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
@@ -21,6 +22,7 @@ import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseManager;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
+import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import org.joml.Quaternionf;
 
@@ -40,6 +42,7 @@ public class UIPoseEditor extends UIElement
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    public UIBoneTexture texture;
     public UIPropTransform transform;
 
     private String group = "";
@@ -97,13 +100,15 @@ public class UIPoseEditor extends UIElement
                 this.applyChildren((p) -> this.setLighting(p, this.lighting.getValue()));
             });
         });
+        this.texture = new UIBoneTexture((link, children) ->
+            this.forEachSelectedPose(transform -> this.setTexture(transform, link, children)));
         this.transform = this.createTransformEditor();
         this.transform.setModel();
 
         this.keys().register(Keys.TRANSFORMATIONS_TOGGLE_FIX, this::toggleFix).category(UIKeys.TRANSFORMS_KEYS_CATEGORY);
 
         this.column().vertical().stretch();
-        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.transform.marginTop(4));
+        this.add(this.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.fix, UI.row(this.color, this.lighting), this.texture, this.transform.marginTop(4));
     }
 
     private void applyChildren(Consumer<PoseTransform> consumer)
@@ -210,6 +215,7 @@ public class UIPoseEditor extends UIElement
         this.color.setVisible(hasBones);
         this.lighting.setVisible(hasBones);
         this.transform.setVisible(hasBones);
+        this.texture.setVisible(hasBones && this.model != null);
 
         List<String> list = this.groups.getList();
         int i = Math.max(reset ? 0 : list.indexOf(lastLimb), 0);
@@ -306,6 +312,7 @@ public class UIPoseEditor extends UIElement
             this.color.setColor(Colors.WHITE);
             this.lighting.setValue(false);
             this.transform.setTransform(null);
+            this.texture.setValue(null);
 
             return;
         }
@@ -320,6 +327,7 @@ public class UIPoseEditor extends UIElement
         this.color.setColor(poseTransform.color.getARGBColor());
         this.lighting.setValue(poseTransform.lighting == 0F);
         this.transform.setTransform(poseTransform);
+        this.texture.setValue(poseTransform);
     }
 
     private void syncPoseTransformToSelection()
@@ -404,4 +412,10 @@ public class UIPoseEditor extends UIElement
     {
         poseTransform.lighting = value ? 0F : 1F;
     }
+    protected void setTexture(PoseTransform transform, Link texture, boolean children)
+    {
+        transform.texture = LinkUtils.copy(texture);
+        transform.textureChildren = children;
+    }
+
 }
