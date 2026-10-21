@@ -438,3 +438,7 @@ Phases 2 (limb flag with pose keyframes), 3 (limb of each slot and its alpha) an
 - Held items and head-slot items still follow the opacity of the form, not these toggles.
 
 Phase 4 (closure: in-game checklist, keyframe check, docs) is pending.
+
+## 31. Refinement before the closure: the flag on the anchor counts too
+
+The model `config.json` only names the anchor group of each armor slot (`armor_slots`: type to `group`, plus an optional `transform`; nothing names a limb), so the limb is still derived from the hierarchy. The flag now counts on the **anchor of the slot itself and on every group up to the limb with geometry, both included** (`ModelFormDrawPipeline#armorAlpha`), and the alpha is still the color alpha of that limb. With the usual player models the chest and the leggings, both under `torso`, can be switched separately through `armor_chest` and `armor_leggings`; switching `torso` keeps affecting both. The anchors have to be selectable in the pose editor (they are groups of the model); BOBJ models check the anchor bone and its parents as before.

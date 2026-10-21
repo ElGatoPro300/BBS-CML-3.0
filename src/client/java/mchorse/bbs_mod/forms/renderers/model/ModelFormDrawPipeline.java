@@ -232,8 +232,9 @@ public final class ModelFormDrawPipeline
     }
 
     /**
-     * The opacity of the armor of a slot: it follows the opacity of the form only when the form or the limb the slot
-     * is anchored to (its nearest ancestor with geometry) asks for it, and it takes the color alpha of that limb.
+     * The opacity of the armor of a slot: it follows the opacity of the form only when the form, the anchor of the slot or
+     * a group between it and the limb it is anchored to (its nearest ancestor with geometry, the limb included) asks for it,
+     * and it takes the color alpha of that limb.
      */
     private float armorAlpha(ModelInstance model, ArmorSlot slot, float formAlpha)
     {
@@ -252,19 +253,27 @@ public final class ModelFormDrawPipeline
                 }
             }
 
-            for (ModelGroup group = limb; group != null; group = group.parent)
+            /* The flag counts on the anchor of the slot itself and on every group up to the limb with geometry, so two
+             * slots that hang from the same limb (the chest and the leggings) can also be told apart by their anchors. */
+            ModelGroup geometry = null;
+
+            for (ModelGroup group = limb; group != null && geometry == null; group = group.parent)
             {
+                limbApplies |= group.armorOpacity;
+
                 if (!group.cubes.isEmpty() || !group.meshes.isEmpty())
                 {
-                    limb = group;
-
-                    break;
+                    geometry = group;
                 }
+            }
+
+            if (geometry != null)
+            {
+                limb = geometry;
             }
 
             if (limb != null)
             {
-                limbApplies = limb.armorOpacity;
                 limbAlpha = limb.color.a;
             }
         }
