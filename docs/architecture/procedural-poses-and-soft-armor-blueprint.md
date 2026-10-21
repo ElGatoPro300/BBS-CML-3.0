@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; S1–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**; S2–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -64,7 +64,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 | Phase | Content | Reasoning |
 |---|---|---|
 | **S0** ✅ | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
-| **S1** | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
+| **S1** ✅ | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
 | **S2** | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
 | **S4** | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
@@ -199,3 +199,9 @@ Consequences:
 3. That a glint layer with a different name still gets the Iris armor glint program.
 
 If 1 or 2 fail, the fallbacks of section 3.2 apply (outer shell only, culled).
+
+## 11. S1 results (pure policy)
+
+- `rendering.armor.SoftArmorPolicy` (main source set, no Minecraft imports; built on `SoftOpacityPolicy`): `isSoft(alpha)` (soft class: below 0.999 and above 0.001), `isVisible`, `writesDepth` (only nearly opaque, 0.9, as the limbs), `glintVisible` (cut-off `GLINT_MIN_VISIBLE` 0.05) and `glintFactor` (square root of the opacity, 0 below the cut-off).
+- `SoftArmorPolicy.Layer`: the surfaces of one armor cube in draw order `TRIM_INNER` (back faces, scale 0.995), `BASE` (both), `TRIM_OUTER` (front faces, scale 1.005), `GLINT` (both), each with `faces()`, `scale()` and `tieBreak()` (its ordinal, fed to `SoftSortKey.withTieBreak` so the layers of one cube draw in that order at the same distance). The scales come from `ArmorTrimShells`, the single place with those numbers.
+- Check: `python tools/check_soft_armor.py` (after `./gradlew compileJava`) runs `tools/checks/SoftArmorCheck.java`; it passes. Nothing is drawn differently yet (S2 and S3).
