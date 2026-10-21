@@ -26,6 +26,8 @@ public class UIFilmDetailsOverlayPanel extends UIOverlayPanel
     {
         super(L10n.lang("bbs.ui.film.details.title"));
 
+        this.resizable(320, 240);
+
         this.film = film;
 
         /* Stats */

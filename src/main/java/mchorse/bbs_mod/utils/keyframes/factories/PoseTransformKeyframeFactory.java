@@ -52,6 +52,7 @@ public class PoseTransformKeyframeFactory implements IKeyframeFactory<PoseTransf
             PoseTransform result = this.interpolate(a.getValue(), a.getValue(), b.getValue(), b.getValue(), Interpolations.LINEAR, progress);
 
             result.visible = x < 1F ? a.getValue().visible : b.getValue().visible;
+            result.copyTexture(x < 1F ? a.getValue() : b.getValue());
 
             return result;
         }

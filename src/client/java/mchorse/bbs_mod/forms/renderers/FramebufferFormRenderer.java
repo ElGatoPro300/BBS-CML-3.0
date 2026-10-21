@@ -93,6 +93,10 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         super(form);
     }
 
+    /**
+     * Maps a point from offscreen ortho space ({@code setOrtho(-1, 1, 1, -1, …)}) to the
+     * textured quad's local XY used in {@link #renderModel} — must match gizmo origins.
+     */
     @Override
     protected void renderInUI(UIContext context, int x1, int y1, int x2, int y2)
     {
@@ -334,7 +338,17 @@ public class FramebufferFormRenderer extends FormRenderer<FramebufferForm>
         {
             MatrixCacheEntry child = entry.getValue();
 
-            matrices.put(entry.getKey(), this.projectOrigin(parent, child.matrix(), scaleX, scaleY), this.projectOrigin(parent, child.origin(), scaleX, scaleY));
+            if (child.matrix() == null) continue;
+            Matrix4f mapped = this.projectOrigin(parent, child.matrix(), scaleX, scaleY);
+            Matrix4f originMapped = this.projectOrigin(parent, child.origin(), scaleX, scaleY);
+            if (child.evaluatedRotation() != null)
+            {
+                matrices.put(entry.getKey(), mapped, originMapped, child.evaluatedRotation());
+            }
+            else
+            {
+                matrices.put(entry.getKey(), mapped, originMapped);
+            }
         }
     }
 

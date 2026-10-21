@@ -7,6 +7,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.dashboard.panels.UIHomeBackground;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.events.UIOverlayCloseEvent;
@@ -46,8 +47,7 @@ public class UIOverlayPanel extends UIElement
     private int minHeight = 120;
     private int resizing;
 
-    /* Resizing is measured from where the drag began, not frame to frame, so the
-     * rounding on the centring shift cannot accumulate */
+    /* Measure resizing from the original rectangle so rounding cannot accumulate. */
     private int startW;
     private int startH;
     private int startX;
@@ -88,14 +88,16 @@ public class UIOverlayPanel extends UIElement
     }
 
     /**
-     * Let this panel be resized by dragging its edges and corners. The panel has to be
-     * laid out with pixel width and height for this to have anything to write back to.
+     * Let this panel be resized by dragging its edges and corners. Relative sizes are
+     * converted to pixels only when the user starts resizing.
      */
     public UIOverlayPanel resizable(int minWidth, int minHeight)
     {
         this.resizable = true;
         this.minWidth = minWidth;
         this.minHeight = minHeight;
+        this.flex.w.min = minWidth;
+        this.flex.h.min = minHeight;
 
         return this;
     }
@@ -103,6 +105,31 @@ public class UIOverlayPanel extends UIElement
     public boolean isResizable()
     {
         return this.resizable;
+    }
+
+    public String getLayoutId()
+    {
+        return this.getClass().getName();
+    }
+
+    @Override
+    protected void afterResizeApplied()
+    {
+        super.afterResizeApplied();
+
+        if (this.getParent() instanceof UIOverlay overlay)
+        {
+            if (this.resizable)
+            {
+                this.area.w = Math.max(this.minWidth, this.area.w);
+                this.area.h = Math.max(this.minHeight, this.area.h);
+            }
+
+            this.area.w = Math.min(this.area.w, overlay.area.w);
+            this.area.h = Math.min(this.area.h, overlay.area.h);
+            this.area.x = Math.max(overlay.area.x, Math.min(this.area.x, overlay.area.ex() - this.area.w));
+            this.area.y = Math.max(overlay.area.y, Math.min(this.area.y, overlay.area.ey() - this.area.h));
+        }
     }
 
     /**
@@ -156,14 +183,7 @@ public class UIOverlayPanel extends UIElement
         return horizontal ? Cursors.Cursor.RESIZE_EW : Cursors.Cursor.RESIZE_NS;
     }
 
-    /**
-     * Resize from the edge being dragged only, holding the opposite one still.
-     *
-     * <p>These panels are anchored at their centre, so the centre has to travel half
-     * of whatever the dragged edge does. Both directions work out to the same shift,
-     * only the width changes sign, and clamping at the minimum feeds back into the
-     * delta so the fixed edge stays put once the panel bottoms out.</p>
-     */
+    /** Resize the dragged edges in viewport coordinates, preserving the opposite edges. */
     private void applyResize(int dx, int dy)
     {
         boolean left = (this.resizing & EDGE_LEFT) != 0;
@@ -171,30 +191,24 @@ public class UIOverlayPanel extends UIElement
 
         if (left || (this.resizing & EDGE_RIGHT) != 0)
         {
-            int w = this.startW + (left ? -dx : dx);
+            int available = left ? this.startX + this.startW - this.getParent().area.x
+                : this.getParent().area.ex() - this.startX;
+            int w = Math.min(available, Math.max(this.minWidth, this.startW + (left ? -dx : dx)));
+            int x = left ? this.startX + this.startW - w : this.startX;
 
-            if (w < this.minWidth)
-            {
-                w = this.minWidth;
-                dx = left ? this.startW - w : w - this.startW;
-            }
-
-            this.flex.w.offset = w;
-            this.flex.x.offset = this.startX + dx / 2;
+            this.w(w);
+            this.flex.x.offset += x - this.flex.getX();
         }
 
         if (top || (this.resizing & EDGE_BOTTOM) != 0)
         {
-            int h = this.startH + (top ? -dy : dy);
+            int available = top ? this.startY + this.startH - this.getParent().area.y
+                : this.getParent().area.ey() - this.startY;
+            int h = Math.min(available, Math.max(this.minHeight, this.startH + (top ? -dy : dy)));
+            int y = top ? this.startY + this.startH - h : this.startY;
 
-            if (h < this.minHeight)
-            {
-                h = this.minHeight;
-                dy = top ? this.startH - h : h - this.startH;
-            }
-
-            this.flex.h.offset = h;
-            this.flex.y.offset = this.startY + dy / 2;
+            this.h(h);
+            this.flex.y.offset += y - this.flex.getY();
         }
 
         this.getParent().resize();
@@ -257,24 +271,44 @@ public class UIOverlayPanel extends UIElement
     {}
 
     @Override
+    protected IUIElement childrenMouseClicked(UIContext context)
+    {
+        /* Edge drags take priority over controls that touch the window border. */
+        if (context.mouseButton == 0 && this.getEdges(context) != 0)
+        {
+            return null;
+        }
+
+        return super.childrenMouseClicked(context);
+    }
+
+    @Override
+    protected IUIElement childrenMouseReleased(UIContext context)
+    {
+        this.finishWindowInteraction();
+
+        return super.childrenMouseReleased(context);
+    }
+
+    @Override
     public boolean subMouseClicked(UIContext context)
     {
         int edges = this.getEdges(context);
 
-        if (edges != 0)
+        if (edges != 0 && context.mouseButton == 0)
         {
             this.resizing = edges;
             this.lastX = context.mouseX;
             this.lastY = context.mouseY;
-            this.startW = this.flex.w.offset;
-            this.startH = this.flex.h.offset;
-            this.startX = this.flex.x.offset;
-            this.startY = this.flex.y.offset;
+            this.startW = this.area.w;
+            this.startH = this.area.h;
+            this.startX = this.area.x;
+            this.startY = this.area.y;
 
             return true;
         }
 
-        if (this.title.area.isInside(context) && !this.icons.area.isInside(context))
+        if (context.mouseButton == 0 && this.title.area.isInside(context) && !this.icons.area.isInside(context))
         {
             if (Window.isCtrlPressed())
             {
@@ -282,6 +316,7 @@ public class UIOverlayPanel extends UIElement
                 this.flex.y.offset = this.initialOffsetY;
 
                 this.getParent().resize();
+                OverlayWindowState.remember(this);
 
                 return true;
             }
@@ -299,6 +334,16 @@ public class UIOverlayPanel extends UIElement
     @Override
     public boolean subMouseReleased(UIContext context)
     {
+        this.finishWindowInteraction();
+        super.subMouseReleased(context);
+
+        return false;
+    }
+
+    void finishWindowInteraction()
+    {
+        boolean changed = this.resizing != 0 || this.moving;
+
         if (this.resizing != 0)
         {
             this.resizing = 0;
@@ -306,9 +351,12 @@ public class UIOverlayPanel extends UIElement
             this.onResized();
         }
 
-        this.moving = super.subMouseReleased(context);
+        this.moving = false;
 
-        return false;
+        if (changed)
+        {
+            OverlayWindowState.remember(this);
+        }
     }
 
     @Override
@@ -351,16 +399,13 @@ public class UIOverlayPanel extends UIElement
         {
             int dx = context.mouseX - this.lastX;
             int dy = context.mouseY - this.lastY;
-            int lastX = this.area.x;
-            int lastY = this.area.y;
-
             this.flex.x.offset += dx;
             this.flex.y.offset += dy;
 
             this.getParent().resize();
 
-            if (lastX == this.area.x) this.flex.x.offset -= dx;
-            if (lastY == this.area.y) this.flex.y.offset -= dy;
+            this.flex.x.offset += this.area.x - this.flex.getX();
+            this.flex.y.offset += this.area.y - this.flex.getY();
 
             this.lastX = context.mouseX;
             this.lastY = context.mouseY;

@@ -7,9 +7,12 @@ import mchorse.bbs_mod.graphics.UniformLocations;
 import org.joml.Matrix4f;
 
 import com.mojang.blaze3d.opengl.GlProgram;
+import com.mojang.blaze3d.opengl.GlStateManager;
 import com.mojang.blaze3d.vertex.DefaultVertexFormat;
 import com.mojang.blaze3d.vertex.PoseStack;
 
+import org.lwjgl.opengl.GL11;
+import org.lwjgl.opengl.GL13;
 import org.lwjgl.opengl.GL20;
 import org.lwjgl.system.MemoryStack;
 
@@ -27,6 +30,21 @@ public class ModelVAORenderer
             setupUniforms(stack, shader);
             modelVAO.render(DefaultVertexFormat.ENTITY, r, g, b, a, light, overlay);
         }
+    }
+
+    public static int getTexture()
+    {
+        int active = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
+        GlStateManager._activeTexture(active);
+        return texture;
+    }
+
+    public static void bindTexture(int texture)
+    {
+        GlStateManager._activeTexture(GL13.GL_TEXTURE0);
+        GlStateManager._bindTexture(texture);
     }
 
     public static void setupUniforms(PoseStack stack, GlProgram shader)

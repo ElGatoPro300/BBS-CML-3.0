@@ -75,6 +75,8 @@ public class UILanguageEditorOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.LANGUAGE_EDITOR_TITLE.format(BBSSettings.language.get()));
 
+        this.resizable(420, 240);
+
         this.target = getLangEditorFolder();
         this.target.mkdirs();
         this.markedFile = new File(getLangEditorFolder(), "marked.json");

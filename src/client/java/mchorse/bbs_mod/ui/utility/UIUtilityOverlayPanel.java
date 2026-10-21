@@ -50,6 +50,8 @@ public class UIUtilityOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(240, 160);
+
         this.window = Minecraft.getInstance().getWindow();
         this.callback = callback;
 

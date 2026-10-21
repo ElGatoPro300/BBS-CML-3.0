@@ -61,7 +61,9 @@ final class FilmGizmoDrag
             return null;
         }
 
-        Camera camera = this.host.panel().getCamera();
+        Camera camera = new Camera();
+
+        this.host.panel().copyViewportCamera(camera);
         GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
 
         if (drag == null)
@@ -102,7 +104,10 @@ final class FilmGizmoDrag
             return null;
         }
 
-        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(this.host.panel().getCamera(), this.host.panel().preview.getViewport());
+        Camera camera = new Camera();
+
+        this.host.panel().copyViewportCamera(camera);
+        GizmoDrag drag = GizmoDrag.fromRenderedGizmo(camera, this.host.panel().preview.getViewport());
 
         if (drag == null)
         {

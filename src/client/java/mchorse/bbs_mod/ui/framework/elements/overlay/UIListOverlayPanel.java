@@ -19,6 +19,8 @@ public class UIListOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(200, 140);
+
         this.callback((l) ->
         {
             if (callback != null) callback.accept(l.get(0));

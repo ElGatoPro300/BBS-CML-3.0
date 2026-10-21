@@ -383,9 +383,7 @@ public class UIFilmPreview extends UIElement
         Area area = this.getViewport();
         Camera camera = this.panel.getCamera();
 
-        camera.copy(this.panel.getWorldCamera());
-        camera.view.set(this.panel.lastView);
-        camera.projection.set(this.panel.lastProjection);
+        this.panel.copyViewportCamera(camera);
         context.batcher.flush();
 
         context.batcher.clip(area, context);
