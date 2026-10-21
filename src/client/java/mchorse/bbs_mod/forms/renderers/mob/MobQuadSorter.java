@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.mob;
 import net.minecraft.client.render.VertexConsumer;
 
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
@@ -21,13 +22,22 @@ import java.util.Map;
  * quad into the real buffer, farthest first, by the distance of its center in eye space. No culling is needed: the
  * faces that point away are just the farthest ones. The quads that are not model parts (held items, the elytra) are
  * written as usual, and only the quads of one buffer are sorted among themselves.
+ *
+ * <p>It runs for every translucent mob of every frame, so it does not allocate once warm: one sorter per thread is
+ * reused, its recorders (and their arrays) are pooled and keep their capacity, and the quads are sorted as primitive
+ * keys instead of boxed indices.</p>
  */
 public final class MobQuadSorter implements AutoCloseable
 {
     private static final ThreadLocal<MobQuadSorter> ACTIVE = new ThreadLocal<>();
+    private static final ThreadLocal<MobQuadSorter> INSTANCE = ThreadLocal.withInitial(MobQuadSorter::new);
 
     private final Map<VertexConsumer, Recorder> recorders = new IdentityHashMap<>();
     private final List<VertexConsumer> order = new ArrayList<>();
+    private final List<Recorder> pool = new ArrayList<>();
+    private final Matrix4f modelView = new Matrix4f();
+    private final Vector3f center = new Vector3f();
+    private int used;
 
     private MobQuadSorter()
     {}
@@ -35,7 +45,11 @@ public final class MobQuadSorter implements AutoCloseable
     /** Starts sorting the model parts drawn on this thread until {@link #close()}. */
     public static MobQuadSorter begin()
     {
-        MobQuadSorter sorter = new MobQuadSorter();
+        MobQuadSorter sorter = INSTANCE.get();
+
+        sorter.recorders.clear();
+        sorter.order.clear();
+        sorter.used = 0;
 
         ACTIVE.set(sorter);
 
@@ -47,21 +61,7 @@ public final class MobQuadSorter implements AutoCloseable
     {
         MobQuadSorter sorter = ACTIVE.get();
 
-        if (sorter == null)
-        {
-            return real;
-        }
-
-        Recorder recorder = sorter.recorders.get(real);
-
-        if (recorder == null)
-        {
-            recorder = new Recorder();
-            sorter.recorders.put(real, recorder);
-            sorter.order.add(real);
-        }
-
-        return recorder;
+        return sorter == null ? real : sorter.recorderFor(real);
     }
 
     /** Writes what the active sorter has recorded, if there is one. */
@@ -69,10 +69,32 @@ public final class MobQuadSorter implements AutoCloseable
     {
         MobQuadSorter sorter = ACTIVE.get();
 
-        if (sorter != null)
+        if (sorter != null && !sorter.order.isEmpty())
         {
             sorter.flush();
         }
+    }
+
+    private Recorder recorderFor(VertexConsumer real)
+    {
+        Recorder recorder = this.recorders.get(real);
+
+        if (recorder == null)
+        {
+            if (this.used == this.pool.size())
+            {
+                this.pool.add(new Recorder());
+            }
+
+            recorder = this.pool.get(this.used);
+            this.used += 1;
+
+            recorder.reset();
+            this.recorders.put(real, recorder);
+            this.order.add(real);
+        }
+
+        return recorder;
     }
 
     /**
@@ -81,21 +103,41 @@ public final class MobQuadSorter implements AutoCloseable
      */
     public void flush()
     {
-        Matrix4f modelView = new Matrix4f(RenderSystem.getModelViewMatrix());
-
-        for (VertexConsumer real : this.order)
+        if (!this.order.isEmpty())
         {
-            this.recorders.get(real).replay(real, modelView);
+            this.flush(RenderSystem.getModelViewMatrix());
+        }
+    }
+
+    /** @param modelView the matrix that takes the recorded positions to eye space */
+    public void flush(Matrix4fc modelView)
+    {
+        if (this.order.isEmpty())
+        {
+            return;
+        }
+
+        this.modelView.set(modelView);
+
+        for (int i = 0; i < this.order.size(); i++)
+        {
+            VertexConsumer real = this.order.get(i);
+
+            this.recorders.get(real).replay(real, this.modelView, this.center);
         }
 
         this.recorders.clear();
         this.order.clear();
+        this.used = 0;
     }
 
     @Override
     public void close()
     {
         ACTIVE.remove();
+        this.recorders.clear();
+        this.order.clear();
+        this.used = 0;
     }
 
     /** The vertices a model part wrote, in order; four to a quad. */
@@ -106,7 +148,13 @@ public final class MobQuadSorter implements AutoCloseable
 
         private float[] floats = new float[FLOATS * 256];
         private int[] ints = new int[INTS * 256];
+        private long[] keys = new long[64];
         private int count = -1;
+
+        private void reset()
+        {
+            this.count = -1;
+        }
 
         @Override
         public VertexConsumer vertex(float x, float y, float z)
@@ -180,13 +228,15 @@ public final class MobQuadSorter implements AutoCloseable
             return this;
         }
 
-        private void replay(VertexConsumer target, Matrix4f modelView)
+        private void replay(VertexConsumer target, Matrix4f modelView, Vector3f center)
         {
             int vertices = this.count + 1;
             int quads = vertices / 4;
-            double[] distances = new double[quads];
-            Integer[] sorted = new Integer[quads];
-            Vector3f center = new Vector3f();
+
+            if (this.keys.length < quads)
+            {
+                this.keys = new long[Math.max(quads, this.keys.length * 2)];
+            }
 
             for (int quad = 0; quad < quads; quad++)
             {
@@ -205,20 +255,20 @@ public final class MobQuadSorter implements AutoCloseable
 
                 modelView.transformPosition(x / 4F, y / 4F, z / 4F, center);
 
-                distances[quad] = (double) center.x * center.x + (double) center.y * center.y + (double) center.z * center.z;
-                sorted[quad] = quad;
+                /* The bits of a non-negative float grow with the float, so the squared distance sorts as an int; the low half holds
+                 * the inverse of the index, so among equal distances the earlier quad has the larger key. Sorted ascending and read
+                 * from the end: farthest first, and quads at the same distance keep the order the model wrote them in. */
+                float distance = center.x * center.x + center.y * center.y + center.z * center.z;
+
+                this.keys[quad] = (long) Float.floatToIntBits(distance) << 32 | (0xFFFFFFFFL - quad);
             }
 
-            /* Farthest first; quads at the same distance keep the order the model wrote them in */
-            Arrays.sort(sorted, (a, b) ->
-            {
-                int compare = Double.compare(distances[b], distances[a]);
+            Arrays.sort(this.keys, 0, quads);
 
-                return compare != 0 ? compare : Integer.compare(a, b);
-            });
-
-            for (int quad : sorted)
+            for (int i = quads - 1; i >= 0; i--)
             {
+                int quad = (int) (0xFFFFFFFFL - (this.keys[i] & 0xFFFFFFFFL));
+
                 for (int corner = 0; corner < 4; corner++)
                 {
                     this.write(target, quad * 4 + corner);
