@@ -9,7 +9,6 @@ import mchorse.bbs_mod.graphics.window.Window;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.forms.editors.forms.UIForm;
-import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelOutlineOptions;
 import mchorse.bbs_mod.ui.forms.editors.panels.widgets.UIModelPoseEditor;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
@@ -40,8 +39,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public UIToggle armorOpacity;
     public UIColorEffectsEditor colorEffects;
 
-    public UISection outlineSection;
-    public UIModelOutlineOptions outlineOptions;
 
     public UISection shapeKeysSection;
     public UIShapeKeys shapeKeys;
@@ -105,19 +102,14 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
         this.armorOpacity.tooltip(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP);
         this.colorSection = new UISection(UIKeys.FORMS_EDITORS_MODEL_COLORS, this.color, this.armorOpacity);
 
-        /* Section 4: Outline */
-        this.outlineOptions = new UIModelOutlineOptions();
-        this.outlineSection = new UISection(UIKeys.MODEL_OUTLINE_TITLE, this.outlineOptions);
-
-        /* Section 5: Shape Keys */
+        /* Section 4: Shape Keys */
         this.shapeKeys = new UIShapeKeys();
         this.shapeKeysSection = new UISection(UIKeys.SHAPE_KEYS_TITLE, this.shapeKeys);
 
         this.options.add(
             this.modelSection,
             this.poseSection.marginTop(4),
-            this.colorSection.marginTop(4),
-            this.outlineSection.marginTop(4)
+            this.colorSection.marginTop(4)
         );
     }
 
@@ -130,7 +122,6 @@ public class UIModelFormPanel extends UIFormPanel<ModelForm>
     public void startEdit(ModelForm form)
     {
         super.startEdit(form);
-        this.outlineOptions.setForm(form);
         this.colorEffects.setValue(form.colorEffects.get());
         this.colorEffects.removeFromParent();
 

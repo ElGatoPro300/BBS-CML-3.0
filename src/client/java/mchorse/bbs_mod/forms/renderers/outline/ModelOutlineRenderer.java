@@ -96,7 +96,7 @@ public final class ModelOutlineRenderer implements AutoCloseable
 
         this.active = null;
 
-        List<Entry> entries = table != null ? entriesOf(table, opacity) : propertyEntries(form, opacity);
+        List<Entry> entries = table != null ? entriesOf(table, opacity) : List.of();
 
         if (entries.isEmpty())
         {
@@ -140,25 +140,6 @@ public final class ModelOutlineRenderer implements AutoCloseable
         }
 
         return entries;
-    }
-
-    /** The outline properties of a model form (the form scope that the modifier replaces), as an entry; none when it is off. */
-    private static List<Entry> propertyEntries(Form form, float opacity)
-    {
-        if (!(form instanceof ModelForm model) || !model.outline.get())
-        {
-            return List.of();
-        }
-
-        OutlineStyle style = OutlineStyle.of(
-            model.outlineColor.get().getARGBColor(),
-            model.outlineThickness.get(),
-            model.outlineRainbow.get(),
-            model.outlineRainbowSpeed.get(),
-            model.outlineRainbowScale.get()
-        ).withOpacity(opacity);
-
-        return style.isVisible() ? List.of(new Entry(style, null, null, true)) : List.of();
     }
 
     public void captureModel(ModelInstance model, MatrixStack stack, Color color, int light, int overlay, ShapeKeys keys)

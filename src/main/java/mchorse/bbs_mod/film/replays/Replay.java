@@ -7,11 +7,13 @@ import mchorse.bbs_mod.actions.types.item.InventoryActionClip;
 import mchorse.bbs_mod.actions.types.item.WorldItemActionClip;
 import mchorse.bbs_mod.camera.data.Point;
 import mchorse.bbs_mod.camera.values.ValuePoint;
+import mchorse.bbs_mod.data.types.BaseType;
 import mchorse.bbs_mod.film.Film;
 import mchorse.bbs_mod.film.replays.runtime.HandBobbingTimeline;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.modifiers.ModifiersConstants;
+import mchorse.bbs_mod.modifiers.OutlineMigration;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.ModifierStack;
 import mchorse.bbs_mod.settings.values.core.ValueForm;
@@ -66,6 +68,15 @@ public class Replay extends ValueGroup
     private final Map<Integer, List<Clip>> pointActions = new HashMap<>();
     private final List<Clip> rangedActions = new ArrayList<>();
     private final HandBobbingTimeline handBobbing = new HandBobbingTimeline();
+
+    @Override
+    public void fromData(BaseType data)
+    {
+        super.fromData(data);
+
+        /* Old tracks of properties that became modifiers */
+        OutlineMigration.migrateTracks(this.form.get(), this.properties, this.modifierKeyframes);
+    }
 
     public Replay(String id)
     {
