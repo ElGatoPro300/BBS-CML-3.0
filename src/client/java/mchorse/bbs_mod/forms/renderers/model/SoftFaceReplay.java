@@ -58,6 +58,17 @@ final class SoftFaceReplay
 
     static void run(SoftFaceMode mode, boolean flipWinding, Runnable draw)
     {
+        cull(mode == SoftFaceMode.TWO_SIDED, true, flipWinding, draw);
+    }
+
+    /** Only the faces that point away from the camera: what a camera inside a piece sees of it. */
+    static void runBack(boolean flipWinding, Runnable draw)
+    {
+        cull(true, false, flipWinding, draw);
+    }
+
+    private static void cull(boolean back, boolean front, boolean flipWinding, Runnable draw)
+    {
         boolean cullWasEnabled = GL11.glIsEnabled(GL11.GL_CULL_FACE);
         int savedCullFace = GL11.glGetInteger(GL11.GL_CULL_FACE_MODE);
         int savedFrontFace = GL11.glGetInteger(GL11.GL_FRONT_FACE);
@@ -67,14 +78,17 @@ final class SoftFaceReplay
 
         try
         {
-            if (mode == SoftFaceMode.TWO_SIDED)
+            if (back)
             {
                 GL11.glCullFace(GL11.GL_FRONT);
                 draw.run();
             }
 
-            GL11.glCullFace(GL11.GL_BACK);
-            draw.run();
+            if (front)
+            {
+                GL11.glCullFace(GL11.GL_BACK);
+                draw.run();
+            }
         }
         finally
         {

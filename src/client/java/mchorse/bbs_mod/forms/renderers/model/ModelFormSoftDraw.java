@@ -2,16 +2,15 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
-import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -19,12 +18,10 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
-import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
-import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
+import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -57,10 +54,11 @@ import java.util.function.UnaryOperator;
  *     lighting and shadows do not touch it. Opaque limbs go in one entry, soft
  *     limbs one each.</li>
  * </ul>
- * Limbs that are in neither queue stay on the live path. Only cubic models are
+ * Limbs that are in neither queue stay on the live path. Cubic and BOBJ models are
  * deferred: they can be put back into the exact pose of the moment (several
- * forms share one model instance, see {@link ModelPoseSnapshot}). Other model
- * kinds keep drawing live.
+ * forms share one model instance, see {@link ModelPoseSnapshot} and
+ * {@link BobjPoseSnapshot}). A BOBJ is one skinned mesh and goes as one entry
+ * ({@link BobjSoftDraw}). Other model kinds keep drawing live.
  */
 public final class ModelFormSoftDraw
 {
@@ -69,6 +67,9 @@ public final class ModelFormSoftDraw
 
     /** How much nearer than the nearest limb piece the depth stamp sorts, in blocks: enough for the armor of the form to come before it. */
     private static final double STAMP_LEAD = 0.6D;
+
+    /** How far outside the box of a limb the camera still counts as inside it, in blocks. */
+    private static final float INSIDE_MARGIN = 0.02F;
 
     /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
     @FunctionalInterface
@@ -112,6 +113,18 @@ public final class ModelFormSoftDraw
     {
         this.boneLimbs.clear();
 
+        /* A fully transparent form draws nothing: its invisible fragments would still write depth and erase what is
+         * drawn after them. Previews and picking keep the mesh, so the form can still be seen and picked there. */
+        if (!request.ui() && !request.picking() && SoftOpacityPolicy.classify(request.alpha()) == SoftClass.HIDDEN)
+        {
+            return true;
+        }
+
+        if (request.model().model instanceof BOBJModel bobj)
+        {
+            return this.bobjDraw.submit(request, bobj);
+        }
+
         if (!(request.model().model instanceof Model cubic))
         {
             return false;
@@ -154,7 +167,7 @@ public final class ModelFormSoftDraw
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        Replay replay = this.replayOf(request.model(), request.stack(), soft);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
 
@@ -201,7 +214,8 @@ public final class ModelFormSoftDraw
 
         if (softBones.isEmpty() && noshadingSoft.isEmpty() && noshadingOpaque.isEmpty())
         {
-            return false;
+            /* Every bone with geometry is hidden: nothing is drawn, so they do not erase what is behind them either. */
+            return live.isEmpty() && !hidden.isEmpty();
         }
 
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
@@ -219,7 +233,7 @@ public final class ModelFormSoftDraw
         {
             Set<ModelGroup> only = new HashSet<>(noshadingOpaque);
             ModelPoseSnapshot snapshot = pose.restrictVisible(only::contains);
-            Replay replay = this.replayOf(request.model(), request.stack(), false);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
             MeshDraw draw = request.mesh().apply(request.bbsProgram());
 
             /* Opaque no shading limbs first (lower render depth), so the soft ones are drawn over them. */
@@ -233,6 +247,7 @@ public final class ModelFormSoftDraw
     }
 
     /** The centers (eye space) of the soft limb pieces drawn for each bone of the last form submitted, for the armor that dresses it. */
+    private final BobjSoftDraw bobjDraw = new BobjSoftDraw();
     private final Map<String, List<SoftArmorPolicy.LimbPoint>> boneLimbs = new HashMap<>();
 
     /** @return the soft limb pieces of the last submit (every bone), flagged as own for {@code bone}; empty when it was not queued by pieces */
@@ -253,8 +268,12 @@ public final class ModelFormSoftDraw
         return points;
     }
 
-    /** One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance. */
-    private record Unit(ModelGroup bone, int piece, Vector3f position)
+    /**
+     * One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance.
+     *
+     * @param inside whether the camera is inside the box of the limb, which then shows its faces from within
+     */
+    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside)
     {
         private double distance()
         {
@@ -276,7 +295,7 @@ public final class ModelFormSoftDraw
         }
 
         Set<ModelGroup> soft = new HashSet<>(bones);
-        Replay replay = this.replayOf(request.model(), request.stack(), true);
+        SoftReplay stampReplay = SoftReplay.of(request.model(), request.stack(), true);
         List<Unit> units = this.units(request, cubic, bones);
         boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
@@ -293,6 +312,7 @@ public final class ModelFormSoftDraw
 
             ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true, unit.inside());
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
             {
@@ -313,7 +333,7 @@ public final class ModelFormSoftDraw
             /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
             SoftSortKey stampKey = new SoftSortKey(nearest.renderDepth(), SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD), 1);
 
-            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> replay.runStamp(draw)));
+            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> stampReplay.runStamp(draw)));
         }
     }
 
@@ -345,6 +365,7 @@ public final class ModelFormSoftDraw
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
             int count = vao == null ? 0 : vao.getPieceCount();
+            boolean inside = this.cameraInside(eye, boneMatrix, bone);
 
             if (count > 1 && count <= MAX_PIECES_PER_LIMB && count <= budget && boneMatrix != null)
             {
@@ -352,7 +373,7 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f()))));
+                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside));
                 }
 
                 continue;
@@ -363,15 +384,15 @@ public final class ModelFormSoftDraw
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center)));
+                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside));
             }
             else if (frame != null)
             {
-                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position()))));
+                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside));
             }
             else
             {
-                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f())));
+                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside));
             }
         }
 
@@ -387,6 +408,14 @@ public final class ModelFormSoftDraw
     /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */
     private Vector3f geometryCenter(ModelGroup bone)
     {
+        float[] box = this.geometryBox(bone);
+
+        return box == null ? null : new Vector3f((box[0] + box[3]) * 0.5F, (box[1] + box[4]) * 0.5F, (box[2] + box[5]) * 0.5F);
+    }
+
+    /** The box around the cubes of a bone as min x, y, z then max x, y, z, in the units the cubes are drawn in; {@code null} without cubes. */
+    private float[] geometryBox(ModelGroup bone)
+    {
         if (bone.cubes.isEmpty())
         {
             return null;
@@ -401,63 +430,28 @@ public final class ModelFormSoftDraw
             max.max(new Vector3f(cube.origin).add(cube.size).div(16F));
         }
 
-        return min.add(max).mul(0.5F);
+        return new float[] {min.x, min.y, min.z, max.x, max.y, max.z};
     }
 
-    /**
-     * @param soft whether the faces follow the soft policy (back faces first when the setting asks for it);
-     *             otherwise the draw keeps the culling of the model, as the live path does
-     */
-    private Replay replayOf(ModelInstance model, MatrixStack stack, boolean soft)
+    /** Whether the camera is inside the box around the cubes of a bone: from inside, every face of the limb points away from it. */
+    private boolean cameraInside(Matrix4f eye, Matrix4f boneMatrix, ModelGroup bone)
     {
-        boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
-        SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling) : null;
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
+        float[] box = this.geometryBox(bone);
 
-        return new Replay(SoftTextureState.capture(), faces, flip, model.culling);
-    }
-
-    /** What the live path had set when it would have drawn: textures, faces, lightmap and overlay. */
-    private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling)
-    {
-        private void run(MeshDraw mesh)
+        if (box == null || boneMatrix == null)
         {
-            this.prepare();
-
-            /* Only the geometry is drawn once per face pass; the colour effects around it run once. */
-            if (this.faces == null)
-            {
-                mesh.wrap((geometry) -> () -> SoftFaceReplay.runPlain(this.modelCulling, geometry)).run();
-            }
-            else
-            {
-                mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
-            }
+            return false;
         }
 
-        /** The depth-only stamp: no colour, one-sided. */
-        private void runStamp(Runnable mesh)
+        Matrix4f toEye = new Matrix4f(eye).mul(boneMatrix);
+
+        if (Math.abs(toEye.determinant()) < 0.00000001F)
         {
-            this.prepare();
-
-            RenderSystem.colorMask(false, false, false, false);
-
-            try
-            {
-                SoftFaceReplay.run(SoftFaceMode.ONE_SIDED, this.flipWinding, mesh);
-            }
-            finally
-            {
-                RenderSystem.colorMask(true, true, true, true);
-            }
+            return false;
         }
 
-        private void prepare()
-        {
-            this.textures.apply();
+        Vector3f camera = toEye.invert().transformPosition(new Vector3f());
 
-            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
-        }
+        return SoftInside.contains(camera.x, camera.y, camera.z, box, 0, INSIDE_MARGIN);
     }
 }

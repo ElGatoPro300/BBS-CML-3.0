@@ -3,6 +3,7 @@ import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
 import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
+import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 import mchorse.bbs_mod.rendering.soft.SoftSortOrder;
@@ -108,6 +109,13 @@ public class SoftOpacityCheck
         check(SoftFacePolicy.decide(true, false, false) == SoftFaceMode.ONE_SIDED, "Iris with backfaces off ignores culling");
         check(SoftFacePolicy.decide(false, true, false) == SoftFaceMode.TWO_SIDED, "no shaders, culling off shows back faces");
         check(SoftFacePolicy.decide(false, false, true) == SoftFaceMode.ONE_SIDED, "no shaders, culling on");
+        check(SoftFacePolicy.decide(true, false, true, true) == SoftFaceMode.TWO_SIDED && SoftFacePolicy.decide(false, false, true, true) == SoftFaceMode.TWO_SIDED, "a camera inside a one-sided piece sees its faces from within");
+        check(SoftFacePolicy.decide(true, false, true, false) == SoftFaceMode.ONE_SIDED && SoftFacePolicy.decide(true, true, true, true) == SoftFaceMode.TWO_SIDED, "outside, one-sided stays one-sided");
+
+        float[] box = {-1F, 0F, -1F, 1F, 2F, 1F};
+
+        check(SoftInside.contains(0F, 1F, 0F, box, 0, 0F) && !SoftInside.contains(1.5F, 1F, 0F, box, 0, 0F) && SoftInside.contains(1.01F, 1F, 0F, box, 0, 0.02F), "a point is inside the box of a limb, with a margin");
+        check(!SoftInside.contains(0F, 0F, 0F, new float[] {Float.MAX_VALUE, Float.MAX_VALUE, Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE, -Float.MAX_VALUE}, 0, 0.02F), "an empty box contains nothing");
 
         /* Face key: comparable with a model root distance, pulled toward the camera by the bias. */
         double direct = SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 0D);
