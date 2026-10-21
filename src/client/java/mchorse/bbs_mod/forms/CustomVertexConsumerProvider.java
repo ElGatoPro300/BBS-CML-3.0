@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms;
 
+import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 
 import net.minecraft.client.render.RenderLayer;
@@ -76,6 +77,9 @@ public class CustomVertexConsumerProvider extends VertexConsumerProvider.Immedia
     @Override
     public VertexConsumer getBuffer(RenderLayer renderLayer)
     {
+        /* Asking for another layer closes (draws) the buffer of the previous one: what a translucent mob has recorded for it must be written first. */
+        MobQuadSorter.flushActive();
+
         VertexConsumer buffer = super.getBuffer(renderLayer);
 
         if (this.substitute != null)

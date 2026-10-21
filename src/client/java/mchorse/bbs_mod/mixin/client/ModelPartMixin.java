@@ -2,6 +2,7 @@ package mchorse.bbs_mod.mixin.client;
 
 import mchorse.bbs_mod.forms.renderers.mob.MobModelPart;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.VertexConsumer;
@@ -13,8 +14,10 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 import java.util.Map;
 
@@ -77,14 +80,18 @@ public class ModelPartMixin implements MobModelPart
         MobPoseRenderContext.prepare((ModelPart) (Object) this);
     }
 
-    @ModifyArg(
+    /**
+     * The quads of the part go to the buffer of the layer; while a translucent mob is drawn they go to a recorder that
+     * writes them sorted by distance instead (see MobQuadSorter), and a picking draw changes the light to the bone id.
+     */
+    @WrapOperation(
         method = "render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumer;III)V",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart;renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V"),
-        index = 2
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/model/ModelPart;renderCuboids(Lnet/minecraft/client/util/math/MatrixStack$Entry;Lnet/minecraft/client/render/VertexConsumer;III)V")
     )
-    private int bbs$pickBone(int light)
+    private void bbs$renderCuboids(ModelPart part, MatrixStack.Entry entry, VertexConsumer vertices, int light, int overlay, int color, Operation<Void> original)
     {
-        return MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light);
+        original.call(part, entry, MobQuadSorter.intercept(vertices), MobPoseRenderContext.pickingLight((ModelPart) (Object) this, light), overlay, color);
     }
+
 
 }

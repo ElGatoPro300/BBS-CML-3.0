@@ -16,6 +16,7 @@ import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
+import mchorse.bbs_mod.forms.renderers.mob.MobQuadSorter;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
@@ -420,10 +421,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
                 if (translucent)
                 {
-                    /* The layers of a mob are mostly cutouts, which do not blend, and draw both sides of a box: a translucent mob blends and shows its front faces only, as the vanilla ghost rendering does. */
+                    /* The layers of a mob are mostly cutouts, which do not blend: a translucent mob blends, and its faces are sorted back to front (MobQuadSorter) instead of being culled. */
                     RenderSystem.enableBlend();
                     RenderSystem.defaultBlendFunc();
-                    RenderSystem.enableCull();
 
                     if (!draw.depthWrite())
                     {
@@ -476,7 +476,18 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, draw.values(), draw.delta()))
             {
-                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+                if (translucent && picking == null)
+                {
+                    try (MobQuadSorter sorter = MobQuadSorter.begin())
+                    {
+                        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+                        sorter.flush();
+                    }
+                }
+                else
+                {
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+                }
             }
             finally
             {
