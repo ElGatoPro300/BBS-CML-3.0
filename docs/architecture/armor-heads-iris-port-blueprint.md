@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; **A5c ✅ (model block world / item render)**; A6–A7 pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; **A5c ✅ (model block world / item render)**; **A6 ✅ (closure)**; A7 (optional) pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -43,7 +43,7 @@ The armor path of 3.0 is `ModelFormDrawPipeline#renderArmor` → `ActorEntityRen
 | **A3** | **Elytra parity.** From A0: wing pivots, fly progress, glint, Iris ids, placement on non-player bodies. | Medium |
 | **A4** ✅ | **Head slot, items and skulls.** `ModelInstance#getHeadBone`; `rendering.armor.HeadItemSpace` (pure numbers) and its adapter (matrix application and the `ModelTransformationMode.HEAD` mode); `HeadSlotRenderer` for non-armor head items; the skull branch through `SkullBlockEntityRenderer.renderSkull` with the models cached in an instance, the profile layer, and the limb animation progress (the vehicle's when mounted); the BOBJ "zero-size oak button first" workaround; the `Scope` of A2 for the equipped item. | **High** |
 | **A5** | **Model blocks, inventory and slots.** Run the head slot and the armor from A1 to A4 in every target of A0: model block in the world; **inventory, hotbar and slots** (GUI scale, normal matrix, lighting of the GUI, no Iris ids since the GUI is not a world pass, `RenderStateGuard` already in `ModelBlockItemRenderer`); hand and ground; the form editor preview. Decide what each does with empty equipment and with a skull profile that is not loaded yet. | **High** |
-| **A6** | **Interplay and closure.** Head items and armor with a soft or No shading model (live, opaque, documented); picking and the shadow pass (skip, as items do); settings and strings only if a switch is wanted; the in-game checklist; README and roadmap rows. | Medium |
+| **A6** ✅ | **Interplay and closure.** Head items and armor with a soft or No shading model (live, opaque, documented); picking and the shadow pass (skip, as items do); settings and strings only if a switch is wanted; the in-game checklist; README and roadmap rows. | Medium |
 | **A7 (optional)** | **Spyglass on the head.** Port the two helpers and `renderSpyglassOnHead` with the arm pose. Only if wanted. | High |
 
 ## 4. Risks
@@ -156,3 +156,23 @@ Reading the paths showed that after A1–A5b nothing else had to be rebuilt: bot
 The one code change: `ModelBlockItemRenderer#get` now copies the equipment to the form entity right after reading the item NBT, so the first frame already wears it (before, it appeared on the next tick). `compileClientJava` passes.
 
 In-game checks (not run): model block with a trimmed enchanted chestplate, an elytra, a dragon head and a held sword, seen in the world, as an item in the hotbar, in the inventory grid, in hand and dropped; with and without Complementary. Known risks to watch: (1) inventory lighting of armor (it uses entity render types, lit by the host GUI setup); (2) under Iris, a model block already carries a block entity id while the armor scope adds the player entity id (as in 2.2); (3) the form editor preview does not show the block's equipment.
+
+## 14. A6 results (interplay, closure, checklist)
+
+Decisions (no code needed):
+- **Picking:** armor, held items and the head slot are drawn only when `stencilMap == null`, so they are never part of the picking stencil (same as held items).
+- **Shadow pass:** they are **not** skipped. They follow the form: when the form opts out of the shader shadow the whole form (armor included) is skipped, otherwise the armor and the head item cast their shadow like vanilla armor does. Iris ids are not baked in the shadow pass (`IrisEntityArmorContext.isActive`). The dither of the shadow patches applies only to the BBS model shader, so armor (entity shaders) is not dithered.
+- **Soft transparency and No shading:** armor, trims, glint, elytra, held items and head items are always **live and opaque**: they ignore the form opacity and the soft and post-composite queues. A transparent form therefore shows opaque armor. Documented limit; making them follow the opacity would need each of those draws to go through `SoftFlatDraw`, and is not planned.
+- **Settings and strings:** no new setting; the only strings are the A5b ones.
+- **Docs:** the roadmap row for equipment is ✅ and the README index row is updated.
+
+### In-game checklist (A1–A6)
+
+1. Trimmed armor on a model form: trim visible inside and outside, no z-fight; enchanted + trimmed: trim glint follows the trim, base glint on the armor.
+2. With Complementary (or another pack): armor and trims get the pack materials; no tint or id leaks on later entities; no "Pose stack not empty" crash; the elytra too.
+3. Command-equip head items on a model-form entity: zombie/creeper/dragon/piglin head, player head with a profile, pumpkin, a block, a normal item; each follows the head bone, with and without a pack.
+4. Model block editor: Equipment section shows six slots, set a stack in each, undo/redo restores them, they persist after relog and after copying the block as an item.
+5. The model block in the world wears everything from 1 to 3; the same block as an item: hotbar, inventory grid, inventory slots, first-person hand, third-person hand and dropped on the ground, with and without a pack.
+6. Empty equipment draws nothing and costs no error in the log; a player head whose profile is still loading shows the default skin.
+7. Pick a model form in the film editor: armor does not steal the pick.
+8. A form at 50 % opacity (soft) wearing armor: the armor stays opaque (documented limit).

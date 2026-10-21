@@ -200,7 +200,7 @@ flowchart TB
 | 🔳 | Chroma sky | `chromaSky` | Missing |
 | 🔳 | Local lighting + light level | `localLighting`, `lightLevel` | Missing |
 | 🔳 | Hardness | `hardness` | Missing |
-| 🔳 | Equipment: main/off hand + armor slots | item stacks on properties | Missing |
+| ✅ | Equipment: main/off hand + armor slots | item stacks on properties | Present (`ModelProperties` equipment, editor "Equipment" section; not yet verified in game) — see [armor-heads-iris-port-blueprint.md](../architecture/armor-heads-iris-port-blueprint.md) |
 | 🟨 | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Present; parity pass |
 | 🟨 | G / S / R viewport hotkeys | transform gesture | Wired recently; verify |
 | 🔳 | Model-block panel layout preference | `modelBlockPanelLayout` | Missing |
