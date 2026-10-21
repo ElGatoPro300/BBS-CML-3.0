@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**; A1–A7 pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**; A2–A7 pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -38,7 +38,7 @@ The armor path of 3.0 is `ModelFormDrawPipeline#renderArmor` → `ActorEntityRen
 | Phase | Content | Reasoning |
 |---|---|---|
 | **A0** ✅ | **Read-only inventory.** Confirm where each target gets its equipment: world model form, `ModelBlockEntity`, the inventory and hotbar item (`ModelBlockItemRenderer`, `FormRenderType.ITEM_INVENTORY`), hand and ground, the form editor preview (`ui`), and the film actor. Compare `ElytraRenderer` with the 2.2 elytra and the glint code of both armor renderers line by line. Output: a short table in this document with the exact call sites and what each target does when the equipment is empty. No code. | Medium |
-| **A1** | **Trim and glint fidelity (no Iris).** `rendering.armor` constants for the two shells; `ArmorRenderer#renderTrim` draws the outer and inner shell with the scale baked in the vertices; the trim glint is a `VertexConsumers.union` of the trim consumer and the glint layer; base armor keeps its own glint at scale 1. | Medium |
+| **A1** ✅ | **Trim and glint fidelity (no Iris).** `rendering.armor` constants for the two shells; `ArmorRenderer#renderTrim` draws the outer and inner shell with the scale baked in the vertices; the trim glint is a `VertexConsumers.union` of the trim consumer and the glint layer; base armor keeps its own glint at scale 1. | Medium |
 | **A2** | **Iris armor hooks.** `utils.iris.IrisArmorHooks` + `IrisEntityArmorContext` (entity id with the player fallback for stub entities, item id, rendered item id, trim id, block entity id for skulls; scope that restores the previous state), the `isActive` gate (Iris on, rendering the world, not the shadow pass), calls in `ArmorRenderer` (per piece, per trim) and `ElytraRenderer`. | **High** |
 | **A3** | **Elytra parity.** From A0: wing pivots, fly progress, glint, Iris ids, placement on non-player bodies. | Medium |
 | **A4** | **Head slot, items and skulls.** `ModelInstance#getHeadBone`; `rendering.armor.HeadItemSpace` (pure numbers) and its adapter (matrix application and the `ModelTransformationMode.HEAD` mode); `HeadSlotRenderer` for non-armor head items; the skull branch through `SkullBlockEntityRenderer.renderSkull` with the models cached in an instance, the profile layer, and the limb animation progress (the vehicle's when mounted); the BOBJ "zero-size oak button first" workaround; the `Scope` of A2 for the equipped item. | **High** |
@@ -107,3 +107,9 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 | **A5c** | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
 | A6 | Interplay, checklist, docs (unchanged) | Medium |
 | A7 | Spyglass (optional, unchanged) | High |
+
+## 8. A1 results (trim shells and trim glint)
+
+- New pure constants `rendering.armor.ArmorTrimShells` (`OUTER_SCALE` 1.005, `INNER_SCALE` 0.995, `scales()`).
+- `ArmorRenderer#renderTrim` now draws the trim twice (outer then inner shell) with the scale baked in the vertices, and when the stack has a glint the trim consumer is a `VertexConsumers.union` with the armor glint layer, so the trim glint shares the trim vertices. The base armor keeps its own glint at scale 1.
+- No Iris code (that is A2). `compileClientJava` passes. In-game check: a trimmed, enchanted armor piece on a model form shows the trim from inside and outside with no trim/glint z-fight.

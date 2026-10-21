@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
+import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.utils.colors.Color;
 
 import net.minecraft.client.model.ModelPart;
@@ -11,6 +12,7 @@ import net.minecraft.client.render.RenderLayer;
 import net.minecraft.client.render.TexturedRenderLayers;
 import net.minecraft.client.render.VertexConsumer;
 import net.minecraft.client.render.VertexConsumerProvider;
+import net.minecraft.client.render.VertexConsumers;
 import net.minecraft.client.render.entity.model.BipedEntityModel;
 import net.minecraft.client.render.model.BakedModelManager;
 import net.minecraft.client.texture.Sprite;
@@ -81,12 +83,17 @@ public class ArmorRenderer
                 }
 
                 ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
+                boolean hasGlint = itemStack.hasGlint();
+
                 if (trim != null)
                 {
-                    this.renderTrim(part, armorItem.getMaterial(), matrices, vertexConsumers, light, trim, innerModel);
+                    /* The trim glint rides on the trim shells (union) instead of a second scaled
+                     * part draw, which would desync from them and z-fight. The base armor keeps
+                     * its own glint at scale 1. */
+                    this.renderTrim(part, armorItem.getMaterial(), matrices, vertexConsumers, light, trim, innerModel, hasGlint);
                 }
 
-                if (itemStack.hasGlint())
+                if (hasGlint)
                 {
                     this.renderGlint(part, matrices, vertexConsumers, light);
                 }
@@ -129,12 +136,23 @@ public class ArmorRenderer
         part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
     }
 
-    private void renderTrim(ModelPart part, RegistryEntry<ArmorMaterial> material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings)
+    private void renderTrim(ModelPart part, RegistryEntry<ArmorMaterial> material, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light, ArmorTrim trim, boolean leggings, boolean withGlint)
     {
         Sprite sprite = this.armorTrimsAtlas.getSprite(leggings ? trim.getLeggingsModelId(material) : trim.getGenericModelId(material));
-        VertexConsumer vertexConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.getPattern().value().decal())));
+        VertexConsumer trimConsumer = sprite.getTextureSpecificVertexConsumer(vertexConsumers.getBuffer(TexturedRenderLayers.getArmorTrims(trim.getPattern().value().decal())));
+        VertexConsumer vertexConsumer = withGlint
+            ? VertexConsumers.union(trimConsumer, vertexConsumers.getBuffer(RenderLayer.getArmorEntityGlint()))
+            : trimConsumer;
 
-        part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
+        /* The scale is baked into the vertices: the draw is deferred, so a GL polygon offset
+         * set here would not stick until the buffer is flushed. */
+        for (float scale : ArmorTrimShells.scales())
+        {
+            matrices.push();
+            matrices.scale(scale, scale, scale);
+            part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
+            matrices.pop();
+        }
     }
 
     private void renderGlint(ModelPart part, MatrixStack matrices, VertexConsumerProvider vertexConsumers, int light)
