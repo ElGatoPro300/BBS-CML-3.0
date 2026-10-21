@@ -15,6 +15,7 @@ import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
@@ -106,6 +107,8 @@ public final class ModelFormSoftDraw
      */
     public boolean submit(Request request)
     {
+        this.boneLimbs.clear();
+
         if (!(request.model().model instanceof Model cubic))
         {
             return false;
@@ -206,8 +209,8 @@ public final class ModelFormSoftDraw
             pose.restrictVisible(live::contains).during(request.mesh().apply(request.program()).wrap(UnaryOperator.identity()));
         }
 
-        this.submitSoftBones(queues.getQueue(), request, cubic, pose, softBones, request.program());
-        this.submitSoftBones(queues.getPostComposite(), request, cubic, pose, noshadingSoft, request.bbsProgram());
+        this.submitSoftBones(queues.getQueue(), request, cubic, pose, softBones, request.program(), true);
+        this.submitSoftBones(queues.getPostComposite(), request, cubic, pose, noshadingSoft, request.bbsProgram(), false);
 
         if (!noshadingOpaque.isEmpty())
         {
@@ -226,9 +229,35 @@ public final class ModelFormSoftDraw
         return true;
     }
 
+    /** The centers (eye space) of the soft limb pieces drawn for each bone of the last form submitted, for the armor that dresses it. */
+    private final Map<String, List<SoftArmorPolicy.LimbPoint>> boneLimbs = new HashMap<>();
+
+    /** @return the soft limb pieces of the last submit (every bone), flagged as own for {@code bone}; empty when it was not queued by pieces */
+    public List<SoftArmorPolicy.LimbPoint> limbsOf(String bone)
+    {
+        List<SoftArmorPolicy.LimbPoint> points = new ArrayList<>();
+
+        for (Map.Entry<String, List<SoftArmorPolicy.LimbPoint>> entry : this.boneLimbs.entrySet())
+        {
+            boolean own = entry.getKey().equals(bone);
+
+            for (SoftArmorPolicy.LimbPoint point : entry.getValue())
+            {
+                points.add(new SoftArmorPolicy.LimbPoint(point.bone(), point.x(), point.y(), point.z(), own));
+            }
+        }
+
+        return points;
+    }
+
     /** One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance. */
-    private record Unit(ModelGroup bone, int piece, double distance)
-    {}
+    private record Unit(ModelGroup bone, int piece, Vector3f position)
+    {
+        private double distance()
+        {
+            return SoftSortKey.lengthSq(this.position.x, this.position.y, this.position.z);
+        }
+    }
 
     /**
      * One entry per soft unit, sorted by the unit. A limb with several cubes is split into one unit per cube (and
@@ -236,7 +265,7 @@ public final class ModelFormSoftDraw
      * budget (the setting {@code soft_sort_pieces}, so a very detailed model cannot flood the queue) is not spent; otherwise the
      * limb is one unit. With several units the colour leaves depth alone and a depth-only stamp follows the nearest.
      */
-    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program)
+    private void submitSoftBones(SoftDrawQueue queue, Request request, Model cubic, ModelPoseSnapshot pose, List<ModelGroup> bones, Supplier<ShaderProgram> program, boolean trackRanges)
     {
         if (bones.isEmpty())
         {
@@ -253,6 +282,12 @@ public final class ModelFormSoftDraw
         {
             float boneAlpha = SoftOpacityPolicy.effectiveAlpha(request.alpha(), unit.bone().color.a);
             SoftSortKey key = SoftSortKey.of(0D, unit.distance());
+
+            if (trackRanges)
+            {
+                this.boneLimbs.computeIfAbsent(unit.bone().id, (id) -> new ArrayList<>()).add(new SoftArmorPolicy.LimbPoint(unit.bone().id, unit.position().x, unit.position().y, unit.position().z, false));
+            }
+
             ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
 
@@ -312,7 +347,7 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.distance(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f()))));
+                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f()))));
                 }
 
                 continue;
@@ -323,29 +358,25 @@ public final class ModelFormSoftDraw
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.distance(eye, boneMatrix, center)));
+                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center)));
             }
             else if (frame != null)
             {
-                Vector3f position = eye.transformPosition(new Vector3f(frame.position()));
-
-                units.add(new Unit(bone, -1, SoftSortKey.lengthSq(position.x, position.y, position.z)));
+                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position()))));
             }
             else
             {
-                units.add(new Unit(bone, -1, SoftFlatDraw.eyeDistanceSq(request.stack())));
+                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f())));
             }
         }
 
         return units;
     }
 
-    /** Squared eye-space distance of a point given in the space of a limb, moved by the matrix of that limb. */
-    private double distance(Matrix4f eye, Matrix4f boneMatrix, Vector3f point)
+    /** The eye-space position of a point given in the space of a limb, moved by the matrix of that limb. */
+    private Vector3f position(Matrix4f eye, Matrix4f boneMatrix, Vector3f point)
     {
-        Vector3f position = eye.transformPosition(boneMatrix.transformPosition(point));
-
-        return SoftSortKey.lengthSq(position.x, position.y, position.z);
+        return eye.transformPosition(boneMatrix.transformPosition(point));
     }
 
     /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */

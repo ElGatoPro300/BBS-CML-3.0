@@ -16,6 +16,8 @@ import net.minecraft.util.Identifier;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.Collections;
 import java.util.List;
 
@@ -40,6 +42,31 @@ final class SoftArmorPass
      * @param glint whether the stack is enchanted
      */
     static void render(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, List<Surface> surfaces, Sprite trim, boolean glint)
+    {
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        if (SoftArmorDebug.ON)
+        {
+            SoftArmorDebug.log("live pass alpha={} cull(before)={}", alpha, cull);
+        }
+
+        /* The culled layers keep the culling state, they do not switch it on (see SoftArmorDeferred#replay). */
+        RenderSystem.enableCull();
+
+        try
+        {
+            renderLayers(part, matrices, consumers, light, alpha, surfaces, trim, glint);
+        }
+        finally
+        {
+            if (!cull)
+            {
+                RenderSystem.disableCull();
+            }
+        }
+    }
+
+    private static void renderLayers(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, List<Surface> surfaces, Sprite trim, boolean glint)
     {
         boolean depth = SoftArmorPolicy.writesDepth(alpha);
 

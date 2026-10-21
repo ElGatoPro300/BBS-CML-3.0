@@ -33,7 +33,7 @@ public final class ElytraRenderer
     private int lastAge = Integer.MIN_VALUE;
 
     /** @param alpha the opacity of the form; a soft form queues the wings per cube */
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition, float alpha, boolean ui)
+    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
 
@@ -72,7 +72,7 @@ public final class ElytraRenderer
         {
             matrices.translate(0D, 0D, 0.125D);
 
-            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(this.root), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasGlint())))
+            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(this.root), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, limbs, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasGlint())))
             {
                 return;
             }

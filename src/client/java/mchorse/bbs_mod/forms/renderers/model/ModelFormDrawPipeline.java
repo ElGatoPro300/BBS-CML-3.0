@@ -22,6 +22,7 @@ import mchorse.bbs_mod.forms.renderers.outline.ModelOutlineRenderer;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.obj.shapes.ShapeKeys;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
@@ -184,6 +185,7 @@ public final class ModelFormDrawPipeline
 
     private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
+        List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
         if (matrix != null)
@@ -201,11 +203,11 @@ public final class ModelFormDrawPipeline
             {
                 if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
                 {
-                    this.elytra.render(stack, consumers, target, light, transition, color.a, ui);
+                    this.elytra.render(stack, consumers, target, light, transition, color.a, ui, limbs);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a, ui);
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a, ui, limbs);
                 }
                 consumers.draw();
             }

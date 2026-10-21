@@ -25,6 +25,8 @@ import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import org.lwjgl.opengl.GL11;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -40,11 +42,14 @@ import java.util.Map;
  */
 final class SoftArmorDeferred
 {
+    /** How far outside the cube a piece of limb still counts as enclosed, in blocks (two pixels). */
+    private static final float ENCLOSE_MARGIN = 2F / 16F;
+
     private SoftArmorDeferred()
     {}
 
     /** What the draws share: the wearer, the stack the pack ids come from, and how the piece is drawn. */
-    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPass.Surface> surfaces, Sprite trim, ArmorTrim trimData, boolean glint)
+    record Piece(IEntity entity, ItemStack stack, int light, float alpha, boolean ui, List<SoftArmorPolicy.LimbPoint> limbs, List<SoftArmorPass.Surface> surfaces, Sprite trim, ArmorTrim trimData, boolean glint)
     {}
 
     /** One cube of one part with the matrices it is drawn with in one layer. */
@@ -52,7 +57,7 @@ final class SoftArmorDeferred
     {}
 
     /** The eye distance of the center of a cube and the half of its largest side, in eye units. */
-    private record Extent(double distance, double halfSize)
+    private record Extent(double distance, double halfSize, double halfFull, double enclosedMinSq, double enclosedMaxSq, double[] othersSq)
     {}
 
     /** @return whether the piece was queued and must not be drawn live */
@@ -66,7 +71,7 @@ final class SoftArmorDeferred
         {
             if (hasLayer(layer, piece))
             {
-                layers.put(layer, collect(parts, matrices, layer, layer == SoftArmorPolicy.Layer.BASE_FRONT ? extents : null));
+                layers.put(layer, collect(parts, matrices, layer, layer == SoftArmorPolicy.Layer.BASE_FRONT ? extents : null, piece.limbs()));
             }
         }
 
@@ -78,6 +83,23 @@ final class SoftArmorDeferred
 
         boolean queued = false;
 
+        if (SoftArmorDebug.ON)
+        {
+            StringBuilder units = new StringBuilder();
+
+            for (SoftArmorPolicy.LimbPoint limb : piece.limbs())
+            {
+                units.append(limb.bone()).append(limb.own() ? "*" : "").append('=').append(String.format("%.3f", limb.distanceSq())).append(' ');
+            }
+
+            SoftArmorDebug.log("limb pieces (squared eye distance, * = the bone of this armor): {}", units);
+        }
+
+        if (SoftArmorDebug.ON)
+        {
+            SoftArmorDebug.log("queue piece wearer={} item={} alpha={} ui={} cubes={} layers={}", System.identityHashCode(piece.entity()), piece.stack().getItem(), piece.alpha(), piece.ui(), extents.size(), layers.keySet());
+        }
+
         for (Map.Entry<SoftArmorPolicy.Layer, List<Cube>> entry : layers.entrySet())
         {
             SoftArmorPolicy.Layer layer = entry.getKey();
@@ -85,9 +107,17 @@ final class SoftArmorDeferred
             for (Cube cube : entry.getValue())
             {
                 Extent extent = extents.get(cube.id());
-                double distance = SoftArmorPolicy.sortDistance(layer, extent.distance(), extent.halfSize());
-                SoftSortKey key = SoftSortKey.of(0D, distance * distance).withTieBreak(layer.tieBreak());
+                boolean enclosing = !Double.isNaN(extent.enclosedMinSq());
+                double distanceSq = SoftArmorPolicy.layerKeySq(layer, extent.distance(), extent.halfSize(), extent.halfFull(), extent.enclosedMinSq(), extent.enclosedMaxSq(), extent.othersSq());
+                SoftSortKey key = SoftSortKey.of(0D, distanceSq).withTieBreak(SoftArmorPolicy.layerTieBreak(layer, enclosing));
                 boolean writes = depthWrite && layer != SoftArmorPolicy.Layer.GLINT;
+
+                if (SoftArmorDebug.ON && layer == SoftArmorPolicy.Layer.BASE_FRONT)
+                {
+                    SoftArmorDebug.log("cube {} center={} halfFull={} enclosed=[{}, {}] others={} -> far={} near={}", cube.id(), String.format("%.3f", extent.distance()), String.format("%.3f", extent.halfFull()),
+                        extent.enclosedMinSq(), extent.enclosedMaxSq(), extent.othersSq().length,
+                        SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_BACK, extent.distance(), extent.halfSize(), extent.halfFull(), extent.enclosedMinSq(), extent.enclosedMaxSq(), extent.othersSq()), distanceSq);
+                }
 
                 queued |= SoftFlatDraw.tryDefer(piece.alpha(), piece.ui(), false, writes, key, () -> replay(layer, cube, piece, depthWrite));
             }
@@ -107,7 +137,7 @@ final class SoftArmorDeferred
     }
 
     /** The cubes of the parts at the scale of a layer; for the near base also their extents in the eye space. */
-    private static List<Cube> collect(List<ModelPart> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents)
+    private static List<Cube> collect(List<ModelPart> parts, MatrixStack matrices, SoftArmorPolicy.Layer layer, Map<String, Extent> extents, List<SoftArmorPolicy.LimbPoint> limbs)
     {
         List<Cube> cubes = new ArrayList<>();
         Matrix4f eye = new Matrix4f(RenderSystem.getModelViewMatrix());
@@ -126,7 +156,7 @@ final class SoftArmorDeferred
 
                 if (extents != null)
                 {
-                    extents.put(id, extent(new Matrix4f(eye).mul(entry.getPositionMatrix()), cuboid));
+                    extents.put(id, extent(new Matrix4f(eye).mul(entry.getPositionMatrix()), cuboid, limbs));
                 }
             });
             matrices.pop();
@@ -135,15 +165,45 @@ final class SoftArmorDeferred
         return cubes;
     }
 
-    private static Extent extent(Matrix4f toEye, ModelPart.Cuboid cuboid)
+    private static Extent extent(Matrix4f toEye, ModelPart.Cuboid cuboid, List<SoftArmorPolicy.LimbPoint> limbs)
     {
-        float hx = (cuboid.maxX - cuboid.minX) / 32F;
-        float hy = (cuboid.maxY - cuboid.minY) / 32F;
-        float hz = (cuboid.maxZ - cuboid.minZ) / 32F;
         Vector3f center = toEye.transformPosition(new Vector3f((cuboid.minX + cuboid.maxX) / 32F, (cuboid.minY + cuboid.maxY) / 32F, (cuboid.minZ + cuboid.maxZ) / 32F));
-        double half = Math.max(toEye.transformDirection(new Vector3f(hx, 0F, 0F)).length(), Math.max(toEye.transformDirection(new Vector3f(0F, hy, 0F)).length(), toEye.transformDirection(new Vector3f(0F, 0F, hz)).length()));
+        double distance = Math.sqrt(SoftSortKey.lengthSq(center.x, center.y, center.z));
+        Vector3f ray = distance > 0.000001D ? new Vector3f(center).div((float) distance) : new Vector3f(0F, 0F, -1F);
+        double half = 0D;
 
-        return new Extent(Math.sqrt(SoftSortKey.lengthSq(center.x, center.y, center.z)), half);
+        half += Math.abs(toEye.transformDirection(new Vector3f((cuboid.maxX - cuboid.minX) / 32F, 0F, 0F)).dot(ray));
+        half += Math.abs(toEye.transformDirection(new Vector3f(0F, (cuboid.maxY - cuboid.minY) / 32F, 0F)).dot(ray));
+        half += Math.abs(toEye.transformDirection(new Vector3f(0F, 0F, (cuboid.maxZ - cuboid.minZ) / 32F)).dot(ray));
+
+        /* The limb pieces, of any bone, that are inside the cube (a margin of two pixels): the armor encloses them. The armor attaches to
+         * bones of its own (anchors without cubes), so the limb it dresses is found by where it is, not by the name of its bone. */
+        Matrix4f toCube = new Matrix4f(toEye).invert();
+        double min = Double.NaN;
+        double max = Double.NaN;
+        List<Double> others = new ArrayList<>();
+
+        for (SoftArmorPolicy.LimbPoint limb : limbs)
+        {
+            Vector3f local = toCube.transformPosition(new Vector3f((float) limb.x(), (float) limb.y(), (float) limb.z()));
+
+            if (local.x >= cuboid.minX / 16F - ENCLOSE_MARGIN && local.x <= cuboid.maxX / 16F + ENCLOSE_MARGIN
+                && local.y >= cuboid.minY / 16F - ENCLOSE_MARGIN && local.y <= cuboid.maxY / 16F + ENCLOSE_MARGIN
+                && local.z >= cuboid.minZ / 16F - ENCLOSE_MARGIN && local.z <= cuboid.maxZ / 16F + ENCLOSE_MARGIN)
+            {
+                double sq = limb.distanceSq();
+
+                min = Double.isNaN(min) ? sq : Math.min(min, sq);
+                max = Double.isNaN(max) ? sq : Math.max(max, sq);
+            }
+            else
+            {
+                others.add(limb.distanceSq());
+            }
+        }
+
+        /* Half of the half extent: the middle of the far half and of the near half, not their outer edge. */
+        return new Extent(distance, half * 0.5D, half, min, max, others.stream().mapToDouble(Double::doubleValue).toArray());
     }
 
     /** Draws one layer of one cube when the queue is flushed. */
@@ -157,6 +217,15 @@ final class SoftArmorDeferred
 
         try (RenderStateGuard guard = new RenderStateGuard(); IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(piece.entity(), piece.stack()))
         {
+            if (SoftArmorDebug.ON)
+            {
+                SoftArmorDebug.log("replay layer={} cube={} item={} alpha={} cull(before)={} depthMask={}", layer, cube.id(), piece.stack().getItem(), piece.alpha(), GL11.glIsEnabled(GL11.GL_CULL_FACE), GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK));
+            }
+
+            /* The culled layers (RenderPhase.ENABLE_CULLING) do not switch culling on, they only keep it: with the model
+             * culling off the far and the near layer would each draw both faces, doubling every face. */
+            RenderSystem.enableCull();
+
             if (!piece.ui())
             {
                 BBSRendering.setupMatchingWorldDiffuseLighting();

@@ -34,6 +34,28 @@ public class SoftArmorCheck
         check(SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_BACK, 10D, 1D) > 10D && SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 1D) < 10D, "far faces sort behind the center, near faces in front");
         check(SoftArmorPolicy.sortDistance(SoftArmorPolicy.Layer.BASE_FRONT, 0.5D, 1D) == 0D, "the distance never goes negative");
 
+        double nan = Double.NaN;
+        double[] none = new double[0];
+
+        check(SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 2D, 4D, nan, nan, none) == 64D && SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_BACK, 10D, 2D, 4D, nan, nan, none) == 144D, "own geometry when nothing is enclosed");
+        check(SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_BACK, 10D, 2D, 4D, 90D, 110D, none) == 144D && SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_BACK, 10D, 2D, 4D, 90D, 200D, none) == 200D, "far faces stay behind the farthest enclosed piece");
+        check(SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 2D, 4D, 90D, 110D, none) == 64D && SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 2D, 4D, 40D, 110D, none) == 40D, "near faces stay in front of the nearest enclosed piece");
+
+        /* A piece of another bone at squared distance 100 (10) lies inside the span 6..14 of the cube: the armor takes the order its limb (at 110, farther) has with it, so it stays behind it. */
+        double near = SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 2D, 4D, 110D, 110D, new double[] {100D});
+
+        check(near > 100D, "an ambiguous neighbor is ordered like the limb orders it (limb behind it)");
+
+        /* Same neighbor but the limb is in front of it (at 90): the armor stays in front of it. */
+        double front = SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_BACK, 10D, 2D, 4D, 90D, 90D, new double[] {100D});
+
+        check(front < 100D, "an ambiguous neighbor is ordered like the limb orders it (limb in front)");
+
+        /* A neighbor outside the span (squared distance 400) does not matter: the geometry of the armor decides. */
+        check(SoftArmorPolicy.layerKeySq(SoftArmorPolicy.Layer.BASE_FRONT, 10D, 2D, 4D, 90D, 110D, new double[] {400D}) == 64D, "a neighbor outside the span is ignored");
+        check(SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.TRIM_INNER, true) < 0 && SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.BASE_FRONT, true) > 1 && SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.BASE_FRONT, false) == SoftArmorPolicy.Layer.BASE_FRONT.tieBreak(), "tie-breaks bracket the limb draws only when enclosing");
+        check(!SoftArmorPolicy.MODEL_WINDING_FLIPPED && SoftArmorPolicy.Layer.BASE_BACK.reversesWinding() && !SoftArmorPolicy.Layer.BASE_FRONT.reversesWinding() && SoftArmorPolicy.Layer.TRIM_INNER.reversesWinding() && !SoftArmorPolicy.Layer.TRIM_OUTER.reversesWinding(), "only the far layers are written backwards");
+
         if (failures > 0)
         {
             System.exit(1);

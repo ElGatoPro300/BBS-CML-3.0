@@ -18,9 +18,12 @@ public final class SoftArmorPolicy
 
     /**
      * Whether the winding of the model quads, under the matrices the armor is drawn with, makes the faces that
-     * look away from the viewer the ones a culled layer keeps. Found in game: true.
+     * look away from the viewer the ones a culled layer keeps. False: a culled layer keeps the faces that look at
+     * the viewer, as for any model. (It was set to true on a wrong reading of a screenshot: with it the "near" layers
+     * drew the far faces and the other way round, which hid the trims as soon as the armor wrote depth and drew the
+     * opposite faces of the armor over the limbs.)
      */
-    public static final boolean MODEL_WINDING_FLIPPED = true;
+    public static final boolean MODEL_WINDING_FLIPPED = false;
 
     /** The faces of a surface that a soft draw keeps: the ones toward the viewer, or the ones away from it. */
     public enum Faces
@@ -87,6 +90,86 @@ public final class SoftArmorPolicy
         {
             return this.ordinal();
         }
+    }
+
+    /**
+     * The center of one piece of a soft limb of the form, in eye space.
+     *
+     * @param bone the bone the piece belongs to
+     * @param own  whether that is the bone the armor dresses
+     */
+    public record LimbPoint(String bone, double x, double y, double z, boolean own)
+    {
+        public double distanceSq()
+        {
+            return x * x + y * y + z * z;
+        }
+    }
+
+    /**
+     * The squared distance a layer of an armor cube sorts at. The cube sorts by its own geometry, the distance of its
+     * center. Where the center of another limb piece lies inside the depth span of the cube the order is a guess
+     * (adjacent boxes of different sizes, like a chest under a head), and there the armor takes the order the limb it
+     * dresses has with that piece, which the limb sorting gets right. Outside that span, and for an armor that does
+     * not enclose any piece of its limb (a pauldron over the shoulder), the geometry of the armor decides. At the
+     * end the far faces are kept behind the farthest piece of its own limb inside the cube and the near faces in
+     * front of the nearest.
+     *
+     * @param halfFull      half of the extent of the cube along the view ray
+     * @param enclosedMinSq the smallest squared distance of the pieces of its own limb inside the cube, NaN when none
+     * @param enclosedMaxSq the largest
+     * @param othersSq      the squared distances of the pieces of the other bones
+     */
+    public static double layerKeySq(Layer layer, double centerDistance, double halfSize, double halfFull, double enclosedMinSq, double enclosedMaxSq, double[] othersSq)
+    {
+        double distance = sortDistance(layer, centerDistance, halfSize);
+        double own = distance * distance;
+
+        if (Double.isNaN(enclosedMinSq) || Double.isNaN(enclosedMaxSq))
+        {
+            return own;
+        }
+
+        double limb = layer.isFar() ? enclosedMaxSq : enclosedMinSq;
+        double spanLo = Math.max(0D, centerDistance - halfFull);
+        double spanHi = centerDistance + halfFull;
+        double lo = Double.NEGATIVE_INFINITY;
+        double hi = Double.POSITIVE_INFINITY;
+
+        spanLo *= spanLo;
+        spanHi *= spanHi;
+
+        for (double other : othersSq)
+        {
+            if (other <= spanLo || other >= spanHi)
+            {
+                continue;
+            }
+
+            if (limb > other)
+            {
+                lo = Math.max(lo, Math.nextUp(other));
+            }
+            else if (limb < other)
+            {
+                hi = Math.min(hi, Math.nextDown(other));
+            }
+        }
+
+        double key = lo > hi ? limb : Math.min(Math.max(own, lo), hi);
+
+        return layer.isFar() ? Math.max(key, enclosedMaxSq) : Math.min(key, enclosedMinSq);
+    }
+
+    /** The tie-break of a layer: behind (negative) or in front of (positive) the limb draws at the same distance when it encloses some. */
+    public static int layerTieBreak(Layer layer, boolean enclosing)
+    {
+        if (!enclosing)
+        {
+            return layer.tieBreak();
+        }
+
+        return layer.isFar() ? layer.tieBreak() - 10 : layer.tieBreak() + 10;
     }
 
     /**
