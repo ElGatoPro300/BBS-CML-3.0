@@ -403,3 +403,13 @@ The glint of section 25 under a pack covered the whole cube. A mask by texture n
 - Without a pack nothing changes (the masking shader of section 18).
 
 Limits: the cache is not cleared on a resource reload (restart or call `ArmorGlintMesh.clear()` after changing armor textures); the live (non-queued) pass under a pack still draws the whole cube. To confirm in game with a pack: the glint only over the armor texture, continuous across faces, and no glint where the texture is transparent.
+
+## 27. Plan: "apply transparency to armor" toggles (form and limb)
+
+**Goal.** Let the armor ignore the opacity of the form again (an invisibility-like effect), as before section 12. A toggle under the color picker of the form (property, like `noshadingOpacity`) and one under the color picker of each limb (a flag in `PoseTransform` with pose keyframes: a boolean that holds/jumps like the No shading flag). **Default: off**, so the armor stays opaque unless asked, as in earlier versions (soft armor then needs the toggle; existing forms and trails with soft armor keep an opaque armor until it is switched on).
+
+**Rules proposed.** The armor is soft when the form toggle or the toggle of the limb it is anchored to is on; its alpha is the form alpha times the color alpha of that limb (the same effective alpha the limb classification uses); with both off the armor draws live and opaque. Trail copies inherit the form property.
+
+**Phases.** (1) Form property and its use in the armor and elytra draw, plus the toggle and its strings in the 22 languages; (2) the limb flag in `PoseTransform` (copy, add, lerp, equals, serialization, keyframes) and its toggle in the pose editor; (3) resolving the limb of each armor slot.
+
+**Open point (phase 3): which limb an armor dresses.** The armor slots are attached to bones of their own (anchors without cubes, see section 24), so the limb has to be derived. The rule considered is the nearest ancestor-or-self of the anchor group with cubes or meshes. The trace prints it for the model in use: start the game with the debug variable and read the lines `anchor type=... group=... found=... chain=... nearest limb with geometry=...` (one line per armor slot, at the start of the log). If the anchors do not hang from the limbs (`nearest limb` is `none`), the geometric enclosure of section 24 is the fallback.

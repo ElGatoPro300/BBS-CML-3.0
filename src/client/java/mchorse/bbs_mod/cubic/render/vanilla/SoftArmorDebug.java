@@ -9,9 +9,9 @@ import org.slf4j.Logger;
  * {@code -Dbbs.softArmorDebug=true} or with the environment variable {@code BBS_SOFT_ARMOR_DEBUG} set to anything. It logs every piece queued (so a piece submitted twice for the same wearer in one
  * flush shows up) and every entry replayed with the GL state it runs under. Capped, so it cannot flood the log.
  */
-final class SoftArmorDebug
+public final class SoftArmorDebug
 {
-    static final boolean ON = Boolean.getBoolean("bbs.softArmorDebug") || System.getenv("BBS_SOFT_ARMOR_DEBUG") != null;
+    public static final boolean ON = Boolean.getBoolean("bbs.softArmorDebug") || System.getenv("BBS_SOFT_ARMOR_DEBUG") != null;
 
     private static final Logger LOGGER = LogUtils.getLogger();
     private static final int MAX_LINES = 4000;
@@ -20,7 +20,7 @@ final class SoftArmorDebug
     private SoftArmorDebug()
     {}
 
-    static void log(String message, Object... arguments)
+    public static void log(String message, Object... arguments)
     {
         if (!ON || lines >= MAX_LINES)
         {

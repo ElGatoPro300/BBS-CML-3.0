@@ -6,12 +6,15 @@ import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
+import mchorse.bbs_mod.cubic.data.model.Model;
+import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.cubic.ik.ModelIKDebug;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.physics.ModelPhysicsDebug;
 import mchorse.bbs_mod.cubic.render.vanilla.ElytraRenderer;
+import mchorse.bbs_mod.cubic.render.vanilla.SoftArmorDebug;
 import mchorse.bbs_mod.effects.color.ColorEffects;
 import mchorse.bbs_mod.effects.color.render.ModelSurfaceColorPass;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
@@ -157,6 +160,11 @@ public final class ModelFormDrawPipeline
             this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, overlay, light);
             this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, overlay, light);
 
+            if (SoftArmorDebug.ON)
+            {
+                this.logAnchors(model);
+            }
+
             for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
             {
                 this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
@@ -181,6 +189,45 @@ public final class ModelFormDrawPipeline
     public void captureMatrices(ModelInstance model)
     {
         model.captureMatrices(this.bones);
+    }
+
+    /** The bone each armor slot is attached to, its ancestors and the nearest one with geometry: the limb the armor dresses. */
+    private void logAnchors(ModelInstance model)
+    {
+        if (!(model.model instanceof Model cubic))
+        {
+            return;
+        }
+
+        for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
+        {
+            ModelGroup anchor = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(entry.getValue().group))
+                {
+                    anchor = group;
+                }
+            }
+
+            StringBuilder chain = new StringBuilder();
+            String limb = "none";
+
+            for (ModelGroup group = anchor; group != null; group = group.parent)
+            {
+                boolean geometry = !group.cubes.isEmpty() || !group.meshes.isEmpty();
+
+                chain.append(group.id).append(geometry ? "(geometry)" : "").append(" < ");
+
+                if (geometry && limb.equals("none"))
+                {
+                    limb = group.id;
+                }
+            }
+
+            SoftArmorDebug.log("anchor type={} group={} found={} chain={} nearest limb with geometry={}", entry.getKey(), entry.getValue().group, anchor != null, chain, limb);
+        }
     }
 
     private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
