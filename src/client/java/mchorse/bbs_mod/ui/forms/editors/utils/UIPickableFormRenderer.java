@@ -12,6 +12,7 @@ import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.forms.editors.UIFormEditor;
 import mchorse.bbs_mod.ui.framework.UIBaseMenu;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.input.drag.TransformGesture;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.Gizmo;
@@ -313,7 +314,9 @@ public class UIPickableFormRenderer extends UIFormRenderer implements GizmoViewp
     {
         super.update();
 
-        if (this.update && this.form != null)
+        TransformGesture gesture = Gizmo.INSTANCE.getTrackedGesture();
+
+        if (this.update && this.form != null && (gesture == null || !gesture.isEditing()))
         {
             this.form.update(this.entity);
         }

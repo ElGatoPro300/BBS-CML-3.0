@@ -43,6 +43,8 @@ public class UISelectorsOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.SELECTORS_TITLE);
 
+        this.resizable(300, 200);
+
         this.selectors = new UISelectorList((l) -> this.setSelector(l.get(0), false));
         this.selectors.setList(BBSModClient.getSelectors().selectors);
         this.selectors.update();

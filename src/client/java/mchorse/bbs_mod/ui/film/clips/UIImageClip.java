@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film.clips;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.graphics.texture.Texture;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -12,7 +13,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
-import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.film.clips.widgets.OverlayPropertyBinding;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIOverlayTransform;
 import mchorse.bbs_mod.ui.film.gizmo.ImageOverlayPlaceable;
@@ -111,8 +111,8 @@ public class UIImageClip extends UIClip<ImageClip>
 
                     if (tex != null && tex.width > 0 && tex.height > 0)
                     {
-                        int canvasW = UISubtitleRenderer.getCanvasWidth();
-                        int canvasH = UISubtitleRenderer.getCanvasHeight();
+                        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+                        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
                         double[] fit = ImageOverlayPlaceable.computeFit75(tex.width, tex.height, canvasW, canvasH);
 
                         this.writeDouble(this.clip.width, this.clip.uniform.width, fit[0]);
@@ -455,14 +455,8 @@ public class UIImageClip extends UIClip<ImageClip>
             return;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         double widthPercent = ((double) texture.width / (double) canvasW) * 100D;
         double heightPercent = ((double) texture.height / (double) canvasH) * 100D;
@@ -486,14 +480,8 @@ public class UIImageClip extends UIClip<ImageClip>
             return width;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         return width * ((double) canvasW / (double) canvasH) * ((double) texture.height / (double) texture.width);
     }
@@ -512,14 +500,8 @@ public class UIImageClip extends UIClip<ImageClip>
             return height;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         return height * ((double) canvasH / (double) canvasW) * ((double) texture.width / (double) texture.height);
     }

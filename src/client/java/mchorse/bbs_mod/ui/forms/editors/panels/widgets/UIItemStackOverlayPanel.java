@@ -52,6 +52,8 @@ public class UIItemStackOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.ACTIONS_ITEM_STACK);
 
+        this.resizable(320, 240);
+
         this.callback = callback;
         this.stack = stack.copy();
         this.name = new UITextbox(1000, (v) ->

@@ -17,6 +17,8 @@ public class UIFormEditorGizmoToolbarOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FORMS_EDITOR_GIZMO_TOOLBAR_TITLE);
 
+        this.resizable(300, 220);
+
         UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(
             BBSSettings.editorFormGizmoToolbar,
             FormEditorGizmoToolbarButtons::getIcon,

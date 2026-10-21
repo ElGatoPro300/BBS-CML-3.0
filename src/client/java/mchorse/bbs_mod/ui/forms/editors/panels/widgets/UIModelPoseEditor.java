@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.ui.forms.editors.panels.widgets;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.values.IValueListener;
 import mchorse.bbs_mod.settings.values.core.ValuePose;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -61,4 +62,12 @@ public class UIModelPoseEditor extends UIPoseEditor
         super.setLighting(transform, value);
         this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
+    @Override
+    protected void setTexture(PoseTransform transform, Link texture, boolean children)
+    {
+        this.valuePose.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        super.setTexture(transform, texture, children);
+        this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
+
 }

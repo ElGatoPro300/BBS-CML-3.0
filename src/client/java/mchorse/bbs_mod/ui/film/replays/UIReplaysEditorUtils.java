@@ -658,6 +658,27 @@ public class UIReplaysEditorUtils
             return;
         }
 
+        Set<String> modifiedBones = new HashSet<>();
+
+        for (Keyframe<Pose> keyframe : selectedKeyframes)
+        {
+            Pose pose = keyframe.getValue();
+
+            if (pose != null)
+            {
+                pose.transforms.forEach((bone, transform) ->
+                {
+                    if (transform != null && !transform.isDefault())
+                    {
+                        modifiedBones.add(bone);
+                    }
+                });
+            }
+        }
+
+        /* Keep neutral frames for animated bones so returns to the default pose survive conversion. */
+        bones.removeIf(bone -> !modifiedBones.contains(bone));
+
         for (Keyframe<Pose> keyframe : selectedKeyframes)
         {
             Pose pose = keyframe.getValue();
@@ -679,7 +700,7 @@ public class UIReplaysEditorUtils
                     continue;
                 }
 
-                PoseTransform transform = pose.get(bone);
+                PoseTransform transform = pose.transforms.get(bone);
                 PoseTransform copy = transform == null ? new PoseTransform() : (PoseTransform) transform.copy();
                 int index = limbChannel.insert(tick, copy);
                 Keyframe<PoseTransform> limbKf = limbChannel.get(index);

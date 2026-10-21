@@ -57,15 +57,6 @@ public class UIScrollView extends UIElement implements IViewport
     @Override
     public void unapply(IViewportStack stack)
     {
-        if (this.scroll.direction == ScrollDirection.VERTICAL)
-        {
-            stack.shiftY((int) -this.scroll.getScroll());
-        }
-        else
-        {
-            stack.shiftX((int) -this.scroll.getScroll());
-        }
-
         stack.popViewport();
     }
 
