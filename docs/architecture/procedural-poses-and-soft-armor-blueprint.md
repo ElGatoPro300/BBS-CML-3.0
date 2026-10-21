@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; track S and S0–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; S1–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -63,7 +63,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 
 | Phase | Content | Reasoning |
 |---|---|---|
-| **S0** | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
+| **S0** ✅ | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
 | **S1** | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
 | **S2** | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
@@ -164,3 +164,38 @@ The procedural animator writes the arms first; the form then applies its pose ke
 4. Left-handed actor, off-hand use, and a film replay with stored use actions (the pose follows the stored action, not the held item).
 5. A pose keyframe on an arm still layers over the item pose; sneaking, riding, swimming and elytra are unchanged.
 6. Settings: the option shows under the recording category in every language (az_az and he_il need native review).
+
+## 10. S0 results (read-only study of the 1.21.1 classes; no experiment could be run in game)
+
+Read with `javap` on the yarn-mapped client jar of this project.
+
+### 10.1 Render layers
+
+| Layer | Program | Transparency | Cull | Depth test | Depth write | Notes |
+|---|---|---|---|---|---|---|
+| `getArmorCutoutNoCull(texture)` (armor base) | armor cutout no cull | **none** (blend off) | disabled | less-or-equal (the decal variant: equal) | yes | lightmap, overlay, Z view offset layering. **Alpha is ignored** (cutout) |
+| `TexturedRenderLayers.getArmorTrims(decal)` (trim, on the `armor_trims` atlas) | same program | none | disabled | less-or-equal; decal: equal | yes | built by the same `createArmorCutoutNoCull` with the atlas texture |
+| `getArmorEntityGlint()` | armor entity glint | `GLINT_TRANSPARENCY` (additive) | disabled | **equal** | **no** (color mask only) | texturing = entity glint, Z view offset |
+| `getEntityTranslucent(texture)` / `getEntityTranslucentCull(texture)` | entity translucent | translucent | disabled / **enabled** | less-or-equal | yes by default | the layers to use for soft armor and trims; both honor vertex alpha |
+
+Consequences:
+- Soft armor and trims must leave the cutout layers for `getEntityTranslucentCull` (trims on the atlas id, with the sprite UV consumer as today) and `getEntityTranslucent` (armor base, both faces).
+- The glint is **additive and depth-equal with no depth write**: confirmed that a soft armor (which writes no depth) cannot use it. The decision stands: a custom glint layer with depth test less-or-equal.
+- **All of this can be built with public API**: `RenderLayer.of(name, format, drawMode, bufferSize, MultiPhaseParameters)` and the `MultiPhaseParameters` builder are public, and the phases it needs (`ARMOR_ENTITY_GLINT_PROGRAM`, `GLINT_TRANSPARENCY`, `COLOR_MASK`, `LEQUAL_DEPTH_TEST`, `ENTITY_GLINT_TEXTURING`, `VIEW_OFFSET_Z_LAYERING`, `ENABLE_CULLING`) are public static fields. **No accessor or mixin is needed for the layers.** The custom layer reuses the vanilla program object, so Iris still picks its program for it; whether Iris treats a layer with a different name differently (glint handling by name) is unverified and is checked in game in S2.
+
+### 10.2 Per-cube sorting
+
+`ModelPart#forEachCuboid(MatrixStack, CuboidConsumer)` is public and hands each cuboid with its matrix entry and path; `ModelPart.Cuboid` exposes `minX..maxZ` and a public `renderCuboid(entry, consumer, light, overlay, r, g, b, a)`. So each cube can be collected, given a center (from its bounds and matrix) and drawn alone **without a mixin or a clone**. Cube counts: head armor 2 (head and hat), the others 1 per limb part.
+
+### 10.3 Sort bone per slot
+
+`ModelInstance.armorSlots` maps `ArmorType` to an `ArmorSlot` whose `group` names the bone that carries the piece (the same group `renderArmor` multiplies by). The sort key of a piece is the eye distance of its cube center transformed by that bone matrix (`MatrixCache`), the same measure the limb sorting uses. The elytra and the head slot use the chest and head groups. Held items use the item slot groups.
+
+### 10.4 Go / no-go
+
+**Go for option A**, with these items that only the game can settle, to be checked at the start of S2 behind a debug toggle:
+1. The winding of the armor `ModelPart` quads under the BBS matrix (`Rx(180)`, negative scales): which of the two shells' faces survive with culling on decides whether the reversed-winding wrapper goes on the inner or on the outer shell.
+2. That Sodium and Iris keep the cull flag of the translucent layers.
+3. That a glint layer with a different name still gets the Iris armor glint program.
+
+If 1 or 2 fail, the fallbacks of section 3.2 apply (outer shell only, culled).
