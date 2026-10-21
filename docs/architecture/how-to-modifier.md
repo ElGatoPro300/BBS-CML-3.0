@@ -396,6 +396,28 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ---
 
+## Turning a form property into a modifier (migration pattern)
+
+The Outline modifier replaced six properties of `ModelForm`; its migration is the reference
+([outline-modifier-blueprint.md](outline-modifier-blueprint.md) section 6, `OutlineMigration`). Steps for another property:
+
+1. **Keep the old keys readable, not declared.** Remove the `Value`s from the form, but read the raw data of the form in
+   `Form#fromData` (after the `FormPropertyAliases` step, which only renames) and call your migration with it.
+2. **Static values:** build the modifier from what the data holds (old defaults for what is missing) with a **fixed instance id**
+   (`legacy_<name>`), keep the found keys in `Form#legacy`, and add the modifier only when the property was active and no modifier
+   with that id exists yet (idempotent).
+3. **Keyed tracks:** the holders of tracks (`Replay`, `AnimationState`) call the migration with their `FormProperties` and
+   `ModifierKeyframeMaps`; the path of a track is the chain of body part indices plus the property id. Move each keyframe (tick,
+   value, interpolation, curves) to the keyed parameter of the modifier of the form it belonged to, creating the modifier disabled
+   when only the tracks existed, regenerate the instance id when two forms of one holder would share it, and remove the old track.
+   A color has no keyed source in the modifier system: give the modifier four float channels (`<name>_r/g/b/a`).
+4. **Nothing is written back:** the old keys and tracks are gone from memory, so the next save drops them. Never fail a load for
+   a track that cannot be mapped: log it and drop it.
+5. **Test with the old data as fixtures** (pure functions that take the raw map and the channels, so the check runs without the
+   game), and check in game an old form, a model block and a film with keyed tracks on the root and on a body part.
+6. **Strings:** reuse the already translated texts of the old section for the new keys instead of writing new translations, and
+   delete the old keys.
+
 ## Changelog (doc only)
 
 | Date | Change |
@@ -408,3 +430,4 @@ Use as **starting labels**; revise when implementation proves otherwise.
 | 2026-10-13 | Link Replay/Properties how-to; scopes include opt-in REPLAY |
 | 2026-10-19 | Authoring contract item 12: exposed variables (context / instance), "?" catalog, three levels of variables |
 | 2026-10-19 | Trail / Variables operator and author guide linked (D0) |
+| 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |

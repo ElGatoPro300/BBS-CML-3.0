@@ -1,6 +1,6 @@
 # Outline modifier — blueprint
 
-> **Status:** **O0 ✅ (read-only, section 9), O1 ✅ (section 10), O2 ✅ (section 11), O3 ✅ (section 12), O4 ✅ (section 13); in-game verification of O2 to O4 pending; O5 pending.** Decisions of composition and migration signed off in conversation; D-O6 and D-O7 settled by O0. Phases **O0–O5**.
+> **Status:** **O0 ✅ (read-only, section 9), O1 ✅ (section 10), O2 ✅ (section 11), O3 ✅ (section 12), O4 ✅ (section 13), O5 ✅ (section 14). All phases implemented; in-game verification of O2 to O4 pending (checklist in sections 8 and 13).** Decisions of composition and migration signed off in conversation; D-O6 and D-O7 settled by O0. Phases **O0–O5**.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, draw effects), [how-to-modifier.md](how-to-modifier.md), [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md) (the other modifier that feeds a per-limb table to the renderer), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md) (bone filter over BOBJ draws).
 
 ## 1. Problem
@@ -58,7 +58,7 @@ One phase per request.
 | **O2** ✅ | **High** | Capability, walk and render hints in the context; `ModelOutlineRenderer` reads the table; FORM scope draws as the property did; the panel, descriptor and strings (22 languages). Both the property and the modifier work during this phase, so the output can be compared. | An Outline modifier on a form draws what the property drew. |
 | **O3** ✅ | **High** | LIMB scope: restricted mask for cubic models (several styles per limb) and for BOBJ (bone filter); compatibility for mob forms; per-limb composition (D-O3). | An outline on one limb, and two outlines with different styles on different limbs. |
 | **O4** ✅ | **High** | Migration (section 6) and removal: the six properties, their tracks, `UIModelOutlineOptions`, the creator section and the old strings. | A form, a model block and a film saved with the property open with the modifier and look the same. |
-| **O5** | **Low** | Closure: checklist below, docs rows, how-to note ("how a property becomes a modifier"). | Checklist verified. |
+| **O5** ✅ | **Low** | Closure: checklist below, docs rows, how-to note ("how a property becomes a modifier"). | Checklist verified. |
 
 ## 6. Migration (reference pattern)
 
@@ -150,3 +150,17 @@ Read-only; no code changed.
 - **Removed:** the six values of `ModelForm`, `UIModelOutlineOptions` and the Outline section of the model form editor, the fallback of `ModelOutlineRenderer` that read the properties, the `MODEL_OUTLINE_*` keys that nothing uses any more (`MODEL_OUTLINE_THICKNESS` stays: the creator uses the label for its own thickness) and their texts in the 22 language files (132 lines). The renderer now reads only the table of the modifiers.
 - **Check:** `tools/check_outline_migration.py` runs `OutlineMigrationCheck` with the old data as fixtures: the static values of an old form (all keys, only some keys, the toggle off), the paths of the tracks and their body part chains, and the conversion of a float track, the toggle track and the color track into the keyed channels (ticks and values kept). It passes. The glue that needs a real form (`Form#fromData`, `Replay#fromData`, the body part resolution, the states) cannot run without the game (a model form needs the settings of the mod to be built), so it is compile-verified only: **load an old form, an old model block and an old film in game** (checklist below).
 - **Checklist additions for O5.** A form saved with the outline on (all values changed), a model block with an outline, a film with keyed `outline_thickness` and `outline_color` tracks on the root form and on a body part: each opens with an Outline modifier that draws the same; save and reload: still one modifier and no old tracks; a film whose form had the toggle keyed but the static value off gets a disabled modifier whose `enabled` follows the old track.
+
+## 14. O5 closure ✅
+
+All phases are implemented. Checks that pass after `./gradlew compileClientJava`: `tools/check_outline.py` (styles, the table, the parts, the modifier, the contribution by scope, the opacity), `tools/check_outline_migration.py` (the old data as fixtures), plus the soft transparency checks that share code with the limb mask (`check_soft_opacity.py`, `check_bobj_soft.py`); the language parity reports nothing for the outline keys.
+
+**Behavior, as shipped**
+- An **Outline** modifier (Appearance, scopes Form and Limb) has color with alpha, thickness, animated rainbow, speed and scale, all keyframeable (the color as four channels) in the modifier timeline; the six properties of the model form, their tracks and their editor section no longer exist.
+- Composition: masks add, and per limb the style of the last modifier that touches it wins; a Form-scope modifier replaces what came before it. A form with its own Outline modifier takes over its subtree; a Trail copy fades its outline with its own opacity and a hidden copy has none.
+- Form scope outlines the whole form (the vanilla layers included); Limb scope draws a mask restricted to the limbs: groups of a cubic model, the bones of a BOBJ model (dominant bone of each vertex).
+- Forms saved with the old properties, model blocks, films and animation states open with the equivalent modifier (fixed id `legacy_outline`), the old tracks become keyed channels, and nothing is written back until the next save.
+
+**Known limits.** A Limb scope on a mob form draws nothing (mobs only have the form entry); in a BOBJ model vertices that no bone weights are left out of the restricted entries; the owner of a group is recognised by model identity; the Limb scope is offered on every form (the picker has a per-type gate, not a per-scope one); the migration glue that needs real forms is compile-verified only; Outline on forms that are not model forms is not offered.
+
+**In-game checklist.** The nine points of section 8 and the additions of section 13, with and without a shader pack.
