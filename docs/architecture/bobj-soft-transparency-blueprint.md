@@ -1,6 +1,6 @@
 # Soft transparency for BOBJ (emoticon) models — blueprint
 
-> **Status:** **B0 ✅ (read-only, section 8), B1 ✅ (section 9, in-game verification pending), B2 ✅ (section 10), B3 ✅ (section 11, in-game verification pending); B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
+> **Status:** **All phases implemented (B0 to B4, sections 8 to 12); in-game verification of B1 and B3 pending (checklist in section 7).** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
 > Related: [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queue, gate, flush), [how-to-soft-transparency.md](how-to-soft-transparency.md), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (limb pieces, armor), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md).
 
 ## 1. Problem
@@ -47,7 +47,7 @@ One phase per request.
 | **B1** ✅ | **High** | (a) Pure refactor: move the private `Replay` record out of `ModelFormSoftDraw` into its own class so both draws share it (cubic output unchanged). (b) `BobjPoseSnapshot`. (c) `BobjSoftDraw`: whole-form BOBJ entry (D-B1) with the live draw skipped, the nearly-opaque rule, the face passes of D-B4 and the same gate; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it, sorts against Trail copies and armor, and two forms sharing one emoticon keep their own poses. |
 | **B2** ✅ | **Medium** | Bone alpha without drawing yet: `BOBJBone` gets an alpha, `BOBJModel#applyPose` copies it from the pose (the existing TODO), `BOBJVertexAlpha` (domain) + `tools/check_bobj_soft.py`. | The check passes; no visible change. |
 | **B3** ✅ | **High** | Per-vertex alpha in `BOBJModelVAO` (a buffer on the `COLOR` attribute used only when some bone is translucent), classification with the minimum bone alpha, `armorAlpha` for BOBJ limbs, test with and without a shader pack. | One bone translucent, the rest opaque, smooth seams, nothing behind erased. |
-| **B4** | **Low** | Closure: checklist below, docs rows, translations if any string is added. | Checklist verified. |
+| **B4** ✅ | **Low** | Closure: checklist below, docs rows, translations if any string is added. | Checklist verified. |
 
 ## 6. Risks and limits
 
@@ -110,3 +110,22 @@ Read-only phase; no code changed. What the code says:
 - **Check:** `tools/check_bobj_soft.py` extended with `lowestVisible` and `gateAlpha` (hidden vertices ignored, hidden zone counts as translucent and never writes depth); it passes, as do the soft opacity, No shading, shadow dither and soft armor checks. Compiles (`compileClientJava`).
 - **Limits.** (1) A mesh with some translucent bone is one soft entry: its opaque vertices do not write depth either (below 0.9 gate alpha), unlike a cubic form, whose opaque limbs stay on the live path; they still hide what was drawn before them, but a soft draw sorted nearer than the form's center can show over them. (2) Inner order is the face passes of B1, approximate for concave overlaps. (3) The per-vertex alpha is linear between vertices: a sharp bone edge needs geometry there. (4) Under a shader pack the color array relies on the pack reading the entity color from the same attribute slot as the constant did; not verified without running a pack: if a pack ignores it, the translucent bone is drawn with the form alpha only.
 - **To check in game:** one bone at alpha 0.3 with the rest opaque (smooth seam, nothing behind erased); a bone at alpha 0 (hole-free, rest opaque); two bones overlapping a zone; animating the alpha (no flicker); two forms of the same emoticon with different bone alphas; armor on the rig with the armor toggles; form editor preview and picking; with and without a shader pack.
+
+## 12. B4 closure ✅
+
+All phases are implemented. Checks that pass after `./gradlew compileClientJava`: `tools/check_bobj_soft.py` (new), `check_soft_opacity.py`, `check_noshading.py`, `check_shadow_dither.py`, `check_item_use_poses.py`, `check_soft_armor.py`. No string was added (no UI), so there is nothing to translate.
+
+**Behavior, as shipped**
+- A BOBJ (emoticon) form with alpha below 1 is **one soft entry**, sorted by the distance of its draw root against every other soft form, Trail copy and armor; it no longer writes depth over what is behind it. The pose of the draw is captured at submit and restored around the deferred draw, so two forms or copies of the same emoticon keep their own poses.
+- Inside the entry the faces follow the soft policy (back faces first when `softTransparencyBackfaces` asks for it); from 0.9 up it is one depth-writing draw.
+- The color alpha of a bone in the pose reaches the mesh through the vertex weights (`sum(weight * alpha) / sum(weight)`), smooth at the seams. A form with a translucent bone takes the soft path as a whole; a bone at alpha 0 hides its zone without punching holes. Armor on the rig uses the alpha of the nearest deforming bone.
+- Models without translucent bones draw exactly as before (the color array is only enabled when needed). UI, picking, the shadow pass and bone picking keep their paths.
+
+**Known limits**
+- Inner order for concave overlaps (an arm in front of the torso of the same emoticon) is approximate: one mesh, one sort key.
+- A form with a translucent bone is soft as a whole: its opaque vertices do not write depth below a 0.9 gate alpha, unlike a cubic form whose opaque limbs stay live.
+- Alpha is linear between vertices; a sharp bone edge needs geometry there.
+- Under a shader pack the per-vertex color depends on the pack reading the entity color from the same attribute slot as the constant (not verified without a pack); if it does not, the translucent bone shows the form alpha only.
+- No shading per bone is not supported for BOBJ (the form flag applies to all of it); held items and head items follow the form alpha.
+
+**In-game checklist.** The ten points of section 7, with these additions: two forms of the same emoticon in different poses (the snapshot), a bone at alpha 0 with the rest opaque, and the form editor preview with a translucent bone.
