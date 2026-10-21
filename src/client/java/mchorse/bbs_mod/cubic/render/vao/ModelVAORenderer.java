@@ -28,13 +28,19 @@ public class ModelVAORenderer
         shader.bind();
         modelVAO.render(VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, r, g, b, a, light, overlay);
 
-        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
-        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
+        bindTexture();
 
         shader.unbind();
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+    }
+
+    /** Synchronizes texture unit zero with the material selected for this draw on 1.21.4. */
+    public static void bindTexture()
+    {
+        GlStateManager._activeTexture(GL30.GL_TEXTURE0);
+        GlStateManager._bindTexture(RenderSystem.getShaderTexture(0));
     }
 
     public static void setupUniforms(MatrixStack stack, ShaderProgram shader)

@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
@@ -11,8 +12,6 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.video.VideoPlayer;
 
-import net.minecraft.client.MinecraftClient;
-import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.gl.GlUniform;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
@@ -45,13 +44,8 @@ public class UIImageRenderer
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
-            Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-            int width = fb.textureWidth;
-            int height = fb.textureHeight;
-
-
-            width /= 2;
-            height /= 2;
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
             Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);
@@ -71,10 +65,8 @@ public class UIImageRenderer
                     continue;
                 }
 
-                float widthPercent = overlay.width / 100F;
-                float heightPercent = overlay.height / 100F;
-                float fw = widthPercent == 0F ? 0F : width * widthPercent;
-                float fh = heightPercent == 0F ? 0F : height * heightPercent;
+                float fw = ScreenCanvas.overlayWidth(overlay.width);
+                float fh = ScreenCanvas.overlayHeight(overlay.height);
 
                 if (fw == 0F || fh == 0F)
                 {

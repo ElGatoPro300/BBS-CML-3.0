@@ -1,12 +1,16 @@
 package mchorse.bbs_mod.utils.pose;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.resources.LinkUtils;
+
+import java.util.Objects;
 
 public class PoseTransform extends Transform
 {
@@ -16,6 +20,14 @@ public class PoseTransform extends Transform
     public boolean visible = true;
     public final Color color = new Color().set(Colors.WHITE);
     public float lighting;
+    public Link texture;
+    public boolean textureChildren;
+
+    public void copyTexture(PoseTransform source)
+    {
+        this.texture = LinkUtils.copy(source.texture);
+        this.textureChildren = source.textureChildren;
+    }
 
     @Override
     public void identity()
@@ -26,6 +38,8 @@ public class PoseTransform extends Transform
         this.visible = true;
         this.color.set(Colors.WHITE);
         this.lighting = 0F;
+        this.texture = null;
+        this.textureChildren = false;
     }
 
     @Override
@@ -36,6 +50,7 @@ public class PoseTransform extends Transform
             if (a >= 1F)
             {
                 this.visible = pose.visible;
+                this.copyTexture(pose);
             }
 
             this.fix = Lerps.lerp(this.fix, pose.fix, a);
@@ -63,6 +78,7 @@ public class PoseTransform extends Transform
             PoseTransform postB1 = (PoseTransform) postB;
 
             this.visible = x < 1F ? a1.visible : b1.visible;
+            this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) interp.interpolate(IInterp.context.set(preA1.fix, a1.fix, b1.fix, postB1.fix, x));
 
             this.color.set(
@@ -88,6 +104,7 @@ public class PoseTransform extends Transform
             PoseTransform postB1 = (PoseTransform) postB;
 
             this.visible = x < 1F ? a1.visible : b1.visible;
+            this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) AutoBezier.get(preA1.fix, a1.fix, b1.fix, postB1.fix, pt, at, bt, qt, clamped, x);
 
             this.color.set(
@@ -112,6 +129,7 @@ public class PoseTransform extends Transform
             result = result && this.visible == poseTransform.visible;
             result = result && this.color.equals(poseTransform.color);
             result = result && this.lighting == poseTransform.lighting;
+            result = result && Objects.equals(this.texture, poseTransform.texture) && this.textureChildren == poseTransform.textureChildren;
         }
 
         return result;
@@ -126,6 +144,8 @@ public class PoseTransform extends Transform
         hash = 31 * hash + Boolean.hashCode(this.visible);
         hash = 31 * hash + this.color.getARGBColor();
         hash = 31 * hash + Float.floatToIntBits(this.lighting);
+        hash = 31 * hash + Objects.hashCode(this.texture);
+        hash = 31 * hash + Boolean.hashCode(this.textureChildren);
 
         return hash;
     }
@@ -149,6 +169,7 @@ public class PoseTransform extends Transform
             this.visible = poseTransform.visible;
             this.color.copy(poseTransform.color);
             this.lighting = poseTransform.lighting;
+            this.copyTexture(poseTransform);
         }
 
         super.copy(transform);
@@ -165,6 +186,7 @@ public class PoseTransform extends Transform
             this.visible &= pose.visible;
             this.color.mul(pose.color);
             this.lighting += pose.lighting;
+            if (pose.texture != null) this.copyTexture(pose);
         }
     }
 
@@ -177,6 +199,8 @@ public class PoseTransform extends Transform
         data.putBool("visible", this.visible);
         data.putInt("color", this.color.getARGBColor());
         data.putFloat("lighting", this.lighting);
+        if (this.texture != null) data.put("texture", LinkUtils.toData(this.texture));
+        if (this.textureChildren) data.putBool("texture_children", true);
     }
 
     @Override
@@ -188,6 +212,8 @@ public class PoseTransform extends Transform
         this.visible = data.getBool("visible", true);
         this.color.set(data.getInt("color", Colors.WHITE));
         this.lighting = data.getFloat("lighting");
+        this.texture = data.has("texture") ? LinkUtils.create(data.get("texture")) : null;
+        this.textureChildren = data.getBool("texture_children", false);
     }
 
     @Override

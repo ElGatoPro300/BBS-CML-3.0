@@ -16,6 +16,8 @@ public class UICropOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FORMS_CROP_TITLE);
 
+        this.resizable(280, 200);
+
         Texture t = BBSModClient.getTextures().getTexture(texture);
 
         int w = t.width;

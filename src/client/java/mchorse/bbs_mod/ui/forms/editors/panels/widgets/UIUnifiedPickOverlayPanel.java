@@ -204,6 +204,8 @@ public class UIUnifiedPickOverlayPanel extends UIOverlayPanel
     {
         super(mode == PickerMode.ITEM ? UIKeys.ACTIONS_ITEM_STACK : UIKeys.FORMS_EDITORS_BLOCK_TITLE);
 
+        this.resizable(400, 260);
+
         this.mode = mode;
         this.itemCallback = itemCallback;
         this.blockCallback = blockCallback;

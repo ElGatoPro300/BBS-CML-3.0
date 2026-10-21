@@ -13,6 +13,7 @@ import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
@@ -60,6 +61,8 @@ public class ModelInstance implements IModelInstance
     public IModel model;
     public Animations animations;
     public Link texture;
+    public Map<String, Link> materialTextures = Map.of();
+    public Map<String, String> materialOwners = Map.of();
 
     /* Model's additional properties */
     public String poseGroup;
@@ -397,11 +400,15 @@ public class ModelInstance implements IModelInstance
 
     public void render(MatrixStack stack, ShaderProgramKey programKey, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
-        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(programKey);
+        this.render(stack, programKey, color, light, overlay, stencilMap, keys, Map.of(), true);
+    }
 
+    public void render(MatrixStack stack, ShaderProgramKey programKey, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
+        ShaderProgram program = MinecraftClient.getInstance().getShaderLoader().getOrCreateProgram(programKey);
         if (this.model instanceof SceneModel scene)
         {
-            scene.render(stack, program, color, light, overlay, stencilMap, keys);
+            scene.render(stack, program, color, light, overlay, stencilMap, keys, textures);
         }
         else if (this.model instanceof Model model)
         {
@@ -412,7 +419,12 @@ public class ModelInstance implements IModelInstance
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 
-            if (isVao)
+            if (!textures.isEmpty() || originalMaterials && !this.materialTextures.isEmpty())
+            {
+                RenderSystem.setShader(programKey);
+                CubicRenderer.processRenderModel(new CubicTextureRenderer(renderProcessor, textures, originalMaterials ? this.materialTextures : Map.of(), isVao), null, stack, model);
+            }
+            else if (isVao)
             {
                 CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
             }
@@ -441,7 +453,7 @@ public class ModelInstance implements IModelInstance
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
-                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay);
+                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
 
                 stack.pop();
             }

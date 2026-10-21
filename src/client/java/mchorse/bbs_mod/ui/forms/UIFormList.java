@@ -19,7 +19,6 @@ import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.utils.FontRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIRenderable;
-import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.Direction;
 import mchorse.bbs_mod.utils.colors.Colors;
@@ -54,7 +53,8 @@ public class UIFormList extends UIElement
     {
         this.palette = palette;
 
-        this.forms = UI.scrollView(0, 8);
+        this.forms = new UIFormListScroll();
+        this.forms.column(0).vertical().stretch().scroll().padding(8);
         this.forms.scroll.cancelScrolling();
 
         this.bar = new UIElement();

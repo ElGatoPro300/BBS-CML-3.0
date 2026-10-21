@@ -66,7 +66,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
     {
         super(form);
 
-        this.drawPipeline = new ModelFormDrawPipeline(form, this.bones);
+        this.drawPipeline = new ModelFormDrawPipeline(form, this.bones, this::getPose);
         this.uiPreview = new ModelFormUiPreview(new UiPreviewHost());
         this.worldDraw = new ModelFormWorldDraw(new WorldDrawHost());
     }
@@ -154,6 +154,7 @@ public class ModelFormRenderer extends FormRenderer<ModelForm> implements ITicka
         {
             PoseTransform poseTransform = targetPose.get(entry.getKey());
             PoseTransform value = entry.getValue();
+            if (value.texture != null) poseTransform.copyTexture(value);
 
             if (value.fix != 0)
             {
