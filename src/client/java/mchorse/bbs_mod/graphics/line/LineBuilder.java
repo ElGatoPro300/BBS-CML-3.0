@@ -1,27 +1,7 @@
 package mchorse.bbs_mod.graphics.line;
 
-import mchorse.bbs_mod.BBSMod;
-import mchorse.bbs_mod.client.render.Tesselator;
-import mchorse.bbs_mod.graphics.ImmediateDraw;
-import mchorse.bbs_mod.graphics.RenderPipelineUtils;
+import mchorse.bbs_mod.graphics.GuiTriangleStripMesh;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
-
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.rendertype.RenderType;
-import net.minecraft.resources.Identifier;
-
-import org.joml.Matrix3x2fc;
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.PrimitiveTopology;
-import com.mojang.blaze3d.pipeline.BlendFunction;
-import com.mojang.blaze3d.pipeline.ColorTargetState;
-import com.mojang.blaze3d.pipeline.DepthStencilState;
-import com.mojang.blaze3d.pipeline.RenderPipeline;
-import com.mojang.blaze3d.platform.CompareOp;
-import com.mojang.blaze3d.vertex.BufferBuilder;
-import com.mojang.blaze3d.vertex.DefaultVertexFormat;
-import com.mojang.blaze3d.vertex.MeshData;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -34,28 +14,6 @@ import java.util.List;
  */
 public class LineBuilder <T>
 {
-    private static final RenderPipeline LINE_STRIP_PIPELINE = RenderPipelines.register(
-        RenderPipeline.builder(RenderPipelines.DEBUG_FILLED_SNIPPET)
-            .withLocation(Identifier.fromNamespaceAndPath(BBSMod.MOD_ID, "pipeline/line_builder_strip"))
-            .withVertexBinding(0, DefaultVertexFormat.POSITION_COLOR).withPrimitiveTopology(PrimitiveTopology.TRIANGLE_STRIP)
-            .withColorTargetState(new ColorTargetState(BlendFunction.TRANSLUCENT))
-            .withDepthStencilState(new DepthStencilState(CompareOp.ALWAYS_PASS, false))
-            .withCull(false)
-            .build()
-    );
-
-    private static RenderType lineLayer;
-
-    private static RenderType getLineLayer()
-    {
-        if (lineLayer == null)
-        {
-            lineLayer = RenderPipelineUtils.sortedLayer(BBSMod.MOD_ID + "_line_builder_strip", LINE_STRIP_PIPELINE);
-        }
-
-        return lineLayer;
-    }
-
     public float thickness;
     public List<Line<T>> lines = new ArrayList<>();
 
@@ -114,30 +72,18 @@ public class LineBuilder <T>
 
     public void render(Batcher2D batcher2D, ILineRenderer<T> renderer)
     {
-        Matrix3x2fc m = batcher2D.getContext().pose();
-        Matrix4f matrix = new Matrix4f(
-            m.m00(), m.m01(), 0F, 0F,
-            m.m10(), m.m11(), 0F, 0F,
-            0F,      0F,      1F, 0F,
-            m.m20(), m.m21(), 0F, 1F
-        );
         List<List<LinePoint<T>>> build = this.build();
 
         for (List<LinePoint<T>> points : build)
         {
-            BufferBuilder builder = Tesselator.getInstance().begin(PrimitiveTopology.TRIANGLE_STRIP, DefaultVertexFormat.POSITION_COLOR);
+            GuiTriangleStripMesh mesh = new GuiTriangleStripMesh();
 
             for (LinePoint<T> point : points)
             {
-                renderer.render(builder, matrix, point);
+                renderer.render(mesh, point);
             }
 
-            MeshData built = builder.build();
-
-            if (built != null)
-            {
-                ImmediateDraw.draw(built, LINE_STRIP_PIPELINE);
-            }
+            batcher2D.drawTriangleStripMesh(mesh);
         }
     }
 }

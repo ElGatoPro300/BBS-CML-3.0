@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.Subtitle;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -19,12 +20,14 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.Minecraft;
 
+import org.joml.Matrix3x2fStack;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
 import com.mojang.blaze3d.ProjectionType;
 import com.mojang.blaze3d.opengl.GlProgram;
 import com.mojang.blaze3d.opengl.GlStateManager;
+import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 
 import org.lwjgl.opengl.GL11;
@@ -53,12 +56,16 @@ public final class UISubtitleRenderer
 
     public static int getCanvasWidth()
     {
-        return Math.max(1, Minecraft.getInstance().gameRenderer.mainRenderTarget().width / 2);
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+
+        return ScreenCanvas.forResolution(target.width, target.height).width();
     }
 
     public static int getCanvasHeight()
     {
-        return Math.max(1, Minecraft.getInstance().gameRenderer.mainRenderTarget().height / 2);
+        RenderTarget target = Minecraft.getInstance().gameRenderer.mainRenderTarget();
+
+        return ScreenCanvas.forResolution(target.width, target.height).height();
     }
 
     public static void renderSubtitles(PoseStack stack, Batcher2D batcher, List<Subtitle> subtitles)
@@ -83,15 +90,14 @@ public final class UISubtitleRenderer
             FontRenderer font = Batcher2D.getDefaultTextRenderer();
             SubtitleTextLayout measured = SubtitleTextLayout.measure(subtitle, font);
             boolean legacy = subtitle.clip.legacyLayout.get();
-            float unitsW = legacy ? measured.width() + measured.padding() * 2F : (float) subtitle.clip.nativeWidth() / subtitle.size;
-            float unitsH = legacy ? measured.height() + measured.padding() * 2F : (float) subtitle.clip.nativeHeight() / subtitle.size;
-            unitsW = Math.max(unitsW, measured.width() + measured.padding() * 2F);
-            unitsH = Math.max(unitsH, measured.height() + measured.padding() * 2F);
-            subtitle.surfaceWidth = unitsW * subtitle.size;
-            subtitle.surfaceHeight = unitsH * subtitle.size;
+            /* Rasterize intrinsic content independently of animated display size. */
+            float unitsW = measured.width() + measured.padding() * 2F;
+            float unitsH = measured.height() + measured.padding() * 2F;
+            subtitle.surfaceWidth = Math.max(legacy ? 0F : (float) subtitle.clip.nativeWidth(), unitsW * subtitle.size);
+            subtitle.surfaceHeight = Math.max(legacy ? 0F : (float) subtitle.clip.nativeHeight(), unitsH * subtitle.size);
             int limit = Math.min(4096, GL11.glGetInteger(GL11.GL_MAX_TEXTURE_SIZE));
-            int pixelsW = Math.max(1, Math.min(limit, (int) Math.ceil(unitsW * subtitle.size * 2F)));
-            int pixelsH = Math.max(1, Math.min(limit, (int) Math.ceil(unitsH * subtitle.size * 2F)));
+            int pixelsW = Math.max(1, Math.min(limit, (int) Math.ceil(unitsW * 2F)));
+            int pixelsH = Math.max(1, Math.min(limit, (int) Math.ceil(unitsH * 2F)));
             Framebuffer framebuffer = surface();
             Texture texture = framebuffer.getMainTexture();
             if (texture.width != pixelsW || texture.height != pixelsH)
@@ -116,11 +122,12 @@ public final class UISubtitleRenderer
             ImageOverlay overlay = subtitle.clip.layout.overlay;
             if (legacy)
             {
-                overlay.updateLayout(subtitle.x, subtitle.y, unitsW * subtitle.size * 100F / getCanvasWidth(),
-                    unitsH * subtitle.size * 100F / getCanvasHeight(), subtitle.anchorX, subtitle.anchorY,
+                overlay.updateLayout(subtitle.x, subtitle.y, (float) ScreenCanvas.widthPercent(unitsW * subtitle.size),
+                    (float) ScreenCanvas.heightPercent(unitsH * subtitle.size), subtitle.anchorX, subtitle.anchorY,
                     subtitle.windowX, subtitle.windowY, subtitle.factor);
             }
-            compose(stack, batcher, subtitle, overlay, texture);
+            compose(stack, batcher, subtitle, overlay, texture,
+                unitsW * subtitle.size / subtitle.surfaceWidth, unitsH * subtitle.size / subtitle.surfaceHeight);
             batcher.flush();
         }
     }
@@ -148,19 +155,35 @@ public final class UISubtitleRenderer
             /* Vanilla text rendering substitutes opaque alpha for values below four. */
             if (!line.isEmpty() && Colors.getA(subtitle.color) > 3F / 255F)
             {
-                batcher.text(line, (int) (textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment),
-                    (int) textY, subtitle.color, subtitle.textShadow);
+                Matrix3x2fStack textStack = batcher.getContext().pose();
+                textStack.pushMatrix();
+                try
+                {
+                    textStack.translate(textX + (measured.textWidth() - font.getWidth(line)) * subtitle.alignment, textY);
+                    batcher.text(line, 0F, 0F, subtitle.color, subtitle.textShadow);
+                }
+                finally
+                {
+                    textStack.popMatrix();
+                }
             }
             textY += subtitle.lineHeight;
         }
     }
 
-    private static void compose(PoseStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture)
+    private static void compose(PoseStack stack, Batcher2D batcher, Subtitle subtitle, ImageOverlay overlay, Texture texture,
+        float contentWidthRatio, float contentHeightRatio)
     {
         int width = getCanvasWidth();
         int height = getCanvasHeight();
-        float fw = overlay.width * width / 100F;
-        float fh = overlay.height * height / 100F;
+        float fw = ScreenCanvas.overlayWidth(overlay.width);
+        float fh = ScreenCanvas.overlayHeight(overlay.height);
+        if (!subtitle.clip.legacyLayout.get())
+        {
+            /* Content size may grow beyond the authored frame without shrinking back to fit it. */
+            fw *= subtitle.surfaceWidth / (float) subtitle.clip.nativeWidth();
+            fh *= subtitle.surfaceHeight / (float) subtitle.clip.nativeHeight();
+        }
         float x = overlay.windowX * width + overlay.x;
         float y = overlay.windowY * height + overlay.y;
         Transform transition = new Transform();
@@ -175,7 +198,7 @@ public final class UISubtitleRenderer
         int size = GL20.glGetUniformLocation(program.getProgramId(), "TextureSize");
         if (blur >= 0)
         {
-            BBSShaders.withProgram(program, bound -> GL20.glUniform2f(blur, Math.min(32F, subtitle.shadow * 2F), subtitle.shadowOpaque ? 1F : 0F));
+            BBSShaders.withProgram(program, bound -> GL20.glUniform2f(blur, Math.min(32F, subtitle.shadow * 2F / subtitle.size), subtitle.shadowOpaque ? 1F : 0F));
         }
         if (size >= 0)
         {
@@ -189,8 +212,10 @@ public final class UISubtitleRenderer
         {
             stack.mulPose(matrix);
             Draw.texturedQuad(stack, BBSShaders.subtitlesPipeline, program,
-                texture.id, Colors.setA(Colors.WHITE, overlay.opacity), -fw * overlay.anchorX, -fh * overlay.anchorY,
-                fw, fh, 0F, 1F, 1F, 0F);
+                texture.id, Colors.setA(Colors.WHITE, overlay.opacity),
+                fw * ((1F - contentWidthRatio) / 2F - overlay.anchorX),
+                fh * ((1F - contentHeightRatio) / 2F - overlay.anchorY),
+                fw * contentWidthRatio, fh * contentHeightRatio, 0F, 1F, 1F, 0F);
         }
         finally
         {

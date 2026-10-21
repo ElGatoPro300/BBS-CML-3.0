@@ -12,6 +12,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframes;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.UIConstants;
+import mchorse.bbs_mod.ui.utils.pose.UIBoneTexture;
 import mchorse.bbs_mod.utils.Axis;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.joml.Matrices;
@@ -19,6 +20,7 @@ import mchorse.bbs_mod.utils.joml.Vectors;
 import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
+import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -30,6 +32,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
     public UITrackpad fix;
     public UIColor color;
     public UIToggle lighting;
+    public UIBoneTexture texture;
     public UIPropTransform transform;
 
     public UIPoseTransformKeyframeFactory(Keyframe<PoseTransform> keyframe, UIKeyframes editor)
@@ -73,6 +76,14 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.lighting.h(UIConstants.CONTROL_HEIGHT);
         this.lighting.setValue(keyframe.getValue().lighting == 0F);
 
+        this.texture = new UIBoneTexture((link, children) ->
+            UIPoseTransforms.apply(editor, keyframe, poseT ->
+            {
+                poseT.texture = LinkUtils.copy(link);
+                poseT.textureChildren = children;
+            }));
+        this.texture.setValue(keyframe.getValue());
+
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
 
@@ -80,7 +91,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
 
         if (!mob)
         {
-            this.scroll.add(UI.row(this.color, this.lighting));
+            this.scroll.add(UI.row(this.color, this.lighting), this.texture);
         }
 
         this.scroll.add(this.transform.marginTop(4));

@@ -2,9 +2,7 @@ package mchorse.bbs_mod.graphics.line;
 
 import mchorse.bbs_mod.utils.colors.Color;
 
-import org.joml.Matrix4f;
-
-import com.mojang.blaze3d.vertex.BufferBuilder;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 
 public class SolidColorLineRenderer implements ILineRenderer
 {
@@ -37,8 +35,8 @@ public class SolidColorLineRenderer implements ILineRenderer
     }
 
     @Override
-    public void render(BufferBuilder builder, Matrix4f matrix, LinePoint point)
+    public void render(VertexConsumer builder, LinePoint point)
     {
-        builder.addVertex(matrix, point.x, point.y, 0F).setColor(this.color.r, this.color.g, this.color.b, this.color.a);
+        builder.addVertex(point.x, point.y, 0F).setColor(this.color.r, this.color.g, this.color.b, this.color.a);
     }
 }

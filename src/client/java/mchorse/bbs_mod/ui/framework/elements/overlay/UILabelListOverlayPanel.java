@@ -19,6 +19,8 @@ public class UILabelListOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(240, 180);
+
         this.callback = callback;
 
         this.strings = new UISearchList<>(new UILabelList<>((list) -> this.accept(list.get(0).value)));

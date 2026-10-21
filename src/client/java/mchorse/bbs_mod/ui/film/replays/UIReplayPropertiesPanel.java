@@ -10,6 +10,7 @@ import mchorse.bbs_mod.ui.film.UIFilmPanel;
 import mchorse.bbs_mod.ui.forms.UINestedEdit;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
+import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
@@ -122,14 +123,13 @@ public class UIReplayPropertiesPanel extends UIElement
         });
 
         this.properties = UI.scrollView(5, 6,
-            UI.label(UIKeys.FILM_REPLAY_REPLAY),
-            this.pickEdit, this.enabled,
-            this.label, this.nameTag,
-            this.shadow, this.shadowSize,
-            UI.label(UIKeys.FILM_REPLAY_LOOPING),
-            this.looping, this.actor, this.fp, this.faithfulInventory, this.faithfulItems,
-            this.relative, UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ),
-            this.axesPreview, this.pickAxesPreviewBone
+            new UISection(UIKeys.FILM_REPLAY_REPLAY, this.pickEdit, this.enabled, this.label, this.nameTag,
+                UI.label(UIKeys.FILM_REPLAY_LOOPING), this.looping).stateId("replay"),
+            new UISection(UIKeys.FILM_REPLAY_SHADOW, this.shadow, this.shadowSize).stateId("shadow"),
+            new UISection(UIKeys.FILM_REPLAY_ACTOR, this.actor, this.fp, this.faithfulInventory, this.faithfulItems).stateId("actor"),
+            new UISection(UIKeys.CAMERA_PANELS_RELATIVE, this.relative,
+                UI.row(this.relativeOffsetX, this.relativeOffsetY, this.relativeOffsetZ)).stateId("relative"),
+            new UISection(UIKeys.FILM_REPLAY_AXES_PREVIEW, this.axesPreview, this.pickAxesPreviewBone).stateId("axes_preview")
         );
         this.refreshEditPanelOffset();
 

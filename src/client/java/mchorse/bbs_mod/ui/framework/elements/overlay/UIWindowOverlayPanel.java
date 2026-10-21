@@ -26,6 +26,8 @@ public class UIWindowOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(280, 180);
+
         this.icons.resetFlex().relative(this).x(1F).y(0).h(TITLE_H).anchor(1F, 0F).row(0).resize();
         this.content.resetFlex().relative(this).xy(0, TITLE_H).w(1F).h(1F, -TITLE_H);
         this.title.resetFlex().relative(this).xy(0, 0).w(1F).h(TITLE_H);

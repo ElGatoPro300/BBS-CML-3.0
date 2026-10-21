@@ -233,7 +233,7 @@ public class UIPlacementGizmo2D
      */
     public boolean mouseClicked(UIContext context, Area viewport)
     {
-        if (this.panel.isFlying() || !BBSSettings.editorScreenClipGizmo.get())
+        if (this.panel.isFlying() || this.panel.getPanelIndex() == 1 || !BBSSettings.editorScreenClipGizmo.get())
         {
             return false;
         }
@@ -399,7 +399,7 @@ public class UIPlacementGizmo2D
      */
     public void render(UIContext context, Area viewport)
     {
-        if (this.panel.isFlying() || !BBSSettings.editorScreenClipGizmo.get())
+        if (this.panel.isFlying() || this.panel.getPanelIndex() == 1 || !BBSSettings.editorScreenClipGizmo.get())
         {
             this.mouseReleased(context);
 

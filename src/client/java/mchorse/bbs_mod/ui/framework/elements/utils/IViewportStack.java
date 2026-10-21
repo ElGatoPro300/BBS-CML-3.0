@@ -13,6 +13,7 @@ public interface IViewportStack
 
     public void pushViewport(Area area);
 
+    /** Leave the viewport and restore the translations captured by its push. */
     public void popViewport();
 
     public int getShiftX();
