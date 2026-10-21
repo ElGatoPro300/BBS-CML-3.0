@@ -1,0 +1,48 @@
+package mchorse.bbs_mod.modifiers.outline;
+
+/**
+ * How one outline looks: the color (with alpha), the thickness in pixels and the animated rainbow. The values are
+ * clamped to what the renderer accepts, so an out of range or non-finite number from a keyframe or a rule cannot
+ * reach it. Zero-UI.
+ *
+ * @param color        packed ARGB
+ * @param rainbowSpeed speed of the rainbow, only used when {@code rainbow} is on
+ * @param rainbowScale how stretched the rainbow is over the form
+ */
+public record OutlineStyle(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
+{
+    public static final int DEFAULT_COLOR = 0xFFFFFFFF;
+    public static final float DEFAULT_THICKNESS = 2F;
+    public static final float MAX_THICKNESS = 16F;
+    public static final float DEFAULT_SPEED = 1F;
+    public static final float MAX_SPEED = 10F;
+    public static final float DEFAULT_SCALE = 1F;
+    public static final float MIN_SCALE = 0.1F;
+    public static final float MAX_SCALE = 10F;
+
+    /** The style the old form properties defaulted to. */
+    public static final OutlineStyle DEFAULT = new OutlineStyle(DEFAULT_COLOR, DEFAULT_THICKNESS, false, DEFAULT_SPEED, DEFAULT_SCALE);
+
+    /** A style with every number brought into its range (a non-finite one falls back to its default). */
+    public static OutlineStyle of(int color, float thickness, boolean rainbow, float rainbowSpeed, float rainbowScale)
+    {
+        return new OutlineStyle(
+            color,
+            finite(thickness, DEFAULT_THICKNESS, 0F, MAX_THICKNESS),
+            rainbow,
+            finite(rainbowSpeed, DEFAULT_SPEED, 0F, MAX_SPEED),
+            finite(rainbowScale, DEFAULT_SCALE, MIN_SCALE, MAX_SCALE)
+        );
+    }
+
+    private static float finite(float value, float fallback, float min, float max)
+    {
+        return Float.isFinite(value) ? Math.max(min, Math.min(max, value)) : fallback;
+    }
+
+    /** Whether it draws anything: not fully transparent and not zero pixels thick. */
+    public boolean isVisible()
+    {
+        return (this.color >>> 24) > 0 && this.thickness > 0F;
+    }
+}

@@ -1,0 +1,107 @@
+import mchorse.bbs_mod.data.types.BaseType;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
+import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
+import mchorse.bbs_mod.modifiers.outline.OutlineStyle;
+import mchorse.bbs_mod.modifiers.outline.OutlineTable;
+import mchorse.bbs_mod.utils.colors.Color;
+
+import java.util.List;
+
+/** Checks the data of the Outline modifier: styles, the table that merges several modifiers, and the modifier itself. */
+public class OutlineCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static OutlineStyle style(int color, float thickness)
+    {
+        return OutlineStyle.of(color, thickness, false, 1F, 1F);
+    }
+
+    public static void main(String[] args)
+    {
+        /* Styles */
+        OutlineStyle clamped = OutlineStyle.of(0xFFFF0000, 99F, true, -3F, 100F);
+
+        check(clamped.thickness() == OutlineStyle.MAX_THICKNESS && clamped.rainbowSpeed() == 0F && clamped.rainbowScale() == OutlineStyle.MAX_SCALE, "numbers are clamped to the range of the renderer");
+        check(OutlineStyle.of(0xFFFFFFFF, Float.NaN, false, Float.POSITIVE_INFINITY, Float.NaN).thickness() == OutlineStyle.DEFAULT_THICKNESS, "a non-finite number falls back to its default");
+        check(OutlineStyle.DEFAULT.isVisible() && !style(0x00FFFFFF, 2F).isVisible() && !style(0xFFFFFFFF, 0F).isVisible(), "a transparent or zero-thickness style draws nothing");
+
+        /* Table: masks add, the last style per limb wins, a form modifier touches every limb */
+        OutlineStyle red = style(0xFFFF0000, 2F);
+        OutlineStyle blue = style(0xFF0000FF, 4F);
+        OutlineStyle green = style(0xFF00FF00, 1F);
+        OutlineTable table = new OutlineTable();
+
+        check(table.isEmpty() && !table.coversForm() && table.styleOf("limb/head") == null, "an empty table outlines nothing");
+
+        table.contribute(red, List.of("limb/head", "limb/arm"), false);
+        table.contribute(blue, List.of("limb/leg"), false);
+
+        check(table.limbs().equals(java.util.Set.of("limb/head", "limb/arm", "limb/leg")) && !table.coversForm(), "the masks of two limb modifiers add");
+        check(table.styleOf("limb/head") == red && table.styleOf("limb/leg") == blue && table.styleOf("limb/torso") == null, "each limb keeps its style, the others are not outlined");
+
+        table.contribute(green, List.of("limb/arm"), false);
+
+        check(table.styleOf("limb/arm") == green && table.styleOf("limb/head") == red, "the last modifier that touches a limb decides its style");
+
+        table.contribute(blue, List.of(), true);
+
+        check(table.coversForm() && table.limbs().isEmpty() && table.styleOf("limb/head") == blue && table.formStyle() == blue, "a form modifier touches every limb and replaces what came before");
+
+        table.contribute(red, List.of("limb/head"), false);
+
+        check(table.styleOf("limb/head") == red && table.styleOf("limb/arm") == blue, "a later limb modifier overrides one limb of the form style");
+
+        table.contribute(style(0x00FFFFFF, 2F), List.of("limb/arm"), false);
+        table.contribute(style(0xFFFFFFFF, 0F), List.of(), true);
+
+        check(table.styleOf("limb/arm") == blue && table.formStyle() == blue, "a style that draws nothing does not change the table");
+
+        check(table.distinctStyles().equals(List.of(blue, red)) && table.targetsOf(blue).equals(List.of(OutlineTable.FORM)), "one group per distinct style, with the targets of each");
+
+        table.clear();
+
+        check(table.isEmpty(), "clear empties the table for the next frame");
+
+        /* The modifier */
+        OutlineModifierType type = new OutlineModifierType();
+        OutlineModifier modifier = (OutlineModifier) type.create();
+
+        check(type.getId().equals(modifier.getType()) && type.supportsScope(ModifierScope.FORM) && type.supportsScope(ModifierScope.LIMB) && !type.supportsScope(ModifierScope.REPLAY), "the type creates the modifier and supports form and limb scope");
+        check(modifier.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F).equals(OutlineStyle.DEFAULT), "a new modifier has the style the old properties defaulted to");
+
+        modifier.color.set(new Color(1F, 0F, 0F, 0.5F));
+        modifier.thickness.set(6F);
+        modifier.rainbow.set(true);
+        modifier.rainbowSpeed.set(3F);
+        modifier.rainbowScale.set(2F);
+
+        BaseType data = modifier.toData();
+        OutlineModifier loaded = new OutlineModifier();
+
+        loaded.fromData(data);
+
+        OutlineStyle style = loaded.style(ModifierKeyframeContext.FORM_DEFAULTS, null, 0F);
+
+        check(style.thickness() == 6F && style.rainbow() && style.rainbowSpeed() == 3F && style.rainbowScale() == 2F && Math.abs((style.color() >>> 24) - 128) <= 1 && ((style.color() >> 16) & 255) == 255, "the parameters survive saving and loading");
+        check(type.getAnimatableParams().contains("thickness") && type.getAnimatableParams().contains("enabled"), "the numeric parameters can be keyed");
+
+        if (failures > 0)
+        {
+            System.exit(1);
+        }
+
+        System.out.println("OutlineCheck OK");
+    }
+}

@@ -1,0 +1,48 @@
+package mchorse.bbs_mod.modifiers.outline;
+
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
+import mchorse.bbs_mod.modifiers.model.ModifierUiCategory;
+import mchorse.bbs_mod.modifiers.registry.IModifierType;
+import mchorse.bbs_mod.resources.Link;
+
+import java.util.List;
+
+/**
+ * Type of {@link OutlineModifier}. Data only for now: the panel, the strings and the renderer that reads the modifier
+ * arrive in the following phases of the outline blueprint.
+ */
+public class OutlineModifierType implements IModifierType
+{
+    public static final Link ID = Link.bbs("outline");
+
+    @Override
+    public Link getId()
+    {
+        return ID;
+    }
+
+    @Override
+    public ModifierUiCategory getUiCategory()
+    {
+        return ModifierUiCategory.APPEARANCE;
+    }
+
+    @Override
+    public Modifier create()
+    {
+        return new OutlineModifier();
+    }
+
+    @Override
+    public List<String> getAnimatableParams()
+    {
+        return List.of("thickness", "rainbow", "rainbow_speed", "rainbow_scale", "enabled");
+    }
+
+    @Override
+    public List<ModifierScope> getSupportedScopes()
+    {
+        return List.of(ModifierScope.FORM, ModifierScope.LIMB);
+    }
+}

@@ -90,6 +90,7 @@ import mchorse.bbs_mod.forms.forms.TrailForm;
 import mchorse.bbs_mod.forms.forms.VanillaParticleForm;
 import mchorse.bbs_mod.forms.forms.VideoForm;
 import mchorse.bbs_mod.items.GunItem;
+import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifierType;
@@ -519,6 +520,7 @@ public class BBSMod implements ModInitializer
         ModifierRegistry.INSTANCE.register(new ShakeModifierType());
         ModifierRegistry.INSTANCE.register(new VariablesModifierType());
         ModifierRegistry.INSTANCE.register(new TrailModifierType());
+        ModifierRegistry.INSTANCE.register(new OutlineModifierType());
         events.post(new RegisterModifierTypesEvent(ModifierRegistry.INSTANCE));
         ModifierRegistry.INSTANCE.freeze();
         HotbarReplayCapture.register(replayTracks);
