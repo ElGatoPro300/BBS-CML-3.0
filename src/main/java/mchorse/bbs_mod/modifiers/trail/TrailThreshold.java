@@ -10,7 +10,9 @@ import mchorse.bbs_mod.utils.interps.IInterp;
  * between the copy's time and now, so copies vanish again when the form stops;
  * without it the distance is the path travelled from the start of the Trail to
  * the copy's time, so once the form has moved enough they stay. A minimum of
- * 0 or less is off. Zero-UI.
+ * 0 or less is off, except with {@code hideWhenStill}: then a tiny implicit
+ * minimum ({@link #IMPLICIT_MIN}) applies, so the copies still hide while the
+ * form is still. Zero-UI.
  *
  * @param minDistance blocks of path before a copy starts to show
  * @param fade        blocks over which it reaches full opacity (0 = a cut)
@@ -19,11 +21,19 @@ public record TrailThreshold(double minDistance, double fade, boolean hideWhenSt
 {
     public static final double DEFAULT_FADE = 0.25D;
 
-    public static final TrailThreshold OFF = new TrailThreshold(0D, DEFAULT_FADE, true);
+    /** Blocks of path a copy needs to show when the minimum is 0 and the copies hide when the form is still. */
+    public static final double IMPLICIT_MIN = 0.02D;
+
+    public static final TrailThreshold OFF = new TrailThreshold(0D, DEFAULT_FADE, false);
 
     public boolean isOn()
     {
-        return this.minDistance > 0D;
+        return this.minDistance > 0D || this.hideWhenStill;
+    }
+
+    private double effectiveMin()
+    {
+        return this.minDistance > 0D ? this.minDistance : IMPLICIT_MIN;
     }
 
     /** Step (in time units) used to see whether the travelled distance of a copy is growing or shrinking. */
@@ -52,8 +62,8 @@ public record TrailThreshold(double minDistance, double fade, boolean hideWhenSt
         double travelled = this.travelled(path, first, tick, time);
         double before = this.travelled(path, first, tick - LOOK, time - timeShift * LOOK);
         double progress = this.fade > 0D
-            ? (travelled - this.minDistance) / this.fade
-            : (travelled >= this.minDistance ? 1D : 0D);
+            ? (travelled - this.effectiveMin()) / this.fade
+            : (travelled >= this.effectiveMin() ? 1D : 0D);
 
         return TrailTransition.shape(travelled >= before ? entry : exit, progress);
     }
