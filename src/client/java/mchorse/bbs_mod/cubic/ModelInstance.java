@@ -16,8 +16,10 @@ import mchorse.bbs_mod.cubic.model.scene.SceneModel;
 import mchorse.bbs_mod.cubic.render.CubicCubeRenderer;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
+import mchorse.bbs_mod.cubic.render.CubicTextureRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAOBuilderRenderer;
 import mchorse.bbs_mod.cubic.render.CubicVAORenderer;
+import mchorse.bbs_mod.cubic.render.ICubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
 import mchorse.bbs_mod.data.DataStorageUtils;
@@ -62,6 +64,8 @@ public class ModelInstance implements IModelInstance
     public IModel model;
     public Animations animations;
     public Link texture;
+    public Map<String, Link> materialTextures = Map.of();
+    public Map<String, String> materialOwners = Map.of();
 
     /* Model's additional properties */
     public String poseGroup;
@@ -399,6 +403,11 @@ public class ModelInstance implements IModelInstance
 
     public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys)
     {
+        this.render(stack, programSupplier, color, light, overlay, stencilMap, keys, Map.of(), true);
+    }
+
+    public void render(PoseStack stack, Supplier<GlProgram> programSupplier, Color color, int light, int overlay, StencilMap stencilMap, ShapeKeys keys, Map<String, Link> textures, boolean originalMaterials)
+    {
         GlProgram program = programSupplier != null ? programSupplier.get() : BBSShaders.getModel();
 
         if (program == null || program.getProgramId() <= 0)
@@ -411,7 +420,7 @@ public class ModelInstance implements IModelInstance
 
         if (this.model instanceof SceneModel scene)
         {
-            scene.render(stack, program, color, light, overlay, stencilMap, keys);
+            scene.render(stack, program, color, light, overlay, stencilMap, keys, textures);
         }
         else if (this.model instanceof Model model)
         {
@@ -422,15 +431,23 @@ public class ModelInstance implements IModelInstance
 
             renderProcessor.setColor(color.r, color.g, color.b, color.a);
 
+            boolean textured = !textures.isEmpty() || originalMaterials && !this.materialTextures.isEmpty();
+            ICubicRenderer selected = textured
+                ? new CubicTextureRenderer(renderProcessor, textures, originalMaterials ? this.materialTextures : Map.of(), isVao, program, surfacePass)
+                : renderProcessor;
             if (isVao)
             {
-                /* One scope per model: capturing GL state and running Iris setup per part dominated frame time. */
+                /* Share the retained draw scope across all materials and parts. */
                 try (ShaderDrawScope scope = new ShaderDrawScope(program,
                     new Matrix4f(BBSRendering.getModelViewMatrix()).mul(stack.last().pose())))
                 {
                     ((CubicVAORenderer) renderProcessor).setDrawScope(scope);
-                    CubicRenderer.processRenderModel(renderProcessor, null, stack, model);
+                    CubicRenderer.processRenderModel(selected, null, stack, model);
                 }
+            }
+            else if (textured)
+            {
+                CubicRenderer.processRenderModel(selected, null, stack, model);
             }
             else
             {
@@ -462,7 +479,7 @@ public class ModelInstance implements IModelInstance
 
                 vao.armature.setupMatrices();
                 vao.updateMesh(stencilMap);
-                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay);
+                vao.render(program, stack, color.r, color.g, color.b, color.a, stencilMap, light, overlay, textures);
 
                 stack.popPose();
             }

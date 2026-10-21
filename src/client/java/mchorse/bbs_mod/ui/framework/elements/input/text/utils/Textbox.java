@@ -100,10 +100,23 @@ public class Textbox
             text = text.substring(0, this.length);
         }
 
+        if (this.text.equals(text))
+        {
+            return;
+        }
+
         this.text = text;
 
-        this.moveCursorToStart();
-        this.deselect();
+        if (this.focused)
+        {
+            this.clamp();
+        }
+        else
+        {
+            this.cursor = 0;
+            this.deselect();
+        }
+
         this.updateBounds(false);
     }
 

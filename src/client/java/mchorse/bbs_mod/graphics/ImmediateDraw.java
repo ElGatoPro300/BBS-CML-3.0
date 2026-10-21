@@ -176,6 +176,8 @@ public final class ImmediateDraw
                 MeshData.DrawState parameters = buffer.drawState();
                 VertexFormat format = parameters.format();
                 VertexArray engineArray = engineVertexArray(pipeline, shader);
+                /* Compiling a cold pipeline unbinds the active program; retain the explicit pass shader. */
+                GlStateManager._glUseProgram(shader.getProgramId());
 
                 if (engineArray != null)
                 {

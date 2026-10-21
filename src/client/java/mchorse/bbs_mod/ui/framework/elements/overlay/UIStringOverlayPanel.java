@@ -45,6 +45,8 @@ public class UIStringOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(240, 180);
+
         this.none = none;
         this.callback = callback;
 

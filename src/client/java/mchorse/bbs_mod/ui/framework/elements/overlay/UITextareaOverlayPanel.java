@@ -21,6 +21,8 @@ public class UITextareaOverlayPanel extends UIMessageBarOverlayPanel
     {
         super(title, message);
 
+        this.resizable(240, 180);
+
         this.callback = callback;
         this.text = new UITextarea(null).background();
         this.text.relative(this.message).w(1F).y(1F, 5).hTo(this.bar.area, -5);

@@ -25,6 +25,8 @@ public final class UIParticleListOverlay extends UIOverlayPanel
     {
         super(UIKeys.FORMS_EDITORS_VANILLA_PARTICLE_EDITOR_TITLE);
 
+        this.resizable(260, 180);
+
         ParticleList rows = new ParticleList(values -> callback.accept(Identifier.parse(values.get(0))));
 
         for (Identifier id : BuiltInRegistries.PARTICLE_TYPE.keySet())

@@ -38,7 +38,7 @@ public class TransformGesture implements DragContext
 
         UIContext getContext();
 
-        boolean isVisible();
+        boolean canBeSeen();
 
         TransformSpace pickedSpace();
 
@@ -677,7 +677,7 @@ public class TransformGesture implements DragContext
 
     public void pumpIfHidden(UIContext context)
     {
-        if (!this.host.isVisible())
+        if (!this.host.canBeSeen())
         {
             this.pump(context);
         }

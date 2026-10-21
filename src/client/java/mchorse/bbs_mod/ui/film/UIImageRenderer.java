@@ -2,6 +2,7 @@ package mchorse.bbs_mod.ui.film;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
@@ -15,13 +16,10 @@ import mchorse.bbs_mod.utils.Quad;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.video.VideoPlayer;
 
-import net.minecraft.client.Minecraft;
-
 import org.joml.Matrix4f;
 import org.joml.Vector4f;
 
 import com.mojang.blaze3d.ProjectionType;
-import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.mojang.renderpearl.backend.opengl.GlProgram;
@@ -47,13 +45,8 @@ public class UIImageRenderer
         batcher.flush();
         try (HudRenderScope scope = new HudRenderScope(stack))
         {
-            RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            int width = fb.width;
-            int height = fb.height;
-
-
-            width /= 2;
-            height /= 2;
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
             Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);
@@ -73,10 +66,8 @@ public class UIImageRenderer
                     continue;
                 }
 
-                float widthPercent = overlay.width / 100F;
-                float heightPercent = overlay.height / 100F;
-                float fw = widthPercent == 0F ? 0F : width * widthPercent;
-                float fh = heightPercent == 0F ? 0F : height * heightPercent;
+                float fw = ScreenCanvas.overlayWidth(overlay.width);
+                float fh = ScreenCanvas.overlayHeight(overlay.height);
 
                 if (fw == 0F || fh == 0F)
                 {

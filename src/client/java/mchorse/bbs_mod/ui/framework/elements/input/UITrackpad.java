@@ -306,7 +306,16 @@ public class UITrackpad extends UIBaseTextbox
      */
     public void setValue(double value)
     {
+        double previous = this.value;
+
         this.setValueInternal(value);
+
+        /* Model refreshes must not replace a focused numeric draft, including float round trips. */
+        if (this.isFocused() && format(previous).equals(format(this.value)))
+        {
+            return;
+        }
+
         this.updateTextField();
     }
 

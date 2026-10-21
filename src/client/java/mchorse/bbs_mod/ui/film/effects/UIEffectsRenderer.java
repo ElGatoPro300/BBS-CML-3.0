@@ -5,6 +5,7 @@ import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
 import mchorse.bbs_mod.graphics.DepthConvention;
+import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -60,14 +61,8 @@ public class UIEffectsRenderer
 
             /* 2. 2D geometric and color overlay passes */
             RenderTarget fb = Minecraft.getInstance().gameRenderer.mainRenderTarget();
-            int width = fb.width / 2;
-            int height = fb.height / 2;
-
-            if (width <= 0 || height <= 0)
-            {
-                width = Minecraft.getInstance().getWindow().getGuiScaledWidth();
-                height = Minecraft.getInstance().getWindow().getGuiScaledHeight();
-            }
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
             Matrix4f ortho = DepthConvention.ortho(new Matrix4f(), 0, width, height, 0, -zExtent, zExtent);

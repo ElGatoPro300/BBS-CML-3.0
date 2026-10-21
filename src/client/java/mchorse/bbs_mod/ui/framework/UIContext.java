@@ -563,7 +563,20 @@ public class UIContext implements IViewportStack
     @Override
     public void popViewport()
     {
+        int shiftX = this.viewportStack.getShiftX();
+        int shiftY = this.viewportStack.getShiftY();
+
         this.viewportStack.popViewport();
+
+        shiftX = this.viewportStack.getShiftX() - shiftX;
+        shiftY = this.viewportStack.getShiftY() - shiftY;
+
+        if (shiftX != 0 || shiftY != 0)
+        {
+            this.mouseX += shiftX;
+            this.mouseY += shiftY;
+            this.render.batcher.getContext().pose().translate(-shiftX, -shiftY);
+        }
     }
 
     @Override

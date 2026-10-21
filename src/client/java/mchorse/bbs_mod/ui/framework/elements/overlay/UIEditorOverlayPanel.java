@@ -22,6 +22,8 @@ public abstract class UIEditorOverlayPanel <T> extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(320, 200);
+
         this.list = this.createList();
         this.list.context((menu) ->
         {

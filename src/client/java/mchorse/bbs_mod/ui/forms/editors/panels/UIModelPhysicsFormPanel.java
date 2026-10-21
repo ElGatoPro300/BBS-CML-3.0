@@ -19,6 +19,7 @@ import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.utils.UI;
 import mchorse.bbs_mod.ui.utils.bones.UIBonePicker;
 import mchorse.bbs_mod.ui.utils.bones.UIBonePickerContextMenu;
+import mchorse.bbs_mod.ui.utils.pose.UIWindControlEditor;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.pose.ModelPhysicsManager;
 
@@ -45,14 +46,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
     public UITrackpad iterations;
     public UIToggle collisions;
     public UITrackpad radius;
-    public UITrackpad windStrength;
-    public UITrackpad windX;
-    public UITrackpad windY;
-    public UITrackpad windZ;
-    public UITrackpad windTurbulence;
-    public UITrackpad windTurbulenceSpeed;
-    public UITrackpad windTurbulenceScale;
-    public UIToggle windLocal;
+    private final UIWindControlEditor windEditor;
 
     private UIElement gravityRow;
     private UIElement gravityRotationLabel;
@@ -143,28 +137,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.resetBone(this.collisions, (bone) -> bone.physicsCollisions);
         this.resetBone(this.radius, (bone) -> bone.physicsRadius);
 
-        this.windStrength = new UITrackpad((v) -> this.editWind((w) -> w.strength = v.floatValue()));
-        this.windStrength.onlyNumbers().values(0.1D, 0.01D, 0.5D).increment(0.25D).limit(0D, 10D);
-        this.windStrength.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_STRENGTH);
-
-        this.windX = windAxisTrackpad((v) -> this.editWind((w) -> w.x = v.floatValue()), Colors.RED);
-        this.windY = windAxisTrackpad((v) -> this.editWind((w) -> w.y = v.floatValue()), Colors.GREEN);
-        this.windZ = windAxisTrackpad((v) -> this.editWind((w) -> w.z = v.floatValue()), Colors.BLUE);
-
-        this.windTurbulence = new UITrackpad((v) -> this.editWind((w) -> w.turbulence = v.floatValue()));
-        this.windTurbulence.limit(0D, 1D).values(0.05D, 0.01D, 0.2D);
-        this.windTurbulence.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE);
-
-        this.windTurbulenceSpeed = new UITrackpad((v) -> this.editWind((w) -> w.turbulenceSpeed = v.floatValue()));
-        this.windTurbulenceSpeed.onlyNumbers().values(0.1D, 0.05D, 0.5D).increment(0.1D).limit(0D, 10D);
-        this.windTurbulenceSpeed.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE_SPEED);
-
-        this.windTurbulenceScale = new UITrackpad((v) -> this.editWind((w) -> w.turbulenceScale = v.floatValue()));
-        this.windTurbulenceScale.onlyNumbers().values(0.1D, 0.05D, 0.5D).increment(0.1D).limit(0D, 10D);
-        this.windTurbulenceScale.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE_SCALE);
-
-        this.windLocal = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_LOCAL, (b) -> this.editWind((w) -> w.local = b.getValue()));
-        this.windLocal.tooltip(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_LOCAL_TOOLTIP);
+        this.windEditor = new UIWindControlEditor(this::editWind);
 
         this.end = new UIBonePicker((bone) ->
         {
@@ -229,15 +202,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
 
         UISection windSection = this.section(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND, "physics.wind", false);
 
-        windSection.fields.add(
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_STRENGTH, this.windStrength),
-            UI.label(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_DIRECTION),
-            UI.row(this.windX, this.windY, this.windZ),
-            this.windLocal,
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE, this.windTurbulence),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE_SPEED, this.windTurbulenceSpeed),
-            UI.labelRow(UIKeys.FORMS_EDITORS_MODEL_PHYSICS_WIND_TURBULENCE_SCALE, this.windTurbulenceScale)
-        );
+        windSection.fields.add(this.windEditor);
 
         if (BBSSettings.physicsDebug != null)
         {
@@ -282,14 +247,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
         this.iterations.setEnabled(enabled);
         this.collisions.setEnabled(enabled);
         this.radius.setEnabled(enabled);
-        this.windStrength.setEnabled(enabled);
-        this.windX.setEnabled(enabled);
-        this.windY.setEnabled(enabled);
-        this.windZ.setEnabled(enabled);
-        this.windTurbulence.setEnabled(enabled);
-        this.windTurbulenceSpeed.setEnabled(enabled);
-        this.windTurbulenceScale.setEnabled(enabled);
-        this.windLocal.setEnabled(enabled);
+        this.windEditor.setEnabled(enabled);
     }
 
     private void editControl(Consumer<PhysicsControl> edit)
@@ -377,14 +335,7 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
     {
         WindControl wind = this.form == null ? WindControl.DEFAULT : this.form.wind.get();
 
-        this.windStrength.setValue(wind.strength);
-        this.windX.setValue(wind.x);
-        this.windY.setValue(wind.y);
-        this.windZ.setValue(wind.z);
-        this.windTurbulence.setValue(wind.turbulence);
-        this.windTurbulenceSpeed.setValue(wind.turbulenceSpeed);
-        this.windTurbulenceScale.setValue(wind.turbulenceScale);
-        this.windLocal.setValue(wind.local);
+        this.windEditor.setWind(wind);
     }
 
     private void fillEndMenu(UIBonePickerContextMenu picker)
@@ -493,12 +444,5 @@ public class UIModelPhysicsFormPanel extends UIBoneListFormPanel
 
         this.updateFields();
         this.updateWindFields();
-    }
-
-    private static UITrackpad windAxisTrackpad(Consumer<Double> callback, int color)
-    {
-        UITrackpad t = new UITrackpad(callback).onlyNumbers().values(0.1D, 0.5D, 1D).increment(0.1D);
-        t.textbox.setColor(color);
-        return t;
     }
 }
