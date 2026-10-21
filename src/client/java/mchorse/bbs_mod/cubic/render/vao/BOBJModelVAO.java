@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vao;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJArmature;
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
@@ -307,7 +308,67 @@ public class BOBJModelVAO
             }
         }
 
-        return around;
+        return around == null ? null : this.withNeighbors(around);
+    }
+
+    /**
+     * A limb is usually several bones (an arm, the forearm below it, the hand) and the camera is only inside the box of
+     * some of them, so the neighbors count too: from inside a tube, its continuation is made of the vertices of the next
+     * bone. The parent and the children of the bones the camera is inside of count, and so does the rest of a chain of
+     * bones that has no branch (a bone with one child goes on into it, and back up through a parent whose only child it is),
+     * which reaches the hand from the upper arm without spreading from the torso to the whole body.
+     */
+    private boolean[] withNeighbors(boolean[] around)
+    {
+        boolean[] bones = around.clone();
+        int[] children = new int[around.length];
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            if (bone.parentBone != null && bone.index >= 0 && bone.index < around.length && bone.parentBone.index >= 0 && bone.parentBone.index < around.length)
+            {
+                children[bone.parentBone.index] += 1;
+            }
+        }
+
+        for (BOBJBone bone : this.armature.orderedBones)
+        {
+            BOBJBone parent = bone.parentBone;
+
+            if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length)
+            {
+                continue;
+            }
+
+            bones[parent.index] |= around[bone.index];
+            bones[bone.index] |= around[parent.index];
+        }
+
+        boolean changed = true;
+
+        for (int pass = 0; changed && pass < around.length; pass++)
+        {
+            changed = false;
+
+            for (BOBJBone bone : this.armature.orderedBones)
+            {
+                BOBJBone parent = bone.parentBone;
+
+                if (bone.index < 0 || bone.index >= around.length || parent == null || parent.index < 0 || parent.index >= around.length || children[parent.index] != 1)
+                {
+                    continue;
+                }
+
+                if (bones[parent.index] != bones[bone.index])
+                {
+                    bones[parent.index] = true;
+                    bones[bone.index] = true;
+                    changed = true;
+                }
+            }
+        }
+
+        return bones;
     }
 
     /** The box around the rest-pose vertices of every bone, counting each vertex for the bone with the most weight on it. */
