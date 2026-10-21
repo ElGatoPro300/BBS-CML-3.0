@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.client.rendering.armor;
 
+import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 
 import net.minecraft.client.render.RenderLayer;
@@ -26,6 +27,7 @@ public final class SoftArmorLayers
     private static final Map<Identifier, RenderLayer> BASE_NO_DEPTH = new HashMap<>();
     private static RenderLayer trimNoDepth;
     private static final Map<Identifier, RenderLayer> GLINT = new HashMap<>();
+    private static RenderLayer irisGlint;
 
     private SoftArmorLayers()
     {}
@@ -64,6 +66,12 @@ public final class SoftArmorLayers
      */
     public static RenderLayer glint(Identifier armorTexture)
     {
+        /* With a shader pack the pack draws the vanilla armor glint program, which the BBS program cannot replace. */
+        if (BBSRendering.isIrisShadersEnabled())
+        {
+            return irisGlint();
+        }
+
         return GLINT.computeIfAbsent(armorTexture, (id) ->
         {
             RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
@@ -78,6 +86,31 @@ public final class SoftArmorLayers
 
             return RenderLayer.of("bbs_soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL, VertexFormat.DrawMode.QUADS, 1536, parameters);
         });
+    }
+
+    /**
+     * The armor glint for a shader pack: the vanilla glint program (which the pack replaces by its own) with depth
+     * less-or-equal, since a soft armor writes no depth for the vanilla test (equal) to match. It covers the whole cube.
+     */
+    public static RenderLayer irisGlint()
+    {
+        if (irisGlint == null)
+        {
+            RenderLayer.MultiPhaseParameters parameters = RenderLayer.MultiPhaseParameters.builder()
+                .program(RenderPhase.ARMOR_ENTITY_GLINT_PROGRAM)
+                .texture(new RenderPhase.Texture(ItemRenderer.ENTITY_ENCHANTMENT_GLINT, true, false))
+                .writeMaskState(RenderPhase.COLOR_MASK)
+                .cull(RenderPhase.ENABLE_CULLING)
+                .depthTest(RenderPhase.LEQUAL_DEPTH_TEST)
+                .transparency(RenderPhase.GLINT_TRANSPARENCY)
+                .texturing(RenderPhase.ENTITY_GLINT_TEXTURING)
+                .layering(RenderPhase.VIEW_OFFSET_Z_LAYERING)
+                .build(false);
+
+            irisGlint = RenderLayer.of("bbs_soft_armor_iris_glint", VertexFormats.POSITION_TEXTURE, VertexFormat.DrawMode.QUADS, 1536, parameters);
+        }
+
+        return irisGlint;
     }
 
     /** The vanilla translucent entity layer with the depth write turned off. */

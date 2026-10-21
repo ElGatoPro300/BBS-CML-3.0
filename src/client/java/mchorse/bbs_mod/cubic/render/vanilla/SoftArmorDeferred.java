@@ -2,6 +2,7 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
+import mchorse.bbs_mod.client.rendering.armor.ArmorGlintMesh;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -247,6 +248,14 @@ final class SoftArmorDeferred
                     if (layer == SoftArmorPolicy.Layer.GLINT)
                     {
                         SoftArmorPass.glintColor(piece.alpha());
+
+                        /* Under a shader pack the glint has no mask: cut it to the opaque texels of the armor texture. */
+                        if (BBSRendering.isIrisShadersEnabled() && ArmorGlintMesh.emit(cube.cuboid(), stack.peek(), surface.texture(), consumer))
+                        {
+                            consumers.draw();
+
+                            continue;
+                        }
                     }
 
                     cube.cuboid().renderCuboid(stack.peek(), consumer, piece.light(), OverlayTexture.DEFAULT_UV, 0xFFFFFFFF);

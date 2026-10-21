@@ -56,6 +56,39 @@ public class SoftArmorCheck
         check(SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.TRIM_INNER, true) < 0 && SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.BASE_FRONT, true) > 1 && SoftArmorPolicy.layerTieBreak(SoftArmorPolicy.Layer.BASE_FRONT, false) == SoftArmorPolicy.Layer.BASE_FRONT.tieBreak(), "tie-breaks bracket the limb draws only when enclosing");
         check(!SoftArmorPolicy.MODEL_WINDING_FLIPPED && SoftArmorPolicy.Layer.BASE_BACK.reversesWinding() && !SoftArmorPolicy.Layer.BASE_FRONT.reversesWinding() && SoftArmorPolicy.Layer.TRIM_INNER.reversesWinding() && !SoftArmorPolicy.Layer.TRIM_OUTER.reversesWinding(), "only the far layers are written backwards");
 
+        /* Glint rectangles: a 4x3 region with a hole, covered once and only where opaque. */
+        boolean[] texels = {
+            true, true, true, true,
+            true, false, false, true,
+            true, true, true, true
+        };
+        boolean[] covered = new boolean[texels.length];
+        int rects = 0;
+
+        for (int[] r : mchorse.bbs_mod.rendering.armor.GlintTexelRects.merge(texels, 4, 3, 0, 0, 4, 3))
+        {
+            rects += 1;
+
+            for (int y = r[1]; y < r[3]; y++)
+            {
+                for (int x = r[0]; x < r[2]; x++)
+                {
+                    check(texels[y * 4 + x] && !covered[y * 4 + x], "a glint rectangle covers only opaque texels, once");
+                    covered[y * 4 + x] = true;
+                }
+            }
+        }
+
+        boolean all = true;
+
+        for (int i = 0; i < texels.length; i++)
+        {
+            all &= texels[i] == covered[i];
+        }
+
+        check(all && rects <= 4, "the glint rectangles cover every opaque texel with few rectangles");
+        check(mchorse.bbs_mod.rendering.armor.GlintTexelRects.merge(texels, 4, 3, 1, 1, 3, 2).isEmpty(), "a region with no opaque texel has no rectangle");
+
         if (failures > 0)
         {
             System.exit(1);

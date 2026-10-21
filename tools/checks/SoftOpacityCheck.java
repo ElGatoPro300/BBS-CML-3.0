@@ -116,6 +116,7 @@ public class SoftOpacityCheck
         check(near(SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 0.5D), 9.5D * 9.5D), "bias pulls toward the camera");
         check(SoftSortKey.faceDistanceSq(o, u, v, camera, new double[] {0D, 0D, 1D}, 20D) == 0D, "bias never passes the camera");
 
+        check(Math.abs(SoftOpacityPolicy.stampDistanceSq(4D, 0.5D) - 2.25D) < 0.0001D && SoftOpacityPolicy.stampDistanceSq(0.09D, 0.6D) == 0D, "the stamp sorts a little nearer than the nearest piece and never behind the camera");
         check(SoftOpacityPolicy.isNearlyOpaque(0.99F) && SoftOpacityPolicy.isNearlyOpaque(0.9F) && !SoftOpacityPolicy.isNearlyOpaque(0.89F), "nearly opaque from 90 percent");
 
         System.out.println(failures == 0 ? "ALL OK" : failures + " failures");

@@ -94,6 +94,18 @@ public final class SoftOpacityPolicy
         return softBoneCount >= 2;
     }
 
+    /**
+     * The squared distance the depth stamp of a form sorts at: a little nearer than the nearest soft limb piece, so
+     * that what is drawn nearer than every piece but is part of the form (the near faces of its armor, which may lie
+     * inside a limb) is drawn before the stamp and is not tested against the depth of the limbs.
+     */
+    public static double stampDistanceSq(double nearestSq, double lead)
+    {
+        double distance = Math.max(0D, Math.sqrt(nearestSq) - lead);
+
+        return distance * distance;
+    }
+
     /** A deferred draw writes depth whenever it is visible, so it does not see through itself. */
     public static boolean writesDepth(float alpha)
     {

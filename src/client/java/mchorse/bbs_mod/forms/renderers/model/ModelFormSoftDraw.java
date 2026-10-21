@@ -67,6 +67,9 @@ public final class ModelFormSoftDraw
     /** The most pieces one limb may be split into; a limb with more is sorted as a whole, the others are not affected. */
     private static final int MAX_PIECES_PER_LIMB = 256;
 
+    /** How much nearer than the nearest limb piece the depth stamp sorts, in blocks: enough for the armor of the form to come before it. */
+    private static final double STAMP_LEAD = 0.6D;
+
     /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
     @FunctionalInterface
     public interface MeshDraw
@@ -307,8 +310,10 @@ public final class ModelFormSoftDraw
             ModelPoseSnapshot all = pose.restrictVisible(soft::contains);
             Runnable draw = request.stamp().apply(program);
 
-            /* The same position as the nearest unit but after it: the stamp is the last soft draw of the actor. */
-            queue.submit(new SoftDrawSpec(nearest.withTieBreak(1), true), () -> all.during(() -> replay.runStamp(draw)));
+            /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
+            SoftSortKey stampKey = new SoftSortKey(nearest.renderDepth(), SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD), 1);
+
+            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> replay.runStamp(draw)));
         }
     }
 
