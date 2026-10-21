@@ -4,6 +4,7 @@ import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
@@ -32,6 +33,8 @@ import net.minecraft.util.Identifier;
 
 import com.google.common.collect.Maps;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 public class ArmorRenderer
@@ -50,6 +53,17 @@ public class ArmorRenderer
 
     public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
+        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F);
+    }
+
+    /** @param alpha the opacity of the form; below the soft threshold the piece is drawn blended, in layers */
+    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha)
+    {
+        if (!SoftArmorPolicy.isVisible(alpha))
+        {
+            return;
+        }
+
         ItemStack itemStack = entity.getEquipmentStack(armorSlot);
         Item item = itemStack.getItem();
 
@@ -66,6 +80,13 @@ public class ArmorRenderer
                 part.pivotX = part.pivotY = part.pivotZ = 0F;
                 part.pitch = part.yaw = part.roll = 0F;
                 part.xScale = part.yScale = part.zScale = 1F;
+
+                if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof VertexConsumerProvider.Immediate immediate)
+                {
+                    this.renderSoft(part, matrices, immediate, light, alpha, armorItem, innerModel, itemStack);
+
+                    return;
+                }
 
                 DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
                 if (dyed != null)
@@ -98,6 +119,44 @@ public class ArmorRenderer
                 {
                     this.renderGlint(part, matrices, vertexConsumers, light);
                 }
+            }
+        }
+    }
+
+    private void renderSoft(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
+    {
+        List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
+        DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
+        ArmorTrim trim = itemStack.get(DataComponentTypes.TRIM);
+        Sprite sprite = null;
+
+        if (dyed != null)
+        {
+            int color = dyed.rgb();
+
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(armorItem, innerModel, null), (color >> 16 & 255) / 255F, (color >> 8 & 255) / 255F, (color & 255) / 255F));
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(armorItem, innerModel, "overlay"), 1F, 1F, 1F));
+        }
+        else
+        {
+            surfaces.add(new SoftArmorPass.Surface(this.getArmorTexture(armorItem, innerModel, null), 1F, 1F, 1F));
+        }
+
+        if (trim != null)
+        {
+            sprite = this.armorTrimsAtlas.getSprite(innerModel ? trim.getLeggingsModelId(armorItem.getMaterial()) : trim.getGenericModelId(armorItem.getMaterial()));
+            IrisArmorHooks.beginTrim(trim);
+        }
+
+        try
+        {
+            SoftArmorPass.render(part, matrices, consumers, light, alpha, surfaces, sprite, itemStack.hasGlint());
+        }
+        finally
+        {
+            if (trim != null)
+            {
+                IrisArmorHooks.endTrim();
             }
         }
     }

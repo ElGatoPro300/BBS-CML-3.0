@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**; S2–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**; S3–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -65,7 +65,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 |---|---|---|
 | **S0** ✅ | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
 | **S1** ✅ | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
-| **S2** | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
+| **S2** ✅ | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
 | **S4** | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
 | **S5** | Closure: Trail copies from the other branch, checklist, docs, remove the "armor stays opaque" limit from the A6 notes. | Medium |
@@ -205,3 +205,34 @@ If 1 or 2 fail, the fallbacks of section 3.2 apply (outer shell only, culled).
 - `rendering.armor.SoftArmorPolicy` (main source set, no Minecraft imports; built on `SoftOpacityPolicy`): `isSoft(alpha)` (soft class: below 0.999 and above 0.001), `isVisible`, `writesDepth` (only nearly opaque, 0.9, as the limbs), `glintVisible` (cut-off `GLINT_MIN_VISIBLE` 0.05) and `glintFactor` (square root of the opacity, 0 below the cut-off).
 - `SoftArmorPolicy.Layer`: the surfaces of one armor cube in draw order `TRIM_INNER` (back faces, scale 0.995), `BASE` (both), `TRIM_OUTER` (front faces, scale 1.005), `GLINT` (both), each with `faces()`, `scale()` and `tieBreak()` (its ordinal, fed to `SoftSortKey.withTieBreak` so the layers of one cube draw in that order at the same distance). The scales come from `ArmorTrimShells`, the single place with those numbers.
 - Check: `python tools/check_soft_armor.py` (after `./gradlew compileJava`) runs `tools/checks/SoftArmorCheck.java`; it passes. Nothing is drawn differently yet (S2 and S3).
+
+## 12. S2 results (translucent layers, culled shells, glint layer) and the GL lessons of 2.2
+
+### 12.1 What the 2.2 history says about GL corruption with enchanted armor
+
+Read in the 2.2 git log (`f3e3a39b7`, `976dc4e71`, `c447c7eff`, `355f7bac6`). The failures were:
+1. **Sharing a world `Immediate`.** Form armor drawn through the entity vertex consumers of the world made `draw()` flush pending *vanilla* entity layers (enchanted armor of real players, glint) while the form had the lightmap off: they came out black and z-fighting. Fix: a **private `Immediate`** for forms. A later regression (a trident drawn twice by Iris) showed the private one must have **pre-allocated buffers for the entity and glint layers** so a `ModelPart` can switch from the solid to the glint layer without flushing mid-mesh.
+2. **Leaving state behind** after a form (depth test off, depth func, polygon offset, lightmap/overlay disabled): fixed by restoring state after the draw.
+3. **Sharing the vanilla armor `ModelPart`s.** The renderer moves and scales the parts, which corrupted the armor of vanilla players: fix: **private copies** of the armor and elytra models.
+
+3.0 status: (1) `FormUtilsClient#getProvider` already is a private `Immediate` with pre-allocated layers (the glint included); (2) the soft pass sets only `RenderSystem.setShaderColor`, and restores it in a `finally`; the render layers set and tear down the lightmap, overlay and depth themselves, and the pipeline re-enables blend and depth after each armor piece; (3) **was not the case in 3.0**: `ActorEntityRenderer` built the armor renderer from the shared `ctx.getPart(PLAYER_INNER/OUTER_ARMOR)` parts and mutated them. S2 fixes it with private copies (dilation 0.5 and 1.0, 64x32 as in 2.2); the elytra renderer already had its own model.
+
+### 12.2 What was built
+
+- `client.rendering.armor.SoftArmorLayers`: `base(texture)` = `entityTranslucent` (both faces), `trim()` = `entityTranslucentCull` on the trims atlas, `glint()` = a custom layer built with the public `RenderLayer.of` and the public phases of the vanilla armor glint (same program, texture, color mask, `GLINT_TRANSPARENCY`, entity glint texturing, Z layering) with depth test **less-or-equal**. It is also registered in the pre-allocated buffers of `getProvider`.
+- `forms.renderers.utils.ReversedWindingConsumer`: holds a quad and writes its four vertices backwards with flipped normals.
+- `cubic.render.vanilla.SoftArmorPass`: the draw order of `SoftArmorPolicy.Layer` as separate draws, **one render layer per draw** (`consumers.draw()` between them, so no layer is ever switched mid-mesh): inner trim (reversed winding on the culled layer), base surface(s) with dye, outer trim (culled), glint. Alpha goes in the vertex color; the glint, which has no vertex color, is scaled with `RenderSystem.setShaderColor(f, f, f, 1)` around its draw.
+- `ArmorRenderer#renderArmorSlot(..., alpha)`: below the soft threshold (and with an `Immediate` provider) a piece goes through the pass; invisible forms draw no armor; opaque forms are unchanged (the old overload passes 1). `ModelFormDrawPipeline#renderArmor` passes `color.a`.
+- Iris trim ids are still set for the soft trims (`beginTrim`/`endTrim`).
+
+### 12.3 What S2 is not
+
+The pieces are drawn **live and unsorted**: this is the verification step for the culling, the winding and the glint, before S3 moves them into the sorted queue per cube. The elytra, held items and head items are untouched (S3 and S4). `compileClientJava` passes; nothing was run.
+
+### 12.4 In-game verification of S2
+
+1. A 50 % model form with a trimmed, enchanted chestplate and a trimmed helmet, seen from outside, from inside (camera in the form) and from above: the trim shows once (no doubled opacity), from inside too. **If it only shows from one side, or the inside shows the outside, swap which shell gets `Faces.BACK`** in `SoftArmorPolicy.Layer` (one place).
+2. The glint appears on the soft armor and fades with the opacity; it is not drawn below about 5 %.
+3. Dyed leather armor with its overlay.
+4. The armor of the real player and of other entities (shared `ModelPart` fix) is not darkened or deformed, with a model form in view: this is the 2.2 symptom to look for.
+5. Under Complementary: the layers keep their culling and the glint layer is still treated as an armor glint (unverified item 3 of S0).

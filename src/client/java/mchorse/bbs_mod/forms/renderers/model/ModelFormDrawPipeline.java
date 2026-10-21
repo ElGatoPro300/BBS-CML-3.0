@@ -204,7 +204,7 @@ public final class ModelFormDrawPipeline
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light);
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a);
                 }
                 consumers.draw();
             }
