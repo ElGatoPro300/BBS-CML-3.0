@@ -229,6 +229,11 @@ public final class ModelFormDrawPipeline
             return;
         }
 
+        if (this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, overlay, light))
+        {
+            return;
+        }
+
         if (target.getWorld() != null)
         {
             if (this.itemEntity == null || this.itemEntity.getWorld() != target.getWorld())

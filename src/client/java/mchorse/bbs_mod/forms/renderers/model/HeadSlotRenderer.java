@@ -3,6 +3,7 @@ package mchorse.bbs_mod.forms.renderers.model;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationState;
 import mchorse.bbs_mod.cubic.model.ArmorSlot;
 import mchorse.bbs_mod.cubic.model.ArmorType;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
@@ -10,6 +11,7 @@ import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.entities.PlayerAnimationAdapter;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
@@ -33,6 +35,8 @@ import net.minecraft.item.BlockItem;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
+import net.minecraft.util.UseAction;
+import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.RotationAxis;
 
 import org.joml.Matrix4f;
@@ -108,6 +112,63 @@ public final class HeadSlotRenderer
         RenderSystem.enableDepthTest();
     }
 
+    /**
+     * An active spyglass is drawn at the eye on the head bone, following the look pitch, instead of in the hand: the
+     * arm is posed to the eye, so a hand-parented spyglass would slide through it.
+     *
+     * @return whether it was drawn; {@code false} leaves it to the held item pass
+     */
+    public boolean renderSpyglass(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, int overlay, int light)
+    {
+        PlayerAnimationState state = target.getPlayerAnimationState();
+        boolean offHand = slot == EquipmentSlot.OFFHAND;
+
+        if (!itemStack.isOf(Items.SPYGLASS) || !state.has(PlayerAnimationState.USING_ITEM) || state.has(PlayerAnimationState.USING_OFFHAND) != offHand
+            || PlayerAnimationAdapter.getUseAction(target) != UseAction.SPYGLASS || target.getHandSwingProgress(0F) != 0F)
+        {
+            return false;
+        }
+
+        Matrix4f matrix = this.headMatrix(model);
+
+        if (matrix == null)
+        {
+            return false;
+        }
+
+        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
+        float pitch = MathHelper.lerp(transition, target.getPrevPitch(), target.getPitch());
+        boolean leftArm = state.has(PlayerAnimationState.LEFT_HANDED) != offHand;
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        stack.push();
+        MatrixStackUtils.multiply(stack, matrix);
+        /* The bone is pitched by the real look pitch; the spyglass follows it only inside the vanilla limits. */
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(HeadItemSpace.clampSpyglassPitch(pitch) - pitch));
+        stack.translate(0F, HeadItemSpace.SPYGLASS_EYE_Y, 0F);
+        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
+        stack.translate(leftArm ? HeadItemSpace.SPYGLASS_ARM_BIAS : -HeadItemSpace.SPYGLASS_ARM_BIAS, HeadItemSpace.SPYGLASS_LIFT, 0F);
+        stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180F));
+
+        try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, itemStack))
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+            consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+            this.drawItem(target, model, itemStack, stack, consumers, light, overlay);
+            consumers.draw();
+        }
+        finally
+        {
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
+
+        stack.pop();
+        RenderSystem.enableDepthTest();
+
+        return true;
+    }
+
     /** Armor in the head slot is drawn by the armor pass. */
     private boolean isHeadArmor(Item item)
     {
@@ -133,10 +194,16 @@ public final class HeadSlotRenderer
 
     private void renderItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
     {
-        LivingEntity entity = this.itemEntity(target);
-
         stack.translate(0F, HeadItemSpace.ITEM_LIFT, 0F);
         stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
+
+        this.drawItem(target, model, itemStack, stack, consumers, light, overlay);
+    }
+
+    /** Draws the item with the head transformation mode at the current placement. */
+    private void drawItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
+        LivingEntity entity = this.itemEntity(target);
 
         /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
         if (model.model instanceof BOBJModel)

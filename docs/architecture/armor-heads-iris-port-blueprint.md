@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; **A5c ✅ (model block world / item render)**; **A6 ✅ (closure)**; A7 (optional) pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; **A5c ✅ (model block world / item render)**; **A6 ✅ (closure)**, **A7 ✅ (spyglass)**. All phases implemented; in-game verification pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -44,7 +44,7 @@ The armor path of 3.0 is `ModelFormDrawPipeline#renderArmor` → `ActorEntityRen
 | **A4** ✅ | **Head slot, items and skulls.** `ModelInstance#getHeadBone`; `rendering.armor.HeadItemSpace` (pure numbers) and its adapter (matrix application and the `ModelTransformationMode.HEAD` mode); `HeadSlotRenderer` for non-armor head items; the skull branch through `SkullBlockEntityRenderer.renderSkull` with the models cached in an instance, the profile layer, and the limb animation progress (the vehicle's when mounted); the BOBJ "zero-size oak button first" workaround; the `Scope` of A2 for the equipped item. | **High** |
 | **A5** | **Model blocks, inventory and slots.** Run the head slot and the armor from A1 to A4 in every target of A0: model block in the world; **inventory, hotbar and slots** (GUI scale, normal matrix, lighting of the GUI, no Iris ids since the GUI is not a world pass, `RenderStateGuard` already in `ModelBlockItemRenderer`); hand and ground; the form editor preview. Decide what each does with empty equipment and with a skull profile that is not loaded yet. | **High** |
 | **A6** ✅ | **Interplay and closure.** Head items and armor with a soft or No shading model (live, opaque, documented); picking and the shadow pass (skip, as items do); settings and strings only if a switch is wanted; the in-game checklist; README and roadmap rows. | Medium |
-| **A7 (optional)** | **Spyglass on the head.** Port the two helpers and `renderSpyglassOnHead` with the arm pose. Only if wanted. | High |
+| **A7 ✅ (optional)** | **Spyglass on the head.** Port the two helpers and `renderSpyglassOnHead` with the arm pose. Only if wanted. | High |
 
 ## 4. Risks
 
@@ -176,3 +176,9 @@ Decisions (no code needed):
 6. Empty equipment draws nothing and costs no error in the log; a player head whose profile is still loading shows the default skin.
 7. Pick a model form in the film editor: armor does not steal the pick.
 8. A form at 50 % opacity (soft) wearing armor: the armor stays opaque (documented limit).
+
+## 15. A7 results (spyglass on the head)
+
+- `HeadSlotRenderer#renderSpyglass`, called by `ModelFormDrawPipeline#renderItems` before the hand loop: when the held stack is a spyglass in use (3.0 reads `PlayerAnimationState.USING_ITEM`/`USING_OFFHAND` and `PlayerAnimationAdapter.getUseAction`, not the 2.2 `IEntity` methods that do not exist here) and the entity is not swinging, it is drawn at the eye on the head bone with `ModelTransformationMode.HEAD` instead of in the hand; otherwise the normal held item pass runs. The arm pose comes from the existing `PlayerItemPose`.
+- Placement constants and the pitch clamp (-30..90) are in the pure `HeadItemSpace`: pitch correction on X, eye lift, hat scale, arm bias (left/right from `LEFT_HANDED` xor `USING_OFFHAND`), then `Rz(180)`. Iris ids through `beginEquippedItem`.
+- Not the 2.2 `ItemUseRenderState` proxy entity: the item entity is the shared `PlayerAnimationEntity`. `compileClientJava` passes. In-game: a player-animated model form using a spyglass (film action or real player) shows it at the eye, follows the look pitch inside the limits, and the hand does not hold a second copy; check both hands and a left-handed actor.
