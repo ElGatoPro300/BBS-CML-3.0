@@ -204,6 +204,27 @@ public class BBSMod implements ModInitializer
         }
     }
 
+    /**
+     * Runs {@code action} with {@code registries} as the registries of this thread, then gives the thread back what
+     * it had. Chunks are read and written on threads that never got registries, and the forms inside them (item forms)
+     * decode their stacks through {@link #getRegistryManager()}.
+     */
+    public static void runWithRegistryManager(RegistryWrapper.WrapperLookup registries, Runnable action)
+    {
+        RegistryWrapper.WrapperLookup previous = registryManager.get();
+
+        setRegistryManager(registries != null ? registries : previous);
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            setRegistryManager(previous);
+        }
+    }
+
     public static void setClientRegistryManager(RegistryWrapper.WrapperLookup registries)
     {
         clientRegistryManager = registries;

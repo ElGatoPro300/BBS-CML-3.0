@@ -11,6 +11,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.render.model.json.ModelTransformationMode;
 import net.minecraft.entity.EquipmentSlot;
 import net.minecraft.item.ItemStack;
+import net.minecraft.registry.RegistryWrapper;
 
 import java.util.EnumMap;
 import java.util.Map;
@@ -218,6 +219,12 @@ public class ModelProperties implements IMapSerializable
     @Override
     public void fromData(MapType data)
     {
+        this.fromData(data, null);
+    }
+
+    /** @param registries where the stacks decode their registry-backed components; {@code null} uses the ones of the thread */
+    public void fromData(MapType data, RegistryWrapper.WrapperLookup registries)
+    {
         this.form = this.processForm(FormUtils.fromData(data.getMap("form")));
         this.formThirdPerson = this.processForm(FormUtils.fromData(data.getMap("formThirdPerson")));
         this.formInventory = this.processForm(FormUtils.fromData(data.getMap("formInventory")));
@@ -230,7 +237,7 @@ public class ModelProperties implements IMapSerializable
 
         for (Map.Entry<EquipmentSlot, String> entry : EQUIPMENT_KEYS.entrySet())
         {
-            this.setEquipment(entry.getKey(), data.has(entry.getValue()) ? KeyframeFactories.ITEM_STACK.fromData(data.get(entry.getValue())) : ItemStack.EMPTY);
+            this.setEquipment(entry.getKey(), data.has(entry.getValue()) ? KeyframeFactories.ITEM_STACK.fromData(data.get(entry.getValue()), registries) : ItemStack.EMPTY);
         }
 
         if (data.has("enabled")) this.enabled = data.getBool("enabled");
@@ -241,6 +248,21 @@ public class ModelProperties implements IMapSerializable
 
     @Override
     public void toData(MapType data)
+    {
+        this.toData(data, null);
+    }
+
+    public MapType toData(RegistryWrapper.WrapperLookup registries)
+    {
+        MapType map = new MapType();
+
+        this.toData(map, registries);
+
+        return map;
+    }
+
+    /** @param registries where the stacks encode their registry-backed components; {@code null} uses the ones of the thread */
+    public void toData(MapType data, RegistryWrapper.WrapperLookup registries)
     {
         data.put("form", FormUtils.toData(this.form));
         data.put("formThirdPerson", FormUtils.toData(this.formThirdPerson));
@@ -258,7 +280,7 @@ public class ModelProperties implements IMapSerializable
 
             if (!stack.isEmpty())
             {
-                data.put(entry.getValue(), KeyframeFactories.ITEM_STACK.toData(stack));
+                data.put(entry.getValue(), KeyframeFactories.ITEM_STACK.toData(stack, registries));
             }
         }
 
