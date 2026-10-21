@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; A5–A7 pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; A5b–A7 pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -102,7 +102,7 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 | A2 | Iris armor hooks, applied to armor and the elytra (unchanged) | High |
 | ~~A3~~ | removed (3.0 elytra is already ahead) | none |
 | A4 | Head slot items and skulls for `ModelForm` (unchanged) | High |
-| **A5a** | **Model block equipment: data.** `ModelProperties` item and armor fields, save and load, `update(entity)` copying them, network sync (copy the 2.2 fields and keys; no migration) | Medium |
+| **A5a** ✅ | **Model block equipment: data.** `ModelProperties` item and armor fields, save and load, `update(entity)` copying them, network sync (copy the 2.2 fields and keys; no migration) | Medium |
 | **A5b** | **Model block equipment: editor panel** in `UIModelBlockPanel` (six slots, as in 2.2; strings; `organize_lang.py`) | Medium |
 | **A5c** | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
 | A6 | Interplay, checklist, docs (unchanged) | Medium |
@@ -128,3 +128,9 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 - Placement: the head bone matrix (`ModelInstance#getHeadBone`, new accessor over `View.headBone`, fallback to the helmet armor slot group), then the same `Rx(180)` armor uses; `captureMatrices` already bakes `Ry(180)`.
 - Iris: `IrisArmorHooks.beginEquippedItem` around the draw so skulls get entity/item ids; same colour consumer substitution and BOBJ oak-button quirk as held items.
 - Not done here: spyglass (A7), model blocks and inventory (A5, need equipment data first). `compileClientJava` passes. In-game check: command-equip `/item replace entity @s armor.head with minecraft:zombie_head` (and a player head, a dragon head, a pumpkin, a block) on an entity shown as a model form; the head follows the head bone, with and without a shader pack.
+
+## 11. A5a results (model block equipment data)
+
+- `ModelProperties` now holds the six slots in an `EnumMap<EquipmentSlot, ItemStack>` (`getEquipment` never null, `setEquipment` copies and drops empty stacks), saved under the 2.2 keys `item_main_hand`, `item_off_hand`, `item_head`, `item_chest`, `item_legs`, `item_feet` (only written when not empty, so old saves and items load unchanged), and `update(entity)` copies them into the entity before updating the forms.
+- Sync needs no new code: the form/transform packets, the item NBT (`BBSMod` `Properties`) and the undo handler all carry `properties.toData()` whole.
+- Nothing in the editor sets them yet (A5b), and the model block / item renderers do not draw head items yet beyond what `ModelFormDrawPipeline` already does with the entity's equipment (A5c checks it). `compileClientJava` passes; in-game: nothing visible changes.

@@ -5,12 +5,33 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 import mchorse.bbs_mod.utils.pose.Transform;
 
 import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.item.ItemStack;
+
+import java.util.EnumMap;
+import java.util.Map;
 
 public class ModelProperties implements IMapSerializable
 {
+    /** The equipment slots a model block carries, with the key each is saved under. */
+    private static final Map<EquipmentSlot, String> EQUIPMENT_KEYS = new EnumMap<>(EquipmentSlot.class);
+
+    static
+    {
+        EQUIPMENT_KEYS.put(EquipmentSlot.MAINHAND, "item_main_hand");
+        EQUIPMENT_KEYS.put(EquipmentSlot.OFFHAND, "item_off_hand");
+        EQUIPMENT_KEYS.put(EquipmentSlot.HEAD, "item_head");
+        EQUIPMENT_KEYS.put(EquipmentSlot.CHEST, "item_chest");
+        EQUIPMENT_KEYS.put(EquipmentSlot.LEGS, "item_legs");
+        EQUIPMENT_KEYS.put(EquipmentSlot.FEET, "item_feet");
+    }
+
+    private final Map<EquipmentSlot, ItemStack> equipment = new EnumMap<>(EquipmentSlot.class);
+
     private Form form;
     private Form formThirdPerson;
     private Form formInventory;
@@ -94,6 +115,24 @@ public class ModelProperties implements IMapSerializable
     public Transform getTransformFirstPerson()
     {
         return this.transformFirstPerson;
+    }
+
+    /** What the model wears or holds in the slot; never {@code null}, empty when nothing is equipped. */
+    public ItemStack getEquipment(EquipmentSlot slot)
+    {
+        return this.equipment.getOrDefault(slot, ItemStack.EMPTY);
+    }
+
+    public void setEquipment(EquipmentSlot slot, ItemStack stack)
+    {
+        if (stack == null || stack.isEmpty())
+        {
+            this.equipment.remove(slot);
+        }
+        else
+        {
+            this.equipment.put(slot, stack.copy());
+        }
     }
 
     public boolean isEnabled()
@@ -189,6 +228,11 @@ public class ModelProperties implements IMapSerializable
         this.transformInventory.fromData(data.getMap("transformInventory"));
         this.transformFirstPerson.fromData(data.getMap("transformFirstPerson"));
 
+        for (Map.Entry<EquipmentSlot, String> entry : EQUIPMENT_KEYS.entrySet())
+        {
+            this.setEquipment(entry.getKey(), data.has(entry.getValue()) ? KeyframeFactories.ITEM_STACK.fromData(data.get(entry.getValue())) : ItemStack.EMPTY);
+        }
+
         if (data.has("enabled")) this.enabled = data.getBool("enabled");
         this.shadow = data.getBool("shadow");
         this.global = data.getBool("global");
@@ -208,6 +252,16 @@ public class ModelProperties implements IMapSerializable
         data.put("transformInventory", this.transformInventory.toData());
         data.put("transformFirstPerson", this.transformFirstPerson.toData());
 
+        for (Map.Entry<EquipmentSlot, String> entry : EQUIPMENT_KEYS.entrySet())
+        {
+            ItemStack stack = this.getEquipment(entry.getKey());
+
+            if (!stack.isEmpty())
+            {
+                data.put(entry.getValue(), KeyframeFactories.ITEM_STACK.toData(stack));
+            }
+        }
+
         data.putBool("enabled", this.enabled);
         data.putBool("shadow", this.shadow);
         data.putBool("global", this.global);
@@ -216,6 +270,11 @@ public class ModelProperties implements IMapSerializable
 
     public void update(IEntity entity)
     {
+        for (EquipmentSlot slot : EQUIPMENT_KEYS.keySet())
+        {
+            entity.setEquipmentStack(slot, this.getEquipment(slot).copy());
+        }
+
         if (this.form != null)
         {
             this.form.update(entity);
