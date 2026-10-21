@@ -22,7 +22,7 @@ public class MobTrailStateCheck
 
     private static MobAnimationState state(float pos, float swing, float yaw, boolean sneaking, int pose)
     {
-        return new MobAnimationState(pos, 1F, 1F, swing, swing, pos * 10F, yaw, yaw, 0F, 0F, sneaking, pose);
+        return new MobAnimationState(pos, 1F, swing, pos * 10F, yaw, 0F, sneaking, pose);
     }
 
     public static void main(String[] args)
@@ -37,6 +37,10 @@ public class MobTrailStateCheck
         check(near(half.limbPos(), 2F) && near(half.age(), 20F) && near(half.handSwing(), 0.3F), "numbers interpolate");
         check(near(half.headYaw() % 360F, 0F) || near(half.headYaw(), 360F), "an angle goes the short way round");
         check(MobAnimationState.blend(a, b, 0.4D).pose() == 0 && !MobAnimationState.blend(a, b, 0.4D).sneaking() && MobAnimationState.blend(a, b, 0.6D).pose() == 3 && MobAnimationState.blend(a, b, 0.6D).sneaking(), "the pose and sneaking come from the nearer state");
+
+        MobAnimationState aged = new MobAnimationState(1F, 1F, 0F, 12.75F, 0F, 0F, false, 0);
+
+        check(aged.wholeAge() == 12 && near(aged.delta(), 0.75F) && near(aged.wholeAge() + aged.delta(), aged.age()), "the age splits into the whole ticks the entity holds and the partial tick to draw with");
 
         MobAnimationState end = state(0F, 0.95F, 0F, false, 0);
         MobAnimationState start = state(1F, 0.05F, 0F, false, 0);

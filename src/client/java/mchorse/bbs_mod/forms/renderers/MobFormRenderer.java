@@ -297,6 +297,8 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             BooleanHolder first = new BooleanHolder();
             LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
             Runnable restoreState = null;
+            /* The partial tick of the draw: a Trail copy of a mob draws with the one its baked state asks for. */
+            float delta = context.getTransition();
 
             /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
             Color tint = new Color().set(context.color);
@@ -355,10 +357,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                 {
                     /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
                     restoreState = MobAnimationCapture.apply(mob, baked);
+                    delta = baked.delta();
                 }
                 else if (mob != null && this.stateBake.isArmed())
                 {
-                    this.stateBake.record(MobAnimationCapture.capture(mob));
+                    this.stateBake.record(MobAnimationCapture.capture(mob, delta));
                 }
 
                 if (this.form.mobID.get().equals("minecraft:ender_dragon"))
@@ -388,9 +391,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     player.prepare(context.entity);
                 }
 
-                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, context.getTransition()))
+                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, delta))
                 {
-                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, context.getTransition(), context.stack, consumers, light);
+                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, delta, context.stack, consumers, light);
                 }
                 finally
                 {

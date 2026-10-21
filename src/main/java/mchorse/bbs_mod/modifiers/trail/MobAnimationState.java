@@ -6,23 +6,37 @@ package mchorse.bbs_mod.modifiers.trail;
  * another pose. A Trail copy of a mob form shows the state of the time it represents, so the copies do not all move
  * like the live mob does. Pure Java: the adapter reads and writes the entity.
  *
+ * <p>The values are the ones the mob showed in that frame, with the partial tick of the frame already applied (the
+ * limb position and speed, the swing, the head and the age are interpolated between two ticks when drawn). The copy is
+ * drawn with a partial tick of its own, so the adapter writes the entity so that this delta cancels out instead of
+ * applying a second one on top.</p>
+ *
+ * @param age  the age in ticks, fraction included
  * @param pose the ordinal of the entity pose
  */
 public record MobAnimationState(
     float limbPos,
     float limbSpeed,
-    float limbPrevSpeed,
     float handSwing,
-    float lastHandSwing,
     float age,
     float headYaw,
-    float prevHeadYaw,
     float pitch,
-    float prevPitch,
     boolean sneaking,
     int pose
 )
 {
+    /** The whole ticks of the age: what the entity holds. */
+    public int wholeAge()
+    {
+        return (int) Math.floor(this.age);
+    }
+
+    /** The partial tick the copy is drawn with: with the whole age it makes the age of the state. */
+    public float delta()
+    {
+        return this.age - (float) Math.floor(this.age);
+    }
+
     /** Interpolation between two states; what cannot be interpolated (the pose, sneaking) comes from the nearer one. */
     public static MobAnimationState blend(MobAnimationState a, MobAnimationState b, double t)
     {
@@ -42,14 +56,10 @@ public record MobAnimationState(
         return new MobAnimationState(
             lerp(a.limbPos, b.limbPos, x),
             lerp(a.limbSpeed, b.limbSpeed, x),
-            lerp(a.limbPrevSpeed, b.limbPrevSpeed, x),
             swing(a.handSwing, b.handSwing, x, nearer.handSwing),
-            swing(a.lastHandSwing, b.lastHandSwing, x, nearer.lastHandSwing),
             lerp(a.age, b.age, x),
             lerpAngle(a.headYaw, b.headYaw, x),
-            lerpAngle(a.prevHeadYaw, b.prevHeadYaw, x),
             lerp(a.pitch, b.pitch, x),
-            lerp(a.prevPitch, b.prevPitch, x),
             nearer.sneaking,
             nearer.pose
         );
