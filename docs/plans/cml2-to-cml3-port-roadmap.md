@@ -465,6 +465,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Texture picker item size / default path | `texturePickerItemSize`, `textureDefaultPath` | Missing |
 | ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
 | ✅ | Armor opacity toggles (form and per limb, animatable) and soft armor | `armorOpacity` on `ModelForm` and `PoseTransform`, `SoftArmorPolicy` | Present (default off: armor stays opaque; not yet verified in game) — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
+| 🔳 | Draw Order modifier (manual sort-order bias for soft parts) | planned modifier capability + `ModelFormSoftDraw` / `SoftArmorDeferred` consumers | Blueprint only; waits for the modifiers branch merge — see [draw-order-modifier-blueprint.md](../architecture/draw-order-modifier-blueprint.md) |
 | 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
 | 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
 | 🔳 | Model PBR panel controls | `modelPbrPanelControls` | Missing |
