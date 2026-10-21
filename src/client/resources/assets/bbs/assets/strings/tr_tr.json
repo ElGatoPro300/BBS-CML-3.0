@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Arayüz oluşturucu",
     "bbs.ui.paste": "Yapıştır",
     "bbs.ui.pick": "Seç",
+    "bbs.ui.pose.armor_opacity-tooltip": "Bu uzvun şeffaflığı, form şeffaflığını zırhlara uygulamasa bile üzerindeki zırha da uygulanır. Kapalıyken (varsayılan) o zırh formun ayarını izler.",
     "bbs.ui.pose.context.apply": "Alt eklemlere uygula",
     "bbs.ui.pose.context.copy": "Pozu kopyala",
     "bbs.ui.pose.context.fix": "Sabitle",

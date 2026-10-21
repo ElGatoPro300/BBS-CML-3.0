@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Trình tạo giao diện",
     "bbs.ui.paste": "Dán",
     "bbs.ui.pick": "Chọn",
+    "bbs.ui.pose.armor_opacity-tooltip": "Độ trong suốt của bộ phận này cũng áp dụng cho giáp đang mặc trên nó, kể cả khi form không áp dụng độ trong suốt cho giáp. Khi tắt (mặc định), giáp đó theo thiết lập của form.",
     "bbs.ui.pose.context.apply": "Áp dụng cho children",
     "bbs.ui.pose.context.copy": "Sao chép tư thế",
     "bbs.ui.pose.context.fix": "Sửa chữa",

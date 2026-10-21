@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Pembuat antarmuka",
     "bbs.ui.paste": "Tempel",
     "bbs.ui.pick": "Pilih",
+    "bbs.ui.pose.armor_opacity-tooltip": "Transparansi anggota ini juga berlaku untuk armor yang dikenakan padanya, meskipun form tidak menerapkan transparansinya ke armor. Jika mati (default), armor itu mengikuti pengaturan form.",
     "bbs.ui.pose.context.apply": "Apply to children",
     "bbs.ui.pose.context.copy": "Salin pose",
     "bbs.ui.pose.context.fix": "Perbaiki",

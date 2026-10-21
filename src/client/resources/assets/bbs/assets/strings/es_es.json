@@ -1779,6 +1779,7 @@
     "bbs.ui.panels.ui_creator": "Creador de interfaces",
     "bbs.ui.paste": "Pegar",
     "bbs.ui.pick": "Elegir",
+    "bbs.ui.pose.armor_opacity-tooltip": "La transparencia de este limb también se aplica a la armadura que lleva, aunque el form no aplique su transparencia a las armaduras. Desactivado (por defecto), esa armadura sigue el ajuste del form.",
     "bbs.ui.pose.context.apply": "Aplicar a los hijos",
     "bbs.ui.pose.context.copy": "Copiar pose",
     "bbs.ui.pose.context.fix": "Fijación",

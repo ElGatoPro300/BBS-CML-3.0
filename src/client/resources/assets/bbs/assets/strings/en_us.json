@@ -1779,6 +1779,7 @@
     "bbs.ui.panels.ui_creator": "UI Creator",
     "bbs.ui.paste": "Paste",
     "bbs.ui.pick": "Pick",
+    "bbs.ui.pose.armor_opacity-tooltip": "The opacity of this limb also applies to the armor worn on it, even if the form does not apply its opacity to armor. When off (default), that armor follows the setting of the form.",
     "bbs.ui.pose.context.apply": "Apply to children",
     "bbs.ui.pose.context.copy": "Copy pose",
     "bbs.ui.pose.context.fix": "Fix",

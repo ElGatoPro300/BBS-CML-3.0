@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "سازندهٔ رابط کاربری",
     "bbs.ui.paste": "چسباندن",
     "bbs.ui.pick": "انتخاب",
+    "bbs.ui.pose.armor_opacity-tooltip": "شفافیت این عضو روی زره‌ای که بر آن پوشیده شده هم اعمال می‌شود، حتی اگر فرم شفافیتش را روی زره اعمال نکند. وقتی خاموش باشد (پیش‌فرض)، آن زره از تنظیم فرم پیروی می‌کند.",
     "bbs.ui.pose.context.apply": "اعمال به فرزندان",
     "bbs.ui.pose.context.copy": "کپی حالت",
     "bbs.ui.pose.context.fix": "ثابت کردن",

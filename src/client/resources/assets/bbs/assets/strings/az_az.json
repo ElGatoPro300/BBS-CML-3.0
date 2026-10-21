@@ -1763,6 +1763,7 @@
     "bbs.ui.panels.ui_creator": "İnterfeys yaradıcısı",
     "bbs.ui.paste": "Yapışdır",
     "bbs.ui.pick": "Seç",
+    "bbs.ui.pose.armor_opacity-tooltip": "Bu üzvün şəffaflığı, forma öz şəffaflığını zirehlərə tətbiq etməsə belə, üzərindəki zirehə də tətbiq olunur. Söndürülü olduqda (standart), həmin zireh formanın ayarına tabe olur.",
     "bbs.ui.pose.context.apply": "Alt oynaqlara tətbiq et",
     "bbs.ui.pose.context.copy": "Pozanı kopyala",
     "bbs.ui.pose.context.fix": "Sabitlə",

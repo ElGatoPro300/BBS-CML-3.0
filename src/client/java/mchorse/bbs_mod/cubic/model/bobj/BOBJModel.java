@@ -146,6 +146,7 @@ public class BOBJModel implements IModel
             }
 
             bone.noshadingOpacity = transform.noshadingOpacity;
+            bone.armorOpacity = transform.armorOpacity;
             // TODO: bone.lighting = transform.lighting;
             // TODO: bone.color.copy(transform.color);
             bone.transform.translate.add(transform.translate);

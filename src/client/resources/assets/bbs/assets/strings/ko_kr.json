@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "UI 제작기",
     "bbs.ui.paste": "붙여넣기",
     "bbs.ui.pick": "선택",
+    "bbs.ui.pose.armor_opacity-tooltip": "이 부위의 투명도는 폼이 방어구에 투명도를 적용하지 않더라도 그 부위에 입은 방어구에 적용됩니다. 꺼짐(기본값)이면 해당 방어구는 폼의 설정을 따릅니다.",
     "bbs.ui.pose.context.apply": "자식에게 적용",
     "bbs.ui.pose.context.copy": "포즈 복사",
     "bbs.ui.pose.context.fix": "고정",

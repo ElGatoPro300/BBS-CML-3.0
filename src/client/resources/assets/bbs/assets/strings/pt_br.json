@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Criador de interfaces",
     "bbs.ui.paste": "Colar",
     "bbs.ui.pick": "Escolher",
+    "bbs.ui.pose.armor_opacity-tooltip": "A transparência deste limb também se aplica à armadura que ele veste, mesmo que o form não aplique sua transparência às armaduras. Desativado (padrão), essa armadura segue a configuração do form.",
     "bbs.ui.pose.context.apply": "Aplicar para os sucessores",
     "bbs.ui.pose.context.copy": "Copiar pose",
     "bbs.ui.pose.context.fix": "Fixar",

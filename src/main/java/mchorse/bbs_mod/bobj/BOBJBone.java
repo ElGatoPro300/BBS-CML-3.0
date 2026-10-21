@@ -16,6 +16,7 @@ public class BOBJBone implements RigBone
     public BOBJBone parentBone;
     public boolean visible = true;
     public boolean noshadingOpacity;
+    public boolean armorOpacity;
 
     /* Transformations */
     public final Transform transform = new Transform();
@@ -196,6 +197,7 @@ public class BOBJBone implements RigBone
     {
         this.visible = true;
         this.noshadingOpacity = false;
+        this.armorOpacity = false;
         this.transform.identity();
         this.orient = null;
         this.offset = null;

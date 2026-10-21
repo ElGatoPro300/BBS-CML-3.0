@@ -69,4 +69,12 @@ public class UIModelPoseEditor extends UIPoseEditor
         super.setNoshadingOpacity(transform, value);
         this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
     }
+
+    @Override
+    protected void setArmorOpacity(PoseTransform transform, boolean value)
+    {
+        this.valuePose.preNotify(IValueListener.FLAG_UNMERGEABLE);
+        super.setArmorOpacity(transform, value);
+        this.valuePose.postNotify(IValueListener.FLAG_UNMERGEABLE);
+    }
 }

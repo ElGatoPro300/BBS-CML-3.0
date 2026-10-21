@@ -31,6 +31,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
     public UIColor color;
     public UIToggle lighting;
     public UIToggle noShading;
+    public UIToggle armorOpacity;
     public UIPropTransform transform;
 
     public UIPoseTransformKeyframeFactory(Keyframe<PoseTransform> keyframe, UIKeyframes editor)
@@ -85,6 +86,17 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         this.noShading.h(UIConstants.CONTROL_HEIGHT);
         this.noShading.setValue(keyframe.getValue().noshadingOpacity);
 
+        this.armorOpacity = new UIToggle(UIKeys.FORMS_EDITORS_MODEL_ARMOR_OPACITY, (b) ->
+        {
+            if (this.transform.getTransform() instanceof PoseTransform)
+            {
+                UIPoseTransforms.apply(editor, keyframe, (poseT) -> poseT.armorOpacity = b.getValue());
+            }
+        });
+        this.armorOpacity.tooltip(UIKeys.POSE_ARMOR_OPACITY_TOOLTIP);
+        this.armorOpacity.h(UIConstants.CONTROL_HEIGHT);
+        this.armorOpacity.setValue(keyframe.getValue().armorOpacity);
+
         UIKeyframeSheet sheet = editor != null && editor.getGraph() != null ? editor.getGraph().getSheet(keyframe) : null;
         boolean mob = sheet != null && sheet.property != null && FormUtils.getForm(sheet.property) instanceof MobForm;
 
@@ -94,6 +106,7 @@ public class UIPoseTransformKeyframeFactory extends UIKeyframeFactory<PoseTransf
         {
             this.scroll.add(UI.row(this.color, this.lighting));
             this.scroll.add(this.noShading.marginTop(4));
+            this.scroll.add(this.armorOpacity.marginTop(4));
         }
 
         this.scroll.add(this.transform.marginTop(4));

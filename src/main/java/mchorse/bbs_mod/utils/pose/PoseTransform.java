@@ -18,6 +18,8 @@ public class PoseTransform extends Transform
     public float lighting;
     /** The limb is drawn without the shader pack lighting (Iris only). */
     public boolean noshadingOpacity;
+    /** The opacity also applies to the armor worn on this limb. */
+    public boolean armorOpacity;
 
     @Override
     public void identity()
@@ -29,6 +31,7 @@ public class PoseTransform extends Transform
         this.color.set(Colors.WHITE);
         this.lighting = 0F;
         this.noshadingOpacity = false;
+        this.armorOpacity = false;
     }
 
     @Override
@@ -50,6 +53,7 @@ public class PoseTransform extends Transform
 
             this.lighting = Lerps.lerp(this.lighting, pose.lighting, a);
             this.noshadingOpacity = a >= 0.5F ? pose.noshadingOpacity : this.noshadingOpacity;
+            this.armorOpacity = a >= 0.5F ? pose.armorOpacity : this.armorOpacity;
         }
 
         super.lerp(transform, a);
@@ -78,6 +82,7 @@ public class PoseTransform extends Transform
 
             this.lighting = (float) interp.interpolate(IInterp.context.set(preA1.lighting, a1.lighting, b1.lighting, postB1.lighting, x));
             this.noshadingOpacity = x >= 0.5F ? b1.noshadingOpacity : a1.noshadingOpacity;
+            this.armorOpacity = x >= 0.5F ? b1.armorOpacity : a1.armorOpacity;
         }
     }
 
@@ -104,6 +109,7 @@ public class PoseTransform extends Transform
 
             this.lighting = (float) AutoBezier.get(preA1.lighting, a1.lighting, b1.lighting, postB1.lighting, pt, at, bt, qt, clamped, x);
             this.noshadingOpacity = x >= 0.5F ? b1.noshadingOpacity : a1.noshadingOpacity;
+            this.armorOpacity = x >= 0.5F ? b1.armorOpacity : a1.armorOpacity;
         }
     }
 
@@ -119,6 +125,7 @@ public class PoseTransform extends Transform
             result = result && this.color.equals(poseTransform.color);
             result = result && this.lighting == poseTransform.lighting;
             result = result && this.noshadingOpacity == poseTransform.noshadingOpacity;
+            result = result && this.armorOpacity == poseTransform.armorOpacity;
         }
 
         return result;
@@ -134,6 +141,7 @@ public class PoseTransform extends Transform
         hash = 31 * hash + this.color.getARGBColor();
         hash = 31 * hash + Float.floatToIntBits(this.lighting);
         hash = 31 * hash + Boolean.hashCode(this.noshadingOpacity);
+        hash = 31 * hash + Boolean.hashCode(this.armorOpacity);
 
         return hash;
     }
@@ -158,6 +166,7 @@ public class PoseTransform extends Transform
             this.color.copy(poseTransform.color);
             this.lighting = poseTransform.lighting;
             this.noshadingOpacity = poseTransform.noshadingOpacity;
+            this.armorOpacity = poseTransform.armorOpacity;
         }
 
         super.copy(transform);
@@ -175,6 +184,7 @@ public class PoseTransform extends Transform
             this.color.mul(pose.color);
             this.lighting += pose.lighting;
             this.noshadingOpacity |= pose.noshadingOpacity;
+            this.armorOpacity |= pose.armorOpacity;
         }
     }
 
@@ -192,6 +202,11 @@ public class PoseTransform extends Transform
         {
             data.putBool("noshading_opacity", true);
         }
+
+        if (this.armorOpacity)
+        {
+            data.putBool("armor_opacity", true);
+        }
     }
 
     @Override
@@ -204,6 +219,7 @@ public class PoseTransform extends Transform
         this.color.set(data.getInt("color", Colors.WHITE));
         this.lighting = data.getFloat("lighting");
         this.noshadingOpacity = data.getBool("noshading_opacity", false);
+        this.armorOpacity = data.getBool("armor_opacity", false);
     }
 
     @Override

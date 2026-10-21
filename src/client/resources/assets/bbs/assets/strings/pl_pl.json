@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Kreator interfejsu",
     "bbs.ui.paste": "Wklej",
     "bbs.ui.pick": "Wybierz",
+    "bbs.ui.pose.armor_opacity-tooltip": "Przezroczystość tej kończyny dotyczy także zbroi, którą ma na sobie, nawet jeśli forma nie stosuje swojej przezroczystości do zbroi. Wyłączone (domyślnie) – ta zbroja podąża za ustawieniem formy.",
     "bbs.ui.pose.context.apply": "Zastosuj do potomka",
     "bbs.ui.pose.context.copy": "Kopiuj pozę",
     "bbs.ui.pose.context.fix": "Ustal",

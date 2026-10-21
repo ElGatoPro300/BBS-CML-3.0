@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "Felületszerkesztő",
     "bbs.ui.paste": "Beillesztés",
     "bbs.ui.pick": "Kiválasztás",
+    "bbs.ui.pose.armor_opacity-tooltip": "Ennek a végtagnak az átlátszósága a rajta viselt páncélra is vonatkozik, akkor is, ha az alak nem alkalmazza az átlátszóságát a páncélra. Kikapcsolva (alapértelmezett) az a páncél az alak beállítását követi.",
     "bbs.ui.pose.context.apply": "Alkalmazás az alárendelt elemekre",
     "bbs.ui.pose.context.copy": "Póz másolása",
     "bbs.ui.pose.context.fix": "Fix",

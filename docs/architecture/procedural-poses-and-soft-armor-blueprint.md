@@ -422,3 +422,10 @@ Limits: the cache is not cleared on a resource reload (restart or call `ArmorGli
 - Soft armor therefore needs the toggle now; forms saved before keep an opaque armor until it is switched on.
 
 Phases 2 (limb flag with pose keyframes), 3 (limb of each slot and its alpha) and 4 (closure) are pending.
+
+## 29. Phase 2 of the toggles done: the limb flag and its keyframes
+
+- `PoseTransform#armorOpacity` (key `armor_opacity`, written only when true), cloned from `noshadingOpacity` at every site: identity, the three `lerp` variants (boolean that jumps at 0.5 of the segment, as the No shading flag), `equals`, `contentHash` (so `isDefault` and undo see it), `copy`, `add` (or), `toData`/`fromData`. It reaches `ModelGroup#armorOpacity` (`Model#applyPose`) and `BOBJBone#armorOpacity` (`BOBJModel`), where phase 3 reads it.
+- Pose editor (`UIPoseEditor`): toggle "Apply opacity to armor" under the No shading toggle, for the selected limbs, with the same "apply to children" context action; `UIModelPoseEditor` notifies the form value as unmergeable like the other flags; the pose keyframe editors get it too (`UIPoseKeyframeFactory` for the bones of a pose keyframe, `UIPoseTransformKeyframeFactory` for a pose transform keyframe, hidden for mob forms like the other flags), so it animates on the timeline.
+- Strings: the label is the one of the form toggle; new tooltip `bbs.ui.pose.armor_opacity-tooltip` in the 22 languages (my own translations, to be reviewed by native speakers, as for the form ones).
+- Not used by the render yet: phase 3 resolves the limb of every armor slot (nearest ancestor with geometry) and decides the armor alpha from the form and limb flags.

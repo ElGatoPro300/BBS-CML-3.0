@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "انٹرفیس بنانے والا",
     "bbs.ui.paste": "چسپاں کریں",
     "bbs.ui.pick": "چنیں",
+    "bbs.ui.pose.armor_opacity-tooltip": "اس عضو کی شفافیت اس پر پہنی ہوئی زرہ پر بھی لاگو ہوتی ہے، چاہے فارم اپنی شفافیت زرہ پر لاگو نہ کرے۔ بند ہونے پر (ڈیفالٹ) وہ زرہ فارم کی ترتیب کی پیروی کرتی ہے۔",
     "bbs.ui.pose.context.apply": "بال بچوں پر لاگو کریں",
     "bbs.ui.pose.context.copy": "پوز نقل کریں",
     "bbs.ui.pose.context.fix": "درست کریں",

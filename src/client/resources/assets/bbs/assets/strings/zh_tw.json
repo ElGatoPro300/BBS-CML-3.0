@@ -1770,6 +1770,7 @@
     "bbs.ui.panels.ui_creator": "介面建立器",
     "bbs.ui.paste": "粘貼",
     "bbs.ui.pick": "選擇",
+    "bbs.ui.pose.armor_opacity-tooltip": "該部位的透明度也會套用到穿在其上的盔甲，即使形態沒有對盔甲套用透明度。關閉時（預設），該盔甲遵循形態的設定。",
     "bbs.ui.pose.context.apply": "應用至子集",
     "bbs.ui.pose.context.copy": "拷貝姿勢",
     "bbs.ui.pose.context.fix": "固定",
