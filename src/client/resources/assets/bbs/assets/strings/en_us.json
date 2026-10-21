@@ -242,6 +242,8 @@
     "bbs.config.gizmos.trackball_sensitivity-comment": "How fast the free-rotation sphere (trackball) turns per pixel of cursor movement",
     "bbs.config.iris_improvements.enabled": "Iris improvements",
     "bbs.config.iris_improvements.enabled-comment": "Draws translucent forms and limbs after the rest of the world, sorted back to front with correct depth, so they no longer hide opaque forms, fluids or clouds behind them. Turn it off to draw them like any other form.",
+    "bbs.config.iris_improvements.mob_face_sorting": "Sort faces of translucent mobs",
+    "bbs.config.iris_improvements.mob_face_sorting-comment": "ON (default): the faces of a translucent mob form (a copy of a Trail, or a mob with opacity) are sorted back to front, so its inner parts show through the body like a ghost. OFF: the mob is drawn twice, first writing only depth and then its color, so only its nearest surface shows (a solid silhouette) and its faces are not sorted; with shader packs the depth pass needs color masks and may not work on every pack.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "No shading on opaque forms",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "When enabled (default), the No Shading toggle on forms and poses bypasses shader lighting and pack shadows even at 100% opacity (vanilla unshaded appearance). When disabled, No Shading only activates when opacity is below 100% (legacy behavior).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Shader shadow dithering (Experimental)",

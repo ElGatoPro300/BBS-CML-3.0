@@ -242,6 +242,8 @@
     "bbs.config.gizmos.trackball_sensitivity-comment": "Qué tan rápido gira la esfera de rotación libre (trackball) por píxel de movimiento del cursor",
     "bbs.config.iris_improvements.enabled": "Mejoras de Iris",
     "bbs.config.iris_improvements.enabled-comment": "Dibuja los forms y limbs translúcidos después del resto del mundo, ordenados de atrás hacia delante y con la profundidad correcta, para que ya no oculten formas opacas, fluidos ni nubes que estén detrás. Desactívalo para dibujarlos como cualquier otro form.",
+    "bbs.config.iris_improvements.mob_face_sorting": "Ordenar caras de mobs translúcidos",
+    "bbs.config.iris_improvements.mob_face_sorting-comment": "Activado (por defecto): las caras de un mob translúcido (una copia de un Trail, o un mob con opacidad) se ordenan de atrás hacia delante, y sus partes interiores se ven a través del cuerpo como un fantasma. Desactivado: el mob se dibuja dos veces, primero solo la profundidad y luego el color, así que solo se ve su superficie más cercana (una silueta sólida) y no se ordenan sus caras; con shaders la pasada de profundidad necesita máscaras de color y puede no funcionar en todos los packs.",
     "bbs.config.iris_improvements.noshading_opaque_forms": "Sin sombreado en formas opacas",
     "bbs.config.iris_improvements.noshading_opaque_forms-comment": "Cuando está activado (por defecto), el interruptor 'Sin sombreado' en formas y poses omite la iluminación de shaders y las sombras del pack incluso al 100% de opacidad (aspecto vanilla sin sombreado). Cuando está desactivado, 'Sin sombreado' solo se activa cuando la opacidad es inferior al 100% (comportamiento antiguo).",
     "bbs.config.iris_improvements.shader_shadow_dither": "Tramado de sombras de shader (Experimental)",

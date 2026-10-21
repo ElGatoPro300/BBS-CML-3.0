@@ -1,6 +1,7 @@
 package mchorse.bbs_mod.forms.renderers;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.rendering.RenderStateGuard;
@@ -385,6 +386,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     )
     {}
 
+    private void renderEntity(MobDraw draw, CustomVertexConsumerProvider consumers)
+    {
+        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+    }
+
     private void drawMob(MobDraw draw)
     {
         CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
@@ -393,6 +399,9 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
         Runnable restoreState = null;
         boolean translucent = draw.tint() != null && draw.tint().a < 1F;
         FormRenderingContext picking = draw.picking();
+        /* Whether the faces of a translucent mob are sorted; otherwise a first pass writes only its depth, and the color pass shows the nearest surface. */
+        boolean sorted = BBSSettings.mobFaceSorting == null || BBSSettings.mobFaceSorting.get();
+        boolean[] depthOnly = new boolean[1];
 
         if (picking != null)
         {
@@ -425,7 +434,12 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
                     RenderSystem.enableBlend();
                     RenderSystem.defaultBlendFunc();
 
-                    if (!draw.depthWrite())
+                    if (depthOnly[0])
+                    {
+                        RenderSystem.colorMask(false, false, false, false);
+                        RenderSystem.depthMask(true);
+                    }
+                    else if (!draw.depthWrite())
                     {
                         RenderSystem.depthMask(false);
                     }
@@ -476,17 +490,30 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
             try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, draw.values(), draw.delta()))
             {
-                if (translucent && picking == null)
+                if (translucent && picking == null && sorted)
                 {
                     try (MobQuadSorter sorter = MobQuadSorter.begin())
                     {
-                        MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+                        this.renderEntity(draw, consumers);
                         sorter.flush();
                     }
                 }
+                else if (translucent && picking == null)
+                {
+                    /* Depth first, then color where the depth is the one of the pass before: the nearest surface of each pixel, whatever the order of the faces. */
+                    depthOnly[0] = true;
+                    this.renderEntity(draw, consumers);
+                    consumers.draw();
+
+                    depthOnly[0] = false;
+                    RenderSystem.colorMask(true, true, true, true);
+                    RenderSystem.depthFunc(GL11.GL_LEQUAL);
+                    first.bool = false;
+                    this.renderEntity(draw, consumers);
+                }
                 else
                 {
-                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+                    this.renderEntity(draw, consumers);
                 }
             }
             finally
@@ -513,6 +540,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
             if (draw.tint() != null)
             {
                 consumers.setSubstitute(null);
+            }
+
+            if (translucent)
+            {
+                RenderSystem.colorMask(true, true, true, true);
             }
 
             if (translucent && !draw.depthWrite())
