@@ -429,3 +429,12 @@ Phases 2 (limb flag with pose keyframes), 3 (limb of each slot and its alpha) an
 - Pose editor (`UIPoseEditor`): toggle "Apply opacity to armor" under the No shading toggle, for the selected limbs, with the same "apply to children" context action; `UIModelPoseEditor` notifies the form value as unmergeable like the other flags; the pose keyframe editors get it too (`UIPoseKeyframeFactory` for the bones of a pose keyframe, `UIPoseTransformKeyframeFactory` for a pose transform keyframe, hidden for mob forms like the other flags), so it animates on the timeline.
 - Strings: the label is the one of the form toggle; new tooltip `bbs.ui.pose.armor_opacity-tooltip` in the 22 languages (my own translations, to be reviewed by native speakers, as for the form ones).
 - Not used by the render yet: phase 3 resolves the limb of every armor slot (nearest ancestor with geometry) and decides the armor alpha from the form and limb flags.
+
+## 30. Phase 3 of the toggles done: the limb of each slot and the armor alpha
+
+- `ModelFormDrawPipeline#armorAlpha(model, slot, formAlpha)`: the limb of a slot is the nearest ancestor-or-self of its anchor group with cubes or meshes (cubic models; confirmed by the trace: `armor_chest` < `torso`, arms, legs, boots, helmet < `head`); for BOBJ models the anchor bone and its parents are checked for the flag. The limb flag is `ModelGroup#armorOpacity` / `BOBJBone#armorOpacity`, set from the pose as the other limb flags.
+- Pure rule `SoftArmorPolicy#armorAlpha(formApplies, limbApplies, formAlpha, limbAlpha)`: opaque (1) when neither the form toggle nor the limb toggle is on; otherwise the opacity of the form times the color alpha of the limb (`SoftOpacityPolicy#effectiveAlpha`, the one the limb classification uses). Covered by `tools/check_soft_armor.py`.
+- It is computed per slot, so a model that anchors the chest and the leggings on different limbs, or the boots on their own limb, gets each armor piece controlled by its own limb; with the usual player-like models the chest and leggings share `torso` and each leg and its boot share the leg. The elytra, anchored to the chest slot, follows the flag of that limb. Because the pose flag is a keyframable boolean, the armor switches between soft and opaque when it changes on the timeline.
+- Held items and head-slot items still follow the opacity of the form, not these toggles.
+
+Phase 4 (closure: in-game checklist, keyframe check, docs) is pending.

@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.forms.renderers.model;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
 import mchorse.bbs_mod.client.renderer.entity.ActorEntityRenderer;
@@ -167,7 +168,7 @@ public final class ModelFormDrawPipeline
 
             for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
             {
-                this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
+                this.renderArmor(target, model, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
             }
 
             this.headSlot.render(target, model, stack, color, ui, overlay, light);
@@ -230,12 +231,65 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
+    /**
+     * The opacity of the armor of a slot: it follows the opacity of the form only when the form or the limb the slot
+     * is anchored to (its nearest ancestor with geometry) asks for it, and it takes the color alpha of that limb.
+     */
+    private float armorAlpha(ModelInstance model, ArmorSlot slot, float formAlpha)
+    {
+        boolean limbApplies = false;
+        float limbAlpha = 1F;
+
+        if (model.model instanceof Model cubic)
+        {
+            ModelGroup limb = null;
+
+            for (ModelGroup group : cubic.getAllGroups())
+            {
+                if (group.id.equals(slot.group))
+                {
+                    limb = group;
+                }
+            }
+
+            for (ModelGroup group = limb; group != null; group = group.parent)
+            {
+                if (!group.cubes.isEmpty() || !group.meshes.isEmpty())
+                {
+                    limb = group;
+
+                    break;
+                }
+            }
+
+            if (limb != null)
+            {
+                limbApplies = limb.armorOpacity;
+                limbAlpha = limb.color.a;
+            }
+        }
+        else if (model.model instanceof BOBJModel bobj)
+        {
+            for (BOBJBone bone : bobj.getAllBOBJBones())
+            {
+                if (bone.name.equals(slot.group))
+                {
+                    for (BOBJBone parent = bone; parent != null; parent = parent.parentBone)
+                    {
+                        limbApplies |= parent.armorOpacity;
+                    }
+                }
+            }
+        }
+
+        return SoftArmorPolicy.armorAlpha(this.form.armorOpacity.get(), limbApplies, formAlpha, limbAlpha);
+    }
+
+    private void renderArmor(IEntity target, ModelInstance model, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
         List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
 
-        /* The armor follows the opacity of the form only when the form asks for it; otherwise it stays opaque. */
-        float armorAlpha = this.form.armorOpacity.get() ? color.a : 1F;
+        float armorAlpha = this.armorAlpha(model, armorSlot, color.a);
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
         if (matrix != null)

@@ -89,6 +89,9 @@ public class SoftArmorCheck
         check(all && rects <= 4, "the glint rectangles cover every opaque texel with few rectangles");
         check(mchorse.bbs_mod.rendering.armor.GlintTexelRects.merge(texels, 4, 3, 1, 1, 3, 2).isEmpty(), "a region with no opaque texel has no rectangle");
 
+        check(SoftArmorPolicy.armorAlpha(false, false, 0.5F, 0.5F) == 1F, "armor stays opaque when neither the form nor the limb asks");
+        check(Math.abs(SoftArmorPolicy.armorAlpha(true, false, 0.5F, 0.5F) - 0.25F) < 0.0001F && Math.abs(SoftArmorPolicy.armorAlpha(false, true, 0.5F, 1F) - 0.5F) < 0.0001F, "armor takes the opacity of the form times the alpha of its limb when asked by either");
+
         if (failures > 0)
         {
             System.exit(1);

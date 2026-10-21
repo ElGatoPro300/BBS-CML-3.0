@@ -184,6 +184,21 @@ public final class SoftArmorPolicy
         return Math.max(0D, distance);
     }
 
+    /**
+     * The opacity the armor of a limb is drawn with. The armor follows the opacity only when the form or the limb it
+     * is worn on asks for it (the toggles "apply opacity to armor"); then it is the opacity of the form times the
+     * color alpha of the limb. Otherwise it stays opaque, whatever the opacity of the form.
+     */
+    public static float armorAlpha(boolean formApplies, boolean limbApplies, float formAlpha, float limbAlpha)
+    {
+        if (!formApplies && !limbApplies)
+        {
+            return 1F;
+        }
+
+        return SoftOpacityPolicy.effectiveAlpha(formAlpha, limbAlpha);
+    }
+
     /** Whether the armor of a form with this opacity is drawn through the soft queue. */
     public static boolean isSoft(float alpha)
     {
