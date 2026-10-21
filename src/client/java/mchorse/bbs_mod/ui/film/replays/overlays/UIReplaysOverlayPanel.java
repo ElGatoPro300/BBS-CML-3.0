@@ -52,6 +52,8 @@ public class UIReplaysOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FILM_REPLAY_TITLE);
 
+        this.resizable(420, 240);
+
         this.callback = callback;
         this.replays = new UIReplayList((l) -> this.callback.accept(l.isEmpty() ? null : l.get(0)), null, filmPanel);
 

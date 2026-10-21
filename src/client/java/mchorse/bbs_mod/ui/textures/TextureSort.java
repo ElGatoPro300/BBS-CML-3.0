@@ -1,7 +1,7 @@
 package mchorse.bbs_mod.ui.textures;
 
-import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
+import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.NaturalOrderComparator;
@@ -14,9 +14,9 @@ import java.util.Comparator;
  */
 public enum TextureSort
 {
-    NAME("name", Icons.FONT, L10n.lang("bbs.ui.textures.browser.sort.name"), (a, b) -> NaturalOrderComparator.compare(true, a.caption(), b.caption())),
-    DATE("date", Icons.TIME, L10n.lang("bbs.ui.textures.browser.sort.date"), (a, b) -> Long.compare(modified(b), modified(a))),
-    SIZE("size", Icons.PROPERTIES, L10n.lang("bbs.ui.textures.browser.sort.size"), (a, b) -> Long.compare(length(b), length(a)));
+    NAME("name", Icons.FONT, UIKeys.TEXTURES_BROWSER_SORT_NAME, (a, b) -> NaturalOrderComparator.compare(true, a.caption(), b.caption())),
+    DATE("date", Icons.TIME, UIKeys.TEXTURES_BROWSER_SORT_DATE, (a, b) -> Long.compare(modified(b), modified(a))),
+    SIZE("size", Icons.PROPERTIES, UIKeys.TEXTURES_BROWSER_SORT_SIZE, (a, b) -> Long.compare(length(b), length(a)));
 
     public final String id;
     public final Icon icon;

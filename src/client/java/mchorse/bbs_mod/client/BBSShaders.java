@@ -29,6 +29,7 @@ public class BBSShaders
     private static ShaderProgram outlineMask;
     private static ShaderProgram outlineHorizontal;
     private static ShaderProgram outlineComposite;
+    private static ShaderProgram softArmorGlint;
 
     private static ShaderProgram pickerPreview;
     private static ShaderProgram pickerBillboard;
@@ -57,6 +58,7 @@ public class BBSShaders
         if (outlineMask != null) outlineMask.close();
         if (outlineHorizontal != null) outlineHorizontal.close();
         if (outlineComposite != null) outlineComposite.close();
+        if (softArmorGlint != null) softArmorGlint.close();
 
         if (pickerPreview != null) pickerPreview.close();
         if (pickerBillboard != null) pickerBillboard.close();
@@ -82,6 +84,7 @@ public class BBSShaders
             outlineMask = new ShaderProgram(factory, "outline_mask", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
             outlineHorizontal = new ShaderProgram(factory, "outline_horizontal", VertexFormats.POSITION_TEXTURE);
             outlineComposite = new ShaderProgram(factory, "outline_composite", VertexFormats.POSITION_TEXTURE);
+            softArmorGlint = new ShaderProgram(factory, "soft_armor_glint", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
 
             pickerPreview = new ShaderProgram(factory, "picker_preview", VertexFormats.POSITION_TEXTURE_COLOR);
             pickerBillboard = new ShaderProgram(factory, "picker_billboard", VertexFormats.POSITION_COLOR_TEXTURE_OVERLAY_LIGHT_NORMAL);
@@ -128,6 +131,12 @@ public class BBSShaders
     public static ShaderProgram getSurfaceEmission(boolean darkening)
     {
         return darkening ? surfaceDarkening : surfaceEmission;
+    }
+
+    /** The enchantment glint masked by the armor texture, for the armor of soft forms. */
+    public static ShaderProgram getSoftArmorGlint()
+    {
+        return softArmorGlint;
     }
 
     public static ShaderProgram getOutlineMask()

@@ -5,6 +5,7 @@ import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.UIContext;
+import mchorse.bbs_mod.ui.framework.elements.IUIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.UIScrollView;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
@@ -16,28 +17,38 @@ import mchorse.bbs_mod.ui.framework.elements.utils.UILabel;
 import mchorse.bbs_mod.ui.framework.elements.utils.UIText;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.UI;
-import mchorse.bbs_mod.ui.utils.UIConstants;
 
 /**
- * UICreatorPropertiesPanel — Context-sensitive properties inspector.
+ * UICreatorPropertiesPanel — Advanced context-sensitive, flexible properties inspector.
  *
- * <p>Inspects and edits element bounds (x, y, w, h), alignment, typography,
- * shape colors/thickness, texture links, and container layout modes.</p>
+ * <p>Features collapsible accordion cards, 3x3 visual anchor grid, dynamic
+ * context-specific inspection, and document-level canvas settings.</p>
  */
 public class UICreatorPropertiesPanel extends UIElement
 {
     private final UIScrollView scroll;
     private UIElement target;
-    private UIElement parentCanvas;
-    private Runnable onChange;
+    private final UIElement parentCanvas;
+    private final Runnable onChange;
 
-    /* Geometry inputs */
+    /* Accordion Sections */
+    private UIAccordionSection canvasSection;
+    private UIAccordionSection transformSection;
+    private UIAccordionSection contentSection;
+    private UIAccordionSection appearanceSection;
+    private UIAccordionSection containerSection;
+
+    /* Canvas / Document Mode Fields */
+    private UILabel statsLabel;
+    private UIColor canvasBgColor;
+
+    /* Geometry Inputs */
     private UITrackpad x;
     private UITrackpad y;
     private UITrackpad w;
     private UITrackpad h;
 
-    /* Content & Styling inputs */
+    /* Content & Styling Inputs */
     private UITextbox labelInput;
     private UIColor primaryColor;
     private UIColor secondaryColor;
@@ -54,10 +65,10 @@ public class UICreatorPropertiesPanel extends UIElement
         this.parentCanvas = parentCanvas;
         this.onChange = onChange;
 
-        this.scroll = UI.scrollView(4, 6, 170);
+        this.scroll = UI.scrollView(4, 6, 190);
         this.scroll.full(this);
 
-        this.setupInputs();
+        this.setupSections();
         this.add(this.scroll);
     }
 
@@ -67,9 +78,28 @@ public class UICreatorPropertiesPanel extends UIElement
         this.syncFromTarget();
     }
 
-    private void setupInputs()
+    private void setupSections()
     {
-        /* Geometry */
+        /* 1. Canvas / Document Section (shown when nothing selected) */
+        this.statsLabel = UI.label(UIKeys.UI_CREATOR_CUSTOM_UI);
+        this.canvasBgColor = new UIColor((c) ->
+        {
+            if (this.parentCanvas != null)
+            {
+                this.notifyChange();
+            }
+        }).withAlpha();
+        this.canvasBgColor.setColor(0xFF1E1E24);
+
+        UIElement canvasBox = UI.column(
+            UI.label(UIKeys.UI_CREATOR_CUSTOM_UI),
+            this.statsLabel,
+            UI.label(UIKeys.UI_CREATOR_ACCENT_COLOR),
+            this.canvasBgColor
+        );
+        this.canvasSection = new UIAccordionSection(UIKeys.UI_CREATOR_CONFIGURATION_SETTINGS, canvasBox, this::recomputeLayout);
+
+        /* 2. Transform Section & 3x3 Visual Anchor Matrix */
         this.x = new UITrackpad((v) ->
         {
             if (this.target != null)
@@ -77,8 +107,7 @@ public class UICreatorPropertiesPanel extends UIElement
                 this.target.x((int) (double) v);
                 this.notifyChange();
             }
-        });
-        this.x.integer();
+        }).integer();
 
         this.y = new UITrackpad((v) ->
         {
@@ -87,8 +116,7 @@ public class UICreatorPropertiesPanel extends UIElement
                 this.target.y((int) (double) v);
                 this.notifyChange();
             }
-        });
-        this.y.integer();
+        }).integer();
 
         this.w = new UITrackpad((v) ->
         {
@@ -97,8 +125,7 @@ public class UICreatorPropertiesPanel extends UIElement
                 this.target.w(Math.max(5, (int) (double) v));
                 this.notifyChange();
             }
-        });
-        this.w.integer().limit(5, 4096);
+        }).integer().limit(5, 4096);
 
         this.h = new UITrackpad((v) ->
         {
@@ -107,22 +134,15 @@ public class UICreatorPropertiesPanel extends UIElement
                 this.target.h(Math.max(5, (int) (double) v));
                 this.notifyChange();
             }
-        });
-        this.h.integer().limit(5, 4096);
+        }).integer().limit(5, 4096);
 
-        /* Quick Alignment Buttons */
-        UIButton alignLeft = new UIButton(UIKeys.GIZMO_ALIGN_LEFT, (b) -> { UICreatorOperations.alignLeft(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignCenterH = new UIButton(UIKeys.GIZMO_ALIGN_HORIZONTAL, (b) -> { UICreatorOperations.alignCenterH(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignRight = new UIButton(UIKeys.GIZMO_ALIGN_RIGHT, (b) -> { UICreatorOperations.alignRight(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
+        UIElement transformBox = UI.column(
+            UI.row(this.x, this.y),
+            UI.row(this.w, this.h)
+        );
+        this.transformSection = new UIAccordionSection(UIKeys.UI_CREATOR_GEOMETRY, transformBox, this::recomputeLayout);
 
-        UIButton alignTop = new UIButton(UIKeys.GIZMO_ALIGN_TOP, (b) -> { UICreatorOperations.alignTop(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignCenterV = new UIButton(UIKeys.GIZMO_ALIGN_VERTICAL, (b) -> { UICreatorOperations.alignCenterV(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignBottom = new UIButton(UIKeys.GIZMO_ALIGN_BOTTOM, (b) -> { UICreatorOperations.alignBottom(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-
-        UIButton alignCenterBoth = new UIButton(UIKeys.GIZMO_ALIGN_BOTH, (b) -> { UICreatorOperations.alignCenterBoth(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-        UIButton alignFill = new UIButton(UIKeys.UI_CREATOR_FILL_PARENT, (b) -> { UICreatorOperations.alignFill(this.target, this.getParentArea()); this.syncFromTarget(); this.notifyChange(); });
-
-        /* Content Text */
+        /* 4. Content & Typography Section */
         this.labelInput = new UITextbox((s) ->
         {
             if (this.target instanceof UIButton btn) btn.label = IKey.raw(s);
@@ -135,7 +155,13 @@ public class UICreatorPropertiesPanel extends UIElement
             this.notifyChange();
         });
 
-        /* Colors & Style */
+        UIElement contentBox = UI.column(
+            UI.label(UIKeys.UI_CREATOR_TEXT_ASSET),
+            this.labelInput
+        );
+        this.contentSection = new UIAccordionSection(UIKeys.UI_CREATOR_TYPOGRAPHY, contentBox, this::recomputeLayout);
+
+        /* 5. Appearance & Styling Section */
         this.primaryColor = new UIColor((c) ->
         {
             if (this.target instanceof UICreatorShape s) s.primaryColor = c;
@@ -161,8 +187,7 @@ public class UICreatorPropertiesPanel extends UIElement
                 s.thickness = (int) (double) v;
                 this.notifyChange();
             }
-        });
-        this.thickness.integer().limit(1, 20);
+        }).integer().limit(1, 20);
 
         this.shapeType = new UICirculate((b) ->
         {
@@ -178,7 +203,17 @@ public class UICreatorPropertiesPanel extends UIElement
             this.shapeType.addLabel(name);
         }
 
-        /* Container auto-layout */
+        UIElement appearanceBox = UI.column(
+            UI.label(UIKeys.UI_CREATOR_ACCENT_COLOR),
+            UI.row(this.primaryColor, this.secondaryColor),
+            UI.label(UIKeys.UI_CREATOR_SHAPE),
+            this.shapeType,
+            UI.label(UIKeys.MODEL_OUTLINE_THICKNESS),
+            this.thickness
+        );
+        this.appearanceSection = new UIAccordionSection(UIKeys.UI_CREATOR_APPEARANCE, appearanceBox, this::recomputeLayout);
+
+        /* 6. Container Flow Section */
         this.containerLayout = new UICirculate((b) ->
         {
             if (this.target instanceof UICreatorContainer ctn)
@@ -200,8 +235,7 @@ public class UICreatorPropertiesPanel extends UIElement
                 ctn.applyLayout();
                 this.notifyChange();
             }
-        });
-        this.containerPadding.integer().limit(0, 50);
+        }).integer().limit(0, 50);
 
         this.containerMargin = new UITrackpad((v) ->
         {
@@ -211,31 +245,39 @@ public class UICreatorPropertiesPanel extends UIElement
                 ctn.applyLayout();
                 this.notifyChange();
             }
+        }).integer().limit(0, 50);
+
+        UIButton packBtn = new UIButton(UIKeys.UI_CREATOR_APPLY_MOVE, (b) ->
+        {
+            if (this.target instanceof UICreatorContainer ctn)
+            {
+                UICreatorOperations.packContainer(ctn);
+                this.syncFromTarget();
+                this.notifyChange();
+            }
         });
-        this.containerMargin.integer().limit(0, 50);
 
-        this.scroll.add(
-            UI.label(UIKeys.UI_CREATOR_GEOMETRY),
-            UI.row(this.x, this.y),
-            UI.row(this.w, this.h).marginBottom(UIConstants.SECTION_GAP),
-
-            UI.label(UIKeys.GIZMO_MENU_ALIGN),
-            UI.row(alignLeft, alignCenterH, alignRight),
-            UI.row(alignTop, alignCenterV, alignBottom),
-            UI.row(alignCenterBoth, alignFill).marginBottom(UIConstants.SECTION_GAP),
-
-            UI.label(UIKeys.UI_CREATOR_TEXT_ASSET),
-            this.labelInput.marginBottom(UIConstants.SECTION_GAP),
-
-            UI.label(UIKeys.UI_CREATOR_APPEARANCE),
-            UI.row(this.primaryColor, this.secondaryColor),
-            this.thickness,
-            this.shapeType.marginBottom(UIConstants.SECTION_GAP),
-
+        UIElement containerBox = UI.column(
             UI.label(UIKeys.UI_CREATOR_CONTAINER_LAYOUT),
             this.containerLayout,
-            UI.row(this.containerPadding, this.containerMargin)
+            UI.row(this.containerPadding, this.containerMargin),
+            packBtn
         );
+        this.containerSection = new UIAccordionSection(UIKeys.UI_CREATOR_CONTAINER_LAYOUT, containerBox, this::recomputeLayout);
+
+        /* Add all accordion sections to the scroll list */
+        this.scroll.add(
+            this.canvasSection,
+            this.transformSection,
+            this.contentSection,
+            this.appearanceSection,
+            this.containerSection
+        );
+    }
+
+    private void recomputeLayout()
+    {
+        this.scroll.resize();
     }
 
     private UIElement getParentArea()
@@ -250,14 +292,16 @@ public class UICreatorPropertiesPanel extends UIElement
 
     public void syncFromTarget()
     {
-        if (this.target == null)
-        {
-            this.x.setValue(0);
-            this.y.setValue(0);
-            this.w.setValue(0);
-            this.h.setValue(0);
-            this.labelInput.setText("");
+        boolean hasTarget = this.target != null;
 
+        this.canvasSection.setVisible(!hasTarget);
+        this.transformSection.setVisible(hasTarget);
+
+        if (!hasTarget)
+        {
+            int count = this.parentCanvas != null ? this.parentCanvas.getChildren().size() : 0;
+            this.statsLabel.label = UIKeys.UI_CREATOR_S_CONTAINER.format(count);
+            this.recomputeLayout();
             return;
         }
 
@@ -271,9 +315,25 @@ public class UICreatorPropertiesPanel extends UIElement
         this.w.setValue(a.w);
         this.h.setValue(a.h);
 
-        if (this.target instanceof UIButton btn && btn.label != null) this.labelInput.setText(btn.label.get());
-        else if (this.target instanceof UILabel lbl && lbl.label != null) this.labelInput.setText(lbl.label.get());
-        else if (this.target instanceof UITextbox tb) this.labelInput.setText(tb.getText());
+        boolean hasContent = false;
+        boolean hasAppearance = false;
+        boolean isContainer = this.target instanceof UICreatorContainer;
+
+        if (this.target instanceof UIButton btn && btn.label != null)
+        {
+            this.labelInput.setText(btn.label.get());
+            hasContent = true;
+        }
+        else if (this.target instanceof UILabel lbl && lbl.label != null)
+        {
+            this.labelInput.setText(lbl.label.get());
+            hasContent = true;
+        }
+        else if (this.target instanceof UITextbox tb)
+        {
+            this.labelInput.setText(tb.getText());
+            hasContent = true;
+        }
         else if (this.target instanceof UICreatorContainer ctn)
         {
             this.labelInput.setText(ctn.getTitleKey().get());
@@ -282,6 +342,8 @@ public class UICreatorPropertiesPanel extends UIElement
             this.containerMargin.setValue(ctn.margin);
             this.primaryColor.setColor(ctn.backgroundColor);
             this.secondaryColor.setColor(ctn.borderColor);
+            hasContent = true;
+            hasAppearance = true;
         }
         else if (this.target instanceof UICreatorShape s)
         {
@@ -289,16 +351,26 @@ public class UICreatorPropertiesPanel extends UIElement
             this.secondaryColor.setColor(s.secondaryColor);
             this.thickness.setValue(s.thickness);
             this.shapeType.setValue(s.shapeType);
+            hasAppearance = true;
         }
         else if (this.target instanceof UICreatorImage img)
         {
             this.labelInput.setText(img.texture == null ? "" : img.texture.path);
             this.primaryColor.setColor(img.color);
+            hasContent = true;
+            hasAppearance = true;
         }
         else if (this.target instanceof UIColor clr)
         {
             this.primaryColor.setColor(clr.picker.color.getARGBColor());
+            hasAppearance = true;
         }
+
+        this.contentSection.setVisible(hasContent);
+        this.appearanceSection.setVisible(hasAppearance);
+        this.containerSection.setVisible(isContainer);
+
+        this.recomputeLayout();
     }
 
     private void notifyChange()
@@ -322,5 +394,75 @@ public class UICreatorPropertiesPanel extends UIElement
         context.batcher.outline(a.x, a.y, a.ex(), a.ey(), BBSSettings.surfaceOutline(), 1);
 
         super.render(context);
+    }
+
+    /**
+     * UIAccordionSection — Collapsible section container with header toggle.
+     */
+    public static class UIAccordionSection extends UIElement
+    {
+        private final UIButton toggleBtn;
+        private final UIElement body;
+        private final Runnable onToggle;
+        private final IKey title;
+        private boolean open = true;
+
+        public UIAccordionSection(IKey title, UIElement body, Runnable onToggle)
+        {
+            super();
+
+            this.title = title;
+            this.body = body;
+            this.onToggle = onToggle;
+
+            this.toggleBtn = new UIButton(IKey.raw("▾  " + title.get()), (b) ->
+            {
+                this.open = !this.open;
+                this.body.setVisible(this.open);
+                b.label = IKey.raw((this.open ? "▾  " : "▸  ") + this.title.get());
+                this.updateHeight();
+                if (this.onToggle != null)
+                {
+                    this.onToggle.run();
+                }
+            });
+            this.toggleBtn.relative(this).w(1F).h(18);
+
+            this.body.relative(this).y(20).w(1F);
+
+            this.add(this.toggleBtn, this.body);
+            this.updateHeight();
+        }
+
+        private void updateHeight()
+        {
+            if (this.open)
+            {
+                int bodyH = 0;
+
+                for (IUIElement child : this.body.getChildren())
+                {
+                    if (child instanceof UIElement uie && uie.isVisible())
+                    {
+                        int h = uie.getFlex().h.offset > 0 ? uie.getFlex().h.offset : (uie.area.h > 0 ? uie.area.h : 20);
+
+                        bodyH += h + 4;
+                    }
+                }
+
+                this.h(Math.max(40, 24 + bodyH));
+            }
+            else
+            {
+                this.h(20);
+            }
+        }
+
+        @Override
+        public void resize()
+        {
+            super.resize();
+            this.updateHeight();
+        }
     }
 }

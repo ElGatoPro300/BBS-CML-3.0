@@ -2,6 +2,7 @@ package mchorse.bbs_mod.camera.clips.hud;
 
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
 import mchorse.bbs_mod.camera.clips.misc.ImageUniform;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.modifiers.runtime.ModifierClipOverlay;
 import mchorse.bbs_mod.settings.values.core.ValueGroup;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
@@ -43,8 +44,8 @@ public class HudLayout extends ValueGroup
         this.nativeHeight = height;
         this.overlay.color.set(1F, 1F, 1F, 1F);
         this.overlay.flipTextureY = true;
-        this.uniform.width.set(width / 960D * 100D);
-        this.uniform.height.set(height / 540D * 100D);
+        this.uniform.width.set(ScreenCanvas.widthPercent(width));
+        this.uniform.height.set(ScreenCanvas.heightPercent(height));
         this.uniform.anchorY.set(1D);
         this.uniform.windowY.set(1D);
         this.uniform.y.set(-2D);

@@ -60,8 +60,13 @@ public final class MineimatorModelLoader implements IModelLoader
                 try (InputStream pixels = models.provider.getAsset(texture)) { image = ImageIO.read(pixels); }
             }
 
-            MineimatorModelReader.Result result = MineimatorModelReader.read(bytes, models.parser, image, states);
+            MineimatorTextureAssets materials = new MineimatorTextureAssets(id, models, source.parent(), links);
+            MineimatorModelReader.Result result = MineimatorModelReader.read(bytes, models.parser, image, states, materials::image);
             ModelInstance instance = new ModelInstance(id, result.model(), new Animations(models.parser), texture);
+            Map<String, Link> textures = materials.groups(result.textures(), result.texture(), texture);
+            Link rootTexture = texture;
+            instance.materialTextures = textures.values().stream().allMatch(link -> link.equals(rootTexture)) ? Map.of() : textures;
+            instance.materialOwners = result.textureOwners();
             instance.applyConfig(config);
 
             return instance;
@@ -73,7 +78,7 @@ public final class MineimatorModelLoader implements IModelLoader
         }
     }
 
-    private static Link resolve(Link parent, String name, Collection<Link> links)
+    static Link resolve(Link parent, String name, Collection<Link> links)
     {
         String path = Path.of(parent.path).resolve(name).normalize().toString().replace('\\','/');
         Link exact = new Link(parent.source,path);

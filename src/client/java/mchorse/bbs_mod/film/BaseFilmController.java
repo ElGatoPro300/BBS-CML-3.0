@@ -6,6 +6,7 @@ import mchorse.bbs_mod.entity.ActorAnimationAdapter;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
+import mchorse.bbs_mod.film.replays.runtime.AnchorResolver;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtils;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -52,7 +53,6 @@ import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.LightType;
 import net.minecraft.world.World;
 
-import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 import org.joml.Vector3d;
 import org.joml.Vector3f;
@@ -64,7 +64,6 @@ import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 
 public abstract class BaseFilmController
 {
@@ -242,94 +241,15 @@ public abstract class BaseFilmController
 
     public static Pair<Matrix4f, Float> getTotalMatrix(IntObjectMap<IEntity> entities, Anchor value, Matrix4f defaultMatrix, double cx, double cy, double cz, float transition, int i)
     {
-        /* Stupid recursion stop, I don't think anyone would need more than that */
-        if (i > 5)
-        {
-            return new Pair<>(defaultMatrix, 1F);
-        }
-
-        boolean same = value.previous == null || Objects.equals(value, value.previous);
-        boolean only = value.x <= 0F && value.previous != null;
-        Pair<Matrix4f, Float> result = new Pair<>(null, 1F);
-
-        if (same || only)
-        {
-            Matrix4f matrix = getEntityMatrix(entities, cx, cy, cz, same ? value : value.previous, defaultMatrix, transition, i);
-
-            if (matrix != defaultMatrix)
-            {
-                result.a = matrix;
-                result.b = 0F;
-            }
-        }
-        else
-        {
-            Matrix4f matrix = getEntityMatrix(entities, cx, cy, cz, value, defaultMatrix, transition, i);
-            Matrix4f lastMatrix = getEntityMatrix(entities, cx, cy, cz, value.previous, defaultMatrix, transition, i);
-
-            result.a = value.x >= 1F ? matrix : Matrices.lerp(lastMatrix, matrix, value.x);
-
-            if (value.isFadeOut()) result.b = value.x;
-            else if (value.isFadeIn()) result.b = 1F - value.x;
-            else result.b = 0F;
-        }
-
-        return result;
+        AnchorResolver.Result result = AnchorResolver.resolve(new FilmAnchorResolver(entities, cx, cy, cz, transition), value, defaultMatrix);
+        Matrix4f matrix = result.shadow() == 1F && result.matrix().equals(defaultMatrix) ? null : result.matrix();
+        return new Pair<>(matrix, result.shadow());
     }
 
     public static Matrix4f getEntityMatrix(IntObjectMap<IEntity> entities, double cameraX, double cameraY, double cameraZ, Anchor anchor, Matrix4f defaultMatrix, float transition, int i)
     {
-        IEntity entity = entities.get(anchor.replay);
-
-        if (entity != null)
-        {
-            Matrix4f basic = getMatrixForRenderWithRotation(entity, cameraX, cameraY, cameraZ, transition);
-
-            Form form = entity.getForm();
-
-            if (form != null)
-            {
-                Pair<Matrix4f, Float> totalMatrix = getTotalMatrix(entities, form.anchor.get(), basic, cameraX, cameraY, cameraZ, transition, i + 1);
-
-                if (totalMatrix.a != null)
-                {
-                    basic = totalMatrix.a;
-                }
-
-                MatrixCache map = FormUtilsClient.getRenderer(form).collectMatrices(entity, transition);
-                Matrix4f matrix = map.get(anchor.attachment).matrix();
-
-                if (matrix != null)
-                {
-                    basic.mul(matrix);
-
-                    if (anchor.scale)
-                    {
-                        Matrix3f mat = new Matrix3f();
-                        Vector3f v = new Vector3f();
-                        basic.get3x3(mat);
-
-                        mat.getColumn(0, v); v.normalize(); mat.setColumn(0, v);
-                        mat.getColumn(1, v); v.normalize(); mat.setColumn(1, v);
-                        mat.getColumn(2, v); v.normalize(); mat.setColumn(2, v);
-
-                        basic.set3x3(mat);
-                    }
-
-                    if (anchor.translate)
-                    {
-                        Vector3f t = new Vector3f();
-                        basic.getTranslation(t);
-                        basic.set(defaultMatrix);
-                        basic.setTranslation(t);
-                    }
-                }
-            }
-
-            return basic;
-        }
-
-        return defaultMatrix;
+        Anchor endpoint = anchor.copy();
+        return AnchorResolver.resolve(new FilmAnchorResolver(entities, cameraX, cameraY, cameraZ, transition), endpoint, defaultMatrix).matrix();
     }
 
     public static Matrix4f getMatrixForRenderWithRotation(IEntity entity, double cameraX, double cameraY, double cameraZ, float tickDelta)

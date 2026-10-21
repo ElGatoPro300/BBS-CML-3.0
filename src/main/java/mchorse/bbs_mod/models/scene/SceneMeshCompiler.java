@@ -54,6 +54,7 @@ public final class SceneMeshCompiler
         }
 
         BOBJArmature palette = new BOBJArmature("primitive");
+        palette.orderedBones.addAll(rig.armature().orderedBones);
         palette.matrices = new Matrix4f[scene.nodes().size()];
         for (int bone = 0; bone < palette.matrices.length; bone++) palette.matrices[bone] = new Matrix4f();
         BOBJLoader.BOBJMesh mesh = new BOBJLoader.BOBJMesh("primitive");

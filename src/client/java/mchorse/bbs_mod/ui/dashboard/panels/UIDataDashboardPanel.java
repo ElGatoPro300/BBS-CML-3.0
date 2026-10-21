@@ -734,6 +734,13 @@ public abstract class UIDataDashboardPanel <T extends ValueGroup> extends UICRUD
 
     public void forceSave()
     {
+        if (this.data != null && this.data.getEditBinding() != null)
+        {
+            this.data.getEditBinding().requestSave();
+
+            return;
+        }
+
         this.getType().getRepository().save(this.data.getId(), this.data.toData().asMap());
     }
 

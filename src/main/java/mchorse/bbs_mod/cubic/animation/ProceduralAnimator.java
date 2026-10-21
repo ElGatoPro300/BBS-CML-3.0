@@ -3,8 +3,6 @@ package mchorse.bbs_mod.cubic.animation;
 import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.IModel;
 import mchorse.bbs_mod.cubic.IModelInstance;
-import mchorse.bbs_mod.cubic.data.animation.Animation;
-import mchorse.bbs_mod.cubic.data.animation.Animations;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.forms.entities.IEntity;
@@ -58,31 +56,7 @@ public class ProceduralAnimator implements IAnimator
      */
     public ActionPlayback createAction(ActionPlayback old, ActionConfig config, boolean looping, int priority)
     {
-        Animations animations = this.model == null ? null : this.model.getAnimations();
-
-        if (animations == null)
-        {
-            return null;
-        }
-
-        Animation action = animations.get(config.name);
-
-        /* If given action is missing, then omit creation of ActionPlayback */
-        if (action == null)
-        {
-            return null;
-        }
-
-        /* If old is the same, then there is no point creating a new one */
-        if (old != null && old.action == action)
-        {
-            old.config = config;
-            old.setSpeed(1);
-
-            return old;
-        }
-
-        return new ActionPlayback(action, config, looping, priority);
+        return ActionPlaybackFactory.create(this.model, old, config, looping, priority);
     }
 
     @Override
@@ -256,6 +230,8 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
+            ItemUseArms.apply(target, leftArm, rightArm, pitch, yaw, transition);
+
             if (handSwingProgress > 0F && torso != null && leftArm != null && rightArm != null)
             {
                 ModelGroup group;
@@ -392,6 +368,8 @@ public class ProceduralAnimator implements IAnimator
                     bone.transform.rotate.x = MathHelper.cos(limbPhase * 0.6662F) * 1.4F * limbSpeed / coefficient;
                 }
             }
+
+            ItemUseArms.apply(target, bobjLeftArm, bobjRightArm, pitch, yaw, transition);
 
             if (handSwingProgress > 0F && bobjLeftArm != null && bobjRightArm != null)
             {

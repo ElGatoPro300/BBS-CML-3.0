@@ -7,6 +7,7 @@ import mchorse.bbs_mod.actions.ActionRecorder;
 import mchorse.bbs_mod.actions.ActionState;
 import mchorse.bbs_mod.actions.PlayerType;
 import mchorse.bbs_mod.api.events.FilmLoadEvent;
+import mchorse.bbs_mod.api.events.FilmRepositoryRequestEvent;
 import mchorse.bbs_mod.blocks.entities.ModelBlockEntity;
 import mchorse.bbs_mod.data.DataStorageUtils;
 import mchorse.bbs_mod.data.types.BaseType;
@@ -336,6 +337,30 @@ public class ServerNetwork
             RepositoryOperation op = RepositoryOperation.values()[packetByteBuf.readInt()];
             FilmManager films = BBSMod.getFilms();
 
+            if (op != RepositoryOperation.LOAD && op != RepositoryOperation.KEYS)
+            {
+                String source = switch (op)
+                {
+                    case RENAME, RENAME_FOLDER -> data.getString("from");
+                    case ADD_FOLDER, DELETE_FOLDER -> data.getString("folder");
+                    default -> data.getString("id");
+                };
+                String destination = op == RepositoryOperation.RENAME || op == RepositoryOperation.RENAME_FOLDER ? data.getString("to") : source;
+                FilmRepositoryRequestEvent event = new FilmRepositoryRequestEvent(films, player.getUuid(), op, source, destination);
+
+                BBSMod.events.post(event);
+
+                if (event.isRejected())
+                {
+                    if (callbackId >= 0)
+                    {
+                        sendManagerData(player, callbackId, op, new ByteType(false));
+                    }
+
+                    return;
+                }
+            }
+
             if (op == RepositoryOperation.LOAD)
             {
                 String id = data.getString("id");
@@ -354,15 +379,21 @@ public class ServerNetwork
             }
             else if (op == RepositoryOperation.SAVE)
             {
-                films.save(data.getString("id"), data.getMap("data"));
+                boolean saved = films.save(data.getString("id"), data.getMap("data"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(saved));
             }
             else if (op == RepositoryOperation.RENAME)
             {
-                films.rename(data.getString("from"), data.getString("to"));
+                boolean renamed = films.rename(data.getString("from"), data.getString("to"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(renamed));
             }
             else if (op == RepositoryOperation.DELETE)
             {
-                films.delete(data.getString("id"));
+                boolean deleted = films.delete(data.getString("id"));
+
+                if (callbackId >= 0) sendManagerData(player, callbackId, op, new ByteType(deleted));
             }
             else if (op == RepositoryOperation.KEYS)
             {

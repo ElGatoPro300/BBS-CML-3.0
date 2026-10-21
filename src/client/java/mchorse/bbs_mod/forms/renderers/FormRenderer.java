@@ -1,6 +1,8 @@
 package mchorse.bbs_mod.forms.renderers;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.client.rendering.shadow.ShadowCasters;
 import mchorse.bbs_mod.forms.FormUtilsClient;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.forms.BodyPart;
@@ -120,6 +122,8 @@ public abstract class FormRenderer <T extends Form>
         }
 
         boolean isPicking = context.stencilMap != null;
+        ShadowCasters shadowCasters = BBSModClient.getShadowCasters();
+        boolean shadowCaster = BBSRendering.isIrisShadowPass();
 
         context.stack.push();
         this.applyTransforms(context.stack, false, context.getTransition());
@@ -131,6 +135,12 @@ public abstract class FormRenderer <T extends Form>
         u = (int) Lerps.lerp(u, LightmapTextureManager.MAX_BLOCK_LIGHT_COORDINATE, lf);
         context.light = u | v << 16;
 
+        /* While a form is drawn into the shadow map the shadow programs know the fragment is a BBS caster. */
+        if (shadowCaster)
+        {
+            shadowCasters.enter();
+        }
+
         try (ModelOutlineRenderer.Scope outline = ModelOutlineRenderer.get().begin(this.form, context.ui, isPicking))
         {
             this.render3D(context);
@@ -141,6 +151,13 @@ public abstract class FormRenderer <T extends Form>
             }
 
             this.renderBodyParts(context);
+        }
+        finally
+        {
+            if (shadowCaster)
+            {
+                shadowCasters.exit();
+            }
         }
 
         context.stack.pop();

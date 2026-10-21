@@ -7,16 +7,10 @@ import mchorse.bbs_mod.ui.utils.UIUtils;
 import mchorse.bbs_mod.ui.utils.resizers.Flex;
 import mchorse.bbs_mod.utils.colors.Colors;
 
-import org.joml.Vector2i;
-
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class UIOverlay extends UIElement
 {
-    private static final Map<String, Vector2i> offsets = new HashMap<>();
-
     private int background = Colors.A50;
 
     public static UIOverlay addOverlay(UIContext context, UIOverlayPanel panel)
@@ -97,20 +91,12 @@ public class UIOverlay extends UIElement
         }
 
         Flex flex = panel.getFlex();
-        Vector2i offset = offsets.get(panel.getClass().getSimpleName());
-
         panel.setInitialOffset(flex.x.offset, flex.y.offset);
-
-        if (offset != null)
-        {
-            flex.x.offset = offset.x;
-            flex.y.offset = offset.y;
-        }
+        OverlayWindowState.restore(panel);
 
         panel.resetAnimation();
 
-        /* Resizable windows behave like OS windows: they can be dragged off screen,
-         * so drop the bounds resizer that would otherwise pin them inside it */
+        /* The panel constrains its final area, including saved sizes larger than the viewport. */
         if (panel.isResizable())
         {
             flex.post = null;
@@ -151,13 +137,9 @@ public class UIOverlay extends UIElement
 
         for (UIOverlayPanel element : this.getChildren(UIOverlayPanel.class))
         {
+            element.finishWindowInteraction();
             element.removeFromParent();
             element.onClose();
-
-            /* Save offset */
-            Vector2i offset = new Vector2i(element.getFlex().x.offset, element.getFlex().y.offset);
-
-            offsets.put(element.getClass().getSimpleName(), offset);
         }
     }
 

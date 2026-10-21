@@ -50,6 +50,7 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         CATEGORY_ICONS.put("entity_selectors", Icons.PROPERTIES);
         CATEGORY_ICONS.put("dc", Icons.CURVES);
         CATEGORY_ICONS.put("shader_curves", Icons.GRAPH);
+        CATEGORY_ICONS.put("iris_improvements", Icons.LIGHT);
         CATEGORY_ICONS.put("audio", Icons.SOUND);
         CATEGORY_ICONS.put("cdn", Icons.SERVER);
     }
@@ -304,24 +305,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
             {
                 this.options.add(element.marginTop(8));
             }
-        }
-    }
-
-    /**
-     * Size sticks across sessions; position deliberately does not. Position is kept in
-     * UIOverlay's in memory map, so it survives closing the window but not the game.
-     */
-    @Override
-    protected void onResized()
-    {
-        BBSSettings.settingsWindowWidth.set(this.getFlex().w.offset);
-        BBSSettings.settingsWindowHeight.set(this.getFlex().h.offset);
-
-        Settings bbs = BBSMod.getSettings().modules.get("bbs");
-
-        if (bbs != null)
-        {
-            bbs.saveLater();
         }
     }
 

@@ -1,23 +1,33 @@
 package mchorse.bbs_mod.cubic.render.vao;
 
+import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.bobj.BOBJArmature;
 import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
+import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import org.lwjgl.opengl.GL15;
 import org.lwjgl.opengl.GL30;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 
 public class BOBJModelVAO
 {
     public BOBJLoader.CompiledData data;
     public BOBJArmature armature;
 
+    private List<BoneTextureRanges.Range> textureRanges;
     private int vao;
     private int count;
 
@@ -208,6 +218,11 @@ public class BOBJModelVAO
 
     public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay)
     {
+        this.render(shader, stack, r, g, b, a, stencilMap, light, overlay, Map.of());
+    }
+
+    public void render(ShaderProgram shader, MatrixStack stack, float r, float g, float b, float a, StencilMap stencilMap, int light, int overlay, Map<String, Link> textures)
+    {
         boolean hasShaders = BBSRendering.isIrisShadersEnabled();
         boolean bonePicking = stencilMap != null && stencilMap.increment;
 
@@ -232,7 +247,7 @@ public class BOBJModelVAO
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.TANGENTS);
         if (hasShaders) GL30.glEnableVertexAttribArray(IrisVertexAttributes.MID_TEXTURE_UV);
 
-        GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+        this.drawTextures(shader, stack, textures);
 
         GL30.glDisableVertexAttribArray(Attributes.POSITION);
         GL30.glDisableVertexAttribArray(Attributes.TEXTURE_UV);
@@ -246,5 +261,53 @@ public class BOBJModelVAO
 
         GL30.glBindVertexArray(currentVAO);
         GL30.glBindBuffer(GL30.GL_ELEMENT_ARRAY_BUFFER, currentElementArrayBuffer);
+    }
+
+    private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures)
+    {
+        if (textures.isEmpty())
+        {
+            GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
+            return;
+        }
+
+        if (this.textureRanges == null)
+        {
+            this.textureRanges = BoneTextureRanges.compile(this.data.boneIndexData, this.data.weightData);
+        }
+        int original = RenderSystem.getShaderTexture(0);
+        try
+        {
+            Link active = null;
+            int first = 0;
+            int count = 0;
+            for (BoneTextureRanges.Range range : this.textureRanges)
+            {
+                Link texture = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
+                    ? textures.get(this.armature.orderedBones.get(range.bone()).name) : null;
+                if (count > 0 && !Objects.equals(active, texture))
+                {
+                    this.drawRange(shader, stack, active, original, first, count);
+                    first = range.first();
+                    count = 0;
+                }
+                active = texture;
+                count += range.count();
+            }
+            if (count > 0) this.drawRange(shader, stack, active, original, first, count);
+        }
+        finally
+        {
+            RenderSystem.setShaderTexture(0, original);
+        }
+    }
+
+    private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, int original, int first, int count)
+    {
+        if (texture == null) RenderSystem.setShaderTexture(0, original);
+        else BBSModClient.getTextures().bindTexture(texture);
+        ModelVAORenderer.setupUniforms(stack, shader);
+        shader.bind();
+        GL30.glDrawArrays(GL30.GL_TRIANGLES, first, count);
     }
 }

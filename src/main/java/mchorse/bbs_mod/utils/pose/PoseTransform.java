@@ -1,12 +1,16 @@
 package mchorse.bbs_mod.utils.pose;
 
 import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.utils.MathUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.interps.AutoBezier;
 import mchorse.bbs_mod.utils.interps.IInterp;
 import mchorse.bbs_mod.utils.interps.Lerps;
+import mchorse.bbs_mod.utils.resources.LinkUtils;
+
+import java.util.Objects;
 
 public class PoseTransform extends Transform
 {
@@ -16,6 +20,18 @@ public class PoseTransform extends Transform
     public boolean visible = true;
     public final Color color = new Color().set(Colors.WHITE);
     public float lighting;
+    public Link texture;
+    public boolean textureChildren;
+    /** The limb is drawn without the shader pack lighting (Iris only). */
+    public boolean noshadingOpacity;
+    /** The opacity also applies to the armor worn on this limb. */
+    public boolean armorOpacity;
+
+    public void copyTexture(PoseTransform source)
+    {
+        this.texture = LinkUtils.copy(source.texture);
+        this.textureChildren = source.textureChildren;
+    }
 
     @Override
     public void identity()
@@ -26,6 +42,10 @@ public class PoseTransform extends Transform
         this.visible = true;
         this.color.set(Colors.WHITE);
         this.lighting = 0F;
+        this.texture = null;
+        this.textureChildren = false;
+        this.noshadingOpacity = false;
+        this.armorOpacity = false;
     }
 
     @Override
@@ -36,6 +56,7 @@ public class PoseTransform extends Transform
             if (a >= 1F)
             {
                 this.visible = pose.visible;
+                this.copyTexture(pose);
             }
 
             this.fix = Lerps.lerp(this.fix, pose.fix, a);
@@ -46,6 +67,8 @@ public class PoseTransform extends Transform
             this.color.a = Lerps.lerp(this.color.a, pose.color.a, a);
 
             this.lighting = Lerps.lerp(this.lighting, pose.lighting, a);
+            this.noshadingOpacity = a >= 0.5F ? pose.noshadingOpacity : this.noshadingOpacity;
+            this.armorOpacity = a >= 0.5F ? pose.armorOpacity : this.armorOpacity;
         }
 
         super.lerp(transform, a);
@@ -63,6 +86,7 @@ public class PoseTransform extends Transform
             PoseTransform postB1 = (PoseTransform) postB;
 
             this.visible = x < 1F ? a1.visible : b1.visible;
+            this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) interp.interpolate(IInterp.context.set(preA1.fix, a1.fix, b1.fix, postB1.fix, x));
 
             this.color.set(
@@ -73,6 +97,8 @@ public class PoseTransform extends Transform
             );
 
             this.lighting = (float) interp.interpolate(IInterp.context.set(preA1.lighting, a1.lighting, b1.lighting, postB1.lighting, x));
+            this.noshadingOpacity = x >= 0.5F ? b1.noshadingOpacity : a1.noshadingOpacity;
+            this.armorOpacity = x >= 0.5F ? b1.armorOpacity : a1.armorOpacity;
         }
     }
 
@@ -88,6 +114,7 @@ public class PoseTransform extends Transform
             PoseTransform postB1 = (PoseTransform) postB;
 
             this.visible = x < 1F ? a1.visible : b1.visible;
+            this.copyTexture(x < 1F ? a1 : b1);
             this.fix = (float) AutoBezier.get(preA1.fix, a1.fix, b1.fix, postB1.fix, pt, at, bt, qt, clamped, x);
 
             this.color.set(
@@ -98,6 +125,8 @@ public class PoseTransform extends Transform
             );
 
             this.lighting = (float) AutoBezier.get(preA1.lighting, a1.lighting, b1.lighting, postB1.lighting, pt, at, bt, qt, clamped, x);
+            this.noshadingOpacity = x >= 0.5F ? b1.noshadingOpacity : a1.noshadingOpacity;
+            this.armorOpacity = x >= 0.5F ? b1.armorOpacity : a1.armorOpacity;
         }
     }
 
@@ -112,6 +141,9 @@ public class PoseTransform extends Transform
             result = result && this.visible == poseTransform.visible;
             result = result && this.color.equals(poseTransform.color);
             result = result && this.lighting == poseTransform.lighting;
+            result = result && Objects.equals(this.texture, poseTransform.texture) && this.textureChildren == poseTransform.textureChildren;
+            result = result && this.noshadingOpacity == poseTransform.noshadingOpacity;
+            result = result && this.armorOpacity == poseTransform.armorOpacity;
         }
 
         return result;
@@ -126,6 +158,10 @@ public class PoseTransform extends Transform
         hash = 31 * hash + Boolean.hashCode(this.visible);
         hash = 31 * hash + this.color.getARGBColor();
         hash = 31 * hash + Float.floatToIntBits(this.lighting);
+        hash = 31 * hash + Objects.hashCode(this.texture);
+        hash = 31 * hash + Boolean.hashCode(this.textureChildren);
+        hash = 31 * hash + Boolean.hashCode(this.noshadingOpacity);
+        hash = 31 * hash + Boolean.hashCode(this.armorOpacity);
 
         return hash;
     }
@@ -149,6 +185,9 @@ public class PoseTransform extends Transform
             this.visible = poseTransform.visible;
             this.color.copy(poseTransform.color);
             this.lighting = poseTransform.lighting;
+            this.copyTexture(poseTransform);
+            this.noshadingOpacity = poseTransform.noshadingOpacity;
+            this.armorOpacity = poseTransform.armorOpacity;
         }
 
         super.copy(transform);
@@ -165,6 +204,9 @@ public class PoseTransform extends Transform
             this.visible &= pose.visible;
             this.color.mul(pose.color);
             this.lighting += pose.lighting;
+            if (pose.texture != null) this.copyTexture(pose);
+            this.noshadingOpacity |= pose.noshadingOpacity;
+            this.armorOpacity |= pose.armorOpacity;
         }
     }
 
@@ -177,6 +219,18 @@ public class PoseTransform extends Transform
         data.putBool("visible", this.visible);
         data.putInt("color", this.color.getARGBColor());
         data.putFloat("lighting", this.lighting);
+        if (this.texture != null) data.put("texture", LinkUtils.toData(this.texture));
+        if (this.textureChildren) data.putBool("texture_children", true);
+
+        if (this.noshadingOpacity)
+        {
+            data.putBool("noshading_opacity", true);
+        }
+
+        if (this.armorOpacity)
+        {
+            data.putBool("armor_opacity", true);
+        }
     }
 
     @Override
@@ -188,6 +242,10 @@ public class PoseTransform extends Transform
         this.visible = data.getBool("visible", true);
         this.color.set(data.getInt("color", Colors.WHITE));
         this.lighting = data.getFloat("lighting");
+        this.texture = data.has("texture") ? LinkUtils.create(data.get("texture")) : null;
+        this.textureChildren = data.getBool("texture_children", false);
+        this.noshadingOpacity = data.getBool("noshading_opacity", false);
+        this.armorOpacity = data.getBool("armor_opacity", false);
     }
 
     @Override

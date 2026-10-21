@@ -200,7 +200,7 @@ flowchart TB
 | 🔳 | Chroma sky | `chromaSky` | Missing |
 | 🔳 | Local lighting + light level | `localLighting`, `lightLevel` | Missing |
 | 🔳 | Hardness | `hardness` | Missing |
-| 🔳 | Equipment: main/off hand + armor slots | item stacks on properties | Missing |
+| ✅ | Equipment: main/off hand + armor slots | item stacks on properties | Present (`ModelProperties` equipment, editor "Equipment" section; not yet verified in game) — see [armor-heads-iris-port-blueprint.md](../architecture/armor-heads-iris-port-blueprint.md) |
 | 🟨 | Item transform editor menu (FP / TP / inventory) | `UIModelBlockEditorMenu` | Present; parity pass |
 | 🟨 | G / S / R viewport hotkeys | transform gesture | Wired recently; verify |
 | 🔳 | Model-block panel layout preference | `modelBlockPanelLayout` | Missing |
@@ -453,7 +453,7 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Recording auto-capture (mobs / projectiles / conditions) | `recordingAutoCapture*`, `recordingMobCapture*` | Missing (see Block N) |
 | 🔳 | Recording camera preview future count | `recordingCameraPreviewFutureCount` | Missing |
 | 🔳 | Recording pose transform overlays (2.2 naming) | `recordingPoseTransformOverlays` | 3.0 has `recordingPoseOverlays` / `recordingTransformOverlays` — verify parity |
-| 🔳 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Missing / deferred polish |
+| 🟨 | Shader / opacity / gamma world prefs | `shaderShadow*`, `worldGamma*`, `worldSunPathRotation`, `*OpacityFix` | Partial: the "Iris improvements" group (`irisImprovements`, `softTransparencyBackfaces`, `noshadingOpaqueForms`, `shaderShadowDither`) and the post-composite depth developer setting are in (not yet verified in game); `shaderShadowOpacity` was dropped (inert in 2.2); `worldGamma*`, `worldSunPathRotation` still missing |
 | 🔳 | Global assets path / enable | `globalAssetsEnabled`, `globalAssetsPath` | Missing |
 | 🔳 | UI font / font size / link UI scale | `uiFont`, `uiFontSize`, `linkUiScaleToGame` | Missing |
 | 🔳 | Presets grid prefs | `presetsGrid*` | Missing (see Block M) |
@@ -463,7 +463,9 @@ Small toggles and visual aids from 2.2 `BBSSettings` that affect day-to-day film
 | 🔳 | Discord presence settings | `discordPresence`, `discordApplicationId` | Missing (see Block G) |
 | 🔳 | In-memory clipboard / save-as-compatible | `usingInMemoryClipboard`, `saveAsCompatible` | Missing |
 | 🔳 | Texture picker item size / default path | `texturePickerItemSize`, `textureDefaultPath` | Missing |
-| 🔳 | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Missing — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
+| ✅ | Soft transparency backfaces / noshading opaque | `softTransparencyBackfaces`, `noshadingOpaqueForms` | Present (settings group "Iris improvements"; not yet verified in game) — see [soft-transparency-iris-improvements-blueprint.md](../architecture/soft-transparency-iris-improvements-blueprint.md) |
+| ✅ | Armor opacity toggles (form and per limb, animatable) and soft armor | `armorOpacity` on `ModelForm` and `PoseTransform`, `SoftArmorPolicy` | Present (default off: armor stays opaque; not yet verified in game) — see [procedural-poses-and-soft-armor-blueprint.md](../architecture/procedural-poses-and-soft-armor-blueprint.md) |
+| 🔳 | Draw Order modifier (manual sort-order bias for soft parts) | planned modifier capability + `ModelFormSoftDraw` / `SoftArmorDeferred` consumers | Blueprint only; waits for the modifiers branch merge — see [draw-order-modifier-blueprint.md](../architecture/draw-order-modifier-blueprint.md) |
 | 🔳 | Fluid realistic model interaction | `fluidRealisticModelInteraction` | Missing with FluidForm |
 | 🔳 | Pick limb texture | `pickLimbTexture` | Missing |
 | 🔳 | Model PBR panel controls | `modelPbrPanelControls` | Missing |

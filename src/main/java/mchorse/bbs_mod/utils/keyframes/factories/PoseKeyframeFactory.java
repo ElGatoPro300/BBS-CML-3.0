@@ -62,6 +62,7 @@ public class PoseKeyframeFactory implements IKeyframeFactory<Pose>, IOverlayChan
             for (String bone : this.keys)
             {
                 result.get(bone).visible = x < 1F ? a.getValue().get(bone).visible : b.getValue().get(bone).visible;
+                result.get(bone).copyTexture(x < 1F ? a.getValue().get(bone) : b.getValue().get(bone));
             }
 
             return result;

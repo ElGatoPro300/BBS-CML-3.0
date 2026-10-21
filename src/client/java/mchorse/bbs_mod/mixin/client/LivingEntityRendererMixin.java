@@ -13,18 +13,20 @@ import net.minecraft.entity.LivingEntity;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 
 @Mixin(LivingEntityRenderer.class)
 public abstract class LivingEntityRendererMixin
 {
-    @Redirect(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/entity/Entity;FFFFFF)V"))
-    private void bbs$renderFeature(FeatureRenderer feature, MatrixStack matrices, VertexConsumerProvider consumers, int light, Entity entity, float limbAngle, float limbDistance, float transition, float age, float headYaw, float headPitch)
+    @WrapOperation(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/render/entity/feature/FeatureRenderer;render(Lnet/minecraft/client/util/math/MatrixStack;Lnet/minecraft/client/render/VertexConsumerProvider;ILnet/minecraft/entity/Entity;FFFFFF)V"))
+    private void bbs$renderFeature(FeatureRenderer feature, MatrixStack matrices, VertexConsumerProvider consumers, int light, Entity entity, float limbAngle, float limbDistance, float transition, float age, float headYaw, float headPitch, Operation<Void> original)
     {
         if (!MobPoseRenderContext.isActive())
         {
-            feature.render(matrices, consumers, light, entity, limbAngle, limbDistance, transition, age, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, entity, limbAngle, limbDistance, transition, age, headYaw, headPitch);
             return;
         }
 
@@ -32,7 +34,7 @@ public abstract class LivingEntityRendererMixin
 
         try
         {
-            feature.render(matrices, consumers, light, entity, limbAngle, limbDistance, transition, age, headYaw, headPitch);
+            original.call(feature, matrices, consumers, light, entity, limbAngle, limbDistance, transition, age, headYaw, headPitch);
         }
         finally
         {

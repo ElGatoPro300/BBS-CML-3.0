@@ -152,6 +152,12 @@ public class UIFormUndoHandler
         for (Map.Entry<BaseValue, BaseType> entry : this.cachedValues.entrySet())
         {
             BaseValue value = entry.getKey();
+
+            if (value.toData().equals(entry.getValue()))
+            {
+                continue;
+            }
+
             ValueChangeUndo undo = new ValueChangeUndo(value.getPath(), entry.getValue(), value.toData());
 
             undo.cacheAfter(this.uiElement);

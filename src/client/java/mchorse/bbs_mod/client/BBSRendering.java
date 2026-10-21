@@ -374,6 +374,8 @@ public class BBSRendering
             menu.startRenderFrame(mc.getRenderTickCounter().getTickDelta(false));
         }
 
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderBegin();
+
         renderingWorld = true;
 
         if (!customSize)
@@ -387,6 +389,9 @@ public class BBSRendering
     public static void onWorldRenderEnd()
     {
         MinecraftClient mc = MinecraftClient.getInstance();
+
+        /* Safety net: soft draws still queued at the end of the frame are drawn now. */
+        BBSModClient.getSoftTransparency().getScheduler().onWorldRenderEnd();
 
         if (BBSModClient.getCameraController().getCurrent() instanceof PlayCameraController controller)
         {

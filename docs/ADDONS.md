@@ -179,6 +179,22 @@ Client-only `ClientVanillaAccess` provides the client and optional player/world/
 
 Custom Values and replay channels travel through existing BBS film/form serialization when those data are synchronized. For addon-specific gameplay messages, use Fabric's typed payload registration/receivers on both sides and your own namespace. BBS does not need a second packet bus or a conflicting set of numeric packet IDs. Keep permissions and authoritative changes on the server. Define installation requirements through Fabric metadata rather than assuming another player's client has the addon.
 
+## Experimental document ownership and delegated scalar edits
+
+These additions are available in the isolated `assemble/document-hooks` development branch for 1.21.1. API version 2 alone does **not** establish that another distribution has these experimental classes. Compile and run against the matching development artifact; they are not a declaration of complete collaborative-editor support.
+
+`FilmManager.claimDocument(id, Supplier<MapType>)` returns a `FilmDocumentOwner`. The supplier must return the canonical document's normal Value serialization, on its owning game thread. Snapshots returned to callers are copies. While claimed, ordinary save/delete/rename calls and overlapping folder mutations are refused, including paths that alias the claimed document. Claimed documents participate in exists/keys/load before the first checkpoint. Loading a claim reads a copy of its current source instead of stale disk data.
+
+The owner capability's `checkpoint()` writes that source via the existing storage codec and atomically replaces the destination. It returns false on failure or if the filesystem cannot perform the atomic move; it does not fall back to a destructive replacement. No caller-provided legacy save can replace the canonical document. `close()` checkpoints before releasing and throws if that fails, retaining ownership for recovery. A retired owner cannot release a newer claim. Claims are tied to the manager's current canonical root; old-world handles cannot checkpoint into a new world. The host must resolve claims before switching roots or tearing down its world. These methods do not promise fsync, a journal or distributed durability.
+
+`FilmRepositoryRequestEvent` is dispatched before network repository mutations. It exposes the authenticated player's UUID, existing `RepositoryOperation`, source and destination. `reject()` is monotonic. This event is not the final storage barrier: manager ownership also protects direct manager calls. SAVE/RENAME/DELETE requests with a nonnegative callback ID now return their boolean result; a delegated request is not an acknowledgement of durable storage.
+
+`root.bindEdits(ValueEditHandler)` returns one `ValueEditBinding` for a root Value. Keyframe-factory-backed setters, Value copy, and ValueChangeUndo data applications delegate before changing the target. A `ValueEditRequest` holds copied before/after data and LOCAL/UNDO/REDO origin; its target is the trusted in-process Value object, not an identity supplied by the network. The host translates it into its own stable protocol identifiers and validates the request. Unsupported handlers leave the target unchanged. `applyConfirmed` applies validated canonical data without local callbacks or another request. All binding access belongs to its creating thread; reentrant requests are refused. Closing is idempotent and cannot detach a replacement binding.
+
+Film panel undo/redo and data-panel forceSave delegate to an active binding rather than consuming the local undo stack or saving a full client copy. No-op captures do not add local undo entries. `FilmEditorDocumentEvent(panel, previous, current)` reports replacement of a panel's Film instance after fill; hiding a panel does not dispatch it. Disconnect/world lifecycle remains the addon's responsibility.
+
+Coverage is deliberately incomplete: raw `fromData`, structural list mutation and custom Values that bypass these setters are not universally intercepted. An addon must not enable a complete shared editor based only on these hooks. The initial Assemble adapter allows only explicitly mapped ValueString properties; other scalar proposals are refused. UI save-state presentation, durable acknowledgements, structural editing and network session policy remain separate work.
+
 ## Executable example and verification
 
 See the reusable [addon template](../tools/templates/addon/README.md). It registers a model form and its own property, a camera clip/editor, a form panel, a form section, a JAR model/resource, translations and two related replay tracks.
@@ -192,6 +208,18 @@ The resulting **named development JAR** is `build/addon-example/bbs-example-veri
 
 The checks cover registry regressions, event behavior, property migration, bodyparts, opaque data, capture/application, replay persistence, JAR resources/models and UI registrations. Run a dedicated-server launch with the same fixture to verify common-side separation. Render compatibility additionally needs testing with and without the supported shader configuration when changing rendering.
 
+## NeoForge through Connector on Minecraft 1.21.1
+
+The primary host build remains Fabric. The declared runtime minimum is Fabric Loader 0.16.0; the development loader pin may be newer. The host uses public loader APIs available at that minimum so Connector's Forgified Fabric Loader can resolve its metadata.
+
+Sound hooks in `ServerWorldMixin` use complete method descriptors: Yarn's `playSound` and `playSoundFromEntity` become overloads with the same Mojang name under Connector. A bare method name incorrectly targets both signatures. Interception of block interactions, audio initialization and mob features uses `WrapOperation`, with calls forwarded through `Operation.call`. This also avoids Connector's conversion of a Redirect's single `at` annotation into a list rejected by MixinExtras' factory redirect transformer.
+
+Keep these descriptor and operation contracts intact when changing the hooks. Compile-time validation does not replace in-game checks of action recording, loopback audio capture, mob features and shaders.
+
+Validation on 2026-10-13: the host and Photon addon builds passed. NeoForge 21.1.248 with Connector beta.12 loaded Photon's COMMON and CLIENT API-2 entrypoints and reached the client title screen. Nine runtime registration/resource/persistence checks passed. A dedicated server loaded only the COMMON entrypoint, generated its development world and reached `Done`. Both launches shut down cleanly. Shader-enabled FX playback, recording, loopback audio and mob-feature visual behavior remain pending manual review.
+
 ## Validation snapshot (2026-10-04)
 
 The BBS build passed. The independent development addon passed 29 common checks in the classic client, 13 client UI/resource/model checks, and 29 common checks in a fresh dedicated-server process without BBS client output. Imports and translation parity passed. The dedicated server stopped at the EULA gate before opening a world; this verifies initialization, not an end-to-end multiplayer session. Shader-enabled visual verification was not performed for this API change.
+
+Bound Film roots also suppress the ordinary Film lifecycle action-state packets and delayed replay-data synchronization. Their provider owns publication and runtime coordination; private editing copies must not enter the legacy server Film loader.

@@ -4,6 +4,7 @@ import mchorse.bbs_mod.modifiers.ModifiersConstants;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.settings.values.core.ValueLink;
+import mchorse.bbs_mod.settings.values.core.ValueList;
 import mchorse.bbs_mod.settings.values.core.ValueString;
 import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
@@ -15,6 +16,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
+import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
@@ -41,8 +43,11 @@ public class BBSSettings {
 	public static ValueBoolean coloredUI;
 	public static ValueBoolean surfaceBlur;
 	public static ValueString recentProjects;
+	public static ValueList<ValueLink> texturePins;
+	public static ValueBoolean texturePinsMigrated;
 	public static ValueInt settingsWindowWidth;
 	public static ValueInt settingsWindowHeight;
+	public static ValueOverlayLayouts overlayLayouts;
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
@@ -111,8 +116,6 @@ public class BBSSettings {
 	public static ValueBoolean poseMirrorEdit;
 	public static ValueBoolean poseAlternateInvert;
 	public static ValueBoolean transformLocalDefault;
-	public static ValueBoolean editorResizablePanels;
-	public static ValueBoolean interfaceShadows;
 
 	public static ValueBoolean enableCursorRendering;
 	public static ValueBoolean enableMouseButtonRendering;
@@ -189,6 +192,20 @@ public class BBSSettings {
 
 	public static ValueBoolean shaderCurvesEnabled;
 
+	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
+	public static ValueBoolean irisImprovements;
+	/** Soft forms and limbs draw their back faces (ON) or cull them (OFF, cleaner colors). */
+	public static ValueBoolean softTransparencyBackfaces;
+	/** The No Shading toggle also applies at 100% opacity; OFF limits it to forms below 100%. */
+	public static ValueBoolean noshadingOpaqueForms;
+	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
+	public static ValueBoolean shaderShadowDither;
+	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
+	public static ValueInt softSortPieces;
+
+	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
+	public static ValueBoolean eatingArmAnimation;
+
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
 	public static ValueInt audioWaveformDensity;
@@ -202,6 +219,8 @@ public class BBSSettings {
 	public static ValueString cdnToken;
 
 	public static ValueBoolean devMode;
+	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
+	public static ValueBoolean postCompositeDepth;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -388,15 +407,30 @@ public class BBSSettings {
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 
-		/* Remembered window size. Hidden: it is a UI state, not something to tweak here */
+		/* Legacy Settings dimensions remain the fallback until shared geometry is saved. */
 		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);
 		settingsWindowHeight = builder.getInt("settings_window_height", 370, 200, 4096);
 		settingsWindowWidth.invisible();
 		settingsWindowHeight.invisible();
+		overlayLayouts = new ValueOverlayLayouts("overlay_layouts");
+		overlayLayouts.invisible();
+		builder.register(overlayLayouts);
 
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
 		recentProjects.invisible();
+        texturePins = new ValueList<ValueLink>("texture_pins")
+        {
+            @Override
+            protected ValueLink create(String id)
+            {
+                return new ValueLink(id, null);
+            }
+        };
+        texturePins.invisible();
+        builder.register(texturePins);
+        texturePinsMigrated = builder.getBoolean("texture_pins_migrated", false);
+        texturePinsMigrated.invisible();
 		enableTrackpadIncrements = builder.getBoolean("trackpad_increments", true);
 		enableTrackpadScrolling = builder.getBoolean("trackpad_scrolling", true);
 		userIntefaceScale = builder.getInt("ui_scale", 2, 0, 4);
@@ -523,8 +557,6 @@ public class BBSSettings {
 		editorOrbitMovementRequiresFlight = builder.getBoolean("orbit_movement_requires_flight", true);
 		editorPlayerFollowsCamera = builder.getBoolean("player_follows_camera", false);
 		builder.register(editorLayoutSettings = new ValueEditorLayout("layout"));
-		editorResizablePanels = builder.getBoolean("resizable_panels", true);
-		interfaceShadows = builder.getBoolean("interface_shadows", true);
 		builder.register(editorOnionSkin = new ValueOnionSkin("onion_skin"));
 		editorSnapToMarkers = builder.getBoolean("snap_to_markers", false);
 		editorClipPreview = builder.getBoolean("clip_preview", true);
@@ -544,6 +576,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category(ModifiersConstants.SETTINGS_CATEGORY);
 		modifiersEnabled = builder.getBoolean(ModifiersConstants.SETTINGS_ENABLED_KEY, ModifiersConstants.FEATURE_ENABLED_DEFAULT);
@@ -564,6 +597,13 @@ public class BBSSettings {
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
 
+		builder.category("iris_improvements");
+		irisImprovements = builder.getBoolean("enabled", true);
+		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
+		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
+
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);
 		audioWaveformVisibleInKeyframes = builder.getBoolean("waveform_visible_keyframes", true);
@@ -580,6 +620,7 @@ public class BBSSettings {
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);
+		postCompositeDepth = builder.getBoolean("post_composite_depth", true);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;

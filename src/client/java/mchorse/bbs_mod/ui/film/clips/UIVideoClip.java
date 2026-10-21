@@ -3,6 +3,7 @@ package mchorse.bbs_mod.ui.film.clips;
 import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.audio.AudioReader;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoClientClip;
 import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.l10n.keys.IKey;
@@ -13,7 +14,6 @@ import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.Keys;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
-import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.film.clips.widgets.OverlayPropertyBinding;
 import mchorse.bbs_mod.ui.film.clips.widgets.UIOverlayTransform;
 import mchorse.bbs_mod.ui.film.gizmo.ImageOverlayPlaceable;
@@ -144,8 +144,8 @@ public class UIVideoClip extends UIClip<VideoClientClip>
 
                         if (player.isValid() && player.getWidth() > 0 && player.getHeight() > 0)
                         {
-                            int canvasW = UISubtitleRenderer.getCanvasWidth();
-                            int canvasH = UISubtitleRenderer.getCanvasHeight();
+                            int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+                            int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
                             double[] fit = ImageOverlayPlaceable.computeFit75(player.getWidth(), player.getHeight(), canvasW, canvasH);
 
                             this.writeDouble(this.clip.width, this.clip.uniform.width, fit[0]);
@@ -561,14 +561,8 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         double widthPercent = ((double) player.getWidth() / (double) canvasW) * 100D;
         double heightPercent = ((double) player.getHeight() / (double) canvasH) * 100D;
@@ -597,14 +591,8 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return widthVal;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         return widthVal * ((double) canvasW / (double) canvasH) * ((double) player.getHeight() / (double) player.getWidth());
     }
@@ -628,14 +616,8 @@ public class UIVideoClip extends UIClip<VideoClientClip>
             return heightVal;
         }
 
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         return heightVal * ((double) canvasH / (double) canvasW) * ((double) player.getWidth() / (double) player.getHeight());
     }

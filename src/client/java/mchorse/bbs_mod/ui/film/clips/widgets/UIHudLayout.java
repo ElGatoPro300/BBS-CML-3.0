@@ -2,10 +2,10 @@ package mchorse.bbs_mod.ui.film.clips.widgets;
 
 import mchorse.bbs_mod.camera.clips.hud.HudLayout;
 import mchorse.bbs_mod.camera.clips.hud.HudOverlayClip;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.settings.values.numeric.ValueDouble;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.film.IUIClipsDelegate;
-import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.UISection;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
@@ -96,8 +96,8 @@ public final class UIHudLayout
     private void nativeSize()
     {
         HudLayout layout = this.clip.getHudLayout();
-        this.bind(layout.width, this.clip.nativeWidth() * 100D / Math.max(1, UISubtitleRenderer.getCanvasWidth()));
-        this.bind(layout.height, this.clip.nativeHeight() * 100D / Math.max(1, UISubtitleRenderer.getCanvasHeight()));
+        this.bind(layout.width, this.clip.nativeWidth() * 100D / Math.max(1, ScreenCanvas.REFERENCE_WIDTH));
+        this.bind(layout.height, this.clip.nativeHeight() * 100D / Math.max(1, ScreenCanvas.REFERENCE_HEIGHT));
         this.editor.markLastUndoNoMerging();
         this.refresh.run();
     }
