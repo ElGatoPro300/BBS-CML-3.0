@@ -934,6 +934,22 @@ public class UIFilmPanel extends UIDataDashboardPanel<Film> implements IFlightSu
         return this.camera;
     }
 
+    /**
+     * Fills {@code camera} with world position and the view/projection matrices used to draw the
+     * film preview and capture world gizmos ({@link #lastView} / {@link #lastProjection}).
+     */
+    public void copyViewportCamera(Camera camera)
+    {
+        if (camera == null)
+        {
+            return;
+        }
+
+        camera.copy(this.getWorldCamera());
+        camera.view.set(this.lastView);
+        camera.projection.set(this.lastProjection);
+    }
+
     public Camera getWorldCamera()
     {
         return BBSModClient.getCameraController().camera;
