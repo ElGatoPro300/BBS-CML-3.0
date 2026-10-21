@@ -93,6 +93,26 @@ public final class ModifierOverrides
         return ids;
     }
 
+    /** @return every member the set rules of the target name (in or out), empty when there is none: the limbs a rule may bring in */
+    public Set<String> setMembers(String owner, String id)
+    {
+        List<SetEntry> list = this.sets.get(key(owner, id));
+
+        if (list == null)
+        {
+            return Set.of();
+        }
+
+        Set<String> members = new HashSet<>();
+
+        for (SetEntry entry : list)
+        {
+            members.addAll(entry.members());
+        }
+
+        return members;
+    }
+
     public boolean hasSet(String owner, String id)
     {
         return this.sets.containsKey(key(owner, id));

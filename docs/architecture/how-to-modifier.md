@@ -413,7 +413,9 @@ the proposal (the "Rules and variables" line of the checklist). The questions, i
    one write. List them in `getExposedVariables()` so they appear in the "?" catalog; a type with none says so in its notes.
 4. **Does a rule reach everything the scope promises?** A Limb scope must read its limb set through `ModifierTargetWeights#resolve`,
    so the limb target of a rule and the keyed per-limb weights work; reading the stored set directly ignores them.
-5. **Where do rules apply?** Only where the host passes keyframe maps (films and animation states); in the form editor and for
+5. **How does it compose?** Decide what happens when two modifiers of the type touch the same thing. The Outline takes the last
+   modifier on a limb as a whole style (no field-by-field merge), so the one a rule drives goes after the one that does not.
+6. **Where do rules apply?** Only where the host passes keyframe maps (films and animation states); in the form editor and for
    live entities there are no maps and no rule is evaluated. Document it if the modifier is useful there.
 
 ## Turning a form property into a modifier (migration pattern)

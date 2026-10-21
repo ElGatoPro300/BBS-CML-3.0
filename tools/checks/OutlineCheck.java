@@ -3,6 +3,10 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.overrides.OverrideOp;
+import mchorse.bbs_mod.modifiers.overrides.SetOp;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifier;
 import mchorse.bbs_mod.modifiers.outline.OutlineModifierType;
@@ -163,6 +167,59 @@ public class OutlineCheck
         byForm.contributeOutline(new OutlineTarget(null, muted, ""), env);
 
         check(muted.isEmpty(), "a muted modifier contributes nothing");
+
+        /* Variables rules: they reach the parameters and the limb set of the modifier, and only of that modifier */
+        ModifierKeyframeMaps maps = new ModifierKeyframeMaps("modifier_keyframes");
+        ModifierOverrides rules = new ModifierOverrides();
+        OutlineModifier ruled = new OutlineModifier();
+        OutlineModifier other = new OutlineModifier();
+        ModifierEnv film = new ModifierEnv(0F, ModifierKeyframeContext.FILM_REPLAY, maps, InstanceContext.ROOT);
+
+        maps.setEvaluationOverrides(rules);
+        ruled.targetFilter.scope.set(ModifierScope.LIMB.id);
+        ruled.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head")));
+        other.targetFilter.scope.set(ModifierScope.LIMB.id);
+        other.targetFilter.targets.set(new java.util.HashSet<>(List.of("limb/head")));
+
+        String ruledId = ruled.instanceId.get();
+
+        rules.add(ruledId, "thickness", OverrideOp.SET, 9D);
+        rules.add(ruledId, "color_r", OverrideOp.SET, 0D);
+
+        OutlineStyle driven = ruled.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F);
+
+        check(driven.thickness() == 9F && ((driven.color() >> 16) & 255) == 0, "a rule drives the thickness and a color channel of the modifier");
+        check(other.style(ModifierKeyframeContext.FILM_REPLAY, maps, 0F).equals(OutlineStyle.DEFAULT), "a rule on one modifier does not touch another");
+
+        rules.addSet(ruledId, "targets", SetOp.ADD, java.util.Set.of("limb/arm"));
+
+        OutlineTable fromRules = new OutlineTable();
+
+        ruled.contributeOutline(new OutlineTarget(null, fromRules, ""), film);
+
+        check(fromRules.limbs().equals(java.util.Set.of("limb/head", "limb/arm")), "a rule brings a limb into the outline");
+
+        rules.addSet(ruledId, "targets", SetOp.REMOVE, java.util.Set.of("limb/head"));
+
+        OutlineTable removed = new OutlineTable();
+
+        ruled.contributeOutline(new OutlineTarget(null, removed, ""), film);
+
+        check(removed.limbs().equals(java.util.Set.of("limb/arm")), "a rule takes a limb out of the outline");
+
+        rules.add(ruledId, "enabled", OverrideOp.SET, 0D);
+
+        OutlineTable off = new OutlineTable();
+
+        ruled.contributeOutline(new OutlineTarget(null, off, ""), film);
+
+        check(off.isEmpty(), "a rule can switch the modifier off");
+
+        OutlineTable unruled = new OutlineTable();
+
+        other.contributeOutline(new OutlineTarget(null, unruled, ""), film);
+
+        check(unruled.limbs().equals(java.util.Set.of("limb/head")), "the stored limbs are used when no rule touches them");
 
         if (failures > 0)
         {

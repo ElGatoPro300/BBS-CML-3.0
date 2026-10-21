@@ -5,6 +5,7 @@ import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.effects.OutlineTarget;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierTargetWeights;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
@@ -15,7 +16,9 @@ import mchorse.bbs_mod.settings.values.numeric.ValueBoolean;
 import mchorse.bbs_mod.settings.values.numeric.ValueFloat;
 
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * A silhouette outline traced around a form or around some of its limbs. It carries what the outline properties of a
@@ -138,10 +141,28 @@ public class OutlineModifier extends Modifier implements IOutlineModifier
 
         List<String> limbs = new ArrayList<>();
         boolean whole = false;
+        String id = this.instanceId.get();
+        Set<String> targets = this.targetFilter.targets.get();
 
-        for (String path : this.targetFilter.targets.get())
+        /* The stored limbs, the ones keyed per limb, and the ones a rule brings in: each is in when its weight reaches the threshold */
+        Set<String> candidates = new HashSet<>(ModifierTargetWeights.collectCandidatePaths(targets, env.maps(), id));
+        ModifierOverrides overrides = env.overrides();
+
+        if (overrides != null)
+        {
+            candidates.addAll(overrides.setMembers(id, ModifierTargetWeights.TARGETS_PARAM));
+        }
+
+        for (String path : candidates)
         {
             if (!path.startsWith(prefix))
+            {
+                continue;
+            }
+
+            float weight = ModifierTargetWeights.resolve(env.keyContext(), env.maps(), id, path, env.tick(), targets);
+
+            if (weight < ModifierTargetWeights.ON_THRESHOLD)
             {
                 continue;
             }
