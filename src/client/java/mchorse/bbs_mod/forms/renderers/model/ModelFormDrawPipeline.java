@@ -152,15 +152,15 @@ public final class ModelFormDrawPipeline
         {
             boolean left = target.getPlayerAnimationState().has(PlayerAnimationState.LEFT_HANDED);
 
-            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, overlay, light);
-            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, overlay, light);
+            this.renderItems(target, model, stack, EquipmentSlot.MAINHAND, left ? ModelTransformationMode.THIRD_PERSON_LEFT_HAND : ModelTransformationMode.THIRD_PERSON_RIGHT_HAND, left ? model.itemsOff : model.itemsMain, color, ui, overlay, light);
+            this.renderItems(target, model, stack, EquipmentSlot.OFFHAND, left ? ModelTransformationMode.THIRD_PERSON_RIGHT_HAND : ModelTransformationMode.THIRD_PERSON_LEFT_HAND, left ? model.itemsMain : model.itemsOff, color, ui, overlay, light);
 
             for (Map.Entry<ArmorType, ArmorSlot> entry : model.armorSlots.entrySet())
             {
                 this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
             }
 
-            this.headSlot.render(target, model, stack, color, overlay, light);
+            this.headSlot.render(target, model, stack, color, ui, overlay, light);
         }
     }
 
@@ -220,7 +220,7 @@ public final class ModelFormDrawPipeline
         }
     }
 
-    private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, int overlay, int light)
+    private void renderItems(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ModelTransformationMode mode, List<ArmorSlot> items, Color color, boolean ui, int overlay, int light)
     {
         ItemStack itemStack = target.getEquipmentStack(slot);
 
@@ -229,7 +229,7 @@ public final class ModelFormDrawPipeline
             return;
         }
 
-        if (this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, overlay, light))
+        if (this.headSlot.renderSpyglass(target, model, stack, slot, itemStack, color, ui, overlay, light))
         {
             return;
         }
@@ -259,30 +259,33 @@ public final class ModelFormDrawPipeline
                 stack.translate(0F, 0.125F, 0F);
                 MatrixStackUtils.applyTransform(stack, armorSlot.transform);
 
-                CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-
-                try
+                SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
                 {
-                    consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+                    CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-                    /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
-                    if (model.model instanceof BOBJModel)
+                    try
                     {
-                        stack.push();
-                        stack.scale(0F, 0F, 0F);
-                        MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
-                        consumers.draw();
-                        stack.pop();
-                    }
+                        consumers.setSubstitute(BBSRendering.getColorConsumer(color));
 
-                    MinecraftClient.getInstance().getItemRenderer().renderItem(this.itemEntity, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, stack, consumers, target.getWorld(), light, overlay, 0);
-                    consumers.draw();
-                    consumers.setSubstitute(null);
-                }
-                finally
-                {
-                    CustomVertexConsumerProvider.clearRunnables();
-                }
+                        /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
+                        if (model.model instanceof BOBJModel)
+                        {
+                            placed.push();
+                            placed.scale(0F, 0F, 0F);
+                            MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0);
+                            consumers.draw();
+                            placed.pop();
+                        }
+
+                        MinecraftClient.getInstance().getItemRenderer().renderItem(this.itemEntity, itemStack, mode, mode == ModelTransformationMode.THIRD_PERSON_LEFT_HAND, placed, consumers, target.getWorld(), light, overlay, 0);
+                        consumers.draw();
+                        consumers.setSubstitute(null);
+                    }
+                    finally
+                    {
+                        CustomVertexConsumerProvider.clearRunnables();
+                    }
+                });
 
                 stack.pop();
 

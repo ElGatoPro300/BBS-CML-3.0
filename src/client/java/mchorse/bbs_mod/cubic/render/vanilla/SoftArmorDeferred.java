@@ -160,7 +160,7 @@ final class SoftArmorDeferred
 
             try
             {
-                for (SoftArmorPass.Surface surface : layer == SoftArmorPolicy.Layer.BASE ? piece.surfaces() : Collections.singletonList(null))
+                for (SoftArmorPass.Surface surface : layer == SoftArmorPolicy.Layer.BASE ? piece.surfaces() : Collections.<SoftArmorPass.Surface>singletonList(null))
                 {
                     VertexConsumer consumer = SoftArmorPass.consumer(layer, consumers, surface, piece.trim(), piece.alpha(), depthWrite);
 

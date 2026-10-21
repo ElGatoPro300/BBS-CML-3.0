@@ -16,7 +16,6 @@ import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
-import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.block.AbstractSkullBlock;
 import net.minecraft.block.SkullBlock;
@@ -62,7 +61,7 @@ public final class HeadSlotRenderer
         this.bones = bones;
     }
 
-    public void render(IEntity target, ModelInstance model, MatrixStack stack, Color color, int overlay, int light)
+    public void render(IEntity target, ModelInstance model, MatrixStack stack, Color color, boolean ui, int overlay, int light)
     {
         ItemStack itemStack = target.getEquipmentStack(EquipmentSlot.HEAD);
 
@@ -85,28 +84,31 @@ public final class HeadSlotRenderer
         /* The bone matrix is in the attachment space of the cubic model, the same one armor corrects. */
         stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
 
-        /* Skulls do not go through the item renderer, so the ids Iris would take from it are set here. */
-        try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, itemStack))
+        SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            consumers.setSubstitute(BBSRendering.getColorConsumer(color));
 
-            if (itemStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock skull)
+            try
             {
-                this.renderSkull(target, itemStack, skull, stack, consumers, light);
-            }
-            else
-            {
-                this.renderItem(target, model, itemStack, stack, consumers, light, overlay);
-            }
+                consumers.setSubstitute(BBSRendering.getColorConsumer(color));
 
-            consumers.draw();
-        }
-        finally
-        {
-            consumers.setSubstitute(null);
-            CustomVertexConsumerProvider.clearRunnables();
-        }
+                if (itemStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock skull)
+                {
+                    this.renderSkull(target, itemStack, skull, placed, consumers, light);
+                }
+                else
+                {
+                    this.renderItem(target, model, itemStack, placed, consumers, light, overlay);
+                }
+
+                consumers.draw();
+            }
+            finally
+            {
+                consumers.setSubstitute(null);
+                CustomVertexConsumerProvider.clearRunnables();
+            }
+        });
 
         stack.pop();
         RenderSystem.enableDepthTest();
@@ -118,7 +120,7 @@ public final class HeadSlotRenderer
      *
      * @return whether it was drawn; {@code false} leaves it to the held item pass
      */
-    public boolean renderSpyglass(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, int overlay, int light)
+    public boolean renderSpyglass(IEntity target, ModelInstance model, MatrixStack stack, EquipmentSlot slot, ItemStack itemStack, Color color, boolean ui, int overlay, int light)
     {
         PlayerAnimationState state = target.getPlayerAnimationState();
         boolean offHand = slot == EquipmentSlot.OFFHAND;
@@ -150,18 +152,22 @@ public final class HeadSlotRenderer
         stack.translate(leftArm ? HeadItemSpace.SPYGLASS_ARM_BIAS : -HeadItemSpace.SPYGLASS_ARM_BIAS, HeadItemSpace.SPYGLASS_LIFT, 0F);
         stack.multiply(RotationAxis.POSITIVE_Z.rotationDegrees(180F));
 
-        try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, itemStack))
+        SoftItemDraw.run(target, itemStack, color.a, ui, stack, (placed) ->
         {
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
-            consumers.setSubstitute(BBSRendering.getColorConsumer(color));
-            this.drawItem(target, model, itemStack, stack, consumers, light, overlay);
-            consumers.draw();
-        }
-        finally
-        {
-            consumers.setSubstitute(null);
-            CustomVertexConsumerProvider.clearRunnables();
-        }
+
+            try
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+                this.drawItem(target, model, itemStack, placed, consumers, light, overlay);
+                consumers.draw();
+            }
+            finally
+            {
+                consumers.setSubstitute(null);
+                CustomVertexConsumerProvider.clearRunnables();
+            }
+        });
 
         stack.pop();
         RenderSystem.enableDepthTest();

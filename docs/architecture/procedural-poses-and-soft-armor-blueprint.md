@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**, **S3 ✅ (queued per cube)**; S4–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**, **S3 ✅ (queued per cube)**, **S4 ✅ (held and head items)**; S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -67,7 +67,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 | **S1** ✅ | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
 | **S2** ✅ | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** ✅ | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
-| **S4** | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
+| **S4** ✅ | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
 | **S5** | Closure: Trail copies from the other branch, checklist, docs, remove the "armor stays opaque" limit from the A6 notes. | Medium |
 
 ### 3.5 Risks
@@ -255,3 +255,20 @@ The pieces are drawn **live and unsorted**: this is the verification step for th
 3. Opacity 95 % (nearly opaque): the armor keeps its depth and shows no inner-surface artifacts; 100 %: the old live path.
 4. The 2.2 symptom: enchanted armor of the real player or mobs is not black or z-fighting while soft forms are in view; chat, F3 and the sky stay normal (the guard restores state).
 5. With Complementary: armor materials and trim ids still apply to soft armor; if the soft armor looks flat or wrongly lit, report whether the diffuse lighting at flush time is the cause.
+
+## 14. S4 results (held items, head items, skulls, spyglass)
+
+- **`forms.renderers.model.SoftItemDraw`**: the one place that draws what a form holds or wears on its head. Hidden forms draw nothing; a soft form (and a gate that takes it) queues the whole item draw as **one entry** sorted by the eye distance of the item (copy of the stack, replay with `RenderStateGuard`, the world diffuse lighting outside the interface); otherwise it draws live. In both cases it opens the `IrisArmorHooks.beginEquippedItem` scope, so **held items now also carry the Iris entity/item ids** (before only the head slot did).
+- Callers: `ModelFormDrawPipeline#renderItems` (main hand and off hand), `HeadSlotRenderer#render` (head items and skulls) and `HeadSlotRenderer#renderSpyglass` take the `ui` flag; the Iris scope moved from `HeadSlotRenderer` into the helper.
+- **Opacity reaches the item through the color substitute of the provider**, as it did live. Layers of the item renderer that blend (the usual item layer, translucent blocks, player heads whose skin layer is translucent) fade; layers that are cutout (some blocks, mob heads) are expected not to fade. This is the documented limit; to be confirmed in game.
+- **No shading is not applied to armor, elytra, held items or head items** (decision, replacing the S4 line of section 3.4): those draws use vanilla entity programs, which after the shader pack composed the frame would not be lit as intended; they stay in the normal soft queue.
+- Per-cube sorting stays only for armor and the elytra; an item is one unit.
+- The earlier S3 compile error (`List.of(null)` typed as `Object`) was fixed with a typed `singletonList`; `compileClientJava` passes now.
+
+### In-game verification of S4
+
+1. A 50 % model form with a sword, a block (glass and a cutout block) and a player head, a zombie head and a pumpkin on the head: the held item and head item fade with the form or stay opaque as listed above, and sort correctly against the form's limbs and armor.
+2. The spyglass in use on a 50 % form.
+3. A soft Trail copy carries them.
+4. With a pack: held items now get the item ids (check an emissive or metal item); no leftover state after them.
+5. 100 % form: unchanged live behavior.
