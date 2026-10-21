@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "ความแรงของการเดิน",
     "bbs.ui.forms.editors.mob.title": "ม็อบ",
     "bbs.ui.forms.editors.model.actions": "การกระทำ",
+    "bbs.ui.forms.editors.model.armor_opacity": "ใช้ความโปร่งใสกับเกราะ",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "ความโปร่งใสของฟอร์มจะมีผลกับเกราะที่สวมด้วย เมื่อปิด (ค่าเริ่มต้น) เกราะจะยังคงทึบแสงไม่ว่าฟอร์มจะโปร่งใสแค่ไหน",
     "bbs.ui.forms.editors.model.color_effects.brightness": "ความสว่าง",
     "bbs.ui.forms.editors.model.color_effects.contrast": "คอนทราสต์",
     "bbs.ui.forms.editors.model.color_effects.glow": "การเรืองแสง",

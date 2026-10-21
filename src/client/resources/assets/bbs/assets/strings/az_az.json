@@ -1278,6 +1278,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Yerimə intensivliyi",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Hərəkətlər",
+    "bbs.ui.forms.editors.model.armor_opacity": "Şəffaflığı zirehlərə tətbiq et",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Formanın şəffaflığı geyindiyi zirehlərə də tətbiq olunur. Söndürülü olduqda (standart), forma nə qədər şəffaf olsa da zirehlər qeyri-şəffaf qalır.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Dərəcə Parlaqlıq",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Dərəcə Kontrastı",
     "bbs.ui.forms.editors.model.color_effects.glow": "Parıltı",

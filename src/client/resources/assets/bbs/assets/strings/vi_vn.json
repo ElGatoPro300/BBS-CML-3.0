@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Cường độ đi bộ",
     "bbs.ui.forms.editors.mob.title": "Sinh vật",
     "bbs.ui.forms.editors.model.actions": "Hành động",
+    "bbs.ui.forms.editors.model.armor_opacity": "Áp dụng độ trong suốt cho giáp",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Độ trong suốt của form cũng áp dụng cho giáp của nó. Khi tắt (mặc định), giáp vẫn đục dù form trong suốt đến đâu.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Độ sáng",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Độ tương phản",
     "bbs.ui.forms.editors.model.color_effects.glow": "Phát sáng",

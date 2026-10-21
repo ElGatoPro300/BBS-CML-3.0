@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Intensywność chodu",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Akcje",
+    "bbs.ui.forms.editors.model.armor_opacity": "Zastosuj przezroczystość do zbroi",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Przezroczystość formy dotyczy także jej zbroi. Wyłączone (domyślnie) – zbroja pozostaje nieprzezroczysta niezależnie od przezroczystości formy.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Jasność",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
     "bbs.ui.forms.editors.model.color_effects.glow": "Blask",

@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "شدة المشي",
     "bbs.ui.forms.editors.mob.title": "المخلوق",
     "bbs.ui.forms.editors.model.actions": "الإجراءات",
+    "bbs.ui.forms.editors.model.armor_opacity": "تطبيق الشفافية على الدروع",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "تنطبق شفافية النموذج أيضًا على الدروع التي يرتديها. عند الإيقاف (الافتراضي)، تبقى الدروع معتمة مهما كانت شفافية النموذج.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "السطوع",
     "bbs.ui.forms.editors.model.color_effects.contrast": "التباين",
     "bbs.ui.forms.editors.model.color_effects.glow": "التوهج",

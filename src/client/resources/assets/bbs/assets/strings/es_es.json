@@ -1293,6 +1293,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Intensidad al caminar",
     "bbs.ui.forms.editors.mob.title": "Criatura",
     "bbs.ui.forms.editors.model.actions": "Acciones",
+    "bbs.ui.forms.editors.model.armor_opacity": "Aplicar transparencia a armaduras",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "La transparencia del form también se aplica a su armadura. Desactivado (por defecto), la armadura sigue opaca sea cual sea la transparencia del form.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Brillo de corrección",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Contraste de corrección",
     "bbs.ui.forms.editors.model.color_effects.glow": "Emisión",

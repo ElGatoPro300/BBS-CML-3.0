@@ -413,3 +413,12 @@ Limits: the cache is not cleared on a resource reload (restart or call `ArmorGli
 **Phases.** (1) Form property and its use in the armor and elytra draw, plus the toggle and its strings in the 22 languages; (2) the limb flag in `PoseTransform` (copy, add, lerp, equals, serialization, keyframes) and its toggle in the pose editor; (3) resolving the limb of each armor slot.
 
 **Open point (phase 3): which limb an armor dresses.** The armor slots are attached to bones of their own (anchors without cubes, see section 24), so the limb has to be derived. The rule considered is the nearest ancestor-or-self of the anchor group with cubes or meshes. The trace prints it for the model in use: start the game with the debug variable and read the lines `anchor type=... group=... found=... chain=... nearest limb with geometry=...` (one line per armor slot, at the start of the log). If the anchors do not hang from the limbs (`nearest limb` is `none`), the geometric enclosure of section 24 is the fallback.
+
+## 28. Phase 1 of the toggles done: the form property
+
+- **Confirmed by the trace (anchor lines):** every armor slot hangs directly from its limb (`armor_chest` < `torso`, `armor_left_arm` < `left_arm`, boots and legs < the legs, helmet < `head`, leggings < `torso`), so the limb of a slot is its nearest ancestor with geometry. Chest and leggings share `torso`, legs and boots share each leg.
+- `ModelForm#armorOpacity` (`armor_opacity`, default **false**, not exposed as a property track): in `ModelFormDrawPipeline#renderArmor` the armor and the elytra get `color.a` only when it is on, 1 otherwise, so with it off the armor draws live and opaque whatever the opacity of the form (including a fully transparent form, the invisibility effect). Copies (trails) inherit it with the rest of the properties of the form. Held items and head-slot items still follow the opacity of the form.
+- Toggle "Apply opacity to armor" (with tooltip) under the color picker of the model form editor (`UIModelFormPanel`, in the colors section), strings in the 22 languages (`bbs.ui.forms.editors.model.armor_opacity` and `-tooltip`; my own translations for all of them, to be reviewed by native speakers, above all `az_az`, `he_il`, `fa_ir`, `ur_pk`, `th_th`, `hu_hu`).
+- Soft armor therefore needs the toggle now; forms saved before keep an opaque armor until it is switched on.
+
+Phases 2 (limb flag with pose keyframes), 3 (limb of each slot and its alpha) and 4 (closure) are pending.

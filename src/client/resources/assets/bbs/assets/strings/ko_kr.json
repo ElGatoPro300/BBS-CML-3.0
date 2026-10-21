@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "걷기 강도",
     "bbs.ui.forms.editors.mob.title": "몹",
     "bbs.ui.forms.editors.model.actions": "액션",
+    "bbs.ui.forms.editors.model.armor_opacity": "방어구에 투명도 적용",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "폼의 투명도가 착용한 방어구에도 적용됩니다. 꺼짐(기본값)이면 폼의 투명도와 관계없이 방어구는 불투명하게 유지됩니다.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "밝기",
     "bbs.ui.forms.editors.model.color_effects.contrast": "대비",
     "bbs.ui.forms.editors.model.color_effects.glow": "발광",

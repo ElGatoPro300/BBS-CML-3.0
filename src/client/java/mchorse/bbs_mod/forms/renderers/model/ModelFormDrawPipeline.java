@@ -233,6 +233,9 @@ public final class ModelFormDrawPipeline
     private void renderArmor(IEntity target, MatrixStack stack, ArmorType type, ArmorSlot armorSlot, Color color, int overlay, int light, float transition, boolean ui)
     {
         List<SoftArmorPolicy.LimbPoint> limbs = this.softDraw.limbsOf(armorSlot.group);
+
+        /* The armor follows the opacity of the form only when the form asks for it; otherwise it stays opaque. */
+        float armorAlpha = this.form.armorOpacity.get() ? color.a : 1F;
         Matrix4f matrix = this.bones.get(armorSlot.group).matrix();
 
         if (matrix != null)
@@ -250,11 +253,11 @@ public final class ModelFormDrawPipeline
             {
                 if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
                 {
-                    this.elytra.render(stack, consumers, target, light, transition, color.a, ui, limbs);
+                    this.elytra.render(stack, consumers, target, light, transition, armorAlpha, ui, limbs);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a, ui, limbs);
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, armorAlpha, ui, limbs);
                 }
                 consumers.draw();
             }

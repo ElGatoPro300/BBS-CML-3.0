@@ -1293,6 +1293,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Walk strength",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Actions",
+    "bbs.ui.forms.editors.model.armor_opacity": "Apply opacity to armor",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "The opacity of the form also applies to its armor. When off (default), the armor stays opaque whatever the opacity of the form.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Grade Brightness",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Grade Contrast",
     "bbs.ui.forms.editors.model.color_effects.glow": "Glow",

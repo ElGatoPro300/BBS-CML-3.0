@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Intensitas berjalan",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Tindakan",
+    "bbs.ui.forms.editors.model.armor_opacity": "Terapkan transparansi ke armor",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Transparansi form juga berlaku untuk armor-nya. Jika mati (default), armor tetap buram berapa pun transparansi form.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Kecerahan",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontras",
     "bbs.ui.forms.editors.model.color_effects.glow": "Pendar",

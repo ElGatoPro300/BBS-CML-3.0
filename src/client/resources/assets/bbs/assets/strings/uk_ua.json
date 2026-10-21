@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Інтенсивність ходьби",
     "bbs.ui.forms.editors.mob.title": "Моб",
     "bbs.ui.forms.editors.model.actions": "Дії",
+    "bbs.ui.forms.editors.model.armor_opacity": "Застосовувати прозорість до броні",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Прозорість форми також застосовується до її броні. Якщо вимкнено (за замовчуванням), броня залишається непрозорою незалежно від прозорості форми.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Яскравість",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Контрастність",
     "bbs.ui.forms.editors.model.color_effects.glow": "Світіння",

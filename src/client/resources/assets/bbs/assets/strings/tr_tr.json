@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Yürüme şiddeti",
     "bbs.ui.forms.editors.mob.title": "Yaratık",
     "bbs.ui.forms.editors.model.actions": "Eylemler",
+    "bbs.ui.forms.editors.model.armor_opacity": "Şeffaflığı zırhlara uygula",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Formun şeffaflığı giydiği zırha da uygulanır. Kapalıyken (varsayılan) form ne kadar şeffaf olursa olsun zırh opak kalır.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Parlaklık",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
     "bbs.ui.forms.editors.model.color_effects.glow": "Parlama",

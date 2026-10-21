@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Интенсивность ходьбы",
     "bbs.ui.forms.editors.mob.title": "Моб",
     "bbs.ui.forms.editors.model.actions": "Действия",
+    "bbs.ui.forms.editors.model.armor_opacity": "Применять прозрачность к броне",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Прозрачность формы также применяется к её броне. Если выключено (по умолчанию), броня остаётся непрозрачной независимо от прозрачности формы.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Яркость",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Контрастность",
     "bbs.ui.forms.editors.model.color_effects.glow": "Свечение",

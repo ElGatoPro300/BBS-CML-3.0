@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "شدت راه رفتن",
     "bbs.ui.forms.editors.mob.title": "ماب",
     "bbs.ui.forms.editors.model.actions": "کنش",
+    "bbs.ui.forms.editors.model.armor_opacity": "اعمال شفافیت روی زره",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "شفافیت فرم روی زره آن هم اعمال می‌شود. وقتی خاموش باشد (پیش‌فرض)، زره صرف‌نظر از شفافیت فرم کدر می‌ماند.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "درجه روشنایی",
     "bbs.ui.forms.editors.model.color_effects.contrast": "کنتراست درجه",
     "bbs.ui.forms.editors.model.color_effects.glow": "درخشش",

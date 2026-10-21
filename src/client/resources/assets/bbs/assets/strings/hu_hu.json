@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Járás intenzitása",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Tevékenységek",
+    "bbs.ui.forms.editors.model.armor_opacity": "Átlátszóság alkalmazása a páncélra",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Az alak átlátszósága a páncélra is vonatkozik. Kikapcsolva (alapértelmezett) a páncél átlátszatlan marad, bármilyen átlátszó is az alak.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Fényerő",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontraszt",
     "bbs.ui.forms.editors.model.color_effects.glow": "Ragyogás",

@@ -685,6 +685,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY = L10n.lang("bbs.ui.forms.editors.model.armor_opacity");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.armor_opacity-tooltip");
     public static final IKey FORMS_EDITORS_MODEL_COLORS = L10n.lang("bbs.ui.forms.editors.model.colors");
     public static final IKey MODEL_COLOR_EFFECTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.color_effects.title");
     public static final IKey MODEL_COLOR_EFFECTS_RESET = L10n.lang("bbs.ui.forms.editors.model.color_effects.reset");

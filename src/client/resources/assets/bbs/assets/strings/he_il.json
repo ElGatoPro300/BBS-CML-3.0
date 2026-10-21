@@ -1278,6 +1278,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "עוצמת ההליכה",
     "bbs.ui.forms.editors.mob.title": "אספסוף",
     "bbs.ui.forms.editors.model.actions": "פעולות",
+    "bbs.ui.forms.editors.model.armor_opacity": "החל שקיפות על שריון",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "שקיפות הצורה חלה גם על השריון שלה. כשכבוי (ברירת מחדל), השריון נשאר אטום ללא קשר לשקיפות הצורה.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "דרג בהירות",
     "bbs.ui.forms.editors.model.color_effects.contrast": "ניגודיות ציונים",
     "bbs.ui.forms.editors.model.color_effects.glow": "זוהר",

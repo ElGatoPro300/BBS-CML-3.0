@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Intensité de la marche",
     "bbs.ui.forms.editors.mob.title": "Créature",
     "bbs.ui.forms.editors.model.actions": "Actions",
+    "bbs.ui.forms.editors.model.armor_opacity": "Appliquer la transparence aux armures",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "La transparence du form s'applique aussi à son armure. Désactivé (par défaut), l'armure reste opaque quelle que soit la transparence du form.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Luminosité d'étalonnage",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Contraste d'étalonnage",
     "bbs.ui.forms.editors.model.color_effects.glow": "Lueur",

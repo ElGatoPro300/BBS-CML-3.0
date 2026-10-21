@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "Laufintensität",
     "bbs.ui.forms.editors.mob.title": "Mob",
     "bbs.ui.forms.editors.model.actions": "Aktionen",
+    "bbs.ui.forms.editors.model.armor_opacity": "Transparenz auf Rüstung anwenden",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "Die Transparenz der Form gilt auch für ihre Rüstung. Ausgeschaltet (Standard) bleibt die Rüstung undurchsichtig, egal wie transparent die Form ist.",
     "bbs.ui.forms.editors.model.color_effects.brightness": "Helligkeit",
     "bbs.ui.forms.editors.model.color_effects.contrast": "Kontrast",
     "bbs.ui.forms.editors.model.color_effects.glow": "Leuchten",

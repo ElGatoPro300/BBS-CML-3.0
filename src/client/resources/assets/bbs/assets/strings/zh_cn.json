@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "行走强度",
     "bbs.ui.forms.editors.mob.title": "生物",
     "bbs.ui.forms.editors.model.actions": "动作",
+    "bbs.ui.forms.editors.model.armor_opacity": "对盔甲应用透明度",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "形态的透明度同样会应用到它所穿的盔甲上。关闭时（默认），无论形态多透明，盔甲都保持不透明。",
     "bbs.ui.forms.editors.model.color_effects.brightness": "亮度",
     "bbs.ui.forms.editors.model.color_effects.contrast": "对比度",
     "bbs.ui.forms.editors.model.color_effects.glow": "发光",

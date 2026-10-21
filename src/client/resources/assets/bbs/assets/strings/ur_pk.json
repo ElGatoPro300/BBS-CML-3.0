@@ -1284,6 +1284,8 @@
     "bbs.ui.forms.editors.mob.animation.mob_walk_strength": "چلنے کی شدت",
     "bbs.ui.forms.editors.mob.title": "مخلوق",
     "bbs.ui.forms.editors.model.actions": "اعمال",
+    "bbs.ui.forms.editors.model.armor_opacity": "شفافیت کو زرہ پر لاگو کریں",
+    "bbs.ui.forms.editors.model.armor_opacity-tooltip": "فارم کی شفافیت اس کی زرہ پر بھی لاگو ہوتی ہے۔ بند ہونے پر (ڈیفالٹ) فارم کی شفافیت جو بھی ہو، زرہ غیر شفاف رہتی ہے۔",
     "bbs.ui.forms.editors.model.color_effects.brightness": "چمک",
     "bbs.ui.forms.editors.model.color_effects.contrast": "کنٹراسٹ",
     "bbs.ui.forms.editors.model.color_effects.glow": "چمک",
