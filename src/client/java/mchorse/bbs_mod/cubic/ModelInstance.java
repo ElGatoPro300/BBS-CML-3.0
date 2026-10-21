@@ -350,6 +350,12 @@ public class ModelInstance implements IModelInstance
         return this.pickingOverrides.getOrDefault(bone, bone);
     }
 
+    /** The bone that carries what the model wears on its head. */
+    public String getHeadBone()
+    {
+        return this.view == null ? new View().headBone : this.view.headBone;
+    }
+
     public void captureMatrices(MatrixCache bones)
     {
         if (this.model instanceof Model model)

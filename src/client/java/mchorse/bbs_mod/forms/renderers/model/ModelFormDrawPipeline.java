@@ -56,6 +56,7 @@ public final class ModelFormDrawPipeline
     private final ModelForm form;
     private final MatrixCache bones;
     private final ElytraRenderer elytra = new ElytraRenderer();
+    private final HeadSlotRenderer headSlot;
     private final ModelFormSoftDraw softDraw = new ModelFormSoftDraw();
     private PlayerAnimationEntity itemEntity;
 
@@ -63,6 +64,7 @@ public final class ModelFormDrawPipeline
     {
         this.form = form;
         this.bones = bones;
+        this.headSlot = new HeadSlotRenderer(bones);
     }
 
     public void renderModel(IEntity target, Supplier<ShaderProgram> program, MatrixStack stack, ModelInstance model, int light, int overlay, Color color, boolean ui, StencilMap stencilMap, float transition)
@@ -157,6 +159,8 @@ public final class ModelFormDrawPipeline
             {
                 this.renderArmor(target, stack, entry.getKey(), entry.getValue(), color, overlay, light, transition, ui);
             }
+
+            this.headSlot.render(target, model, stack, color, overlay, light);
         }
     }
 

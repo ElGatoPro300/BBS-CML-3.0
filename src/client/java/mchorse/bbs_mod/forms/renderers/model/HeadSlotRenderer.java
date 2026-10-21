@@ -1,0 +1,213 @@
+package mchorse.bbs_mod.forms.renderers.model;
+
+import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.cubic.ModelInstance;
+import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
+import mchorse.bbs_mod.cubic.model.ArmorSlot;
+import mchorse.bbs_mod.cubic.model.ArmorType;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
+import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
+import mchorse.bbs_mod.forms.FormUtilsClient;
+import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
+import mchorse.bbs_mod.rendering.armor.HeadItemSpace;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
+import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
+
+import net.minecraft.block.AbstractSkullBlock;
+import net.minecraft.block.SkullBlock;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.render.RenderLayer;
+import net.minecraft.client.render.block.entity.SkullBlockEntityModel;
+import net.minecraft.client.render.block.entity.SkullBlockEntityRenderer;
+import net.minecraft.client.render.model.json.ModelTransformationMode;
+import net.minecraft.client.util.math.MatrixStack;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.ProfileComponent;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.Item;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.Items;
+import net.minecraft.util.math.RotationAxis;
+
+import org.joml.Matrix4f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
+import java.util.Map;
+
+/**
+ * What a model form wears in the head slot that is not armor: mob and player
+ * skulls, and any other item or block, as the head feature of a vanilla living
+ * entity renderer. It is drawn live, like held items, on the matrix of the head
+ * bone of the model.
+ */
+public final class HeadSlotRenderer
+{
+    private final MatrixCache bones;
+    private PlayerAnimationEntity itemEntity;
+    private Map<SkullBlock.SkullType, SkullBlockEntityModel> skullModels;
+
+    public HeadSlotRenderer(MatrixCache bones)
+    {
+        this.bones = bones;
+    }
+
+    public void render(IEntity target, ModelInstance model, MatrixStack stack, Color color, int overlay, int light)
+    {
+        ItemStack itemStack = target.getEquipmentStack(EquipmentSlot.HEAD);
+
+        if (itemStack == null || itemStack.isEmpty() || this.isHeadArmor(itemStack.getItem()))
+        {
+            return;
+        }
+
+        Matrix4f matrix = this.headMatrix(model);
+
+        if (matrix == null)
+        {
+            return;
+        }
+
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+
+        stack.push();
+        MatrixStackUtils.multiply(stack, matrix);
+        /* The bone matrix is in the attachment space of the cubic model, the same one armor corrects. */
+        stack.multiply(RotationAxis.POSITIVE_X.rotationDegrees(180F));
+
+        /* Skulls do not go through the item renderer, so the ids Iris would take from it are set here. */
+        try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, itemStack))
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
+            consumers.setSubstitute(BBSRendering.getColorConsumer(color));
+
+            if (itemStack.getItem() instanceof BlockItem blockItem && blockItem.getBlock() instanceof AbstractSkullBlock skull)
+            {
+                this.renderSkull(target, itemStack, skull, stack, consumers, light);
+            }
+            else
+            {
+                this.renderItem(target, model, itemStack, stack, consumers, light, overlay);
+            }
+
+            consumers.draw();
+        }
+        finally
+        {
+            consumers.setSubstitute(null);
+            CustomVertexConsumerProvider.clearRunnables();
+        }
+
+        stack.pop();
+        RenderSystem.enableDepthTest();
+    }
+
+    /** Armor in the head slot is drawn by the armor pass. */
+    private boolean isHeadArmor(Item item)
+    {
+        return item instanceof ArmorItem armor && armor.getSlotType() == EquipmentSlot.HEAD;
+    }
+
+    private Matrix4f headMatrix(ModelInstance model)
+    {
+        Matrix4f matrix = this.bones.get(model.getHeadBone()).matrix();
+
+        if (matrix == null)
+        {
+            ArmorSlot helmet = model.armorSlots.get(ArmorType.HELMET);
+
+            if (helmet != null)
+            {
+                matrix = this.bones.get(helmet.group).matrix();
+            }
+        }
+
+        return matrix;
+    }
+
+    private void renderItem(IEntity target, ModelInstance model, ItemStack itemStack, MatrixStack stack, CustomVertexConsumerProvider consumers, int light, int overlay)
+    {
+        LivingEntity entity = this.itemEntity(target);
+
+        stack.translate(0F, HeadItemSpace.ITEM_LIFT, 0F);
+        stack.scale(HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE, -HeadItemSpace.ITEM_SCALE);
+
+        /* Sodium + color consumer quirk: some items need a zero-size oak button first. */
+        if (model.model instanceof BOBJModel)
+        {
+            stack.push();
+            stack.scale(0F, 0F, 0F);
+            MinecraftClient.getInstance().getItemRenderer().renderItem(null, new ItemStack(Items.OAK_BUTTON), ModelTransformationMode.HEAD, false, stack, consumers, target.getWorld(), light, overlay, 0);
+            consumers.draw();
+            stack.pop();
+        }
+
+        MinecraftClient.getInstance().getItemRenderer().renderItem(entity, itemStack, ModelTransformationMode.HEAD, false, stack, consumers, target.getWorld(), light, overlay, 0);
+    }
+
+    private void renderSkull(IEntity target, ItemStack itemStack, AbstractSkullBlock skull, MatrixStack stack, CustomVertexConsumerProvider consumers, int light)
+    {
+        SkullBlock.SkullType type = skull.getSkullType();
+        SkullBlockEntityModel skullModel = this.skullModels().get(type);
+
+        if (skullModel == null)
+        {
+            return;
+        }
+
+        float transition = MinecraftClient.getInstance().getRenderTickCounter().getTickDelta(true);
+        ProfileComponent profile = itemStack.get(DataComponentTypes.PROFILE);
+        RenderLayer layer = SkullBlockEntityRenderer.getRenderLayer(type, profile);
+
+        stack.scale(HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE, -HeadItemSpace.SKULL_SCALE);
+        stack.translate(HeadItemSpace.SKULL_OFFSET, 0F, HeadItemSpace.SKULL_OFFSET);
+
+        SkullBlockEntityRenderer.renderSkull(null, HeadItemSpace.SKULL_YAW, this.skullAnimation(target, transition), stack, consumers, light, skullModel, layer);
+    }
+
+    /** The limb animation the vanilla head feature feeds a dragon or piglin skull, from the vehicle when it is a living one. */
+    private float skullAnimation(IEntity target, float transition)
+    {
+        if (target instanceof MCEntity mc && mc.getMcEntity() instanceof LivingEntity living)
+        {
+            LivingEntity source = living.getVehicle() instanceof LivingEntity vehicle ? vehicle : living;
+
+            return source.limbAnimator.getPos(transition);
+        }
+
+        return target.getLimbPos(transition);
+    }
+
+    private LivingEntity itemEntity(IEntity target)
+    {
+        if (target.getWorld() == null)
+        {
+            return null;
+        }
+
+        if (this.itemEntity == null || this.itemEntity.getWorld() != target.getWorld())
+        {
+            this.itemEntity = new PlayerAnimationEntity(target);
+        }
+
+        this.itemEntity.prepare(target);
+
+        return this.itemEntity;
+    }
+
+    private Map<SkullBlock.SkullType, SkullBlockEntityModel> skullModels()
+    {
+        if (this.skullModels == null)
+        {
+            this.skullModels = SkullBlockEntityRenderer.getModels(MinecraftClient.getInstance().getEntityModelLoader());
+        }
+
+        return this.skullModels;
+    }
+}
