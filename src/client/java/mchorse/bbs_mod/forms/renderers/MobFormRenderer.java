@@ -3,6 +3,8 @@ package mchorse.bbs_mod.forms.renderers;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.BBSShaders;
+import mchorse.bbs_mod.client.rendering.RenderStateGuard;
+import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.CustomVertexConsumerProvider;
 import mchorse.bbs_mod.forms.FormUtilsClient;
@@ -12,12 +14,15 @@ import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.renderers.mob.DiscardingVertexConsumer;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationCapture;
 import mchorse.bbs_mod.forms.renderers.mob.MobAnimationRenderScope;
+import mchorse.bbs_mod.forms.renderers.mob.MobAnimationValues;
 import mchorse.bbs_mod.forms.renderers.mob.MobPoseRenderContext;
 import mchorse.bbs_mod.forms.renderers.mob.MobSkeleton;
 import mchorse.bbs_mod.forms.renderers.utils.MatrixCache;
 import mchorse.bbs_mod.mixin.LimbAnimatorAccessor;
 import mchorse.bbs_mod.modifiers.trail.MobAnimationState;
 import mchorse.bbs_mod.modifiers.trail.MobStateBake;
+import mchorse.bbs_mod.rendering.soft.SoftClass;
+import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.utils.MathUtils;
@@ -25,6 +30,7 @@ import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.PlayerUtils;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.joml.Vectors;
+import mchorse.bbs_mod.utils.pose.Pose;
 
 import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.render.LightmapTextureManager;
@@ -159,8 +165,11 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
 
     private void bindTexture()
     {
-        Link link = this.form.texture.get();
+        this.bindTexture(this.form.texture.get());
+    }
 
+    private void bindTexture(Link link)
+    {
         if (link != null)
         {
             BBSModClient.getTextures().bindTexture(link);
@@ -290,147 +299,220 @@ public class MobFormRenderer extends FormRenderer<MobForm> implements ITickable
     {
         this.ensureEntity();
 
-        if (this.entity != null)
+        if (this.entity == null)
         {
-            CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
-            int light = context.light;
-            BooleanHolder first = new BooleanHolder();
-            LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
-            Runnable restoreState = null;
-            /* The partial tick of the draw: a Trail copy of a mob draws with the one its baked state asks for. */
-            float delta = context.getTransition();
+            return;
+        }
 
-            /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
-            Color tint = new Color().set(context.color);
-            boolean tinted = !context.isPicking() && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
-            boolean translucent = tinted && tint.a < 1F;
+        LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
+        boolean picking = context.isPicking();
+        float delta = context.getTransition();
+        MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
 
-            if (context.isPicking())
+        if (mob != null && baked == null && this.stateBake.isArmed())
+        {
+            this.stateBake.record(MobAnimationCapture.capture(mob, delta));
+        }
+
+        /* A mob form has no color of its own: the tint and the opacity come from the context (the copies of a Trail). */
+        Color tint = new Color().set(context.color);
+        boolean tinted = !picking && (tint.a < 1F || tint.r < 1F || tint.g < 1F || tint.b < 1F);
+
+        /* A fully transparent mob draws nothing: its invisible fragments would still write depth. */
+        if (!picking && !context.ui && SoftOpacityPolicy.classify(tint.a) == SoftClass.HIDDEN)
+        {
+            return;
+        }
+
+        float drawDelta = baked == null ? delta : baked.delta();
+
+        if (!picking && BBSModClient.getSoftTransparency().getGate().shouldDefer(tint.a, context.ui, false))
+        {
+            /* A translucent mob is drawn later, back to front with the other soft forms and after the clouds, with what it needs of the form kept now. */
+            MatrixStack queued = SoftFlatDraw.copyOf(context.stack);
+            MobDraw draw = new MobDraw(queued, context.light, context.overlay, context.entity, null, baked, drawDelta, tint, SoftOpacityPolicy.writesDepth(tint.a), context.ui,
+                MobAnimationValues.of(this.form), this.form.pose.get().copy(), this.form.poseOverlay.get().copy(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon"));
+
+            if (SoftFlatDraw.tryDefer(tint.a, context.ui, false, true, () -> SoftFlatDraw.eyeDistanceSq(queued), () -> this.replay(draw)))
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    if (!first.bool)
-                    {
-                        this.bindTexture();
-                        first.bool = true;
-                    }
-
-                    this.setupTarget(context, BBSShaders.getPickerModelsProgram());
-                    RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
-                });
-
-                light = 0;
+                return;
             }
-            else
+        }
+
+        this.drawMob(new MobDraw(context.stack, picking ? 0 : context.light, context.overlay, context.entity, picking ? context : null, baked, drawDelta, tinted ? tint : null, false, context.ui,
+            MobAnimationValues.of(this.form), this.form.pose.get(), this.form.poseOverlay.get(), this.form.texture.get(), this.form.mobID.get().equals("minecraft:ender_dragon")));
+    }
+
+    /** The queued draw: the state the live path would have had, then the draw. */
+    private void replay(MobDraw draw)
+    {
+        try (RenderStateGuard guard = new RenderStateGuard())
+        {
+            if (!draw.ui())
             {
-                CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
-                {
-                    if (!first.bool)
-                    {
-                        this.bindTexture();
-
-                        first.bool = true;
-                    }
-
-                    if (translucent)
-                    {
-                        /* The layers of a mob are mostly cutouts, which do not blend; the translucent copy must not write depth either. */
-                        RenderSystem.enableBlend();
-                        RenderSystem.defaultBlendFunc();
-                        RenderSystem.depthMask(false);
-                    }
-                });
+                BBSRendering.setupMatchingWorldDiffuseLighting();
             }
 
-            try
+            this.drawMob(draw);
+        }
+    }
+
+    /**
+     * What a mob draw needs, kept when it is queued.
+     *
+     * @param picking    the picking context, or {@code null} when it is not a picking draw
+     * @param baked      the animation state of a Trail copy, or {@code null} for the mob as it is
+     * @param tint       the color and opacity to draw with, or {@code null} for none
+     * @param depthWrite whether a translucent draw writes depth (the soft queue decides it by the opacity)
+     */
+    private record MobDraw(
+        MatrixStack stack,
+        int light,
+        int overlay,
+        IEntity target,
+        FormRenderingContext picking,
+        MobAnimationState baked,
+        float delta,
+        Color tint,
+        boolean depthWrite,
+        boolean ui,
+        MobAnimationValues values,
+        Pose pose,
+        Pose poseOverlay,
+        Link texture,
+        boolean dragon
+    )
+    {}
+
+    private void drawMob(MobDraw draw)
+    {
+        CustomVertexConsumerProvider consumers = FormUtilsClient.getProvider();
+        LivingEntity mob = this.entity instanceof LivingEntity living ? living : null;
+        BooleanHolder first = new BooleanHolder();
+        Runnable restoreState = null;
+        boolean translucent = draw.tint() != null && draw.tint().a < 1F;
+        FormRenderingContext picking = draw.picking();
+
+        if (picking != null)
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (tinted)
+                if (!first.bool)
                 {
-                    consumers.setSubstitute(BBSRendering.getColorConsumer(tint));
+                    this.bindTexture(draw.texture());
+                    first.bool = true;
                 }
 
-                context.stack.push();
-
-                MobAnimationState baked = context.mobStates == null ? null : context.mobStates.get(this.form);
-
-                if (mob != null && baked != null)
-                {
-                    /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
-                    restoreState = MobAnimationCapture.apply(mob, baked);
-                    delta = baked.delta();
-                }
-                else if (mob != null && this.stateBake.isArmed())
-                {
-                    this.stateBake.record(MobAnimationCapture.capture(mob, delta));
-                }
-
-                if (this.form.mobID.get().equals("minecraft:ender_dragon"))
-                {
-                    context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
-                }
-
-                if (this.entity instanceof LivingEntity entity)
-                {
-                    int u = context.overlay & '\uffff';
-                    int v = context.overlay >> 16 & '\uffff';
-
-                    entity.hurtTime = v != 10 ? 100 : 0;
-                }
-
-                if (context.isPicking())
-                {
-                    MobPoseRenderContext.enterPicking(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get(), context.stencilMap);
-                }
-                else
-                {
-                    MobPoseRenderContext.enter(this.getSkeleton(), this.form.pose.get(), this.form.poseOverlay.get());
-                }
-
-                if (this.entity instanceof PlayerAnimationEntity player)
-                {
-                    player.prepare(context.entity);
-                }
-
-                try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, this.form, delta))
-                {
-                    MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, delta, context.stack, consumers, light);
-                }
-                finally
-                {
-                    if (this.entity instanceof PlayerAnimationEntity player)
-                    {
-                        player.clearAnimationTarget();
-                    }
-
-                    MobPoseRenderContext.exit();
-                }
-
-                consumers.draw();
-
-                context.stack.pop();
-            }
-            finally
+                this.setupTarget(picking, BBSShaders.getPickerModelsProgram());
+                RenderSystem.setShader(BBSShaders::getPickerModelsProgram);
+            });
+        }
+        else
+        {
+            CustomVertexConsumerProvider.hijackVertexFormat((layer) ->
             {
-                if (restoreState != null)
+                if (!first.bool)
                 {
-                    restoreState.run();
-                }
+                    this.bindTexture(draw.texture());
 
-                if (tinted)
-                {
-                    consumers.setSubstitute(null);
+                    first.bool = true;
                 }
 
                 if (translucent)
                 {
-                    RenderSystem.depthMask(true);
-                }
+                    /* The layers of a mob are mostly cutouts, which do not blend, and draw both sides of a box: a translucent mob blends and shows its front faces only, as the vanilla ghost rendering does. */
+                    RenderSystem.enableBlend();
+                    RenderSystem.defaultBlendFunc();
+                    RenderSystem.enableCull();
 
-                CustomVertexConsumerProvider.clearRunnables();
+                    if (!draw.depthWrite())
+                    {
+                        RenderSystem.depthMask(false);
+                    }
+                }
+            });
+        }
+
+        try
+        {
+            if (draw.tint() != null)
+            {
+                consumers.setSubstitute(BBSRendering.getColorConsumer(draw.tint()));
             }
 
-            RenderSystem.enableDepthTest();
+            draw.stack().push();
+
+            if (mob != null && draw.baked() != null)
+            {
+                /* A Trail copy: the walk cycle, swing and head of the time it shows, not the ones of the live mob. */
+                restoreState = MobAnimationCapture.apply(mob, draw.baked());
+            }
+
+            if (draw.dragon())
+            {
+                draw.stack().multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));
+            }
+
+            if (mob != null)
+            {
+                int v = draw.overlay() >> 16 & '\uffff';
+
+                mob.hurtTime = v != 10 ? 100 : 0;
+            }
+
+            if (picking != null)
+            {
+                MobPoseRenderContext.enterPicking(this.getSkeleton(), draw.pose(), draw.poseOverlay(), picking.stencilMap);
+            }
+            else
+            {
+                MobPoseRenderContext.enter(this.getSkeleton(), draw.pose(), draw.poseOverlay());
+            }
+
+            if (this.entity instanceof PlayerAnimationEntity player)
+            {
+                player.prepare(draw.target());
+            }
+
+            try (MobAnimationRenderScope animation = new MobAnimationRenderScope(this.entity, draw.values(), draw.delta()))
+            {
+                MinecraftClient.getInstance().getEntityRenderDispatcher().render(this.entity, 0D, 0D, 0D, 0F, draw.delta(), draw.stack(), consumers, draw.light());
+            }
+            finally
+            {
+                if (this.entity instanceof PlayerAnimationEntity player)
+                {
+                    player.clearAnimationTarget();
+                }
+
+                MobPoseRenderContext.exit();
+            }
+
+            consumers.draw();
+
+            draw.stack().pop();
         }
+        finally
+        {
+            if (restoreState != null)
+            {
+                restoreState.run();
+            }
+
+            if (draw.tint() != null)
+            {
+                consumers.setSubstitute(null);
+            }
+
+            if (translucent && !draw.depthWrite())
+            {
+                RenderSystem.depthMask(true);
+            }
+
+            CustomVertexConsumerProvider.clearRunnables();
+        }
+
+        RenderSystem.enableDepthTest();
     }
 
     @Override
