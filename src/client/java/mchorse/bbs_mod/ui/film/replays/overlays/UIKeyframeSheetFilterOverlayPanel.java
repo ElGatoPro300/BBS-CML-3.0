@@ -27,6 +27,8 @@ public class UIKeyframeSheetFilterOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FILM_REPLAY_FILTER_SHEETS_TITLE);
 
+        this.resizable(240, 160);
+
         UIScrollView scrollView = UI.scrollView(4, 6);
 
         scrollView.full(this.content);

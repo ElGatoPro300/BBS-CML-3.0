@@ -49,6 +49,8 @@ public class UIAnimationStatesOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FORMS_EDITOR_STATES_MANAGER_TITLE);
 
+        this.resizable(320, 220);
+
         this.copyPasteController = new UICopyPasteController(PresetManager.ANIMATION_STATES, "_CopyAnimationStates")
             .consumer((data, x, y) ->
             {

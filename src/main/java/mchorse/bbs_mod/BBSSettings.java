@@ -15,6 +15,7 @@ import mchorse.bbs_mod.settings.values.ui.ValueGizmoToolbar;
 import mchorse.bbs_mod.settings.values.ui.ValueIKDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueLanguage;
 import mchorse.bbs_mod.settings.values.ui.ValueOnionSkin;
+import mchorse.bbs_mod.settings.values.ui.ValueOverlayLayouts;
 import mchorse.bbs_mod.settings.values.ui.ValuePhysicsDebug;
 import mchorse.bbs_mod.settings.values.ui.ValueStringKeys;
 import mchorse.bbs_mod.settings.values.ui.ValueVideoSettings;
@@ -45,6 +46,7 @@ public class BBSSettings {
 	public static ValueBoolean texturePinsMigrated;
 	public static ValueInt settingsWindowWidth;
 	public static ValueInt settingsWindowHeight;
+	public static ValueOverlayLayouts overlayLayouts;
 	public static ValueBoolean enableTrackpadIncrements;
 	public static ValueBoolean enableTrackpadScrolling;
 	public static ValueInt userIntefaceScale;
@@ -384,11 +386,14 @@ public class BBSSettings {
 		coloredUI = builder.getBoolean("colored_ui", false);
 		surfaceBlur = builder.getBoolean("surface_blur", true);
 
-		/* Remembered window size. Hidden: it is a UI state, not something to tweak here */
+		/* Legacy Settings dimensions remain the fallback until shared geometry is saved. */
 		settingsWindowWidth = builder.getInt("settings_window_width", 600, 320, 4096);
 		settingsWindowHeight = builder.getInt("settings_window_height", 370, 200, 4096);
 		settingsWindowWidth.invisible();
 		settingsWindowHeight.invisible();
+		overlayLayouts = new ValueOverlayLayouts("overlay_layouts");
+		overlayLayouts.invisible();
+		builder.register(overlayLayouts);
 
 		/* Trail of projects most recently opened, newest first, as "type:id" entries */
 		recentProjects = builder.getString("recent_projects", "");
