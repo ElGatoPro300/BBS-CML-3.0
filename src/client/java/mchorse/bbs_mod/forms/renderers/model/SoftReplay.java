@@ -12,6 +12,8 @@ import net.minecraft.client.util.math.MatrixStack;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
+import java.util.function.UnaryOperator;
+
 /**
  * What the live path had set when it would have drawn a model: textures, faces, lightmap and overlay. A deferred
  * mesh draw replays it, so the cubic and the BOBJ soft draws share one way of putting the state back.
@@ -24,8 +26,14 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
      */
     static SoftReplay of(ModelInstance model, MatrixStack stack, boolean soft)
     {
+        return of(model, stack, soft, false);
+    }
+
+    /** @param cameraInside whether the camera is inside the piece drawn: a one-sided draw then shows its faces from within */
+    static SoftReplay of(ModelInstance model, MatrixStack stack, boolean soft, boolean cameraInside)
+    {
         boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
-        SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling) : null;
+        SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling, cameraInside) : null;
         boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
 
         return new SoftReplay(SoftTextureState.capture(), faces, flip, model.culling);
@@ -33,12 +41,29 @@ record SoftReplay(SoftTextureState textures, SoftFaceMode faces, boolean flipWin
 
     void run(ModelFormSoftDraw.MeshDraw mesh)
     {
+        this.run(mesh, null);
+    }
+
+    /**
+     * @param insidePass restricts the geometry to the parts the camera is inside of, which are drawn first with their
+     *                   back faces only when the draw is one-sided; {@code null} for none
+     */
+    void run(ModelFormSoftDraw.MeshDraw mesh, UnaryOperator<Runnable> insidePass)
+    {
         this.prepare();
 
         /* Only the geometry is drawn once per face pass; the colour effects around it run once. */
         if (this.faces == null)
         {
             mesh.wrap((geometry) -> () -> SoftFaceReplay.runPlain(this.modelCulling, geometry)).run();
+        }
+        else if (insidePass != null && this.faces == SoftFaceMode.ONE_SIDED)
+        {
+            mesh.wrap((geometry) -> () ->
+            {
+                SoftFaceReplay.runBack(this.flipWinding, insidePass.apply(geometry));
+                SoftFaceReplay.run(this.faces, this.flipWinding, geometry);
+            }).run();
         }
         else
         {

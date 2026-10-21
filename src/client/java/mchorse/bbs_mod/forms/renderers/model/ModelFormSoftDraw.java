@@ -18,6 +18,7 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
@@ -67,6 +68,9 @@ public final class ModelFormSoftDraw
     /** How much nearer than the nearest limb piece the depth stamp sorts, in blocks: enough for the armor of the form to come before it. */
     private static final double STAMP_LEAD = 0.6D;
 
+    /** How far outside the box of a limb the camera still counts as inside it, in blocks. */
+    private static final float INSIDE_MARGIN = 0.02F;
+
     /** A mesh draw whose geometry step can be wrapped (to draw it once per face pass) without repeating the effects around it. */
     @FunctionalInterface
     public interface MeshDraw
@@ -108,6 +112,13 @@ public final class ModelFormSoftDraw
     public boolean submit(Request request)
     {
         this.boneLimbs.clear();
+
+        /* A fully transparent form draws nothing: its invisible fragments would still write depth and erase what is
+         * drawn after them. Previews and picking keep the mesh, so the form can still be seen and picked there. */
+        if (!request.ui() && !request.picking() && SoftOpacityPolicy.classify(request.alpha()) == SoftClass.HIDDEN)
+        {
+            return true;
+        }
 
         if (request.model().model instanceof BOBJModel bobj)
         {
@@ -203,7 +214,8 @@ public final class ModelFormSoftDraw
 
         if (softBones.isEmpty() && noshadingSoft.isEmpty() && noshadingOpaque.isEmpty())
         {
-            return false;
+            /* Every bone with geometry is hidden: nothing is drawn, so they do not erase what is behind them either. */
+            return live.isEmpty() && !hidden.isEmpty();
         }
 
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
@@ -256,8 +268,12 @@ public final class ModelFormSoftDraw
         return points;
     }
 
-    /** One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance. */
-    private record Unit(ModelGroup bone, int piece, Vector3f position)
+    /**
+     * One sorted unit of a soft limb: the whole limb (piece -1) or one piece of it, with its eye-space distance.
+     *
+     * @param inside whether the camera is inside the box of the limb, which then shows its faces from within
+     */
+    private record Unit(ModelGroup bone, int piece, Vector3f position, boolean inside)
     {
         private double distance()
         {
@@ -279,7 +295,7 @@ public final class ModelFormSoftDraw
         }
 
         Set<ModelGroup> soft = new HashSet<>(bones);
-        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true);
+        SoftReplay stampReplay = SoftReplay.of(request.model(), request.stack(), true);
         List<Unit> units = this.units(request, cubic, bones);
         boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
@@ -296,6 +312,7 @@ public final class ModelFormSoftDraw
 
             ModelPoseSnapshot only = unit.piece() < 0 ? pose.restrictVisible((group) -> group == unit.bone()) : pose.onlyPiece(unit.bone(), unit.piece());
             MeshDraw draw = request.mesh().apply(program);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true, unit.inside());
 
             if (nearest == null || key.distanceSq() < nearest.distanceSq())
             {
@@ -316,7 +333,7 @@ public final class ModelFormSoftDraw
             /* A little nearer than the nearest unit, with the armor of the form before it: the stamp is the last soft draw of the actor. */
             SoftSortKey stampKey = new SoftSortKey(nearest.renderDepth(), SoftOpacityPolicy.stampDistanceSq(nearest.distanceSq(), STAMP_LEAD), 1);
 
-            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> replay.runStamp(draw)));
+            queue.submit(new SoftDrawSpec(stampKey, true), () -> all.during(() -> stampReplay.runStamp(draw)));
         }
     }
 
@@ -348,6 +365,7 @@ public final class ModelFormSoftDraw
             Matrix4f boneMatrix = bone.index >= 0 && bone.index < matrices.matrices.size() ? matrices.matrices.get(bone.index) : null;
 
             int count = vao == null ? 0 : vao.getPieceCount();
+            boolean inside = this.cameraInside(eye, boneMatrix, bone);
 
             if (count > 1 && count <= MAX_PIECES_PER_LIMB && count <= budget && boneMatrix != null)
             {
@@ -355,7 +373,7 @@ public final class ModelFormSoftDraw
 
                 for (int i = 0; i < count; i++)
                 {
-                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f()))));
+                    units.add(new Unit(bone, i, this.position(eye, boneMatrix, vao.getPieceCenter(i, new Vector3f())), inside));
                 }
 
                 continue;
@@ -366,15 +384,15 @@ public final class ModelFormSoftDraw
 
             if (center != null && boneMatrix != null)
             {
-                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center)));
+                units.add(new Unit(bone, -1, this.position(eye, boneMatrix, center), inside));
             }
             else if (frame != null)
             {
-                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position()))));
+                units.add(new Unit(bone, -1, eye.transformPosition(new Vector3f(frame.position())), inside));
             }
             else
             {
-                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f())));
+                units.add(new Unit(bone, -1, eye.getTranslation(new Vector3f()), inside));
             }
         }
 
@@ -390,6 +408,14 @@ public final class ModelFormSoftDraw
     /** The center of the box around the cubes of a bone, in the units the cubes are drawn in; {@code null} without cubes. */
     private Vector3f geometryCenter(ModelGroup bone)
     {
+        float[] box = this.geometryBox(bone);
+
+        return box == null ? null : new Vector3f((box[0] + box[3]) * 0.5F, (box[1] + box[4]) * 0.5F, (box[2] + box[5]) * 0.5F);
+    }
+
+    /** The box around the cubes of a bone as min x, y, z then max x, y, z, in the units the cubes are drawn in; {@code null} without cubes. */
+    private float[] geometryBox(ModelGroup bone)
+    {
         if (bone.cubes.isEmpty())
         {
             return null;
@@ -404,6 +430,28 @@ public final class ModelFormSoftDraw
             max.max(new Vector3f(cube.origin).add(cube.size).div(16F));
         }
 
-        return min.add(max).mul(0.5F);
+        return new float[] {min.x, min.y, min.z, max.x, max.y, max.z};
+    }
+
+    /** Whether the camera is inside the box around the cubes of a bone: from inside, every face of the limb points away from it. */
+    private boolean cameraInside(Matrix4f eye, Matrix4f boneMatrix, ModelGroup bone)
+    {
+        float[] box = this.geometryBox(bone);
+
+        if (box == null || boneMatrix == null)
+        {
+            return false;
+        }
+
+        Matrix4f toEye = new Matrix4f(eye).mul(boneMatrix);
+
+        if (Math.abs(toEye.determinant()) < 0.00000001F)
+        {
+            return false;
+        }
+
+        Vector3f camera = toEye.invert().transformPosition(new Vector3f());
+
+        return SoftInside.contains(camera.x, camera.y, camera.z, box, 0, INSIDE_MARGIN);
     }
 }

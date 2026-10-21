@@ -17,4 +17,15 @@ public final class SoftFacePolicy
 
         return twoSided ? SoftFaceMode.TWO_SIDED : SoftFaceMode.ONE_SIDED;
     }
+
+    /**
+     * Same as above, but a one-sided draw becomes two-sided while the camera is inside the piece: from inside, every
+     * face it sees points away from it, so culling the back faces would make the piece vanish.
+     */
+    public static SoftFaceMode decide(boolean irisShaders, boolean backfaces, boolean modelCulling, boolean cameraInside)
+    {
+        SoftFaceMode mode = decide(irisShaders, backfaces, modelCulling);
+
+        return mode == SoftFaceMode.ONE_SIDED && cameraInside ? SoftFaceMode.TWO_SIDED : mode;
+    }
 }

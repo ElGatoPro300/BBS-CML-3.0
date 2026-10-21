@@ -6,6 +6,7 @@ import mchorse.bbs_mod.bobj.BOBJLoader;
 import mchorse.bbs_mod.bobj.BOBJSkinning;
 import mchorse.bbs_mod.bobj.BOBJVertexAlpha;
 import mchorse.bbs_mod.client.BBSRendering;
+import mchorse.bbs_mod.rendering.soft.SoftInside;
 import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.iris.IrisVertexAttributes;
@@ -13,6 +14,9 @@ import mchorse.bbs_mod.utils.pose.BoneTextureRanges;
 
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
+
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
 
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -63,6 +67,10 @@ public class BOBJModelVAO
     private ByteBuffer colorBytes;
     private final float[] lastColor = new float[4];
     private boolean colorValid;
+
+    /* The bones a draw is restricted to (the back faces a camera inside them sees), and the rest-pose box of every bone */
+    private boolean[] boneFilter;
+    private float[] boneBoxes;
 
     public BOBJModelVAO(BOBJLoader.CompiledData data)
     {
@@ -257,6 +265,97 @@ public class BOBJModelVAO
         return BOBJVertexAlpha.gateAlpha(this.lowestAlpha, this.lowestVisibleAlpha);
     }
 
+    /** Restricts the next draws to the vertices of these bones (indexed by bone); {@code null} draws everything. */
+    public void setBoneFilter(boolean[] bones)
+    {
+        this.boneFilter = bones;
+    }
+
+    /**
+     * @param camera the position of the camera in the space of the armature
+     * @return the bones that have the camera inside the box around the vertices they deform (the box of the rest pose,
+     *         carried by the bone matrix of the current pose), indexed by bone; {@code null} when there is none
+     */
+    public boolean[] bonesAround(Vector3f camera)
+    {
+        if (this.boneBoxes == null)
+        {
+            this.boneBoxes = this.compileBoneBoxes();
+        }
+
+        this.armature.setupMatrices();
+
+        boolean[] around = null;
+        Matrix4f inverse = new Matrix4f();
+        Vector3f local = new Vector3f();
+
+        for (int bone = 0; bone < this.armature.matrices.length; bone++)
+        {
+            Matrix4f matrix = this.armature.matrices[bone];
+
+            if (matrix == null || Math.abs(matrix.determinant()) < 0.00000001F)
+            {
+                continue;
+            }
+
+            inverse.set(matrix).invert().transformPosition(camera, local);
+
+            if (SoftInside.contains(local.x, local.y, local.z, this.boneBoxes, bone * 6, 0.02F))
+            {
+                around = around == null ? new boolean[this.armature.matrices.length] : around;
+                around[bone] = true;
+            }
+        }
+
+        return around;
+    }
+
+    /** The box around the rest-pose vertices of every bone, counting each vertex for the bone with the most weight on it. */
+    private float[] compileBoneBoxes()
+    {
+        int bones = this.armature.matrices.length;
+        float[] boxes = new float[bones * 6];
+
+        for (int bone = 0; bone < bones; bone++)
+        {
+            for (int axis = 0; axis < 3; axis++)
+            {
+                boxes[bone * 6 + axis] = Float.MAX_VALUE;
+                boxes[bone * 6 + 3 + axis] = -Float.MAX_VALUE;
+            }
+        }
+
+        for (int vertex = 0; vertex < this.count; vertex++)
+        {
+            int dominant = -1;
+            float best = 0F;
+
+            for (int slot = vertex * BOBJVertexAlpha.SLOTS; slot < vertex * BOBJVertexAlpha.SLOTS + BOBJVertexAlpha.SLOTS; slot++)
+            {
+                if (this.data.weightData[slot] > best)
+                {
+                    best = this.data.weightData[slot];
+                    dominant = this.data.boneIndexData[slot];
+                }
+            }
+
+            if (dominant < 0 || dominant >= bones)
+            {
+                continue;
+            }
+
+            for (int axis = 0; axis < 3; axis++)
+            {
+                float value = this.data.posData[vertex * 3 + axis];
+
+                boxes[dominant * 6 + axis] = Math.min(boxes[dominant * 6 + axis], value);
+                boxes[dominant * 6 + 3 + axis] = Math.max(boxes[dominant * 6 + 3 + axis], value);
+            }
+        }
+
+        return boxes;
+    }
+
     /** Uploads the color of every vertex: the tint of the draw, with the alpha of the draw times the alpha of the vertex. */
     private void uploadColors(float r, float g, float b, float a)
     {
@@ -392,7 +491,7 @@ public class BOBJModelVAO
 
     private void drawTextures(ShaderProgram shader, MatrixStack stack, Map<String, Link> textures)
     {
-        if (textures.isEmpty())
+        if (textures.isEmpty() && this.boneFilter == null)
         {
             GL30.glDrawArrays(GL30.GL_TRIANGLES, 0, this.count);
             return;
@@ -410,14 +509,22 @@ public class BOBJModelVAO
             int count = 0;
             for (BoneTextureRanges.Range range : this.textureRanges)
             {
+                /* A range of a bone the draw is not restricted to ends the run in progress */
+                if (!this.drawsBone(range.bone()))
+                {
+                    if (count > 0) this.drawRange(shader, stack, active, original, first, count);
+                    count = 0;
+                    continue;
+                }
+
                 Link texture = range.bone() >= 0 && range.bone() < this.armature.orderedBones.size()
                     ? textures.get(this.armature.orderedBones.get(range.bone()).name) : null;
                 if (count > 0 && !Objects.equals(active, texture))
                 {
                     this.drawRange(shader, stack, active, original, first, count);
-                    first = range.first();
                     count = 0;
                 }
+                if (count == 0) first = range.first();
                 active = texture;
                 count += range.count();
             }
@@ -427,6 +534,11 @@ public class BOBJModelVAO
         {
             RenderSystem.setShaderTexture(0, original);
         }
+    }
+
+    private boolean drawsBone(int bone)
+    {
+        return this.boneFilter == null || bone >= 0 && bone < this.boneFilter.length && this.boneFilter[bone];
     }
 
     private void drawRange(ShaderProgram shader, MatrixStack stack, Link texture, int original, int first, int count)

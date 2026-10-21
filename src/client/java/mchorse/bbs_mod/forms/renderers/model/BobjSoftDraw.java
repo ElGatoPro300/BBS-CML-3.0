@@ -8,12 +8,19 @@ import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.vao.BOBJModelVAO;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
+import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
 import net.minecraft.client.gl.ShaderProgram;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import java.util.function.Supplier;
+import java.util.function.UnaryOperator;
 
 /**
  * The soft and the post-composite queues for a BOBJ (emoticon) model. A BOBJ is one skinned mesh drawn in one call,
@@ -64,6 +71,41 @@ final class BobjSoftDraw
         ModelFormSoftDraw.MeshDraw draw = request.mesh().apply(program);
         BobjPoseSnapshot pose = BobjPoseSnapshot.capture(bobj.getArmature());
 
-        queue.submit(spec, () -> pose.during(() -> replay.run(draw)));
+        /* A one-sided draw culls the back faces, which are all a camera inside a limb sees of it: those limbs get a pass of their own. */
+        boolean[] inside = replay.faces() == SoftFaceMode.ONE_SIDED ? this.bonesAround(request, bobj) : null;
+        UnaryOperator<Runnable> insidePass = inside == null ? null : (geometry) -> () -> this.drawBones(bobj, inside, geometry);
+
+        queue.submit(spec, () -> pose.during(() -> replay.run(draw, insidePass)));
+    }
+
+    /** The bones the camera is inside of, for the pose the armature has now; {@code null} when none. */
+    private boolean[] bonesAround(ModelFormSoftDraw.Request request, BOBJModel bobj)
+    {
+        BOBJModelVAO vao = bobj.getVao();
+        /* The space the vertices are in is the one the model is drawn in: the stack turned half a circle around Y */
+        Matrix4f toEye = new Matrix4f(RenderSystem.getModelViewMatrix()).mul(request.stack().peek().getPositionMatrix()).rotateY((float) Math.PI);
+
+        if (vao == null || Math.abs(toEye.determinant()) < 0.00000001F)
+        {
+            return null;
+        }
+
+        return vao.bonesAround(toEye.invert().transformPosition(new Vector3f()));
+    }
+
+    private void drawBones(BOBJModel bobj, boolean[] bones, Runnable geometry)
+    {
+        BOBJModelVAO vao = bobj.getVao();
+
+        vao.setBoneFilter(bones);
+
+        try
+        {
+            geometry.run();
+        }
+        finally
+        {
+            vao.setBoneFilter(null);
+        }
     }
 }
