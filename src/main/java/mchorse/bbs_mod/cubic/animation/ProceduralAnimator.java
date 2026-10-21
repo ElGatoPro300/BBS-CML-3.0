@@ -230,6 +230,8 @@ public class ProceduralAnimator implements IAnimator
                 }
             }
 
+            ItemUseArms.apply(target, leftArm, rightArm, pitch, yaw, transition);
+
             if (handSwingProgress > 0F && torso != null && leftArm != null && rightArm != null)
             {
                 ModelGroup group;
@@ -366,6 +368,8 @@ public class ProceduralAnimator implements IAnimator
                     bone.transform.rotate.x = MathHelper.cos(limbPhase * 0.6662F) * 1.4F * limbSpeed / coefficient;
                 }
             }
+
+            ItemUseArms.apply(target, bobjLeftArm, bobjRightArm, pitch, yaw, transition);
 
             if (handSwingProgress > 0F && bobjLeftArm != null && bobjRightArm != null)
             {

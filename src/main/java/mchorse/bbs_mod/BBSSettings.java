@@ -187,6 +187,20 @@ public class BBSSettings {
 
 	public static ValueBoolean shaderCurvesEnabled;
 
+	/** Master switch of the soft transparency path (deferred, sorted drawing of translucent forms). */
+	public static ValueBoolean irisImprovements;
+	/** Soft forms and limbs draw their back faces (ON) or cull them (OFF, cleaner colors). */
+	public static ValueBoolean softTransparencyBackfaces;
+	/** The No Shading toggle also applies at 100% opacity; OFF limits it to forms below 100%. */
+	public static ValueBoolean noshadingOpaqueForms;
+	/** Soft shadow casters are dithered in the shadow map instead of being all-or-nothing. */
+	public static ValueBoolean shaderShadowDither;
+	/** The most cube pieces all the soft limbs of one form may be sorted by; 0 sorts every limb as a whole. */
+	public static ValueInt softSortPieces;
+
+	/** Player and procedural models raise and bob the holding arm while eating or drinking; OFF matches vanilla third person. */
+	public static ValueBoolean eatingArmAnimation;
+
 	public static ValueBoolean audioWaveformVisibleInPreview;
 	public static ValueBoolean audioWaveformVisibleInKeyframes;
 	public static ValueInt audioWaveformDensity;
@@ -200,6 +214,8 @@ public class BBSSettings {
 	public static ValueString cdnToken;
 
 	public static ValueBoolean devMode;
+	/** Draws the no shading forms against the scene depth the shader pack rendered; OFF draws them without a depth test. */
+	public static ValueBoolean postCompositeDepth;
 
 	/** Neutral tint behind the low alpha surface washes and panel drop shadows. */
 	private static final int NEUTRAL_SURFACE = 0x646473;
@@ -555,6 +571,7 @@ public class BBSSettings {
 		recordingTransformOverlays = builder.getInt("transform_overlays", 0, 0, 42);
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
+		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
@@ -568,6 +585,13 @@ public class BBSSettings {
 
 		builder.category("shader_curves");
 		shaderCurvesEnabled = builder.getBoolean("enabled", true);
+
+		builder.category("iris_improvements");
+		irisImprovements = builder.getBoolean("enabled", true);
+		softTransparencyBackfaces = builder.getBoolean("soft_transparency_backfaces", true);
+		noshadingOpaqueForms = builder.getBoolean("noshading_opaque_forms", true);
+		shaderShadowDither = builder.getBoolean("shader_shadow_dither", true);
+		softSortPieces = builder.getInt("soft_sort_pieces", 1024, 0, 8192);
 
 		builder.category("audio");
 		audioWaveformVisibleInPreview = builder.getBoolean("waveform_visible_preview", true);
@@ -585,6 +609,7 @@ public class BBSSettings {
 
 		builder.category("developer");
 		devMode = builder.getBoolean("dev_mode", false);
+		postCompositeDepth = builder.getBoolean("post_composite_depth", true);
 	}
 
 	private static final int DEFAULT_SECONDARY_COLOR = 0x171b22;

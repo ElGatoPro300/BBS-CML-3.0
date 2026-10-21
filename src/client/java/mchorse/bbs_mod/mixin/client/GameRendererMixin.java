@@ -165,6 +165,20 @@ public class GameRendererMixin implements ModelOutlineRenderer.Host, ModelGlowRe
         }
     }
 
+    /**
+     * With Iris the pack has composed the frame by this point (the field read happens right before the hand
+     * is rendered), so the no shading draws are made here.
+     */
+    @Inject(
+        method = "renderWorld",
+        at = @At(value = "FIELD", opcode = Opcodes.GETFIELD, target = "Lnet/minecraft/client/render/GameRenderer;renderHand:Z"),
+        order = 900
+    )
+    private void bbs$flushPostCompositeBeforeHand(CallbackInfo callbackInfo)
+    {
+        BBSModClient.getSoftTransparency().getScheduler().onBeforeHand();
+    }
+
     @Inject(at = @At("HEAD"), method = "renderWorld")
     private void onWorldRenderBegin(CallbackInfo callbackInfo)
     {

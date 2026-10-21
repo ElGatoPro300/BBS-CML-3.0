@@ -139,6 +139,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.nbt.NbtCompound;
 import net.minecraft.registry.Registries;
 import net.minecraft.registry.Registry;
+import net.minecraft.registry.RegistryWrapper;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.sound.SoundEvent;
 import net.minecraft.text.Text;
@@ -178,6 +179,56 @@ public class BBSMod implements ModInitializer
     private static FilmManager films;
 
     private static List<Runnable> runnables = new ArrayList<>();
+
+    /* The registries behind registry-backed codecs (enchantments, armor trims) of item stacks. */
+    private static final ThreadLocal<RegistryWrapper.WrapperLookup> registryManager = new ThreadLocal<>();
+    /** Client fallback for helpers that run off the thread that joined the world. */
+    private static volatile RegistryWrapper.WrapperLookup clientRegistryManager;
+
+    public static RegistryWrapper.WrapperLookup getRegistryManager()
+    {
+        RegistryWrapper.WrapperLookup local = registryManager.get();
+
+        return local != null ? local : clientRegistryManager;
+    }
+
+    public static void setRegistryManager(RegistryWrapper.WrapperLookup registries)
+    {
+        if (registries == null)
+        {
+            registryManager.remove();
+        }
+        else
+        {
+            registryManager.set(registries);
+        }
+    }
+
+    /**
+     * Runs {@code action} with {@code registries} as the registries of this thread, then gives the thread back what
+     * it had. Chunks are read and written on threads that never got registries, and the forms inside them (item forms)
+     * decode their stacks through {@link #getRegistryManager()}.
+     */
+    public static void runWithRegistryManager(RegistryWrapper.WrapperLookup registries, Runnable action)
+    {
+        RegistryWrapper.WrapperLookup previous = registryManager.get();
+
+        setRegistryManager(registries != null ? registries : previous);
+
+        try
+        {
+            action.run();
+        }
+        finally
+        {
+            setRegistryManager(previous);
+        }
+    }
+
+    public static void setClientRegistryManager(RegistryWrapper.WrapperLookup registries)
+    {
+        clientRegistryManager = registries;
+    }
 
     private static final ReplayTrackRegistry replayTracks = new ReplayTrackRegistry();
 
@@ -586,7 +637,11 @@ public class BBSMod implements ModInitializer
             }
         });
 
-        ServerLifecycleEvents.SERVER_STARTED.register((event) -> worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile());
+        ServerLifecycleEvents.SERVER_STARTED.register((event) ->
+        {
+            worldFolder = event.getSavePath(WorldSavePath.ROOT).toFile();
+            setRegistryManager(event.getRegistryManager());
+        });
         ServerPlayConnectionEvents.JOIN.register((a, b, c) -> ServerNetwork.sendHandshake(c, b));
 
         ActionHandler.registerHandlers(actions);

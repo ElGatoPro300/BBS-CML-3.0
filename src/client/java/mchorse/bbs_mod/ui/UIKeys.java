@@ -652,6 +652,8 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_GENERAL_HOTKEY = L10n.lang("bbs.ui.forms.editors.general.hotkey");
     public static final IKey FORMS_EDITORS_GENERAL_HP = L10n.lang("bbs.ui.forms.editors.general.hp");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING = L10n.lang("bbs.ui.forms.editors.general.lighting");
+    public static final IKey FORMS_EDITORS_NOSHADING_SHADERS = L10n.lang("bbs.ui.forms.editors.noshading_shaders");
+    public static final IKey FORMS_EDITORS_COLOR_NOSHADING_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.color_noshading_opacity-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_LIGHTING_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.lighting-tooltip");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED = L10n.lang("bbs.ui.forms.editors.general.movement_speed");
     public static final IKey FORMS_EDITORS_GENERAL_MOVEMENT_SPEED_TOOLTIP = L10n.lang("bbs.ui.forms.editors.general.movement_speed-tooltip");
@@ -683,6 +685,9 @@ public class UIKeys
     public static final IKey FORMS_EDITORS_LABEL_TITLE = L10n.lang("bbs.ui.forms.editors.label.title");
     public static final IKey FORMS_EDITORS_MOB_TITLE = L10n.lang("bbs.ui.forms.editors.mob.title");
     public static final IKey FORMS_EDITORS_MODEL_ACTIONS = L10n.lang("bbs.ui.forms.editors.model.actions");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY = L10n.lang("bbs.ui.forms.editors.model.armor_opacity");
+    public static final IKey FORMS_EDITORS_MODEL_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.forms.editors.model.armor_opacity-tooltip");
+    public static final IKey POSE_ARMOR_OPACITY_TOOLTIP = L10n.lang("bbs.ui.pose.armor_opacity-tooltip");
     public static final IKey FORMS_EDITORS_MODEL_COLORS = L10n.lang("bbs.ui.forms.editors.model.colors");
     public static final IKey MODEL_COLOR_EFFECTS_TITLE = L10n.lang("bbs.ui.forms.editors.model.color_effects.title");
     public static final IKey MODEL_COLOR_EFFECTS_RESET = L10n.lang("bbs.ui.forms.editors.model.color_effects.reset");
@@ -1063,6 +1068,13 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_KEYS_MOVE_TO = L10n.lang("bbs.ui.model_blocks.keys.move_to");
     public static final IKey MODEL_BLOCKS_KEYS_TELEPORT = L10n.lang("bbs.ui.model_blocks.keys.teleport");
     public static final IKey MODEL_BLOCKS_KEYS_TOGGLE_RENDERING = L10n.lang("bbs.ui.model_blocks.keys.toggle_rendering");
+    public static final IKey MODEL_BLOCKS_ARMOR_CHEST = L10n.lang("bbs.ui.model_blocks.armor.chest");
+    public static final IKey MODEL_BLOCKS_ARMOR_FEET = L10n.lang("bbs.ui.model_blocks.armor.feet");
+    public static final IKey MODEL_BLOCKS_ARMOR_HEAD = L10n.lang("bbs.ui.model_blocks.armor.head");
+    public static final IKey MODEL_BLOCKS_ARMOR_LEGS = L10n.lang("bbs.ui.model_blocks.armor.legs");
+    public static final IKey MODEL_BLOCKS_EQUIPMENT = L10n.lang("bbs.ui.model_blocks.equipment");
+    public static final IKey MODELS_ITEMS_MAIN = L10n.lang("bbs.ui.models.items.main");
+    public static final IKey MODELS_ITEMS_OFF = L10n.lang("bbs.ui.models.items.off");
     public static final IKey MODEL_BLOCKS_SHADOW = L10n.lang("bbs.ui.model_blocks.shadow");
     public static final IKey MODELS_GENERAL = L10n.lang("bbs.ui.models.general");
     public static final IKey OPEN_AUDIOS = L10n.lang("bbs.ui.open.audios");
