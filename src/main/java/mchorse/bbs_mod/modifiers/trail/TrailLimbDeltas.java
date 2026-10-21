@@ -1,8 +1,11 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
+import mchorse.bbs_mod.cubic.RigBone;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.utils.pose.Transform;
 
 import org.joml.Quaternionf;
 
@@ -132,23 +135,44 @@ public final class TrailLimbDeltas
 
         for (ModelGroup group : groups)
         {
-            Bone delta = this.bones.get(group.id);
+            this.applyTo(group);
+        }
+    }
 
-            if (delta == null)
-            {
-                continue;
-            }
+    /** Same for the bones of a BOBJ model, whose transform is in the same units as the one of a group. */
+    public void applyToBones(Collection<BOBJBone> bones)
+    {
+        if (this.bones.isEmpty())
+        {
+            return;
+        }
 
-            group.current.translate.add((float) delta.translate(0), (float) delta.translate(1), (float) delta.translate(2));
-            group.current.scale.mul((float) delta.scale(0), (float) delta.scale(1), (float) delta.scale(2));
+        for (BOBJBone bone : bones)
+        {
+            this.applyTo(bone);
+        }
+    }
 
-            if (delta.rotate(0) != 0D || delta.rotate(1) != 0D || delta.rotate(2) != 0D)
-            {
-                group.composeOrient(new Quaternionf()
-                    .rotateZ((float) Math.toRadians(delta.rotate(2)))
-                    .rotateY((float) Math.toRadians(delta.rotate(1)))
-                    .rotateX((float) Math.toRadians(delta.rotate(0))));
-            }
+    private void applyTo(RigBone bone)
+    {
+        Bone delta = this.bones.get(bone.getBoneName());
+
+        if (delta == null)
+        {
+            return;
+        }
+
+        Transform transform = bone.getBoneTransform();
+
+        transform.translate.add((float) delta.translate(0), (float) delta.translate(1), (float) delta.translate(2));
+        transform.scale.mul((float) delta.scale(0), (float) delta.scale(1), (float) delta.scale(2));
+
+        if (delta.rotate(0) != 0D || delta.rotate(1) != 0D || delta.rotate(2) != 0D)
+        {
+            bone.composeOrient(new Quaternionf()
+                .rotateZ((float) Math.toRadians(delta.rotate(2)))
+                .rotateY((float) Math.toRadians(delta.rotate(1)))
+                .rotateX((float) Math.toRadians(delta.rotate(0))));
         }
     }
 

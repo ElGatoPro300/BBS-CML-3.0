@@ -92,7 +92,7 @@ public final class ModelFormWorldDraw
             if (baked != null)
             {
                 /* A Trail copy: the solved pose of that time, read back (no new animation, IK or physics step). */
-                baked.apply(model.model.getAllGroups());
+                baked.apply(model.model.getAllGroups(), model.model.getAllBOBJBones());
             }
             else
             {
@@ -105,7 +105,7 @@ public final class ModelFormWorldDraw
 
                 if (bake != null)
                 {
-                    bake.record(model.model.getAllGroups());
+                    bake.record(model.model.getAllGroups(), model.model.getAllBOBJBones());
                 }
             }
 
@@ -115,6 +115,7 @@ public final class ModelFormWorldDraw
             {
                 /* A Trail copy: per-bone changes on top of the final pose, solved or baked alike. */
                 limbs.applyTo(model.model.getAllGroups());
+                limbs.applyToBones(model.model.getAllBOBJBones());
             }
 
             context.stack.multiply(RotationAxis.POSITIVE_Y.rotation(MathUtils.PI));

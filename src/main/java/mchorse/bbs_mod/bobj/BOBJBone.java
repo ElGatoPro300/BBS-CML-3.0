@@ -189,10 +189,8 @@ public class BOBJBone implements RigBone
         {
             this.orient = this.transform.createRotation();
         }
-        else
-        {
-            this.orient.mul(delta);
-        }
+
+        this.orient.mul(delta);
     }
 
     public void reset()

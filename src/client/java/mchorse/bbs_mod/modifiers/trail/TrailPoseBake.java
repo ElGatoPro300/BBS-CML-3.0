@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.modifiers.trail;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.BakedPose;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 
 import java.util.Collection;
+import java.util.List;
 
 /**
  * Baked bone poses of one model form for the Trail copies: while the form is
@@ -42,9 +44,15 @@ public final class TrailPoseBake
     /** Called by the renderer after the solvers; records once per arming. */
     public void record(Collection<ModelGroup> groups)
     {
+        this.record(groups, List.of());
+    }
+
+    /** Same for a model with bones instead of groups (BOBJ). */
+    public void record(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
+    {
         if (this.isArmed())
         {
-            this.history.record(this.armedTime, BakedPose.capture(groups));
+            this.history.record(this.armedTime, BakedPose.capture(groups, bones));
             this.armedTime = Double.NaN;
         }
     }

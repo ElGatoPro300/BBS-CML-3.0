@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.cubic;
 
+import mchorse.bbs_mod.bobj.BOBJBone;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
 import mchorse.bbs_mod.utils.colors.Color;
 import mchorse.bbs_mod.utils.pose.Transform;
@@ -9,6 +10,7 @@ import org.joml.Vector3f;
 
 import java.util.Collection;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /**
@@ -42,7 +44,16 @@ public final class BakedPose
 
     public static BakedPose capture(Collection<ModelGroup> groups)
     {
-        BakedPose pose = new BakedPose(groups.size());
+        return capture(groups, List.of());
+    }
+
+    /**
+     * The state of the groups of a cubic model, or of the bones of a BOBJ model (they have no groups): the bone transform,
+     * its orientation, offset and visibility, and its alpha as the alpha of the color.
+     */
+    public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
+    {
+        BakedPose pose = new BakedPose(groups.size() + bones.size());
         int i = 0;
 
         for (ModelGroup group : groups)
@@ -55,6 +66,19 @@ public final class BakedPose
             pose.orient[i] = group.orient == null ? null : new Quaternionf(group.orient);
             pose.offset[i] = group.offset == null ? null : new Vector3f(group.offset);
             pose.index.put(group.id, i);
+            i += 1;
+        }
+
+        for (BOBJBone bone : bones)
+        {
+            pose.ids[i] = bone.name;
+            pose.current[i] = bone.transform.copy();
+            pose.lighting[i] = 0F;
+            pose.color[i] = new Color(1F, 1F, 1F, bone.alpha);
+            pose.visible[i] = bone.visible;
+            pose.orient[i] = bone.orient == null ? null : new Quaternionf(bone.orient);
+            pose.offset[i] = bone.offset == null ? null : new Vector3f(bone.offset);
+            pose.index.put(bone.name, i);
             i += 1;
         }
 
@@ -72,6 +96,12 @@ public final class BakedPose
      * @return {@code true} when every group had a baked entry
      */
     public boolean apply(Collection<ModelGroup> groups)
+    {
+        return this.apply(groups, List.of());
+    }
+
+    /** Same, for a model that has bones instead of groups (matched by name). */
+    public boolean apply(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
     {
         boolean all = true;
 
@@ -94,6 +124,26 @@ public final class BakedPose
             group.visible = this.visible[i];
             group.orient = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
             group.offset = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
+        }
+
+        for (BOBJBone bone : bones)
+        {
+            Integer found = this.index.get(bone.name);
+
+            if (found == null)
+            {
+                all = false;
+
+                continue;
+            }
+
+            int i = found;
+
+            bone.transform.copy(this.current[i]);
+            bone.alpha = this.color[i].a;
+            bone.visible = this.visible[i];
+            bone.orient = this.orient[i] == null ? null : new Quaternionf(this.orient[i]);
+            bone.offset = this.offset[i] == null ? null : new Vector3f(this.offset[i]);
         }
 
         return all;
