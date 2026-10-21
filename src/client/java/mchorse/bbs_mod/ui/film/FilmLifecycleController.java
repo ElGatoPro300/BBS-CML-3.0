@@ -188,7 +188,7 @@ public class FilmLifecycleController
     {
         Film data = this.host.data();
 
-        if (data == null || !ClientNetwork.isIsBBSModOnServer())
+        if (data == null || data.getEditBinding() != null || !ClientNetwork.isIsBBSModOnServer())
         {
             return;
         }
