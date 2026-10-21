@@ -1,6 +1,6 @@
 # Outline modifier — blueprint
 
-> **Status:** **O0 ✅ (read-only, section 9), O1 ✅ (section 10), O2 ✅ (section 11), O3 ✅ (section 12), O4 ✅ (section 13), O5 ✅ (section 14). All phases implemented; in-game verification of O2 to O4 pending (checklist in sections 8 and 13).** Decisions of composition and migration signed off in conversation; D-O6 and D-O7 settled by O0. Phases **O0–O5**.
+> **Status:** **O0 ✅ (read-only, section 9), O1 ✅ (section 10), O2 ✅ (section 11), O3 ✅ (section 12), O4 ✅ (section 13), O5 ✅ (section 14). All phases implemented; in-game verification of O2 to O4 pending (checklist in sections 8 and 13). **O6 planned** (section 15): variables of the whole modifier.** Decisions of composition and migration signed off in conversation; D-O6 and D-O7 settled by O0. Phases **O0–O5**.
 > Related: [modifier-effects-architecture-blueprint.md](modifier-effects-architecture-blueprint.md) (capabilities, draw effects), [how-to-modifier.md](how-to-modifier.md), [how-to-modifier-limb-scope.md](how-to-modifier-limb-scope.md), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md) (the other modifier that feeds a per-limb table to the renderer), [bobj-soft-transparency-blueprint.md](bobj-soft-transparency-blueprint.md) (bone filter over BOBJ draws).
 
 ## 1. Problem
@@ -164,3 +164,27 @@ All phases are implemented. Checks that pass after `./gradlew compileClientJava`
 **Known limits.** A Limb scope on a mob form draws nothing (mobs only have the form entry); in a BOBJ model vertices that no bone weights are left out of the restricted entries; the owner of a group is recognised by model identity; the Limb scope is offered on every form (the picker has a per-type gate, not a per-scope one); the migration glue that needs real forms is compile-verified only; Outline on forms that are not model forms is not offered.
 
 **In-game checklist.** The nine points of section 8 and the additions of section 13, with and without a shader pack.
+
+## 15. O6 plan: Variables rules on the Outline (the minimal fix)
+
+> **Status:** planned, nothing implemented. Signed off in conversation: the **minimal** version, variables of the whole modifier, not per limb.
+
+**What the code already allows (found while planning).** `ModifierRuleTargets#list` offers a Variables rule *the animatable numeric and boolean parameters of every modifier of the host* plus the writable instance variables of their types, and `OutlineModifier#style` already reads each parameter through `ModifierParamResolver` with the overrides of the evaluation (and the color through `resolveColor`). Since O2 lists `thickness`, `rainbow`, `rainbow_speed`, `rainbow_scale`, `enabled` and the four color channels as animatable, **a rule should already be able to drive them without declaring any exposed variable**. The earlier statement that the type had to declare variables for rules to see it was incomplete: declaring them is for the "?" catalog and for the values that are not parameters, not a precondition. O6 therefore starts by checking that, and only adds what is missing.
+
+**Decisions**
+
+| # | Decision |
+|---|---|
+| D-V1 | **Granularity:** the whole modifier. An override of a rule applies to the style of that modifier, which then takes part in the composition of the table as any other. Different styles on different limbs are made with one Outline modifier per limb (each with its own rules), as agreed; no per-limb variables (unlike the Trail, whose per-limb variables are per copy and have no equivalent here, since the Outline has no instances). |
+| D-V2 | **Composition with rules:** unchanged (D-O3). Two modifiers on the same limb: the last in the stack wins as a whole style (no merge field by field); the one a rule drives must come after the other, or touch other limbs. Documented in the how-to of the modifier. |
+| D-V3 | **Color:** the four channels are already targetable; whether a rule should also be able to write the **packed color** with one write (`resolveColor` already reads an override with the parameter id `color`) is decided in O6-0: it needs a declared COLOR instance variable, whose name and description are new texts. |
+| D-V4 | **Where rules apply:** wherever the host passes keyframe maps with evaluation overrides (films and animation states), as for every modifier. In the form editor and live entities (`maps == null`) there are no overrides, so no rule applies there: documented, not changed. |
+
+**Phases**
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **O6-0** | **Low** | Read-only, then in game: confirm that `ModifierRuleTargets#list` returns the nine parameters of the Outline; that `ModifierRuleHost#prepare` (called by `OutlinePlayback#collect` before the walk) leaves the overrides on the maps when `OutlineModifier#style` reads them, for the film and the state; how the "?" catalog decides what to show for parameters that are not instance variables; settle D-V3. | The findings are recorded here and the list of what is missing (possibly nothing) is closed. |
+| **O6-1** | **Low** | What O6-0 found missing, at most: (a) a `color` COLOR instance variable (`OutlineVariables`, `getExposedVariables`) and its texts (name and one-line description, translated in the 22 languages and reviewed per language); (b) a pure check with an overrides fixture (a rule value for `thickness` and for `color_r` reaches `OutlineModifier#style`; a muted or disabled modifier ignores it); (c) the how-to note on the composition of D-V2. | The check passes and a rule changes the outline in a film. |
+
+**Verification (in game).** A film with an Outline modifier on the whole form and a rule `thickness = 2 + sin(tick * 0.2)`: the outline pulses. A rule on `color_r` / `color_g` / `color_b`: the color changes. Two Outline modifiers on two limbs, a rule on the first one's color: only that limb changes, the other keeps its thickness and properties. Both on the same limb: the later one wins as a whole. Muting the modifier ignores the rule.
