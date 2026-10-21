@@ -442,3 +442,25 @@ Phase 4 (closure: in-game checklist, keyframe check, docs) is pending.
 ## 31. Refinement before the closure: the flag on the anchor counts too
 
 The model `config.json` only names the anchor group of each armor slot (`armor_slots`: type to `group`, plus an optional `transform`; nothing names a limb), so the limb is still derived from the hierarchy. The flag now counts on the **anchor of the slot itself and on every group up to the limb with geometry, both included** (`ModelFormDrawPipeline#armorAlpha`), and the alpha is still the color alpha of that limb. With the usual player models the chest and the leggings, both under `torso`, can be switched separately through `armor_chest` and `armor_leggings`; switching `torso` keeps affecting both. The anchors have to be selectable in the pose editor (they are groups of the model); BOBJ models check the anchor bone and its parents as before.
+
+## 32. Phase 4: closure of the toggles, and the combined state of both tracks
+
+All phases of the two tracks are implemented (P0 to P3, S0 to S5, the toggles 1 to 3, the refinements of sections 17 to 31). Checks that pass after `./gradlew compileJava`: `tools/check_soft_opacity.py`, `check_noshading.py`, `check_shadow_dither.py`, `check_item_use_poses.py`, `check_soft_armor.py`; the language parity has no missing key for the armor toggles.
+
+**Behavior, as shipped**
+- Soft armor needs a toggle; with none on the armor is opaque and drawn live, whatever the opacity of the form (the old behavior).
+- Armor is soft when the form toggle ("Apply opacity to armor", under the color picker of the model form) is on, or when the flag is on in the anchor of its slot (`armor_chest`, `armor_leggings`, ...) or in any group up to the limb with geometry; the limb flag is in the pose editor and in both pose keyframe editors, a boolean that jumps at the middle of the segment. Alpha: form alpha times the color alpha of the limb with geometry. The elytra follows the chest slot.
+- Held items and head-slot items follow the opacity of the form (not these toggles).
+- Known limits: the top of the chest armor over the head when crouching very close (section 25); no PBR on soft armor under a pack (translucent entity program of the pack); under a pack the glint is cut to the opaque texels but the live pass is not; the mask shader of the glint needs a compile check in the log (`soft_armor_glint`).
+
+**In-game checklist for the toggles**
+1. Form with the toggle off and opacity 0.5, and 0 (invisible): the armor stays opaque and visible.
+2. Toggle on: the armor is soft, sorted with the limbs, trims and glint as in sections 12 to 26.
+3. Toggle off in the form, on only in `left_arm`: only the armor of that arm becomes soft; the other pieces stay opaque. Repeat with the anchor `armor_left_arm`.
+4. Chest and leggings: on only in `armor_chest`: the chestplate is soft and the leggings opaque; on in `torso`: both soft.
+5. Alpha of a limb: lower the color alpha of a limb with the flag on: its armor follows it (form alpha times limb alpha).
+6. Pose keyframes: a pose keyframe with the flag true followed by one with false: the armor switches from soft to opaque at the middle of the segment, and back when played in reverse; undo and redo restore the flag; copy and paste of a pose keeps it.
+7. Save and reload a film or a model block: the form toggle and the limb flags persist (`armor_opacity`).
+8. Elytra: on with the chest anchor flag.
+9. Translations: the label and the two tooltips in a few languages (the translations are mine; native review pending, above all `az_az`, `he_il`, `fa_ir`, `ur_pk`, `th_th`, `hu_hu`).
+10. Everything above once with a shader pack and once without.
