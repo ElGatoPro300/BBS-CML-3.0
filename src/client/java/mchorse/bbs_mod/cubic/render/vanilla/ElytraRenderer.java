@@ -3,6 +3,7 @@ package mchorse.bbs_mod.cubic.render.vanilla;
 import mchorse.bbs_mod.cubic.animation.PlayerAnimationEntity;
 import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.entities.MCEntity;
+import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.network.AbstractClientPlayerEntity;
@@ -19,6 +20,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.item.Items;
 import net.minecraft.util.Identifier;
 
+import java.util.List;
+
 /** Scoped vanilla wing pass, attached to the model's existing chest armor slot. */
 public final class ElytraRenderer
 {
@@ -29,7 +32,8 @@ public final class ElytraRenderer
     private PlayerAnimationEntity entity;
     private int lastAge = Integer.MIN_VALUE;
 
-    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition)
+    /** @param alpha the opacity of the form; a soft form queues the wings per cube */
+    public void render(MatrixStack matrices, VertexConsumerProvider consumers, IEntity target, int light, float transition, float alpha, boolean ui)
     {
         ItemStack stack = target.getEquipmentStack(EquipmentSlot.CHEST);
 
@@ -57,11 +61,22 @@ public final class ElytraRenderer
         /* EntityModel defaults to child rendering, which scales and lowers the wings. */
         this.model.child = false;
         this.model.setAngles(this.entity, 0F, 0F, target.getAge() + transition, 0F, 0F);
+        if (!SoftArmorPolicy.isVisible(alpha))
+        {
+            return;
+        }
+
         matrices.push();
 
         try
         {
             matrices.translate(0D, 0D, 0.125D);
+
+            if (SoftArmorPolicy.isSoft(alpha) && SoftArmorDeferred.tryDefer(List.of(this.root), matrices, new SoftArmorDeferred.Piece(target, stack, light, alpha, ui, List.of(new SoftArmorPass.Surface(this.getTexture(target), 1F, 1F, 1F)), null, null, stack.hasGlint())))
+            {
+                return;
+            }
+
             VertexConsumer vertices = ItemRenderer.getArmorGlintConsumer(consumers, RenderLayer.getArmorCutoutNoCull(this.getTexture(target)), stack.hasGlint());
 
             this.model.render(matrices, vertices, light, OverlayTexture.DEFAULT_UV);

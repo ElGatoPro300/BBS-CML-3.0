@@ -200,11 +200,11 @@ public final class ModelFormDrawPipeline
             {
                 if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
                 {
-                    this.elytra.render(stack, consumers, target, light, transition);
+                    this.elytra.render(stack, consumers, target, light, transition, color.a, ui);
                 }
                 else
                 {
-                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a);
+                    ActorEntityRenderer.armorRenderer.renderArmorSlot(stack, consumers, target, type.slot, type, light, color.a, ui);
                 }
                 consumers.draw();
             }

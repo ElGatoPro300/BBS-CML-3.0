@@ -53,6 +53,24 @@ public final class SoftFlatDraw
         return true;
     }
 
+    /** Same as {@link #tryDefer} for a draw that sorts by a key of its own (several draws that share one distance). */
+    public static boolean tryDefer(float alpha, boolean ui, boolean picking, boolean depthWrite, SoftSortKey key, Runnable draw)
+    {
+        SoftTransparency soft = BBSModClient.getSoftTransparency();
+
+        if (!soft.getGate().shouldDefer(alpha, ui, picking))
+        {
+            return false;
+        }
+
+        SoftTextureState textures = SoftTextureState.capture();
+        boolean cull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+
+        soft.getQueue().submit(new SoftDrawSpec(key, depthWrite && SoftOpacityPolicy.writesDepth(alpha)), () -> replay(textures, cull, draw));
+
+        return true;
+    }
+
     /**
      * Same as {@link #tryDefer} for a draw with No shading: under Iris it is replayed after the shader pack
      * composed the frame, so the pack lighting and shadows do not touch it. The caller builds the draw with

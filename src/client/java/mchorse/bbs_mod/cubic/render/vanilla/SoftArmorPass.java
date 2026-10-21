@@ -22,7 +22,8 @@ import java.util.List;
  * One piece of armor drawn on a soft form: the trim seen from inside, the
  * armor, the trim seen from outside, then the glint, each as its own draw of
  * its own render layer (a layer is never switched in the middle of a mesh).
- * The order is {@link SoftArmorPolicy.Layer}.
+ * The order is {@link SoftArmorPolicy.Layer}. This is the live, unsorted pass;
+ * {@link SoftArmorDeferred} queues the same layers per cube.
  */
 final class SoftArmorPass
 {
@@ -39,40 +40,33 @@ final class SoftArmorPass
      */
     static void render(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, List<Surface> surfaces, Sprite trim, boolean glint)
     {
+        boolean depth = SoftArmorPolicy.writesDepth(alpha);
+
         if (trim != null)
         {
-            VertexConsumer inner = new ReversedWindingConsumer(tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim())), 1F, 1F, 1F, alpha));
-
-            drawShell(part, matrices, inner, light, SoftArmorPolicy.Layer.TRIM_INNER);
+            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.TRIM_INNER, consumers, null, trim, alpha, depth), light, SoftArmorPolicy.Layer.TRIM_INNER);
             consumers.draw();
         }
 
         for (Surface surface : surfaces)
         {
-            VertexConsumer consumer = tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture())), surface.red(), surface.green(), surface.blue(), alpha);
-
-            drawShell(part, matrices, consumer, light, SoftArmorPolicy.Layer.BASE);
+            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.BASE, consumers, surface, null, alpha, depth), light, SoftArmorPolicy.Layer.BASE);
             consumers.draw();
         }
 
         if (trim != null)
         {
-            VertexConsumer outer = tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim())), 1F, 1F, 1F, alpha);
-
-            drawShell(part, matrices, outer, light, SoftArmorPolicy.Layer.TRIM_OUTER);
+            drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.TRIM_OUTER, consumers, null, trim, alpha, depth), light, SoftArmorPolicy.Layer.TRIM_OUTER);
             consumers.draw();
         }
 
         if (glint && SoftArmorPolicy.glintVisible(alpha))
         {
-            float factor = SoftArmorPolicy.glintFactor(alpha);
-
-            /* The glint layer has no vertex color: its strength is the shader color at the draw. */
-            RenderSystem.setShaderColor(factor, factor, factor, 1F);
+            glintColor(alpha);
 
             try
             {
-                drawShell(part, matrices, consumers.getBuffer(SoftArmorLayers.glint()), light, SoftArmorPolicy.Layer.GLINT);
+                drawShell(part, matrices, consumer(SoftArmorPolicy.Layer.GLINT, consumers, null, null, alpha, depth), light, SoftArmorPolicy.Layer.GLINT);
                 consumers.draw();
             }
             finally
@@ -80,6 +74,26 @@ final class SoftArmorPass
                 RenderSystem.setShaderColor(1F, 1F, 1F, 1F);
             }
         }
+    }
+
+    /** The consumer that writes the vertices of {@code layer} into its own render layer. */
+    static VertexConsumer consumer(SoftArmorPolicy.Layer layer, VertexConsumerProvider.Immediate consumers, Surface surface, Sprite trim, float alpha, boolean depthWrite)
+    {
+        return switch (layer)
+        {
+            case TRIM_INNER -> new ReversedWindingConsumer(tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha));
+            case TRIM_OUTER -> tinted(trim.getTextureSpecificVertexConsumer(consumers.getBuffer(SoftArmorLayers.trim(depthWrite))), 1F, 1F, 1F, alpha);
+            case BASE -> tinted(consumers.getBuffer(SoftArmorLayers.base(surface.texture(), depthWrite)), surface.red(), surface.green(), surface.blue(), alpha);
+            case GLINT -> consumers.getBuffer(SoftArmorLayers.glint());
+        };
+    }
+
+    /** The glint layer has no vertex color: its strength is the shader color at the draw. Restore it after. */
+    static void glintColor(float alpha)
+    {
+        float factor = SoftArmorPolicy.glintFactor(alpha);
+
+        RenderSystem.setShaderColor(factor, factor, factor, 1F);
     }
 
     private static VertexConsumer tinted(VertexConsumer consumer, float red, float green, float blue, float alpha)

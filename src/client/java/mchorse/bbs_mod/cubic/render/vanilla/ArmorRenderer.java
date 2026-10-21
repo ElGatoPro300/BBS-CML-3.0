@@ -53,11 +53,15 @@ public class ArmorRenderer
 
     public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light)
     {
-        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F);
+        this.renderArmorSlot(matrices, vertexConsumers, entity, armorSlot, type, light, 1F, false);
     }
 
-    /** @param alpha the opacity of the form; below the soft threshold the piece is drawn blended, in layers */
-    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha)
+    /**
+     * @param alpha the opacity of the form; below the soft threshold the piece is drawn blended, in layers,
+     *              queued per cube when the soft queue takes it and live otherwise
+     * @param ui    whether this is a preview in the interface, which is never queued
+     */
+    public void renderArmorSlot(MatrixStack matrices, VertexConsumerProvider vertexConsumers, IEntity entity, EquipmentSlot armorSlot, ArmorType type, int light, float alpha, boolean ui)
     {
         if (!SoftArmorPolicy.isVisible(alpha))
         {
@@ -83,7 +87,7 @@ public class ArmorRenderer
 
                 if (SoftArmorPolicy.isSoft(alpha) && vertexConsumers instanceof VertexConsumerProvider.Immediate immediate)
                 {
-                    this.renderSoft(part, matrices, immediate, light, alpha, armorItem, innerModel, itemStack);
+                    this.renderSoft(part, matrices, immediate, entity, light, alpha, ui, armorItem, innerModel, itemStack);
 
                     return;
                 }
@@ -123,7 +127,7 @@ public class ArmorRenderer
         }
     }
 
-    private void renderSoft(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, int light, float alpha, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
+    private void renderSoft(ModelPart part, MatrixStack matrices, VertexConsumerProvider.Immediate consumers, IEntity entity, int light, float alpha, boolean ui, ArmorItem armorItem, boolean innerModel, ItemStack itemStack)
     {
         List<SoftArmorPass.Surface> surfaces = new ArrayList<>();
         DyedColorComponent dyed = itemStack.get(DataComponentTypes.DYED_COLOR);
@@ -145,6 +149,15 @@ public class ArmorRenderer
         if (trim != null)
         {
             sprite = this.armorTrimsAtlas.getSprite(innerModel ? trim.getLeggingsModelId(armorItem.getMaterial()) : trim.getGenericModelId(armorItem.getMaterial()));
+        }
+
+        if (SoftArmorDeferred.tryDefer(List.of(part), matrices, new SoftArmorDeferred.Piece(entity, itemStack, light, alpha, ui, surfaces, sprite, trim, itemStack.hasGlint())))
+        {
+            return;
+        }
+
+        if (trim != null)
+        {
             IrisArmorHooks.beginTrim(trim);
         }
 

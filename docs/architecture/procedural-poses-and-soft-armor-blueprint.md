@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**; S3–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; **S0 ✅ (section 10, go for option A)**; **S1 ✅ (policy)**, **S2 ✅ (layers and shells, drawn live)**, **S3 ✅ (queued per cube)**; S4–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -66,7 +66,7 @@ Armor, trim, elytra, held items and head items are each a self-contained deferre
 | **S0** ✅ | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
 | **S1** ✅ | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
 | **S2** ✅ | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
-| **S3** | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
+| **S3** ✅ | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
 | **S4** | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
 | **S5** | Closure: Trail copies from the other branch, checklist, docs, remove the "armor stays opaque" limit from the A6 notes. | Medium |
 
@@ -185,7 +185,7 @@ Consequences:
 
 ### 10.2 Per-cube sorting
 
-`ModelPart#forEachCuboid(MatrixStack, CuboidConsumer)` is public and hands each cuboid with its matrix entry and path; `ModelPart.Cuboid` exposes `minX..maxZ` and a public `renderCuboid(entry, consumer, light, overlay, r, g, b, a)`. So each cube can be collected, given a center (from its bounds and matrix) and drawn alone **without a mixin or a clone**. Cube counts: head armor 2 (head and hat), the others 1 per limb part.
+`ModelPart#forEachCuboid(MatrixStack, CuboidConsumer)` is public and hands each cuboid with its matrix entry and path; `ModelPart.Cuboid` exposes `minX..maxZ` and a public `renderCuboid(entry, consumer, light, overlay, color)` (the color is a packed int in the compiled version). So each cube can be collected, given a center (from its bounds and matrix) and drawn alone **without a mixin or a clone**. Cube counts: head armor 2 (head and hat), the others 1 per limb part.
 
 ### 10.3 Sort bone per slot
 
@@ -236,3 +236,22 @@ The pieces are drawn **live and unsorted**: this is the verification step for th
 3. Dyed leather armor with its overlay.
 4. The armor of the real player and of other entities (shared `ModelPart` fix) is not darkened or deformed, with a model form in view: this is the 2.2 symptom to look for.
 5. Under Complementary: the layers keep their culling and the glint layer is still treated as an armor glint (unverified item 3 of S0).
+
+## 13. S3 results (armor and elytra in the soft queue, sorted per cube)
+
+- **`SoftArmorDeferred`** (`cubic.render.vanilla`): for a soft form, every cube of the armor parts (found with the public `ModelPart#forEachCuboid`, no mixin) becomes one queue entry per layer of `SoftArmorPolicy.Layer`. All entries of a cube share the eye distance of its center (cube bounds over 32, through the entry matrix and the model-view matrix) and differ in the tie-break, so they draw inner trim, base, outer trim, glint in that order, and the cubes draw far to near, in the same key space as the limbs of the form. Each entry keeps copies of its matrices, so nothing depends on the part pose after submit.
+- **Replay** (at flush): `RenderStateGuard` (state back through `RenderSystem`), the Iris scope for the entity/item ids and `beginTrim` for trim layers, the world diffuse lighting (not in the interface), the private `Immediate`, **one layer per draw** with `draw()` after each, glint strength through the shader color (restored by the guard). The GL lessons of section 12.1 are applied.
+- **`SoftFlatDraw.tryDefer(..., SoftSortKey key, ...)`**: new overload for draws that sort by a key of their own; it uses the same gate, texture capture and cull capture.
+- **`SoftArmorLayers`**: `base` and `trim` now take `depthWrite`: with a nearly opaque form (0.9 and up) the vanilla translucent layers (they write depth); below it, custom layers with the same program and the depth write off, so soft armor never writes depth, like the limbs.
+- **Elytra**: `ElytraRenderer#render(..., alpha, ui)` queues the wings (cubes of its root part) through the same path, with its own texture and glint; hidden forms draw none. The pipeline passes `color.a` and `ui` to the armor and the elytra.
+- **Fallback**: if the gate does not take the piece (interface preview, soft transparency off, ...) the S2 live pass is used. Opaque forms are untouched.
+- **Not done (S4)**: held items, head items and skulls, the No shading (post-composite) variant, and the `soft_sort_pieces` budget for armor cubes (an armor has at most a few tens of cubes, so it is not applied).
+- `compileClientJava` passes; nothing was run.
+
+### In-game verification of S3
+
+1. A 50 % model form wearing trimmed, enchanted armor, an elytra and a dyed leather piece, with other soft forms behind and in front: the armor sorts with them (no armor hidden by a farther form, no far armor over a near form), the helmet's head and hat cubes sort against each other.
+2. A soft Trail copy (other branch) carries its armor with the same opacity.
+3. Opacity 95 % (nearly opaque): the armor keeps its depth and shows no inner-surface artifacts; 100 %: the old live path.
+4. The 2.2 symptom: enchanted armor of the real player or mobs is not black or z-fighting while soft forms are in view; chat, F3 and the sky stay normal (the guard restores state).
+5. With Complementary: armor materials and trim ids still apply to soft armor; if the soft armor looks flat or wrongly lit, report whether the diffuse lighting at flush time is the cause.
