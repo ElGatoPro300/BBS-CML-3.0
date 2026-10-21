@@ -17,6 +17,8 @@ public class UIStatusLogOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(320, 180);
+
         this.list = new UIStatusList(null);
         this.list.full(this.content);
 

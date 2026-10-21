@@ -137,6 +137,11 @@ public final class SceneModel extends BOBJModel
 
     public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes)
     {
+        this.render(stack, shader, color, light, overlay, picking, shapes, Map.of());
+    }
+
+    public void render(MatrixStack stack, ShaderProgram shader, Color color, int light, int overlay, StencilMap picking, ShapeKeys shapes, Map<String, Link> overrides)
+    {
         if (this.vaos.isEmpty()) return;
         int texture = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
         boolean culling = GL11.glIsEnabled(GL11.GL_CULL_FACE);
@@ -167,7 +172,9 @@ public final class SceneModel extends BOBJModel
                     GlStateManager._bindTexture(texture);
                 }
 
-                vao.render(shader, stack, color.r, color.g, color.b, color.a, picking, light, overlay);
+                Link nodeTexture = overrides.get(this.rig.bone(mesh.source().node()).name);
+                if (nodeTexture != null) BBSModClient.getTextures().bindTexture(nodeTexture);
+                vao.render(shader, stack, color.r, color.g, color.b, color.a, picking, light, overlay, overrides);
             }
         }
         finally

@@ -17,6 +17,8 @@ public class UIFilmGizmoToolbarOverlayPanel extends UIOverlayPanel
     {
         super(UIKeys.FILM_GIZMO_TOOLBAR_TITLE);
 
+        this.resizable(300, 220);
+
         UIIconToolbarOrderEditor editor = new UIIconToolbarOrderEditor(
             BBSSettings.editorGizmoToolbar,
             GizmoToolbarButtons::getIcon,

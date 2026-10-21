@@ -30,6 +30,8 @@ public class UIFilmPlayerSettingsOverlayPanel extends UIMessageBarOverlayPanel
     {
         super(UIKeys.FILM_PLAYER_SETTINGS_TITLE, UIKeys.FILM_PLAYER_SETTINGS_DESCRIPTION);
 
+        this.resizable(300, 220);
+
         this.film = film;
 
         this.message.textAnchorX(0F);

@@ -16,8 +16,8 @@ import java.util.Stack;
  */
 public class UIViewportStack implements IViewportStack
 {
-    private Stack<Area> viewportStack = new Stack<>();
-    private List<Area> viewportAreas = new ArrayList<>();
+    private final Stack<ViewportFrame> viewportStack = new Stack<>();
+    private final List<ViewportFrame> viewportFrames = new ArrayList<>();
     private int shiftX;
     private int shiftY;
 
@@ -62,44 +62,43 @@ public class UIViewportStack implements IViewportStack
     @Override
     public Area getViewport()
     {
-        return this.viewportStack.isEmpty() ? null : this.viewportStack.peek();
+        return this.viewportStack.isEmpty() ? null : this.viewportStack.peek().area;
     }
 
     @Override
     public void pushViewport(Area area)
     {
-        if (this.viewportStack.isEmpty())
-        {
-            Area child = this.getCurrentViewportArea();
+        ViewportFrame frame = this.getCurrentViewportFrame();
 
-            child.copy(area);
-            this.viewportStack.push(child);
-        }
-        else
-        {
-            Area current = this.viewportStack.peek();
-            Area child = this.getCurrentViewportArea();
+        frame.area.copy(area);
+        frame.shiftX = this.shiftX;
+        frame.shiftY = this.shiftY;
 
-            child.copy(area);
-            current.clamp(child);
-            this.viewportStack.push(child);
+        if (!this.viewportStack.isEmpty())
+        {
+            this.viewportStack.peek().area.clamp(frame.area);
         }
+
+        this.viewportStack.push(frame);
     }
 
-    private Area getCurrentViewportArea()
+    private ViewportFrame getCurrentViewportFrame()
     {
-        while (this.viewportAreas.size() < this.viewportStack.size() + 1)
+        while (this.viewportFrames.size() < this.viewportStack.size() + 1)
         {
-            this.viewportAreas.add(new Area());
+            this.viewportFrames.add(new ViewportFrame());
         }
 
-        return this.viewportAreas.get(this.viewportStack.size());
+        return this.viewportFrames.get(this.viewportStack.size());
     }
 
     @Override
     public void popViewport()
     {
-        this.viewportStack.pop();
+        ViewportFrame frame = this.viewportStack.pop();
+
+        this.shiftX = frame.shiftX;
+        this.shiftY = frame.shiftY;
     }
 
     @Override
@@ -157,7 +156,7 @@ public class UIViewportStack implements IViewportStack
 
         if (!this.viewportStack.isEmpty())
         {
-            this.viewportStack.peek().x += x;
+            this.viewportStack.peek().area.x += x;
         }
     }
 
@@ -168,7 +167,15 @@ public class UIViewportStack implements IViewportStack
 
         if (!this.viewportStack.isEmpty())
         {
-            this.viewportStack.peek().y += y;
+            this.viewportStack.peek().area.y += y;
         }
+    }
+
+    /** Frames are reused by depth; each stack owns its independent entry translations. */
+    private static final class ViewportFrame
+    {
+        private final Area area = new Area();
+        private int shiftX;
+        private int shiftY;
     }
 }

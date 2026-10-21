@@ -31,6 +31,8 @@ public abstract class UICRUDOverlayPanel extends UIOverlayPanel
     {
         super(title);
 
+        this.resizable(200, 160);
+
         this.callback = callback;
 
         this.add = new UIIcon(Icons.ADD, (b) ->

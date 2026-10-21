@@ -8,6 +8,7 @@ import mchorse.bbs_mod.forms.forms.Form;
 import mchorse.bbs_mod.forms.forms.MobForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.forms.renderers.ModelFormRenderer;
+import mchorse.bbs_mod.resources.Link;
 import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.input.UIPropTransform;
@@ -25,6 +26,7 @@ import mchorse.bbs_mod.utils.keyframes.Keyframe;
 import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 import mchorse.bbs_mod.utils.pose.Transform;
+import mchorse.bbs_mod.utils.resources.LinkUtils;
 
 import org.joml.Quaternionf;
 import org.joml.Vector3d;
@@ -69,6 +71,7 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
                 this.poseEditor.fillGroups(bones, false);
                 this.poseEditor.color.setVisible(false);
                 this.poseEditor.lighting.setVisible(false);
+                this.poseEditor.texture.setVisible(false);
                 filled = true;
             }
         }
@@ -95,14 +98,14 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
         {
             this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
             this.poseEditor.add(UI.row(
-                UI.column(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.transform),
+                UI.column(UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform),
                 this.poseEditor.groupsSearch
             ));
         }
         else
         {
             this.poseEditor.groupsSearch.h(UIConstants.LIST_ITEM_HEIGHT * 6 + 20);
-            this.poseEditor.add(this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.transform);
+            this.poseEditor.add(this.poseEditor.groupsSearch, UI.label(UIKeys.POSE_CONTEXT_FIX), this.poseEditor.fix, UI.row(this.poseEditor.color, this.poseEditor.lighting), this.poseEditor.texture, this.poseEditor.transform);
         }
 
         /* Ew... */
@@ -205,6 +208,16 @@ public class UIPoseKeyframeFactory extends UIKeyframeFactory<Pose>
             apply(this.editor, this.keyframe, (pose) -> pose.flip(this.flippedParts));
             this.groups.setCurrent(current);
             this.pickBones(this.groups.getCurrent());
+        }
+
+        @Override
+        protected void setTexture(PoseTransform transform, Link texture, boolean children)
+        {
+            apply(this.editor, this.keyframe, this.getGroup(transform), poseT ->
+            {
+                poseT.texture = LinkUtils.copy(texture);
+                poseT.textureChildren = children;
+            });
         }
 
         @Override

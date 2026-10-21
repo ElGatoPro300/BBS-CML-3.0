@@ -4,6 +4,7 @@ import mchorse.bbs_mod.camera.clips.effects.EffectsClip;
 import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.hud.HudRenderScope;
 import mchorse.bbs_mod.client.render.FormRenderCommands;
+import mchorse.bbs_mod.ui.film.UISubtitleRenderer;
 import mchorse.bbs_mod.ui.framework.elements.utils.Batcher2D;
 import mchorse.bbs_mod.utils.clips.ClipContext;
 
@@ -59,14 +60,8 @@ public class UIEffectsRenderer
 
             /* 2. 2D geometric and color overlay passes */
             Framebuffer fb = MinecraftClient.getInstance().getFramebuffer();
-            int width = fb.textureWidth / 2;
-            int height = fb.textureHeight / 2;
-
-            if (width <= 0 || height <= 0)
-            {
-                width = MinecraftClient.getInstance().getWindow().getScaledWidth();
-                height = MinecraftClient.getInstance().getWindow().getScaledHeight();
-            }
+            int width = UISubtitleRenderer.getCanvasWidth();
+            int height = UISubtitleRenderer.getCanvasHeight();
 
             float zExtent = Math.max(1000F, Math.max(width, height) * 8F);
             Matrix4f ortho = new Matrix4f().ortho(0, width, height, 0, -zExtent, zExtent);

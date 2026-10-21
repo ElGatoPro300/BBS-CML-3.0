@@ -5,6 +5,7 @@ import mchorse.bbs_mod.camera.clips.hud.HudOverlayClip;
 import mchorse.bbs_mod.camera.clips.misc.IImageOverlayClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageClip;
 import mchorse.bbs_mod.camera.clips.misc.ImageOverlay;
+import mchorse.bbs_mod.camera.clips.misc.ScreenCanvas;
 import mchorse.bbs_mod.camera.clips.misc.VideoClip;
 import mchorse.bbs_mod.camera.clips.misc.VideoOverlay;
 import mchorse.bbs_mod.graphics.texture.Texture;
@@ -120,8 +121,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
         float offsetX = (float) this.getDouble(this.clip.getChannelX(), this.clip.getUniform().x, 0D);
         float offsetY = (float) this.getDouble(this.clip.getChannelY(), this.clip.getUniform().y, 0D);
 
-        float fw = Math.max(10F, (widthVal / 100F) * canvasW);
-        float fh = Math.max(10F, (heightVal / 100F) * canvasH);
+        float fw = Math.max(10F, ScreenCanvas.overlayWidth(widthVal));
+        float fh = Math.max(10F, ScreenCanvas.overlayHeight(heightVal));
 
         float originX = canvasW * windowX + offsetX;
         float originY = canvasH * windowY + offsetY;
@@ -187,8 +188,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
             return;
         }
 
-        double newWidthPercent = Math.max(0.1D, ((double) screenW / (double) viewport.w) * 100D);
-        double newHeightPercent = Math.max(0.1D, ((double) screenH / (double) viewport.h) * 100D);
+        double newWidthPercent = Math.max(0.1D, ScreenCanvas.widthPercent(screenW * (double) canvasW / viewport.w));
+        double newHeightPercent = Math.max(0.1D, ScreenCanvas.heightPercent(screenH * (double) canvasH / viewport.h));
 
         float anchorX = (float) this.getDouble(this.clip.getChannelAnchorX(), this.clip.getUniform().anchorX, 0.5D);
         float anchorY = (float) this.getDouble(this.clip.getChannelAnchorY(), this.clip.getUniform().anchorY, 0.5D);
@@ -471,14 +472,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
     @Override
     public void resetScale()
     {
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         int origW = 0;
         int origH = 0;
@@ -553,14 +548,8 @@ public class ImageOverlayPlaceable implements IPlaceable2D
 
     public void applyNativeSize()
     {
-        int canvasW = UISubtitleRenderer.getCanvasWidth();
-        int canvasH = UISubtitleRenderer.getCanvasHeight();
-
-        if (canvasW <= 0 || canvasH <= 0)
-        {
-            canvasW = 1920;
-            canvasH = 1080;
-        }
+        int canvasW = ScreenCanvas.REFERENCE_WIDTH;
+        int canvasH = ScreenCanvas.REFERENCE_HEIGHT;
 
         int origW = 0;
         int origH = 0;
@@ -673,13 +662,11 @@ public class ImageOverlayPlaceable implements IPlaceable2D
         }
         else
         {
-            int canvasW = UISubtitleRenderer.getCanvasWidth();
-            int canvasH = UISubtitleRenderer.getCanvasHeight();
             float widthVal = (float) this.getDouble(this.clip.getChannelWidth(), this.clip.getUniform().width, 100D);
             float heightVal = (float) this.getDouble(this.clip.getChannelHeight(), this.clip.getUniform().height, 100D);
 
-            fw = (widthVal / 100F) * canvasW;
-            fh = (heightVal / 100F) * canvasH;
+            fw = ScreenCanvas.overlayWidth(widthVal);
+            fh = ScreenCanvas.overlayHeight(heightVal);
         }
 
         float oldAnchorX = (float) this.getDouble(this.clip.getChannelAnchorX(), this.clip.getUniform().anchorX, 0.5D);

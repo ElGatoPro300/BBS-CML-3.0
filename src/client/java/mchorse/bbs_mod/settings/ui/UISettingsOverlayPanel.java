@@ -307,24 +307,6 @@ public class UISettingsOverlayPanel extends UIOverlayPanel
         }
     }
 
-    /**
-     * Size sticks across sessions; position deliberately does not. Position is kept in
-     * UIOverlay's in memory map, so it survives closing the window but not the game.
-     */
-    @Override
-    protected void onResized()
-    {
-        BBSSettings.settingsWindowWidth.set(this.getFlex().w.offset);
-        BBSSettings.settingsWindowHeight.set(this.getFlex().h.offset);
-
-        Settings bbs = BBSMod.getSettings().modules.get("bbs");
-
-        if (bbs != null)
-        {
-            bbs.saveLater();
-        }
-    }
-
     @Override
     /**
      * Replaces the base panel's glow with plain outlines, one per surface: the window

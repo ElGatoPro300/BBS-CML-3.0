@@ -19,17 +19,22 @@ import com.google.gson.JsonParser;
 import java.awt.image.BufferedImage;
 import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 /** Compiles Mine-imator rest poses into editable native cubic groups. */
 public final class MineimatorModelReader
 {
-    public record Result(Model model, String texture) {}
+    public record Result(Model model, String texture, Map<String, String> textures, Map<String, String> textureOwners) {}
 
-    private final MineimatorGeometry geometry;
+    private final Map<MineimatorTexture, MineimatorGeometry> geometries = new HashMap<>();
+    private final Map<String, String> textures = new HashMap<>();
+    private final Map<String, String> textureOwners = new HashMap<>();
+    private final Function<String, BufferedImage> images;
     private final Map<String, JsonObject> states;
     private final Set<String> names = new HashSet<>();
 
@@ -40,32 +45,40 @@ public final class MineimatorModelReader
 
     public static Result read(byte[] source, MolangParser parser, BufferedImage image, Map<String, JsonObject> states)
     {
+        return read(source, parser, image, states, name -> null);
+    }
+
+    public static Result read(byte[] source, MolangParser parser, BufferedImage image, Map<String, JsonObject> states, Function<String, BufferedImage> images)
+    {
         JsonObject document = JsonParser.parseString(new String(source, StandardCharsets.UTF_8)).getAsJsonObject();
         Model model = new ImportedModel(parser);
         JsonArray size = MineimatorValues.array(document, "texture_size");
         model.textureWidth = size.size() >= 2 ? size.get(0).getAsInt() : image == null ? 64 : image.getWidth();
         model.textureHeight = size.size() >= 2 ? size.get(1).getAsInt() : image == null ? 64 : image.getHeight();
         if (model.textureWidth <= 0 || model.textureHeight <= 0) throw new IllegalArgumentException("Invalid Mine-imator texture dimensions");
-        MineimatorModelReader reader = new MineimatorModelReader(model, image, states);
+        MineimatorModelReader reader = new MineimatorModelReader(states, images);
+        String rootName = document.has("texture") ? document.get("texture").getAsString().replace('\\', '/') : "";
+        MineimatorTexture material = new MineimatorTexture(rootName, model.textureWidth, model.textureHeight, image);
         Vector3f scale = MineimatorValues.vector(document, "scale", 1F);
         JsonObject rootState = states.getOrDefault("", new JsonObject());
         scale.mul(stateVector(rootState, "SCA", 1F));
         Frame root = new Frame(null, new Vector3f(), MineimatorValues.rotation(stateVector(rootState,"ROT",0F)), null, false);
 
-        for (JsonElement part : MineimatorValues.array(document, "parts")) model.topGroups.add(reader.group(part.getAsJsonObject(), scale, root, Color.white(), true));
+        for (JsonElement part : MineimatorValues.array(document, "parts")) model.topGroups.add(reader.group(part.getAsJsonObject(), scale, root, Color.white(), true, material));
         model.initialize();
 
-        return new Result(model, document.has("texture") ? document.get("texture").getAsString() : "");
+        return new Result(model, rootName, Map.copyOf(reader.textures), Map.copyOf(reader.textureOwners));
     }
 
-    private MineimatorModelReader(Model model, BufferedImage image, Map<String, JsonObject> states)
+    private MineimatorModelReader(Map<String, JsonObject> states, Function<String, BufferedImage> images)
     {
-        this.geometry = new MineimatorGeometry(model.textureWidth, model.textureHeight, image);
         this.states = states;
+        this.images = images;
     }
 
-    private ModelGroup group(JsonObject part, Vector3f parentScale, Frame parent, Color parentColor, boolean parentVisible)
+    private ModelGroup group(JsonObject part, Vector3f parentScale, Frame parent, Color parentColor, boolean parentVisible, MineimatorTexture inherited)
     {
+        MineimatorTexture material = MineimatorTexture.resolve(part, inherited, this.images);
         String originalName = part.has("name") ? part.get("name").getAsString() : "part";
         JsonObject state = this.states.getOrDefault(originalName, new JsonObject());
         Vector3f position = MineimatorValues.vector(part, "position", 0F).add(stateVector(state,"POS",0F)).mul(parentScale);
@@ -79,6 +92,7 @@ public final class MineimatorModelReader
         float drawOrder = MineimatorValues.number(state,"DRAW_ORDER",this.names.size());
         ModelGroup group = new ImportedGroup(this.unique(originalName), color, visible, depth, drawOrder);
         Vector3f pivot = frame.apply(new Vector3f(), false).mul(-1F,1F,-1F);
+        this.textures.put(group.id, material.name());
         group.initial.translate.set(pivot);
         group.initial.pivot.set(pivot);
 
@@ -87,21 +101,25 @@ public final class MineimatorModelReader
         {
             JsonObject shape = item.getAsJsonObject();
             if (!MineimatorValues.flag(shape,"visible",true)) continue;
+            MineimatorTexture shapeMaterial = MineimatorTexture.resolve(shape, material, this.images);
             ModelGroup target = group;
-            if (shape.has("color_alpha") || shape.has("color_blend") || !MineimatorValues.flag(shape,"color_inherit",true))
+            if (!shapeMaterial.equals(material) || shape.has("color_alpha") || shape.has("color_blend") || !MineimatorValues.flag(shape,"color_inherit",true))
             {
                 target = new ImportedGroup(this.unique(originalName + "/shape_" + shapeIndex), color(shape,color), visible, depth, drawOrder);
                 target.initial.translate.set(pivot);
                 target.initial.pivot.set(pivot);
                 group.children.add(target);
+                this.textures.put(target.id, shapeMaterial.name());
+                this.textureOwners.put(target.id, group.id);
             }
             boolean bent = MineimatorValues.flag(shape,"bend",true);
-            ModelCube cube = this.geometry.compile(shape,scale,point -> frame.apply(point,bent), frame.bent());
+            MineimatorGeometry geometry = this.geometries.computeIfAbsent(shapeMaterial, value -> new MineimatorGeometry(value.width(), value.height(), value.image()));
+            ModelCube cube = geometry.compile(shape,scale,point -> frame.apply(point,bent), frame.bent());
             target.cubes.add(cube);
             shapeIndex++;
         }
 
-        for (JsonElement child : MineimatorValues.array(part,"parts")) group.children.add(this.group(child.getAsJsonObject(),scale,frame,color,visible));
+        for (JsonElement child : MineimatorValues.array(part,"parts")) group.children.add(this.group(child.getAsJsonObject(),scale,frame,color,visible,material));
 
         return group;
     }
