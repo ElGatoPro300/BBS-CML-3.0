@@ -126,7 +126,6 @@ public final class UITextureEditorTools extends UIElement
         this.brightness = new UITrackpad();
         this.brightness.limit(0, 1).setValue(0.08D);
         this.brightness.tooltip(UIKeys.TEXTURES_VIEWER_BRIGHTNESS, Direction.TOP);
-        this.brightness.relative(this).x(1F, -10).y(1F, -10).w(130).anchor(1F, 1F);
 
         this.brushSize = TextureEditorStyle.number((v) -> this.setBrushSize(v.intValue()));
         this.brushSize.integer().limit(1, 256, true).setValue(1);
@@ -314,9 +313,15 @@ public final class UITextureEditorTools extends UIElement
     {
         UIMessageOverlayPanel panel =
             new UIMessageOverlayPanel(UIKeys.TEX_CANVAS_BACKGROUND, IKey.EMPTY);
-        this.brightness.relative(panel.content).xy(10, 16).w(1F, -20).h(20);
-        panel.content.add(this.brightness);
-        UIOverlay.addOverlay(this.getContext(), panel, 320, 125);
+        UITrackpad slider = new UITrackpad((value) -> this.brightness.setValue(value));
+        slider.limit(0, 1).setValue(this.brightness.getValue());
+        slider.tooltip(UIKeys.TEXTURES_VIEWER_BRIGHTNESS, Direction.TOP);
+
+        UIElement controls = new UIElement();
+        controls.full(panel.content).column(6).vertical().stretch().padding(10);
+        controls.add(UI.label(UIKeys.TEXTURES_VIEWER_BRIGHTNESS), slider.h(20));
+        panel.content.add(controls);
+        UIOverlay.addOverlay(this.getContext(), panel, 340, 155);
     }
 
     private void configureMenu(UIIcon more)
