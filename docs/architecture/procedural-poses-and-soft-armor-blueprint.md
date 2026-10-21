@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **Blueprint, awaiting sign-off; nothing implemented.** Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**; P1–P3 and S0–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -20,7 +20,7 @@
 
 | Phase | Content | Reasoning |
 |---|---|---|
-| **P0** | Read-only: map each 2.2 function (`applyBow`, `applyCrossbowHold/Charge`, `applySpear`, `applySpyglass`, `applyHorn`, `applyBrush`, `applyConsume`) to its 3.0 input; list the arm bones of the cubic and BOBJ paths and how pose layers combine (does a pose keyframe on the arm override this?). Output: a table in this file. | Medium |
+| **P0** ✅ | Read-only: map each 2.2 function (`applyBow`, `applyCrossbowHold/Charge`, `applySpear`, `applySpyglass`, `applyHorn`, `applyBrush`, `applyConsume`) to its 3.0 input; list the arm bones of the cubic and BOBJ paths and how pose layers combine (does a pose keyframe on the arm override this?). Output: a table in this file. | Medium |
 | **P1** | `ItemUsePoses` (pure) + the cubic call site: bow, crossbow, spear, spyglass. | Medium |
 | **P2** | Horn, brush, consume + the BOBJ call site. Spyglass arm now matches the A7 eye placement. | Medium |
 | **P3** | Closure: precedence with pose keyframes and film actions, in-game checklist, docs rows. | Low |
@@ -57,14 +57,14 @@ Reasons for choosing it over baking the trim into the armor texture (studied and
 
 ### 3.3 Drawing and ordering
 
-Armor, trim, elytra, held items and head items are each a self-contained deferred draw through `SoftFlatDraw.tryDefer` (post-composite variant for No shading), keyed by the eye distance of the **bone that carries them** (head, chest, legs, arms, feet), so an armor piece sorts with the limb under it and a trail copy sorts as a whole. The armor render type must honor alpha: `entityTranslucent`/`armorCutoutNoCull` ignore it, so the soft path uses the translucent entity layer with the same texture; glint is additive, so its color is scaled by the opacity instead of using alpha. The matrix stack is copied at submit time (`SoftFlatDraw.copyOf`), as the other flat draws do.
+Armor, trim, elytra, held items and head items are each a self-contained deferred draw through `SoftFlatDraw.tryDefer` (post-composite variant for No shading), keyed by the eye distance of the **bone that carries them** (head, chest, legs, arms, feet), so an armor piece sorts with the limb under it and a trail copy sorts as a whole. Each armor piece is sorted per cube like the limbs (the helmet has two cubes; most other pieces one, so the gain is mostly the helmet and the order between pieces), using an accessor on the `ModelPart` cuboid list or a one-cube clone, with the same caps as the limbs (256 per limb, the `soft_sort_pieces` budget per form); S0 decides which. The armor render type must honor alpha: `entityTranslucent`/`armorCutoutNoCull` ignore it, so the soft path uses the translucent entity layer with the same texture; glint is additive, so it has no alpha: its color is scaled by about the square root of the effective opacity (the blend squares the source color) and it is not drawn below an effective opacity of about 0.05. **Decision: the soft glint uses its own render layer with depth test less-or-equal instead of equal**, drawn right after its piece at the same sort position: the vanilla layer tests depth equal against what the armor wrote, and a soft armor writes no depth, so the vanilla glint would not appear or would land on the background. The trim glint, which rides on the trim vertices (union), takes the same layer in the soft path. The matrix stack is copied at submit time (`SoftFlatDraw.copyOf`), as the other flat draws do.
 
 ### 3.4 Phases
 
 | Phase | Content | Reasoning |
 |---|---|---|
 | **S0** | Read-only plus a small experiment: the cull flag of the trim and armor render layers, the alpha behavior of each armor render layer, whether culling and the reversed-winding wrapper behave the same under Iris and Sodium, which bone key each armor slot sorts by. Output: a table here; go/no-go for option A. | Medium |
-| **S1** | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling, the sort bone per slot) with a `tools/checks` harness like the soft ones. | Medium |
+| **S1** | Pure domain `rendering.armor`: `SoftArmorPolicy` (when armor follows the form opacity, glint scaling and cut-off, the sort bone and cube per slot) with a `tools/checks` harness like the soft ones. | Medium |
 | **S2** | The reversed-winding `VertexConsumer` wrapper and the soft trim draw (inner back faces, outer front faces) behind the soft check only; verify on a 50 % form with and without a pack. | High |
 | **S3** | Armor, elytra and trims through `SoftFlatDraw` with alpha, glint scaled, per-bone sort; live path untouched for opaque forms. | **High** |
 | **S4** | Held items and head items/skulls through the same queue; No shading (post-composite) variant; picking and shadow behavior. | High |
@@ -86,4 +86,53 @@ Alternatively S0 (read-only) can run any time, since it changes no code.
 ## 5. Open points
 
 1. The soft armor sorts **with its bone** (recommended) or **as one block with the form** (simpler, wrong between limbs and armor of a very transparent form)?
-2. Glint on soft armor: scaled by the opacity (recommended) or hidden below a threshold?
+2. ~~Glint on soft armor~~ decided: scaled color, less-or-equal depth layer, cut below about 0.05.
+
+## 6. P0 results (read-only inventory)
+
+### 6.1 Call sites
+
+| | 2.2 | 3.0 |
+|---|---|---|
+| Cubic model (`ModelGroup` arms) | `ProceduralAnimator`, after the arm loop and before the swing: `applyModel(target, leftArm, rightArm, main, offhand, pitch, yaw, transition)`, only when not riding | same place: after the loop over `model.getAllGroups()` (the `left_arm` / `right_arm` groups are captured there as `leftArm` / `rightArm`) and before the `handSwingProgress` block |
+| BOBJ model | same, after the bone loop, `applyBobj(...)` with `BOBJBone` arms | same place (`bobjLeftArm` / `bobjRightArm`) |
+| Variables already there | `main`, `offhand`, `pitch`, `yaw` (head yaw minus body yaw), `age`, `handSwingProgress` | the same names exist in 3.0 (`main`/`offhand` at lines ~91-92) |
+
+### 6.2 Inputs: 2.2 call → 3.0 source
+
+| 2.2 | 3.0 |
+|---|---|
+| `target.isUsingItem()` | `PlayerAnimationState.USING_ITEM` flag |
+| `target.getActiveHand()` | `USING_OFFHAND` flag (right hand = not offhand); `LEFT_HANDED` does not change the used hand here |
+| `active.getUseAction()` | `PlayerAnimationAdapter.getUseAction(target)` (honors the film's stored `useAction`, so replays work) |
+| `elapsedUse` (stub vs living branch) | `state.useTicks()`, already the elapsed use time (`MCEntity` stores `getItemUseTime()`), so the stub/living branch is not needed |
+| `crossbowPull` (`CrossbowItem.getPullTime`) | needs the pull time: `CrossbowItem.getPullTime(stack, living)` for a real entity, 25 ticks otherwise, as in 2.2 |
+| `isChargedCrossbow` hold | `CROSSBOW_HOLD` flag or `CrossbowItem.isCharged(stack)` while idle, as `PlayerItemPose.getArmPose` does |
+| `target.isBlocking()`, `isFallFlying()`, `isSwimming()`, `isUsingRiptide()` | `isFallFlying()`, `isUsingRiptide()` exist on `IEntity`; swimming from `PlayerAnimationState.isSwimming()`; **`isBlocking` does not exist**: the `BLOCK` use action is read from the use action instead (3.0 `ProceduralAnimator` has no shield pose, so there is nothing to protect) |
+| `target.isSneaking()` (spyglass) | `IEntity.isSneaking()` exists |
+| `BBSSettings.shouldAnimateEatingArm()` (setting `eating_arm_animation`, default **false**) | not in 3.0 |
+
+### 6.3 Per action (spec of the maths, 2.2 degrees, positive X = arm forward)
+
+| Action | Arms written | Notes |
+|---|---|---|
+| Bow | both: X = 90 - pitch + idle, Y = ±5.73 - yaw with a 22.918 pull on the far arm | idle X = `±sin(-age*0.067)*0.05` in degrees |
+| Crossbow hold (charged, idle, not swinging) | holding arm Y ±17.189 - yaw, X = 84.27 - pitch; other arm Y ∓34.377 - yaw, X = 85.944 - pitch | |
+| Crossbow charge | holding X 55.62 Y ±45.837; pulling arm lerps with the pull (X 55.62 to 90, Y 22.918 to 48.701) | pull = elapsed / pull time |
+| Spear / trident | active arm X = 180 + idle | |
+| Spyglass | active arm *locked* (X, Y, Z all set): X = -clamp(pitch - 110 - sneak 15, -137.5, 189), Y = ±15 - yaw | no idle; matches the A7 eye placement |
+| Horn | X = 85 - clamp(pitch, ±68.75), Y = ±30 - yaw | |
+| Brush | X = 36 + sin((elapsed + t)*1.2)*22, Y ±10, Z ±25 | |
+| Eat / drink | X = 72 + sin((elapsed + t)*1.8)*8, Y ±22, Z ±40 | only with the eating setting |
+
+`set` overwrites X and Y and **adds** to Z (the walk idle roll stays); `lock` replaces all three.
+
+### 6.4 Pose layering (the risk from section 2)
+
+The procedural animator writes the arms first; the form then applies its pose keyframes on top (`ModelFormWorldDraw#render3D`: `applyActions`, then `applyPose`, then IK/physics). So an explicit pose keyframe on an arm layers over the use pose exactly as it does over the walk idle, as in 2.2. No special precedence is needed. Film actions (`ActionPlayback`) run before the procedural pass too.
+
+### 6.5 Decisions for P1
+
+- Pure `ItemUsePoses` in `cubic.animation` computes angles for a given use action from plain values (kind, right hand, pitch, yaw, sneaking, age, pull, elapsed, transition) and returns/writes them through a small `ArmRotations` interface (cubic `ModelGroup` in degrees, BOBJ bone in radians, as in 2.2); the `PlayerAnimationState` reading stays in the adapter half.
+- Eating arm: **open point**: 2.2 has the setting `eating_arm_animation` (default off). Either port the setting (needs `BBSSettings`, 22-language strings and the settings UI) or leave eating/drinking out of the procedural poses (vanilla player forms already animate it through `PlayerItemPose#applyConsumption`). Recommendation: port the setting, so both versions behave the same.
+- `isBlocking` is not needed. P1 covers bow, crossbow hold and charge, spear and spyglass; P2 horn, brush, consume and BOBJ.
