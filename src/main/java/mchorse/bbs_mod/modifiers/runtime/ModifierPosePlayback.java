@@ -17,6 +17,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 /**
  * Applies ephemeral Shake offsets onto form-root / limb / body-part transform
@@ -129,7 +130,25 @@ public final class ModifierPosePlayback
         ModifierStack contextModifiers
     )
     {
-        applyOrdered(transform, null, null, null, form, context, maps, tick, contextModifiers);
+        applyToFormTransform(transform, form, context, maps, tick, contextModifiers, null);
+    }
+
+    /**
+     * Same as above, restricted to the modifiers {@code accept} lets through
+     * ({@code null} lets every one through). A Trail uses it to apply the
+     * modifiers below it apart from the ones above it.
+     */
+    public static void applyToFormTransform(
+        Transform transform,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        Predicate<Modifier> accept
+    )
+    {
+        applyOrdered(transform, null, null, null, form, context, maps, tick, contextModifiers, accept);
     }
 
     /**
@@ -153,6 +172,25 @@ public final class ModifierPosePlayback
         ModifierKeyframeMaps maps,
         float tick,
         ModifierStack contextModifiers
+    )
+    {
+        applyOrdered(formTransform, pose, bodyPartTransform, bodyPart, form, context, maps, tick, contextModifiers, null);
+    }
+
+    /**
+     * @param accept which modifiers run ({@code null}: all of them)
+     */
+    public static void applyOrdered(
+        Transform formTransform,
+        Pose pose,
+        Transform bodyPartTransform,
+        BodyPart bodyPart,
+        Form form,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack contextModifiers,
+        Predicate<Modifier> accept
     )
     {
         if (!ModifiersFeatures.isEnabled() || form == null || context == null)
@@ -190,7 +228,7 @@ public final class ModifierPosePlayback
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
                 i == 0 ? split.head() : chain.ancestor(i).modifiers.getAllTyped(),
-                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks
+                chain.prefixFrom(i), chain.uidPathFrom(i), context, maps, tick, ticks, accept
             );
         }
 
@@ -198,20 +236,20 @@ public final class ModifierPosePlayback
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks
+                form.modifiers.getAllTyped(), "", "", context, maps, tick, ticks, accept
             );
         }
         else
         {
             walkStack(
                 form, formTransform, pose, bodyPartTransform, bodyPart,
-                split.head(), "", "", context, maps, tick, ticks
+                split.head(), "", "", context, maps, tick, ticks, accept
             );
         }
 
         walkStack(
             form, formTransform, pose, bodyPartTransform, bodyPart,
-            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks
+            split.tail(), chain.prefixFrom(0), chain.uidPathFrom(0), context, maps, tick, ticks, accept
         );
     }
 
@@ -231,7 +269,8 @@ public final class ModifierPosePlayback
         ModifierKeyframeContext context,
         ModifierKeyframeMaps maps,
         float baseTick,
-        Map<Modifier, Float> ticks
+        Map<Modifier, Float> ticks,
+        Predicate<Modifier> accept
     )
     {
         PoseTarget target = new PoseTarget(form, formTransform, pose, bodyPartTransform, bodyPart, prefix, positionPath);
@@ -239,7 +278,7 @@ public final class ModifierPosePlayback
 
         for (Modifier modifier : stack)
         {
-            if (!(modifier instanceof IPoseModifier effect))
+            if (!(modifier instanceof IPoseModifier effect) || accept != null && !accept.test(modifier))
             {
                 continue;
             }

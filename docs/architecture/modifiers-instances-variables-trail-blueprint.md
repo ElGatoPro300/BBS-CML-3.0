@@ -574,7 +574,7 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 - **Now:** one `MobQuadSorter` per thread is reused (`begin()` only resets it); its recorders are pooled and keep their capacity; the quads are sorted as **primitive long keys** (the bits of the non-negative squared distance in the high half and the inverse of the quad index in the low half, so equal distances keep the order of the model), with `Arrays.sort(long[], 0, n)`; the matrix and the vector are fields; `flushActive` returns at once when nothing was recorded. The distance is a float now (enough for ordering). `flush(Matrix4fc)` takes the matrix as an argument so the order can be checked without OpenGL; `flush()` passes the model-view matrix of `RenderSystem`.
 - **Limit.** The sorter is shared per thread, so a draw that starts another translucent mob draw inside itself would reset it; nothing does that today. Checked by `tools/check_mob_quad_sorter.py` (farthest first, stable ties, reuse across draws, no sorter active); allocations were not measured in game.
 
-## Plan: the group frame of pose modifiers below a Trail (G0–G1, planned, nothing implemented)
+## Plan: the group frame of pose modifiers below a Trail (G0 ✅, G1 planned)
 
 **Finding that starts it.** The order of a stack already decides *when* a modifier is evaluated for a copy (`TrailTiming#modifierTicks`: before the Trail, the copy's time; after it, the current tick unless `laterUseCopyTime`), and both Shake and Outline read those ticks. What the order does not decide is *where* a Form-scope Shake is applied. Each copy is drawn as `translate(copy position)` -> `CopyRenderer#applyLocalTransform` (rotation, scale, pivot) -> `FormUtilsClient.render`, and the Shake is added inside the render, to the form transform (`FormRenderer#createTransform` -> `applyModifiersToFormTransform`). So a Shake below the Trail moves each copy in the **frame of that copy**, after its own rotation and scale. With a Trail that rotates or scales its copies, copies shake in different directions although they share the same tick.
 
@@ -592,7 +592,7 @@ None at sign-off. Decisions recorded: names `var.*`, parser first, nested genera
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **G0** | **Low** | Pure part: `TrailPhases#resultSide`, the filter of `ModifierPosePlayback#applyToFormTransform` (only / excluding a set), and `tools/checks/TrailPhasesCheck.java` (stack `[Shake, Trail]` has none result-side, `[Trail, Shake]` has the Shake, two Trails, a disabled Trail, a Shake of another form; plus a `Matrix4f` fixture showing that the result-side offset of a copy rotated 90 degrees keeps the direction of the group while the source-side one turns with the copy). | The check passes and `compileClientJava` builds; no render change yet. |
+| **G0** ✅ | **Low** | Pure part: `TrailPhases#resultSide`, the filter of `ModifierPosePlayback#applyToFormTransform` (only / excluding a set), and `tools/checks/TrailPhasesCheck.java` (stack `[Shake, Trail]` has none result-side, `[Trail, Shake]` has the Shake, two Trails, a disabled Trail, a Shake of another form; plus a `Matrix4f` fixture showing that the result-side offset of a copy rotated 90 degrees keeps the direction of the group while the source-side one turns with the copy). | The check passes and `compileClientJava` builds; no render change yet. |
 | **G1** | **Medium** | The wiring: the frame carries the set, `FormRenderer` skips it, `CopyRenderer#applyGroupPose`, the three adapters call it. | A Trail that rotates its copies with a Shake below it: all copies move in the same direction; with the Shake above it, each copy moves along its own axes. Film, form editor preview and live entity behave alike. |
 
 Documentation in G1: `how-to-modifier.md` gets the rule ("above: the source, evaluated at the copy's time and carried by every copy; below: the result, evaluated now, in the frame of the group") so the order of a stack reads as one rule.
@@ -600,3 +600,10 @@ Documentation in G1: `how-to-modifier.md` gets the rule ("above: the source, eva
 **Limits to record when implemented.** Nested Trails (D-G3); Limb Shake keeps the frame of its limb; a result-side Shake does not change the baked poses (it is a root transform, not a pose).
 
 **Verification (in game).** Stack `[Trail (rotate each copy 15 degrees), Shake (translate X)]` and its mirror `[Shake, Trail]`, in a film, in the form editor and on a live entity: below, the whole trail shakes along one axis; above, each copy along its own.
+
+### G0 implementation notes ✅
+
+- `TrailPhases` (`modifiers/trail`, zero-UI): `resultSide(ordered, trail)` returns the identity set of the modifiers after the Trail (empty when the Trail is not in the list), plus the filters `sourceOnly` and `resultOnly`.
+- `ModifierPosePlayback#applyToFormTransform` and `#applyOrdered` take an optional `Predicate<Modifier> accept` (`null` = all, as before; the old signatures delegate), threaded to `walkStack`. Nothing calls it with a filter yet, so no render changes.
+- `tools/check_trail_phases.py` / `tools/checks/TrailPhasesCheck.java`: sides for `[Shake, Trail]`, `[Trail, Shake]`, several modifiers, two Trails and a missing Trail; the filter on a real `LabelForm` with two Shakes (each side moves the form on its own, an empty filter moves nothing); and a `Matrix4f` fixture of the frames (an offset outside a 90 degree copy rotation keeps the group direction, inside it turns with the copy). The check builds a form, so it registers `BBSSettings` with a temp file and turns the modifiers gate on. Passes, with `check_outline.py` and `compileClientJava`.
+- Not verified in game (nothing draws differently yet). Next: G1.
