@@ -1,10 +1,8 @@
 package mchorse.bbs_mod.graphics.line;
 
-import net.minecraft.client.render.BufferBuilder;
-
-import org.joml.Matrix4f;
+import net.minecraft.client.render.VertexConsumer;
 
 public interface ILineRenderer <T>
 {
-    public void render(BufferBuilder builder, Matrix4f matrix, LinePoint<T> point);
+    public void render(VertexConsumer builder, LinePoint<T> point);
 }

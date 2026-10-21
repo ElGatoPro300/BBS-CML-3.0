@@ -4,6 +4,8 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.graphics.GuiQuadMesh;
 import mchorse.bbs_mod.graphics.GuiShadowMesh;
+import mchorse.bbs_mod.graphics.GuiTriangleMesh;
+import mchorse.bbs_mod.graphics.GuiTriangleStripMesh;
 import mchorse.bbs_mod.graphics.PickerPreviewRenderState;
 import mchorse.bbs_mod.graphics.RenderPassState;
 import mchorse.bbs_mod.graphics.texture.AdoptedTexture;
@@ -13,6 +15,7 @@ import mchorse.bbs_mod.ui.framework.UIContext;
 import mchorse.bbs_mod.ui.utils.Area;
 import mchorse.bbs_mod.ui.utils.icons.Icon;
 import mchorse.bbs_mod.utils.Direction;
+import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Colors;
 
 import net.minecraft.client.MinecraftClient;
@@ -189,6 +192,46 @@ public class Batcher2D
         this.context.state.addSimpleElement(new GuiQuadMesh.State(
             RenderPipelines.GUI, TextureSetup.empty(),
             mesh.xs(), mesh.ys(), colors, mesh.count(),
+            scissor, bounds));
+    }
+
+    public void drawTriangleStripMesh(GuiTriangleStripMesh mesh)
+    {
+        this.drawTriangleMesh(mesh);
+    }
+
+    public void drawTriangleMesh(GuiTriangleMesh mesh)
+    {
+        if (mesh == null || mesh.isEmpty() || this.opacity <= 0F)
+        {
+            return;
+        }
+
+        Matrix3x2fc matrix = this.context.getMatrices();
+        ScreenRect scissor = this.context.scissorStack.peekLast();
+        ScreenRect bounds = mesh.computeBounds(matrix, scissor);
+
+        if (bounds == null)
+        {
+            return;
+        }
+
+        int[] colors = mesh.colors();
+
+        if (this.opacity < 1F)
+        {
+            colors = colors.clone();
+
+            for (int i = 0; i < mesh.count(); i++)
+            {
+                colors[i] = this.applyOpacity(colors[i]);
+            }
+        }
+
+        this.context.state.addSimpleElement(new GuiTriangleMesh.State(
+            RenderPipelines.GUI, TextureSetup.empty(),
+            MatrixStackUtils.guiDrawMatrix(matrix),
+            mesh.xs(), mesh.ys(), colors, mesh.count(), mesh.isStrip(),
             scissor, bounds));
     }
 

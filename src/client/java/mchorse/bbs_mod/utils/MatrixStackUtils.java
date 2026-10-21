@@ -8,6 +8,7 @@ import mchorse.bbs_mod.utils.pose.Transform;
 import net.minecraft.client.util.math.MatrixStack;
 
 import org.joml.Matrix3f;
+import org.joml.Matrix3x2fc;
 import org.joml.Matrix4f;
 import org.joml.Matrix4fStack;
 import org.joml.Vector3f;
@@ -163,5 +164,19 @@ public class MatrixStackUtils
         }
 
         return m;
+    }
+
+    /**
+     * {@link net.minecraft.client.render.VertexConsumer#vertex(Matrix4f, float, float, float)} for the
+     * current {@link net.minecraft.client.gui.DrawContext} stack.
+     */
+    public static Matrix4f guiDrawMatrix(Matrix3x2fc matrix)
+    {
+        return new Matrix4f(
+            matrix.m00(), matrix.m01(), 0F, 0F,
+            matrix.m10(), matrix.m11(), 0F, 0F,
+            0F,           0F,           1F, 0F,
+            matrix.m20(), matrix.m21(), 0F, 1F
+        );
     }
 }
