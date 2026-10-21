@@ -1,6 +1,6 @@
 # Armor fidelity, Iris armor hooks and head items (skulls) — port blueprint (2.2 → 3.0)
 
-> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; A5b–A7 pending. Phases **A0–A7**.
+> **Status:** **A0 ✅ (inventory, no code)**, **A1 ✅ (trim shells + trim glint)**, **A2 ✅ (Iris armor hooks)**, **A4 ✅ (head slot + skulls on model forms)**; **A5a ✅ (model block equipment data)**; **A5b ✅ (editor equipment slots)**; A5c–A7 pending. Phases **A0–A7**.
 > Related: [iris-sodium-alignment-plan.md](iris-sodium-alignment-plan.md) (Iris classes only in `utils.iris` / `mixin.client.iris`, gates through `BBSRendering`), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `RenderStateGuard`), [code-organization.md](code-organization.md), [../plans/cml2-to-cml3-port-roadmap.md](../plans/cml2-to-cml3-port-roadmap.md).
 > Functional spec (2.2, read only): `cubic/render/vanilla/ArmorRenderer.java`, `utils/iris/IrisArmorHooks.java`, `utils/iris/IrisEntityArmorContext.java`, `forms/renderers/utils/BbsHeadItemSpace.java` and, in `ModelFormRenderer`, `renderHeadSlotItem`, `renderSkullOnHead`, `renderSpyglassOnHead` (written by reading; nothing was run).
 
@@ -103,7 +103,7 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 | ~~A3~~ | removed (3.0 elytra is already ahead) | none |
 | A4 | Head slot items and skulls for `ModelForm` (unchanged) | High |
 | **A5a** ✅ | **Model block equipment: data.** `ModelProperties` item and armor fields, save and load, `update(entity)` copying them, network sync (copy the 2.2 fields and keys; no migration) | Medium |
-| **A5b** | **Model block equipment: editor panel** in `UIModelBlockPanel` (six slots, as in 2.2; strings; `organize_lang.py`) | Medium |
+| **A5b** ✅ | **Model block equipment: editor panel** in `UIModelBlockPanel` (six slots, as in 2.2; strings; `organize_lang.py`) | Medium |
 | **A5c** | Armor and head in the model block world render, the inventory, hotbar, slots, hand and ground, and the editor preview, with the GUI lighting and `RenderStateGuard` | High |
 | A6 | Interplay, checklist, docs (unchanged) | Medium |
 | A7 | Spyglass (optional, unchanged) | High |
@@ -134,3 +134,9 @@ So the "model blocks and inventory" requirement is **not only rendering**: the m
 - `ModelProperties` now holds the six slots in an `EnumMap<EquipmentSlot, ItemStack>` (`getEquipment` never null, `setEquipment` copies and drops empty stacks), saved under the 2.2 keys `item_main_hand`, `item_off_hand`, `item_head`, `item_chest`, `item_legs`, `item_feet` (only written when not empty, so old saves and items load unchanged), and `update(entity)` copies them into the entity before updating the forms.
 - Sync needs no new code: the form/transform packets, the item NBT (`BBSMod` `Properties`) and the undo handler all carry `properties.toData()` whole.
 - Nothing in the editor sets them yet (A5b), and the model block / item renderers do not draw head items yet beyond what `ModelFormDrawPipeline` already does with the entity's equipment (A5c checks it). `compileClientJava` passes; in-game: nothing visible changes.
+
+## 12. A5b results (model block editor panel)
+
+- `UIModelBlockPanel` gets an "Equipment" section (two rows of three `UIItemStack`: main hand, off hand, head / chest, legs, feet) in the right sidebar inspector, between the toggles and the transform. Each slot writes `ModelProperties#setEquipment` inside `undoHandler.capture`, so undo/redo and the save to the server follow the existing path; `fillData` loads the stacks when a block is selected.
+- Seven strings (`bbs.ui.model_blocks.equipment`, `...armor.head/chest/legs/feet`, `bbs.ui.models.items.main/off`) in all 22 locales, taken from the 2.2 translations. Two locales had no 2.2 source and were written for this change: `az_az` (Baş, Sinə, Şalvar, Ayaqqabı, Avadanlıq; main/off came from 2.2) and `he_il` (all seven), **to be reviewed by a native speaker**. `organize_lang.py` was run; its `--parity` still lists keys from earlier phases (Iris improvements, noshading tooltip) as missing in some locales: not part of this phase.
+- No icons on the slots (3.0 lacks the 2.2 hand icons and `UIItemStack` has no options icon). `compileClientJava` passes. In-game check: select a model block, put a trimmed helmet and a skull in the slots, save; reopen the world to confirm it persists; the render in the world is A5c.

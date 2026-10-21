@@ -1065,6 +1065,13 @@ public class UIKeys
     public static final IKey MODEL_BLOCKS_KEYS_MOVE_TO = L10n.lang("bbs.ui.model_blocks.keys.move_to");
     public static final IKey MODEL_BLOCKS_KEYS_TELEPORT = L10n.lang("bbs.ui.model_blocks.keys.teleport");
     public static final IKey MODEL_BLOCKS_KEYS_TOGGLE_RENDERING = L10n.lang("bbs.ui.model_blocks.keys.toggle_rendering");
+    public static final IKey MODEL_BLOCKS_ARMOR_CHEST = L10n.lang("bbs.ui.model_blocks.armor.chest");
+    public static final IKey MODEL_BLOCKS_ARMOR_FEET = L10n.lang("bbs.ui.model_blocks.armor.feet");
+    public static final IKey MODEL_BLOCKS_ARMOR_HEAD = L10n.lang("bbs.ui.model_blocks.armor.head");
+    public static final IKey MODEL_BLOCKS_ARMOR_LEGS = L10n.lang("bbs.ui.model_blocks.armor.legs");
+    public static final IKey MODEL_BLOCKS_EQUIPMENT = L10n.lang("bbs.ui.model_blocks.equipment");
+    public static final IKey MODELS_ITEMS_MAIN = L10n.lang("bbs.ui.models.items.main");
+    public static final IKey MODELS_ITEMS_OFF = L10n.lang("bbs.ui.models.items.off");
     public static final IKey MODEL_BLOCKS_SHADOW = L10n.lang("bbs.ui.model_blocks.shadow");
     public static final IKey MODELS_GENERAL = L10n.lang("bbs.ui.models.general");
     public static final IKey OPEN_AUDIOS = L10n.lang("bbs.ui.open.audios");
