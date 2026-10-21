@@ -1,6 +1,6 @@
 # Procedural item-use poses and soft (transparent) armor — blueprint
 
-> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**; P3 and S0–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
+> **Status:** **P0 ✅ (read-only inventory, section 6)**, **P1 ✅ (cubic poses)**, **P2 ✅ (horn, brush, eating, BOBJ)**, **P3 ✅ (closure)**. Track P is complete; track S and S0–S5 pending. Two tracks: **P** (procedural poses) and **S** (soft armor).
 > Related: [armor-heads-iris-port-blueprint.md](armor-heads-iris-port-blueprint.md) (A0–A7, done), [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queues, `SoftFlatDraw`, `RenderStateGuard`), [how-to-soft-transparency.md](how-to-soft-transparency.md).
 > Functional spec (2.2, read only): `cubic/animation/ProceduralItemUsePoses.java` (342 lines), called from `ProceduralAnimator` at the cubic model and the BOBJ model update.
 
@@ -23,7 +23,7 @@
 | **P0** ✅ | Read-only: map each 2.2 function (`applyBow`, `applyCrossbowHold/Charge`, `applySpear`, `applySpyglass`, `applyHorn`, `applyBrush`, `applyConsume`) to its 3.0 input; list the arm bones of the cubic and BOBJ paths and how pose layers combine (does a pose keyframe on the arm override this?). Output: a table in this file. | Medium |
 | **P1** ✅ | `ItemUsePoses` (pure) + the cubic call site: bow, crossbow, spear, spyglass. | Medium |
 | **P2** ✅ | Horn, brush, consume + the BOBJ call site. Spyglass arm now matches the A7 eye placement. | Medium |
-| **P3** | Closure: precedence with pose keyframes and film actions, in-game checklist, docs rows. | Low |
+| **P3** ✅ | Closure: precedence with pose keyframes and film actions, in-game checklist, docs rows. | Low |
 
 **Risk.** Interplay with keyframed arm poses (the procedural pose must lose to an explicit keyframe, as in 2.2). P0 settles it before code.
 
@@ -149,3 +149,18 @@ The procedural animator writes the arms first; the form then applies its pose ke
 - `ItemUsePoses` gains `HORN`, `BRUSH` and `CONSUME` and a new `elapsed` parameter (use ticks plus the transition) for the brush stroke and the chewing. `ItemUseArms` maps `TOOT_HORN`, `BRUSH` and `EAT`/`DRINK` (the last only when the setting is on) and has a second adapter for BOBJ bones (radians) with the same `apply` entry; `ProceduralAnimator` calls it in the BOBJ branch before the swing block.
 - Setting `eating_arm_animation` (default off, as in 2.2) in the category `recording` (3.0 has no `replays` category; `recording` already holds the swipe-damage option): `BBSSettings.eatingArmAnimation`. Keys `bbs.config.recording.eating_arm_animation` and `-comment` in the 22 locales, taken from the 2.2 `replays` keys; `az_az` and `he_il` had no 2.2 source and were written for this change (**native review needed**). Vanilla player forms (`PlayerItemPose#applyConsumption`) are not gated by the setting; that stays as it was.
 - `compileClientJava` passes. In-game: a cubic and a BOBJ procedural rig using a goat horn (arm raised by pitch), a brush (stroking), and eating/drinking with the setting on (arm to the mouth, bobbing) and off (unchanged).
+
+## 9. P3 results (closure)
+
+- **Check harness:** `python tools/check_item_use_poses.py` (after `./gradlew compileJava`) runs `tools/checks/ItemUsePosesCheck.java` over the pure `ItemUsePoses`: spear, spyglass (lock, sneaking, yaw, pitch clamp), crossbow hold and charge (pull 0 and 1), horn clamp, consume adding to the idle roll, bow. It passes.
+- **Precedence** (section 6.4) stays as designed: the use pose is written before the swing and before the form's pose keyframes, which layer on top.
+- **Not covered by design:** the shield (`BLOCK`) pose, which 3.0 never had on procedural rigs; riding, swimming, elytra and riptide keep their own poses and skip the item pose.
+
+### In-game checklist (P1–P2)
+
+1. Cubic rig (groups `left_arm`/`right_arm`): bow held and drawn in each hand, charged crossbow idle (arms raised, no pose while swinging), crossbow charging (the pulling arm follows the charge), trident raised, spyglass (arm to the eye, with the A7 draw), goat horn (arm follows the look pitch), brush strokes.
+2. Eating and drinking with `eating_arm_animation` off (nothing changes) and on (arm to the mouth, bobbing), on a cubic and on a BOBJ rig.
+3. The same on a BOBJ rig for bow, crossbow, trident, spyglass, horn and brush.
+4. Left-handed actor, off-hand use, and a film replay with stored use actions (the pose follows the stored action, not the held item).
+5. A pose keyframe on an arm still layers over the item pose; sneaking, riding, swimming and elytra are unchanged.
+6. Settings: the option shows under the recording category in every language (az_az and he_il need native review).
