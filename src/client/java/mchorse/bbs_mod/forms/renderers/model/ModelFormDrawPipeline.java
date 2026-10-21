@@ -24,6 +24,7 @@ import mchorse.bbs_mod.obj.shapes.ShapeKeys;
 import mchorse.bbs_mod.ui.framework.elements.utils.StencilMap;
 import mchorse.bbs_mod.utils.MatrixStackUtils;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 import mchorse.bbs_mod.utils.joml.Vectors;
 
 import net.minecraft.client.MinecraftClient;
@@ -191,7 +192,7 @@ public final class ModelFormDrawPipeline
 
             CustomVertexConsumerProvider.hijackVertexFormat((l) -> RenderSystem.enableBlend());
 
-            try
+            try (IrisArmorHooks.Scope ignored = IrisArmorHooks.beginEquippedItem(target, target.getEquipmentStack(type.slot)))
             {
                 if (!ui && type == ArmorType.CHEST && target.getEquipmentStack(EquipmentSlot.CHEST).isOf(Items.ELYTRA))
                 {

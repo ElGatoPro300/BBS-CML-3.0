@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.entities.IEntity;
 import mchorse.bbs_mod.forms.renderers.utils.RecolorVertexConsumer;
 import mchorse.bbs_mod.rendering.armor.ArmorTrimShells;
 import mchorse.bbs_mod.utils.colors.Color;
+import mchorse.bbs_mod.utils.iris.IrisArmorHooks;
 
 import net.minecraft.client.model.ModelPart;
 import net.minecraft.client.render.OverlayTexture;
@@ -146,12 +147,21 @@ public class ArmorRenderer
 
         /* The scale is baked into the vertices: the draw is deferred, so a GL polygon offset
          * set here would not stick until the buffer is flushed. */
-        for (float scale : ArmorTrimShells.scales())
+        IrisArmorHooks.beginTrim(trim);
+
+        try
         {
-            matrices.push();
-            matrices.scale(scale, scale, scale);
-            part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
-            matrices.pop();
+            for (float scale : ArmorTrimShells.scales())
+            {
+                matrices.push();
+                matrices.scale(scale, scale, scale);
+                part.render(matrices, vertexConsumer, light, OverlayTexture.DEFAULT_UV);
+                matrices.pop();
+            }
+        }
+        finally
+        {
+            IrisArmorHooks.endTrim();
         }
     }
 
