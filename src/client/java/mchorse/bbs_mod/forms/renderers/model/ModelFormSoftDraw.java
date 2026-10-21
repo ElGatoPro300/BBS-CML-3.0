@@ -2,16 +2,15 @@ package mchorse.bbs_mod.forms.renderers.model;
 
 import mchorse.bbs_mod.BBSModClient;
 import mchorse.bbs_mod.BBSSettings;
-import mchorse.bbs_mod.client.BBSRendering;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawGate;
 import mchorse.bbs_mod.client.rendering.soft.SoftDrawQueue;
 import mchorse.bbs_mod.client.rendering.soft.SoftFlatDraw;
-import mchorse.bbs_mod.client.rendering.soft.SoftTextureState;
 import mchorse.bbs_mod.client.rendering.soft.SoftTransparency;
 import mchorse.bbs_mod.cubic.ModelInstance;
 import mchorse.bbs_mod.cubic.data.model.Model;
 import mchorse.bbs_mod.cubic.data.model.ModelCube;
 import mchorse.bbs_mod.cubic.data.model.ModelGroup;
+import mchorse.bbs_mod.cubic.model.bobj.BOBJModel;
 import mchorse.bbs_mod.cubic.render.CubicMatrixRenderer;
 import mchorse.bbs_mod.cubic.render.CubicRenderer;
 import mchorse.bbs_mod.cubic.render.vao.ModelVAO;
@@ -19,12 +18,9 @@ import mchorse.bbs_mod.rendering.armor.SoftArmorPolicy;
 import mchorse.bbs_mod.rendering.soft.NoshadingPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftClass;
 import mchorse.bbs_mod.rendering.soft.SoftDrawSpec;
-import mchorse.bbs_mod.rendering.soft.SoftFaceMode;
-import mchorse.bbs_mod.rendering.soft.SoftFacePolicy;
 import mchorse.bbs_mod.rendering.soft.SoftOpacityPolicy;
 import mchorse.bbs_mod.rendering.soft.SoftSortKey;
 
-import net.minecraft.client.MinecraftClient;
 import net.minecraft.client.gl.ShaderProgram;
 import net.minecraft.client.util.math.MatrixStack;
 
@@ -57,10 +53,11 @@ import java.util.function.UnaryOperator;
  *     lighting and shadows do not touch it. Opaque limbs go in one entry, soft
  *     limbs one each.</li>
  * </ul>
- * Limbs that are in neither queue stay on the live path. Only cubic models are
+ * Limbs that are in neither queue stay on the live path. Cubic and BOBJ models are
  * deferred: they can be put back into the exact pose of the moment (several
- * forms share one model instance, see {@link ModelPoseSnapshot}). Other model
- * kinds keep drawing live.
+ * forms share one model instance, see {@link ModelPoseSnapshot} and
+ * {@link BobjPoseSnapshot}). A BOBJ is one skinned mesh and goes as one entry
+ * ({@link BobjSoftDraw}). Other model kinds keep drawing live.
  */
 public final class ModelFormSoftDraw
 {
@@ -112,6 +109,11 @@ public final class ModelFormSoftDraw
     {
         this.boneLimbs.clear();
 
+        if (request.model().model instanceof BOBJModel bobj)
+        {
+            return this.bobjDraw.submit(request, bobj);
+        }
+
         if (!(request.model().model instanceof Model cubic))
         {
             return false;
@@ -154,7 +156,7 @@ public final class ModelFormSoftDraw
     private void deferForm(SoftDrawQueue queue, Request request, Model cubic, Supplier<ShaderProgram> program, boolean soft)
     {
         ModelPoseSnapshot pose = ModelPoseSnapshot.capture(cubic.getAllGroups());
-        Replay replay = this.replayOf(request.model(), request.stack(), soft);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), soft);
         SoftSortKey key = SoftSortKey.of(0D, SoftFlatDraw.eyeDistanceSq(request.stack()));
         MeshDraw draw = request.mesh().apply(program);
 
@@ -219,7 +221,7 @@ public final class ModelFormSoftDraw
         {
             Set<ModelGroup> only = new HashSet<>(noshadingOpaque);
             ModelPoseSnapshot snapshot = pose.restrictVisible(only::contains);
-            Replay replay = this.replayOf(request.model(), request.stack(), false);
+            SoftReplay replay = SoftReplay.of(request.model(), request.stack(), false);
             MeshDraw draw = request.mesh().apply(request.bbsProgram());
 
             /* Opaque no shading limbs first (lower render depth), so the soft ones are drawn over them. */
@@ -233,6 +235,7 @@ public final class ModelFormSoftDraw
     }
 
     /** The centers (eye space) of the soft limb pieces drawn for each bone of the last form submitted, for the armor that dresses it. */
+    private final BobjSoftDraw bobjDraw = new BobjSoftDraw();
     private final Map<String, List<SoftArmorPolicy.LimbPoint>> boneLimbs = new HashMap<>();
 
     /** @return the soft limb pieces of the last submit (every bone), flagged as own for {@code bone}; empty when it was not queued by pieces */
@@ -276,7 +279,7 @@ public final class ModelFormSoftDraw
         }
 
         Set<ModelGroup> soft = new HashSet<>(bones);
-        Replay replay = this.replayOf(request.model(), request.stack(), true);
+        SoftReplay replay = SoftReplay.of(request.model(), request.stack(), true);
         List<Unit> units = this.units(request, cubic, bones);
         boolean writesDepth = SoftOpacityPolicy.boneColorWritesDepth(units.size());
         SoftSortKey nearest = null;
@@ -402,62 +405,5 @@ public final class ModelFormSoftDraw
         }
 
         return min.add(max).mul(0.5F);
-    }
-
-    /**
-     * @param soft whether the faces follow the soft policy (back faces first when the setting asks for it);
-     *             otherwise the draw keeps the culling of the model, as the live path does
-     */
-    private Replay replayOf(ModelInstance model, MatrixStack stack, boolean soft)
-    {
-        boolean backfaces = BBSSettings.softTransparencyBackfaces == null || BBSSettings.softTransparencyBackfaces.get();
-        SoftFaceMode faces = soft ? SoftFacePolicy.decide(BBSRendering.isIrisShadersEnabled(), backfaces, model.culling) : null;
-        boolean flip = SoftFaceReplay.flipsWinding(RenderSystem.getModelViewMatrix(), stack.peek().getPositionMatrix());
-
-        return new Replay(SoftTextureState.capture(), faces, flip, model.culling);
-    }
-
-    /** What the live path had set when it would have drawn: textures, faces, lightmap and overlay. */
-    private record Replay(SoftTextureState textures, SoftFaceMode faces, boolean flipWinding, boolean modelCulling)
-    {
-        private void run(MeshDraw mesh)
-        {
-            this.prepare();
-
-            /* Only the geometry is drawn once per face pass; the colour effects around it run once. */
-            if (this.faces == null)
-            {
-                mesh.wrap((geometry) -> () -> SoftFaceReplay.runPlain(this.modelCulling, geometry)).run();
-            }
-            else
-            {
-                mesh.wrap((geometry) -> () -> SoftFaceReplay.run(this.faces, this.flipWinding, geometry)).run();
-            }
-        }
-
-        /** The depth-only stamp: no colour, one-sided. */
-        private void runStamp(Runnable mesh)
-        {
-            this.prepare();
-
-            RenderSystem.colorMask(false, false, false, false);
-
-            try
-            {
-                SoftFaceReplay.run(SoftFaceMode.ONE_SIDED, this.flipWinding, mesh);
-            }
-            finally
-            {
-                RenderSystem.colorMask(true, true, true, true);
-            }
-        }
-
-        private void prepare()
-        {
-            this.textures.apply();
-
-            MinecraftClient.getInstance().gameRenderer.getLightmapTextureManager().enable();
-            MinecraftClient.getInstance().gameRenderer.getOverlayTexture().setupOverlayColor();
-        }
     }
 }

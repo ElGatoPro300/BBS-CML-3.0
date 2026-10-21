@@ -1,6 +1,6 @@
 # Soft transparency for BOBJ (emoticon) models — blueprint
 
-> **Status:** **B0 ✅ (read-only, section 8); B1–B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
+> **Status:** **B0 ✅ (read-only, section 8), B1 ✅ (section 9, in-game verification pending); B2–B4 pending.** Phases **B0–B4**. Written on `master`; to be ported to the other branches when needed.
 > Related: [soft-transparency-iris-improvements-blueprint.md](soft-transparency-iris-improvements-blueprint.md) (queue, gate, flush), [how-to-soft-transparency.md](how-to-soft-transparency.md), [procedural-poses-and-soft-armor-blueprint.md](procedural-poses-and-soft-armor-blueprint.md) (limb pieces, armor), [draw-order-modifier-blueprint.md](draw-order-modifier-blueprint.md).
 
 ## 1. Problem
@@ -43,8 +43,8 @@ One phase per request.
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **B0** | **Medium** | Read-only: is the BOBJ VAO per form; can the armature change between submit and flush; Iris attribute format for a per-vertex color; which models and loaders exist (`BOBJModelLoader`, emoticons `_simple`); the draw path of each (`ModelInstance#render`, `ModelFormDrawPipeline`). Fix D-B4 and the pose capture in this file. | The risks above are answered with the code. |
-| **B1** | **High** | (a) Pure refactor: move the private `Replay` record out of `ModelFormSoftDraw` into its own class so both draws share it (cubic output unchanged). (b) `BobjPoseSnapshot`. (c) `BobjSoftDraw`: whole-form BOBJ entry (D-B1) with the live draw skipped, the nearly-opaque rule, the face passes of D-B4 and the same gate; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it, sorts against Trail copies and armor, and two forms sharing one emoticon keep their own poses. |
+| **B0** ✅ | **Medium** | Read-only: is the BOBJ VAO per form; can the armature change between submit and flush; Iris attribute format for a per-vertex color; which models and loaders exist (`BOBJModelLoader`, emoticons `_simple`); the draw path of each (`ModelInstance#render`, `ModelFormDrawPipeline`). Fix D-B4 and the pose capture in this file. | The risks above are answered with the code. |
+| **B1** ✅ | **High** | (a) Pure refactor: move the private `Replay` record out of `ModelFormSoftDraw` into its own class so both draws share it (cubic output unchanged). (b) `BobjPoseSnapshot`. (c) `BobjSoftDraw`: whole-form BOBJ entry (D-B1) with the live draw skipped, the nearly-opaque rule, the face passes of D-B4 and the same gate; UI/picking/shadow unchanged. | A translucent emoticon no longer hides soft forms behind it, sorts against Trail copies and armor, and two forms sharing one emoticon keep their own poses. |
 | **B2** | **Medium** | Bone alpha without drawing yet: `BOBJBone` gets an alpha, `BOBJModel#applyPose` copies it from the pose (the existing TODO), `BOBJVertexAlpha` (domain) + `tools/check_bobj_soft.py`. | The check passes; no visible change. |
 | **B3** | **High** | Per-vertex alpha in `BOBJModelVAO` (a buffer on the `COLOR` attribute used only when some bone is translucent), classification with the minimum bone alpha, `armorAlpha` for BOBJ limbs, test with and without a shader pack. | One bone translucent, the rest opaque, smooth seams, nothing behind erased. |
 | **B4** | **Low** | Closure: checklist below, docs rows, translations if any string is added. | Checklist verified. |
@@ -84,3 +84,13 @@ Read-only phase; no code changed. What the code says:
 8. **Loader and variants.** `BOBJModelLoader` builds `BOBJModel(armature, compiledData, simple)` from the first mesh bound to the first armature (`id.startsWith("emoticons")` and `_simple` pick the simple VAO); emoticon animations come from `actions.bobj` and `emotes/*.bobj`. Models with several Blender objects are merged into one mesh, so the per-object split mentioned as an alternative would also need `loadMeshes`.
 
 **Consequence for the plan.** The inner order (old B2) needed no work, so the phases were regrouped: B1 is the form-level entry with the extraction and the snapshot, B2 the bone alpha data, B3 the per-vertex alpha in the VAO. Decisions D-B1 to D-B7 stand; D-B4 and the deferred pose paragraph were updated above.
+
+## 9. B1 implementation notes ✅
+
+- **`SoftReplay`** (package-private record, new file): the former private `Replay` of `ModelFormSoftDraw` and its factory `replayOf`, moved unchanged (`SoftReplay.of(model, stack, soft)`, `run`, `runStamp`). The cubic code only changed the name; `ModelFormSoftDraw` went from 463 to 410 lines.
+- **`BobjPoseSnapshot`** (new): captures, for every bone of the armature, the transform (copy), `orient`, `offset`, `visible` and the two flags; `during(draw)` applies it, runs the draw and restores what it found, like `ModelPoseSnapshot` does for cubic groups. The matrices and the skinned mesh are rebuilt inside `ModelInstance#render`, so nothing else is kept.
+- **`BobjSoftDraw`** (new): `submit(request, bobj)`. If the gate asks for post-composite (No shading under Iris) the form goes to that queue with the BBS shader program; otherwise, if it is soft (`SoftOpacityPolicy.isSoft`) it goes to the soft queue with the program of the live path. Key = `SoftFlatDraw.eyeDistanceSq` of the draw root; the spec is `SoftDrawSpec.forAlpha` (depth writes from 0.9 up, as the cubic whole-form entry); an opaque No shading form goes first (render depth -1, writes depth) so soft ones are drawn over it. The faces follow the soft policy through `SoftReplay` (back faces first when the setting asks for it). The gate is the same, so UI, picking, the shadow pass and flushes stay live.
+- **`ModelFormSoftDraw#submit`:** a `BOBJModel` is handed to `BobjSoftDraw` right after the limb list of the previous form is cleared; the cubic path is untouched.
+- **Verified:** compiles (`compileClientJava`), the soft opacity, No shading, shadow dither and soft armor checks pass. Not tested in game (no BOBJ-specific automated check exists in this phase; the pure alpha check comes with B2).
+- **To check in game (subset of the B4 list):** an emoticon at alpha 0.5 in front of and behind another soft form; two copies (Trail) or two forms of the same emoticon in different poses (the snapshot case); alpha 0.95 and 1 with No shading on; the form editor preview and picking unchanged; with and without a shader pack.
+- **Not done yet:** per-bone alpha (B2, B3); armor alpha for BOBJ limbs is still the form alpha.
