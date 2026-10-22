@@ -723,3 +723,21 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Symptom.** Dragging a Trail keyframe to tick 0 duplicated it and the key could not be left at tick 0; Shake did not do it.
 - **Probable cause (not reproduced in the interface).** `IModifierType#getDopeTrackParams` defaults to `getAnimatableParams`, which for the Trail and the Outline includes `enabled`, the package row. The same channel was built as the package row and as a child row, and the column sync (`ModifierKeyframeColumnSync`) treated `enabled` as its own child. Shake and Variables already override it.
 - **Fix.** `TrailModifierType` and `OutlineModifierType` override `getDopeTrackParams` without `enabled`. To confirm in game; if a duplicate remains, add a logger in `onModifierDopeKeyMovedCommitted`.
+
+## Plan: the Envelope control that most types ignore (E0, E1; planned, nothing implemented)
+
+**Finding (from reading the code, not yet seen in the interface).** `Modifier` carries an `envelope` value (0 to 1, default 1) and the shared inspector `UIModifierPanel` mounts an **Envelope** row for every modifier whose panel uses the common target chrome (`usesTargetChrome()`, true by default). Only the **Shake** reads it (`ModifierChannelOverlay`, `ShakePoseApplier`) and lists it as animatable. The **Trail** and the **Outline** show the row and ignore it: moving it changes nothing. The **Variables** panel overrides `usesTargetChrome()` to false, so it does not show the row (an earlier note listed it by mistake). The contract in `how-to-modifier.md` says every type must "honour `envelope`", but nothing says what a type that has no use for it does, and `ModifierTypeContractCheck` does not look at it.
+
+| # | Decision |
+|---|---|
+| D-E1 | **A control either does something or is not there.** A type declares whether it uses the envelope: `IModifierType#supportsEnvelope()`, default **false**; the Shake returns true. The panel mounts the Envelope row only for a type that supports it. The stored value stays in the data (default 1), so no film or form changes. |
+| D-E2 | **Consistency is checked.** `ModifierTypeContractCheck` fails when a type lists `envelope` as animatable without `supportsEnvelope()`, or the reverse. |
+| D-E3 | **Honouring it is a per-type choice, made later (E1) and never silent.** The natural readings are: Outline, the envelope scales the alpha of the style (`OutlineStyle#withOpacity`, which the copies already use); Trail, it scales the opacity of every copy (the same place `alpha` is multiplied). A type that adopts it sets `supportsEnvelope()` to true, adds `envelope` to its animatable params (keyable, rule target) and to `getDopeTrackParams()`, and documents what 0 means. |
+| D-E4 | **Compatibility of E1.** The Trail and the Outline had the control all along but ignored it, so a saved film may hold a value other than 1 that never did anything. E1 must say so in its notes and look for non-default values in the data before it makes them take effect (or reset them in the migration). |
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **E0** | **Low** | `IModifierType#supportsEnvelope()` (default false, Shake true) with its javadoc; `UIModifierPanel` mounts `envelopeRow` only when the type supports it (the `remountFilterChrome` code that places the scope row after it keeps working without the row); the check of D-E2; contract item and checklist line in `how-to-modifier.md`. | The check passes and `compileClientJava` builds; in game the Trail and Outline inspectors show no Envelope row and the Shake still does. |
+| **E1** | **Medium, per type** | Optional. Honour the envelope in the Outline and/or the Trail as in D-E3, with the compatibility look of D-E4, strings reused from the existing Envelope label, and a pure check (envelope 0 draws nothing, 0.5 halves the alpha, 1 changes nothing). | Moving the Envelope changes the outline or the copies, keyed and driven by a rule like the other parameters. |
+
+**Order of work.** E0 first: it is small, touches no saved data and removes a control that lies. E1 only if the product wants a universal strength control on those types; if not, the Envelope stays a Shake-only feature.
