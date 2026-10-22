@@ -76,6 +76,7 @@ Copy this block into your proposal and fill it in:
 - **Animatable types:** float/int channels; boolean params (hold keyframes) if any
 - **Stack behavior:** What it reads/writes in ModifierContext; order-sensitive pairs (e.g. vs Array)
 - **Instance-aware:** yes/no — if yes, how instance index affects evaluation
+- **Order:** what the modifier does when it is evaluated **before** and **after** a generator (a Trail): the time each side is evaluated at, the frame each side is applied in, and every path that does not walk the ordered stack (see *Decide the order when you design the modifier*)
 - **Rules and variables:** which of its animatable parameters make sense to drive from a Variables rule (every id of `getAnimatableParams()` is a rule target with no declaration), which **instance variables** it should declare (writable per-instance values, only for generators) and which **context variables** (read-only facts), what a rule cannot reach (a color is four float channels, a packed color needs a declared variable), and how a Limb scope reads its set (through `ModifierTargetWeights#resolve`, or rules and keyed per-limb weights are ignored)
 - **Technical risks:** rendering (Iris), performance, export, multiplayer sync, etc.
 - **Blocked on:** (API gaps, ModifierContext fields, renderer hooks — or "none")
@@ -326,6 +327,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Each capability method respects `enabled`, `muted`, `envelope` and `ModifierTargetFilter`.
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
+- [ ] Order decided: time and frame before and after a generator, and no path that ignores the order (or the gap is listed in the notes).
 - [ ] No forbidden imports in domain.
 
 ### Client
@@ -399,11 +401,50 @@ Use as **starting labels**; revise when implementation proves otherwise.
 
 ## Modifiers and generators: what each side of a Trail sees
 
-A Trail splits the stack. Both sides reach every copy; the order decides *when* and *where*:
+**Words.** "Before the Trail" and "after the Trail" mean the **evaluation order**: the first modifier evaluated is the lowest row of
+the stack panel and the last one is the highest, so a modifier *after* the Trail is in a higher row. ("Above" and "below" are
+avoided because they read the other way round from the panel.)
 
-- **Above the Trail** (the source): evaluated at the **time of each copy** and applied **inside the copy**, so a Shake there moves each copy along its own axes.
-- **Below the Trail** (the result): evaluated at the **current tick** (unless the Trail asks for "later modifiers use the copy's time") and, for a Form-scope pose modifier, applied to the **group**, outside the rotation and scale of each copy (`TrailPhases`, `CopyRenderer#applyGroupPose`). Limb and body-part Shake keeps the frame of its limb.
-- An Outline reaches the copies from either side; only its time differs.
+A Trail splits the stack. Both sides reach every copy; the order decides *when* and *where*, as in Blender, where a modifier after an
+Array acts on the whole generated result (every copy) and one before it is part of what is copied:
+
+| | Before the Trail (the source) | After the Trail (the result) |
+|---|---|---|
+| **Time** | the **time of each copy** | the **current tick** (unless the Trail asks for "later modifiers use the copy's time") |
+| **Frame** | inside the copy: it turns and scales with it | the **group**: outside the rotation and scale of each copy |
+| **Look** | each copy carries its own moment (a Shake moves each copy on its own) | the original and every copy get the **same** value (a Shake moves them in unison) |
+
+**What is implemented.**
+
+| Modifier / path | Time per side | Frame / sameness per side |
+|---|---|---|
+| Any modifier (`TrailTiming#modifierTicks`) | ✅ | |
+| Shake, Form scope (root transform) | ✅ | ✅ group frame (`TrailPhases`, `CopyRenderer#applyGroupPose`) |
+| Shake, Limb scope and Replay pose bindings | ✅ | ❌ baked into the copies with the tick of the recording (planned: G2 of [the Trail blueprint](modifiers-instances-variables-trail-blueprint.md)) |
+| Shake, Replay form-value bindings and entity channels | ❌ one tick for every modifier | ❌ (planned: G3) |
+| Outline | ✅ | not applicable (no matrices); it reaches the copies from either side, only its time differs |
+| Shake, body-part transform | ✅ | not applicable to the group (it is local to the part) |
+
+## Decide the order when you design the modifier
+
+A modifier is order-sensitive the moment it can sit next to a generator (the Trail today, an Array later), and the order is part of its
+contract. **Before writing code**, answer these in the proposal (the "Order" line of the checklist):
+
+1. **What does it do before and after a generator?** Write both stacks (`[Mine, Trail]` and `[Trail, Mine]`, in evaluation order) and
+   what the user sees in each. If both look the same, say why.
+2. **Which time does each side use?** The walks take the tick of each modifier from `ModifierPlaybackFrame#getModifierTicks`
+   (`TrailTiming`); a modifier that reads the tick of the frame instead ignores the order. Do not read the time of the copy from
+   anywhere else.
+3. **Which frame does each side use?** If it writes a matrix or a pose, decide whether the result side acts on the group (the
+   Blender reading) or stays local, and how: a Form transform goes through `ModifierPosePlayback` with the `TrailPhases` filter and
+   `CopyRenderer#applyGroupPose`.
+4. **Is there a path that does not walk the ordered stack?** A copy reads **baked** poses (the original records them after the pose
+   modifiers), and some overlays write straight into form values or into the entity (Replay form-value bindings and entity
+   channels) with one tick. Anything recorded or written outside the walk ignores the order: either route it through the walk with
+   the filter, or list the gap in the notes and the blueprint. This is the usual place for an order bug.
+5. **How do two modifiers of its own type compose?** (Same question as in *Decide the variables*, item 5.)
+6. **Test both orders.** A pure check that the result side is what the order says (as `TrailPhasesCheck`), and in game the two
+   stacks with the Trail in "freeze", time and distance spacing, playing from the start and after pausing.
 
 ## Decide the variables when you design the modifier
 
@@ -463,3 +504,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Migration pattern: how a form property becomes a modifier (Outline as the reference) |
 | 2026-10-22 | Design step: decide the variables a rule could want (parameters, instance and context variables, limb set) |
 | 2026-10-22 | What each side of a Trail sees (time and frame) |
+| 2026-10-22 | Order: "before / after the Trail" wording, what is implemented per path, and the design step "Decide the order" |
