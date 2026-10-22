@@ -930,12 +930,8 @@ public final class ModifierKeyframeSheetBuilder
 
         List<String> dope = type.getDopeTrackParams();
 
-        if (dope != null && !dope.isEmpty())
-        {
-            return dope;
-        }
-
-        return type.getAnimatableParams() == null ? List.of() : type.getAnimatableParams();
+        /* An empty list is a decision (Variables has no child rows); falling back to the animatable params would add "enabled" as a child of its own package row */
+        return dope == null ? List.of() : dope;
     }
 
     @SuppressWarnings({"rawtypes", "unchecked"})

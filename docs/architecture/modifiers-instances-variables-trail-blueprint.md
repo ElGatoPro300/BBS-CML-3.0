@@ -756,3 +756,31 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - Behavior to know: an envelope of 0 makes the Trail inactive, like disabling it, so the recorded baked history is dropped and the copies start again when the envelope rises; use a small value to keep them. The envelope does not fade through the enabled transition curves.
 - Compatibility (D-E4): the stored envelope of a Trail was never read, so a saved Trail with a value other than 1 now takes effect. Not migrated.
 - `tools/check_trail_factors.py` / `TrailFactorsCheck.java`: full strength by default, the envelope scales, 0 leaves no copy, the eye button and a disabled Trail still win, and a keyed envelope reads its keys. Passes with the other checks; `compileClientJava` builds. **Not verified in game.**
+
+## Fix: the Variables modifier showed a child "Enabled" track
+
+- **Symptom.** The Variables track had a child row "Enabled" whose keyframes could not be selected.
+- **Cause.** `VariablesModifierType#getDopeTrackParams` is empty on purpose (its rows are the declared variables), but `ModifierKeyframeSheetBuilder#dopeTrackParams` fell back to the animatable params when the list was empty, and for Variables that is `["enabled"]`: the package row built a second time as a child. The Trail and Outline fix and `ModifierTypeContractCheck` did not see it because they look at `getDopeTrackParams` itself.
+- **Fix.** The builder uses the list as the type gives it (an empty list is a decision). No other caller had the fallback.
+
+## Plan: the Value field of a rule adapted to the type of its target (T0, T1; planned, nothing implemented)
+
+**Where it stands (read in the code).** `ModifierRuleTargets#typeOf` returns BOOL, INT or FLOAT for a parameter and `null` for anything else, so only those parameters are rule targets (plus the SET target of a Limb scope). `ExposedVariable.ValueType` and `ModifierOverrides#apply` already know COLOR (a packed ARGB as a long) and ENUM (an option index with the option count), but no parameter reaches them yet: the Outline keeps its color as four float channels for that reason (D-V3 of the Outline blueprint). `UIVariableRuleBlock` builds the value of every mode with `number(...)` (a float trackpad: modes Every N, Even / odd, Range, the From / To of Curve, Min / Max of Random) or a formula textbox (the default mode), whatever the type of the target. A boolean works by typing 0 or 1, an integer is typed as a float, and an enum or a color would have no sensible input at all. `VariableRule#value` is a `ValueFloat`, which cannot hold a packed ARGB exactly (a float has 24 bits of mantissa).
+
+| # | Decision |
+|---|---|
+| D-T1 | **The input follows the type of the target.** BOOL: a toggle (stored as 0 or 1). INT: an integer trackpad. FLOAT: the trackpad it has now. ENUM: a dropdown with the labels of the options (stored as the index). COLOR: a color picker (stored as a packed ARGB). |
+| D-T2 | **A separate stored field for a color.** `VariableRule` gets `color_value` (an int, default opaque white); `value` stays the float it is, so every saved rule reads as before. The evaluator writes it through the COLOR path of `ModifierOverrides` (`resolveColor` already reads it). |
+| D-T3 | **Modes only where they make sense.** Every N, Even / odd and Range apply to every type (they pick a value for some copies). **Curve** and **Random** apply to FLOAT and INT only (a curve between two colors would be a channel-wise blend: left for a later step). **Pattern** keeps reading numbers: for BOOL (0 / 1) and ENUM (an index) it works as it is, for COLOR it is not offered. The formula mode stays numeric (nonzero is true for a BOOL, the result is rounded and clamped to the options for an ENUM); for a COLOR it is not offered, because one number cannot say a color: a type whose color should be driven by formulas exposes channels (`color_r`, `color_g`, `color_b`, `color_a`, as the Outline does). |
+| D-T4 | **Enum and color targets appear only when a type declares them.** `typeOf` learns to recognise a parameter value that is an enum (with its options) or a color; the type or the value says which, through one small description (`ModifierParamKind`), not through the type of the field alone. Nothing in the built-in types is an enum or a color today, so this part is built and checked, and its UI is verified in game with the first modifier that has such a parameter. |
+| D-T5 | **Text.** The labels reuse the existing Value / On / Off strings where there are some; any new label is added in every language in the same change (the localization rule), and enum options use the labels the type already has for its panel. |
+| D-T6 | **Compatibility.** Rules saved before keep their fields and values; changing the target of a rule to another type keeps what is stored and shows it through the new input (a float 2.5 on a toggle reads as on). |
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **T0** | **Low** | Domain: `ModifierParamKind` (what a parameter is: float, int, bool, enum with options, color), `ModifierRuleTargets#typeOf` and the target record carry it; `VariableRule#color_value`; the evaluator writes a color and an enum index; a pure check with a fixture modifier that has an enum and a color parameter (the rule sets them for the chosen copies, a toggle value of 1 is on, an index is clamped, an old saved rule reads the same). | The check passes and `compileClientJava` builds; no UI change. |
+| **T1** | **Medium** | `UIVariableRuleBlock`: one value editor per type (a small factory: toggle, integer, float, dropdown, color picker) used by the modes of D-T3, the modes a type does not support are not offered, strings. | A rule on a boolean parameter shows a toggle, on an integer an integer field, and the formula mode still works; the enum and color inputs are checked with the first type that has such a parameter. |
+
+**Order of work.** BOOL and INT are real today (the toggle and the integer field are the visible gain), so T1 can ship with them first; the ENUM and COLOR inputs ride on T0 and wait for a type that needs them rather than being built blind.
+
+**Verification (in game).** A rule on the Shake `enabled` shows a toggle and the `mod(var.index, N) == 0` formula keeps working; a rule on an integer parameter shows an integer field; old rules and films open unchanged.
