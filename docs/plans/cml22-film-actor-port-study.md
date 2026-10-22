@@ -202,6 +202,30 @@ Each phase is one request; verify in game, then commit (project rule: one phase 
 | **P9** | **Stub fixes:** D7, G1–G3 | Low |
 | **P10** | First-person item use (H) — optional | Medium |
 
+### 6.1 Revised effort (reasoning level) per phase
+
+Rationale: the code already exists and is proven in 2.2, so most phases are *transcription + wiring*, not design. The only real
+reasoning cost is where 3.0's **server-authoritative actor** differs from the 2.2 dual-sync pipeline: there the 2.2 code cannot be
+pasted and a mapping decision is needed. "Effort" is the recommended model reasoning level for that phase (the *Risk* column above
+is about regressions, not thinking).
+
+| Phase | Original | Revised effort | Why it can be lowered / why not |
+|---|---|---|---|
+| P0 | Low | **Low** | Pure checklist; mostly reading and in-game testing by the developer |
+| P1 | Low | **Low** | Copy `isCameraRelative()` + panel toggle logic; one string (22 languages) |
+| P2 | Low–Medium | **Low** | Mechanical: register keys, UI rows, copy the 19 existing translations and review them. The cost is volume, not reasoning |
+| P3 | Medium | **Low–Medium** | A1, A2, A8, A10, A11 are self-contained code in `UIFilmController` that maps 1:1 onto `FilmActorControl`; `MouseAccessor`/`Window.centerCursor` are copy-and-compile. Only A1 (neutral player vs `copy`) needs a short look at `FilmActorControl#toggleControl` |
+| P4 | Medium | **Medium → Low-Medium** | A6/A7/A3 are large but copyable; the part that needs thinking is A9 (animation velocity hint) because 3.0 samples limbs on the server. Split A9 out and treat it separately |
+| P5 | High | **Medium** (was High) | Settings and logic exist in 2.2 (`pauseNaturalAnimations`, limb phase). Lowered because 3.0 keeps the playhead on the client side in `FilmEditorController` (it already runs a pausing loop) so the hook is smaller. Still needs one design decision: who owns the limb phase, client or server sampler |
+| P6 | High | **Medium** (was High) | Adding `PUPPET`/`SYNC` enum values and handlers is mechanical once Decision 3 is approved; reasoning only for reconciling with `ActorPlaybackState` |
+| P7 | High | **Medium–High** | Stays highest: death/revival and `sync_death_timeline` interact with 3.0's own death model (`ACTOR_REPLAYS.md`). P0 may delete half of it. Split into E1/E2/E5 (**Low–Medium**, new settings and tracks) and E3/E4 (**High**) |
+| P8 | Medium | **Low–Medium** | `ReplayKeyframes` recording logic is domain code, portable with its own checks |
+| P9 | Low | **Low** | Small self-contained fixes |
+| P10 | Medium | **Medium** | Optional; unchanged |
+
+Net effect: only E3/E4 (death sync) and the P5 ownership decision still need high reasoning; everything else can run at low or
+medium. Suggested execution order for cheapest-first value: P0 → P1 → P2 → P3 → P9 → P8 → P4 → P5 → P6 → P7.
+
 ## 7. Decisions needed from the developer
 
 1. **Strategy:** adapt each behavior onto 3.0's server-authoritative actors (recommended), or re-introduce 2.2's dual-sync pipeline
