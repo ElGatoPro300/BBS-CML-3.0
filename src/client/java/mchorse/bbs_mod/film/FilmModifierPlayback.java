@@ -123,11 +123,17 @@ public final class FilmModifierPlayback
         return overlayEntityChannel(trackId, base, replay, tick, null, null);
     }
 
+    public static float overlayEntityChannel(String trackId, float base, Replay replay, float tick, Map<Modifier, Float> ticks, ModifierStack formModifiers)
+    {
+        return overlayEntityChannel(trackId, base, replay, tick, ticks, formModifiers, InstanceContext.ROOT);
+    }
+
     /**
      * @param ticks         the tick of each modifier of a Trail copy ({@code null}: all at {@code tick})
      * @param formModifiers the stack the ticks are keyed by (the entity form's); {@code null}: the source form's
+     * @param instance      the instance of the Trail copy the Variables rules are evaluated for (the root for the original)
      */
-    public static float overlayEntityChannel(String trackId, float base, Replay replay, float tick, Map<Modifier, Float> ticks, ModifierStack formModifiers)
+    public static float overlayEntityChannel(String trackId, float base, Replay replay, float tick, Map<Modifier, Float> ticks, ModifierStack formModifiers, InstanceContext instance)
     {
         if (replay == null)
         {
@@ -149,7 +155,8 @@ public final class FilmModifierPlayback
             tick,
             formModifiers,
             replay.contextModifiers,
-            ticks
+            ticks,
+            instance
         );
     }
 
@@ -173,10 +180,12 @@ public final class FilmModifierPlayback
         Form entityForm = entity.getForm();
         Map<Modifier, Float> ticks = entityForm == null ? null : entityForm.modifierPlayback.getModifierTicks();
         ModifierStack stack = ticks == null ? null : entityForm.modifiers;
+        /* ... and the Variables rules see the copy: its index and count, and the present time */
+        InstanceContext instance = entityForm == null ? InstanceContext.ROOT : entityForm.modifierPlayback.getInstance();
 
-        double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack);
-        double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack);
-        double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick, ticks, stack);
+        double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+        double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+        double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
 
         entity.setPosition(x, y, z);
         entity.setPrevX(x);
@@ -184,16 +193,16 @@ public final class FilmModifierPlayback
         entity.setPrevZ(z);
 
         float yaw = overlayEntityChannel(
-            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack
+            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
         );
         float pitch = overlayEntityChannel(
-            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick, ticks, stack
+            "pitch", replay.keyframes.pitch.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
         );
         float headYaw = overlayEntityChannel(
-            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack
+            "headYaw", replay.keyframes.headYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
         );
         float bodyYaw = overlayEntityChannel(
-            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack
+            "bodyYaw", replay.keyframes.bodyYaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
         );
 
         entity.setYaw(yaw);
