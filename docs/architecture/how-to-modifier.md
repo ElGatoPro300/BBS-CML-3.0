@@ -386,6 +386,9 @@ Use as **starting labels**; revise when implementation proves otherwise.
 * Raw fields without `Value` for persistent modifier parameters.
 * New modifier that duplicates a **clip** or **form property** without stack benefit.
 * Skipping feasibility tier — surprises maintainers at review time.
+* Writing the state of the engine (the position or angles of an entity) every frame **whether or not the modifier acts**: it freezes the
+  animations that read that movement (walking) and overwrites whoever else drives it (the player controlling an actor). Write only what
+  the modifier is bound to, and nothing when it is bound to nothing (see the fix "replays stopped walking" in the Trail blueprint).
 
 ---
 

@@ -129,6 +129,14 @@ public class FilmEditorController extends BaseFilmController
     }
 
     @Override
+    protected boolean replayDrivesEntity(IEntity entity)
+    {
+        /* The same rule as the keyframes of the replay: the controlled actor follows the player, unless it is being recorded */
+        return entity != this.controller.getControlled()
+            || (this.controller.isRecording() && this.controller.getRecordingCountdown() <= 0 && this.controller.getRecordingGroups() != null);
+    }
+
+    @Override
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)
     {
         return super.canUpdate(i, replay, entity, updateMode)

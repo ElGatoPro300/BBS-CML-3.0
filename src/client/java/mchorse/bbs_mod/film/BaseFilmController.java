@@ -64,6 +64,7 @@ import io.netty.util.collection.IntObjectMap;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 public abstract class BaseFilmController
 {
@@ -561,8 +562,12 @@ public abstract class BaseFilmController
 
             replay.properties.applyProperties(form1, propertyTick);
             FilmModifierPlayback.apply(form1, replay, propertyTick);
-            /* Replay entity-channel Shake at the same fractional tick as Form/Limb. */
-            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, propertyTick);
+
+            /* Replay entity-channel Shake at the same fractional tick as Form/Limb, and only for the tracks it is bound to: writing the
+             * transform of every entity here froze its walking animation and overwrote the actor the player controls. */
+            Set<String> tracks = this.replayDrivesEntity(entity) ? FilmModifierPlayback.entityTransformTracks(replay) : Set.of();
+
+            FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, propertyTick, tracks);
 
             if (actors != null)
             {
@@ -578,7 +583,11 @@ public abstract class BaseFilmController
 
                         replay.properties.applyProperties(form, propertyTick);
                         FilmModifierPlayback.apply(form, replay, propertyTick);
-                        this.syncActorAngles(actor, replay, propertyTick);
+
+                        if (this.replayDrivesEntity(entity) && FilmModifierPlayback.touchesAngles(tracks))
+                        {
+                            this.syncActorAngles(actor, replay, propertyTick);
+                        }
                     }
                     else if (anEntity instanceof PlayerEntity player)
                     {
@@ -712,6 +721,12 @@ public abstract class BaseFilmController
         }
 
         return null;
+    }
+
+    /** Whether the keyframes of the replay (and the modifiers over them) decide the transform of the entity, or the player does. */
+    protected boolean replayDrivesEntity(IEntity entity)
+    {
+        return true;
     }
 
     protected boolean canUpdate(int i, Replay replay, IEntity entity, UpdateMode updateMode)

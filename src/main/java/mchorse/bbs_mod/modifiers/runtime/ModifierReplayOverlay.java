@@ -31,6 +31,7 @@ import mchorse.bbs_mod.utils.pose.Pose;
 import mchorse.bbs_mod.utils.pose.PoseTransform;
 
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -63,8 +64,44 @@ public final class ModifierReplayOverlay
 
     private static final String[] POSE_LEAVES = {"pose", "pose_overlay"};
 
+    /** The tracks of the entity transform that a Replay modifier may move (the rest of the entity belongs to the engine or to the player). */
+    private static final Set<String> TRANSFORM_TRACKS = Set.of("x", "y", "z", "yaw", "pitch", "headYaw", "bodyYaw");
+
     private ModifierReplayOverlay()
     {
+    }
+
+    /**
+     * The transform tracks of the entity (position and angles) that an active Replay modifier is bound to. Empty when none is: then
+     * nothing should write the transform of the entity, which is left to the keyframes of the film, the engine (walking animations) or
+     * the player (actor control).
+     */
+    public static Set<String> entityTransformTracks(ModifierStack formModifiers, ModifierStack contextModifiers)
+    {
+        Set<String> tracks = new HashSet<>();
+
+        if (!ModifiersFeatures.isEnabled())
+        {
+            return tracks;
+        }
+
+        for (Modifier modifier : ModifierEvaluationOrder.merge(formModifiers, contextModifiers))
+        {
+            if (!(modifier instanceof ShakeModifier shake) || shake.muted.get())
+            {
+                continue;
+            }
+
+            for (ModifierReplayBinding binding : shake.replayBindings.getAllTyped())
+            {
+                if (binding.getKind() == ModifierReplayBindingKind.NUMERIC_TRACK && TRANSFORM_TRACKS.contains(binding.targetPath.get()))
+                {
+                    tracks.add(binding.targetPath.get());
+                }
+            }
+        }
+
+        return tracks;
     }
 
     /**

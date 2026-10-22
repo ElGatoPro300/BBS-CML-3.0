@@ -153,6 +153,18 @@ public class ReplayOrderCheck
         check(Math.abs(rootBody) > 1.0E-4F && copyBody == 0F, "a rule over var.index or var.tick stops the body yaw shake of a copy and not the original's");
         check(copyPosition == 0F, "as it does for any other track");
 
+        /* Which tracks of the entity a film modifier is bound to: none means nothing may write the transform of the entity */
+        check(ModifierReplayOverlay.entityTransformTracks(stackOf().modifiers, null).isEmpty(), "no modifier, no entity track");
+        check(ModifierReplayOverlay.entityTransformTracks(stackOf(replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting")).modifiers, null).isEmpty(), "a form value binding does not touch the transform of the entity");
+        check(ModifierReplayOverlay.entityTransformTracks(stackOf(replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "fall")).modifiers, null).isEmpty(), "a track that is not a position or an angle is left alone too");
+        check(ModifierReplayOverlay.entityTransformTracks(stackOf(replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw"), replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "x")).modifiers, null).equals(java.util.Set.of("bodyYaw", "x")), "the tracks a Replay Shake is bound to are the ones written");
+
+        ShakeModifier silenced = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "z");
+
+        silenced.muted.set(true);
+
+        check(ModifierReplayOverlay.entityTransformTracks(stackOf(silenced).modifiers, null).isEmpty(), "a muted Shake binds nothing");
+
         /* A form value, through the frame of the form */
         ShakeModifier valueBefore = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");
         ShakeModifier valueAfter = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");

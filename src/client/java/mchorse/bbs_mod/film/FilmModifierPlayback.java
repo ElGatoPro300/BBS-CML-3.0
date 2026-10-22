@@ -15,6 +15,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailCopies;
 
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * FILM_REPLAY entry: arms the form's {@link Form#modifierPlayback} for this
@@ -172,8 +173,43 @@ public final class FilmModifierPlayback
      */
     public static void applyEntityTransformOverlays(IEntity entity, Replay replay, float tick)
     {
+        applyEntityTransformOverlays(entity, replay, tick, null);
+    }
+
+    /** Whether any of the tracks is an angle of the entity. */
+    public static boolean touchesAngles(Set<String> tracks)
+    {
+        return tracks.contains("yaw") || tracks.contains("pitch") || tracks.contains("headYaw") || tracks.contains("bodyYaw");
+    }
+
+    /** The transform tracks of the entity a Replay modifier of this replay is bound to (see {@link ModifierReplayOverlay#entityTransformTracks}). */
+    public static Set<String> entityTransformTracks(Replay replay)
+    {
+        Form source = replay == null ? null : replay.form.get();
+
+        return replay == null ? Set.of() : ModifierReplayOverlay.entityTransformTracks(source == null ? null : source.modifiers, replay.contextModifiers);
+    }
+
+    /**
+     * @param only the tracks to write ({@code null}: all of them, as a Trail copy needs). A track not in the set is left alone, so the
+     *             walking animation, which reads the movement of the entity, and the player who controls an actor keep working
+     */
+    public static void applyEntityTransformOverlays(IEntity entity, Replay replay, float tick, Set<String> only)
+    {
         if (entity == null || replay == null)
         {
+            return;
+        }
+
+        if (only != null && only.isEmpty())
+        {
+            Form idle = entity.getForm();
+
+            if (idle != null)
+            {
+                idle.modifierPlayback.setReplayAngleOffsets(EntityAngleOffsets.NONE);
+            }
+
             return;
         }
 
@@ -197,27 +233,45 @@ public final class FilmModifierPlayback
             entityForm.modifierPlayback.setReplayAngleOffsets(new EntityAngleOffsets(bodyYaw - keyedBodyYaw, headYaw - keyedHeadYaw, pitch - keyedPitch));
         }
 
-        double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
-        double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
-        double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+        if (only == null || only.contains("x") || only.contains("y") || only.contains("z"))
+        {
+            double x = overlayEntityChannel("x", replay.keyframes.x.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+            double y = overlayEntityChannel("y", replay.keyframes.y.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
+            double z = overlayEntityChannel("z", replay.keyframes.z.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance);
 
-        entity.setPosition(x, y, z);
-        entity.setPrevX(x);
-        entity.setPrevY(y);
-        entity.setPrevZ(z);
+            entity.setPosition(x, y, z);
+            entity.setPrevX(x);
+            entity.setPrevY(y);
+            entity.setPrevZ(z);
+        }
 
-        float yaw = overlayEntityChannel(
-            "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
-        );
+        if (only == null || only.contains("yaw"))
+        {
+            float yaw = overlayEntityChannel(
+                "yaw", replay.keyframes.yaw.interpolate(tick).floatValue(), replay, tick, ticks, stack, instance
+            );
 
-        entity.setYaw(yaw);
-        entity.setPitch(pitch);
-        entity.setHeadYaw(headYaw);
-        entity.setBodyYaw(bodyYaw);
-        entity.setPrevYaw(yaw);
-        entity.setPrevPitch(pitch);
-        entity.setPrevHeadYaw(headYaw);
-        entity.setPrevBodyYaw(bodyYaw);
+            entity.setYaw(yaw);
+            entity.setPrevYaw(yaw);
+        }
+
+        if (only == null || only.contains("pitch"))
+        {
+            entity.setPitch(pitch);
+            entity.setPrevPitch(pitch);
+        }
+
+        if (only == null || only.contains("headYaw"))
+        {
+            entity.setHeadYaw(headYaw);
+            entity.setPrevHeadYaw(headYaw);
+        }
+
+        if (only == null || only.contains("bodyYaw"))
+        {
+            entity.setBodyYaw(bodyYaw);
+            entity.setPrevBodyYaw(bodyYaw);
+        }
     }
 
     private static ModifierStack resolveFormModifiers(IEntity entity, Replay replay)
