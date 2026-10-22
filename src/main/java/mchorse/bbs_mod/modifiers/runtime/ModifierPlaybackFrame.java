@@ -31,6 +31,8 @@ public final class ModifierPlaybackFrame
     private Set<Modifier> resultSide;
     /* The modifiers after the Trail, for the pose path: kept out of the solved pose and applied on top of it, in the original and in every copy; reset by set / clear. */
     private Set<Modifier> poseResultSide;
+    /* The Replay offset of the body yaw applied to the entity this frame, in degrees: a bake records it, a copy corrects its head by the difference. */
+    private float replayBodyYawOffset;
     /* Trail copies: the instance whose rules apply to the modifiers; ROOT otherwise. */
     private InstanceContext instance = InstanceContext.ROOT;
     /* Cached between calls; revalidated against the tree shape, never serialized. */
@@ -56,6 +58,7 @@ public final class ModifierPlaybackFrame
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
+        this.replayBodyYawOffset = 0F;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -69,6 +72,7 @@ public final class ModifierPlaybackFrame
         this.modifierTicks = null;
         this.resultSide = null;
         this.poseResultSide = null;
+        this.replayBodyYawOffset = 0F;
         this.instance = InstanceContext.ROOT;
     }
 
@@ -98,6 +102,17 @@ public final class ModifierPlaybackFrame
     public Set<Modifier> getPoseResultSide()
     {
         return this.poseResultSide;
+    }
+
+    /** The Replay offset of the body yaw applied to the entity this frame (degrees); reset by {@link #set} and {@link #clear}. */
+    public void setReplayBodyYawOffset(float degrees)
+    {
+        this.replayBodyYawOffset = degrees;
+    }
+
+    public float getReplayBodyYawOffset()
+    {
+        return this.replayBodyYawOffset;
     }
 
     public void setInstance(InstanceContext instance)

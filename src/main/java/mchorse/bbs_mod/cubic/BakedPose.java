@@ -30,6 +30,8 @@ public final class BakedPose
     private final Quaternionf[] orient;
     private final Vector3f[] offset;
     private final Map<String, Integer> index = new HashMap<>();
+    /** The Replay offset of the body yaw the original had in the draw this was baked from, in degrees (0 when there was none). */
+    private float bodyYawOffset;
 
     private BakedPose(int size)
     {
@@ -53,7 +55,18 @@ public final class BakedPose
      */
     public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones)
     {
+        return capture(groups, bones, 0F);
+    }
+
+    /**
+     * @param bodyYawOffset the Replay offset of the body yaw the original had in this draw (degrees): the head of a model that turns it
+     *                      from {@code headYaw - bodyYaw} holds it, so a copy that has another offset has to correct the head
+     */
+    public static BakedPose capture(Collection<ModelGroup> groups, Collection<BOBJBone> bones, float bodyYawOffset)
+    {
         BakedPose pose = new BakedPose(groups.size() + bones.size());
+
+        pose.bodyYawOffset = bodyYawOffset;
         int i = 0;
 
         for (ModelGroup group : groups)
@@ -88,6 +101,11 @@ public final class BakedPose
     public int size()
     {
         return this.ids.length;
+    }
+
+    public float bodyYawOffset()
+    {
+        return this.bodyYawOffset;
     }
 
     /**
@@ -207,6 +225,8 @@ public final class BakedPose
 
         BakedPose pose = new BakedPose(a.ids.length);
         float x = (float) t;
+
+        pose.bodyYawOffset = a.bodyYawOffset + (b.bodyYawOffset - a.bodyYawOffset) * x;
 
         for (int i = 0; i < a.ids.length; i++)
         {

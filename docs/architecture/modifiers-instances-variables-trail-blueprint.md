@@ -877,7 +877,7 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Fix.** `BAKE_COUPLED_TRACKS` are evaluated exactly as the original did: time the copy shows, **root instance**, no per-modifier ticks (`ModifierReplayOverlay#resolveNumericTrackDelta`). `applyEntityTransformOverlays` computes the body yaw first, so the rules that remain prepared for the draw are the copy's. `ReplayOrderCheck` covers a rule over `var.index` and one over `var.tick` on a copy that lags 5 ticks: the body yaw equals the original's, while the position still sees the copy.
 - **Limit.** The body yaw of a copy cannot be driven per copy by a rule (an `index`-based rule changes nothing there); rules still work on the position and on every other target. The audit of the other tracks stays as in the table above: only `bodyYaw` reaches a copy through both the render matrix and the bake.
 
-## Plan: compensate the head so the rules can vary `bodyYaw` per copy (H0, H1; planned, nothing implemented)
+## Plan: compensate the head so the rules can vary `bodyYaw` per copy (H0 ✅, H1 planned)
 
 **Why the limit exists.** `BAKE_COUPLED_TRACKS` makes the `bodyYaw` of a copy repeat what the original had when its pose was baked (time the copy shows, root instance, no per-modifier ticks), because the head of the baked pose already holds `headYaw - bodyYaw` with that body shake in it. The price: a Variables rule can never tell the copies apart on that track (`var.index` is 0 there, so `var.index != 0` is never true and `var.index != 1` is true for everything), which is what the first real use of it ran into.
 
@@ -892,7 +892,14 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **H0** | **Low** | Domain, no render change: `BakedPose#bodyYawOffset` (captured and read back, default 0), the frame field for the offset, `HeadYawCompensation` (pure: the turn of D-H2 on a `RigBone`, Euler and `orient` cases, degrees and radians rigs) and its check with `ModelGroup` and `BOBJBone`. | The check passes and `compileClientJava` builds. |
+| **H0** ✅ | **Low** | Domain, no render change: `BakedPose#bodyYawOffset` (captured and read back, default 0), the frame field for the offset, `HeadYawCompensation` (pure: the turn of D-H2 on a `RigBone`, Euler and `orient` cases, degrees and radians rigs) and its check with `ModelGroup` and `BOBJBone`. | The check passes and `compileClientJava` builds. |
 | **H1** | **Medium** | Wiring: `applyEntityTransformOverlays` leaves the offset on the frame; the model and mob bake record it; `ModelFormWorldDraw` and the mob path apply D-H2 for copies; `IAnimator#drivesHeadFromYaw()`; remove `BAKE_COUPLED_TRACKS` and its special case in `resolveNumericTrackDelta`; update `ReplayOrderCheck`; docs. | In a film with a Trail, a Replay Shake on `bodyYaw` after the Trail and the rule `var.copy.time > 7 && var.index != 0` on its `enabled`: the original keeps shaking with the head still, the copies stop shaking when the condition holds, and while they shake they do it in unison with the head still. |
 
 **Verification (in game).** A biped model with the vanilla player animator and a mob form; the Shake on `bodyYaw` before and after the Trail; the rule over `var.index`; paused and playing; with and without IK on the head.
+
+### H0 implementation notes ✅
+
+- `BakedPose#bodyYawOffset()` (degrees, immutable once captured, 0 by default); `BakedPose.capture(groups, bones, bodyYawOffset)` records it and `blend` interpolates it.
+- `ModifierPlaybackFrame#replayBodyYawOffset` (session only, reset by `set` and `clear`): where the entity-channel overlay will leave the offset it applied, for the bake to record and for a copy to compare (H1).
+- `HeadYawCompensation#apply(RigBone head, degrees)` (zero-UI, in `cubic`): adds `degrees` to the `rotate.y` of the head (in the rig's unit through `fromDegrees()`), or turns the orientation in front of it when the bone holds one (IK) or its rotation is a quaternion. The sign (a larger body yaw adds to the head's `rotate.y`) comes from `VanillaPlayerAnimator#applyPart` (`-part.yaw`, with `part.yaw` built from `headYaw - bodyYaw`) and is to be confirmed in game in H1.
+- `tools/check_head_yaw.py` / `HeadYawCompensationCheck.java`: a cubic head, a head with an orientation, a BOBJ bone in radians, no difference or no head, and the offset kept and blended by `BakedPose`. Passes with the other seven checks; `compileClientJava` builds. No render change: nothing uses these yet (H1).
