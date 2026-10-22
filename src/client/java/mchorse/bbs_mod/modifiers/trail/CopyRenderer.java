@@ -96,7 +96,7 @@ public final class CopyRenderer
             if (ticks == null)
             {
                 /* The rules are evaluated once for this copy, then every modifier reads them. */
-                ModifierRuleHost.prepare(maps, context, copyTime, ordered, instance.context());
+                ModifierRuleHost.prepare(maps, context, (float) now, ordered, instance.context());
                 ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
             }
 

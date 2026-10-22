@@ -248,7 +248,7 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierRuleHost.prepare(
+        ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(form.modifiers, contextModifiers), form.modifierPlayback.getInstance()
         );
         applyFormOverlays(form, contextModifiers, context, maps, tick);

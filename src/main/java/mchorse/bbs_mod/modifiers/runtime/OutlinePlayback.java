@@ -56,7 +56,7 @@ public final class OutlinePlayback
         Map<Modifier, Float> ticks = form.modifierPlayback.getModifierTicks();
         OutlineTable table = new OutlineTable();
 
-        ModifierRuleHost.prepare(
+        ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers), form.modifierPlayback.getInstance()
         );
 

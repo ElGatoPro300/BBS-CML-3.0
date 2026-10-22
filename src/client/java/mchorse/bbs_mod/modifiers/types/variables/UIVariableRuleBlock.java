@@ -56,6 +56,8 @@ public class UIVariableRuleBlock extends UIElement
     private final UIElement fields = new UIElement();
     private UIButton opButton;
     private UIButton modeButton;
+    /* An Expression rule whose value is a plain number is shown as the input of its type until the user asks for the formula */
+    private boolean formulaShown;
 
     public UIVariableRuleBlock(
         VariableRule rule,
@@ -445,35 +447,12 @@ public class UIVariableRuleBlock extends UIElement
     /** The fixed value of a rule, as the input its target type needs: a toggle, an integer, a number, an option or a color. */
     private UIElement value()
     {
-        switch (this.targetType())
+        ValueType type = this.targetType();
+
+        switch (type)
         {
             case SET:
                 return new UIElement();
-            case BOOL:
-            {
-                UIToggle toggle = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get() != 0F, (b) ->
-                {
-                    this.markUndo.run();
-                    this.rule.value.set(b.getValue() ? 1F : 0F);
-                });
-
-                return toggle;
-            }
-            case INT:
-            {
-                UITrackpad trackpad = new UITrackpad((v) ->
-                {
-                    this.markUndo.run();
-                    this.rule.value.set(v.floatValue());
-                });
-
-                trackpad.integer();
-                trackpad.setValue(Math.round(this.rule.value.get()));
-
-                return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, trackpad);
-            }
-            case ENUM:
-                return this.optionPicker();
             case COLOR:
             {
                 UIColor color = new UIColor((c) ->
@@ -487,12 +466,92 @@ public class UIVariableRuleBlock extends UIElement
                 return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, color);
             }
             default:
-                return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue()));
+                return this.typed(type, this.rule.value.get(), (v) -> this.rule.value.set(v));
         }
     }
 
-    /** A button that opens the list of options of an enum target; the rule stores the index. */
-    private UIElement optionPicker()
+    /**
+     * The input of a number-like type: a toggle (0 or 1), an integer, an option of an enum (its index) or a number.
+     *
+     * @param write receives the value the user chose
+     */
+    private UIElement typed(ValueType type, float current, Consumer<Float> write)
+    {
+        switch (type)
+        {
+            case BOOL:
+                return new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, current != 0F, (b) ->
+                {
+                    this.markUndo.run();
+                    write.accept(b.getValue() ? 1F : 0F);
+                });
+            case INT:
+            {
+                UITrackpad trackpad = new UITrackpad((v) ->
+                {
+                    this.markUndo.run();
+                    write.accept(v.floatValue());
+                });
+
+                trackpad.integer();
+                trackpad.setValue(Math.round(current));
+
+                return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, trackpad);
+            }
+            case ENUM:
+                return this.optionPicker(current, write);
+            default:
+                return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, current, (v) -> write.accept(v.floatValue()));
+        }
+    }
+
+    /**
+     * The value of an Expression rule: a formula, except for a boolean, an integer or an enum target whose formula is a plain whole
+     * number, which is shown as the input of its type. A button switches between the two (going to the input replaces the formula).
+     */
+    private UIElement expressionValue()
+    {
+        ValueType type = this.targetType();
+        String text = this.rule.expression.get().trim();
+        boolean numberLike = type == ValueType.BOOL || type == ValueType.INT || type == ValueType.ENUM;
+
+        if (!numberLike)
+        {
+            return this.text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.expression, true);
+        }
+
+        boolean literal = !this.formulaShown && text.matches("-?\\d+");
+        UIElement field = literal
+            ? this.typed(type, Float.parseFloat(text), (v) -> this.rule.expression.set(String.valueOf(Math.round(v))))
+            : this.text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.expression, true);
+        UIIcon switcher = new UIIcon(Icons.CODE, (b) ->
+        {
+            if (literal)
+            {
+                this.formulaShown = true;
+            }
+            else
+            {
+                this.markUndo.run();
+                this.formulaShown = false;
+
+                if (!this.rule.expression.get().trim().matches("-?\\d+"))
+                {
+                    this.rule.expression.set("0");
+                }
+            }
+
+            this.rebuildFields();
+        });
+
+        switcher.tooltip(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_MODE_EXPRESSION);
+        switcher.w(20);
+
+        return UI.row(4, field, switcher);
+    }
+
+    /** A button that opens the list of options of an enum target; {@code write} receives the index. */
+    private UIElement optionPicker(float current, Consumer<Float> write)
     {
         Modifier owner = this.find(this.rule.targetModifier.get());
         List<String> options = ModifierRuleTargets.optionsOfTarget(owner, this.rule.targetParam.get());
@@ -507,11 +566,11 @@ public class UIVariableRuleBlock extends UIElement
 
         if (labels.isEmpty())
         {
-            return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue()));
+            return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, current, (v) -> write.accept(v.floatValue()));
         }
 
-        int current = Math.max(0, Math.min(labels.size() - 1, Math.round(this.rule.value.get())));
-        UIButton button = new UIButton(IKey.constant(labels.get(current)), null);
+        int index = Math.max(0, Math.min(labels.size() - 1, Math.round(current)));
+        UIButton button = new UIButton(IKey.constant(labels.get(index)), null);
 
         button.callback = (b) ->
         {
@@ -524,13 +583,13 @@ public class UIVariableRuleBlock extends UIElement
 
             UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, (picked) ->
             {
-                int index = labels.indexOf(picked);
+                int chosen = labels.indexOf(picked);
 
-                if (index >= 0)
+                if (chosen >= 0)
                 {
                     this.markUndo.run();
-                    this.rule.value.set((float) index);
-                    button.label = IKey.constant(labels.get(index));
+                    write.accept((float) chosen);
+                    button.label = IKey.constant(labels.get(chosen));
                 }
             });
 
@@ -584,7 +643,7 @@ public class UIVariableRuleBlock extends UIElement
                 break;
             default:
                 this.fields.add(this.text(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_CONDITION, this.rule.condition, true));
-                this.fields.add(this.text(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.expression, true));
+                this.fields.add(this.expressionValue());
                 break;
         }
 

@@ -14,6 +14,7 @@ import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleTargets;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
@@ -99,6 +100,30 @@ public class RuleValueTypesCheck
         ModifierOverrides clamped = run(trail, beyond);
 
         check(clamped != null && (int) clamped.apply(id, "anchor", ValueType.ENUM, 0D, anchors) == anchors - 1, "an enum index beyond the options is clamped to the last one");
+
+        /* var.tick is the present for every copy, var.copy.time the time the copy shows */
+        VariablesModifier clocks = new VariablesModifier();
+        VariableRule late = rule(trail, "enabled", 0F);
+        VariableRule shown = rule(trail, "tint", 0F);
+        InstanceContext copy = InstanceContext.builder(null, 1, 3).timeOffset(5D).build();
+        ModifierKeyframeMaps clockMaps = new ModifierKeyframeMaps("modifier_keyframes");
+
+        late.mode.set(RuleMode.EXPRESSION.id);
+        late.condition.set("var.tick >= 10");
+        late.expression.set("0");
+        shown.mode.set(RuleMode.EXPRESSION.id);
+        shown.condition.set("var.copy.time >= 10");
+        shown.expression.set("0");
+        clocks.rules.addRule(late);
+        clocks.rules.addRule(shown);
+
+        /* The copy shows tick 7 and lags 5 ticks behind: the present is 12 */
+        ModifierRuleHost.prepareForInstance(clockMaps, ModifierKeyframeContext.FILM_REPLAY, 7F, List.of(trail, clocks), copy);
+
+        ModifierOverrides clock = clockMaps.getEvaluationOverrides();
+
+        check(clock != null && clock.apply(id, "enabled", ValueType.BOOL, 1D) == 0D, "var.tick is the present (12) for a copy that shows tick 7");
+        check(clock == null || !clock.has(id, "tint"), "var.copy.time is the time the copy shows (7), not the present");
 
         /* A rule saved before the color value existed reads as before */
         MapType data = (MapType) anchor.toData();

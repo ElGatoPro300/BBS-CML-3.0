@@ -799,3 +799,14 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 - **Strings.** The three options of the Trail anchor got their labels (`...var.trail.anchor.world`, `.follow_position`, `.follow_all`), copied from the existing already-translated `trail.anchor_*` texts. Only `en_us` and `es_es` have the Trail texts in the repository: the other 20 language files never had them (they fall back to English like every other Trail string), so the new keys follow the same state; this is a pre-existing translation gap, not something this change adds to.
 - **Contract.** `ModifierTypeContractCheck` now fails when a type exposes an enum variable whose options have no `<name key>.<option>` label in `en_us.json`.
 - Checks: `check_modifier_type_contract.py`, `check_rule_value_types.py` and the rest pass; `compileClientJava` builds. **Not verified in game.**
+
+## Fix: `var.tick` was the time of each copy in the rules of other modifiers
+
+- **Symptom.** A rule `var.tick >= 10` on a Shake or on the Trail's `enabled` switched on at tick 10 **of each copy**, not at tick 10 of the film; the same formula on the Trail's own instance variables (opacity, delay) read the film's tick.
+- **Cause.** The built-ins are defined for a tick that is the present (`var.copy.time = tick - lag`, which is how the Trail planner calls the evaluator), but the rules that reach other modifiers were prepared with the time the copy *shows* (the shifted tick of its frame): `CopyRenderer`, the pose walk, the Outline walk and the Replay overlays. There `var.tick` was the copy's time and `var.copy.time` was shifted twice.
+- **Fix.** `ModifierRuleHost#prepareForInstance` adds the lag of the instance to the tick the caller holds (the original has none), and `CopyRenderer` passes the present directly. `var.tick` is now the same for every copy and `var.copy.time` is the time the copy shows. `RuleValueTypesCheck` covers a copy that shows tick 7 and lags 5 ticks (`var.tick` is 12, `var.copy.time` is 7).
+- **Side effect.** The keyed tracks of a Variables modifier read by these rules are sampled at the present for a copy, as the planner already did, instead of at the time the copy shows.
+
+## Change: the value of an Expression rule as the input of its type
+
+- For a boolean, integer or enum target whose formula is a plain whole number, `UIVariableRuleBlock#expressionValue` shows the input of the type (toggle, integer, option list) instead of the formula box, with a small button to see or edit the formula; the formula box returns for anything that is not a plain number. The condition of the rule is still a formula.

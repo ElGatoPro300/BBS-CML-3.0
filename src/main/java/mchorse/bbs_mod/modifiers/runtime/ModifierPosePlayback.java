@@ -233,7 +233,7 @@ public final class ModifierPosePlayback
         /* The context stack is owned by the root form of the tree; its anchored
          * modifiers interleave with the root stack, the rest run last. */
         Form owner = chain.depth() == 0 ? form : chain.ancestor(0);
-        ModifierRuleHost.prepare(
+        ModifierRuleHost.prepareForInstance(
             maps, context, tick, ModifierEvaluationOrder.merge(owner.modifiers, contextModifiers), form.modifierPlayback.getInstance()
         );
 

@@ -32,6 +32,24 @@ public final class ModifierRuleHost
     }
 
     /**
+     * Same, for a caller that holds the time a copy <em>shows</em> (the shifted tick of its frame) and not the present: the rules
+     * of an instance read the present, like the Trail planner does, so {@code var.tick} is the same for every copy and
+     * {@code var.copy.time} is the time the copy shows. The original (the root instance) is not shifted.
+     *
+     * @param copyTick the time the copy shows
+     */
+    public static void prepareForInstance(
+        ModifierKeyframeMaps maps,
+        ModifierKeyframeContext keyContext,
+        float copyTick,
+        List<Modifier> ordered,
+        InstanceContext instance
+    )
+    {
+        prepare(maps, keyContext, (float) (copyTick + instance.getTimeOffset()), ordered, instance);
+    }
+
+    /**
      * @param instance the instance of a generator (a Trail copy) the rules are evaluated for
      */
     public static void prepare(

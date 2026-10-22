@@ -59,7 +59,7 @@ Copies come from a history of the real evaluated state (including IK and physics
 
 **Value order.** default → keys → rules.
 
-**Built-in names** (read-only, `var.` prefix): `index`, `count`, `t` (0 to 1 over the instances), `tick`, `copy.time`, `random` (deterministic per instance and tick), `outer.index`, `outer.count`, `outer.t` (0, 1, 0 without an outer generator) and `depth`. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, `ease(name, t)` with the interpolation names, and `rand`.
+**Built-in names** (read-only, `var.` prefix): `index`, `count`, `t` (0 to 1 over the instances), `tick` (the present time of the host, the same for every copy), `copy.time` (the time the copy shows: `tick` minus its lag), `random` (deterministic per instance and tick), `outer.index`, `outer.count`, `outer.t` (0, 1, 0 without an outer generator) and `depth`. Functions: `mod`, `floor`, `min`, `max`, `lerp`, `sin`, `cos`, conditionals, `ease(name, t)` with the interpolation names, and `rand`.
 
 **Live values.** The Variables panel shows the current `index`, `count`, `t`, the declared variables and the result of each rule at the playhead.
 
