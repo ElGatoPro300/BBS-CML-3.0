@@ -49,6 +49,8 @@ public class KeyboardInputMixin
                 input.movementSideways *= slowDownFactor;
                 input.movementForward *= slowDownFactor;
             }
+
+            filmPanel.getController().dampenActorControlDrift(input.movementForward != 0F || input.movementSideways != 0F);
         }
     }
 }

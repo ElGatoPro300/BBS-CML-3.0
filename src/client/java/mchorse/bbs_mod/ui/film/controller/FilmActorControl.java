@@ -23,6 +23,7 @@ import net.minecraft.client.network.ClientPlayerEntity;
 import net.minecraft.client.option.GameOptions;
 import net.minecraft.client.util.InputUtil;
 import net.minecraft.client.util.Window;
+import net.minecraft.util.math.Vec3d;
 
 import org.joml.Vector2f;
 import org.joml.Vector2i;
@@ -66,6 +67,8 @@ public class FilmActorControl
     private final Vector2f mouseStick = new Vector2f();
 
     private boolean lookPrimed;
+    private boolean actorReplay;
+    private Vec3d coastVelocity;
 
     private IEntity previousEntity;
     private Form playerForm;
@@ -169,6 +172,8 @@ public class FilmActorControl
             }
 
             this.controlled = null;
+            this.actorReplay = false;
+            this.coastVelocity = null;
             this.restoreControlFlight();
         }
         else if (this.host.panel().replayEditor.replaysList.replays.isSelected())
@@ -184,7 +189,9 @@ public class FilmActorControl
                 this.playerForm = player.getForm();
                 this.previousEntity = this.controlled;
 
-                if (replay != null && replay.actor.get())
+                this.actorReplay = replay != null && replay.actor.get();
+
+                if (this.actorReplay)
                 {
                     this.setupActorControlPlayer(player, this.controlled);
                 }
@@ -215,6 +222,69 @@ public class FilmActorControl
         {
             this.host.stopRecording();
         }
+    }
+
+    /**
+     * Soft vanilla-like stop for a controlled actor replay. When the movement keys are
+     * released, the horizontal speed is captured and re-applied with a decaying coast
+     * each input tick (about ground friction, 0.6 * 0.91). Without it the puppet keeps
+     * the keyframed velocity and slides like on ice.
+     */
+    public void dampenDrift(boolean moving)
+    {
+        ClientPlayerEntity player = MinecraftClient.getInstance().player;
+
+        if (!this.actorReplay || this.controlled == null || player == null || moving)
+        {
+            this.coastVelocity = null;
+
+            return;
+        }
+
+        Vec3d velocity = player.getVelocity();
+
+        if (this.coastVelocity == null)
+        {
+            double hx = velocity.x;
+            double hz = velocity.z;
+            double horizontalSq = hx * hx + hz * hz;
+
+            if (horizontalSq <= 1.0E-6D)
+            {
+                player.setSprinting(false);
+
+                return;
+            }
+
+            /* Clamp the seed so a flight or ice leftover cannot launch a long slide */
+            double maxSeed = player.isSprinting() ? 0.3D : 0.22D;
+            double horizontal = Math.sqrt(horizontalSq);
+
+            if (horizontal > maxSeed)
+            {
+                hx *= maxSeed / horizontal;
+                hz *= maxSeed / horizontal;
+            }
+
+            this.coastVelocity = new Vec3d(hx, 0D, hz);
+        }
+
+        double drag = player.isOnGround() ? 0.6D * 0.91D : 0.91D;
+        double cx = this.coastVelocity.x;
+        double cz = this.coastVelocity.z;
+
+        player.setSprinting(false);
+
+        if (cx * cx + cz * cz < 0.0004D)
+        {
+            this.coastVelocity = null;
+            player.setVelocity(0D, velocity.y, 0D);
+
+            return;
+        }
+
+        player.setVelocity(cx, velocity.y, cz);
+        this.coastVelocity = new Vec3d(cx * drag, 0D, cz * drag);
     }
 
     private void regrabControlMouse()
