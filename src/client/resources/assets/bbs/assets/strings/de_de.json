@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Third Person (Vorne)",
     "bbs.ui.film.replay.pick_axes_preview": "Vorschauknochen wählen...",
     "bbs.ui.film.replay.record": "Aufnahme aufnehmen...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Nicht verfügbar, solange Schauspieler aktiviert ist: Schauspieler verwenden immer absolute Positionen",
     "bbs.ui.film.replay.relative-tooltip": "Wenn aktiviert wird diese Aufnahme relativ zur Kamera gerendert",
     "bbs.ui.film.replay.replay": "Aufnahme",
     "bbs.ui.film.replay.shadow": "Schatten",

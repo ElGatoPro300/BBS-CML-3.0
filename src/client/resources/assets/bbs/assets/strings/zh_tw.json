@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "第三人稱（正面）",
     "bbs.ui.film.replay.pick_axes_preview": "選擇預覽骨骼...",
     "bbs.ui.film.replay.record": "錄製回放...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "啟用角色 (Actor) 時無法使用：角色一律使用絕對位置",
     "bbs.ui.film.replay.relative-tooltip": "啟用，該回放將相對於攝像機渲染",
     "bbs.ui.film.replay.replay": "回放",
     "bbs.ui.film.replay.shadow": "陰影",

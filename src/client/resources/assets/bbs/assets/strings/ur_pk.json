@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "تھرڈ پرسن (سامنے)",
     "bbs.ui.film.replay.pick_axes_preview": "پیش نظارہ ہڈی منتخب کریں...",
     "bbs.ui.film.replay.record": "ری پلے ریکارڈ کریں...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "اداکار فعال ہونے کے دوران دستیاب نہیں: اداکار ہمیشہ مطلق پوزیشن استعمال کرتے ہیں",
     "bbs.ui.film.replay.relative-tooltip": "فعال ہونے پر یہ ری پلے کیمرہ کے نسبتی طور پر رینڈر ہوگا",
     "bbs.ui.film.replay.replay": "ری پلے",
     "bbs.ui.film.replay.shadow": "سایہ",

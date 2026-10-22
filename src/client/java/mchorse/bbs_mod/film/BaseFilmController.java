@@ -657,7 +657,7 @@ public abstract class BaseFilmController
             .animationTick(replay.getTick(this.getTick()))
             .shadow(replay.shadow.get(), replay.shadowSize.get())
             .nameTag(replay.nameTag.get())
-            .relative(replay.relative.get());
+            .relative(replay.isCameraRelative());
     }
 
     public void shutdown()

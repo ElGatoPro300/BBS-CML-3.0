@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Üçüncül bakış açısı (ön)",
     "bbs.ui.film.replay.pick_axes_preview": "Önizleme kemiğini seç...",
     "bbs.ui.film.replay.record": "Kaydet...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Aktör etkinken kullanılamaz: aktörler her zaman mutlak konumları kullanır",
     "bbs.ui.film.replay.relative-tooltip": "Etkinleştirildiğinde bu kayıt kameraya bağıl olarak görüntülenecek",
     "bbs.ui.film.replay.replay": "Kayıt",
     "bbs.ui.film.replay.shadow": "Gölge",

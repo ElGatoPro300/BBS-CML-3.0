@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Troisième personne (avant)",
     "bbs.ui.film.replay.pick_axes_preview": "Choisir os d'aperçu...",
     "bbs.ui.film.replay.record": "Enregistrer un replay...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Indisponible tant que Acteur est activé : les acteurs utilisent toujours des positions absolues",
     "bbs.ui.film.replay.relative-tooltip": "Activé, ce replay va être dépendant de la caméra.",
     "bbs.ui.film.replay.replay": "Relecture",
     "bbs.ui.film.replay.shadow": "Ombre",

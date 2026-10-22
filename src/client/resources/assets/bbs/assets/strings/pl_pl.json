@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Z pierwszej-osoby (z przodu)",
     "bbs.ui.film.replay.pick_axes_preview": "Wybierz kość podglądu...",
     "bbs.ui.film.replay.record": "Nagraj powtórke...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Niedostępne, gdy Aktor jest włączony: aktorzy zawsze używają pozycji bezwzględnych",
     "bbs.ui.film.replay.relative-tooltip": "Gdy aktywne to ta powtórka będzie renderowana względem kamery",
     "bbs.ui.film.replay.replay": "Powtórka",
     "bbs.ui.film.replay.shadow": "Cień",

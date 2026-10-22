@@ -82,7 +82,7 @@ public final class ActorReplayPresentation
 
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(sample.entities(), sample.entity(), sample.replay(), camera, matrices, consumers, sample.transition())
-                .relative(sample.replay().relative.get())
+                .relative(sample.replay().isCameraRelative())
                 .shadow(sample.replay().shadow.get(), sample.replay().shadowSize.get())
                 .nameTag(sample.replay().nameTag.get()));
         }

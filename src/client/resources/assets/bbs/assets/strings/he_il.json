@@ -1047,6 +1047,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "גוף שלישי (קדמי)",
     "bbs.ui.film.replay.pick_axes_preview": "בחר עצם בתצוגה מקדימה...",
     "bbs.ui.film.replay.record": "הקלט שידור חוזר...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "לא זמין כאשר שחקן מופעל: שחקנים תמיד משתמשים במיקומים מוחלטים",
     "bbs.ui.film.replay.relative-tooltip": "כאשר מופעל, השידור החוזר הזה יוצג ביחס למצלמה",
     "bbs.ui.film.replay.replay": "שידור חוזר",
     "bbs.ui.film.replay.shadow": "צל",

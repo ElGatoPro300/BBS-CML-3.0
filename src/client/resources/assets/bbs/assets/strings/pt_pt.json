@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Terceira pessoa (frente)",
     "bbs.ui.film.replay.pick_axes_preview": "Escolher osso de pré-visualização...",
     "bbs.ui.film.replay.record": "Gravar reprodução...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Indisponível enquanto Ator estiver ativado: os atores usam sempre posições absolutas",
     "bbs.ui.film.replay.relative-tooltip": "Quando ativada, essa reprodução será renderizada em relação à câmera.",
     "bbs.ui.film.replay.replay": "Reprodução",
     "bbs.ui.film.replay.shadow": "Sombra",

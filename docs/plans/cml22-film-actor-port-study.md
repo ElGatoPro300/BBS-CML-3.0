@@ -191,7 +191,7 @@ Each phase is one request; verify in game, then commit (project rule: one phase 
 | Phase | Content | Level |
 |---|---|---|
 | **P0** | **Baseline checklist in 3.0** (no code): reproduce on current 3.0 the symptoms behind B2, B3, B4, B6, D6, E3, F3, G1, G2 and A11; mark which 2.2 fixes are already unnecessary. Output: update this document's "3.0 today" column | Low |
-| **P1** | **Relative vs Actor (C1, C2)** | Low |
+| **P1** ✅ | **Relative vs Actor (C1, C2)** — `Replay#isCameraRelative`, render/pick/gizmo paths switched, both replay panels disable Relative while Actor is on (new tooltip key in 22 languages). Pending: in-game verification | Low |
 | **P2** | **Settings skeleton:** register the actor/replay settings of §4 (core list only) with their 22-language strings and the settings UI entries; nothing reads them yet | Low–Medium |
 | **P3** | **Control polish without protocol changes:** A1, A2, A8, A10, A11 (mouse capture, neutral player, grounded flight, sprint dust) | Medium |
 | **P4** | **Control input:** A6, A7 (attack/use routing, item-use sync) and A3 (soft stop), A9 (animation velocity hint for emoticons) | Medium |

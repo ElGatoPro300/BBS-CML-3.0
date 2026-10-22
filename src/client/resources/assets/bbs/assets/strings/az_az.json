@@ -1047,6 +1047,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Üçüncü baxış açısı (ön)",
     "bbs.ui.film.replay.pick_axes_preview": "Önizləmə sümüyünü seçin...",
     "bbs.ui.film.replay.record": "Qeyd et...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Aktyor aktiv olduqda əlçatmazdır: aktyorlar həmişə mütləq mövqelərdən istifadə edir",
     "bbs.ui.film.replay.relative-tooltip": "Aktiv edildikdə bu qeyd kameraya nisbi olaraq göstəriləcək",
     "bbs.ui.film.replay.replay": "Qeyd",
     "bbs.ui.film.replay.shadow": "Kölgə",

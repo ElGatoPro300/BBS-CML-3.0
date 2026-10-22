@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Góc nhìn thứ ba (phía trước)",
     "bbs.ui.film.replay.pick_axes_preview": "Chọn xương để xem trước...",
     "bbs.ui.film.replay.record": "Ghi replay...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Không khả dụng khi bật Diễn viên: diễn viên luôn dùng vị trí tuyệt đối",
     "bbs.ui.film.replay.relative-tooltip": "Khi bật, replay này sẽ được hiển thị tương đối so với camera",
     "bbs.ui.film.replay.replay": "Replay",
     "bbs.ui.film.replay.shadow": "Bóng",

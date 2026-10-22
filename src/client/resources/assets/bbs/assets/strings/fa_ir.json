@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "سوم شخص (جلو)",
     "bbs.ui.film.replay.pick_axes_preview": "انتخاب استخوان پیش‌نمایش...",
     "bbs.ui.film.replay.record": "ضبط عنصر...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "تا زمانی که بازیگر فعال است در دسترس نیست: بازیگران همیشه از موقعیت‌های مطلق استفاده می‌کنند",
     "bbs.ui.film.replay.relative-tooltip": "وقتی فعال باشد، این عنصر نسبت به دوربین رندر می‌شود",
     "bbs.ui.film.replay.replay": "عنصر",
     "bbs.ui.film.replay.shadow": "سایه",

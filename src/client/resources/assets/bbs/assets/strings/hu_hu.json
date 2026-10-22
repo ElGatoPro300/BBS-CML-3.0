@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Harmadik személyű (elölnézet)",
     "bbs.ui.film.replay.pick_axes_preview": "Előnézeti csont kiválasztása...",
     "bbs.ui.film.replay.record": "Visszajátszás felvétele...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Nem érhető el, amíg a Színész be van kapcsolva: a színészek mindig abszolút pozíciót használnak",
     "bbs.ui.film.replay.relative-tooltip": "Ha engedélyezett, ez a visszajátszás a kamera pozíciójához képest kerül lejátszásra.",
     "bbs.ui.film.replay.replay": "Visszajátszás",
     "bbs.ui.film.replay.shadow": "Árnyék",

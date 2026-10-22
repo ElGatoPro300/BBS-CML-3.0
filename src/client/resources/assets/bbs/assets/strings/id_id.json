@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Orang ketiga (depan)",
     "bbs.ui.film.replay.pick_axes_preview": "Pilih tulang pratinjau...",
     "bbs.ui.film.replay.record": "Rekam replay...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Tidak tersedia saat Aktor diaktifkan: aktor selalu menggunakan posisi absolut",
     "bbs.ui.film.replay.relative-tooltip": "When enabled, this replay will be rendered relative to the camera",
     "bbs.ui.film.replay.replay": "Replay",
     "bbs.ui.film.replay.shadow": "Bayangan",

@@ -1053,6 +1053,7 @@
     "bbs.ui.film.replay.orbit.third_person_front": "Від першого лиця (попереду)",
     "bbs.ui.film.replay.pick_axes_preview": "Обрати кістку для перегляду...",
     "bbs.ui.film.replay.record": "Записати...",
+    "bbs.ui.film.replay.relative-actor-disabled-tooltip": "Недоступно, поки увімкнено Актор: актори завжди використовують абсолютні позиції",
     "bbs.ui.film.replay.relative-tooltip": "Якщо ця опція увімкнена, запис буде відтворюватися відносно камери",
     "bbs.ui.film.replay.replay": "Запис",
     "bbs.ui.film.replay.shadow": "Тінь",
