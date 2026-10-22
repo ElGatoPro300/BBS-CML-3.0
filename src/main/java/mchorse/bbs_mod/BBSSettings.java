@@ -178,6 +178,23 @@ public class BBSSettings {
 	public static ValueInt recordingPoseOverlays;
 	public static ValueBoolean recordingCameraPreview;
 
+	/** Actor natural limb swing and emoticon/BOBJ animations pause with the film timeline. */
+	public static ValueBoolean replayActorPauseAnimations;
+	/** Paused actor emoticon/BOBJ forms keep looping run/walk instead of settling to idle. */
+	public static ValueBoolean replayActorPausedRunInPlace;
+	/** Parking the film on a swipe tick keeps repeating the actor arm swing. */
+	public static ValueBoolean replayActorPausedSwipeLoop;
+	/** Actor replays flash red when hit during film playback. */
+	public static ValueBoolean replayActorDamageFlash;
+	/** Actor replays play their damage reaction when hit during world playback. */
+	public static ValueBoolean replayActorDamageAnimation;
+	/** Moving the playhead before a combat death brings the actor replay back. */
+	public static ValueBoolean replaySyncDeathTimeline;
+	/** Non-actor replays emit sprint particles while sprinting. */
+	public static ValueBoolean replaySprintParticles;
+	/** Replays emit step sounds while driven by replay data. */
+	public static ValueBoolean replayStepSound;
+
 	public static ValueBoolean renderAllModelBlocks;
 	public static ValueBoolean clickModelBlocks;
 
@@ -572,6 +589,16 @@ public class BBSSettings {
 		recordingPoseOverlays = builder.getInt("pose_overlays", 0, 0, 42);
 		recordingCameraPreview = builder.getBoolean("camera_preview", true);
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
+
+		builder.category("replays");
+		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", false);
+		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
+		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
+		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);
+		replayActorDamageAnimation = builder.getBoolean("actor_damage_animation", true);
+		replaySyncDeathTimeline = builder.getBoolean("sync_death_timeline", true);
+		replaySprintParticles = builder.getBoolean("replay_sprint_particles", false);
+		replayStepSound = builder.getBoolean("replay_step_sound", false);
 
 		builder.category("model_blocks");
 		renderAllModelBlocks = builder.getBoolean("render_all", true);
