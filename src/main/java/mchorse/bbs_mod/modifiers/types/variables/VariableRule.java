@@ -38,6 +38,8 @@ public class VariableRule extends ValueGroup
     public final ValueBoolean stop = new ValueBoolean("stop", false);
 
     public final ValueFloat value = new ValueFloat("value", 1F);
+    /** The value of a rule over a color target, as a packed ARGB (a float cannot hold it exactly); opaque white by default. */
+    public final ValueInt colorValue = new ValueInt("color_value", 0xFFFFFFFF);
     public final ValueInt n = new ValueInt("n", 2);
     public final ValueInt offset = new ValueInt("offset", 0);
     /** {@code even} or {@code odd}. */
@@ -70,6 +72,7 @@ public class VariableRule extends ValueGroup
         this.add(this.op);
         this.add(this.stop);
         this.add(this.value);
+        this.add(this.colorValue);
         this.add(this.n);
         this.add(this.offset);
         this.add(this.parity);

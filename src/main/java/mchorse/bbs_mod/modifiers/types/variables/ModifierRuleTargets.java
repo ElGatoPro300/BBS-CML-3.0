@@ -32,8 +32,13 @@ public final class ModifierRuleTargets
      * @param type       how overrides combine with the value
      * @param instance   whether it is an instance variable of a generator
      */
-    public record Target(String modifierId, String paramId, ValueType type, boolean instance)
+    public record Target(String modifierId, String paramId, ValueType type, boolean instance, List<String> options)
     {
+        public Target(String modifierId, String paramId, ValueType type, boolean instance)
+        {
+            this(modifierId, paramId, type, instance, List.of());
+        }
+
         /** The bone set of a Limbs modifier. */
         public boolean isSet()
         {
@@ -77,7 +82,7 @@ public final class ModifierRuleTargets
             {
                 if (variable.isWritable())
                 {
-                    targets.add(new Target(modifier.instanceId.get(), variable.id(), variable.type(), true));
+                    targets.add(new Target(modifier.instanceId.get(), variable.id(), variable.type(), true, variable.enumOptions()));
                 }
             }
         }
@@ -122,6 +127,40 @@ public final class ModifierRuleTargets
         }
 
         return false;
+    }
+
+    /**
+     * Value type of a target of {@code owner}: a parameter (number or boolean) or a writable instance variable of its type
+     * (any type, including enum and color); {@code null} when it is neither.
+     */
+    public static ValueType typeOfTarget(Modifier owner, String paramId)
+    {
+        IModifierType modifierType = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+
+        if (modifierType != null && modifierType.getAnimatableParams().contains(paramId))
+        {
+            return typeOf(owner, paramId);
+        }
+
+        /* Not a keyable parameter: an instance variable of the type (a value with the same id on the modifier is not the target) */
+        ExposedVariable variable = variableOf(owner, paramId);
+
+        return variable == null ? null : variable.type();
+    }
+
+    /** The options of an enum target of {@code owner}, or an empty list. */
+    public static List<String> optionsOfTarget(Modifier owner, String paramId)
+    {
+        ExposedVariable variable = variableOf(owner, paramId);
+
+        return variable == null ? List.of() : variable.enumOptions();
+    }
+
+    private static ExposedVariable variableOf(Modifier owner, String paramId)
+    {
+        IModifierType type = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+
+        return type == null ? null : ExposedVariableRegistry.INSTANCE.find(type, paramId);
     }
 
     /** Value type of a parameter, or {@code null} when it is not a number or boolean. */

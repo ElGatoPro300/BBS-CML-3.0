@@ -1,0 +1,122 @@
+import mchorse.bbs_mod.BBSSettings;
+import mchorse.bbs_mod.data.types.MapType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
+import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
+import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
+import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
+import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
+import mchorse.bbs_mod.modifiers.trail.TrailModifier;
+import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
+import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleTargets;
+import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
+import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
+import mchorse.bbs_mod.settings.SettingsBuilder;
+
+import java.io.File;
+import java.util.List;
+
+/** Checks that a rule writes a boolean, an integer, an enum index and a color to a target of that type, and that old rules still read. */
+public class RuleValueTypesCheck
+{
+    private static int failures;
+
+    private static void check(boolean condition, String name)
+    {
+        if (!condition)
+        {
+            failures++;
+            System.out.println("FAIL " + name);
+        }
+    }
+
+    private static VariableRule rule(Modifier target, String param, float value)
+    {
+        VariableRule rule = new VariableRule("rule");
+
+        rule.targetModifier.set(target.instanceId.get());
+        rule.targetParam.set(param);
+        rule.mode.set(RuleMode.EVERY_N.id);
+        rule.n.set(1);
+        rule.value.set(value);
+
+        return rule;
+    }
+
+    private static ModifierOverrides run(TrailModifier trail, VariableRule... rules)
+    {
+        VariablesModifier variables = new VariablesModifier();
+
+        for (VariableRule rule : rules)
+        {
+            variables.rules.addRule(rule);
+        }
+
+        return ModifierRuleEvaluator.evaluate(List.of(trail, variables), InstanceContext.ROOT, ModifierKeyframeContext.FILM_REPLAY, new ModifierKeyframeMaps("modifier_keyframes"), 0F);
+    }
+
+    public static void main(String[] args)
+    {
+        BBSSettings.register(new SettingsBuilder(null, "bbs", new File(System.getProperty("java.io.tmpdir"), "rule-value-types-check.json")));
+        BBSSettings.modifiersEnabled.set(true);
+        BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
+
+        /* No built-in type has a color target yet: give the Trail one for the check */
+        ExposedVariableRegistry.INSTANCE.register(new TrailModifierType(), ExposedVariable.instance("tint", ValueType.COLOR, 0xFFFFFFFFL, "tint", "tint"));
+
+        TrailModifier trail = new TrailModifier();
+        String id = trail.instanceId.get();
+        int anchors = TrailAnchor.OPTIONS.size();
+
+        /* The types of the targets */
+        check(ModifierRuleTargets.typeOfTarget(trail, "enabled") == ValueType.BOOL, "a boolean parameter is a boolean target");
+        check(ModifierRuleTargets.typeOfTarget(trail, "anchor") == ValueType.ENUM, "the anchor of the Trail is an enum target");
+        check(ModifierRuleTargets.optionsOfTarget(trail, "anchor").equals(TrailAnchor.OPTIONS), "an enum target knows its options");
+        check(ModifierRuleTargets.typeOfTarget(trail, "tint") == ValueType.COLOR, "a color instance variable is a color target");
+        check(ModifierRuleTargets.typeOfTarget(trail, "nothing") == null, "an unknown target has no type");
+
+        /* Boolean, enum and color values written by static rules */
+        VariableRule off = rule(trail, "enabled", 0F);
+        VariableRule anchor = rule(trail, "anchor", 2F);
+        VariableRule beyond = rule(trail, "anchor", 99F);
+        VariableRule tint = rule(trail, "tint", 0F);
+
+        tint.colorValue.set(0xFF336699);
+
+        ModifierOverrides overrides = run(trail, off, anchor, tint);
+
+        check(overrides != null && overrides.apply(id, "enabled", ValueType.BOOL, 1D) == 0D, "a rule with value 0 switches a boolean off");
+        check(overrides != null && (int) overrides.apply(id, "anchor", ValueType.ENUM, 0D, anchors) == 2, "a rule writes an enum index");
+        check(overrides != null && (long) overrides.apply(id, "tint", ValueType.COLOR, 0xFFFFFFFFL) == 0xFF336699L, "a rule writes the packed color of its color value, not its float value");
+
+        ModifierOverrides clamped = run(trail, beyond);
+
+        check(clamped != null && (int) clamped.apply(id, "anchor", ValueType.ENUM, 0D, anchors) == anchors - 1, "an enum index beyond the options is clamped to the last one");
+
+        /* A rule saved before the color value existed reads as before */
+        MapType data = (MapType) anchor.toData();
+
+        data.remove("color_value");
+
+        VariableRule old = new VariableRule("rule");
+
+        old.fromData(data);
+
+        check(old.colorValue.get() == 0xFFFFFFFF && old.value.get() == 2F && old.targetParam.get().equals("anchor"), "an old rule keeps its fields and gets the default color");
+
+        if (failures > 0)
+        {
+            System.out.println("RuleValueTypesCheck FAILED (" + failures + ")");
+            System.exit(1);
+        }
+
+        System.out.println("RuleValueTypesCheck OK");
+    }
+}

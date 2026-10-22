@@ -1,5 +1,6 @@
 package mchorse.bbs_mod.modifiers.types.variables;
 
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
@@ -202,7 +203,7 @@ public final class ModifierRuleEvaluator
                 }
                 else
                 {
-                    overrides.add(owner, param, rule.getOp(), value[0]);
+                    overrides.add(owner, param, rule.getOp(), staticColor(rule, ordered) ? (rule.colorValue.get() & 0xFFFFFFFFL) : value[0]);
                 }
 
                 if (rule.stop.get())
@@ -235,6 +236,19 @@ public final class ModifierRuleEvaluator
     /**
      * @param out receives the value the rule writes when it matches
      */
+    /** Whether the rule writes a fixed value (a mode without a formula) to a color target: that value is the packed color of the rule. */
+    private static boolean staticColor(VariableRule rule, List<Modifier> ordered)
+    {
+        RuleMode mode = rule.getMode();
+
+        if (mode != RuleMode.EVERY_N && mode != RuleMode.EVEN_ODD && mode != RuleMode.RANGE)
+        {
+            return false;
+        }
+
+        return ModifierRuleTargets.typeOfTarget(find(ordered, rule.targetModifier.get()), rule.targetParam.get()) == ValueType.COLOR;
+    }
+
     static boolean matches(VariableRule rule, RuleRuntime runtime, InstanceContext context, float tick, double[] out)
     {
         int index = context.getIndex();
