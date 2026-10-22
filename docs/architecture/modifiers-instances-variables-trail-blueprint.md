@@ -810,3 +810,34 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 ## Change: the value of an Expression rule as the input of its type
 
 - For a boolean, integer or enum target whose formula is a plain whole number, `UIVariableRuleBlock#expressionValue` shows the input of the type (toggle, integer, option list) instead of the formula box, with a small button to see or edit the formula; the formula box returns for anything that is not a plain number. The condition of the rule is still a formula.
+
+## Plan: Variables rules on the Replay entity channels of a Trail copy (R0, R1; planned, nothing implemented)
+
+**The gap (read in the code).** A Replay-scope Shake that moves the position or the angles of the entity goes through `ModifierReplayOverlay#resolveNumericTrackDelta`, called for a Trail copy by `FilmModifierPlayback#applyEntityTransformOverlays` (from `TrailFilmRenderer#drawCopy`). That method prepares the Variables rules with `ModifierRuleHost.prepare(maps, context, tick, ordered)`, which means the **root instance**, and `walkNumericTrackDeltas` builds its `ModifierEnv` with `InstanceContext.ROOT`. So, for these channels only:
+
+- the rules cannot tell the copies apart (`var.index` is always 0, `var.count` is 1): "only every 3rd copy shakes its position" is impossible;
+- `var.tick` is still the time the copy shows (the root has no lag to add), the fault `prepareForInstance` fixed everywhere else.
+
+**Audit of the Replay-scope paths** (which instance their rules see):
+
+| Path | Used for | Instance of the copy |
+|---|---|---|
+| Pose bindings (`ShakePoseApplier`, through `ModifierPosePlayback`) | bones of a model | ✅ (`prepareForInstance`, frame instance) |
+| Form-value and numeric bindings (`ModifierReplayOverlay#applyPropertyOverlays`) | form properties | ✅ (armed by G3 before the overlays) |
+| Entity channels of a copy (`applyEntityTransformOverlays`) | position, angles | ❌ root instance (this plan) |
+| Entity channels of the original (`BaseFilmController`, `applyEntityChannels`) | position, angles, sticks | root on purpose: the original is not a copy |
+| Clip workspace (`ModifierClipOverlay`) | camera clips | root on purpose: no generators there |
+
+| # | Decision |
+|---|---|
+| D-R1 | `resolveNumericTrackDelta`, `overlayNumericTrack` and `walkNumericTrackDeltas` get an optional `InstanceContext`; with one, the rules are prepared with `ModifierRuleHost#prepareForInstance` and the `ModifierEnv` of every modifier carries it. The existing signatures delegate with the root instance, so the original and the clips do not change. |
+| D-R2 | `applyEntityTransformOverlays` reads the instance of the entity form's frame (armed by `FilmModifierPlayback#apply` right before, together with the per-modifier ticks) and passes it down; `FilmModifierPlayback#overlayEntityChannel` takes it with the ticks. |
+| D-R3 | **Cost.** The rules are prepared once per channel (about seven times per copy per frame). Acceptable for now; if it shows in a profile, prepare once per call and reuse the overrides (a small follow-up, not part of R0). |
+| D-R4 | The stack-order semantics of G3 stay: a modifier after the Trail reads the present, one before it the time the copy shows; this plan only adds **which copy** the rules see. |
+
+| Phase | Level | Content | Done when |
+|---|---|---|---|
+| **R0** | **Low** | Domain: D-R1 and a pure check in `RuleValueTypesCheck` (or a new check): a Replay Shake with a numeric binding on `x` and a Variables rule that switches its `enabled` off for odd `var.index`; the track delta of copy 1 is 0 and of copy 0 is not; `var.tick >= 10` on a copy that shows tick 7 with a lag of 5 turns the Shake off (present 12). | The check passes and `compileClientJava` builds; no render change. |
+| **R1** | **Low** | Wiring: D-R2 in `FilmModifierPlayback` and `TrailFilmRenderer`; the "what is implemented" table of `how-to-modifier.md` and the audit above updated. | In a film with a Trail and a Replay Shake on the position, a rule over `var.index` shakes only some copies and `var.tick >= N` follows the film's time. |
+
+**Verification (in game).** A Shake with Scope Replay and a binding on the position; a Variables rule on the Shake's `enabled` with `mod(var.index, 2) == 0` (the copies alternate) and another with `var.tick >= 10` (every copy stops at tick 10 of the film).

@@ -522,3 +522,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
 | 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |
+| 2026-10-22 | Plan R0 / R1: Variables rules per copy on the Replay entity channels (audit of the Replay-scope paths in the Trail blueprint) |
