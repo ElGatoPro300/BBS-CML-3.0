@@ -98,8 +98,27 @@ public final class ModifierReplayOverlay
         Map<Modifier, Float> ticks
     )
     {
+        return overlayNumericTrack(trackId, base, context, maps, tick, formModifiers, contextModifiers, ticks, InstanceContext.ROOT);
+    }
+
+    /**
+     * Same as above for a copy of a generator: the Variables rules see its instance ({@code var.index}, {@code var.count}) and
+     * {@code tick} is the time the copy shows.
+     */
+    public static float overlayNumericTrack(
+        String trackId,
+        float base,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks,
+        InstanceContext instance
+    )
+    {
         return base + resolveNumericTrackDelta(
-            trackId, context, maps, tick, formModifiers, contextModifiers, ticks
+            trackId, context, maps, tick, formModifiers, contextModifiers, ticks, instance
         );
     }
 
@@ -133,6 +152,24 @@ public final class ModifierReplayOverlay
         Map<Modifier, Float> ticks
     )
     {
+        return resolveNumericTrackDelta(trackId, context, maps, tick, formModifiers, contextModifiers, ticks, InstanceContext.ROOT);
+    }
+
+    /**
+     * Same as above for a copy of a generator: the rules are prepared for its instance at the present (the lag of the copy is added
+     * to {@code tick}, the time it shows), as in the pose walk.
+     */
+    public static float resolveNumericTrackDelta(
+        String trackId,
+        ModifierKeyframeContext context,
+        ModifierKeyframeMaps maps,
+        float tick,
+        ModifierStack formModifiers,
+        ModifierStack contextModifiers,
+        Map<Modifier, Float> ticks,
+        InstanceContext instance
+    )
+    {
         if (!ModifiersFeatures.isEnabled() || trackId == null || trackId.isEmpty() || context == null)
         {
             return 0F;
@@ -141,8 +178,8 @@ public final class ModifierReplayOverlay
         float[] total = new float[] {0F};
         List<Modifier> ordered = ModifierEvaluationOrder.merge(formModifiers, contextModifiers);
 
-        ModifierRuleHost.prepare(maps, context, tick, ordered);
-        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks);
+        ModifierRuleHost.prepareForInstance(maps, context, tick, ordered, instance);
+        walkNumericTrackDeltas(trackId, ordered, context, maps, tick, total, ticks, instance);
 
         return total[0];
     }
@@ -677,7 +714,8 @@ public final class ModifierReplayOverlay
         ModifierKeyframeMaps maps,
         float tick,
         float[] total,
-        Map<Modifier, Float> ticks
+        Map<Modifier, Float> ticks,
+        InstanceContext instance
     )
     {
         if (stack.isEmpty() || !ENTITY_SCALAR_TRACKS.contains(trackId))
@@ -685,7 +723,7 @@ public final class ModifierReplayOverlay
             return;
         }
 
-        ModifierEnv env = new ModifierEnv(tick, context, maps, InstanceContext.ROOT);
+        ModifierEnv env = new ModifierEnv(tick, context, maps, instance);
 
         for (Modifier modifier : stack)
         {

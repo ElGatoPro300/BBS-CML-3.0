@@ -811,7 +811,7 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 
 - For a boolean, integer or enum target whose formula is a plain whole number, `UIVariableRuleBlock#expressionValue` shows the input of the type (toggle, integer, option list) instead of the formula box, with a small button to see or edit the formula; the formula box returns for anything that is not a plain number. The condition of the rule is still a formula.
 
-## Plan: Variables rules on the Replay entity channels of a Trail copy (R0, R1; planned, nothing implemented)
+## Plan: Variables rules on the Replay entity channels of a Trail copy (R0 ✅, R1 planned)
 
 **The gap (read in the code).** A Replay-scope Shake that moves the position or the angles of the entity goes through `ModifierReplayOverlay#resolveNumericTrackDelta`, called for a Trail copy by `FilmModifierPlayback#applyEntityTransformOverlays` (from `TrailFilmRenderer#drawCopy`). That method prepares the Variables rules with `ModifierRuleHost.prepare(maps, context, tick, ordered)`, which means the **root instance**, and `walkNumericTrackDeltas` builds its `ModifierEnv` with `InstanceContext.ROOT`. So, for these channels only:
 
@@ -837,7 +837,12 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 
 | Phase | Level | Content | Done when |
 |---|---|---|---|
-| **R0** | **Low** | Domain: D-R1 and a pure check in `RuleValueTypesCheck` (or a new check): a Replay Shake with a numeric binding on `x` and a Variables rule that switches its `enabled` off for odd `var.index`; the track delta of copy 1 is 0 and of copy 0 is not; `var.tick >= 10` on a copy that shows tick 7 with a lag of 5 turns the Shake off (present 12). | The check passes and `compileClientJava` builds; no render change. |
+| **R0** ✅ | **Low** | Domain: D-R1 and a pure check in `RuleValueTypesCheck` (or a new check): a Replay Shake with a numeric binding on `x` and a Variables rule that switches its `enabled` off for odd `var.index`; the track delta of copy 1 is 0 and of copy 0 is not; `var.tick >= 10` on a copy that shows tick 7 with a lag of 5 turns the Shake off (present 12). | The check passes and `compileClientJava` builds; no render change. |
 | **R1** | **Low** | Wiring: D-R2 in `FilmModifierPlayback` and `TrailFilmRenderer`; the "what is implemented" table of `how-to-modifier.md` and the audit above updated. | In a film with a Trail and a Replay Shake on the position, a rule over `var.index` shakes only some copies and `var.tick >= N` follows the film's time. |
 
 **Verification (in game).** A Shake with Scope Replay and a binding on the position; a Variables rule on the Shake's `enabled` with `mod(var.index, 2) == 0` (the copies alternate) and another with `var.tick >= 10` (every copy stops at tick 10 of the film).
+
+### R0 implementation notes ✅
+
+- `ModifierReplayOverlay#resolveNumericTrackDelta` and `#overlayNumericTrack` have an overload with an `InstanceContext`; the old signatures delegate with the root instance. The rules are prepared with `ModifierRuleHost#prepareForInstance` (the lag of the copy is added to the time it shows) and `walkNumericTrackDeltas` gives every modifier a `ModifierEnv` carrying the instance.
+- `RuleValueTypesCheck`: a Replay Shake with a numeric binding on `x` and a rule that switches its `enabled` off for odd `var.index` (copy 0 shakes, copy 1 does not, the original is unchanged), and `var.tick >= 10` stops the shake of a copy that shows tick 7 and lags 5 (the present is 12) but not at tick 7 without a lag. All checks pass; `compileClientJava` builds. No render change: nothing passes an instance yet (R1).

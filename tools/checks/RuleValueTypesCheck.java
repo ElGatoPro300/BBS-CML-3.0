@@ -3,19 +3,26 @@ import mchorse.bbs_mod.data.types.MapType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
+import mchorse.bbs_mod.forms.forms.Form;
+import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBinding;
+import mchorse.bbs_mod.modifiers.model.ModifierReplayBindingKind;
+import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.overrides.ModifierOverrides;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
+import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.trail.TrailAnchor;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.trail.TrailModifierType;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleEvaluator;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleHost;
 import mchorse.bbs_mod.modifiers.types.variables.ModifierRuleTargets;
+import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
 import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
 import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
 import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
@@ -124,6 +131,58 @@ public class RuleValueTypesCheck
 
         check(clock != null && clock.apply(id, "enabled", ValueType.BOOL, 1D) == 0D, "var.tick is the present (12) for a copy that shows tick 7");
         check(clock == null || !clock.has(id, "tint"), "var.copy.time is the time the copy shows (7), not the present");
+
+        /* Replay entity channels of a copy: the rules see its instance and the present */
+        ShakeModifier channel = new ShakeModifier();
+        ModifierReplayBinding binding = new ModifierReplayBinding("binding");
+
+        channel.amount.set(1F);
+        channel.targetFilter.scope.set(ModifierScope.REPLAY.id);
+        binding.setKind(ModifierReplayBindingKind.NUMERIC_TRACK);
+        binding.targetPath.set("x");
+        binding.channels.set(java.util.Set.of("*"));
+        channel.replayBindings.add(binding);
+
+        Form channelForm = new LabelForm();
+        VariablesModifier alternate = new VariablesModifier();
+        VariableRule odd = new VariableRule("odd");
+
+        odd.targetModifier.set(channel.instanceId.get());
+        odd.targetParam.set("enabled");
+        odd.mode.set(RuleMode.EVEN_ODD.id);
+        odd.parity.set("odd");
+        odd.value.set(0F);
+        alternate.rules.addRule(odd);
+        channelForm.modifiers.add(channel);
+        channelForm.modifiers.add(alternate);
+
+        InstanceContext first = InstanceContext.builder(null, 0, 3).build();
+        InstanceContext second = InstanceContext.builder(null, 1, 3).build();
+        ModifierKeyframeMaps channelMaps = new ModifierKeyframeMaps("modifier_keyframes");
+        float evenDelta = ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, channelMaps, 3F, channelForm.modifiers, null, null, first);
+        float oddDelta = ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, channelMaps, 3F, channelForm.modifiers, null, null, second);
+        float rootDelta = ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, channelMaps, 3F, channelForm.modifiers, null);
+
+        check(Math.abs(evenDelta) > 1.0E-4F && oddDelta == 0F, "a rule over var.index shakes the position of copy 0 and not of copy 1");
+        check(Math.abs(rootDelta) > 1.0E-4F, "the original (root instance) is unchanged by the same rule");
+
+        Form lateForm = new LabelForm();
+        VariablesModifier late10 = new VariablesModifier();
+        VariableRule stop = new VariableRule("stop");
+
+        stop.targetModifier.set(channel.instanceId.get());
+        stop.targetParam.set("enabled");
+        stop.mode.set(RuleMode.EXPRESSION.id);
+        stop.condition.set("var.tick >= 10");
+        stop.expression.set("0");
+        late10.rules.addRule(stop);
+        lateForm.modifiers.add(channel);
+        lateForm.modifiers.add(late10);
+
+        InstanceContext lagging = InstanceContext.builder(null, 1, 3).timeOffset(5D).build();
+
+        check(ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, channelMaps, 7F, lateForm.modifiers, null, null, lagging) == 0F, "var.tick >= 10 stops the shake of a copy that shows tick 7 and lags 5 (the present is 12)");
+        check(Math.abs(ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, channelMaps, 7F, lateForm.modifiers, null)) > 1.0E-4F, "the same time without a lag keeps the shake (tick 7)");
 
         /* A rule saved before the color value existed reads as before */
         MapType data = (MapType) anchor.toData();
