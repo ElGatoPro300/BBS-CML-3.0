@@ -278,7 +278,7 @@ public class Animator implements IAnimator
         this.setActiveAction(primary == null ? (moves ? this.running : this.idle) : primary);
         this.updateItemAction(target, state);
 
-        if (target.getHurtTimer() > this.previousHurt)
+        if (target.getHurtTimer() > this.previousHurt && !target.isLiveHurtAnimationSuppressed())
         {
             this.addAction(this.hurt);
         }

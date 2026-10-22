@@ -1,9 +1,11 @@
 package mchorse.bbs_mod.film;
 
 import mchorse.bbs_mod.BBSModClient;
+import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.entity.ActorEntity;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.forms.entities.IEntity;
+import mchorse.bbs_mod.forms.entities.StubEntity;
 import mchorse.bbs_mod.utils.interps.Lerps;
 
 import net.minecraft.client.MinecraftClient;
@@ -68,12 +70,24 @@ public final class ActorReplayPresentation
         Camera camera = MinecraftClient.getInstance().gameRenderer.getCamera();
         Vec3d position = camera.getPos();
         int hurtTime = sample.entity().getHurtTimer();
+        boolean flash = BBSSettings.replayActorDamageFlash.get();
+        boolean animate = BBSSettings.replayActorDamageAnimation.get();
+        boolean live = actor.hurtTime > 0 && (flash || animate);
+        boolean liveOnly = live && hurtTime <= 0;
+        StubEntity stub = sample.entity() instanceof StubEntity entity ? entity : null;
 
         matrices.push();
 
         try
         {
-            sample.entity().setHurtTimer(Math.max(hurtTime, actor.hurtTime));
+            /* Keyframed damage always applies; a live hit is gated by the settings */
+            sample.entity().setHurtTimer(live ? Math.max(hurtTime, actor.hurtTime) : hurtTime);
+
+            if (stub != null)
+            {
+                stub.setLiveHurtAnimationSuppressed(liveOnly && !animate);
+            }
+
             /* Undo the dispatcher translation before using the shared replay render pipeline. */
             matrices.translate(
                 position.x - Lerps.lerp(actor.lastRenderX, actor.getX(), transition),
@@ -83,12 +97,19 @@ public final class ActorReplayPresentation
             BaseFilmController.renderEntity(FilmControllerContext.instance
                 .setup(sample.entities(), sample.entity(), sample.replay(), camera, matrices, consumers, sample.transition())
                 .relative(sample.replay().isCameraRelative())
+                .hurtOverlay(!liveOnly || flash)
                 .shadow(sample.replay().shadow.get(), sample.replay().shadowSize.get())
                 .nameTag(sample.replay().nameTag.get()));
         }
         finally
         {
             sample.entity().setHurtTimer(hurtTime);
+
+            if (stub != null)
+            {
+                stub.setLiveHurtAnimationSuppressed(false);
+            }
+
             matrices.pop();
         }
 

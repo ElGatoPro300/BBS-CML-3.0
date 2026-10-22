@@ -51,6 +51,7 @@ public class StubEntity implements IEntity
     /** Matches the LivingEntity hand swing duration. */
     private static final int HAND_SWING_DURATION = 6;
 
+    private boolean liveHurtAnimationSuppressed;
     private boolean handSwinging;
     private int handSwingTicks;
     private float handSwingProgress;
@@ -297,6 +298,17 @@ public class StubEntity implements IEntity
     public void setHurtTimer(int hurtTimer)
     {
         this.hurtTimer = hurtTimer;
+    }
+
+    @Override
+    public boolean isLiveHurtAnimationSuppressed()
+    {
+        return this.liveHurtAnimationSuppressed;
+    }
+
+    public void setLiveHurtAnimationSuppressed(boolean suppressed)
+    {
+        this.liveHurtAnimationSuppressed = suppressed;
     }
 
     @Override

@@ -45,6 +45,7 @@ public class FilmControllerContext
     public String nameTag = "";
     public boolean relative;
     public boolean replayGizmo;
+    public boolean hurtOverlay = true;
 
     private FilmControllerContext()
     {}
@@ -64,6 +65,7 @@ public class FilmControllerContext
         this.nameTag = "";
         this.relative = false;
         this.replayGizmo = false;
+        this.hurtOverlay = true;
     }
 
     public FilmControllerContext setup(IntObjectMap<IEntity> entities, IEntity entity, Replay replay, WorldRenderContext context)
@@ -175,6 +177,13 @@ public class FilmControllerContext
     public FilmControllerContext relative(boolean relative)
     {
         this.relative = relative;
+
+        return this;
+    }
+
+    public FilmControllerContext hurtOverlay(boolean hurtOverlay)
+    {
+        this.hurtOverlay = hurtOverlay;
 
         return this;
     }
