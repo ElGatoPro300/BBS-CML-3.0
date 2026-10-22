@@ -332,6 +332,7 @@ UI-only work does not change domain `evaluate()` semantics.
 - [ ] Dope tracks list `envelope` last; the folded parent row is `enabled` (see *Timeline UI expectations*).
 - [ ] Stack order documented with 2+ examples if non-commutative.
 - [ ] `getDopeTrackParams()` overridden when `enabled` is in `getAnimatableParams()` (the package row must not also be a child row; Shake and Variables do it).
+- [ ] An enum instance variable has a label for each option, `<name key>.<option>` in every language (the rule editor shows them; `ModifierTypeContractCheck` looks for them in `en_us.json`).
 - [ ] Envelope decided: the type either honours `envelope` (`supportsEnvelope() == true`, listed as animatable and as a child row) or keeps the default `false`, and the inspector then shows no Envelope row. `ModifierTypeContractCheck` checks both.
 - [ ] Order decided: time and frame before and after a generator, and no path that ignores the order (or the gap is listed in the notes).
 - [ ] No forbidden imports in domain.
@@ -516,3 +517,4 @@ The Outline modifier replaced six properties of `ModelForm`; its migration is th
 | 2026-10-22 | Checklist: dope track params must exclude the package row "enabled" |
 | 2026-10-22 | `ModifierTypeContractCheck` (`tools/check_modifier_type_contract.py`) walks every built-in type (`BuiltInModifierTypes`); contract item 8 and the `getDopeTrackParams` javadoc warn about the package row |
 | 2026-10-22 | Envelope: a type honours it or hides the control (plan E0 / E1) |
+| 2026-10-22 | Rule value field adapted to the type of the target; enum options need labels |

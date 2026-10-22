@@ -1,3 +1,5 @@
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.model.Modifier;
 import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.registry.BuiltInModifierTypes;
@@ -5,6 +7,10 @@ import mchorse.bbs_mod.modifiers.registry.IModifierType;
 import mchorse.bbs_mod.modifiers.registry.ModifierRegistry;
 import mchorse.bbs_mod.settings.values.base.BaseKeyframeFactoryValue;
 
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -27,13 +33,14 @@ public class ModifierTypeContractCheck
         }
     }
 
-    public static void main(String[] args)
+    public static void main(String[] args) throws IOException
     {
         BuiltInModifierTypes.register(ModifierRegistry.INSTANCE);
 
         check(ModifierRegistry.INSTANCE.all().size() >= 4, "the built-in types are registered");
 
         Set<String> ids = new HashSet<>();
+        String english = Files.readString(Path.of("src/client/resources/assets/bbs/assets/strings/en_us.json"), StandardCharsets.UTF_8);
 
         for (IModifierType type : ModifierRegistry.INSTANCE.all())
         {
@@ -57,6 +64,21 @@ public class ModifierTypeContractCheck
 
             check(animatable.contains("envelope") == type.supportsEnvelope(), name + ": envelope is animatable exactly when the type supports it (supportsEnvelope)");
             check(!type.supportsEnvelope() || dope.contains("envelope"), name + ": a type that supports the envelope lists it as a child row");
+            for (ExposedVariable variable : type.getExposedVariables())
+            {
+                if (variable.type() != ValueType.ENUM)
+                {
+                    continue;
+                }
+
+                for (String option : variable.enumOptions())
+                {
+                    String key = "\"" + variable.nameKey() + "." + option + "\"";
+
+                    check(english.contains(key), name + ": the enum option '" + option + "' of '" + variable.id() + "' has a label " + key + " in en_us.json");
+                }
+            }
+
             check(!type.getSupportedScopes().isEmpty(), name + ": it supports at least one scope");
 
             for (ModifierScope scope : type.getSupportedScopes())

@@ -3,6 +3,7 @@ package mchorse.bbs_mod.modifiers.types.variables;
 import mchorse.bbs_mod.l10n.L10n;
 import mchorse.bbs_mod.l10n.keys.IKey;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariable;
+import mchorse.bbs_mod.modifiers.instances.ExposedVariable.ValueType;
 import mchorse.bbs_mod.modifiers.instances.ExposedVariableRegistry;
 import mchorse.bbs_mod.modifiers.model.LimbTarget;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -20,6 +21,7 @@ import mchorse.bbs_mod.ui.framework.elements.UIElement;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIButton;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIIcon;
 import mchorse.bbs_mod.ui.framework.elements.buttons.UIToggle;
+import mchorse.bbs_mod.ui.framework.elements.input.UIColor;
 import mchorse.bbs_mod.ui.framework.elements.input.UITrackpad;
 import mchorse.bbs_mod.ui.framework.elements.input.text.UITextbox;
 import mchorse.bbs_mod.ui.framework.elements.overlay.UIListOverlayPanel;
@@ -53,6 +55,7 @@ public class UIVariableRuleBlock extends UIElement
     private final Runnable remove;
     private final UIElement fields = new UIElement();
     private UIButton opButton;
+    private UIButton modeButton;
 
     public UIVariableRuleBlock(
         VariableRule rule,
@@ -83,6 +86,7 @@ public class UIVariableRuleBlock extends UIElement
         UIButton op = new UIButton(this.currentOpLabel(), null);
 
         this.opButton = op;
+        this.modeButton = mode;
         UIIcon up = new UIIcon(Icons.MOVE_UP, (b) -> this.move.accept(-1));
         UIIcon down = new UIIcon(Icons.MOVE_DOWN, (b) -> this.move.accept(1));
         UIIcon delete = new UIIcon(Icons.REMOVE, (b) -> this.remove.run());
@@ -107,7 +111,7 @@ public class UIVariableRuleBlock extends UIElement
         mode.callback = (b) ->
         {
             this.markUndo.run();
-            rule.mode.set(rule.getMode().next().id);
+            rule.mode.set(this.nextMode(rule.getMode()).id);
             mode.label = modeLabel(rule.getMode());
             this.rebuildFields();
         };
@@ -374,11 +378,167 @@ public class UIVariableRuleBlock extends UIElement
             button.label = this.targetLabel();
             this.rule.op.set(targets.get(index).isSet() ? this.rule.getSetOp().id() : this.rule.getOp().name().toLowerCase(Locale.ROOT));
             this.opButton.label = this.currentOpLabel();
+            this.ensureMode();
             this.rebuildFields();
         });
 
         panel.addValues(labels);
         UIOverlay.addOverlay(context, panel, 260, 0.6F);
+    }
+
+    /** The type of the current target; a number when it cannot be told (a missing target, a limb variable). */
+    private ValueType targetType()
+    {
+        if (this.rule.isSetTarget())
+        {
+            return ValueType.SET;
+        }
+
+        if (TrailLimbVariable.parse(this.rule.targetParam.get()) != null)
+        {
+            return ValueType.FLOAT;
+        }
+
+        ValueType type = ModifierRuleTargets.typeOfTarget(this.find(this.rule.targetModifier.get()), this.rule.targetParam.get());
+
+        return type == null ? ValueType.FLOAT : type;
+    }
+
+    /** Whether a mode makes sense for a target of this type: no curve or random between booleans, options or colors, and no number for a color. */
+    private static boolean supports(RuleMode mode, ValueType type)
+    {
+        switch (type)
+        {
+            case COLOR:
+                return mode == RuleMode.EVERY_N || mode == RuleMode.EVEN_ODD || mode == RuleMode.RANGE;
+            case BOOL:
+            case ENUM:
+                return mode != RuleMode.CURVE && mode != RuleMode.RANDOM;
+            default:
+                return true;
+        }
+    }
+
+    private RuleMode nextMode(RuleMode mode)
+    {
+        ValueType type = this.targetType();
+        RuleMode next = mode.next();
+
+        while (!supports(next, type) && next != mode)
+        {
+            next = next.next();
+        }
+
+        return next;
+    }
+
+    /** After the target changed: a mode the new type does not support gives way to the first one. */
+    private void ensureMode()
+    {
+        if (!supports(this.rule.getMode(), this.targetType()))
+        {
+            this.rule.mode.set(RuleMode.EVERY_N.id);
+            this.modeButton.label = modeLabel(this.rule.getMode());
+        }
+    }
+
+    /** The fixed value of a rule, as the input its target type needs: a toggle, an integer, a number, an option or a color. */
+    private UIElement value()
+    {
+        switch (this.targetType())
+        {
+            case SET:
+                return new UIElement();
+            case BOOL:
+            {
+                UIToggle toggle = new UIToggle(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get() != 0F, (b) ->
+                {
+                    this.markUndo.run();
+                    this.rule.value.set(b.getValue() ? 1F : 0F);
+                });
+
+                return toggle;
+            }
+            case INT:
+            {
+                UITrackpad trackpad = new UITrackpad((v) ->
+                {
+                    this.markUndo.run();
+                    this.rule.value.set(v.floatValue());
+                });
+
+                trackpad.integer();
+                trackpad.setValue(Math.round(this.rule.value.get()));
+
+                return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, trackpad);
+            }
+            case ENUM:
+                return this.optionPicker();
+            case COLOR:
+            {
+                UIColor color = new UIColor((c) ->
+                {
+                    this.markUndo.run();
+                    this.rule.colorValue.set(c);
+                }).withAlpha();
+
+                color.setColor(this.rule.colorValue.get());
+
+                return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, color);
+            }
+            default:
+                return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue()));
+        }
+    }
+
+    /** A button that opens the list of options of an enum target; the rule stores the index. */
+    private UIElement optionPicker()
+    {
+        Modifier owner = this.find(this.rule.targetModifier.get());
+        List<String> options = ModifierRuleTargets.optionsOfTarget(owner, this.rule.targetParam.get());
+        IModifierType type = owner == null ? null : ModifierRegistry.INSTANCE.get(owner.getType());
+        ExposedVariable variable = type == null ? null : ExposedVariableRegistry.INSTANCE.find(type, this.rule.targetParam.get());
+        List<String> labels = new ArrayList<>();
+
+        for (String option : options)
+        {
+            labels.add(variable == null ? option : L10n.lang(variable.nameKey() + "." + option).get());
+        }
+
+        if (labels.isEmpty())
+        {
+            return this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue()));
+        }
+
+        int current = Math.max(0, Math.min(labels.size() - 1, Math.round(this.rule.value.get())));
+        UIButton button = new UIButton(IKey.constant(labels.get(current)), null);
+
+        button.callback = (b) ->
+        {
+            UIContext context = this.getContext();
+
+            if (context == null)
+            {
+                return;
+            }
+
+            UIListOverlayPanel panel = new UIListOverlayPanel(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, (picked) ->
+            {
+                int index = labels.indexOf(picked);
+
+                if (index >= 0)
+                {
+                    this.markUndo.run();
+                    this.rule.value.set((float) index);
+                    button.label = IKey.constant(labels.get(index));
+                }
+            });
+
+            panel.addValues(labels);
+            UIOverlay.addOverlay(context, panel, 220, 0.6F);
+        };
+
+        return UI.labelRow(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, button);
     }
 
     private void rebuildFields()
@@ -390,7 +550,7 @@ public class UIVariableRuleBlock extends UIElement
             case EVERY_N:
                 this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_N, this.rule.n.get(), 1, (v) -> this.rule.n.set(v)));
                 this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_OFFSET, this.rule.offset.get(), 0, (v) -> this.rule.offset.set(v)));
-                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                this.fields.add(this.value());
                 break;
             case EVEN_ODD:
                 UIButton parity = new UIButton(parityLabel(), null);
@@ -402,12 +562,12 @@ public class UIVariableRuleBlock extends UIElement
                     parity.label = parityLabel();
                 };
                 this.fields.add(parity);
-                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                this.fields.add(this.value());
                 break;
             case RANGE:
                 this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_FROM, this.rule.from.get(), 0, (v) -> this.rule.from.set(v)));
                 this.fields.add(this.integer(UIKeys.FORMS_EDITORS_MODIFIERS_RULES_TO, this.rule.to.get(), 0, (v) -> this.rule.to.set(v)));
-                this.fields.add(this.number(UIKeys.FORMS_EDITORS_MODIFIERS_VARIABLES_VALUE, this.rule.value.get(), (v) -> this.rule.value.set(v.floatValue())));
+                this.fields.add(this.value());
                 break;
             case CURVE:
                 this.fields.add(this.interpolationButton());
