@@ -144,8 +144,9 @@ public final class TrailLiveRenderer
         double yaw
     )
     {
-        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock);
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, clock), instance.context());
+        Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, clock);
+        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, instance.context().getTimeOffset(), clock, ticks, instance.context());
+        TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);
         InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, clock);

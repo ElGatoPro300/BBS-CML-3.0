@@ -90,9 +90,10 @@ public final class TrailPreviewRenderer
     )
     {
         double offset = now - instance.time();
-        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now);
+        Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
+        TrailCopies.ShiftedFrames frames = TrailCopies.ShiftedFrames.shift(form, offset, now, ticks, instance.context());
 
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
+        TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
         TrailLimbFilter limbs = TrailLimbFilter.apply(trail, form, ModifierKeyframeContext.FORM_DEFAULTS, null, now);
         InstanceDrawState state = CopyRenderer.stateOf(trail, instance, ordered, trails, ModifierKeyframeContext.FORM_DEFAULTS, null, now);

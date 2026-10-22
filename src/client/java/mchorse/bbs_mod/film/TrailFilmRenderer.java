@@ -142,9 +142,11 @@ public final class TrailFilmRenderer
         float time = (float) instance.time();
         int whole = (int) Math.floor(time);
 
+        Map<Modifier, Float> ticks = TrailTiming.modifierTicks(ordered, trails, instance, now);
+
         replay.properties.applyProperties(form, time);
-        FilmModifierPlayback.apply(form, replay, time);
-        TrailCopies.setModifierTicks(form, TrailTiming.modifierTicks(ordered, trails, instance, now), instance.context());
+        FilmModifierPlayback.apply(form, replay, time, ticks, instance.context());
+        TrailCopies.setModifierTicks(form, ticks, instance.context());
         TrailCopies.setResultSide(form, trail, ordered);
         FilmModifierPlayback.applyEntityTransformOverlays(entity, replay, time);
 

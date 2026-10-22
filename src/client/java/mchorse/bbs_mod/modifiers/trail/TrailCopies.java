@@ -472,6 +472,15 @@ public final class TrailCopies
 
         public static ShiftedFrames shift(Form root, double offset, float fallbackTick)
         {
+            return shift(root, offset, fallbackTick, null, null);
+        }
+
+        /**
+         * @param ticks    the tick of each modifier of the copy, armed before the Replay overlays run (may be {@code null})
+         * @param instance the instance of the copy, armed with them (may be {@code null})
+         */
+        public static ShiftedFrames shift(Form root, double offset, float fallbackTick, Map<Modifier, Float> ticks, InstanceContext instance)
+        {
             ShiftedFrames frames = new ShiftedFrames(root);
 
             frames.collect(root);
@@ -488,6 +497,11 @@ public final class TrailCopies
                 {
                     frame.set(ModifierKeyframeContext.FORM_DEFAULTS, null, (float) (fallbackTick - offset));
                 }
+            }
+
+            if (ticks != null || instance != null)
+            {
+                setModifierTicks(root, ticks, instance);
             }
 
             Saved first = frames.saved.get(0);
