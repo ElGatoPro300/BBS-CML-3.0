@@ -226,6 +226,38 @@ is about regressions, not thinking).
 Net effect: only E3/E4 (death sync) and the P5 ownership decision still need high reasoning; everything else can run at low or
 medium. Suggested execution order for cheapest-first value: P0 → P1 → P2 → P3 → P9 → P8 → P4 → P5 → P6 → P7.
 
+## 6.2 P0 baseline results (static code check done; in-game column pending)
+
+Static findings (read from 3.0 `master`, no code changed):
+
+| Item | Static result | Verdict |
+|---|---|---|
+| A11 prev-angle seeding | `PlayerUtils#teleport` sets yaw/head/body/pitch but **never** the `prev*` values (`PlayerUtils.java:34-37`) | **Port** (P3) — first look delta after teleport can lerp from the old look |
+| G1 displacement-based limb swing | `StubEntity#update` derives limb speed from `x - prevX`, `z - prevZ` (`StubEntity.java:454-457`) | **Already present** — drop from P9; only re-test vX/vY/vZ keyframes in game |
+| D6 step-sound spam when paused | No replay step-sound code exists in 3.0 at all | **N/A** — becomes part of the optional `replay_step_sound` setting (G3), not a bug fix |
+| B4 equipment / enchanted stacks | `ActorInventory` holds stacks server-side (16 `ItemStack` refs); 2.2 bug was in client-side keyframe encode/decode | **Likely N/A**, confirm in game |
+| E3 revival on seek | `ACTOR_REPLAYS.md` states seeking/looping/editor sync cannot revive a dead actor | **Different design**; `sync_death_timeline` (E4) would be a *new* option, not a fix |
+| B3 undo with Actor on | `UIFilmUndoHandler` tracks `/actor` path changes for action sync (`:85`); no full-film respawn handling | **Test in game** |
+| B2 position snap on bind | Server teleports from keyframes each tick | **Probably N/A**, confirm in game |
+| B6 gizmo / picking with Actor | `BaseFilmController` already renders the gizmo path for `replay.actor` | **Test in game** |
+| F3 Ctrl+Z after recording | Not inspected statically | **Test in game** |
+| G2 chopped procedural anim when rendering | Not inspected statically | **Test in game** (render a film) |
+
+### In-game checklist (developer runs; mark each ✅/❌)
+
+1. **B2:** low FPS or first load: create a film with an Actor replay, press play, stop. Does the actor body sit on the replay position, no offset?
+2. **B3:** Actor on, move keyframes, Ctrl+Z / Ctrl+Y several times. Does the actor follow, with no stale pose or duplicate?
+3. **B4:** give the actor an enchanted item via equipment keyframes at tick 20, toggle Actor on/off at tick 0. Does the item survive?
+4. **B6:** Actor on, open gizmo on the replay, scrub. Gizmo on the live actor, hidden or blocked once it dies?
+5. **A (control):** enable actor control with an emoticon model. Release WASD: does it slide? Jump: does the jump animation play? Enter control: does the body rotation jump?
+6. **D (pause):** Actor walking via keyframes, pause the timeline. Do legs keep moving? Same test with an emoticon model and a non-actor replay.
+7. **C:** enable Actor and Relative together. Does the replay render at a wrong/offset position?
+8. **E3:** attack an actor to death, scrub back before the death. Stays dead (documented)? Restart revives?
+9. **F3:** record only rotation, then Ctrl+Z. Does it restore correctly?
+10. **G1/G2:** non-actor replay with vX/vY/vZ keyframes standing still: ghost limbs? Render the film: choppy procedural animation?
+
+Phase outcome: P9 loses G1; D6 moves to P2 (optional setting); every ❌ in the checklist selects what the later phases must actually fix.
+
 ## 7. Decisions needed from the developer
 
 1. **Strategy:** adapt each behavior onto 3.0's server-authoritative actors (recommended), or re-introduce 2.2's dual-sync pipeline
