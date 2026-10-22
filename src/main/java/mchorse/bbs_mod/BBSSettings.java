@@ -591,7 +591,7 @@ public class BBSSettings {
 		eatingArmAnimation = builder.getBoolean("eating_arm_animation", false);
 
 		builder.category("replays");
-		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", false);
+		replayActorPauseAnimations = builder.getBoolean("actor_pause_animations", true);
 		replayActorPausedRunInPlace = builder.getBoolean("actor_paused_run_in_place", false);
 		replayActorPausedSwipeLoop = builder.getBoolean("actor_paused_swipe_loop", false);
 		replayActorDamageFlash = builder.getBoolean("actor_damage_flash", true);

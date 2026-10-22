@@ -4,6 +4,7 @@ import mchorse.bbs_mod.BBSMod;
 import mchorse.bbs_mod.BBSSettings;
 import mchorse.bbs_mod.api.adapter.hud.HotbarReplayCapture;
 import mchorse.bbs_mod.api.replays.ReplayTrack;
+import mchorse.bbs_mod.entity.ActorInvulnerabilityTrack;
 import mchorse.bbs_mod.film.replays.PerLimbService;
 import mchorse.bbs_mod.film.replays.Replay;
 import mchorse.bbs_mod.film.replays.ReplayKeyframes;
@@ -20,7 +21,9 @@ import mchorse.bbs_mod.ui.UIKeys;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.AddonTrackPresentation;
 import mchorse.bbs_mod.ui.framework.elements.input.keyframes.UIKeyframeSheet;
 import mchorse.bbs_mod.ui.utils.TreeGuides;
+import mchorse.bbs_mod.ui.utils.icons.Icons;
 import mchorse.bbs_mod.utils.StringUtils;
+import mchorse.bbs_mod.utils.colors.Colors;
 import mchorse.bbs_mod.utils.keyframes.KeyframeChannel;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -106,11 +109,25 @@ public final class ReplayChannelSheetBuilder
 
             if (!tabsEnabled || category == (player ? UIReplaysEditor.ReplayCategory.PLAYER : UIReplaysEditor.ReplayCategory.ACTIONS))
             {
+                if (track.id().equals(ActorInvulnerabilityTrack.TRACK) && !replay.actor.get())
+                {
+                    continue;
+                }
+
                 if (replay.keyframes.get(track.id()) instanceof KeyframeChannel<?> channel)
                 {
-                    sheets.add(track.id().equals(HotbarReplayCapture.TRACK)
-                        ? new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null)
-                        : new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
+                    if (track.id().equals(HotbarReplayCapture.TRACK))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.HOTBAR.get("recorded_hud"), 0xE8B347, false, channel, null));
+                    }
+                    else if (track.id().equals(ActorInvulnerabilityTrack.TRACK))
+                    {
+                        sheets.add(new UIKeyframeSheet(track.id(), UIKeys.FILM_REPLAY_TRACK_INVULNERABLE, Colors.YELLOW, false, channel, null).icon(Icons.LOCKED));
+                    }
+                    else
+                    {
+                        sheets.add(new UIKeyframeSheet(UIReplaysEditor.getColor(track.id()), false, channel, null));
+                    }
                 }
             }
         }
