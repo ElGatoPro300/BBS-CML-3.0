@@ -5,6 +5,7 @@ import mchorse.bbs_mod.forms.forms.LabelForm;
 import mchorse.bbs_mod.forms.forms.ModelForm;
 import mchorse.bbs_mod.modifiers.effects.ModifierEnv;
 import mchorse.bbs_mod.modifiers.instances.InstanceContext;
+import mchorse.bbs_mod.modifiers.instances.InstanceContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeContext;
 import mchorse.bbs_mod.modifiers.keyframes.ModifierKeyframeMaps;
 import mchorse.bbs_mod.modifiers.model.Modifier;
@@ -14,6 +15,9 @@ import mchorse.bbs_mod.modifiers.model.ModifierScope;
 import mchorse.bbs_mod.modifiers.runtime.ModifierReplayOverlay;
 import mchorse.bbs_mod.modifiers.trail.TrailModifier;
 import mchorse.bbs_mod.modifiers.types.shake.ShakeModifier;
+import mchorse.bbs_mod.modifiers.types.variables.RuleMode;
+import mchorse.bbs_mod.modifiers.types.variables.VariableRule;
+import mchorse.bbs_mod.modifiers.types.variables.VariablesModifier;
 import mchorse.bbs_mod.settings.SettingsBuilder;
 import mchorse.bbs_mod.utils.keyframes.factories.KeyframeFactories;
 
@@ -118,6 +122,36 @@ public class ReplayOrderCheck
         float bodyOrdered = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 3F, bodyForm.modifiers, null, bodyTicks);
 
         check(Math.abs(bodyPlain) > 1.0E-4F && near(bodyOrdered, bodyPlain), "the body yaw of a copy ignores the per-modifier ticks (its head is baked at the time the copy shows)");
+
+        /* ... and a rule over the Shake, even one that sees the copy, does not change it: the same value the original had */
+        Form ruledBody = new LabelForm();
+        ShakeModifier bodyShake = replayShake(ModifierReplayBindingKind.NUMERIC_TRACK, "bodyYaw");
+        VariablesModifier bodyRules = new VariablesModifier();
+        VariableRule oddOff = new VariableRule("odd");
+        VariableRule lateOff = new VariableRule("late");
+
+        oddOff.targetModifier.set(bodyShake.instanceId.get());
+        oddOff.targetParam.set("enabled");
+        oddOff.mode.set(RuleMode.EVEN_ODD.id);
+        oddOff.parity.set("odd");
+        oddOff.value.set(0F);
+        lateOff.targetModifier.set(bodyShake.instanceId.get());
+        lateOff.targetParam.set("enabled");
+        lateOff.mode.set(RuleMode.EXPRESSION.id);
+        lateOff.condition.set("var.tick >= 10");
+        lateOff.expression.set("0");
+        bodyRules.rules.addRule(oddOff);
+        bodyRules.rules.addRule(lateOff);
+        ruledBody.modifiers.add(bodyShake);
+        ruledBody.modifiers.add(bodyRules);
+
+        InstanceContext oddCopy = InstanceContext.builder(null, 1, 3).timeOffset(5D).build();
+        float rootBody = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 7F, ruledBody.modifiers, null);
+        float copyBody = ModifierReplayOverlay.resolveNumericTrackDelta("bodyYaw", ModifierKeyframeContext.FILM_REPLAY, maps, 7F, ruledBody.modifiers, null, null, oddCopy);
+        float copyPosition = ModifierReplayOverlay.resolveNumericTrackDelta("x", ModifierKeyframeContext.FILM_REPLAY, maps, 7F, ruledBody.modifiers, null, null, oddCopy);
+
+        check(Math.abs(rootBody) > 1.0E-4F && near(copyBody, rootBody), "the body yaw of a copy repeats what the original had, whatever the rules say about the copy");
+        check(copyPosition == 0F, "while a track that is not tied to the bake does see the copy's rules");
 
         /* A form value, through the frame of the form */
         ShakeModifier valueBefore = replayShake(ModifierReplayBindingKind.FORM_VALUE, "lighting");

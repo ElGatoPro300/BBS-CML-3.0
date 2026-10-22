@@ -869,3 +869,10 @@ So the order of the stack is not read in 1 and 2: a Replay Shake after the Trail
 
   Mob forms bake their head the same way (`MobAnimationCapture`), so the fix covers them too.
 - **Limit (D-G11 amended).** The body yaw shake of a copy is the one of its own moment, not the same for all copies; position and the other angles keep the present. A body shake in unison with a still head would need the head bone turned against it after the bake (a rotation delta on the head of the model, whose name depends on the model); not done.
+
+### Follow-up of that fix: a Variables rule on the Shake brought the head back
+
+- **Symptom.** With the body-yaw fix in place the head stayed still, but as soon as a Variables rule drove that Shake (its `enabled`, `amount`, anything) the head shook with the body again.
+- **Cause.** The fix made the copy read the *time* the copy shows, but its Variables rules were still prepared for the copy (its `var.index`, `var.count`) and at the present, while the original had evaluated them with the root instance at that time when the pose was baked. A rule that treats the copy differently (or reads `var.tick`) gave the body a value the baked head did not share.
+- **Fix.** `BAKE_COUPLED_TRACKS` are evaluated exactly as the original did: time the copy shows, **root instance**, no per-modifier ticks (`ModifierReplayOverlay#resolveNumericTrackDelta`). `applyEntityTransformOverlays` computes the body yaw first, so the rules that remain prepared for the draw are the copy's. `ReplayOrderCheck` covers a rule over `var.index` and one over `var.tick` on a copy that lags 5 ticks: the body yaw equals the original's, while the position still sees the copy.
+- **Limit.** The body yaw of a copy cannot be driven per copy by a rule (an `index`-based rule changes nothing there); rules still work on the position and on every other target. The audit of the other tracks stays as in the table above: only `bodyYaw` reaches a copy through both the render matrix and the bake.
